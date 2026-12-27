@@ -3604,9 +3604,9 @@ The 39 traps of table 3 are methods of two library classes whose files exist onl
 
 <!-- covered: begin (written by tools/imagestatus.py --covered) -->
 
-Link: `finallink_q38x`. Every number is read from that folder.
+Link: `finallink_i51own`. Every number is read from that folder.
 
-**1. Bytes of the original in the file: 528,733 of 4,308,992.**
+**1. Bytes of the original in the file: 272,253 of 4,308,992.**
 
 | where | bytes | what | kind |
 |---|---|---|---|
@@ -3620,31 +3620,34 @@ Link: `finallink_q38x`. Every number is read from that folder.
 | header 0x35c | 4 | certificate: security flags: written when Microsoft signed the title | cannot be made |
 | header 0x360 | 16 | certificate: code encryption key: written when Microsoft signed the title | cannot be made |
 | header 0x898 | 70 | debug path: folder: where the PE file lay on Criterion's machine | cannot be made |
-| 0x1D7040-0x1E08A8, 0x1E08AC-0x1F0B13, 0x1F0B17-0x20F9AE and 1 more | 233,112 | RenderWare | code |
 | 0x31BB1D-0x3201E1, 0x320D21-0x32501F, 0x32D0A7-0x331CF8 and 6 more | 103,768 | Network libraries | code |
 | 0x7740E0-0x7778E0 | 14,336 | Title pictures | artwork |
 | 0x241FE0-0x243215, 0x24F200-0x24FAAF | 6,884 | Voice library | code |
+| 0x1D7D85-0x1D7D90, 0x1D9632-0x1D9640, 0x1DABF2-0x1DAC00 and 120 more | 946 | RenderWare | code |
 | 0x3C84D8-0x3E7B98 | 128,704 | game: fonts (artwork) | data |
-| 0x36C38C-0x36EDD8, 0x374CDC-0x374DD8, 0x3C0810-0x3C441C | 26,452 | RenderWare's data | data |
 | 0x374ECF-0x375EF8, 0x376068-0x376548, 0x37E058-0x37EF94 and 9 more | 13,169 | data of library files of another version | data |
+| 0x36C38C-0x36C390, 0x36C41C-0x36C420, 0x36C5D4-0x36C600 and 45 more | 2,122 | RenderWare's data | data |
 | 0x773BA8-0x773BAC, 0x773C30-0x773EFA | 718 | data of xonlines.lib:storul.obj | data |
 | 0x3C5C58-0x3C5CD8, 0x773408-0x7734E6 | 350 | data of xonlines.lib:kerberos.obj | data |
-| 0x3F8210-0x3F823C, 0x3FB412-0x3FB4B2, 0x40A912-0x40A950 | 266 | game: data without an object of ours | data |
+| 0x3AAE64-0x3AAE6C, 0x3B1818-0x3B181C, 0x3F8210-0x3F823C and 2 more | 278 | game: data without an object of ours | data |
 | 0x3C4488-0x3C44C8, 0x772C58-0x772CE0 | 200 | data of xonlines.lib:logon.obj | data |
 | 0x373FF8-0x374010, 0x3C60C0-0x3C60F8 | 80 | data of the XHV voice wrapper | data |
 | 0x36C2B0-0x36C2B8, 0x36C2C8-0x36C2CC, 0x36C2F0-0x36C2F4 and 8 more | 60 | literals of libraries | data |
 | 0x3C5D88-0x3C5D90, 0x773EFA-0x773EFC | 10 | data of xonlines.lib:msasn1.obj | data |
 | 0x7734E6-0x7734E8 | 2 | data of xonlines.lib:messaging.obj | data |
+| 0x3EC098-0x3EC09C | 4 | data of ours with another value (`wrong`) | data |
 
 The game's data without an object of ours, piece by piece:
 
 | where | bytes | names in config/symbols.csv |
 |---|---|---|
+| 0x3AAE64-0x3AAE6C | 8 | - |
+| 0x3B1818-0x3B181C | 4 | - |
 | 0x3F8210-0x3F823C | 44 | - |
 | 0x3FB412-0x3FB4B2 | 160 | - |
 | 0x40A912-0x40A950 | 62 | - |
 
-**2. Operands: 46 read another object of equal value in our link** (their 4 bytes are the game's address all the same; `todo` in imagestatus.py). 446 more are at the edge of an object, where the address alone does not say which of the two neighbours is meant; there the game's distance decides.
+**2. Operands: 46 read another object of equal value in our link** (their 4 bytes are the game's address all the same; `todo` in imagestatus.py). 447 more are at the edge of an object, where the address alone does not say which of the two neighbours is meant; there the game's distance decides.
 
 | in | operands | which |
 |---|---|---|
@@ -3687,7 +3690,7 @@ The game's data without an object of ours, piece by piece:
 | g_localSlotA | 0x667E90 | 3 |
 | g_fxContactCount | 0x734FA0 | 3 |
 | g_pickupState | 0x73A164 | 74 |
-| standin_end_g_pickupState_0073a164_57db4cf8 | 0x73A164 | 9 |
+| standin_end_g_pickupState_0073a164_57db4cf8 | 0x73A164 | 10 |
 | g_rasterExtOffset | 0x759288 | 1 |
 | g_glowViewBlock | 0x7592A0 | 1 |
 | g_blurSlotList | 0x75D2A0 | 22 |
@@ -3706,17 +3709,17 @@ The game's data without an object of ours, piece by piece:
 
 | what | how much | where |
 |---|---|---|
-| our data put at the game's address after the link | 409,474 bytes (56,276 stand there by the linker alone) | tools/placerun.py |
-| library data put at the game's address after the link | 108,166 bytes (5,714 by the linker) | tools/placerun.py |
+| our data put at the game's address after the link | 433,784 bytes (56,276 stand there by the linker alone) | tools/placerun.py |
+| library data put at the game's address after the link | 81,994 bytes (5,890 by the linker) | tools/placerun.py |
 | address of the TLS directory | 24 bytes set anew | tools/placerun.py |
-| order of the functions | 4,257 functions by /ORDER, 270 second names of folded ones | tools/finallink.py order.txt |
+| order of the functions | 4,257 functions by /ORDER, 279 second names of folded ones | tools/finallink.py order.txt |
 | order of the library files | 466 names in a first object | config/library_order.txt |
 | which copy of equal functions is kept | dummy COMDATs: .text 36 + 26 + 51, XONLINE 14 + 14, XNET 6 | finallink.LIBRARY_PADS, tools/linkicf.py CHOICES |
 | load-order ties | 2 pads of dummy symbols | config/ltcgfull_pad.txt (made for each link by tools/tiepads.py auto), config/ties.csv |
 | first visitors of the call graph | 2 functions called from the first object | config/ltcgfull_root_order.txt |
 | addresses taken by native code | 64 names | config/ltcgfull_native_refs.txt |
 | globals defined where LTCG cannot see their values | 0 in a stand-in file, and one source file compiled without /GL | config/data_native.csv; core/pooldata.cpp |
-| names tied to another name | blob-func 116, src 750, blob-data 16, ea 32, library-use 1, src-other-name 12, libhits 377 | aliases.csv of the link |
+| names tied to another name | lib-data 1, src-other-name 12, blob-func 10, libhits 328, library-use 1, blob-data 6, src 749, ea 55 | aliases.csv of the link |
 | title data of the certificate (id, name, region, ratings, media, version, two keys) and the stack size | given to imagebld as options, the values read from the original's header | tools/blobrelink.py imagebld_args |
 | names for functions of equal code in a library | 2 + 2 | finallink.BYTE_ORDER, EA_NAMES, MAP_TIES |
 
