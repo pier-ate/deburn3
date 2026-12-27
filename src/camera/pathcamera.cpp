@@ -117,7 +117,7 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
     CVec4 *outQuat = &out->quat;
     GetQuatOf(*outQuat, q);
     outQuat[1].v = m.row[3].v;
-    out->m_10 = 60.0f;
+    out->m_fov = 60.0f;
     return true;
 }
 

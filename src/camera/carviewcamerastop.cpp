@@ -60,8 +60,8 @@ inline float UnplacedConstants439(float r) { return r * krShotStep; }
 void ReleaseSlot(unsigned __int64 id);
 
 // FUNCTION: 0x0015e040
-// Releases the shot's replay camera slot (the 64-bit id at +0x20).
+// Releases the shot's replay camera slot.
 void CB3BehaviourOffset::Destruct()
 {
-    ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x20));
+    ReleaseSlot(m_replaySlot);
 }

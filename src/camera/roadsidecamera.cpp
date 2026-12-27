@@ -83,7 +83,18 @@ static __forceinline float UnitSignF(float x)
 
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
-struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
+struct CAimRacer                        // the racer the camera follows
+{
+    char           pad00[0x10];
+    CVec4          m_right;             // +0x10 row 0 of its matrix
+    char           pad20[0x40 - 0x20];
+    CVec4          m_pos;               // +0x40 row 3
+    char           pad50[0x64 - 0x50];
+    float          m_speed;             // +0x64
+    char           pad68[0x18C4 - 0x68];
+    CRoadSeg      *m_road;              // +0x18C4 the road segment it is on
+    unsigned short m_roadNode;          // +0x18C8 the node of the segment
+};
 
 // The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
@@ -115,15 +126,14 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
-    char *rc = (char *)racer;
-    m_18 = *(unsigned short *)(rc + 0x18C8);
-    m_08 = *(CRoadSeg **)(rc + 0x18C4);
+    m_18 = racer->m_roadNode;
+    m_08 = racer->m_road;
     m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
     switch (m_20) {
     case 1: {
-        float ahead = ClampF(*(float *)(rc + 0x64), kShotMinDist, kShotMaxDist);
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
+        m_18 = racer->m_roadNode;
+        m_08 = racer->m_road;
         m_0C = 0.0f;
         unsigned short n = m_18;
         unsigned char sid = m_08->m_id;
@@ -157,12 +167,12 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         look.row[3].y = look.row[3].y + krShotEye;
         look = CamLookAt(&look, &d, &g_camUp);
         out->Pose().FromMatrix(look);
-        out->m_10 = kShotFovAhead;
+        out->m_fov = kShotFovAhead;
         break;
     }
     case 0: {
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        m_18 = racer->m_roadNode;
+        m_08 = racer->m_road;
         m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
         unsigned short nA = m_18, nB = m_18;    // both before the first search, as in the game
         unsigned char sidA = m_08->m_id;
@@ -191,7 +201,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
                 m_1C = 1;
             }
         }
-        float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
+        float dist = ClampF(racer->m_speed * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
         int entry = m_1C == 0;      // the end of the segment; must be worked out before m_08 is read
@@ -205,7 +215,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     }
     if (m_20 == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
         // Mode 0: aim the roadside shot at the racer (the Update steps without the pitch fallback).
-        out->m_10 = kShotFovRoadside;
+        out->m_fov = kShotFovRoadside;
         CMatrix a;
         a.row[0].v = g_vecX.v;
         a.row[1].v = g_vecY.v;
@@ -223,15 +233,15 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
         float pn = 0.0f - ASinDeg(s);
-        float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-        // ONLY-MATCHING: volatile, so that the limit is loaded before m_10
-        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
+        float step = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
+        // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
+        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
         if (Abs(pn) > step)
             pn = pn - UnitSignF(pn) * step;
         else
             pn = 0.0f;
         const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
-        yaw = (((CVec4 *)(rc + 0x10))->Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
+        yaw = (racer->m_right.Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
         CVec4 saved;
         saved.v = a.row[3].v;
         a.row[3].v = _mm_setzero_ps();
@@ -256,7 +266,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         a.row[3].v = saved.v;
         a.Orthonormalise();
         out->Pose().FromMatrix(a);
-        Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
+        Place((CCamPath *)out, (int)out->m_lens, 5.0f, m_14);
     }
     return true;
 }
@@ -265,7 +275,7 @@ struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 posit
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
-// pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
+// pitch toward the racer are capped by steps scaled by out->m_fov, the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
 void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {
@@ -285,9 +295,9 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
     float pn = 0.0f - ASinDeg(s);
-    float step = out->m_10 / out->m_40->m_74;
+    float step = out->m_fov / out->m_lens->m_aspect;
     step *= g_camAimStep;       // must stay a statement of its own
-    float lim = out->m_10 * g_camAimLimit;
+    float lim = out->m_fov * g_camAimLimit;
     if (Abs(yaw) > lim)
         yaw = yaw - UnitSignF(yaw) * lim;
     else
@@ -303,12 +313,12 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     CVec4 d4;
     d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
     CVec4 q;
-    q.z = FovFromDist(d4.Length()) - out->m_10;
+    q.z = FovFromDist(d4.Length()) - out->m_fov;
     q.x = pn;
     q.y = yaw;
     CVec4 ang;
     ang.v = q.v;
-    out->m_10 = out->m_10 + ang.z;
+    out->m_fov = out->m_fov + ang.z;
     CVec4 saved;
     saved.v = a.row[3].v;
     a.row[3].v = _mm_setzero_ps();

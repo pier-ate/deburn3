@@ -675,9 +675,9 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     CWorldStream *ws = &g_worldStreams[stream];
     float l70 = lens->m_70;
     float along = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]);
-    float l74 = lens->m_74, l84 = lens->m_84;
+    float l74 = lens->m_aspect, l84 = lens->m_nearDistance;
     float depth = along - l84;
-    float halfFov = lens->m_6c * 0.5f;   // must stay a statement of its own, or the compiler folds 0.5f * pi/180
+    float halfFov = lens->m_fov * 0.5f;   // must stay a statement of its own, or the compiler folds 0.5f * pi/180
     CVec4 ext;
     ext.x = Tan(halfFov * 0.017453292f);
     ext.x *= l70;
@@ -724,7 +724,7 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
         CKeyHandle *h = (CKeyHandle *)o->m_18C4;
         float f;
         if (e->m_mode == 1)
-            f = *(float *)((char *)o + 0x18CC);
+            f = o->m_18CC;
         else
             f = h->Score(idx, (CKeyCtx *)&live->m_pos);
         *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);

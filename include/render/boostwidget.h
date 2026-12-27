@@ -21,7 +21,12 @@ struct CBoostFlames
 {
     CBoostFlameParticle front[20];      // +0x000
     CBoostFlameParticle back[20];       // +0x280
-    float       m_500[6];               // +0x500 [0] clock, [1] bar length, [2] fill, [3] shade, [4] glow, [5] time in the cue
+    float       m_clock;                // +0x500 runs on with every frame
+    float       m_barLength;            // +0x504
+    float       m_fill;                 // +0x508
+    float       m_shade;                // +0x50C
+    float       m_glow;                 // +0x510
+    float       m_cueTime;              // +0x514 time since the cue (m_518[2]) began
     unsigned char m_518[3];             // +0x518 [0] segments shown (0 in a replay), [1] random byte, [2] cue (1 lost, 2 gained)
     bool        m_small;                // +0x51B
     float       m_51c;                  // +0x51C

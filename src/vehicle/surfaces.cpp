@@ -2225,10 +2225,10 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
         carp->m_ownDamage.body[i] = carp->m_ownDef.model->bodyRest[i];
         carp->m_ownDamage.wheelRadius[i] = carp->m_ownDef.model->wheelRadius[i] * carp->m_ownDef.model->wheelScale;
     }
-    carp->m_ownDef.m_44 = 0.0f;
-    carp->m_ownDef.m_48 = 1.0f;
-    carp->m_ownDef.m_4c = 0.0f;
-    carp->m_ownDef.m_50 = 1.0f;
+    carp->m_ownDef.rollSin = 0.0f;
+    carp->m_ownDef.rollCos = 1.0f;
+    carp->m_ownDef.pitchSin = 0.0f;
+    carp->m_ownDef.pitchCos = 1.0f;
     carp->m_type = old->m_type;
     carp->m_modelIndex = old->m_modelIndex;
     CAR->BindModel(&carp->m_ownDef, &carp->m_ownDamage);

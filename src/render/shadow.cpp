@@ -66,8 +66,8 @@ struct Mat16 { float f[16]; };
 // and the quad strip's coordinates.
 void SetupBlobShadow()
 {
-    RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x438));
-    RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x43C));
+    RwXbSetVertexShader(g_graphicsManager.m_blobShadowVS);
+    RwXbSetPixelShader(g_graphicsManager.m_blobShadowPS);
     g_rwBoundTexture = g_hudTextures->Find("blobbyshadow");
     RwXbSetRenderState(0x3C, 1);
     RwXbSetRenderState(0x3B, 1);
@@ -110,7 +110,7 @@ void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, cons
     mat[7] = 0.0f;
     mat[11] = 0.0f;
     mat[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)mat, (const XGMATRIX *)mat);
     D3DDevice_SetVertexShaderConstant4(0x70, mat);
     RwXbDrawWithState(6, 8, (int)g_shadowVerts, 0x14);
@@ -202,7 +202,7 @@ void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(6, n, (int)v, 0x20);
@@ -218,7 +218,7 @@ void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(2, n, (int)v, 0x20);

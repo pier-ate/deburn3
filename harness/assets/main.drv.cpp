@@ -17,7 +17,7 @@ CB3Game g_game;
 #include "common/soundmgrstorage.h"
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-#define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8
+#define g_rwCamera IN_OBJECT(g_graphicsManager.m_fullView.camera, 0, void **)  // 0x004D64D8
 
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];

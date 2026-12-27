@@ -31,10 +31,10 @@
 // The timer's owner is its CB3PlayerCameraManager (SFlowView names the fields used here).
 static inline CB3PlayerCameraManager *OwnerOf(CFlowTimer *t) { return (CB3PlayerCameraManager *)t->owner; }
 
-// +0xC28 / +0xC2C of the owner: the two clocks the modes 0 and 1 count from.
-static inline float OwnerClock(const CFlowTimer *t, int which)
+// The two clocks of the owner that the modes 0 and 1 count from.
+static inline float OwnerClock(CFlowTimer *t, int which)
 {
-    return *(float *)(t->owner + 0xC28 + which * 4);
+    return which ? OwnerOf(t)->m_timeNoSlowMo : OwnerOf(t)->m_time;
 }
 
 // Sine by its Taylor series (the game's own, inlined at each use).
@@ -130,7 +130,7 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     this->toState = i174;
     this->mode = mode;
     this->fromState = i170;
-    *(int *)((char *)this + 0x180) = i180;
+    this->curve = i180;
     this->duration = f168;
     switch (mode) {
     case 0:
@@ -152,15 +152,15 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// The timer's pose record at +off: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
-static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
+// Fills one of the timer's pose records: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
+static __forceinline void CopyPose(char *rec, const CCamOut *src)
 {
-    CCamOut *d = (CCamOut *)((char *)t + off);
-    d->m_10 = src->m_10;
+    CCamOut *d = (CCamOut *)rec;
+    d->m_fov = src->m_fov;
     d->m_14 = src->m_14;
     d->quat = src->quat;
     d->pos = src->pos;
-    d->m_40 = src->m_40;
+    d->m_lens = src->m_lens;
     d->m_44 = src->m_44;
     d->m_48 = src->m_48;
     d->m_4c = src->m_4c;
@@ -168,20 +168,20 @@ static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
 
 __forceinline bool CFlowTimer::Apply(const CCamOut *out)
 {
-    CopyPose(this, 0x10, out);
-    CopyPose(this, 0x60, out);
-    OwnerOf(this)->m_states[toState]->Enter((char *)this + 0x60);
+    CopyPose(startPose, out);
+    CopyPose(endPose, out);
+    OwnerOf(this)->m_states[toState]->Enter(endPose);
     OwnerOf(this)->m_states[fromState]->m_posed = true;
     OwnerOf(this)->m_states[toState]->m_posed = true;
     if (curve == 2) {
         if (!noBefore) {
-            CopyPose(this, 0xB0, out);
-            OwnerOf(this)->m_states[beforeState]->Enter((char *)this + 0xB0);
+            CopyPose(beforePose, out);
+            OwnerOf(this)->m_states[beforeState]->Enter(beforePose);
             OwnerOf(this)->m_states[beforeState]->m_posed = true;
         }
         if (!noAfter) {
-            CopyPose(this, 0x100, out);
-            OwnerOf(this)->m_states[afterState]->Enter((char *)this + 0x100);
+            CopyPose(afterPose, out);
+            OwnerOf(this)->m_states[afterState]->Enter(afterPose);
             OwnerOf(this)->m_states[afterState]->m_posed = true;
         }
     }
@@ -218,8 +218,8 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 // the start record (+0x10) towards the end record (+0x60).
 __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {
-#define rec10 ((CCamOut *)((char *)this + 0x10))   // must stay macros, not locals
-#define rec60 ((CCamOut *)((char *)this + 0x60))
+#define rec10 ((CCamOut *)startPose)    // must stay macros, not locals
+#define rec60 ((CCamOut *)endPose)
     if (mode == 2)
         ownTime += dt;
     float t;
@@ -241,7 +241,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             d -= out->pos;
             CVec4 pull = d * g_camFollowGain;
             const float &len = LengthCall(d);
-            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
+            CVec4 *vel = (CVec4 *)followVelocityRaw;
 #if defined(_M_IX86) && _MSC_VER < 1400
             // ONLY-MATCHING: a pointer to the temporary, whose place on the stack VC 7.1 leaves alone until the sum
             // below has read it. Other compilers may use it again, so they take the named copy.
@@ -256,12 +256,12 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             acc = sum;
             acc *= dt;
             *vel += acc;
-            out->pos += *(CVec4 *)((char *)this + 0x150) * dt;
+            out->pos += *(CVec4 *)followVelocityRaw * dt;
         } else {
             out->quat = rec60->quat;
             out->pos = rec60->pos;
         }
-        out->m_10 = rec60->m_10;
+        out->m_fov = rec60->m_fov;
         OwnerOf(this)->m_flags |= 1ui64 << toState;
         OwnerOf(this)->LeaveSubState(10);
         OwnerOf(this)->m_states[fromState]->m_posed = false;
@@ -289,8 +289,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
     else
         out->pos = LerpCall(rec10->pos, rec60->pos, s);
     out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
-    float from = rec10->m_10;   // must be read only once
-    out->m_10 = (rec60->m_10 - from) * s + from;
+    float from = rec10->m_fov;   // must be read only once
+    out->m_fov = (rec60->m_fov - from) * s + from;
 }
 #undef rec10
 #undef rec60
@@ -325,26 +325,25 @@ float CFlowTimer::Progress()
     return (t - startTime) / duration;
 }
 
-// The follow spring's velocity (+0x150). Must stay a function: it is then read again after a store.
+// The follow spring's velocity. Must stay a function: it is then read again after a store.
 static __forceinline CVec4 &FollowVel(CFlowTimer *t)
 {
-    return *(CVec4 *)((char *)t + 0x150);
+    return *(CVec4 *)t->followVelocityRaw;
 }
 
 // FUNCTION: 0x0015d7c0
-// Refreshes the pose records at +0xB0 and +0x100 (copied from +0x10 / +0x60 while their flags are set,
-// otherwise asked from the flow's states 0x178 / 0x17C), then damps *pos towards `goal` as a spring
-// with the velocity at +0x150 (goal is read uninitialised in the original).
+// Brings the poses of the cameras before and after up to date (copied from the start and end pose where there is no such
+// camera), then damps *pos towards `goal` as a spring with the follow velocity (goal is read uninitialised in the original).
 void CFlowTimer::TrackPose(CVec4 *pos, float dt)
 {
     if (noBefore)
-        CopyPose(this, 0xB0, (CCamOut *)((char *)this + 0x10));
+        CopyPose(beforePose, (CCamOut *)startPose);
     else
-        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[beforeState])->Update((CCamOut *)((char *)this + 0xB0), dt);
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[beforeState])->Update((CCamOut *)beforePose, dt);
     if (noAfter)
-        CopyPose(this, 0x100, (CCamOut *)((char *)this + 0x60));
+        CopyPose(afterPose, (CCamOut *)endPose);
     else
-        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[afterState])->Update((CCamOut *)((char *)this + 0x100), dt);
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[afterState])->Update((CCamOut *)afterPose, dt);
     CVec4 acc;
     acc.x = 0.0f;
     acc.y = 0.0f;

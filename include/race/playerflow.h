@@ -59,7 +59,12 @@ struct CFlowCameraTrack : CFlowCamera
 // object as CB3BehaviourInterpolate (camera/flowtimercamera.h). Elapsed() (0x0015D6C0, this=ECX, result in XMM0) switches on `mode`.
 struct CFlowTimer
 {
-    char  pad000[0x160];
+    char  pad000[0x10];
+    char  startPose[0x50];              // +0x010 the pose of the camera left (a CCamOut, as the next three)
+    char  endPose[0x50];                // +0x060 the pose of the camera entered
+    char  beforePose[0x50];             // +0x0B0 of the camera before the one left (curve 2)
+    char  afterPose[0x50];              // +0x100 of the camera after the one entered (curve 2)
+    float followVelocityRaw[4];         // +0x150 a CVec4 (must stay an array: an aligned member would move the fields)
     char *owner;                        // +0x160
     float startTime;                         // +0x164
     float duration;                         // +0x168 (CB3PlayerCameraManager+0xA88)

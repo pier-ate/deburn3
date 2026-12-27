@@ -38,6 +38,7 @@
 #include "game/raceobj.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
+#include "cg1/viewcamera.h"
 #include "world/staticworld.h"
 #include "world/worldstream.h"
 #include "vehicle/netsnapshot.h"
@@ -142,6 +143,7 @@ struct ISessionObj
 #include <stdlib.h>
 #include "race/playerflow.h"
 #include "render/radialblur.h"
+#include "physics/cardamage.h"          // SCarDefinition
 #include "vehicle/vehiclesim.h"
 
 #include "game/locks.h"
@@ -190,160 +192,6 @@ struct ISessionObj
 // ---- the scenery's box models (light volumes) and the debug triangles (names are ours) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
-// Never built: an older version of RenderWorldView (0x1AE340); the real one is further down.
-#ifdef B3_ENTITYMGR_PREPARE_BODY
-extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
-#define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[])  // 0x005A9A00 (CB3EffectsManager)
-#define g_playersDrawn IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-#define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
-#define g_flowFlagC46 IN_OBJECT(g_game, 0x295c6, unsigned char (*)[])  // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
-extern bool  g_envFlag14C, g_envFlag13C;                    // 0x0060E18C / 0x0060E17C
-extern int   g_envView;                                     // 0x0060E170 (g_environment+0x130)
-extern char  g_hudBuf[];                                    // 0x0060E680
-void __stdcall Prep_RenderTrackStream(void *stream);                                   // ret 4
-void __stdcall Prep_RenderEnvCube(void *gm, void *a, int flag);                     // ret 0xC
-void __stdcall Prep_ReflectView(float f);                                         // this=ESI, ret 4
-void __stdcall Prep_SetViewTransforms(void *gm);                                        // SetViewTransforms
-void __stdcall Prep_SetRenderTarget(void *rt, void *ds);                             // D3D
-void __stdcall Prep_SetViewport(void *p);                                        // D3D
-void __stdcall Prep_ReleaseResource(void *res);                                      // D3DResource_Release
-void __stdcall Prep_Clear(int a, int b, int flags, int c, float z, int d); // D3D Clear, ret 0x18
-void __stdcall Prep_RenderTraffic(void *p, int flag);
-void __stdcall Prep_RenderWorldRaceCars(void *mgr, int a, int b);                        // RenderRaceCars
-void __stdcall Prep_RenderStreamDecals(void *stream);
-void __stdcall Prep_DrawBlobShadows(void *p, int flag);
-void __stdcall Prep_CoronaFxDraw(void *corona, int flag);
-void __stdcall Prep_RenderRacerTags(void *tags);                                     // CRacerTags::Render
-void __stdcall Prep_DrawResultTags(void *p);                                        // this=EAX (flag), ret 4
-void __stdcall Prep_DrawHudCarTags(void *p);                                        // DrawHudCarTags
-void __stdcall Prep_CompositeView(void *view);                                      // this=EAX (gm), ret 4
-bool Prep_BlurSetup(int flag, void *view);                                      // flag=EAX, view=EDI
-void Prep_DrawScreenBlur(void *view);                                                // view=EAX
-void Prep_DrawScreenBlur2();
-void Prep_FeViewDrawPasses(void *view);                                                // view=EAX
-void Prep_FlushFlareC();
-void Prep_RenderBackdropTexture();                                                         // this=EAX (g_environment)
-void Prep_DrawEffectsAndFlare();                                                         // this=ESI
-void Prep_DrawEffect();
-void Prep_SpawnSunFlare();
-void Prep_SpawnFlareA();
-void Prep_ResetEffectAnchor();                                                         // this=EDI (g_corona)
-void Prep_ClearEffectLists();                                                         // this=EAX (g_corona)
-void __stdcall Prep_RenderEffects(int flag);                                       // this=ESI (g_corona)
-void __stdcall Prep_UpdateLights(int flag);                                       // this=ESI
-void Prep_DrawDebug();                                                          // this=EDI (g_app)
-void Prep_RestoreBackBuffer(void *gm);                                      // 0x402C0
-void Prep_FeReleaseHandle(void *handle);                                    // 0x1D9280
-void Prep_LinkStream(void *stream);                                         // 0x19D100, this=ESI
-void Prep_RenderWater(int pass);                                            // 0x3D9E0, this=ESI, pass=EDI
-void Prep_PushRenderTarget(int target);                                     // 0x3C810, this=EDI, ret 4
-bool Prep_IsShowingReplay();                                                // 0x17310, this=EAX (g_game)
-void Prep_DrawDebugBuffer(void *buf);                                       // 0x1ACD20, this=EAX
-
-static __forceinline bool CallSessionSlot(void *obj, int slot)
-{
-    typedef bool (__fastcall *PFN)(void *, int);     // __thiscall: this=ECX
-    return ((PFN)(*(void ***)obj)[slot])(obj, 0);
-}
-
-void __stdcall RenderWorldView(CB3World *mgr, int flag)
-{
-    char *base = (char *)mgr;
-    char *racer = base + flag * 0x27E0;
-    char *view = base + flag * 0x1CC;
-    char *stream = view + 0x12ADC8;
-
-    Prep_LinkStream(stream);
-    g_envView = flag;
-    Prep_RenderBackdropTexture();
-    Prep_RenderEnvCube(&g_graphicsManager, racer + 0x12B810, flag);
-    Prep_RenderWater(flag + 1);
-    Prep_PushRenderTarget(1);
-    void *cam = *(void **)(stream + 0x1C4);
-    float fov = cam ? *(float *)((char *)cam + 0x80) : 0.0f;
-    Prep_ReflectView(fov);
-    Prep_DrawEffectsAndFlare();
-    Prep_SetViewTransforms(&g_graphicsManager);
-    Prep_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
-    Prep_SetViewport(&g_graphicsManager.m_trailPS);
-    Prep_ReleaseResource(g_graphicsManager.m_savedRenderTarget);
-    Prep_ReleaseResource(g_graphicsManager.m_savedDepthStencil);
-    g_graphicsManager.m_savedRenderTarget = 0;
-    g_graphicsManager.m_savedDepthStencil = 0;
-    int clearFlags = 3;
-    if (g_graphicsManager.m_feClearedFlag) {
-        clearFlags = 0xF3;
-        g_graphicsManager.m_feClearedFlag = false;
-    }
-    Prep_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-    Prep_RenderTrackStream(stream);
-    Prep_DrawEffect();
-    Prep_ResetEffectAnchor();
-    if (*(bool *)(view + 0x12AE0C))
-        Prep_RenderTraffic(base + 0x4DE0, flag);
-    Prep_RenderWorldRaceCars(mgr, flag, flag);
-    Prep_ClearEffectLists();
-    Prep_RenderStreamDecals(stream);
-    Prep_DrawBlobShadows(g_hudBuf, flag);
-    Prep_RenderEffects(flag);
-    Prep_CoronaFxDraw(g_corona, flag);
-    Prep_UpdateLights(flag);
-    RenderBlurredSection(stream);
-    if (g_playersDrawn) {
-        for (int i = 0; i < g_netSession.m_numPlayers; i++)
-            if (!g_netSession.m_players[i])
-                break;
-    }
-    if (!*(bool *)(base + 0x144333) && g_graphicsManager.m_viewHasWorld) {
-        if (Prep_IsShowingReplay())
-            Prep_RenderRacerTags(base + 0x12B260);
-        else
-            Prep_DrawResultTags(base + 0x126B50);
-    }
-    void *obj = *(void **)((char *)g_session + 0x1B8);
-    if (obj && CallSessionSlot(obj, 47))
-        Prep_DrawHudCarTags(base + 0x126B50);
-    if (flag < g_localCountA) {
-        CLocalSlot *slot = &g_localSlotA + flag;
-        if (slot)
-            Prep_DrawDebugBuffer((char *)slot + 0x1590);
-    }
-    Prep_SpawnSunFlare();
-    Prep_DrawDebug();
-    if (g_pausedBy == -1)
-        RenderBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50), g_flowFlagC46[flag * 0xC50]);
-    Prep_SpawnFlareA();
-    if (g_envFlag14C && g_envFlag13C)
-        Prep_FlushFlareC();
-    g_envView = -1;
-    Prep_CompositeView((char *)g_graphicsManager.m_currentView2 + 0x50);
-    void *blurView = (char *)g_graphicsManager.m_currentView2 + 0x60;
-    if (Prep_BlurSetup(flag, blurView)) {
-        CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_game.crashSetup2P) {
-            if (Prep_IsShowingReplay()) {
-                if (!CallSessionSlot(*(void **)((char *)g_session + 0x1B8), 41)) {
-                    if ((void *)g_session == (void *)&g_tracker)
-                        goto done;
-                }
-            }
-            sess = g_session;
-        }
-        blurView = (char *)g_graphicsManager.m_currentView2 + 0x60;
-        if (g_graphicsManager.m_feViewPasses && (void *)sess != (void *)&g_game.crashSetup2P) {
-            Prep_DrawScreenBlur(blurView);
-            Prep_DrawScreenBlur2();
-        }
-    } else if (!*(bool *)(racer + 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
-        Prep_FeViewDrawPasses(g_graphicsManager.m_currentView2);
-    }
-done:
-    Prep_FeReleaseHandle(*(void **)((char *)g_graphicsManager.m_currentView + 0x58));
-    g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
-    Prep_RestoreBackBuffer(&g_graphicsManager);
-}
-#endif  // B3_ENTITYMGR_PREPARE_BODY
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_effectDrawArg;                           // 0x004A1CFC
@@ -361,20 +209,47 @@ void DrawModel(CModelDrawView *m);                                  // 0x18DE00 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);
 
+// The coloured triangles of the debug drawing (in a car at +0x1590).
+// Its wall table: 42 triangles (three corners and the normal, 64 bytes each) from +0xA80, their
+// count and the road position (segment, node) the walls start from. Filled by
+// BuildWalls for one local player's section of the track.
+struct SWallTri
+{
+    CVec4 p0, p1, p2, n;
+};
+struct SDebugWallBuffer
+{
+    SWallTri       quad[42];            // +0x000 the near-player quads (GatherWalls, two triangles each)
+    SWallTri       tri[42];             // +0xA80
+    char           vertices[0x24C0 - 0x1500];   // +0x1500 the debug vertex buffer (SDebugTriBuffer::v)
+    int            quadCount;           // +0x24C0 entries used in quad[]
+    int            vertCount;           // +0x24C4 (SDebugTriBuffer::count)
+    int            count;               // +0x24C8
+    CRoadSeg      *seg;                 // +0x24CC
+    unsigned short node;                // +0x24D0
+    int            lastSplit;           // +0x24D4 the split the walls were last anchored at
+    bool           fadeIn;              // +0x24D8 (the walls are drawn only while it is set)
+    bool           nearPlayer;          // +0x24D9 the player is within 6 splits of the anchor
+
+    void GatherWalls(int player);       // 0x1AB820 (this=ECX, ret 4)
+    void BuildWalls(int player);        // 0x1AC430 (this=ESI, ret 4)
+};
+
 // FUNCTION: 0x001ab5f0
-// Clears a 0x24DC-byte buffer (two 0x2A0-dword tables and the counters behind them).
+// Clears the two tables and the counters.
 bool ClearDebugTriBuffer(void *buf)
 {
-    Field<int>(buf, 0x24C0) = 0;
-    Field<int>(buf, 0x24C4) = 0;
-    Field<int>(buf, 0x24C8) = 0;
-    Field<char>(buf, 0x24D9) = 0;
-    Field<char>(buf, 0x24D8) = 0;
-    Field<int>(buf, 0x24D4) = -1;
-    memset(buf, 0, 0x2A0 * 4);
-    memset((char *)buf + 0xA80, 0, 0x2A0 * 4);
-    Field<int>(buf, 0x24CC) = 0;
-    Field<short>(buf, 0x24D0) = 0;
+    SDebugWallBuffer *b = (SDebugWallBuffer *)buf;
+    b->quadCount = 0;
+    b->vertCount = 0;
+    b->count = 0;
+    b->nearPlayer = false;
+    b->fadeIn = false;
+    b->lastSplit = -1;
+    memset(b->quad, 0, sizeof(b->quad));
+    memset(b->tri, 0, sizeof(b->tri));
+    b->seg = 0;
+    b->node = 0;
     return true;
 }
 
@@ -430,30 +305,6 @@ void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CV
 }
 #pragma inline_depth()
 
-// The debug buffer's wall table: 42 triangles (three corners and the normal, 64 bytes each) from +0xA80, the
-// count at +0x24C8 and the road position (segment, node) the walls start from at +0x24CC / +0x24D0. Filled by
-// BuildWalls for one local player's section of the track.
-struct SWallTri
-{
-    CVec4 p0, p1, p2, n;
-};
-struct SDebugWallBuffer
-{
-    SWallTri       quad[42];            // +0x000 the near-player quads (GatherWalls, two triangles each)
-    SWallTri       tri[42];             // +0xA80
-    char           pad1500[0x24C0 - 0x1500];   // the debug vertex buffer (SDebugTriBuffer::v)
-    int            quadCount;           // +0x24C0 entries used in quad[]
-    int            vertCount;           // +0x24C4 (SDebugTriBuffer::count)
-    int            count;               // +0x24C8
-    CRoadSeg      *seg;                 // +0x24CC
-    unsigned short node;                // +0x24D0
-    int            lastSplit;           // +0x24D4 the split the walls were last anchored at
-    bool           fadeIn;              // +0x24D8
-    bool           nearPlayer;          // +0x24D9 the player is within 6 splits of the anchor
-
-    void GatherWalls(int player);       // 0x1AB820 (this=ECX, ret 4)
-    void BuildWalls(int player);        // 0x1AC430 (this=ESI, ret 4)
-};
 typedef char CheckOff_WallCount[offsetof(SDebugWallBuffer, count) == 0x24C8 ? 1 : -1];
 typedef char CheckOff_WallTri[offsetof(SDebugWallBuffer, tri) == 0xA80 ? 1 : -1];
 typedef char CheckOff_WallQuadCount[offsetof(SDebugWallBuffer, quadCount) == 0x24C0 ? 1 : -1];
@@ -881,19 +732,20 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x1D7D
 void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX), render/shadow.cpp
 
 // FUNCTION: 0x001acd20
-// Draws the buffered debug triangles (count at +0x24C4, vertices at +0x1500) when enabled (+0x24D8).
+// Draws the buffered debug triangles when enabled. The parameter's type is wrong: it is the buffer.
 void DrawDebugTriBuffer(CB3World *mgr)
 {
-    if (Field<bool>(mgr, 0x24D8) && Field<int>(mgr, 0x24C4) > 0) {
+    SDebugWallBuffer *buffer = (SDebugWallBuffer *)mgr;
+    if (buffer->fadeIn && buffer->vertCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
         SetBlendMode(0);
         g_globeTexturedPass = 0;
         RwXbSetRenderState(0x93, 0);
         RwXbSetRenderState(0x40, 0);
-        int n = Field<int>(mgr, 0x24C4);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);   // 0x34F8F0 (reg=ECX, data=EDX)
-        RwXbDrawWithState(5, n, (int)((char *)mgr + 0x1500), 0x20);
+        int n = buffer->vertCount;
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);   // 0x34F8F0 (reg=ECX, data=EDX)
+        RwXbDrawWithState(5, n, (int)buffer->vertices, 0x20);
         ResetAlphaBlend();
     }
 }
@@ -950,10 +802,10 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
     if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
-#define PROP_REC (Field<char *>(index, 0x3C) + t * 0x70)    // written out at each use
-        SetupVolume(g_lightVolume, PROP_REC + 0x20, 0, Field<float>(PROP_REC, 0x64) * Field<float>(PROP_REC, 0x64),
-                    Field<float>(PROP_REC, 0x68) * Field<float>(PROP_REC, 0x68), false, *(const CLightBox *)PROP_REC,
-                    (int *)(Field<char *>(index, 8) + Field<short>(PROP_REC, 0x5C) * 0x28));
+#define PROP_REC (&((CStaticWorld *)index)->materialsB[t])    // written out at each use
+        SetupVolume(g_lightVolume, &PROP_REC->slots[0], 0, PROP_REC->nearDistance * PROP_REC->nearDistance,
+                    PROP_REC->farDistance * PROP_REC->farDistance, false, *(const CLightBox *)PROP_REC->box,
+                    &((CStaticWorld *)index)->instances[PROP_REC->meshMaterial[0]].type);
 #undef PROP_REC
         if (*g_lightVolume.type == 9)
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x18);
@@ -985,9 +837,13 @@ __declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget
 int  FrustumTest(void *frustum, const void *corners);       // 0x1B23F0 the frustum at g_graphicsManager+0x680 vs 8 corners
 extern "C" void LightDraw(int a, int b, int c);             // 0x1D7D10
 
+// The geometry block the camera is in, and the one of the section ahead (CWorldStream::Link).
+#define CurGeometry(stream)   ((SStreamGeometry *)(stream)->m_curGeometry)
+#define AheadGeometry(stream) ((SStreamGeometry *)(stream)->m_wantedGeometry)
+
 static __forceinline void *Frustum()
 {
-    return (char *)&g_graphicsManager + 0x680;
+    return g_graphicsManager.m_viewFrustum;
 }
 
 // FUNCTION: 0x001ad050
@@ -1001,8 +857,8 @@ void CMeshRenderer::RenderGroup(CMeshGroup *group)
         for (int i = 0; i < group->batch.numParts; i++) {
             CMeshPart *part = &group->batch.parts[i];
             short idx = ((short *)group->data)[i];
-            g_lightVolume.SetType((int *)(Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28));
-            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+            g_lightVolume.SetType(&world->instances[idx].type);
+            LightDraw(part->primitive, part->count, (int)part->data);
         }
     }
 }
@@ -1036,7 +892,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
             CMeshGroup *g = &list->groups[i];
             CMeshPart *part = g->batch.parts;
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
-            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+            LightDraw(part->primitive, part->count, (int)part->data);
         }
     }
     if (refl) {
@@ -1051,10 +907,10 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
             CMeshGroup *g = &list->groups[i];
             int idx = *(short *)g->data;
             CMeshPart *part = g->batch.parts;
-            char *ty = Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28;
-            if (Field<unsigned short>(ty, 0x24) & 0x200) {
+            CStaticInstance *material = &world->instances[idx];
+            if (material->flags & STATIC_MATERIAL_SCROLLS) {
                 CVec4 scroll;
-                scroll.x = 1.0f - (Field<float>(ty, 0x1C) - (float)floor(Field<float>(ty, 0x1C)));
+                scroll.x = 1.0f - (material->scroll - (float)floor(material->scroll));
                 scroll.y = 0.0f;
                 scroll.z = 0.0f;
                 D3DDevice_SetVertexShaderConstant1(0x63, &scroll);
@@ -1066,7 +922,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
                 D3DDevice_SetVertexShaderConstant1(0x63, &still);
             }
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
-            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+            LightDraw(part->primitive, part->count, (int)part->data);
         }
     }
 }
@@ -1080,29 +936,29 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
     switch (mode) {
     case 0:
         first = 0;
-        last = Field<signed char>(Field<char *>(renderer, 4), 0x14);
+        last = renderer->world->firstListMode1;
         break;
     case 1:
-        first = Field<signed char>(Field<char *>(renderer, 4), 0x14);
-        last = Field<signed char>(Field<char *>(renderer, 4), 0x15);
+        first = renderer->world->firstListMode1;
+        last = renderer->world->firstListMode2;
         break;
     default:
-        first = Field<signed char>(Field<char *>(renderer, 4), 0x15);
-        last = Field<short>(Field<char *>(renderer, 4), 0x1C);
+        first = renderer->world->firstListMode2;
+        last = renderer->world->numListsA;
         break;
     }
     for (int i = first; i < last; i++) {
-        CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(Field<char *>(renderer, 4), 0x24) + i * 8);
+        CMeshGroupList *list = &renderer->world->listsA[i];
         for (int g = 0; g < list->count; g++) {
             CMeshGroup *group = &list->groups[g];
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&group->batch, 0x1C);
             for (int k = 0; k < group->batch.numParts; k++) {
                 CMeshPart *part = &group->batch.parts[k];
                 short idx = ((short *)group->data)[k];
-                int *type = (int *)(Field<char *>(Field<char *>(renderer, 4), 8) + idx * 0x28);
+                int *type = &renderer->world->instances[idx].type;
                 if (*type != 2) {
                     g_lightVolume.SetTypeB(type);
-                    LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+                    LightDraw(part->primitive, part->count, (int)part->data);
                 }
             }
         }
@@ -1115,9 +971,9 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 // around the camera's, or -1.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
-    if (!Field<char>(stream, 0x44))
+    if (!stream->m_flush)               // set while both rings are loaded
         return -1;
-    int first = Field<int>(stream, 0x4C) - 4;
+    int first = stream->m_lightSection - 4;
     if (first < 0)
         first += stream->m_numB;
     int last = first + 9;
@@ -1127,7 +983,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
         int i = first;
         do {
             slot = i % n;
-            if (BlockContains((const SBlockBounds *)((char *)Field<void *>(stream, 0x17C + slot * 4) + 0x70), pos))
+            if (BlockContains((const SBlockBounds *)((char *)stream->m_blocksB[slot] + 0x70), pos))
                 return slot;
             i++;
         } while (i < last);
@@ -1136,43 +992,43 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 }
 
 // FUNCTION: 0x001ad510
-// Walks one chain of lighting records (linked by signed bytes at +0x8C) of the block at
-// [stream->m_near[0][a]] starting at the entry in the link table; draws those the frustum sees.
+// Draws the mesh parts of near block `a` (first row) that have material `b` of the current geometry block and that
+// the frustum sees; `all`: without the test. The parts of one material are chained.
 void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all)
 {
     bool started = false;
-    signed char c = Field<signed char>(Field<char *>(ws, 0x1C4), a * 0xA9 + b + 0x12D);
+    signed char c = CurGeometry(ws)->links[a].farParts[b];
     while (c >= 0) {
-        char *rec = Field<char *>(ws->m_near[0][a], 0x5C) + c * 0x90;
-        if (all || FrustumTest(Frustum(), rec)) {
+        CMeshPart *part = &((CMeshBatch *)ws->m_near[0][a]->geometry)->parts[c];
+        if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
-                short idx = Field<short>(Field<char *>(ws, 0x1C4), 0x84 + b * 2);
-                g_lightVolume.SetType((int *)(Field<char *>(g_streamIndex, 8) + idx * 0x28));
+                short idx = CurGeometry(ws)->materials[b];
+                g_lightVolume.SetType(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
-            LightDraw(Field<int>(rec, 0x80), Field<int>(rec, 0x84), Field<int>(rec, 0x88));
+            LightDraw(part->primitive, part->count, (int)part->data);
         }
-        c = rec[0x8C];
+        c = part->next;
     }
 }
 
 // FUNCTION: 0x001ad5e0
-// The same walk over the second block row (m_near[1], links at +0x180) with the other volume type.
+// The same for the near blocks of the second row, with SetTypeB.
 void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
 {
     bool started = false;
-    signed char c = Field<signed char>(Field<char *>(ws, 0x1C4), a * 0xA9 + b + 0x180);
+    signed char c = CurGeometry(ws)->links[a].nearParts[b];
     while (c >= 0) {
-        char *rec = Field<char *>(ws->m_near[1][a], 0x5C) + c * 0x90;
-        if (all || FrustumTest(Frustum(), rec)) {
+        CMeshPart *part = &((CMeshBatch *)ws->m_near[1][a]->geometry)->parts[c];
+        if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
-                short idx = Field<short>(Field<char *>(ws, 0x1C4), 0x84 + b * 2);
-                g_lightVolume.SetTypeB((int *)(Field<char *>(g_streamIndex, 8) + idx * 0x28));
+                short idx = CurGeometry(ws)->materials[b];
+                g_lightVolume.SetTypeB(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
-            LightDraw(Field<int>(rec, 0x80), Field<int>(rec, 0x84), Field<int>(rec, 0x88));
+            LightDraw(part->primitive, part->count, (int)part->data);
         }
-        c = rec[0x8C];
+        c = part->next;
     }
 }
 
@@ -1181,9 +1037,9 @@ void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
 // block's bounding box (the block pointers at +0x7C); this=EAX.
 void WorldStream_CullBlocks(void *self)
 {
-    unsigned short *flags = &Field<unsigned short>(self, 0x58);
+    unsigned short *flags = ((CWorldStream *)self)->m_visible;
     memset(flags, 0, 17 * sizeof(unsigned short));
-    void **blocks = &Field<void *>(self, 0x7C);
+    SStreamBlock **blocks = ((CWorldStream *)self)->m_near[0];
     for (int n = 17; n != 0; n--, blocks++, flags++) {
         char *b = (char *)*blocks;
         if (b) {
@@ -1216,19 +1072,19 @@ void WorldStream_CullBlocks(void *self)
 // Culls the 17 stream blocks (0x1AD6B0), then for every visible block binds its vertex buffer and
 // draws its light chains (0x1AD510) with stage 0 address mode 3; then the 8 near mesh-group lists
 // (RenderGroup 0x1AD050) and the sky/backdrop group (0x1AD120) between Render_Begin/Render_End.
-static __forceinline float StreamCameraFov(char *cam)
+static __forceinline float StreamWaterHeight(const SStreamGeometry *block)
 {
-    if (!cam)
+    if (!block)
         return 0.0f;
-    return Field<float>(cam, 0x80);
+    return block->waterHeight;
 }
 
 // FUNCTION: 0x001ad7a0
 // Draws the track; see above.
 void __stdcall RenderTrackStream(CWorldStream *stream)
 {
-    SStreamIndex *index = g_streamIndex;
-    if (!Field<char>(stream, 0x44))
+    CStaticWorld *index = (CStaticWorld *)g_streamIndex;
+    if (!stream->m_flush)
         return;
     WorldStream_CullBlocks(stream);
     Render_Begin();
@@ -1236,33 +1092,32 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
     RwXbSetStageState(0, 4, 3);
     RwXbSetStageState(0, 8, 4);
     for (int j = 0; j < 17; j++) {
-        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
-        if (vis && Field<char>(&g_graphicsManager, 0x57)) {
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
-            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x73); i++)
+        int vis = (unsigned char)stream->m_visible[j] & 3;
+        if (vis && g_graphicsManager.m_farLightChainsOn) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)stream->m_near[0][j]->geometry, 0x1C);
+            for (int i = 0; i < CurGeometry(stream)->numOpaque; i++)
                 DrawLightChainA(stream, j, i, vis == 2);
         }
     }
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     for (int k = 0; k < 8; k++) {
-        signed char c = Field<signed char>(Field<char *>(stream, 0x1C8), 0x74 + k);
-        if (c >= 0 && Field<char>(&g_graphicsManager, 0x55)) {
-            char *list = Field<char *>(index, 0x24) + c * 8;
-            for (int g = 0; g < Field<short>(list, 0); g++)
-                g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(list, 4) + g * 0x60));
+        signed char c = AheadGeometry(stream)->meshLists[k];
+        if (c >= 0 && g_graphicsManager.m_55) {
+            CMeshGroupList *list = &index->listsA[c];
+            for (int g = 0; g < list->count; g++)
+                g_meshRenderer.RenderGroup(&list->groups[g]);
         }
     }
-    if (Field<char>(&g_graphicsManager, 0x55)) {
-        char *t = Field<char *>(stream, 0x1C4);
-        signed char wc = Field<signed char>(t, 0x7E);
-        if (wc >= 0) {
-            void *list2 = 0;
-            if (Field<signed char>(t, 0x7F) >= 0)
-                list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
-            float fov = StreamCameraFov(Field<char *>(stream, 0x1C4));
-            g_meshRenderer.RenderWater(fov, (CMeshGroupList *)(Field<char *>(index, 0x2C) + wc * 8),
-                                       (CMeshGroupList *)list2);
+    if (g_graphicsManager.m_55) {
+        SStreamGeometry *block = CurGeometry(stream);
+        signed char water = block->waterList;
+        if (water >= 0) {
+            CMeshGroupList *reflected = 0;
+            if (block->reflectedList >= 0)
+                reflected = &index->listsC[block->reflectedList];
+            float height = StreamWaterHeight(CurGeometry(stream));
+            g_meshRenderer.RenderWater(height, &index->listsB[water], reflected);
         }
     }
     ResetBlurPassStates();
@@ -1279,15 +1134,14 @@ static __forceinline void DrawInstanceBlock(char count, const float *m, bool all
 // A row-2 block of the stream (+0x10C): the instance count and the matrices of each light-volume type. Always read
 // through the full expression: the game loads the block pointer and the count again for the call's arguments.
 struct SInstanceBlock { char *counts; float **mats; };
-struct SInstanceRow   { char pad[0x10C]; SInstanceBlock *blocks[17]; };
-#define INST_BLOCK(k) (((SInstanceRow *)stream)->blocks[k])
+#define INST_BLOCK(k) ((SInstanceBlock *)stream->m_near[2][k])
 
 // The instances of type `type` in the visible row-2 blocks within two sections of the current one, block 16 down to 0.
 static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
 {
     for (int k = 16; k >= 0; k--) {
-        int link = Field<signed char>(Field<char *>(stream, 0x1C4), 0x12A + k * 0xA9);
-        int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+        int link = CurGeometry(stream)->links[k].offset;
+        int vis = (unsigned char)stream->m_visible[k] & 3;
         if (link >= -2 && link <= 2 && vis && INST_BLOCK(k)->counts[type] != 0)
             DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
     }
@@ -1297,8 +1151,8 @@ static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
 // Draws the track's scenery into one face of the environment cube; see above. INST_BLOCK must be written out at each use.
 void __stdcall RenderStreamCube(CWorldStream *stream)
 {
-    SStreamIndex *index = g_streamIndex;
-    if (!Field<char>(stream, 0x44))
+    CStaticWorld *index = (CStaticWorld *)g_streamIndex;
+    if (!stream->m_flush)
         return;
     WorldStream_CullBlocks(stream);
     Render_Begin();
@@ -1306,33 +1160,33 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     RwXbSetStageState(0, 5, 1);
-    if (Field<char>(&g_graphicsManager, 0x58)) {
+    if (g_graphicsManager.m_nearLightChainsOn) {
         for (int j = 0; j < 17; j++) {
-            int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+            int vis = (unsigned char)stream->m_visible[j] & 3;
             if (!vis)
                 continue;
-            char *block = Field<char *>(stream, 0xC4 + j * 4);
+            SStreamBlock *block = stream->m_near[1][j];
             if (!block)
                 continue;
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(block + 0x50), 0x1C);
-            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)block->geometry, 0x1C);
+            for (int i = 0; i < CurGeometry(stream)->numMaterials; i++)
                 DrawLightChainB(stream, j, i, vis == 2);
         }
     }
-    if (Field<char>(&g_graphicsManager, 0x5A)) {
-        for (int i = 0; i < index->m_34; i++) {
-#define CUBE_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
+    if (g_graphicsManager.m_meshInstancesOn) {
+        for (int i = 0; i < index->numMaterialsA; i++) {
+#define CUBE_REC (&index->materialsA[i])   // re-read: the game reloads the table pointer each use
             bool rotate = false;
             float spin = 0.0f;
-            if (Field<unsigned short>(CUBE_REC, 0x62) & 4) {
+            if (CUBE_REC->flagsWord & MATERIAL_SPINS) {
                 rotate = true;
-                spin = Field<float>(CUBE_REC, 0x6C);
+                spin = CUBE_REC->spin;
             }
-            if (Field<unsigned short>(CUBE_REC, 0x62) & 2) {
-                g_lightVolume.Setup(CUBE_REC + 0x48, 0, *(const CLightBox *)CUBE_REC,
-                                    (int *)(Field<char *>(index, 8) + Field<short>(CUBE_REC, 0x60) * 0x28),
-                                    Field<float>(CUBE_REC, 0x64) * Field<float>(CUBE_REC, 0x64),
-                                    Field<float>(CUBE_REC, 0x68) * Field<float>(CUBE_REC, 0x68) * 0.25f, spin, rotate);
+            if (CUBE_REC->flagsWord & MATERIAL_SLOT2) {
+                g_lightVolume.Setup(&CUBE_REC->slots[2], 0, *(const CLightBox *)CUBE_REC->box,
+                                    &index->instances[CUBE_REC->meshMaterial[2]].type,
+                                    CUBE_REC->nearDistance * CUBE_REC->nearDistance,
+                                    CUBE_REC->farDistance * CUBE_REC->farDistance * 0.25f, spin, rotate);
                 DrawCubeBlocks(stream, i);
             }
 #undef CUBE_REC
@@ -1349,17 +1203,17 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 #define g_crashPropTable IN_OBJECT(g_world, 0x128c74, SCrashPropTable *)  // 0x00737674
 
 // All instances of one type. Must take the material's number, not its byte offset.
-static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, short material)
+static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, CStaticWorld *index, short material)
 {
-    if (Field<unsigned char>(Field<char *>(index, 8) + material * 0x28, 0x24) & 0x10) {
+    if ((unsigned char)index->instances[material].flags & STATIC_MATERIAL_ASCENDING) {
         for (int k = 0; k < 17; k++) {
-            int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+            int vis = (unsigned char)stream->m_visible[k] & 3;
             if (vis && INST_BLOCK(k)->counts[type] != 0)
                 DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
         }
     } else {
         for (int k = 16; k >= 0; k--) {
-            int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+            int vis = (unsigned char)stream->m_visible[k] & 3;
             if (vis && INST_BLOCK(k)->counts[type] != 0)
                 DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
         }
@@ -1371,54 +1225,54 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
 // ONLY-MATCHING: the two equal arms on `index`, and only the first record address in a local (`rec`).
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
-    SStreamIndex *index = g_streamIndex;
-    if (!Field<char>(stream, 0x44))
+    CStaticWorld *index = (CStaticWorld *)g_streamIndex;
+    if (!stream->m_flush)
         return;
     Render_Begin();
     for (int j = 16; j >= 0; j--) {
-        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
-        if (vis && Field<char>(&g_graphicsManager, 0x57)) {
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
-            for (int i = Field<signed char>(Field<char *>(stream, 0x1C4), 0x73);
-                 i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+        int vis = (unsigned char)stream->m_visible[j] & 3;
+        if (vis && g_graphicsManager.m_farLightChainsOn) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)stream->m_near[0][j]->geometry, 0x1C);
+            for (int i = CurGeometry(stream)->numOpaque;
+                 i < CurGeometry(stream)->numMaterials; i++)
                 DrawLightChainA(stream, j, i, vis == 2);
         }
     }
-    if (Field<char>(&g_graphicsManager, 0x59)) {
-        for (int i = 0; i < index->m_34; i++) {
-#define DECAL_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
-            char *rec = DECAL_REC;
-            short material = Field<short>(rec, 0x5C);
+    if (g_graphicsManager.m_sceneryOn) {
+        for (int i = 0; i < index->numMaterialsA; i++) {
+#define DECAL_REC (&index->materialsA[i])   // re-read: the game reloads the table pointer each use
+            CMaterial *rec = DECAL_REC;
+            short material = rec->meshMaterial[0];
             bool rotate = false;
             float spin = 0.0f;
-            if (Field<unsigned char>(DECAL_REC, 0x62) & 4) {
+            if (DECAL_REC->flags & MATERIAL_SPINS) {
                 rotate = true;
-                spin = Field<float>(DECAL_REC, 0x6C);
+                spin = DECAL_REC->spin;
             }
             // matching: equal arms, see the note above
-            g_lightVolume.Setup(DECAL_REC + 0x20, (index ? (int)Field<signed char>(DECAL_REC, 0x62)
-                                                         : (int)Field<signed char>(DECAL_REC, 0x62)) & 1,
-                                *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + material * 0x28),
-                                Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
-                                Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
+            g_lightVolume.Setup(&DECAL_REC->slots[0], (index ? (int)DECAL_REC->flagsSigned
+                                                             : (int)DECAL_REC->flagsSigned) & MATERIAL_SLOT1,
+                                *(const CLightBox *)DECAL_REC->box, &index->instances[material].type,
+                                DECAL_REC->nearDistance * DECAL_REC->nearDistance,
+                                DECAL_REC->farDistance * DECAL_REC->farDistance, spin, rotate);
             DrawTypeBlocks(stream, i, index, material);
-            if (Field<unsigned char>(DECAL_REC, 0x62) & 1) {
-                material = Field<short>(DECAL_REC, 0x5E);
-                g_lightVolume.Setup(DECAL_REC + 0x34, 2, *(const CLightBox *)DECAL_REC,
-                                    (int *)(Field<char *>(index, 8) + material * 0x28),
-                                    Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
-                                    Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
+            if (DECAL_REC->flags & MATERIAL_SLOT1) {
+                material = DECAL_REC->meshMaterial[1];
+                g_lightVolume.Setup(&DECAL_REC->slots[1], 2, *(const CLightBox *)DECAL_REC->box,
+                                    &index->instances[material].type,
+                                    DECAL_REC->nearDistance * DECAL_REC->nearDistance,
+                                    DECAL_REC->farDistance * DECAL_REC->farDistance, spin, rotate);
                 DrawTypeBlocks(stream, i, index, material);
             }
 #undef DECAL_REC
         }
     }
-    if (Field<char>(&g_graphicsManager, 0x5B)) {
-        char *blk = Field<char *>(stream, 0x1C8);
+    if (g_graphicsManager.m_crashPropsOn) {
+        SStreamGeometry *block = AheadGeometry(stream);
         signed char offs[17];
         for (int k = 0; k < 17; k++)
-            offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
-        g_crashPropTable.Draw(17, Field<short>(blk, 4), offs);
+            offs[k] = block->links[k].offset;
+        g_crashPropTable.Draw(17, (short)block->section, offs);
     }
     ResetBlurPassStates();
 }
@@ -1426,18 +1280,19 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
 // FUNCTION: 0x001ae200 ?RenderBlurredSection@@YAXPAX@Z
 void RenderBlurredSection(void *task)
 {
-    if (!Field<char>(task, 0x44))
+    CWorldStream *stream = (CWorldStream *)task;
+    if (!stream->m_flush)
         return;
-    SStreamIndex *index = g_streamIndex;
-    if (Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) < 0)
+    CStaticWorld *index = (CStaticWorld *)g_streamIndex;
+    if (AheadGeometry(stream)->blurredList < 0)
         return;
-    if (Field<char>(&g_graphicsManager, 0x56)
-        && !(&g_hudHidden)[Field<int>(task, 0x1C) * 0x27E0]
+    if (g_graphicsManager.m_56
+        && !(&g_hudHidden)[stream->m_owner * 0x27E0]
         && !g_noFrontEndReturn
         && (!g_game.IsCrashMode()
             || !Field<ISessionObj *>(g_session, 0x1B8)->IsCrashIntroPlaying())) {
         Render_Begin();
-        CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
+        CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
         ResetBlurPassStates();
     }
@@ -1447,7 +1302,7 @@ void RenderBlurredSection(void *task)
 // (formerly not matching:  M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
 void CB3World::BeginFrame()
 {
-    if (!Field<int>(&g_graphicsManager, 0x50))
+    if (!g_graphicsManager.m_splitMode)
         RenderWorldView(this, 0);
     else
         RenderWorldView(this, 1);
@@ -1491,17 +1346,17 @@ static __forceinline void EnvDrawEffect()
     g_environment.DrawEffect();
 }
 
-static __forceinline float StreamFov(CWorldStream *stream)
+static __forceinline float GroundReflectionHeight(CWorldStream *stream)
 {
-    void *cam = Field<void *>(stream, 0x1C4);
-    if (!cam)
+    SStreamGeometry *block = CurGeometry(stream);
+    if (!block)
         return 0.0f;
-    return Field<float>(cam, 0x80);
+    return block->waterHeight;
 }
 
 static __forceinline void PrepareReflect(CWorldStream *stream)
 {
-    g_graphicsManager.ReflectView(StreamFov(stream));
+    g_graphicsManager.ReflectView(GroundReflectionHeight(stream));
 }
 
 static __forceinline bool IsCrashSetup2P(CSnapSession *session)
@@ -1532,7 +1387,6 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     SPrepareWorld *world = (SPrepareWorld *)mgr;
     char *racer = (char *)world + flag * 0x27E0;
     CWorldStream *stream = (CWorldStream *)&world->views[flag];
-    char *gm = (char *)&g_graphicsManager;
 
     stream->Link();
     g_environment.m_entry = flag;
@@ -1546,7 +1400,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_environment.DrawEffectsAndFlare();
     SetViewTransforms((SWaterView *)&g_graphicsManager);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
-    D3DDevice_SetViewport((D3DVIEWPORT8 *)(gm + 0x600));
+    D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedDepthStencil);
     g_graphicsManager.m_savedRenderTarget = 0;
@@ -1583,7 +1437,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
             } while (i < n);
         }
     }
-    if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {
+    if (!Field<bool>(base, 0x144333) && g_graphicsManager.m_viewHasWorld) {
         if (g_game.IsCrashMode())
             ((CRacerTags *)(base + 0x12B260))->Render();
         else
@@ -1599,12 +1453,12 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     }
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
-    if (Field<int>(&g_game, 0x2E1DC) == -1)
+    if (g_game.pausedBy == -1)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
                     Field<unsigned char>(&g_game, 0x295C6 + flag * 0xC50));
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740): the sun-flare quads.
-    if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
+    if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
     g_graphicsManager.CompositeView((const float *)((char *)g_graphicsManager.m_currentView2 + 0x50));
@@ -1622,7 +1476,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_graphicsManager.m_currentView2);
     }
-    RwCameraEndUpdate(Field<RwCamera *>(g_graphicsManager.m_currentView, 0x58));
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
@@ -1637,7 +1491,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
 // with the same glow and composite steps as Prepare. The light constants are the original's floats at 0x3B1900.
 static __forceinline void SetLobbyLight(char *car, bool mirror)
 {
-    float *l = (float *)(car + 0x6C);
+    float *l = ((SCarDefinition *)(car + 0x10))->light;
     if (mirror) {
         l[0] = 0.3125f;       l[1] = -0.247825757f; l[2] = -0.0931382477f;
         l[3] = 0.150000006f;  l[4] = 0.146874994f;  l[5] = 0.0851906464f;
@@ -1651,29 +1505,30 @@ static __forceinline void SetLobbyLight(char *car, bool mirror)
 
 // CGraphicsManager::RenderWater(1) 0x3D9E0 and its BeginView(1) 0x2F330, which the game expands in 0x1AE6F0 (0x1AE73C-
 // 0x1AE7B0): the first view's camera pair, the render target's size, a zero origin, then the view block.
-static __forceinline void RefreshLobbyViewBlock(CGraphicsManager *gm, char *target)
+static __forceinline void RefreshLobbyViewBlock(CGraphicsManager *gm, const SRenderView *target)
 {
-    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
-    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
-    UpdateViewBlock(gm, (char *)gm + 0x500);
+    gm->m_viewWidth = target->width;
+    gm->m_viewHeight = target->height;
+    UpdateViewBlock(gm, gm->m_viewMatrix);
 }
 static __forceinline void BeginLobbyView(CGraphicsManager *gm)
 {
-    char *self = (char *)gm;
-    g_graphicsManager.m_currentView = (CViewCamera *)(self + 0x90);
-    g_graphicsManager.m_currentView2 = self + 0x1D0;
-    RwCameraBeginUpdate(*(RwCamera **)(self + 0xE8));
-    char *target = (char *)g_graphicsManager.m_currentView;
-    float w = *(float *)(*(char **)(target + 0x58) + 0x68);
-    *(float *)(self + 0x9A0) = w;
-    float h = *(float *)(*(char **)(target + 0x58) + 0x6C);
-    *(float *)(self + 0x9A4) = h;
-    *(int *)(self + 0x990) = 0;
-    *(int *)(self + 0x994) = 0;
+    g_graphicsManager.m_currentView = (CViewCamera *)&gm->m_halfViews[0];
+    g_graphicsManager.m_currentView2 = gm->m_blurViews[0];
+    RwCameraBeginUpdate(gm->m_halfViews[0].camera);
+    const SRenderView *target = (const SRenderView *)g_graphicsManager.m_currentView;
+    float w = target->camera->viewWindowX;
+    gm->m_viewWindowX = w;
+    float h = target->camera->viewWindowY;
+    gm->m_viewWindowY = h;
+    gm->m_viewX = 0;
+    gm->m_viewY = 0;
     RefreshLobbyViewBlock(gm, target);
 }
+// Turns the car upside down in place: its height and the y of its up axis (car + 0x10 is its SCarDefinition).
 static __forceinline void FlipLobbyCar(char *car)
 {
+    // ONLY-MATCHING: through offsets, or the store of `visible` before the call moves.
     Field<float>(car, 0x44) = 0.0f - Field<float>(car, 0x44);
     Field<float>(car, 0x24) = 0.0f - Field<float>(car, 0x24);
 }
@@ -1691,12 +1546,11 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
 {
     CONV_STACK_ASM(mgr);    // keeps mgr on the stack, as in the game
     char *base = (char *)mgr;
-    char *gm = (char *)&g_graphicsManager;
 
     g_environment.m_entry = 0;
     g_environment.RenderBackdropTexture();
     if (cursor >= 0)
-        RenderLobbyCube(&g_graphicsManager, &Field<CVec4>(Field<char *>(base, 0x12B7A8 + cursor * 4), 0x40));
+        RenderLobbyCube(&g_graphicsManager, &((SCarDefinition *)(Field<char *>(base, 0x12B7A8 + cursor * 4) + 0x10))->m.row[3]);
     else {
         CVec4 zero;
         zero.v = _mm_setzero_ps();
@@ -1709,7 +1563,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     g_environment.DrawEffectsAndFlare();
     SetViewTransforms((SWaterView *)view);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
-    D3DDevice_SetViewport((D3DVIEWPORT8 *)(gm + 0x600));
+    D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedDepthStencil);
     g_graphicsManager.m_savedRenderTarget = 0;
@@ -1728,7 +1582,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     if (cursor >= 0) {
         char *car = Field<char *>(base, 0x12B7A8 + cursor * 4);
         SetLobbyLight(car, true);
-        Field<char>(car, 0x6B) = 1;
+        ((SCarDefinition *)(car + 0x10))->visible = 1;
         FlipLobbyCar(car);
         *((unsigned char *)&g_blurTune + 0x25) = 1;
         DrawModel((CModelDrawView *)car);
@@ -1744,15 +1598,15 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     if (cursor >= 0)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();
-    if (Field<int>(&g_game, 0x2E1DC) == -1)
+    if (g_game.pausedBy == -1)
         LobbyBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
                    Field<unsigned char>(&g_game, 0x295C6));
     g_environment.SpawnFlareA();
-    if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
+    if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
     Mvp_ViewComposite((char *)g_graphicsManager.m_currentView2 + 0x50);
-    RwCameraEndUpdate(Field<RwCamera *>(g_graphicsManager.m_currentView, 0x58));
+    RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);

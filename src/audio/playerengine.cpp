@@ -348,7 +348,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->m_right * stepRight), r->m_forward * stepForward);
     CSoundParams params;
     float speed = car->m_bc;
-    *(float *)((char *)&g_trackAudio + 0x8A8) = speed;
+    g_trackAudio.m_playerSpeed = speed;
     for (int i = 0; i < 4; i++) {
         int w = i & 1;
         int sel = EngineWheelKind(wheels[w]);
@@ -417,7 +417,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
-                sprintf(g_engineSoundDebug.m_name[i], "[%s]", *(const char **)((char *)params.m_sound->m_data + 4));
+                sprintf(g_engineSoundDebug.m_name[i], "[%s]", params.m_sound->m_data->m_name);
             }
             m_voices[i]->SetParams(&params);
             g_engineSoundDebug.m_freq[i] = params.m_frequency;

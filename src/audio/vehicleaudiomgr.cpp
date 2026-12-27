@@ -125,7 +125,7 @@ void CSoundMgr::Init()
     config.m_bankSlotSizes = g_soundEngineTable;
     config.m_numStreamVoices = 2;
     config.m_0c = 4;
-    ((CEngineDsp *)((char *)this + 0x6910))->Init(m_effects);
+    IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
     config.m_28 = g_soundEngineTable2;
     config.m_2c = 2;
     config.m_surround = m_surround;
@@ -141,13 +141,13 @@ void CSoundMgr::Init()
     config.m_streamMemorySize = g_memoryManager.m_streamPool.size;
     InitEngine(&config);
 
-    g_listenerCtl[0].m_listener = (CSoundListener *)AudioCreateListener(0, 4, 0, 0);
+    g_listenerCtl[0].m_listener = (CListenerData *)AudioCreateListener(0, 4, 0, 0);
     g_listenerCtl[0].m_04 = 0.0f;
     g_listenerCtl[0].m_flow = 0;
-    g_listenerCtl[1].m_listener = (CSoundListener *)AudioCreateListener(0, 4, 0, 0);
+    g_listenerCtl[1].m_listener = (CListenerData *)AudioCreateListener(0, 4, 0, 0);
     g_listenerCtl[1].m_04 = 0.0f;
     g_listenerCtl[1].m_flow = 0;
-    CListenerSet *listeners = (CListenerSet *)((char *)this + 0x520);
+    CListenerSet *listeners = &m_listeners;
     listeners->m_listeners[0] = (CAudioListener *)&g_listenerCtl[0];
     AudioListenerPrepareA((int)g_listenerCtl[0].m_listener);
     AudioListenerPrepareB((int)g_listenerCtl[0].m_listener);
@@ -155,7 +155,7 @@ void CSoundMgr::Init()
     AudioListenerPrepareA((int)g_listenerCtl[1].m_listener);
     SetListenerCount(listeners, 1);
 
-    ((CAudioGame *)((char *)this + 0x2E10))->Init();
+    ((CAudioGame *)&m_vehicleAudio)->Init();
     SetSfxVolume(1.0f);
     m_bank = 0;
     m_bankMemory = 0;

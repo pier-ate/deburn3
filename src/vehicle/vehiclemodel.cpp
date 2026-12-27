@@ -1456,22 +1456,22 @@ void DrawModel(CModelDrawView *m)
 {
     if (!m->m_visible)
         return;
-    if (!g_graphicsManager.m_raceCarDrawOn)
+    if (!g_graphicsManager.m_carsDrawOn)
         return;
     CViewCamera *view = g_graphicsManager.m_currentView;
     CVec4 d;
     d.v = _mm_sub_ps(m->m_matrix.row[3].v, view->m_target->m_placement.pos.v);
     float distSq = LengthSq(d);
-    float t0 = g_graphicsManager.m_raceCarLodFar * *(float *)((char *)view + 0x90);
+    float t0 = g_graphicsManager.m_carLodDistances[2] * *(float *)((char *)view + 0x90);
     int lod;
     if (distSq > t0 * t0) {
         lod = 0;
     } else {
-        float t1 = g_graphicsManager.m_raceCarLodMid * *(float *)((char *)view + 0x90);
+        float t1 = g_graphicsManager.m_carLodDistances[1] * *(float *)((char *)view + 0x90);
         if (distSq > t1 * t1) {
             lod = 1;
         } else {
-            float t2 = g_graphicsManager.m_raceCarLodNear * *(float *)((char *)view + 0x90);
+            float t2 = g_graphicsManager.m_carLodDistances[0] * *(float *)((char *)view + 0x90);
             lod = distSq > t2 * t2 ? 2 : 3;
         }
     }

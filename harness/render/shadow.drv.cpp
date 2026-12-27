@@ -55,6 +55,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     SetBlendMode(a);           // 0x1ACD4D: eax = mode
     BindDrawTexture((void *)a);
     BindDrawTexture(0);
-    DrawDebugTriStrip((const CMatrix *)g_graphicsManager.m_shadowMatrix, (CDebugVertex *)a, b);
-    DrawDebugLines((const CMatrix *)(g_graphicsManager.m_shadowConst ? g_graphicsManager.m_shadowMatrix : g_graphicsManager.m_shadowMatrix + 1), (CDebugVertex *)b, a);
+    DrawDebugTriStrip((const CMatrix *)g_graphicsManager.m_viewProjMatrix, (CDebugVertex *)a, b);
+    DrawDebugLines((const CMatrix *)(g_graphicsManager.m_viewProjTransposed ? g_graphicsManager.m_viewProjMatrix : g_graphicsManager.m_viewProjMatrix + 1), (CDebugVertex *)b, a);
 }

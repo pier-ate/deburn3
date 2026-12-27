@@ -152,7 +152,7 @@ static __forceinline unsigned char StreamBlockShows(CWorldStream *stream, int id
 {
     for (int j = 0; j < kStreamLinks; j++) {
         if (stream->m_near[1][j] == stream->m_blocksB[id])
-            return (stream->m_nearShown[j][0] & 3) != 0;
+            return ((unsigned char)stream->m_visible[j] & 3) != 0;
     }
     return 1;
 }

@@ -138,7 +138,7 @@ bool CWorldStream::Start(bool flag, int owner)
         m_busy = true;
         m_state = 2;
     case 2 :
-        memset(m_nearShown, 0, sizeof (m_nearShown));
+        memset(m_visible, 0, sizeof (m_visible));
         memset(m_near[0], 0, sizeof (m_near[0]));
         memset(m_near[1], 0, sizeof (m_near[1]));
         memset(m_near[2], 0, sizeof (m_near[2]));

@@ -74,7 +74,7 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
 // FUNCTION: 0x00043ec0 ?DrawShadowConst5@@YAXHH@Z
 inline void DrawShadowConst5(int vertices, int count)
 {
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, count, vertices, 0x20);
 }
 

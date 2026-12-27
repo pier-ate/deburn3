@@ -736,7 +736,7 @@ struct CFlowTangent
 };
 
 // The view window of a view's camera: the tangents of the half view angles.
-#define VIEW_WINDOW(view) (*(const CVec2 *)&(view)->m_camera->viewWindow)
+#define VIEW_WINDOW(view) (*(const CVec2 *)&(view)->m_camera->viewWindowX)
 
 // ShotWeight's sphere-tree path (b false) as the game inlines it into 0x1664E0 (a true) and 0x1662A0
 // (a false); the out-of-line 0x166DA0 is only called from 0x166790.

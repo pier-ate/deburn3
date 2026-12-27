@@ -71,23 +71,20 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 // Stops a stream-type voice (the body of 0x1CB1C0, inlined).
 static inline void StopStreamVoice(void *voice)
 {
-    struct Raw { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
-    Raw *r = (Raw *)voice;
-    RwSoundStopHandle(r->h, 0);
-    RwSoundDetachHandle(r->h, 0);
-    if (r->h2) {
-        RwSoundStopHandle(r->h2, 0);
-        RwSoundDetachHandle(r->h2, 0);
+    CPlayerChannel *r = (CPlayerChannel *)voice;
+    RwSoundStopHandle(r->handleA, 0);
+    RwSoundDetachHandle(r->handleA, 0);
+    if (r->handleB) {
+        RwSoundStopHandle(r->handleB, 0);
+        RwSoundDetachHandle(r->handleB, 0);
     }
-    r->type = 0;
+    r->state = 0;
     r->flags &= 1;
 }
 
 // ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
 // ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
 extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
-#define TUNE_OUT(name, group, field) \
-    g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
 // The response curve's default tuning; CAmbientSlot::Reset 0x146DD0 has the same.
@@ -173,51 +170,52 @@ void GetVehicleModelPath(CgsID id, bool high, char *out);
 // 0x3EC320/0x3EC324).
 
 // FUNCTION: 0x00148ee0
-// State +0x38: 0 picks the model's sound entry (+0x16E0, or +0x16DC for the alternate set +0x5E), 2 opens
-// "<model path>wd" through the bank list (retried until it loads), 4/5 loaded: resets the playback state and
-// draws two random rates. Returns true once loaded.
+// Takes the settings of the car's engine sound from its model, then opens "<model path>wd" through the bank list (tried
+// again until it loads). A loaded set gets its playback state reset and two random periods for the shake off the road.
+// Returns true once loaded.
 bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
 {
-    char *s = (char *)this;
+    struct SLoadedModel { char pad00[0x16DC]; CEngineSoundCfg *cfg[2]; };      // of render/radialblur.h
+    struct SRacerModel { char pad00[0x50]; SLoadedModel *model; };
     char base[256];
     char name[256];
-    switch (*(int *)(s + 0x38)) {
-    case 0:
-        if (*(bool *)(s + 0x5E))
-            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModelTable[c] + 0x50) + 0x16DC);
+    switch (m_loadState) {
+    case SOUND_SET_FREE:
+        if (m_isHighDetail)
+            m_cfg = ((SRacerModel *)g_racerModelTable[c])->model->cfg[0];
         else
-            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModelTable[c] + 0x50) + 0x16E0);
-        *(int *)(s + 0x38) = 2;
+            m_cfg = ((SRacerModel *)g_racerModelTable[c])->model->cfg[1];
+        m_loadState = SOUND_SET_LOADING;
     // fall through
-    case 2:
-        GetVehicleModelPath(id, *(bool *)(s + 0x5E), base);
+    case SOUND_SET_LOADING:
+        GetVehicleModelPath(id, m_isHighDetail, base);
         sprintf(name, "%swd", base);
         m_bank = (CBankHandle *)g_soundMgr.m_banks.Load(name, 0, 0x800);
         if (!m_bank)
             break;
-        *(int *)(s + 0x38) = 3;
+        m_loadState = SOUND_SET_BANK_IN;
     // fall through
-    case 3:
-        *(int *)(s + 0x38) = 4;
+    case SOUND_SET_BANK_IN:
+        m_loadState = SOUND_SET_LOADED;
     // fall through
-    case 4:
-    case 5:
-        *(float *)(s + 0x44) = 0.0f;
-        *(float *)(s + 0x48) = 0.0f;
-        *(float *)(s + 0x4C) = 0.0f;
-        *(float *)(s + 0x40) = 0.0f;
-        *(float *)(s + 0x58) = g_offroadLerpTime;
+    case SOUND_SET_LOADED:
+    case SOUND_SET_READY:
+        m_44 = 0.0f;
+        m_revClock = 0.0f;
+        m_offroadTime = 0.0f;
+        m_shiftShakeTime = 0.0f;
+        m_offroadBlend = g_offroadLerpTime;
         float r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x50) = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
+        m_offroadPeriod = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
         r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x54) = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
-        s[0x5C] = 0;
-        s[0x61] = 0;
+        m_offroadPrevPeriod = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
+        m_gear = 0;
+        m_boosting = 0;
         break;
     }
-    *(CgsID *)(s + 0x28) = id;
-    int st = *(int *)(s + 0x38);
-    return st == 4 || st == 5;
+    m_id = id;
+    int st = m_loadState;
+    return st == SOUND_SET_LOADED || st == SOUND_SET_READY;
 }
 
 // FUNCTION: 0x001490e0
@@ -231,44 +229,36 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
 }
 
 // FUNCTION: 0x00149150
-// Jitters the engine voice while the car is in the air: re-rolls the level when the car's counter
-// moves past the stored one, then adds a sine wobble scaled by the level to *acc and decays it.
+// Lets the engine note shake after a change to a higher gear: the change (while the engine is off the wheels) picks a
+// random time, over which a sine wobble added to *acc dies away.
 void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
 {
-    struct Car { char pad000[0x14A4]; int m_airborne; char pad14A8[0x14C8 - 0x14A8]; int m_counter; };
-    struct Racer { char pad000[0x11EE]; unsigned char m_flag; char pad11EF[0x19BC - 0x11EF]; signed char m_slot; };
+    struct Racer { char pad000[0x11EE]; unsigned char m_boosting; char pad11EF[0x19BC - 0x11EF]; signed char m_slot; };
+    CVehicleSoundSet *set = (CVehicleSoundSet *)state;
     Racer *r = (Racer *)racer;
-    Car *car = (Car *)g_slotCars[r->m_slot].car;
-    if (car->m_airborne) {
-        if (car->m_counter > (signed char)state->m_carCounter) {
+    CCarEntity *car = (CCarEntity *)g_slotCars[r->m_slot].car;
+    if (car->m_engineOff) {
+        if (car->m_gear > (signed char)set->m_gear) {
             float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
-            state->m_level = g_voiceJitterBase - rnd * (g_voiceJitterBase * 0.5f);
+            set->m_shiftShakeTime = g_voiceJitterBase - rnd * (g_voiceJitterBase * 0.5f);
         }
     }
-    if (state->m_level > 0.0f && !car->m_airborne) {
+    if (set->m_shiftShakeTime > 0.0f && !car->m_engineOff) {
         float ratio;
-        if (g_voiceJitterBase >= state->m_level)
-            ratio = state->m_level / g_voiceJitterBase;
+        if (g_voiceJitterBase >= set->m_shiftShakeTime)
+            ratio = set->m_shiftShakeTime / g_voiceJitterBase;
         else
             ratio = 1.0f;
         float wobble = Sin((float)(unsigned)g_frameCount / g_voiceJitterPeriod);
         float amp = g_voiceJitterAmp * ratio;
         *acc = *acc + amp * wobble;
-        state->m_level = state->m_level - g_frameTime;
+        set->m_shiftShakeTime = set->m_shiftShakeTime - g_frameTime;
     }
-    state->m_carCounter = (unsigned char)car->m_counter;
-    state->m_racerFlag = r->m_flag;
+    set->m_gear = (unsigned char)car->m_gear;
+    set->m_boosting = r->m_boosting;
 }
 
-// The jitter record's tail and the car fields read by VehicleSlotEngineStep (TODO(merge): CVoiceJitter, CCarEntity).
-struct CVoiceJitterTail
-{
-    char  pad00[0x4C];
-    float m_level;                      // +0x4C (clamped to 2.0, grows while two or more wheels count)
-    float m_period;                     // +0x50 current sine period
-    float m_prevPeriod;                 // +0x54 the previous one (blended out)
-    float m_blend;                      // +0x58 time left blending
-};
+// The car fields read by VehicleSlotEngineStep.
 struct CCarWheelRec { unsigned char m_type; char pad01[0xBF]; };
 struct CCarStepView
 {
@@ -279,7 +269,7 @@ struct CCarStepView
     char         pad990[0x1169 - 0x990];
     signed char  m_numWheels;           // +0x1169
     char         pad116A[0x13D4 - 0x116A];
-    float        m_limit;               // +0x13D4
+    float        m_topSpeed;            // +0x13D4 in miles per hour
 };
 
 // FUNCTION: 0x00149270
@@ -288,7 +278,7 @@ struct CCarStepView
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
     struct W { unsigned short type : 8; unsigned short hi : 8; char pad02[0xBE]; };
-    CVoiceJitterTail *st = (CVoiceJitterTail *)slot;
+    CVehicleSoundSet *st = (CVehicleSoundSet *)slot;
     CCarStepView *car = (CCarStepView *)g_slotCars[src->m_player].car;
     float frame = (float)(unsigned)g_frameCount;
     int count = 0;
@@ -303,34 +293,34 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
         }
     }
     if (count >= 2) {
-        st->m_blend = st->m_blend - g_frameTime;
-        st->m_level = st->m_level + g_frameTime;
+        st->m_offroadBlend = st->m_offroadBlend - g_frameTime;
+        st->m_offroadTime = st->m_offroadTime + g_frameTime;
     } else {
-        st->m_blend = g_offroadLerpTime;
-        st->m_level = 0.0f;
+        st->m_offroadBlend = g_offroadLerpTime;
+        st->m_offroadTime = 0.0f;
     }
-    float lo = car->m_limit * g_offroadStartSpeed;
-    float hi = car->m_limit * g_offroadEndSpeed;
+    float lo = car->m_topSpeed * g_offroadStartSpeed;
+    float hi = car->m_topSpeed * g_offroadEndSpeed;
     float mph = car->m_speed * g_k38994C;
     float c = ClampF(mph, lo, hi);
     float range = hi - lo;
     float t = 0.0f;
     if (!IsNearZero(range))
         t = c / range;
-    float level = MinF(g_offroadSaturationTime, st->m_level);
-    st->m_level = level;
+    float level = MinF(g_offroadSaturationTime, st->m_offroadTime);
+    st->m_offroadTime = level;
     float w = level / g_offroadSaturationTime * t;
-    float sinPrev = Sin(frame / st->m_prevPeriod);
-    float sinCur = Sin(frame / st->m_period);
+    float sinPrev = Sin(frame / st->m_offroadPrevPeriod);
+    float sinCur = Sin(frame / st->m_offroadPeriod);
     float wob;
-    if (st->m_blend > 0.0f) {
-        wob = (1.0f - st->m_blend / g_offroadLerpTime) * (sinCur - sinPrev) + sinPrev;
+    if (st->m_offroadBlend > 0.0f) {
+        wob = (1.0f - st->m_offroadBlend / g_offroadLerpTime) * (sinCur - sinPrev) + sinPrev;
     } else {
         wob = sinCur;
-        st->m_prevPeriod = st->m_period;
-        st->m_blend = g_offroadLerpTime;
+        st->m_offroadPrevPeriod = st->m_offroadPeriod;
+        st->m_offroadBlend = g_offroadLerpTime;
         float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
-        st->m_period = rnd * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin;
+        st->m_offroadPeriod = rnd * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin;
     }
     float gw = g_offroadMaxAmplitude * w;
     params->rpm = gw * wob + params->rpm;
@@ -342,59 +332,57 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
 // SoundCurveSetDefaults must be set through `r`, not through the curve's pointer.
 bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
 {
-    struct Set { char pad00[0x3C]; unsigned char *entries; unsigned char count; };
-    struct Stream { char pad00[0x18]; void *h; char pad1c[8]; void *h2; char pad28[4]; unsigned char n; unsigned char n2; };
-    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; Stream *streams[4]; char pad78[0x98 - 0x78]; CPoolVoice *voice; CSoundCurve curve; };
+    struct Raw { char pad00[0x9C]; CSoundCurve curve; };
     Raw *r = (Raw *)this;
     if (!Load(kind, id, c))
         return false;
-    if (r->state != 5) {
-        for (unsigned i = 0; i < r->set->count; i++) {
-            switch (r->set->entries[i * 16 + 0xD] & 0xF) {
-            case 0: {
-                Stream *s = (Stream *)((CVoiceSlotPool *)&g_soundMgr.m_player)->AllocStream();
-                r->streams[i] = s;
-                void *h = s->h;
-                unsigned char n = s->n;
+    if (m_loadState != SOUND_SET_READY) {
+        for (unsigned i = 0; i < m_cfg->numGroups; i++) {
+            switch (m_cfg->groups[i].kind & 0xF) {
+            case LAYER_CHANNEL: {
+                CPlayerChannel *s = (CPlayerChannel *)((CVoiceSlotPool *)&g_soundMgr.m_player)->AllocStream();
+                m_channels[i] = s;
+                void *h = (void *)s->levelsA;
+                unsigned char n = s->countA;
                 for (int j = 0; j < n; j++)
                     RwVoiceSetChannelLevel(h, j, 0.0f);
-                s = r->streams[i];
-                h = s->h2;
-                n = s->n2;
+                s = m_channels[i];
+                h = (void *)s->levelsB;
+                n = s->countB;
                 for (int j = 0; j < n; j++)
                     RwVoiceSetChannelLevel(h, j, 0.0f);
                 break;
             }
-            case 2:
-                r->voice = ((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
-                r->streams[i] = 0;
-            case 1:
-                r->streams[i] = 0;
+            case LAYER_VOICE:
+                m_voice = (CSfxVoice *)((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
+                m_channels[i] = 0;
+            case LAYER_FILTER:
+                m_channels[i] = 0;
                 break;
             }
         }
-        r->state = 5;
+        m_loadState = SOUND_SET_READY;
     }
     Stop();
     SoundCurveSetDefaults(&r->curve);
     r->curve.m_idleGain = krJitterPeriod;
     r->curve.m_midGain = 0.0f;
     r->curve.m_nearGain = krJitterHigh;
-    r->f08 = 0.0f;
-    r->f0c = 0.0f;
-    r->f10 = 0.0f;
-    r->f14 = 0.0f;
-    r->f18 = 0.0f;
-    r->f1c = 0.0f;
-    r->f20 = 0.0f;
+    m_prevParams[0] = 0.0f;
+    m_prevParams[1] = 0.0f;
+    m_prevParams[2] = 0.0f;
+    m_prevParams[3] = 0.0f;
+    m_prevParams[4] = 0.0f;
+    m_prevParams[5] = 0.0f;
+    m_prevParams[6] = 0.0f;
     return true;
 }
-struct SCarRevView                      // the fields of g_playerCar the front-end rev display reads
+struct SCarRevView                      // the fields of g_playerCar that the engine sound of the paused game reads
 {
     char  pad0[0x146C];
-    float steer;                        // +0x146C
+    float startRpm;                     // +0x146C where the revs start from
     char  pad1470[0x1488 - 0x1470];
-    float speed;                        // +0x1488
+    float topRpm;                       // +0x1488
 };
 
 // FUNCTION: 0x00149730
@@ -402,127 +390,105 @@ struct SCarRevView                      // the fields of g_playerCar the front-e
 // (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
 // listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
 // src = the engine audio source (the racer); `layer` scales the emitters. `rise` must be set in two statements, and
-// `steer` read last.
+// `startRpm` read last.
 void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load, float layer)
 {
-    struct Raw
-    {
-        char                pad00[0x08];
-        CEngineAudioParams  prev;               // +0x08
-        char                pad24[0x34 - 0x24];
-        CEngineSoundCfg    *cfg;                // +0x34
-        char                pad38[0x48 - 0x38];
-        float               m_48;               // +0x48 front-end rev display clock
-        char                pad4C[0x5F - 0x4C];
-        bool                started;            // +0x5F
-        bool                m_60;               // +0x60
-        char                pad61[0x68 - 0x61];
-        CSound3D           *voiceA[4];          // +0x68
-        char                pad78[0x98 - 0x78];
-        CSound3D           *voiceB;             // +0x98
-    };
-    Raw *r = (Raw *)this;
     if (!*((char *)src + 0x19A8)) {
-        if (r->started)
+        if (m_started)
             Stop();
         return;
     }
-    if (!r->started)
+    if (!m_started)
         Start();
-    if (r->m_60)
+    if (m_60)
         return;
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, load);
     if (g_game.pausedBy != -1) {
-        r->m_48 += 0.016f;
-        float speed = ((const SCarRevView *)g_playerCar)->speed;
-        float rise = speed;
+        m_revClock += 0.016f;
+        float topRpm = ((const SCarRevView *)g_playerCar)->topRpm;
+        float rise = topRpm;
         rise *= 10.0;
-        float fall = (float)(speed * 1.5384615384615383 + 0.10000000149011612);   // the game's own doubles: 20/13, one bit low, and (double)0.1f
-        float steer = ((const SCarRevView *)g_playerCar)->steer;
-        if ((double)r->m_48 > rand() % 1000 * 0.0025f + 0.75)
-            r->m_48 = rand() % 1000 * 0.00025f;
+        float fall = (float)(topRpm * 1.5384615384615383 + 0.10000000149011612);   // the game's own doubles: 20/13, one bit low, and (double)0.1f
+        float startRpm = ((const SCarRevView *)g_playerCar)->startRpm;
+        if ((double)m_revClock > rand() % 1000 * 0.0025f + 0.75)
+            m_revClock = rand() % 1000 * 0.00025f;
         float y;
-        if (0.25f > r->m_48) {
+        if (0.25f > m_revClock) {
             params.rpm = 1000.0f;
             y = 0.25f;
-        } else if (g_k39B2B0 > r->m_48) {
-            params.rpm = steer + (r->m_48 - 0.25f) * rise;
+        } else if (g_k39B2B0 > m_revClock) {
+            params.rpm = startRpm + (m_revClock - 0.25f) * rise;
             y = 1.0f;
         } else {
-            params.rpm = (float)(speed - (r->m_48 - 0.35) * fall);
+            params.rpm = (float)(topRpm - (m_revClock - 0.35) * fall);
             y = 0.0f;
         }
         params.throttle[0] = y;
     }
-    LimitParamChange(&r->prev, &params, r->cfg->limits);
+    LimitParamChange((CEngineAudioParams *)m_prevParams, &params, m_cfg->limits);
     AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
-    ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
+    ((CEngineSoundEval *)0)->EvaluateCurves(m_cfg, &params.rpm, out);
     float gain, pitch;
     int dspCount = 0;
     EngineListenerResponse(src, &gain, &pitch, (CVehicleSoundSlot *)this);
-    for (unsigned i = 0; i < r->cfg->numGroups; i++) {
-        switch (((unsigned char *)r->cfg->groups)[i * 0x10 + 0xD] & 0xF) {
-        case 0:
-            ((const SBalance *)out[i])->PlaceEmitter((SVoice *)r->voiceA[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
+    for (unsigned i = 0; i < m_cfg->numGroups; i++) {
+        switch (m_cfg->groups[i].kind & 0xF) {
+        case LAYER_CHANNEL:
+            ((const SBalance *)out[i])->PlaceEmitter((SVoice *)m_channels[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
             break;
-        case 1:
+        case LAYER_FILTER:
             UpdateEngineDsp((const SDspSettings *)out[i], dspCount);
             dspCount++;
             break;
-        case 2:
-            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB, volume);
+        case LAYER_VOICE:
+            ((CEngineVoice *)src)->Update3D(out[i], (CSound3D *)m_voice, volume);
             break;
         }
     }
-    r->prev = params;
+    *(CEngineAudioParams *)m_prevParams = params;
 }
 
 // FUNCTION: 0x00149a10
 // Releases the set, then stops the stream and voice of every entry and unloads the bank.
 void CVehicleSoundBank::Unload()
 {
-    struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
-    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
-    struct Raw { char pad00[0x30]; void *bank; Set *set; void *m_38; char pad3c[0x68 - 0x3C]; void *streams[4]; char pad78[0x98 - 0x78]; CSfxVoice *voice; };
-    struct Stream { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
-    Raw *r = (Raw *)this;
     Stop();
-    for (unsigned i = 0; i < r->set->count; i++) {
-        switch (r->set->entries[i].type & 0xF) {
-        case 0:
-            if (Stream *s = (Stream *)r->streams[i]) {
-                RwSoundStopHandle(s->h, 0);
-                RwSoundDetachHandle(s->h, 0);
-                if (s->h2) {
-                    RwSoundStopHandle(s->h2, 0);
-                    RwSoundDetachHandle(s->h2, 0);
+    for (unsigned i = 0; i < m_cfg->numGroups; i++) {
+        switch (m_cfg->groups[i].kind & 0xF) {
+        case LAYER_CHANNEL:
+            if (CPlayerChannel *s = m_channels[i]) {
+                RwSoundStopHandle(s->handleA, 0);
+                RwSoundDetachHandle(s->handleA, 0);
+                if (s->handleB) {
+                    RwSoundStopHandle(s->handleB, 0);
+                    RwSoundDetachHandle(s->handleB, 0);
                 }
-                s->type = 0;
+                s->state = 0;
                 s->flags = 0;
-                r->streams[i] = 0;
+                m_channels[i] = 0;
             }
             break;
-        case 2:
-            if (CSfxVoice *v = r->voice) {
+        case LAYER_VOICE:
+            if (CSfxVoice *v = m_voice) {
                 RwSoundStop(v->sound, 0);
                 RwSoundSetCallback(v->sound, 0);
                 v->active = false;
                 v->level = 0.0f;
                 v->flags = 0;
-                r->voice = 0;
+                m_voice = 0;
             }
             break;
         }
     }
-    if (r->bank) {
-        g_soundMgr.m_banks.Unload(r->bank);
-        r->bank = 0;
+    if (m_bank) {
+        g_soundMgr.m_banks.Unload(m_bank);
+        m_bank = 0;
     }
-    r->set = 0;
-    r->m_38 = 0;
+    m_cfg = 0;
+    m_loadState = SOUND_SET_FREE;
 }
 
 // FUNCTION: 0x00149b30
@@ -531,51 +497,43 @@ void CVehicleSoundBank::Unload()
 // `filters` must be passed on, though StartChannel does not use it: the game counts it.
 void CVehicleSoundBank::Start()
 {
-    struct Entry { CgsID id; char pad08[5]; unsigned char type; char pad0e[2]; };
-    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
-    struct Raw { char pad00[0x30]; void *bank; Set *set; char pad38[0x68 - 0x38]; CPlayerChannel *streams[4]; char pad78[0x98 - 0x78]; CVoice *voice; };
-    Raw *r = (Raw *)this;
     CSoundParams params;
     int filters = 0;
     params.m_looped = true;
     params.m_priority = 4;
-    for (unsigned i = 0; i < r->set->count; i++) {
+    for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CEngineDsp &dsp = g_engineDsp;  // must be a reference, declared in the loop
-        switch (r->set->entries[i].type & 0xF) {
-        case 2:
-            params.m_sound = FindBankSound(r->bank, &r->set->entries[i].id, 0);
+        switch (m_cfg->groups[i].kind & 0xF) {
+        case LAYER_VOICE:
+            params.m_sound = FindBankSound(m_bank, &m_cfg->groups[i].id, 0);
             if (!params.m_sound)
                 params.m_sound = g_soundMgr.m_banks.FindSound(&kFallbackSound, 0);
-            StartVoice(r->voice, &params);
+            StartVoice((CVoice *)m_voice, &params);
             break;
-        case 1:
+        case LAYER_FILTER:
             filters++;
-            *(int *)&dsp.m_filters[i] = r->set->entries[i].type >> 4;
+            dsp.m_filters[i].m_filter.m_mode = m_cfg->groups[i].kind >> 4;
             break;
-        case 0:
-            params.m_sound = FindBankSound(r->bank, &r->set->entries[i].id, 0);
-            StartChannel(r->streams[i], &params, filters);
+        case LAYER_CHANNEL:
+            params.m_sound = FindBankSound(m_bank, &m_cfg->groups[i].id, 0);
+            StartChannel(m_channels[i], &params, filters);
             break;
         }
     }
-    *((bool *)this + 0x5F) = true;
+    m_started = true;
 }
 
 // FUNCTION: 0x00149cc0
 void CVehicleSoundBank::Stop()
 {
-    struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
-    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
-    struct Raw { char pad00[0x34]; Set *set; char pad38[0x5F - 0x38]; bool m_5f; char pad60[0x68 - 0x60]; void *streams[4]; char pad78[0x98 - 0x78]; CSfxVoice *voice; };
-    Raw *r = (Raw *)this;
-    for (unsigned i = 0; i < r->set->count; i++) {
-        switch (r->set->entries[i].type & 0xF) {
-        case 0:
-            if (void *s = r->streams[i])
+    for (unsigned i = 0; i < m_cfg->numGroups; i++) {
+        switch (m_cfg->groups[i].kind & 0xF) {
+        case LAYER_CHANNEL:
+            if (void *s = m_channels[i])
                 StopStreamVoice(s);
             break;
-        case 2:
-            if (CSfxVoice *v = r->voice) {
+        case LAYER_VOICE:
+            if (CSfxVoice *v = m_voice) {
                 RwSoundStop(v->sound, 0);
                 RwSoundSetCallback(v->sound, 0);
                 v->active = false;
@@ -585,7 +543,7 @@ void CVehicleSoundBank::Stop()
             break;
         }
     }
-    r->m_5f = false;
+    m_started = false;
 }
 
 // FUNCTION: 0x00149db0
@@ -595,27 +553,26 @@ void CVehicleSoundBank::Stop()
 void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
 {
     struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
-    struct ListenerView { char pad00[0x30]; CVec3f m_pos; CVec3f m_vel; char pad48[0x54 - 0x48]; CVec3f m_dir; };
     struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
 #define SRC ((const SrcView *)src)
-    CB3SoundListener *ctl = *(CB3SoundListener **)&g_soundMgr.m_banks.m_pad[0x3C];   // TODO(header): CListenerSet m_listeners[0] at g_soundMgr+0x520
+    CB3SoundListener *ctl = (CB3SoundListener *)g_soundMgr.m_listeners.m_listeners[0];
     if (!ctl->m_0c) {
         *gainOut = 1.0f;
         *pitchOut = 1.0f;
         return;
     }
-    const ListenerView *l = (const ListenerView *)ctl->m_listener;
+    const CListenerData *l = ctl->m_listener;
     CVec3f lp = l->m_pos;
     CVec4 listenerPos;
     listenerPos.x = lp.x;
     listenerPos.y = lp.y;
     listenerPos.z = lp.z;
-    CVec3f ld3 = l->m_dir;
+    CVec3f ld3 = l->m_at;
     CVec4 listenerDir;
     listenerDir.x = ld3.x;
     listenerDir.y = ld3.y;
     listenerDir.z = ld3.z;
-    CVec3f lv = l->m_vel;
+    CVec3f lv = l->m_velocity;
     CVec4 listenerVel;
     listenerVel.x = lv.x;
     listenerVel.y = lv.y;

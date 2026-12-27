@@ -18,7 +18,7 @@ struct CShotParams
 struct CShotCar
 {
     char pad00[0x204];
-    int  m_matrix;                 // +0x204
+    const CMatrix *m_matrix;       // +0x204
 };
 
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
@@ -35,10 +35,11 @@ public:
     unsigned char m_08;                         // +0x08 index into the two per-mode point tables
     char m_pad09[3];
     const CVec4 *m_0c;                          // +0x0C the shot's target points (pos, pos + 0x10)
-    char m_pad10[0x28 - 0x10];
-    int  m_racer;                               // +0x28
+    char m_pad10[0x20 - 0x10];
+    unsigned __int64 m_replaySlot;              // +0x20 id of the replay camera slot it holds
+    int  m_racer;                              // +0x28
     int  m_slot;                                // +0x2C
-    int  m_carId;                               // +0x30
+    const CMatrix *m_carMatrix;                 // +0x30
 };
 typedef char CheckOff_C_vt_003A975C_0c[offsetof(CB3BehaviourOffset, m_0c) == 0x0C ? 1 : -1];
 typedef char CheckOff_C_vt_003A975C_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
@@ -139,13 +140,13 @@ bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 struct CCamLens
 {
     char  pad00[0x6C];
-    float m_6c;                 // +0x6C field of view (degrees)
+    float m_fov;                // +0x6C field of view (degrees)
     float m_70;                 // +0x70
-    float m_74;                 // +0x74
+    float m_aspect;             // +0x74 of the picture
     char  pad78[0x84 - 0x78];
-    float m_84;                 // +0x84 distance
+    float m_nearDistance;       // +0x84 of the near plane
 };
-typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_84) == 0x84 ? 1 : -1];
+typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_nearDistance) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
 // What 0x1633F0 works on: camera rails ("key lines").
@@ -160,6 +161,8 @@ struct CKeyObj
     char           pad00[0x18C4];
     unsigned       m_18C4;      // +0x18C4
     unsigned short m_18C8;      // +0x18C8
+    char           pad18CA[2];
+    float          m_18CC;      // +0x18CC
 };
 
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570

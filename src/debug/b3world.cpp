@@ -403,7 +403,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
     case 5:
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
             if (g_netSession.m_players[i])
-                ((char *)g_netSession.m_players[i])[0x5D5] = 1;
+                g_netSession.m_players[i]->m_loading = 1;
         for (int i = Field<int>(m, 0x12B7A0); i < Field<int>(m, 0x12B79C); i++) {
             IViewPrepare *v = Field<IViewPrepare *>(m, 0x12B7A8 + Field<int>(m, 0x12B7A0) * 4);
             if (!v->Prepare())
@@ -542,7 +542,7 @@ finish:
     }
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
-            ((char *)g_netSession.m_players[i])[0x5D5] = 0;
+            g_netSession.m_players[i]->m_loading = 0;
     if (Field<CgsID>(m, 0x12B790) != 0) {
         int a = 0;
         if (Field<int>(m, 0x126B20))

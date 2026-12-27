@@ -103,7 +103,7 @@ void DrawShapePool(CShapeParticlePool *pool, float time)
         world._41 = pos.x; world._42 = y; world._43 = pos.z;
         XGMatrixMultiply(&world, &rot, &world);
         XGMATRIX wvp;
-        XGMatrixMultiply(&wvp, &world, (const XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+        XGMatrixMultiply(&wvp, &world, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
         XGMatrixTranspose(&wvp, &wvp);
         float tz = MinF(tint.z, krShapeTintLimit);
         float ty = MinF(tint.y, krShapeTintLimit);

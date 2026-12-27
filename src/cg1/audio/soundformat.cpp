@@ -40,6 +40,6 @@ inline float UnplacedConstants587(float r) { return r * krHalfPower + r * krSile
 // FUNCTION: 0x001ce000
 int CSoundFormatHolder::FormatTime()
 {
-    CSoundFormat f = *(CSoundFormat *)(m_src + 0x10);
+    CSoundFormat f = m_src->m_format;
     return (int)((float)f.m_size * (8.0f / f.m_bits));
 }

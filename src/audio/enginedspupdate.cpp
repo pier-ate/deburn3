@@ -14,10 +14,10 @@ void UpdateEngineDsp(const SDspSettings *settings, int player)
     CEngineDsp *dsp = settings ? (CEngineDsp *)((char *)&g_engineDsp + off) : (CEngineDsp *)((char *)&g_engineDsp + off);
     SDspFilterSlot *s = &dsp->m_filters[0];
     s->m_filter.SetGains(settings->m_gainA, settings->m_gainB);
-    dsp->m_filters[0].m_driveFixed = s->m_filter.ToFixed(settings->m_drive * 0.125f);
+    dsp->m_filters[0].m_filter.m_driveFixed = s->m_filter.ToFixed(settings->m_drive * 0.125f);
     float mix = settings->m_mix;
-    s->m_mix = mix;
-    s->m_mixFixed = s->m_filter.ToFixed(mix);
+    s->m_filter.m_mix = mix;
+    s->m_filter.m_mixFixed = s->m_filter.ToFixed(mix);
     for (unsigned id = 0; id < 13; id++)
         s->m_filter.SetParam(id, settings->m_params[id]);
     s->m_filter.Commit();

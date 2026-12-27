@@ -98,7 +98,7 @@ __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
 extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
-    AmbientPlayAt(*(CSound **)((char *)slot + 0xD0), slot, g_frameTime, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase, (CVoice **)out);   // 0x1474e9
+    AmbientPlayAt(slot->m_soundB, slot, g_frameTime, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase, (CVoice **)out);   // 0x1474e9
     audio->ReleaseAll();                // 0x13F251 (this=EAX)
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;
@@ -106,9 +106,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
-    loop->m_owner = g_abPick();            // 0x14266E: this in EDI across the call
+    loop->m_owner = (CSlotCar *)g_abPick();   // 0x14266E: this in EDI across the call
     loop->StopVoice();
-    r += loop->m_owner;
+    r += (int)loop->m_owner;
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
     loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
@@ -120,9 +120,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     g_resetSlots = audio;
     g_resetCaller();
     r += g_resetOk;
-    CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);
+    CAmbientVoice *av = &slot->m_whoosh;
     av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
-    GetVehicleModelPath(id, slot->m_15 != 0, out);   // 0x148F5D
+    GetVehicleModelPath(id, slot->m_whoosh.m_count != 0, out);   // 0x148F5D
     FxSoundSub((char *)audio, (SFxCrashCar *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;

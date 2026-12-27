@@ -4143,8 +4143,8 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
         down = alpha;
         off = 0.5f;
         barsT = 0.0f;
-        if (m_viewState == 5 && !g_sfx.pad6A[0]) {
-            g_sfx.pad6A[0] = 0x1E;
+        if (m_viewState == 5 && !g_sfx.m_satNavDelay) {
+            g_sfx.m_satNavDelay = 0x1E;
             int channel = g_sfx.m_channelB;
             SfxPlayInline(channel, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
         }

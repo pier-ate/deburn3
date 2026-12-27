@@ -160,25 +160,25 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
-    out->m_10 = 60.0f;
-    m_50 = m_54;
+    out->m_fov = 60.0f;
+    m_angle = m_startAngle;
     CVec4 right;
     AILaneRight2(car->m_drv->m_view, car->m_drv->m_node, &right);
     Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
-    float lim = krChaseLargestHeight - m_60;
+    float lim = krChaseLargestHeight - m_height;
     float rise = live->m_pos.y - Mat().row[3].y;
     float h = MinF(rise, lim);
     Mat().row[3].v = live->m_pos.v;
     Mat().row[3].y += h;
     CVec4 p;
     p.x = 0.0f;
-    p.y = m_60;
-    p.z = m_64;
+    p.y = m_height;
+    p.z = m_radius;
     CMatrix pose;
     pose.row[3] = TransformPoint(Mat(), p);
     CVec4 at;
     at.v = live->m_pos.v;
-    at.y = m_68 + at.y;
+    at.y = m_lookHeight + at.y;
     CVec4 d;
     d = Vec4Sub(at, pose.row[3]);
     d.Normalise();
@@ -193,28 +193,28 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
 }
 
 // FUNCTION: 0x0015f270 ?Update@CB3BehaviourRotate@@
-// Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
+// Orbits the followed car: the camera sits on a circle (angle m_angle, radius m_radius, height m_height) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
 void CB3BehaviourRotate::Update(CCamOut *out, float dt)
 {
-    m_50 += m_58 * (m_5c * dt);
+    m_angle += m_side * (m_angularSpeed * dt);
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
     CVec4 eye;
     SubjectEye((CShotSubject *)car, &eye);
     float &y = eye.y;                   // must stay a reference
-    float h = MinF(live->m_pos.y - y, krChaseLargestHeight - m_60);
+    float h = MinF(live->m_pos.y - y, krChaseLargestHeight - m_height);
     Mat().row[3].v = live->m_pos.v;
     y += h;
     Mat().row[3].y = y;
-    float rad = m_50 * g_k3A1248;
+    float rad = m_angle * g_k3A1248;
     CVec4 off;
     off.x = Sin(rad);
     off.y = Cos(rad);
-    off = off * m_64;
+    off = off * m_radius;
     CVec4 p;
     p.x = off.x;
-    p.y = m_60;
+    p.y = m_height;
     p.z = off.y;
     CMatrix pose;
     pose.row[3] = TransformPoint(Mat(), p);
@@ -223,7 +223,7 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     pose.row[3].y += 1.0f;
     CVec4 at;
     at.v = live->m_pos.v;
-    at.y = m_68 + at.y;
+    at.y = m_lookHeight + at.y;
     CVec4 d;
     d = Vec4Sub(at, pose.row[3]);
     d.Normalise();
@@ -234,6 +234,6 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     CQuatPos &shot = out->Pose();
     GetQuatOf(shot.rot, pose);
     shot.pos.v = r.row[3].v;
-    out->m_10 = 60.0f;
-    Place((CCamPath *)out, (int)out->m_40, p.Length() - car->m_radius, m_stream);
+    out->m_fov = 60.0f;
+    Place((CCamPath *)out, (int)out->m_lens, p.Length() - car->m_radius, m_stream);
 }

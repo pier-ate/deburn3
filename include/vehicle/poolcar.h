@@ -11,7 +11,6 @@ struct CPoolCar
     char           m_crashed;           // +0x210 in use
     char           pad211[0x1360 - 0x211];
     SCarDefinition m_ownDef;            // +0x1360 the car's m_def points here
-    char           pad13C0[0x13E0 - 0x13C0];
     SCarDamage     m_ownDamage;         // +0x13E0 the car's m_damage points here
     int            m_type;              // +0x2420 CB3TrafficVehicle::m_type
     CPoolCar      *m_towPartner;        // +0x2424 the car it tows or is towed by, 0 = none

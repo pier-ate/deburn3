@@ -610,8 +610,8 @@ void CCarViewer::Render()
         g_graphicsManager.m_currentView = &g_viewCamera;
         g_graphicsManager.m_currentView2 = &g_boostEffectView;
         RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera);
-        g_graphicsManager.m_viewWindowX = g_graphicsManager.m_currentView->m_camera->viewWindow[0];
-        g_graphicsManager.m_viewWindowY = g_graphicsManager.m_currentView->m_camera->viewWindow[1];
+        g_graphicsManager.m_viewWindowX = g_graphicsManager.m_currentView->m_camera->viewWindowX;
+        g_graphicsManager.m_viewWindowY = g_graphicsManager.m_currentView->m_camera->viewWindowY;
         g_graphicsManager.m_viewX = 0;
         g_graphicsManager.m_viewY = 0;
         g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
@@ -662,7 +662,7 @@ void CCarViewer::Render()
             }
             BeginDebugDraw();
             SetDebugUntextured();
-            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(2, 0x78, (int)arrows, 0x20);
             ResetAlphaBlend();
         }

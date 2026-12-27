@@ -61,7 +61,9 @@ struct SStreamBankHeader
 };
 struct SStreamFormat
 {
-    char m_pad[0x18];
+    int  m_00;
+    int  m_numEntries;      // +0x04 songs in the bank
+    char m_pad08[0x18 - 0x08];
     int  m_entrySize;       // +0x18
     char m_pad1c[4];
     unsigned m_sectorSize;  // +0x20

@@ -7,7 +7,7 @@
 void CTrackAudio::PlayBodyDeform(const CVec4 *pos, float t)
 {
     if (m_bank) {
-        if (t > At<float>(0x598))
+        if (t > m_glassFrontMin)
             PlayGlassFront(pos, t, 0);
         PlayLargePartDeform(pos, t);
     }

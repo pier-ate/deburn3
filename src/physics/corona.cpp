@@ -2174,13 +2174,13 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                 case 7: {
                     unsigned char state = *(unsigned char *)&car->m_2BA;
                     if (state == 0) {               // steady contact: the sound only (0x183B08)
-                        g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_194);
+                        g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_hitStrength);
                         break;
                     }
                     if (state == 2)
-                        g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_194);
+                        g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_hitStrength);
                     else
-                        g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+                        g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_hitStrength);
                     FxScrapeSparks(fx, (SCarBody *)car);
                     break;
                 }
@@ -2319,7 +2319,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
             break;
         case 7:
             FxImpactBody((SFxImpCar *)pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, 8);
-            HitCarSound(s->m_car, s->m_car->m_194);
+            HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
         default:
             break;
@@ -2856,7 +2856,7 @@ void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool playe
     }
     float sv = fx->m_frameTime * car->vel.w;
     SFxPoints pts;
-    FxPoints180650((const float *)&car->def->m_5c, &pts);
+    FxPoints180650(car->def->light, &pts);
     {
         float r = FX_RAND(tf) * 0.25f + 0.125f;
         // The offset's and the up vector's w are never written (the game leaves the slot's old contents).
@@ -3001,7 +3001,7 @@ void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCueCar *carArg)
     const SFxSurface *surf = FxSurface(((SFxCarSurfaceByte *)car)->kind);
     V = car->vel * fx->m_dt;
     float k = car->vel.w * fx->m_dt;
-    FxPoints180650((const float *)&car->def->m_5c, &pts);
+    FxPoints180650(car->def->light, &pts);
     float r = FX_RAND(fx) * 0.25f;
     r += 0.125f;
     Q2.x = r;                           // Q2 must be set before V0, and its y last
@@ -3111,7 +3111,7 @@ void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car)
             SFxPoints pts;
             float k = 0.75f;
             CVec4 scaled = vel2 * k;
-            FxPoints180650((const float *)&((SCarBody *)car->trailOwner)->def->m_5c, &pts);
+            FxPoints180650(((SCarBody *)car->trailOwner)->def->light, &pts);
             SpawnParticlesAlongLine(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
             SpawnParticlesAlongLine(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
             FxSpawnSteam(2, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);

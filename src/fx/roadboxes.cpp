@@ -55,15 +55,6 @@ extern const float g_k3A3360 = 3.2f;                     // 0x003A3360
 extern const float g_k3A3364 = 2.55f;                    // 0x003A3364
 #define krTiltedWidth g_k3A3364
 
-// The listener an environment channel follows (its position and a mode at +0x40).
-struct CEnvTarget
-{
-    CVec4 row0;                         // +0x00
-    CVec4 row1;                         // +0x10
-    CVec4 row2;                         // +0x20
-    CVec4 pos;                          // +0x30
-    int   m_40;                         // +0x40 (2: ...)
-};
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
 #include "core/matrix.h"
@@ -87,36 +78,36 @@ struct SModelFxVert                     // 0x20 bytes
 };
 
 // FUNCTION: 0x0017ce70
-// Lays out the channel's 6 corner points (this+0x00..+0x50) around the target's frame: the front/back
+// Lays out the channel's 6 corner points around the ramp's frame: the front/back
 // pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
-// target's mode (+0x40). Modes outside 0..3 leave them unset (the game reads uninitialised floats).
+// ramp's kind. Kinds outside 0..3 leave them unset (the game reads uninitialised floats).
 // Always returns true.
 bool CEnvChannel::Setup(const char *rec)
 {
     float h, up5, up4, w;
     const CEnvTarget *t = (const CEnvTarget *)rec;
-    m_rec = (int)rec;
-    int mode = t->m_40;
-    if (mode == 0) {
+    m_rec = (const CEnvTarget *)rec;
+    int kind = t->kind;
+    if (kind == 0) {
         h = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; w = krSmallWidth;
-    } else if (mode == 1) {
+    } else if (kind == 1) {
         h = krLargeHeight; up5 = krLargeUp; up4 = krLargeUp; w = krLargeWidth;
-    } else if (mode == 2) {
+    } else if (kind == 2) {
         h = krTiltedHeight; up5 = krTiltedUpNear; up4 = krTiltedUpFar; w = krTiltedWidth;
-    } else if (mode == 3) {
+    } else if (kind == 3) {
         h = krTiltedHeight; up5 = krTiltedUpFar; up4 = krTiltedUpNear; w = krTiltedWidth;
     }
-    CVec4 *c = (CVec4 *)this;
+    CVec4 *c = m_points;
     c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_rec;
+    t = m_rec;
     c[1] = Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_rec;
+    t = m_rec;
     c[2] = Vec4Sub(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_rec;
+    t = m_rec;
     c[3] = Vec4Add(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_rec;
+    t = m_rec;
     c[4] = Vec4Add(Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up4);
-    t = (const CEnvTarget *)m_rec;
+    t = m_rec;
     c[5] = Vec4Add(Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up5);
     return true;
 }
@@ -127,17 +118,17 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
     for (int i = 0; i < numRacers; i++) {
         float *dst = (i == 0) ? a : b;
         CSlotCar *car = g_slotCars[i].car;
-        CVec4 carPos = ((SFxCar *)car)->m_vecs->v30;
+        CVec4 carPos = ((SFxCar *)car)->m_matrix->row[3];
         CEnvTarget *t = (CEnvTarget *)m_rec;
         CVec4 d;
         d.v = _mm_sub_ps(carPos.v, t->pos.v);
         float dist = d.Length();
         if (*dst > dist) {
-            if (t->m_40 == 2)
+            if (t->kind == 2)
                 ApplyCrashRamp(true, this, car, t);
             else
                 ApplyCrashRamp(false, this, car, t);
-            g_envSlotValue[i] = ((CEnvTarget *)m_rec)->m_40;
+            g_envSlotValue[i] = m_rec->kind;
             *dst = dist;
         }
     }
@@ -146,10 +137,9 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
 extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
 #define g_fxModel2Colour ((CVec4 &)g_fxModel2ColourData)
 
-// The second debug-draw effect object (0x70 bytes): six corner points (CVec4 each, +0x00..+0x50) and a
-// pointer at +0x60 to a record whose +0x40 selects the shape of the last quad.
-struct SModelFx2Target { char pad[0x40]; int m_mode; };
-struct SModelFx2Data { CVec4 m_p[6]; SModelFx2Target *m_target; };
+// The second debug-draw effect object: a CEnvChannel (six corner points and the ramp's record, whose kind selects the
+// shape of the last quad).
+struct SModelFx2Data { CVec4 m_p[6]; CEnvTarget *m_target; };
 
 static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
 {
@@ -177,12 +167,12 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[4], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[2], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[5], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 1.0f, 1.0f);
@@ -190,10 +180,10 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[3], fx->m_p[0], 1.0f, 1.0f);
     Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
     Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     // Must stay: each arm sets all six vertices, though some are the same.
-    if (fx->m_target->m_mode == 2) {
+    if (fx->m_target->kind == 2) {
         Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
         Fx2Vert(v[1], fx->m_p[2], 0.0f, 0.5f);
         Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
@@ -208,7 +198,7 @@ void CModelFx2::Update(int texture)
         Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
         Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
     }
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }

@@ -138,7 +138,7 @@ public:
         }
     }
 
-    char           m_volume[4];
+    float          m_volume;            // +0x000 the music option, 0 to 1
     float          m_fade;              // +0x004
     char           m_08[0xd0 - 0x08];
     bool           m_noSongForMode;                // +0x0D0

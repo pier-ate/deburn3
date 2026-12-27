@@ -39,13 +39,13 @@ public:
 
     char    m_pad04[0x10 - 0x04];
     float   m_matRaw[16];       // +0x10 a CMatrix (row 3 = the followed point); must stay an array: an aligned member would move the fields
-    float   m_50;               // +0x50 orbit angle (degrees)
-    float   m_54;               // +0x54 starting orbit angle (copied to m_50 on entry)
-    float   m_58;               // +0x58 side sign
-    float   m_5c;               // +0x5C angular speed
-    float   m_60;               // +0x60 height offset
-    float   m_64;               // +0x64 orbit radius
-    float   m_68;               // +0x68 look-at height
+    float   m_angle;            // +0x50 orbit angle (degrees)
+    float   m_startAngle;       // +0x54 copied to m_angle on entry
+    float   m_side;             // +0x58 the sense of the turn: 1 or -1
+    float   m_angularSpeed;     // +0x5C degrees per second
+    float   m_height;           // +0x60 height offset
+    float   m_radius;           // +0x64 orbit radius
+    float   m_lookHeight;       // +0x68 of the point looked at
     int     m_slot;             // +0x6C racer slot
     int     m_stream;           // +0x70 world stream for the ground snap
 

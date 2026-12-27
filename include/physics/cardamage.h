@@ -126,25 +126,26 @@ CARDAMAGE_OFFSET_CHECK(SCarPartModel, anchorA, 0xE80);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pointLists, 0x1664);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pointCounts, 0x16AC);
 
-// The car's vehicle definition at car+0xCC0 (also CPartFx+0x10). Readers: 0x181610, 0x181780, 0x183EF0,
-// 0x185360, 0x186D50, 0x11C720, 0x12FEE0 and every +0x40 load above.
+// Where and how a car is drawn (0x80 bytes): car+0xCC0 points to it (also CPartFx+0x10). A racer's car has it at +0x10, a traffic
+// car at +0x70, a crashed traffic car at +0x1360; it is also `m` of a CVehicleModel. Readers: DrawModelAtLod 0x303D0, 0x181610,
+// 0x181780, 0x183EF0, 0x185360, 0x186D50, 0x11C720, 0x12FEE0 and every +0x40 load above.
 struct SCarDefinition
 {
     CMatrix        m;                   // +0x00 (row 3 at +0x30: 0x186D50 SFxFlashDef::pos)
-    SCarPartModel *model;               // +0x40
-    float          m_44;                // +0x44 0, 1, 0, 1 in a crashed traffic car (0x120BA0; CB3TrafficVehicle +0xB4)
-    float          m_48;                // +0x48
-    float          m_4c;                // +0x4C
-    float          m_50;                // +0x50
+    SCarPartModel *model;               // +0x40 the drawing code sees it as a SLoadedModel (render/radialblur.h)
+    float          rollSin, rollCos;    // +0x44 tilt of the body about its z axis; 0, 1 in a crashed traffic car (0x120BA0)
+    float          pitchSin, pitchCos;  // +0x4C ... and about its x axis
     float          speed;               // +0x54 m/s, copied from the car (0x11C720)
-    unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50)
-    signed char    colour;              // +0x59 index of the car's colour
+    unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50); bits 0xFC
+                                        //       choose the passes that change parts' pixel shader (DrawPart)
+    signed char    colour;              // +0x59 index of the car's colour: which palette of its texture
     signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
-    unsigned char  visible;             // +0x5B its sphere is in the view (0x314F0)
-    void          *m_5c;                // +0x5C point / UV source (corona.h SFxCrashCar::def, SFxTrailOwner)
+    signed char    visible;             // +0x5B 0 = its sphere is outside the view, 1 = wholly in it (0x314F0)
+    float          light[9];            // +0x5C coefficients of the light at the car (BuildBlurMatrix 0x313E0)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
-CARDAMAGE_OFFSET_CHECK(SCarDefinition, m_5c, 0x5C);
+CARDAMAGE_OFFSET_CHECK(SCarDefinition, light, 0x5C);
+typedef char CheckSize_SCarDefinition[sizeof(SCarDefinition) == 0x80 ? 1 : -1];
 // NOTE 0x183EF0 / 0x185360 read def+0x34 as a float = m.row[3].y (the position height).
 
 // ---------------------------------------------------------------------------------------------------------

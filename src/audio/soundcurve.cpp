@@ -132,40 +132,6 @@ extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
 extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
 extern int         g_trafficInit290;        // 0x003EC290 (-1 until Init has run)
 
-// One looping ambient sound (0x5C bytes, sixteen at +0x13F0): the fields Init clears.
-struct SAmbientLoopInit
-{
-    int   m00, m04, m08, m0c, m10, m14;
-    void *voice;                            // +0x18
-    int   m1c;
-    float m20, m24;
-    char  pad28[8];
-    float m30, m34;
-    char  pad38[0x44 - 0x38];
-    int   m44;
-    char  pad48[0x5C - 0x48];
-};
-
-// The part of CAudioGame1A90 up to the loops (offsets from the object, +0x1A90 in CAudioGame).
-struct SAudioTuningView
-{
-    char     pad00[8];
-    unsigned m_08, m_0c;
-    float    busVolume, lorryVolume, vanVolume, carVolume;                  // +0x10
-    float    busPitch, lorryPitch, vanPitch, carPitch;                      // +0x20
-    float    busEnginePitch, busEngineVolume, lorryEnginePitch, lorryEngineVolume;   // +0x30
-    float    minSpeed, maxSpeed, minPitch, maxPitch, sampleMidpoint, carLength;      // +0x40
-    int      dampTime;                                                      // +0x58
-    float    minVolume, maxVolume, planeWidth, centrePitch, edgePitch, bigPassScalar, littlePassScalar;   // +0x5C
-    float    crashSmall[6];                                                 // +0x78 (min/max speed, volume, pitch)
-    float    crashLarge[6];                                                 // +0x90
-    float    hornSpeedOfSound, hornMaxDistance, hornPitchVariance, carHornVolume, truckHornVolume, hornLinearScalar;   // +0xA8
-    int      hornMinOnTime, hornMinOffTime, hornMaxOnTime, hornMaxOffTime;  // +0xC0
-    char     padD0[0xF0 - 0xD0];
-    CAmbientSlot slots[16];                                                 // +0xF0
-    SAmbientLoopInit loops[16];                                             // +0x13F0
-};
-
 // CValueRegistry::RegisterFloat / the int variant as the game's compiler inlined them into Init
 // (as RegisterFloatInline in vehicleaudio.cpp): no range, count 0, flags 0.
 static __forceinline void RegisterTuningInline(char *tag, const char *name, const char *group, void *var, const char *cfg, int type)
@@ -206,12 +172,13 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
     }
 }
 
-#define TUNE_F(name, group, field) RegisterTuningInline(tag, name, group, &v->field, g_trafficCfgPath, VALUE_FLOAT)
-#define TUNE_I(name, group, field) RegisterTuningInline(tag, name, group, &v->field, g_trafficCfgPath, VALUE_INT)
-#define TUNE_BF(name, field) RegisterTuningInline(tag, name, g_boostGroup, &v->field, g_boostCfgPath, VALUE_FLOAT)
-#define TUNE_BI(name, field) RegisterTuningInline(tag, name, g_boostGroup, &v->field, g_boostCfgPath, VALUE_INT)
+// `field` is a member of CAmbientSlots without its m_.
+#define TUNE_F(name, group, field) RegisterTuningInline(tag, name, group, &v->m_##field, g_trafficCfgPath, VALUE_FLOAT)
+#define TUNE_I(name, group, field) RegisterTuningInline(tag, name, group, &v->m_##field, g_trafficCfgPath, VALUE_INT)
+#define TUNE_BF(name, field) RegisterTuningInline(tag, name, g_boostGroup, &v->m_##field, g_boostCfgPath, VALUE_FLOAT)
+#define TUNE_BI(name, field) RegisterTuningInline(tag, name, g_boostGroup, &v->m_##field, g_boostCfgPath, VALUE_INT)
 #define TUNE_OUT(name, group, field) \
-    g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
+    g_valueDB->m_registry.RegisterFloat(name, group, &v->m_##field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
 // FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
@@ -219,35 +186,35 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 // AssignRef stores and the one `tag` buffer for all registrations must stay.
 void CAudioGame1A90::Init()
 {
-    SAudioTuningView *v = (SAudioTuningView *)this;
+    CAmbientSlots *v = (CAmbientSlots *)this;
     char tag[16];
     for (int i = 0; i < 16; i++) {
-        v->slots[i].InitTuning();
-        SAmbientLoopInit *loop = &v->loops[i];
-        loop->m04 = 0;
-        loop->m00 = 0;
-        loop->m08 = 0;
-        loop->m0c = 0;
-        loop->m10 = 0;
-        loop->m14 = 0;
-        loop->voice = 0;
-        loop->m44 = 0;
-        loop->m1c = 0;
-        loop->m20 = 1.0f;
-        loop->m24 = 0.0f;
-        loop->m30 = 1.0f;
-        loop->m34 = 1.0f;
+        v->m_slots[i].InitTuning();
+        CAmbientLoop *loop = &v->m_loops[i];
+        loop->m_framesLeft = 0;
+        loop->m_owner = 0;
+        loop->m_skidBank = 0;
+        loop->m_skidSmall1 = 0;
+        loop->m_skidSmall2 = 0;
+        loop->m_skidLarge = 0;
+        loop->m_voice = 0;
+        loop->m_genericBank = 0;
+        loop->m_voiceId = 0;
+        loop->m_wheelFade = 1.0f;
+        loop->m_24 = 0.0f;
+        loop->m_skidPitch = 1.0f;
+        loop->m_skidLevel = 1.0f;
     }
-    AssignRef(v->m_0c, 0x2B9D6F8);
-    AssignRef(v->m_08, 0xFD462907);
-    v->busVolume = 1.0f;
-    v->lorryVolume = 1.0f;
-    v->vanVolume = 1.0f;
-    v->carVolume = 1.0f;
-    v->busPitch = 1.0f;
-    v->lorryPitch = 1.0f;
-    v->vanPitch = 1.0f;
-    v->carPitch = 1.0f;
+    AssignRef(v->m_randB, 0x2B9D6F8);
+    AssignRef(v->m_randA, 0xFD462907);
+    v->m_busVolume = 1.0f;
+    v->m_lorryVolume = 1.0f;
+    v->m_vanVolume = 1.0f;
+    v->m_carVolume = 1.0f;
+    v->m_busPitch = 1.0f;
+    v->m_lorryPitch = 1.0f;
+    v->m_vanPitch = 1.0f;
+    v->m_carPitch = 1.0f;
 
     TUNE_F("Bus volume", g_trafficGroup, busVolume);
     TUNE_F("Lorry volume", g_trafficGroup, lorryVolume);
@@ -262,18 +229,18 @@ void CAudioGame1A90::Init()
     TUNE_F("Lorry Engine Pitch", g_trafficGroup, lorryEnginePitch);
     TUNE_F("Lorry Engine Volume", g_trafficGroup, lorryEngineVolume);
     // The pass-by sound of the boost (Sound/Boost.cfg): defaults, then the registrations.
-    v->minSpeed = 40.0f;
-    v->maxSpeed = 200.0f;
-    v->minPitch = 0.3f;
-    v->maxPitch = 1.0f;
-    v->sampleMidpoint = 0.25f;
-    v->carLength = 4.5f;
-    v->dampTime = 120;
-    v->minVolume = 0.0f;
-    v->maxVolume = 0.75f;
-    v->planeWidth = 18.0f;
-    v->centrePitch = 1.0f;
-    v->edgePitch = 0.9f;
+    v->m_minSpeed = 40.0f;
+    v->m_maxSpeed = 200.0f;
+    v->m_minPitch = 0.3f;
+    v->m_maxPitch = 1.0f;
+    v->m_sampleMidpoint = 0.25f;
+    v->m_carLength = 4.5f;
+    v->m_dampTime = 120;
+    v->m_minVolume = 0.0f;
+    v->m_maxVolume = 0.75f;
+    v->m_planeWidth = 18.0f;
+    v->m_centrePitch = 1.0f;
+    v->m_edgePitch = 0.9f;
     TUNE_BF("Min Speed", minSpeed);
     TUNE_BF("Max Speed", maxSpeed);
     TUNE_BF("Min Pitch", minPitch);
@@ -289,27 +256,27 @@ void CAudioGame1A90::Init()
     TUNE_BF("Little Pass Scalar", littlePassScalar);
     TUNE_BF("Big Pass Scalar", bigPassScalar);
 
-    v->crashSmall[0] = 2.0f;
-    v->crashSmall[1] = 20.0f;
-    v->crashSmall[2] = 0.0f;
-    v->crashSmall[3] = 0.6f;
-    v->crashSmall[4] = 0.6f;
-    v->crashSmall[5] = 0.8f;
-    v->crashLarge[0] = 2.0f;
-    v->crashLarge[1] = 20.0f;
-    v->crashLarge[2] = 0.0f;
-    v->crashLarge[3] = 0.6f;
-    v->crashLarge[4] = 0.4f;
-    v->crashLarge[5] = 0.7f;
-    v->hornSpeedOfSound = 850.0f;
-    v->hornMaxDistance = 150.0f;
-    v->carHornVolume = 1.0f;
-    v->truckHornVolume = 1.0f;
-    v->hornPitchVariance = 0.2f;
-    v->hornMinOnTime = 4;
-    v->hornMinOffTime = 4;
-    v->hornMaxOnTime = 5;
-    v->hornMaxOffTime = 5;
+    v->m_crashSmall.minSpeed = 2.0f;
+    v->m_crashSmall.maxSpeed = 20.0f;
+    v->m_crashSmall.minVolume = 0.0f;
+    v->m_crashSmall.maxVolume = 0.6f;
+    v->m_crashSmall.minPitch = 0.6f;
+    v->m_crashSmall.maxPitch = 0.8f;
+    v->m_crashLarge.minSpeed = 2.0f;
+    v->m_crashLarge.maxSpeed = 20.0f;
+    v->m_crashLarge.minVolume = 0.0f;
+    v->m_crashLarge.maxVolume = 0.6f;
+    v->m_crashLarge.minPitch = 0.4f;
+    v->m_crashLarge.maxPitch = 0.7f;
+    v->m_hornSpeedOfSound = 850.0f;
+    v->m_hornMaxDistance = 150.0f;
+    v->m_carHornVolume = 1.0f;
+    v->m_truckHornVolume = 1.0f;
+    v->m_hornPitchVariance = 0.2f;
+    v->m_hornMinOnTime = 4;
+    v->m_hornMinOffTime = 4;
+    v->m_hornMaxOnTime = 5;
+    v->m_hornMaxOffTime = 5;
     TUNE_I("Horn Min On Time", g_trafficGroup, hornMinOnTime);
     TUNE_I("Horn Min Off Time", g_trafficGroup, hornMinOffTime);
     TUNE_I("Horn Max On Time", g_trafficGroup, hornMaxOnTime);
@@ -320,18 +287,18 @@ void CAudioGame1A90::Init()
     TUNE_F("Truck Horn Volume", g_trafficGroup, truckHornVolume);
     TUNE_F("Car Horn Volume", g_trafficGroup, carHornVolume);
     TUNE_F("Horn Linear Scalar", g_trafficGroup, hornLinearScalar);
-    TUNE_F("Large Crashing Traffic Min Speed", g_trafficGroupLarge, crashLarge[0]);
-    TUNE_F("Large Crashing Traffic Max Speed", g_trafficGroupLarge, crashLarge[1]);
-    TUNE_F("Large Crashing Traffic Min Vol", g_trafficGroupLarge, crashLarge[2]);
-    TUNE_F("Large Crashing Traffic Max Vol", g_trafficGroupLarge, crashLarge[3]);
-    TUNE_F("Large Crashing Traffic Min Pitch", g_trafficGroupLarge, crashLarge[4]);
-    TUNE_F("Large Crashing Traffic Max Pitch", g_trafficGroupLarge, crashLarge[5]);
-    TUNE_F("Small Crashing Traffic Min Speed", g_trafficGroupSmall, crashSmall[0]);
-    TUNE_OUT("Small Crashing Traffic Max Speed", g_trafficGroupSmall, crashSmall[1]);
-    TUNE_OUT("Small Crashing Traffic Min Vol", g_trafficGroupSmall, crashSmall[2]);
-    TUNE_OUT("Small Crashing Traffic Max Vol", g_trafficGroupSmall, crashSmall[3]);
-    TUNE_OUT("Small Crashing Traffic Min Pitch", g_trafficGroupSmall, crashSmall[4]);
-    TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall[5]);
+    TUNE_F("Large Crashing Traffic Min Speed", g_trafficGroupLarge, crashLarge.minSpeed);
+    TUNE_F("Large Crashing Traffic Max Speed", g_trafficGroupLarge, crashLarge.maxSpeed);
+    TUNE_F("Large Crashing Traffic Min Vol", g_trafficGroupLarge, crashLarge.minVolume);
+    TUNE_F("Large Crashing Traffic Max Vol", g_trafficGroupLarge, crashLarge.maxVolume);
+    TUNE_F("Large Crashing Traffic Min Pitch", g_trafficGroupLarge, crashLarge.minPitch);
+    TUNE_F("Large Crashing Traffic Max Pitch", g_trafficGroupLarge, crashLarge.maxPitch);
+    TUNE_F("Small Crashing Traffic Min Speed", g_trafficGroupSmall, crashSmall.minSpeed);
+    TUNE_OUT("Small Crashing Traffic Max Speed", g_trafficGroupSmall, crashSmall.maxSpeed);
+    TUNE_OUT("Small Crashing Traffic Min Vol", g_trafficGroupSmall, crashSmall.minVolume);
+    TUNE_OUT("Small Crashing Traffic Max Vol", g_trafficGroupSmall, crashSmall.maxVolume);
+    TUNE_OUT("Small Crashing Traffic Min Pitch", g_trafficGroupSmall, crashSmall.minPitch);
+    TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall.maxPitch);
 
     // The pitch curve of CSoundCurve::EvalPitch: speed thresholds and two gain sets.
     g_pitchCurveSpeed[0] = 50.0f;

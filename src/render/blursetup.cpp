@@ -24,6 +24,7 @@
 #include "core/vec2.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
+#include "cg1/viewcamera.h"
 #include "debug/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
@@ -124,8 +125,8 @@ bool BlurSetup(int player, SBlurParams *p)
     oldPos.v = p->pos.v;
     float oldTime = p->f24;
     float now = g_audioTime;
-    char *cam = (char *)*(void **)((char *)g_graphicsManager.m_currentView + 0x68);
-    SMatrixRows view(((CQuatPos *)(cam + 0x20))->ToMatrix());
+    CViewTarget *cam = g_graphicsManager.m_currentView->m_target;
+    SMatrixRows view(cam->m_placement.ToMatrix());
     p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, krBlurAimDistance));
     p->f24 = now;
     p->f20 = 0.0f;

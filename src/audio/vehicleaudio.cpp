@@ -776,7 +776,7 @@ void CVehicleAudioSet::Init()
         a->m_bank = 0;
         v[0] = 0;
         v[1] = 0;
-        *(int *)((char *)a + 0xC0) = i;
+        a->m_player = i;
     }
     for (int s = 0; s < 10; s++) {
         m_curves[0].m_lo[s] = 0.0f;
@@ -1187,12 +1187,12 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
     float level = 0.0f;
     float sign = grounded ? 0.0f - speed : speed;
     for (int w = 0; w < 2; w++) {
-        const unsigned char *wh = (const unsigned char *)wheels[w];
+        const SSlotCarWheel *wh = (const SSlotCarWheel *)wheels[w];
         float v;
-        if (((const bool *)wh)[0xB3]) {
-            float radians = *(const float *)(wh + 0x50) * 6.2831855f;
-            float turns = *(const float *)(wh + 0x5C) * 0.15915494f;
-            v = SlipWithSign((sign - turns * radians) * g_wheelSlipScale[*(const int *)(wh + 0x78)], sign);
+        if (wh->touching) {
+            float circumference = wh->radius * 6.2831855f;
+            float turns = wh->spin * 0.15915494f;               // turns a second
+            v = SlipWithSign((sign - turns * circumference) * g_wheelSlipScale[wh->surfaceKind], sign);
         } else {
             v = 0.0f;
         }
@@ -1277,7 +1277,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
                 params.m_sound = layers->m_sounds[i];
                 LayerRandStep((SLayerRand *)&layers->m_randA);
                 params.m_looped = true;
-                CSoundFormat fmt = *(const CSoundFormat *)&params.m_sound->m_data->m_sampleRate;
+                CSoundFormat fmt = params.m_sound->m_data->m_format;
                 params.m_voice = (unsigned int)layers->m_randA % (unsigned int)((8.0f / fmt.m_bits) * (float)fmt.m_size);
                 StartVoice((CVoice *)voices[i], &params);
             } else {

@@ -86,13 +86,28 @@ struct SLobbyPlayer                        // a player in a lobby game, 0x64 byt
     char m_name[0x60];                     // +0x04
 };
 
+// A player as the lobby library knows it: EA's LobbyApiUserT (eaonline/lobbyapi.h).
+struct SLobbyUser
+{
+    int      m_id;                         // +0x00
+    int      m_flags;                      // +0x04
+    char     m_name[0x10];                 // +0x08
+    char     m_persona[8];                 // +0x18
+    unsigned m_address;                    // +0x20
+    int      m_24;                         // +0x24 EA's code calls it the room; GetPlayerPing returns it as the ping
+    char     m_pad28[0x130 - 0x28];
+    int      m_gameId;                     // +0x130 0 = in no game
+};
+
 // A game in the lobby.
 struct SLobbyGame
 {
-    char m_pad00[4];
+    int  m_id;                             // +0x00
     char m_name[0x34];                     // +0x04
-    char m_owner[0x20];                    // +0x38
-    char m_pad58[0x114 - 0x58];
+    char m_owner[0x10];                    // +0x38
+    int  m_48;                             // +0x48
+    char m_pad4c[0x8c - 0x4c];
+    char m_params[0x114 - 0x8c];           // +0x8C numbers as text (LobbyParseInts)
     unsigned m_sysFlags;                   // +0x114
     char m_pad118[0x11c - 0x118];
     int  m_maxPlayers;                     // +0x11C
@@ -117,6 +132,10 @@ enum ELobbyRequestStatus
 
 // Callback and record types of the slots.
 typedef void (*LobbyListenerT)(int, int);
+typedef void (*LobbyNewHookT)(bool, const char *, int);         // the end of a request for the news
+// The end of GetRoomUserIn (0x1BBD20): the reply of the 'onln' request.
+typedef void (*LobbyOnlineHookT)(int ok, const char *name, const char *room, int ri, int gameId,
+                                 bool flags, int params3, int arg);
 // Slot 18 callback (0x1BB5B0): one player-list entry.
 typedef void (*LobbyPlayerListCb)(const char *name, int id, bool self, int, int, int, const char *, bool last, void *user);
 // The game description the screens hand to slot 42 (0x1BC3A0) and read back from slot 44 (0x1BC640).
@@ -301,53 +320,63 @@ public:
 
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
-    char        m_pad0c[0x10 - 0x0c];
+    int         m_sessionStatus;        // +0x0C of m_session: 1 connected, 2 failed (Update)
     int         m_error;                // +0x10
     bool        m_busy;                 // +0x14
     bool        m_aborted;              // +0x15
     bool        m_failed;               // +0x16
     char        m_pad17;
     int         m_resultCount;          // +0x18
-    int         m_1c;                   // +0x1C
+    int         m_unpluggedPolls;       // +0x1C polls without a network cable
     bool        m_inGame;            // +0x20
-    bool        m_21;                   // +0x21
+    bool        m_listedInGame;         // +0x21 our name has been among the game's players
     bool        m_loggedIn;             // +0x22
-    char        m_pad23;
+    bool        m_sessionOpen;          // +0x23 the connection to the lobby stands
     bool        m_resultReady;          // +0x24
     bool        m_joinConfirmed;                   // +0x25
     char        m_pad26[0x28 - 0x26];
     int         m_missingPolls;                   // +0x28
-    char        m_pad2c[0x30 - 0x2c];
-    int         m_userId;               // +0x30
-    int         m_34;                   // +0x34
+    int         m_joinPolls;            // +0x2C polls since we asked to join (CheckJoined)
+    int         m_userId;               // +0x30 really the id of the game we are in (compared with SLobbyGame::m_id)
+    int         m_noHostPolls;          // +0x34 polls in which the game had no owner
     SLobbyGame *m_game;                 // +0x38
     int         m_lastPlayerCount;                   // +0x3C
     char        m_slot[8][0x24];        // +0x40: 8 entries of 0x24 (first byte cleared by 0x1B9480)
     char       *m_room;                 // +0x160
-    int         m_164;                  // +0x164
-    bool        m_168;                  // +0x168
+    int         m_roomId;               // +0x164 id of the room to move into, -1 = none
+    bool        m_168;                // +0x168
     char        m_pad169[0x274 - 0x169];
     char        m_alternateNames[5][0x10];       // +0x274
     char        m_sessionKey[0x348 - 0x2c4];  // +0x2C4
     char        m_gameName[0x3a8 - 0x348];  // +0x348
     char        m_userName[0x20];       // +0x3A8
-    char        m_pad3c8[0x3d4 - 0x3c8];
-    int         m_prepareCbs[4];               // +0x3D4 (the open call's port and callbacks)
+    char        m_3C8;                  // +0x3C8 the fourth parameter of the game we made
+    char        m_pad3c9[0x3d4 - 0x3c9];
+    LobbyListenerT m_playersCb;         // +0x3D4 the game's players changed
+    int         m_playersArg;           // +0x3D8
+    LobbyListenerT m_leaveCb;           // +0x3DC we are out of the game; its first argument is the reason (3: thrown out)
+    int         m_leaveArg;             // +0x3E0
     void       *m_roomList;                  // +0x3E4
     void       *m_searchList;              // +0x3E8 pending request handle (0x1BB020)
     void       *m_joinedGameList;                  // +0x3EC
     void       *m_playerList;                  // +0x3F0
     char        m_pad3f4[0x3fc - 0x3f4];
     char        m_errorText[0x40c - 0x3fc]; // +0x3FC
-    int         m_disconnectCb[2];        // +0x40C
+    LobbyListenerT m_disconnectCb;      // +0x40C the connection to the lobby is lost
+    int         m_disconnectArg;        // +0x410
     char        m_pad414[0x438 - 0x414];
-    int         m_onlineArgs[2];        // +0x438
-    char        m_pad440[0x46c - 0x440];
+    LobbyOnlineHookT m_onlineCb;        // +0x438 where a player is: end of GetRoomUserIn
+    int         m_onlineArg;            // +0x43C
+    char        m_onlineRoom[0x24];     // +0x440 the name of that player's room (RM of the reply)
+    char        m_onlineRI;             // +0x464 RI of the reply
+    char        m_pad465[0x468 - 0x465];
+    int         m_onlineGameId;         // +0x468 the game the player is in (G of the reply), 0 = none
     int         m_newsId;                  // +0x46C
-    char        m_pad470[0x478 - 0x470];
+    LobbyNewHookT m_newsCb;             // +0x470
+    int         m_newsArg;              // +0x474
     int         m_478;                  // +0x478
     int         m_searchCount;                  // +0x47C
-    int         m_searchDoneCb;                  // +0x480
+    LobbyListenerT m_searchDoneCb;      // +0x480
     int         m_searchDoneArg;                  // +0x484
     int         m_chatCb[2];           // +0x488
     int         m_handlers[4];               // +0x490 (-1 = none)

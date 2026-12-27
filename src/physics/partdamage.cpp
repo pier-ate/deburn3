@@ -1180,7 +1180,7 @@ void CPartFx::DeformRoof(float t)
         const CVec4 *p = &m_matrix->row[3];
         float level = c * 40.0f;
         if (g_ambientBank) {
-            if (level > g_trackAudio.At<float>(0x59C)) {
+            if (level > g_trackAudio.m_glassWindscreenMin) {
                 union { float f; void *p; } bits;
                 bits.f = level;
                 g_trackAudio.PlayGlassWindscreen(p, bits.p, false);
@@ -1272,7 +1272,7 @@ void CPartFx::DeformRoof(float t)
         const CVec4 *pos = &m_matrix->row[3];
         float level = amount * 40.0f;
         if (g_ambientBank) {
-            if (level > g_trackAudio.At<float>(0x59C))
+            if (level > g_trackAudio.m_glassWindscreenMin)
                 g_trackAudio.PlayGlassWindscreen(pos, *(void **)&level, false);
             g_trackAudio.PlayLargePartDeform(pos, level);
         }
@@ -1342,7 +1342,7 @@ void CPartFx::DeformDoor(int type, float duration, float intensity)
     if (duration > 0.0f) {
         const CVec4 *pos = &m_matrix->row[3];
         if (g_ambientBank) {
-            if (duration > *(float *)((char *)&g_trackAudio + 0x5A0))
+            if (duration > g_trackAudio.m_glassSidesMin)
                 g_trackAudio.PlayGlassSides(pos, *(void **)&duration, false);
             g_trackAudio.PlayLargePartDeform(pos, duration);
         }
@@ -1592,7 +1592,7 @@ void CPartFx::SwingType5(int part, float a, float t)
     if (t > 0.0f) {
         const CVec4 *pos = &m_matrix->row[3];
         if (g_ambientBank) {
-            if (t > g_trackAudio.At<float>(0x598))
+            if (t > g_trackAudio.m_glassFrontMin)
                 g_trackAudio.PlayGlassFront(pos, t, 0);
             g_trackAudio.PlayLargePartDeform(pos, t);
         }
@@ -1980,7 +1980,7 @@ void CPartDyn::UpdateFlyingBitsBones(float a, float b)
         if (bw2 > 0.0f) {
             const CVec4 *pos = &fx->m_matrix->row[3];
             if (g_ambientBank) {
-                if (bw2 > *(float *)((char *)&g_trackAudio + 0x598))
+                if (bw2 > g_trackAudio.m_glassFrontMin)
                     g_trackAudio.PlayGlassFront(pos, bw2, false);
                 g_trackAudio.PlayLargePartDeform(pos, bw2);
             }

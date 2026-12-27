@@ -90,7 +90,9 @@ public:
     virtual void Resume();              // 0x001CA710
 };
 
-// The sound manager.
+// The sound manager. Packed to 4: m_vehicleAudio holds 64-bit ids, and the compiler would leave 4 bytes free behind the vtable
+// pointer. In the game that pointer belongs to the base class, which avoids this.
+#pragma pack(push, 4)
 class CSoundMgr
 {
 public:
@@ -154,6 +156,7 @@ public:
     char          m_pad0005[3];
     CSoundStreams m_streams;            // +0x0008
     CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4)
+    CListenerSet  m_listeners;          // +0x0520 (0x0040B830)
     CSoundPlayer  m_player;             // +0x0534 (0x0040B844)
     CVoicePool    m_voicePool;          // +0x2DC4
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
@@ -186,6 +189,8 @@ public:
     bool          m_6b65;               // +0x6B65
     char          m_pad6b66[0x6B70 - 0x6B66];   // the next object stands at 0x411E80; no code reads the last 8 bytes
 };
+#pragma pack(pop)
+typedef char CheckSize_CSoundMgr[sizeof(CSoundMgr) == 0x6B70 ? 1 : -1];
 extern CSoundMgr g_soundMgr;           // 0x0040B310
 
 #endif

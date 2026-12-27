@@ -475,7 +475,7 @@ bool CB3FrontEnd::LoadMovie()
                     vol *= 0.7f;
                 d->m_stream->m_volume = vol;
             } else if (d->m_voice) {
-                d->m_voice->volume = g_feMovieGain * a;
+                d->m_voice->m_levels[0] = g_feMovieGain * a;
             }
         } else {
             if (d->m_stream) {
@@ -486,7 +486,7 @@ bool CB3FrontEnd::LoadMovie()
                 else
                     d->m_stream->m_volume = g_feMovieGain * b;
             } else if (d->m_voice) {
-                d->m_voice->volume = g_feMovieGain * b;
+                d->m_voice->m_levels[0] = g_feMovieGain * b;
             }
         }
     } else {

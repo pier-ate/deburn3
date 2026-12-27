@@ -6,22 +6,18 @@
 #include "core/matrix.h"
 
 struct CRigOwner;
-struct CCamTarget
-{
-    char  pad00[0x74];
-    float m_74;                 // +0x74
-};
+struct CCamLens;                // camera/cameratuning.h
 
 // Output record filled by CCamRig::Export (0x15B100).
 struct __declspec(align(16)) CCamOut
 {
     char        pad00[0x10];
-    float       m_10;           // +0x10
+    float       m_fov;            // +0x10 field of view (degrees)
     float       m_14;           // +0x14
     char        pad18[0x20 - 0x18];
     CVec4       quat;           // +0x20
     CVec4       pos;            // +0x30
-    CCamTarget *m_40;           // +0x40
+    CCamLens   *m_lens;           // +0x40 the view it is for: Place keeps its corners out of the scenery
     int         m_44;           // +0x44
     int         m_48;           // +0x48
     bool        m_4c;           // +0x4C
@@ -31,29 +27,48 @@ struct __declspec(align(16)) CCamOut
 };
 typedef char CheckSize_CCamOut[sizeof(CCamOut) == 0x50 ? 1 : -1];
 
-// The rig.
+// What a rig looks at (CCamRig::m_aim).
+enum ERigAim
+{
+    RIGAIM_CAR_ONCE = 0,        // the car, when the rig is placed; the rig does not turn afterwards
+    RIGAIM_CHASE = 1,           // turns after the car by limited steps, and the field of view follows the distance
+    RIGAIM_CHASE_FAST = 2,      // the same with other limits
+    RIGAIM_CHASE_PITCH = 3,     // the same without the yaw and with a fixed field of view
+    RIGAIM_CAR = 4,             // the car
+    RIGAIM_MIRROR = 5,          // the place opposite the rig, seen from the car
+    RIGAIM_POINT = 6            // the point at m_aimAngle and m_aimDistance from the car
+};
+
+// The rig. CB3ClusterRig (race/flowrecord.h) is the same object, seen from the crash camera.
 struct __declspec(align(16)) CCamRig
 {
-    CMatrix m_look;             // +0x00
-    CMatrix m_mat;              // +0x40
-    CVec4   m_80;               // +0x80
-    CVec4   m_90;               // +0x90
-    CVec4   m_a0;               // +0xa0
-    float   m_b0;               // +0xb0
-    float   m_b4;               // +0xb4
-    float   m_b8;               // +0xb8
-    char    padBC[0xcc - 0xbc];
-    int     m_mode;             // +0xcc
+    CMatrix    m_look;          // +0x00 the frame of the car (CCamCtl::Select), row 3 its place
+    CMatrix    m_mat;           // +0x40 the camera (rows: right, up, at, pos)
+    int        m_80;            // +0x80
+    CRigOwner *m_owner;         // +0x84 the entry of the car
+    char       pad88[0x90 - 0x88];
+    CVec4      m_carPos;        // +0x90 w = the camera's distance from it
+    CVec4      m_offset;        // +0xA0 the camera's place in the car's frame
+    float      m_angle;         // +0xB0 round the car, degrees
+    float      m_height;        // +0xB4 above the car
+    float      m_fov;           // +0xB8 degrees
+    float      m_aimDistance;   // +0xBC of the point looked at (RIGAIM_POINT)
+    float      m_aimAngle;      // +0xC0 the same, degrees
+    int        m_stream;        // +0xC4 index of the world stream and of the crash record (g_flowRecords)
+    int        m_aim;           // +0xC8 ERigAim
+    int        m_mode;          // +0xCC what Refresh does each frame: 0 moves with the car's eye point, 1 with the car, else nothing
+    bool       m_onKeyLine;     // +0xD0 the height comes from the road's key line instead of the ground
 
     void Refresh();                                                 // 0x15A790
-    void Prepare(float f);                                          // 0x15A970
+    void Prepare(float aspect);                                     // 0x15A970
 
     // 0x159D60: this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
     void Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag);
-    void Resume(float dt);                                          // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
+    void Resume(float aspect);                                      // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
     void UpdateLookPoint();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100
 };
+typedef char CheckSize_CCamRig[sizeof(CCamRig) == 0xE0 ? 1 : -1];
 
 // The base class of the cameras (vtables 0x3A9384, 0x3A93D0, 0x3A94FC, 0x3A975C, 0x3A9C28 and 0x3AA0C4 share its slots 0 and 1).
 // In each of them slot 2 starts the camera and gives its first pose, slot 3 takes one argument and does nothing except in 0x3A93BC
@@ -65,8 +80,7 @@ public:
     virtual void Destruct() {}                       // 0x20CD0 (NullFunction)
 };
 
-// The camera that uses the rig; it can also glide from one placement to the next. (CCamRig above is a separate view of the same
-// family with another layout.)
+// The camera that uses the rig; it can also glide from one placement to the next.
 class CB3BehaviourCluster : public CCameraBase
 {
 public:
@@ -74,32 +88,16 @@ public:
     virtual void Release(int) {}                    // 0x249B0
     virtual void Update(CCamOut *out, float dt);   // 0x15B540 (callee-pop 8)
 
-    char    m_pad04[0x40 - 4];
-    CVec4   m_target;           // +0x40
-    CMatrix m_mat;             // +0x50 (rows: right, up, at, pos)
-    char    m_pad90[0xAC - 0x90];
-    float   m_ac;               // +0xAC (x of the smoothed pose CamReseed damps; y/z/w are m_c0/m_c4/m_c8)
-    char    m_padB0[0xC0 - 0xB0];
-    float   m_c0;               // +0xC0
-    float   m_c4;               // +0xC4
-    float   m_c8;               // +0xC8
-    char    m_padCC[0xD4 - 0xCC];
-    int     m_d4;               // +0xD4
-    char    m_padD8[0xDC - 0xD8];
-    int     m_dc;               // +0xDC
-    char    m_padE0[0x18C - 0xE0];
-    float   m_18c;              // +0x18C (goal for m_ac)
-    char    m_pad190[0x1A0 - 0x190];
-    float   m_1a0;              // +0x1A0 (goal for m_c0, an angle in degrees)
-    float   m_1a4;              // +0x1A4
-    float   m_1a8;              // +0x1A8
-    char    m_pad1AC[0x1D0 - 0x1AC];
-    CVec4   m_1d0;              // +0x1D0 (velocity of the damped pose)
-    bool    m_1e0;              // +0x1E0
-    bool    m_1e1;              // +0x1E1
+    char    m_pad04[0x10 - 4];
+    CCamRig m_rig;              // +0x10
+    CCamRig m_goal;             // +0xF0 where the rig glides to
+    CVec4   m_glideVelocity;    // +0x1D0 of (distance, angle, height, fov)
+    bool    m_moved;            // +0x1E0 Place moved the camera out of the scenery
+    bool    m_hasGoal;          // +0x1E1 set again each frame that m_goal holds a goal
 };
+typedef char CheckSize_CB3BehaviourCluster[sizeof(CB3BehaviourCluster) == 0x1F0 ? 1 : -1];
 
-// 0x15B320: the camera in EAX, dt in XMM5 (caller-pop); re-seeds the rig's pose.
+// 0x15B320: the camera in EAX, dt in XMM5 (caller-pop); glides the rig towards the goal.
 void CamReseed(CB3BehaviourCluster *cam, float dt);
 extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
 

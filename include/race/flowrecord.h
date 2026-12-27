@@ -36,7 +36,6 @@ struct CFlowNode
 // The driver state reached through a car (a CKeyObj extended to +0x19BC).
 struct CFlowDriver : CKeyObj
 {
-    char        pad18CC[0x18D0 - 0x18CC];
     int         m_slice;            // +0x18D0 CRaceProgress::slice
     char        pad18D4[0x1920 - 0x18D4];
     int         m_racerKind;        // +0x1920 ERacerKind (CRaceProgress::kind)

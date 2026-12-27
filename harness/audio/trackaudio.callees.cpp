@@ -38,7 +38,7 @@ void CVoicePool::Release(CStreamVoice *voice)
 // 0x1CB900 and 0x1CBA60: this=ESI (used twice after calls, never written).
 bool CStreamVoice::Close()
 {
-    g_cs2 = (int)pad000[0];
+    g_cs2 = (int)m_path[0];
     g_fp();
     g_cs2 = handle + state;
     g_fp();
@@ -47,7 +47,7 @@ bool CStreamVoice::Close()
 }
 void CStreamVoice::ApplyVolume()
 {
-    g_cs3 = (int)pad000[1];
+    g_cs3 = (int)m_path[1];
     g_fp();
     g_cs3 = handle - state;
     g_fp();

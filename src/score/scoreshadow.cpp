@@ -123,7 +123,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     CONV_STACK(sv);
     CONV_STACK(view);
     int numRacers = g_raceState.numRacers;
-    if (!g_graphicsManager.m_5f)
+    if (!g_graphicsManager.m_blobShadowsOn)
         return;
     sv->stream = &g_worldStreams[view];
     *(CLightBlock *)sv->light = *(const CLightBlock *)g_graphicsManager.m_eye;

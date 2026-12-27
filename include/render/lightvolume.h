@@ -15,6 +15,14 @@ struct CLightBox
     CVec4 min;                          // +0x10
 };
 
+// A mesh's vertex buffer with the arguments of its draw (CLightVolume::vertexBuffer points to one).
+struct SMeshBuffer
+{
+    int resource[3];                    // +0x00 the D3DVertexBuffer
+    int count;                          // +0x0C number of indices
+    int indices;                        // +0x10 their address
+};
+
 // The mesh to draw, with its box and its distances.
 struct __declspec(align(16)) CLightVolume
 {

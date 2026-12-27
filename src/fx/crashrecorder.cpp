@@ -43,6 +43,7 @@
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/carentity.h"
+#include "physics/cardamage.h"          // SCarDamage
 #include "camera/cartables.h"
 #include "core/textbank.h"
 #include <stdio.h>
@@ -160,7 +161,7 @@ struct CRaceResult;
 bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
 void CalculateCrashDescription(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
 
-#define FXF(T, off) FxRawAt<T>(fx, off)
+enum { kRacerCrashRecorder = 0x2480 };      // a racer's SFxObj (inside CRacer, game/racers.h)
 
 static inline CFxRecord *FxNewRecord(char *fx) { return ((CFxSlot *)fx)->NewRecord(); }
 
@@ -205,78 +206,78 @@ void CalculateCrashDescription(char *fx);             // 0x17BBC0 (end-of-crash 
 // timers (-1 = not started) and the per-axis/landing statistics.
 void ResetCrashCombo(CModelFx *obj)
 {
-    char *fx = (char *)obj;
-    CFxRecord *ring = (CFxRecord *)fx;
+    SFxObj *o = (SFxObj *)obj;
+    CFxRecord *ring = (CFxRecord *)o;
     for (int i = 0; i < 16; i++) {
         ring[i].b = 0x1F;
         ring[i].c = 0;
         ring[i].a = 0;
         ring[i].d = 0.0f;
     }
-    FXF(float, 0x120) = -1.0f;
-    FXF(float, 0x124) = -1.0f;
-    FXF(int, 0x100) = 0;
-    FXF(int, 0x104) = 0;
-    FXF(int, 0x108) = 0;
-    FXF(char, 0x118) = 0;
-    FXF(char, 0x119) = 0;
-    FXF(int, 0x10C) = 0;
-    FXF(int, 0x110) = 0;
-    FXF(int, 0x114) = 0;
-    FXF(char, 0x11A) = 0;
-    FXF(char, 0x11B) = 0;
-    FXF(char, 0x11C) = 0;
-    FXF(float, 0x128) = 0.0f;
-    FXF(int, 0x12C) = 0;
-    FXF(CVec4, 0x130).v = _mm_setzero_ps();
-    FXF(CVec4, 0x140).v = _mm_setzero_ps();
-    FXF(CVec4, 0x150).v = _mm_setzero_ps();
-    FXF(int, 0x17C) = 0;
-    FXF(int, 0x1B8) = 0;
-    FXF(int, 0x198) = 0;
+    o->m_startTime = -1.0f;
+    o->m_endTime = -1.0f;
+    o->m_count = 0;
+    o->m_head = 0;
+    o->m_tail = 0;
+    o->m_hasNewRecord = false;
+    o->m_endRequested = false;
+    o->m_last = 0;
+    o->m_slideRecord = 0;
+    o->m_airRecord = 0;
+    o->m_active = false;
+    o->m_takenDown = 0;
+    o->m_takedownResult = false;
+    o->m_slideTestTime = 0.0f;
+    o->m_otherModel = 0;
+    o->m_startPos.v = _mm_setzero_ps();
+    o->m_lastPos.v = _mm_setzero_ps();
+    o->m_turn.v = _mm_setzero_ps();
+    o->m_numHalfTurns = 0;
+    o->m_backFlips = 0;
+    o->m_orientation = 0;
     for (int i = 0; i < 3; i++) {
-        FXF(char, 0x160 + i) = 0;
-        FXF(int, 0x164 + i * 4) = 0;
-        FXF(int, 0x170 + i * 4) = 0;
-        FXF(float, 0x180 + i * 4) = 0.0f;
-        FXF(float, 0x18C + i * 4) = 0.0f;
+        o->m_160[i] = 0;
+        o->m_halfTurns[i] = 0;
+        o->m_allHalfTurns[i] = 0;
+        o->m_turnTime[i] = 0.0f;
+        o->m_turnAngle[i] = 0.0f;
     }
-    FXF(int, 0x19C) = 0;
-    FXF(int, 0x1A0) = 0;
-    FXF(int, 0x1A4) = 0;
-    FXF(int, 0x1A8) = 0;
-    FXF(int, 0x1AC) = 0;
-    FXF(int, 0x1B0) = 0;
-    FXF(int, 0x1B4) = 0;
-    FXF(char, 0x1BC) = 0;
-    FXF(char, 0x1BD) = 0;
-    FXF(char, 0x1BE) = 0;
-    FXF(int, 0x1D0) = 0;
-    FXF(char, 0x1F0) = 0;
-    FXF(char, 0x1F1) = 0;
-    FXF(char, 0x1F2) = 0;
-    FXF(char, 0x1F3) = 0;
-    FXF(char, 0x1F4) = 0;
-    FXF(int, 0x220) = 0;
-    FXF(float, 0x1C0) = 0.0f;
-    FXF(float, 0x1C4) = 0.0f;
-    FXF(float, 0x1C8) = 0.0f;
-    FXF(float, 0x1D4) = 0.0f;
-    FXF(float, 0x1D8) = 0.0f;
-    FXF(CVec4, 0x1E0).v = _mm_setzero_ps();
+    o->m_spinsLying[0] = 0;
+    o->m_spinsLying[1] = 0;
+    o->m_spinsLying[2] = 0;
+    o->m_spinsLying[3] = 0;
+    o->m_spinsLying[4] = 0;
+    o->m_spinsLying[5] = 0;
+    o->m_spinsLying[6] = 0;
+    o->m_onGround = false;
+    o->m_landed = false;
+    o->m_airborne = false;
+    o->m_bestDropOrientation = 0;
+    o->m_1F0 = 0;
+    o->m_slideEnded = false;
+    o->m_sliding = false;
+    o->m_wreckRecorded = 0;
+    o->m_1F4 = 0;
+    o->m_slideOrientation = 0;
+    o->m_airTime = 0.0f;
+    o->m_groundTime = 0.0f;
+    o->m_allAirTime = 0.0f;
+    o->m_bestDrop = 0.0f;
+    o->m_landingSpeed = 0.0f;
+    o->m_slideStart.v = _mm_setzero_ps();
     for (int i = 0; i < 10; i++)
-        FXF(float, 0x1F8 + i * 4) = 0.0f;
-    FXF(char, 0x22E) = 0;
-    FXF(int, 0x330) = 0;
-    FXF(int, 0x334) = 0;
-    FXF(int, 0x338) = 0;
-    FXF(int, 0x33C) = 0;
-    FXF(int, 0x340) = 0;
-    FXF(int, 0x344) = 0;
-    FXF(int, 0x348) = 0;
-    FXF(short, 0x22C) = -1;
+        (&o->m_slideLength)[i] = 0.0f;          // m_slideLength .. m_slideLying[6]
+    o->m_readBackwards = 0;
+    o->m_itemCount = 0;
+    o->m_itemsLeft = 0;
+    o->m_slotAll = 0;
+    o->m_slotKind5 = 0;
+    o->m_slotKind1 = 0;
+    o->m_slotKind4 = 0;
+    o->m_slotRacers = 0;
+    o->m_readIndex = -1;
     for (int i = 0; i < 0x40; i++)
-        FXF(int, 0x230 + i * 4) = 0;
+        o->m_items[i] = 0;
 }
 
 // FUNCTION: 0x0017aac0
@@ -292,14 +293,14 @@ void FxContactsAddAll()
                 if (((*c3)->type) == 2 || ((*c3)->type) == 0 || ((*c3)->type) == 1 || ((*c3)->type) == 4) {
                     unsigned char tb = c3[1]->type;
                     if (tb == 2 || tb == 0 || tb == 1 || tb == 4) {
-                        char *ob;
+                        CCarEntity *ob;
                         SFxEnt *c2 = c3[0];
-                        char *oa = c2->owner;
-                        ob = c3[1]->owner;
+                        CCarEntity *oa = (CCarEntity *)c2->owner;
+                        ob = (CCarEntity *)c3[1]->owner;
                         if (c2->type == 2)
-                            FxListAdd((CFxList *)(*(char * *)(oa + 0x13f4) + 0x2480), (int) ob);
+                            FxListAdd((CFxList *)((char *)oa->m_racer + kRacerCrashRecorder), (int) ob);
                         if (c->e[1]->type == 2)
-                            FxListAdd((CFxList *)(*(char * *)(ob + 0x13f4) + 0x2480), (int) oa);
+                            FxListAdd((CFxList *)((char *)ob->m_racer + kRacerCrashRecorder), (int) oa);
                     }
                 }
             }
@@ -335,20 +336,20 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     char *fx = (char *)effect;
     SFxObj *o = (SFxObj *)fx;
     ResetCrashCombo((CModelFx *)fx);
-    char *owner = FXF(char *, 0x224);
+    CRacer *owner = o->m_racer;
     // m_car must stay read through the field, not through a local.
-    o->m_car = (SFxCar *)g_slotCars[FxRawAt<signed char>(owner, 0x19BC)].car;
+    o->m_car = (SFxCar *)g_slotCars[(signed char)owner->progress.slot].car;
     o->m_endRequested = false;
-    FXF(bool, 0x11A) = true;
-    FXF(char, 0x11B) = FxRawAt<char>(owner, 0x15D6);
-    FXF(float, 0x120) = g_worldTime;
-    FXF(CVec4, 0x130) = o->m_car->m_vecs->v30;
-    FXF(CVec4, 0x140) = o->m_car->m_vecs->v30;
-    o->m_slideStart = o->m_car->m_vecs->v30;
+    o->m_active = true;
+    o->m_takenDown = FxRawAt<char>(owner, 0x15D6);
+    o->m_startTime = g_worldTime;
+    o->m_startPos = o->m_car->m_matrix->row[3];
+    o->m_lastPos = o->m_car->m_matrix->row[3];
+    o->m_slideStart = o->m_car->m_matrix->row[3];
     o->m_slideOrientation = 1;
-    FXF(bool, 0x11C) = false;
-    FXF(int, 0x12C) = 0;
-    if (FxRawAt<char>(o->m_car, 0x1540)) {
+    o->m_takedownResult = false;
+    o->m_otherModel = 0;
+    if (o->m_car->m_1540) {
         CFxRecord *r = FxNewRecord(fx);
         r->d = 0.0f;
         r->a = 0;
@@ -360,7 +361,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     if (result) {
         const char *res = (const char *)result;
         if (res[0]) {
-            FXF(bool, 0x11C) = true;
+            o->m_takedownResult = true;
             CFxRecord *r = FxNewRecord(fx);
             r->a = 0;
             r->b = 0;
@@ -369,63 +370,47 @@ void FxBeginResult(const CRaceResult *result, void *effect)
         }
         char *other = *(char *const *)(res + 8);
         if (other)
-            FXF(int, 0x12C) = FxRawAt<signed char>(other, 0x173);
+            o->m_otherModel = FxRawAt<signed char>(other, 0x173);
     }
 }
-
-// The effect object (racer+0x1348) as 0x17ACE0 sees it: an enable flag, the owner car and five
-// per-player tallies of the cars sharing the owner's slot.
-struct SFxTally
-{
-    char  pad000[0x11A];
-    bool  m_enabled;                // +0x11A
-    char  pad11b[0x228 - 0x11B];
-    void *m_car;                    // +0x228
-    char  pad22c[0x338 - 0x22C];
-    int   m_cars;                   // +0x338
-    int   m_kind5;                  // +0x33C
-    int   m_trafficKind1;                  // +0x340
-    int   m_kind4;                  // +0x344
-    int   m_slotCars;               // +0x348
-};
 
 // FUNCTION: 0x0017ace0
 // Counts the cars that share the owner's slot: all of them, the traffic by its kinds 1, 4 and 5, and the racers' cars.
 void UpdateComboCollidingPairs(void *effect)
 {
-    SFxTally *fx = (SFxTally *)effect;
-    void *owner = fx->m_car;
-    if (owner == 0 || !fx->m_enabled)
+    SFxObj *fx = (SFxObj *)effect;
+    SFxCar *owner = fx->m_car;
+    if (owner == 0 || !fx->m_active)
         return;
-    fx->m_cars = 0;
-    fx->m_kind5 = 0;
-    fx->m_trafficKind1 = 0;
-    fx->m_kind4 = 0;
-    fx->m_slotCars = 0;
-    int slot = FxRawAt<signed char>(owner, 0x218);
+    fx->m_slotAll = 0;
+    fx->m_slotKind5 = 0;
+    fx->m_slotKind1 = 0;
+    fx->m_slotKind4 = 0;
+    fx->m_slotRacers = 0;
+    int slot = owner->m_slot;
     for (int i = 0; i < g_hudCarCount; i++) {
-        CFlowCar *c = g_flowCars[i];
+        SFxCar *c = (SFxCar *)g_flowCars[i];
         if (c != 0 && c->m_slot == slot) {
-            fx->m_cars++;
-            switch (FxRawAt<int>(c, 0x2420)) {
+            fx->m_slotAll++;
+            switch (c->m_trafficKind) {
             case 1:
-                fx->m_trafficKind1++;
+                fx->m_slotKind1++;
                 break;
             case 4:
-                fx->m_kind4++;
+                fx->m_slotKind4++;
                 break;
             case 5:
-                fx->m_kind5++;
+                fx->m_slotKind5++;
                 break;
             }
         }
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        CSlotCar *c = g_slotCars[i].car;
-        if (c != 0 && c != owner && FxRawAt<signed char>(c, 0x218) == slot) {
-            fx->m_cars++;
-            fx->m_trafficKind1++;
-            fx->m_slotCars++;
+        SFxCar *c = (SFxCar *)g_slotCars[i].car;
+        if (c != 0 && c != owner && c->m_slot == slot) {
+            fx->m_slotAll++;
+            fx->m_slotKind1++;
+            fx->m_slotRacers++;
         }
     }
 }
@@ -506,33 +491,33 @@ void FxTrackAir(char *fx);
 void UpdateCrashCombo(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
-    o->m_orientation = ((SFxObj *)o->m_car->m_vecs)->ClassifyOrientation();
+    o->m_orientation = ((SFxObj *)o->m_car->m_matrix)->ClassifyOrientation();
     FxTrackAir(fx);
     o->UpdateSlideState();
     UpdateComboSpins(fx);
     UpdateComboSkids(fx);
     o->FlushItems();
     o->UpdateAirTime();
-    if ((FxRawAt<unsigned char>(FxRawAt<char *>(o->m_car, 0xCC4), 0x1015) & 0x10) && !FxRawAt<char>(fx, 0x1F3)) {
+    if ((o->m_car->m_damage->pending & 0x10) && !o->m_wreckRecorded) {
         CFxRecord *r = o->NewRecord();
         r->a = 0;
         r->b = 0x1B;
         r->c = 0;
         r->d = 0.0f;
-        FxRawAt<char>(fx, 0x1F3) = 1;
+        o->m_wreckRecorded = 1;
     }
     if (o->m_landed)
         ((CFxSlot *)fx)->AddLandingRecord();
     if (o->m_endRequested) {
-        FxRawAt<char>(fx, 0x11A) = 0;
-        FxRawAt<float>(fx, 0x124) = g_worldTime;
+        o->m_active = false;
+        o->m_endTime = g_worldTime;
         CalculateCrashDescription(fx);
     }
-    FxRawAt<CVec4>(fx, 0x140) = o->m_car->m_vecs->v30;
+    o->m_lastPos = o->m_car->m_matrix->row[3];
 }
 
 // FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ
-// Adds a record (type 1) for each car hit since the last call, and one more (type 0x18) if the car's value at +0x1024 is set.
+// Adds a record (type 1) for each car hit since the last call, and one more (type 0x18) if the car carried a load.
 void SFxObj::FlushItems()
 {
     for (; m_itemsLeft != 0;) {
@@ -541,7 +526,7 @@ void SFxObj::FlushItems()
         r->a = (int) car;
         r->b = 1;
         r->c = 0;
-        if (*(int *)(*(char * *)((char *)car + 0xcc4) + 0x1024) != 0) {
+        if (car->m_damage->payload != 0) {
             r = NewRecord();
             r->a = 0;
             r->b = 0x18;
@@ -566,26 +551,27 @@ static __forceinline float FxSum(const float &a, const float &b)
 void UpdateComboSpins(char *fx)
 {
     const float kPi = 3.1415927f;
+    SFxObj *o = (SFxObj *)fx;
     CVec4 w;
     {
         // the turn rate in the car's own axes; must stay a block of its own
-        char *car = FXF(char *, 0x228);
-        CVec4 av = FxRawAt<CVec4>(car, 0xD0);
-        w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
+        SFxCar *car = o->m_car;
+        CVec4 av = car->m_angVelocity;
+        w.v = TransformDirection(car->m_invMatrix, av).v;
     }
-    float *acc = &FXF(float, 0x18C);
-    bool forced = FXF(char, 0x119) || FXF(int, 0x334) > 0;
+    float *acc = o->m_turnAngle;
+    bool forced = o->m_endRequested || o->m_itemsLeft > 0;
     bool flag[3];
-    flag[0] = forced || FxSignsDiffer(w.x, FXF(float, 0x150));
-    flag[1] = forced || FxSignsDiffer(w.y, FXF(float, 0x154));
-    flag[2] = forced || FxSignsDiffer(w.z, FXF(float, 0x158));
+    flag[0] = forced || FxSignsDiffer(w.x, o->m_turn.x);
+    flag[1] = forced || FxSignsDiffer(w.y, o->m_turn.y);
+    flag[2] = forced || FxSignsDiffer(w.z, o->m_turn.z);
     if (FxSignOne(w.x) > 0.01f)
-        FXF(float, 0x180) += g_frameTime;
+        o->m_turnTime[0] = *(MATCH_VOLATILE float *)&g_frameTime + o->m_turnTime[0];   // ONLY-MATCHING: as the next
     if (FxSignOne(w.y) > 0.01f)
-        FXF(float, 0x184) = *(MATCH_VOLATILE float *)&g_frameTime + FXF(float, 0x184);   // ONLY-MATCHING: volatile, so that the global is loaded first
+        o->m_turnTime[1] = *(MATCH_VOLATILE float *)&g_frameTime + o->m_turnTime[1];   // ONLY-MATCHING: volatile, so that the global is loaded first
     if (FxSignOne(w.z) > 0.01f)
-        FXF(float, 0x188) += g_frameTime;
-    int *cnt = &FXF(int, 0x164);        // must be declared here
+        o->m_turnTime[2] += g_frameTime;
+    int *cnt = o->m_halfTurns;          // must be declared here
     int i = 3;
     while (i--) {
         if (flag[i]) {
@@ -601,17 +587,17 @@ void UpdateComboSpins(char *fx)
             continue;
         }
         {   // both counters must be loaded before either store
-            int c = FXF(int, 0x164 + i * 4);
-            int t = FXF(int, 0x170 + i * 4);
-            FXF(int, 0x164 + i * 4) = c + 1;
-            FXF(int, 0x170 + i * 4) = t + 1;
+            int c = o->m_halfTurns[i];
+            int t = o->m_allHalfTurns[i];
+            o->m_halfTurns[i] = c + 1;
+            o->m_allHalfTurns[i] = t + 1;
         }
-        FXF(int, 0x17C)++;
+        o->m_numHalfTurns++;
         if (i == 1) {
-            if (FXF(char, 0x1BC))
-                FXF(int, 0x19C + FXF(int, 0x198) * 4)++;
-        } else if (i == 0 && FXF(float, 0x150) < 0.0f) {
-            FXF(int, 0x1B8)++;
+            if (o->m_onGround)
+                o->m_spinsLying[o->m_orientation]++;
+        } else if (i == 0 && o->m_turn.x < 0.0f) {
+            o->m_backFlips++;
         }
     }
     i = 3;
@@ -622,7 +608,7 @@ void UpdateComboSpins(char *fx)
             switch (i) {
             case 0: {
                 // prev and the count must be read before NewRecord
-                float prev = FXF(float, 0x150);
+                float prev = o->m_turn.x;
                 int c = cnt[0];
                 CFxRecord *r = FxNewRecord(fx);
                 r->d = 0.0f;
@@ -635,26 +621,26 @@ void UpdateComboSpins(char *fx)
                 break;
             }
             case 1: {
-                float ang = AngleBetween((const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x10), &g_vecUp);
+                float ang = AngleBetween(&o->m_car->m_matrix->row[1], &g_vecUp);
                 if (ang > krCrashFxSideAngle && ang > 130.0f)
-                    FxAddRecord(fx, 0, 9, FXF(int, 0x168), 0.0f);
-                else if (FXF(char, 0x1BE)) {
-                    if (FXF(int, 0x198) == 1 || FXF(int, 0x198) == 2)
-                        FxAddRecord(fx, 0, 8, FXF(int, 0x168), 0.0f);
-                } else if (FXF(int, 0x198) == 2)
-                    FxAddRecord(fx, 0, 0xD, FXF(int, 0x168), 0.0f);
+                    FxAddRecord(fx, 0, 9, o->m_halfTurns[1], 0.0f);
+                else if (o->m_airborne) {
+                    if (o->m_orientation == 1 || o->m_orientation == 2)
+                        FxAddRecord(fx, 0, 8, o->m_halfTurns[1], 0.0f);
+                } else if (o->m_orientation == 2)
+                    FxAddRecord(fx, 0, 0xD, o->m_halfTurns[1], 0.0f);
                 break;
             }
             case 2: {
-                int n = FXF(int, 0x16C);
+                int n = o->m_halfTurns[2];
                 int half = n / 2;
                 if (half > 0)
                     FxAddRecord(fx, 0, 5, half, 0.0f);
                 else if (n & 1) {
-                    int m198 = FXF(int, 0x198);
-                    if (m198 == 1)
+                    int orientation = o->m_orientation;
+                    if (orientation == 1)
                         FxAddRecord(fx, 0, 4, 0, 0.0f);
-                    else if (m198 == 2)
+                    else if (orientation == 2)
                         FxAddRecord(fx, 0, 3, 0, 0.0f);
                 }
                 break;
@@ -668,33 +654,34 @@ void UpdateComboSpins(char *fx)
     acc[0] += w.x;
     acc[1] = FxSum(acc[1], w.y);
     acc[2] += w.z;
-    FXF(CVec4, 0x150).v = w.v;
+    o->m_turn.v = w.v;
 }
 
 // FUNCTION: 0x0017b690
 // Slide distance per orientation ("42ft Skid"): from 10 units on a slide is a record (type by orientation), which grows
-// while the slide goes on. Must stay: the car's position read again at each use, dt behind diff, and `x = x + d` at +0x200.
+// while the slide goes on. Must stay: the car's position read again at each use, dt behind diff, and `x = x + d` for m_allSlides.
 void UpdateComboSkids(char *fx)
 {
-#define FX_CARPOS (*(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30))
-    if (FXF(char, 0x1F2)) {
-    if (FXF(char, 0x119) || FXF(char, 0x1F1) || FXF(int, 0x198) != FXF(int, 0x220) || FXF(int, 0x334) != 0) {
-        FXF(CVec4, 0x1E0) = FX_CARPOS;
-        FXF(char, 0x1F1) = 0;
-        FXF(char, 0x1F2) = 0;
-        FXF(float, 0x1F8) = 0.0f;
+    SFxObj *o = (SFxObj *)fx;
+#define FX_CARPOS (o->m_car->m_matrix->row[3])
+    if (o->m_sliding) {
+    if (o->m_endRequested || o->m_slideEnded || o->m_orientation != o->m_slideOrientation || o->m_itemsLeft != 0) {
+        o->m_slideStart = FX_CARPOS;
+        o->m_slideEnded = false;
+        o->m_sliding = false;
+        o->m_slideLength = 0.0f;
     }
     CVec4 diff;
     float dt = g_frameTime;
-    FXF(float, 0x1FC) = dt + FXF(float, 0x1FC);
-    diff.v = _mm_sub_ps(FXF(CVec4, 0x140).v, FX_CARPOS.v);
+    FxRawAt<float>(fx, 0x1FC) = dt + FxRawAt<float>(fx, 0x1FC);     // ONLY-MATCHING: m_slideTime, written through its offset
+    diff.v = _mm_sub_ps(o->m_lastPos.v, FX_CARPOS.v);
     float d = diff.Length();
-    FXF(float, 0x204 + FXF(int, 0x198) * 4) += d;
-    FXF(float, 0x200) = FXF(float, 0x200) + d;
-    float run = FXF(float, 0x1F8) + d;
-    FXF(float, 0x1F8) = run;
+    o->m_slideLying[o->m_orientation] += d;
+    o->m_allSlides = o->m_allSlides + d;
+    float run = o->m_slideLength + d;
+    o->m_slideLength = run;
     int kind;
-    switch (FXF(int, 0x220)) {
+    switch (o->m_slideOrientation) {
     case 1: kind = 0xF; break;
     case 2: kind = 0xE; break;
     case 3: kind = 0x12; break;
@@ -706,24 +693,24 @@ void UpdateComboSkids(char *fx)
     }
     if (run >= g_k3A7F34) {
         CFxRecord *last;
-        if (FXF(int, 0x198) != FXF(int, 0x220) || !(last = FXF(CFxRecord *, 0x110)) || last->b != kind) {
+        if (o->m_orientation != o->m_slideOrientation || !(last = o->m_slideRecord) || last->b != kind) {
             CFxRecord *r = FxNewRecord(fx);
             r->a = 0;
             r->b = kind;
             r->c = 0;
             r->d = run;
-            FXF(CFxRecord *, 0x110) = FXF(CFxRecord *, 0x10C);
-            FXF(int, 0x114) = 0;
+            o->m_slideRecord = o->m_last;
+            o->m_airRecord = 0;
         } else {
             last->d += d;
-            FXF(int, 0x114) = 0;
+            o->m_airRecord = 0;
         }
     }
     } else {
-        FXF(CVec4, 0x1E0) = FX_CARPOS;
+        o->m_slideStart = FX_CARPOS;
     }
 done:
-    FXF(int, 0x220) = FXF(int, 0x198);
+    o->m_slideOrientation = o->m_orientation;
 #undef FX_CARPOS
 }
 
@@ -748,12 +735,8 @@ void SFxObj::UpdateAirTime()
     }
 }
 
-#undef FXF
-
 // FUNCTION: 0x0017b980
-// Airborne/landing tracker: +0x1BE airborne, +0x1C0 time in the air, +0x1C4 time on the
-// ground, +0x1C8 total air time; on landing, the fall speed (-velocity.y) updates the best drop
-// (+0x1D4, with the orientation class at +0x1D0) and +0x1D8, and +0x1BD flags the landing frame.
+// Times the car's jumps; at a landing the fall speed (-velocity.y) updates m_bestDrop and m_landingSpeed.
 void FxTrackAir(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
@@ -761,31 +744,31 @@ void FxTrackAir(char *fx)
     o->m_airborne = air;
     if (air) {
         // ONLY-MATCHING: volatile, so that the frame time is loaded before the field
-        FxRawAt<float>(fx, 0x1C8) = *(MATCH_VOLATILE float *)&g_frameTime +FxRawAt<float>(fx, 0x1C8);
+        o->m_allAirTime = *(MATCH_VOLATILE float *)&g_frameTime + o->m_allAirTime;
         o->m_airTime += g_frameTime;
-        FxRawAt<float>(fx, 0x1C4) = 0.0f;
+        o->m_groundTime = 0.0f;
     } else {
-        float ground = FxRawAt<float>(fx, 0x1C4);
+        float ground = o->m_groundTime;
         o->m_airTime = 0.0f;
-        FxRawAt<float>(fx, 0x1C4) = ground + g_frameTime;
+        o->m_groundTime = ground + g_frameTime;
     }
     o->m_landed = false;
     if (!air) {
-        if (!FxRawAt<bool>(fx, 0x1BC)) {
+        if (!o->m_onGround) {
             CVec4 vel;
-            vel.v = o->m_car->m_b0.v;
+            vel.v = o->m_car->m_velocity.v;
             float drop = 0.0f - vel.y;
-            if (drop > FxRawAt<float>(fx, 0x1D4)) {
-                FxRawAt<float>(fx, 0x1D4) = drop;
-                FxRawAt<int>(fx, 0x1D0) = o->m_orientation;
+            if (drop > o->m_bestDrop) {
+                o->m_bestDrop = drop;
+                o->m_bestDropOrientation = o->m_orientation;
             }
-            if (drop > FxRawAt<float>(fx, 0x1D8))
-                FxRawAt<float>(fx, 0x1D8) = drop;
-            FxRawAt<bool>(fx, 0x1BC) = true;
+            if (drop > o->m_landingSpeed)
+                o->m_landingSpeed = drop;
+            o->m_onGround = true;
             o->m_landed = true;
         }
-    } else if (FxRawAt<bool>(fx, 0x1BC) && o->m_airTime > g_k3A69B4) {
-        FxRawAt<bool>(fx, 0x1BC) = false;
+    } else if (o->m_onGround && o->m_airTime > g_k3A69B4) {
+        o->m_onGround = false;
     }
 }
 
@@ -796,7 +779,7 @@ void FxTrackAir(char *fx)
 void SFxObj::UpdateSlideState()
 {
     if (m_landed) {
-        _mm_store_ps((float *)&m_slideStart, m_car->m_vecs->v30.v);
+        _mm_store_ps((float *)&m_slideStart, m_car->m_matrix->row[3].v);
         m_slideEnded = false;
         m_sliding = false;
         m_slideOrientation = m_orientation;
@@ -806,8 +789,8 @@ void SFxObj::UpdateSlideState()
         return;
     if (!m_slideEnded && !(m_airTime > g_k3A69B4) && !m_endRequested) {
         CVec4 v;
-        v.v = m_car->m_b0.v;
-        if (!m_car->m_20e) {
+        v.v = m_car->m_velocity.v;
+        if (!m_car->m_atRest) {
             if (!(v.Length() < 5.0f)) {
                 m_sliding = true;
                 return;
@@ -837,23 +820,21 @@ void CFxSlot::AddLandingRecord()
 }
 // ==== end of data ====
 
-template <class T> static inline T &FxEndAt(void *base, int off) { return *(T *)((char *)base + off); }
-
 // FUNCTION: 0x0017bbc0
-// The end of the crash (called once by the summary step 0x17AF50 when +0x119 ends it). Picks the
+// The end of the crash (called once by the summary step 0x17AF50 when m_endRequested ends it). Picks the
 // one score event that names the whole crash and posts it to the owner's combo (racer+0x11F4); only for
-// human racers (CRaceProgress::kind == 0). The summary's per-orientation tallies: +0x19C int[7]
-// half-turn counts, +0x204 float[7] slide distances; +0x170 int[3] the per-axis turn counts.
+// human racers (CRaceProgress::kind == 0).
 void CalculateCrashDescription(char *fx)
 {
-    CRacer *owner = FxEndAt<CRacer *>(fx, 0x224);
+    SFxObj *o = (SFxObj *)fx;
+    CRacer *owner = o->m_racer;
     if (owner->progress.kind != 0)
         return;
-    FxEndAt<int>(fx, 0x178) /= 2;
+    o->m_allHalfTurns[2] /= 2;
 
     // The orientation with the longest slide and the one with the most half-turns.
-    const float *slide = &FxEndAt<float>(fx, 0x204);
-    const int *turns = &FxEndAt<int>(fx, 0x19C);
+    const float *slide = o->m_slideLying;
+    const int *turns = o->m_spinsLying;
     float bestSlide = 0.0f;
     int slideDir = 0;
     int bestTurns = 0;
@@ -871,7 +852,7 @@ void CalculateCrashDescription(char *fx)
 
     // The axis that turned most (first) and the runner-up (second); "close" when the runner-up turned
     // at least twice and within a third of the leader.
-    const int *axis = &FxEndAt<int>(fx, 0x170);
+    const int *axis = o->m_allHalfTurns;
     int first = -1;
     int second = -1;
     int most = 0;
@@ -885,20 +866,20 @@ void CalculateCrashDescription(char *fx)
     bool close = false;
     if (second != -1 && axis[second] >= 2 && axis[first] - axis[second] <= axis[first] / 3)
         close = true;
-    // Must be read through fx, not through `axis`.
-    bool half = FxEndAt<int>(fx, 0x1B8) >= FxEndAt<int>(fx, 0x170) / 2;
+    // Must be read through the object, not through `axis`.
+    bool half = o->m_backFlips >= o->m_allHalfTurns[0] / 2;
 
     int ev = SCOREEVENT_NONE;
-    if (FxEndAt<bool>(fx, 0x11B))
+    if (o->m_takenDown)
         ev = 0x1D;
-    else if (FxEndAt<int>(fx, 0x33C) >= 3)
+    else if (o->m_slotKind5 >= 3)
         ev = 0x1C;
-    else if (FxEndAt<int>(fx, 0x340) >= 5)
+    else if (o->m_slotKind1 >= 5)
         ev = 0x1B;
-    else if (FxEndAt<int>(fx, 0x344) >= 3)
+    else if (o->m_slotKind4 >= 3)
         ev = 0x1A;
-    else if (FxEndAt<float>(fx, 0x1D4) > 15.0f && FxEndAt<int>(fx, 0x1D0) != 0) {
-        switch (FxEndAt<int>(fx, 0x1D0)) {
+    else if (o->m_bestDrop > 15.0f && o->m_bestDropOrientation != 0) {
+        switch (o->m_bestDropOrientation) {
         case 1: ev = 0x19; break;
         case 2: ev = 0x15; break;
         case 3: ev = 0x18; break;
@@ -915,7 +896,7 @@ void CalculateCrashDescription(char *fx)
         }
     } else if (turnDir == 2 && turns[2] * 180 >= 540)
         ev = 0x11;
-    else if (FxEndAt<float>(fx, 0x1C8) > 3.5f)
+    else if (o->m_allAirTime > 3.5f)
         ev = 0xD;
     else if (first != -1 && axis[first] >= 2) {
         if (!close) {
@@ -937,11 +918,11 @@ void CalculateCrashDescription(char *fx)
         } else if (second == 2) {
             ev = first == 0 ? (half ? 0xF : 0xE) : 0x10;
         }
-    } else if (FxEndAt<bool>(fx, 0x11C))
+    } else if (o->m_takedownResult)
         ev = 1;
-    else if (FxEndAt<int>(fx, 0x330) > 0) {
-        char *hit = FxEndAt<char *>(fx, 0x230);
-        switch (FxEndAt<signed char>(hit, 0x215)) {
+    else if (o->m_itemCount > 0) {
+        SFxCar *hit = o->m_items[0];
+        switch (hit->m_driverKind) {
         case 1:
         case 2:
         case 3:
@@ -949,7 +930,7 @@ void CalculateCrashDescription(char *fx)
             break;
         case 4:
         case 5:
-            switch (FxEndAt<int>(hit, 0x2420)) {
+            switch (hit->m_trafficKind) {
             case 1: ev = 2; break;
             case 2: ev = 3; break;
             case 3: ev = 3; break;

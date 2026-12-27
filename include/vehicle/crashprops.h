@@ -101,12 +101,23 @@ void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int
 struct CSlotCar;
 struct SCrashCar
 {
-    char          pad000[0x204];
+    char          pad000[0xB0];
+    CVec4         m_velocity;           // +0xB0 (w = speed)
+    char          pad0C0[0x204 - 0xC0];
     CMatrix      *m_matrix;             // +0x204
-    char          pad208[0x2424 - 0x208];
+    char          pad208[0x210 - 0x208];
+    unsigned char m_crashed;            // +0x210
+    char          pad211[0x1446 - 0x211];
+    unsigned char m_boostStart;         // +0x1446
+    char          pad1447[0x1524 - 0x1447];
+    int           m_powerslide;         // +0x1524
+    unsigned char m_goodStart;          // +0x1528
+    char          pad1529[0x2424 - 0x1529];
     CSlotCar     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
-    unsigned char m_2429;               // +0x2429
+    unsigned char m_2429;               // +0x2429 its driver in g_trafficDrivers
+    char          pad242A;
+    signed char   m_ownerSlot;          // +0x242B the slot of the player whose crash moves this traffic car
 
     void ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet);
 };

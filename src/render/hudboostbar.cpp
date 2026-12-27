@@ -1040,12 +1040,12 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     const unsigned char *flags = f->m_518;
     bool small = f->m_small;
     if (g_game.IsCrashMode()) {
-        if (f->m_500[2] == 0.0f) {
+        if (f->m_fill == 0.0f) {
             return;
         }
     }
-    float x = f->m_500[1];
-    float y = f->m_500[2];
+    float x = f->m_barLength;
+    float y = f->m_fill;
     unsigned frame = flags[0];
     if (small) {
         x *= 0.5f;
@@ -1059,7 +1059,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         {
             CVec2 corners[2];
             CVec2 uvs[2];
-            float t = f->m_500[5];
+            float t = f->m_cueTime;
             if (t < krGainShakeStart) {
                 x -= unit;
                 frame--;
@@ -1079,7 +1079,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         }
     case 1 :
         {
-            float level = f->m_500[5];
+            float level = f->m_cueTime;
             if (level < 2.2f) {
                 if (0.0f >= level) {
                     x += unit;
@@ -1089,7 +1089,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
                     }
                 } else {
                     DrawBoostBarShatter(spr, level, small, x);
-                    DrawBoostFlameParticles(&kBurstSmoke.first.x, spr, f->back, 20, f->m_500[5], small);
+                    DrawBoostFlameParticles(&kBurstSmoke.first.x, spr, f->back, 20, f->m_cueTime, small);
                 }
             }
             break;
@@ -1098,18 +1098,18 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     DrawBoostBarTrack(glow, frame, spr, x);
     Set2DStateA(0);
     Set2DMode(1);
-    DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_500[0], small);
-    if (0.0f < f->m_500[3]) {
-        DrawBoostSprite(spr, flags[1], f->m_500[3]);
+    DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_clock, small);
+    if (0.0f < f->m_shade) {
+        DrawBoostSprite(spr, flags[1], f->m_shade);
     }
     if (0.0f < y) {
         if (y < unit) {
             y = y * 0.875f + unit * 0.125f;
         }
-        DrawBoostFlameBody(spr, y, f->m_500[0]);
-        DrawBoostFlameTiles(y, f->m_500[0], spr);
-        DrawBoostFlameTongues(spr, f->m_500[4], f->m_500[0], y);
-        DrawBoostFlameGlow(spr, y, f->m_500[0]);
+        DrawBoostFlameBody(spr, y, f->m_clock);
+        DrawBoostFlameTiles(y, f->m_clock, spr);
+        DrawBoostFlameTongues(spr, f->m_glow, f->m_clock, y);
+        DrawBoostFlameGlow(spr, y, f->m_clock);
     }
     Set2DMode(0);
 }
@@ -1325,12 +1325,12 @@ void CBoostFlames::Reset()
         front[i].time = -9999.0f;
         back[i].time = -9999.0f;
     }
-    m_500[0] = 0.0f;
-    m_500[1] = 0.0f;
-    m_500[2] = 0.0f;
-    m_500[3] = 0.0f;
-    m_500[4] = 0.0f;
-    m_500[5] = 0.0f;
+    m_clock = 0.0f;
+    m_barLength = 0.0f;
+    m_fill = 0.0f;
+    m_shade = 0.0f;
+    m_glow = 0.0f;
+    m_cueTime = 0.0f;
     m_518[0] = false;
     m_518[1] = false;
     m_518[2] = false;
@@ -1404,7 +1404,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     CVec2 pos(0.0f, 0.0f);
     ((CBoostSprite *)m_flame)->InitFlame(pos, pivot, white, &m_flames);
     m_flames.Reset();
-    m_flames.m_500[1] = ((float)m_ref->boostBar.m_30 + 1.0f) * 0.25f;
+    m_flames.m_barLength = ((float)m_ref->boostBar.m_30 + 1.0f) * 0.25f;
     m_flames.m_small = b2;
     CRandom *r = &m_rng;
     r->b = 0x02B9D6F8;
@@ -1489,14 +1489,14 @@ static __forceinline float LerpRange(float a, float b, float t)
 // One frame of the bar: its length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
 // lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the shade and
 // glow levels, the front particles while the bar fills (16 per second), and the flame sprite's slide.
-// The statement order matters in many places, and `m_500[5] = -0.5f` must stand in both branches.
+// The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
 {
     unsigned char *flags = m_flames.m_518;
     float invMax = 1.0f / m_ref->boostBar.m_size;
     CVec2 shake(0.0f, 0.0f);
     bool rising = false;
-    float &clock = m_flames.m_500[0];
+    float &clock = m_flames.m_clock;
     clock = dt + clock;
     SetByte(m_flames.m_518[1], (unsigned char)m_rng.Int());
     int level = m_ref->boostBar.m_30 + 1;
@@ -1513,10 +1513,10 @@ void CB3HUDBoostBar::Animate(float dt)
     }
     int prev = m_56B;
     float len = (float)level * 0.25f;
-    m_flames.m_500[1] = len;
+    m_flames.m_barLength = len;
     if (level != prev) {
         if (level < prev) {
-            m_flames.m_500[5] = -0.5f;
+            m_flames.m_cueTime = -0.5f;
             flags[2] = 1;
             float t = 0.5f;
             float vx = krLossEarlyDriftX;
@@ -1536,7 +1536,7 @@ void CB3HUDBoostBar::Animate(float dt)
                 vx += vxStep;
             }
         } else {
-            m_flames.m_500[5] = -0.5f;
+            m_flames.m_cueTime = -0.5f;
             flags[2] = 2;
         }
     }
@@ -1544,16 +1544,16 @@ void CB3HUDBoostBar::Animate(float dt)
     m_56B = (unsigned char)level;
     if (full || 1.0f < m_slideTime) {
         int mode = flags[2];
-        float prev = m_flames.m_500[5];
-        m_flames.m_500[5] = dt + m_flames.m_500[5];
-        float t = m_flames.m_500[5];
+        float prev = m_flames.m_cueTime;
+        m_flames.m_cueTime = dt + m_flames.m_cueTime;
+        float t = m_flames.m_cueTime;
         switch (mode) {                 // must be a switch with case 2 first (0x4CC43)
         case 2:
             if (t > krGainShakeStart) {
                 if (prev <= krGainShakeStart)
                     g_sfx.PlayBoostGain();
-                if (m_flames.m_500[5] < 0.70000005f) {
-                    float u = m_flames.m_500[5] - krGainShakeStart;
+                if (m_flames.m_cueTime < 0.70000005f) {
+                    float u = m_flames.m_cueTime - krGainShakeStart;
                     CVec4 sc;
                     sc = SinCosVec(u * 62.831856f);
                     shake.x = (krGainShakeWidth - u * 125.0f) * sc.x;
@@ -1561,7 +1561,7 @@ void CB3HUDBoostBar::Animate(float dt)
             }
             break;
         case 1:
-            if (prev <= 0.0f && m_flames.m_500[5] > 0.0f)
+            if (prev <= 0.0f && m_flames.m_cueTime > 0.0f)
                 g_sfx.PlayBoostLoss();
             break;
         }
@@ -1569,32 +1569,32 @@ void CB3HUDBoostBar::Animate(float dt)
     flags[0] = g_game.IsCrashMode() ? 0 : level;
     const CRaceProgress *prog = m_ref;
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
-        float target = m_flames.m_500[1] * (prog->boostBar.m_fill * invMax);
-        if (target > m_flames.m_500[2]) {
-            if (flags[2] != 2 || 1.2f < m_flames.m_500[5]) {
-                if (target - m_flames.m_500[2] > 0.025f)
+        float target = m_flames.m_barLength * (prog->boostBar.m_fill * invMax);
+        if (target > m_flames.m_fill) {
+            if (flags[2] != 2 || 1.2f < m_flames.m_cueTime) {
+                if (target - m_flames.m_fill > 0.025f)
                     rising = true;
-                m_flames.m_500[2] = krBarFillSpeed * dt + m_flames.m_500[2];
-                if (m_flames.m_500[2] > target)
-                    m_flames.m_500[2] = target;
+                m_flames.m_fill = krBarFillSpeed * dt + m_flames.m_fill;
+                if (m_flames.m_fill > target)
+                    m_flames.m_fill = target;
             }
         } else {
-            m_flames.m_500[2] = target;
+            m_flames.m_fill = target;
         }
     } else {
-        m_flames.m_500[2] = 0.0f;
+        m_flames.m_fill = 0.0f;
     }
     if (prog->boostBar.m_boosting || rising) {
-        m_flames.m_500[4] = dt * krBurnInRate + m_flames.m_500[4];
-        if (1.0f < m_flames.m_500[4])
-            m_flames.m_500[4] = 1.0f;
+        m_flames.m_glow = dt * krBurnInRate + m_flames.m_glow;
+        if (1.0f < m_flames.m_glow)
+            m_flames.m_glow = 1.0f;
         m_flames.m_time = dt * krSparkRate + m_flames.m_time;
         if (1.0f <= m_flames.m_time) {
             do {
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_528];
-                p->time = m_flames.m_500[0];
+                p->time = m_flames.m_clock;
                 unsigned yBits = RandStep(m_rng);
-                p->pos[0] = MaxF(m_flames.m_500[2] - 0.05f, 0.0f);
+                p->pos[0] = MaxF(m_flames.m_fill - 0.05f, 0.0f);
                 p->pos[1] = (float)yBits * krRandomIntToUnit * 0.5f;
                 float y = p->pos[1];
                 unsigned xBits = RandStep(m_rng);
@@ -1612,18 +1612,18 @@ void CB3HUDBoostBar::Animate(float dt)
         }
     } else {
         m_flame->pos = m_flamePos;
-        m_flames.m_500[4] = m_flames.m_500[4] - dt * 2.0f;
-        if (m_flames.m_500[4] < 0.0f)
-            m_flames.m_500[4] = 0.0f;
+        m_flames.m_glow = m_flames.m_glow - dt * 2.0f;
+        if (m_flames.m_glow < 0.0f)
+            m_flames.m_glow = 0.0f;
     }
     if (rising || m_ref->boostBar.m_earned > m_flames.m_51c) {
-        m_flames.m_500[3] = dt * krHaloFadeInRate + m_flames.m_500[3];
-        if (1.0f < m_flames.m_500[3])
-            m_flames.m_500[3] = 1.0f;
+        m_flames.m_shade = dt * krHaloFadeInRate + m_flames.m_shade;
+        if (1.0f < m_flames.m_shade)
+            m_flames.m_shade = 1.0f;
     } else {
-        m_flames.m_500[3] = m_flames.m_500[3] - dt * krHaloFadeOutRate;
-        if (m_flames.m_500[3] < 0.0f)
-            m_flames.m_500[3] = 0.0f;
+        m_flames.m_shade = m_flames.m_shade - dt * krHaloFadeOutRate;
+        if (m_flames.m_shade < 0.0f)
+            m_flames.m_shade = 0.0f;
     }
     m_flames.m_51c = m_ref->boostBar.m_earned;
     m_flame->pos = m_flamePos + CVec2(shake.x, 0.0f);
@@ -1739,7 +1739,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
     colour.z = 1.0f;
     colour.w = 1.0f;
     if (created) {
-        float volume = *(float *)((char *)&g_sfx + 0x20);
+        float volume = g_sfx.m_popup;
         BoostMessageCue(volume);
     }
     SBoostMsg *prev = 0;

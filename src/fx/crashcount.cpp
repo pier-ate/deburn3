@@ -39,6 +39,8 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "core/conv.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
+#include "physics/cardamage.h"
+#include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"
 #include "score/boostbar.h"
@@ -75,10 +77,6 @@ inline float UnplacedConstants480(float r) { return r * krBonusStep3 + r * krBre
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
 
-// Raw byte/field access to the parts of CBreakerState fxtypes.h leaves as padding.
-static inline char *BreakerFlags(CBreakerState *s) { return (char *)s + 0x4f4; }   // per-slot flag bytes
-static inline bool &BreakerFlag4F8(CBreakerState *s) { return *(bool *)((char *)s + 0x4f8); }
-
 static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
 {
     for (int i = 0; i < state->m_numCars; i++) {
@@ -103,7 +101,7 @@ public:
     virtual bool IsCooperative(); virtual bool IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual bool UseCrashBattleScoring();
 };
 // The game re-reads g_session and the host pointer for each call.
-#define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
+#define SESSION_HOST() ((CSessionHost *)((CStageBase *)g_session)->mode)
 
 
 // FUNCTION: 0x0017d790 ?Prepare@CB3CrashScore@@UAE_NXZ
@@ -127,8 +125,8 @@ bool CB3CrashScore::Prepare()
         memset(m_multiplierPickups[k], 0, sizeof(m_multiplierPickups[k]));
         m_460[k] = 0;
         m_numCashBonuses[k] = 0;
-        m_4f4[k] = 0;
-        m_4f6[k] = 0;
+        m_breakerGiven[k] = 0;
+        m_breakerUsed[k] = 0;
     }
     m_08 = 0;
     m_numCars = 0;
@@ -159,10 +157,10 @@ void BreakerAddCar(CBreakerState *state, char *car)
     if (BreakerFindCar(state, (int)car) != -1)
         return;
     int n = state->m_numCars;
-    char *prog = *(char **)(car + 0x13f4);
-    int side = *(char *)(prog + 0x19bc);
-    int lo = *(int *)(prog + 0x1970);
-    int hi = *(int *)(prog + 0x1974);
+    CRacer *racer = ((SFxCar *)car)->m_racer;
+    int side = racer->progress.slot;
+    int lo = racer->progress.snapA;     // the id of the racer's car
+    int hi = racer->progress.snapB;
     for (int i = 0; i < 128; i++) {
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
@@ -182,7 +180,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
         return;
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
-    state->m_carValues[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
+    state->m_carValues[state->m_numCars] = g_breakerIdBase[((CB3TrafficVehicle *)obj)->m_modelIndex];
     state->m_numCars++;
 }
 
@@ -196,9 +194,9 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
                 return;
             int side;
             if (player)
-                side = *(char *)(*(char **)(player + 0x13f4) + 0x19bc);
+                side = ((SFxCar *)player)->m_racer->progress.slot;
             else
-                side = *(char *)(car + 0x218);
+                side = ((SFxCar *)car)->m_slot;
             state->m_hit[i] = true;
             float *t = &state->m_shares[0][side * 0x42 + i];
             if (*t < g_k3A69C4)
@@ -220,7 +218,7 @@ int __stdcall CrashDamageOf(CBreakerState *state, int slot)
             int id = CrashedCarValue(state, state->m_cars[i]);
             if (id > 0) {
                 bool add = true;
-                if (BreakerFlag4F8(state)) {
+                if (state->m_battleScoring) {
                     float frac = 0.0f;
                     if (!(state->m_shares[slot][i] > 0.0f)) {
                         add = false;
@@ -363,7 +361,7 @@ int CrashedCarValue(CBreakerState *state, int car)
     if (i == -1) {
         return 0;
     }
-    float f = *(float *)(*(char **)(car + 0xcc4) + 0x370);
+    float f = ((SFxCar *)car)->m_damage->fx.m_070;
     if (f < 0.1f) {
         f = 0.1f;
     }
@@ -386,21 +384,21 @@ int CrashedCarValue(CBreakerState *state, int car)
 }
 
 // FUNCTION: 0x0017e030 ?CrashBreakersLeft@@
-// How many more cars have to crash before the player gets the crash breaker (g_currentEvent+0x3AC is the event's number).
+// How many more cars have to crash before the player gets the crash breaker (crashBreakerCars is the event's number).
 // The order of the parameters must stay.
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
-    if (g_game.IsCrashMode() && !BreakerFlags(state)[slot]) {
+    if (g_game.IsCrashMode() && !state->m_breakerGiven[slot]) {
         int left;
         if (state->m_cooperative) {
-            left = *(int *)((char *)g_currentEvent + 0x3ac) - state->m_numCars;
+            left = g_currentEvent->crashBreakerCars - state->m_numCars;
             if (*((char *)g_raceState.racers[0] + 0x18fa))
                 left++;
             if (*((char *)g_raceState.racers[1] + 0x18fa))
                 left++;
         } else {
-            left = *(int *)((char *)g_currentEvent + 0x3ac) - CarsCrashedBy(state, slot);
+            left = g_currentEvent->crashBreakerCars - CarsCrashedBy(state, slot);
         }
         if (left >= 0)
             return left;
@@ -415,7 +413,7 @@ void BreakerRefresh(CBreakerState *state)
         if (state->m_cars[i])
             state->m_carValues[i] = CrashedCarValue(state, state->m_cars[i]);
     }
-    state->m_4a8 = false;
+    state->m_recentHead = 0;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

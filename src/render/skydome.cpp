@@ -203,14 +203,14 @@ void EndEffectPass()
 
 // FUNCTION: 0x00032580
 // Draws the sky dome for one pass (mode 1, 4 or 6; 2 and the rest draw nothing), centred on the camera and scaled to
-// 1000 less than the value at +0x670 (probably the far plane).
+// 1000 less than the distance of the far plane.
 void DrawSkyDome(int mode)
 {
     if (mode == 2)
         return;
-    float scale = *(const float *)((char *)&g_graphicsManager + 0x670) - 1000.0f;
+    float scale = g_graphicsManager.m_farDistance - 1000.0f;
     g_rwXbStageTexture[0] = g_sunTexA ? g_effectTarget : 0;
-    CVec4 pos = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 pos = *(const CVec4 *)g_graphicsManager.m_eye;
     __declspec(align(16)) float m[16];
     m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
     m[4] = 0.0f; m[6] = 0.0f; m[7] = 0.0f;
@@ -221,22 +221,22 @@ void DrawSkyDome(int mode)
     XGMATRIX world = *(XGMATRIX *)m;
     D3DDevice_SetStreamSource(0, g_effectVB, 0x20);
     if (mode == 1) {
-        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x444));
-        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
+        RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;
         RwXbSetStageState(1, 1, 3);
     } else if (mode == 4) {
-        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x448));
-        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        RwXbSetVertexShader(g_graphicsManager.m_skyDomeMode4VS);
+        RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexC;
     } else if (mode == 6) {
-        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x444));
-        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
+        RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;
     } else {
         return;
     }
-    XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+    XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };

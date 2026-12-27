@@ -26,24 +26,23 @@ inline float UnplacedConstants408(float r) { return r * krDspGain + r * krDspLev
 // FUNCTION: 0x001526a0
 void CEngineDsp::Init(void *effects)
 {
-    *(void **)((char *)this + 0x1A0) = effects;
+    m_effects = effects;
     g_soundEngineTable2[0] = 0xE;
     g_soundEngineTable2[1] = m_filters[0].Create(1, effects, 0x11, 0x11);
     g_soundEngineTable2[2] = 0xF;
     g_soundEngineTable2[3] = m_filters[1].Create(2, effects, 0x12, 0x12);
-    *(int *)&m_filters[0] = 0;
-    *(int *)&m_filters[1] = 0;
-    *(char *)this = 0;
+    m_filters[0].m_filter.m_mode = 0;
+    m_filters[1].m_filter.m_mode = 0;
+    m_active = false;
 }
 
 // FUNCTION: 0x00152720
 // Moves the position of both filter handles of this player to the slot car's position.
 void CEngineDsp::Update()
 {
-    char *self = (char *)this;
     struct SCarMatrix { char pad[0x30]; CVec4 trans; };
     struct SCar { char pad[0x204]; SCarMatrix *matrix; };
-    SCar *car = (SCar *)g_slotCars[*(int *)(self + 0x1A4)].car;
+    SCar *car = (SCar *)g_slotCars[m_carSlot].car;
     CVec4 pos = car->matrix->trans;
     // Each copy of the position must live in a block of its own, so that both share one place on the stack.
     {
@@ -51,16 +50,17 @@ void CEngineDsp::Update()
         p.x = pos.x;
         p.y = pos.y;
         p.z = pos.z;
-        RwDspSetPosition(*(int *)(self + 0x11C), &p);
+        RwDspSetPosition(m_filters[0].m_voice, &p);
     }
-    RwDspSetValue(*(int *)(self + 0x11C), *(int *)(self + 0xF0));
+    // The value is a float, although RwDspSetValue is declared with an int.
+    RwDspSetValue(m_filters[0].m_voice, *(int *)&m_filters[0].m_filter.m_mix);
     {
         CVec3f p;
         p.x = pos.x;
         p.y = pos.y;
         p.z = pos.z;
-        RwDspSetPosition(*(int *)(self + 0x190), &p);
+        RwDspSetPosition(m_filters[1].m_voice, &p);
     }
-    RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
+    RwDspSetValue(m_filters[1].m_voice, *(int *)&m_filters[1].m_filter.m_mix);
 }
 int g_soundEngineTable2[5];                              // 0x0047A064

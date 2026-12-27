@@ -4,6 +4,9 @@
 
 struct CNetSession;
 
+// The multiplier pickups a player took in a crash (CBreakerState::m_multiplierPickups).
+enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
+
 // The Crash Breaker state object at 0x739C60 (also declared opaque in hud/crashbreakerwidget.h).
 // Indexed by a "slot" (a racer index 0..4 or a tracked car 0..0x41).
 struct CBreakerState
@@ -14,14 +17,21 @@ struct CBreakerState
     int            m_cars[0x42];            // +0x018 tracked cars
     int            m_carValues[0x42];             // +0x120 (filled by 0x17DF50)
     float          m_shares[2][0x42];        // +0x228
-    int            m_cashBonuses[5][5];          // +0x438 per slot, up to 5 award kinds
-    char           pad49c[0x4a8 - 0x49c];
-    bool           m_4a8;                   // +0x4A8
-    char           pad4a9[6];
+    int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
+    int            m_460[2];                // +0x460
+    int            m_recentCars[8];         // +0x468 ring of the last eight hits
+    float          m_recentTimes[8];        // +0x488
+    unsigned char  m_recentHead;            // +0x4A8
+    bool           m_multiplierPickups[2][3];   // +0x4A9 per player, by EMultiplierPickup
     unsigned char  m_numCars;               // +0x4AF
     bool           m_hit[0x42];             // +0x4B0
-    unsigned char  m_numCashBonuses[8];          // +0x4F2 per slot
-    bool           m_cooperative;                   // +0x4FA
+    unsigned char  m_numCashBonuses[2];     // +0x4F2 per player
+    unsigned char  m_breakerGiven[2];       // +0x4F4 per player: CrashBreakersLeft has nothing left to count
+    unsigned char  m_breakerUsed[2];        // +0x4F6 per player
+    bool           m_battleScoring;         // +0x4F8 the rules of the game mode (CB3CrashScore::Prepare)
+    bool           m_crashBattle;           // +0x4F9
+    bool           m_cooperative;           // +0x4FA
+    bool           m_scoreStealer;          // +0x4FB
 
     void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
     int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
@@ -79,23 +89,49 @@ extern const int g_fxMsgTable[];    // 0x003B03C0
 
 
 // ---- the whole effects object of a car, of which CFxSlot and CFxList are views (0x17A8B0 on) ----
+#include <stddef.h>
 #include "core/vec4.h"
+#include "core/matrix.h"
 
 struct SFxEnt;
-struct SFxCarData { char pad[0x204]; struct SFxCarVecs *vecs; };
-struct SFxCarVecs { char pad[0x30]; CVec4 v30; };
-struct SFxCar                                    // the car an effects object follows
+struct SFxCar                                   // the car an effects object follows
 {
-    char    pad000[0xb0];
-    CVec4   m_b0;                   // +0xB0
-    char    padc0[0x204 - 0xc0];
-    SFxCarVecs *m_vecs;             // +0x204
+    char    pad000[0x70];
+    CMatrix m_invMatrix;            // +0x70
+    CVec4   m_velocity;             // +0xB0
+    char    padc0[0xd0 - 0xc0];
+    CVec4   m_angVelocity;          // +0xD0
+    char    pade0[0x1d0 - 0xe0];
+    CVec4   m_boxMax;               // +0x1D0
+    CVec4   m_boxMin;               // +0x1E0
+    char    pad1f0[0x204 - 0x1f0];
+    CMatrix *m_matrix;              // +0x204 (row 3: the position)
     char    pad208[0x20e - 0x208];
-    bool    m_20e;                  // +0x20E
+    bool    m_atRest;               // +0x20E
+    char    pad20f[0x215 - 0x20f];
+    signed char m_driverKind;       // +0x215 1..3 a racer's car, 4 and 5 traffic
+    char    pad216[0x218 - 0x216];
+    signed char m_slot;             // +0x218
+    char    pad219[0xcc4 - 0x219];
+    struct SCarDamage *m_damage;    // +0xCC4 (physics/cardamage.h)
+    char    padcc8[0x13f4 - 0xcc8];
+    struct CRacer *m_racer;         // +0x13F4 (game/racers.h)
+    char    pad13f8[0x1540 - 0x13f8];
+    char    m_1540;                 // +0x1540
+    char    pad1541[0x2420 - 0x1541];
+    int     m_trafficKind;          // +0x2420 traffic cars only
+    char    pad2424[0x3a74 - 0x2424];
+    float   m_lastBoost;            // +0x3A74 racers' cars only
+    char    pad3a78[0x4ac4 - 0x3a78];
+    bool    m_autoBoost;            // +0x4AC4 racers' cars only: boosts without the button
 };
+
+// The recorder of one crash (racer+0x2480): the events of the crash for the messages on the screen, and the tallies from which
+// CalculateCrashDescription (0x17BBC0) picks the name of the whole crash.
 struct SFxObj
 {
-    CVec4   m_axes[3];              // +0x00 (x at +0, +0x10, +0x20: angles against g_vecUp)
+    CVec4   m_axes[3];              // +0x00 really the ring of records, CFxRecord[16]; ClassifyOrientation is called on a car's
+                                    // matrix instead, and these are its rows
     char    pad030[0x100 - 0x30];
     int         m_count;            // +0x100
     int         m_head;             // +0x104
@@ -105,28 +141,61 @@ struct SFxObj
     CFxRecord  *m_airRecord;              // +0x114
     bool        m_hasNewRecord;              // +0x118
     bool        m_endRequested;              // +0x119
-    char        pad11a[0x128 - 0x11a];
-    float       m_slideTestTime;              // +0x128
-    char        pad12c[0x198 - 0x12c];
-    int         m_orientation;              // +0x198
-    char        pad19c[0x1bd - 0x19c];
-    bool        m_landed;              // +0x1BD
-    bool        m_airborne;              // +0x1BE
+    bool        m_active;           // +0x11A a crash is being recorded
+    char        m_takenDown;        // +0x11B the crash is a rival's takedown (racer+0x15D6)
+    bool        m_takedownResult;   // +0x11C began with a takedown result
+    float       m_startTime;        // +0x120 world time, -1 = not started
+    float       m_endTime;          // +0x124
+    float       m_slideTestTime;    // +0x128 no slide before this world time
+    int         m_otherModel;       // +0x12C the other vehicle's +0x173
+    CVec4       m_startPos;         // +0x130
+    CVec4       m_lastPos;          // +0x140 position in the last frame
+    CVec4       m_turn;             // +0x150 the last frame's turn about each of the car's axes (radians)
+    char        m_160[3];
+    int         m_halfTurns[3];     // +0x164 per axis (0 end over end, 1 spin, 2 roll), since its last record
+    int         m_allHalfTurns[3];  // +0x170 per axis, in the whole crash
+    int         m_numHalfTurns;     // +0x17C all axes
+    float       m_turnTime[3];      // +0x180 per axis: seconds with a positive turn
+    float       m_turnAngle[3];     // +0x18C per axis: the angle since the last half turn
+    int         m_orientation;      // +0x198 how the car lies (ClassifyOrientation)
+    int         m_spinsLying[7];    // +0x19C half spins on the ground per orientation
+    int         m_backFlips;        // +0x1B8 half turns end over end with a negative turn
+    bool        m_onGround;         // +0x1BC
+    bool        m_landed;           // +0x1BD in this frame
+    bool        m_airborne;         // +0x1BE
     char        pad1bf;
-    float       m_airTime;              // +0x1C0
-    char        pad1c4[0x1e0 - 0x1c4];
-    CVec4       m_slideStart;              // +0x1E0
-    char        pad1f0;
-    bool        m_slideEnded;              // +0x1F1
-    bool        m_sliding;              // +0x1F2
-    char        pad1f3[0x220 - 0x1f3];
-    int         m_slideOrientation;              // +0x220
-    char        pad224[0x228 - 0x224];
+    float       m_airTime;          // +0x1C0 of the present jump
+    float       m_groundTime;       // +0x1C4 since the last landing
+    float       m_allAirTime;       // +0x1C8 of the whole crash
+    char        pad1cc[4];
+    int         m_bestDropOrientation;  // +0x1D0
+    float       m_bestDrop;         // +0x1D4 highest fall speed at a landing,
+    float       m_landingSpeed;     // +0x1D8 and the one not yet recorded (AddLandingRecord)
+    char        pad1dc[4];
+    CVec4       m_slideStart;       // +0x1E0
+    char        m_1F0;
+    bool        m_slideEnded;       // +0x1F1
+    bool        m_sliding;          // +0x1F2
+    char        m_wreckRecorded;    // +0x1F3
+    char        m_1F4;
+    float       m_slideLength;      // +0x1F8 of the present slide
+    float       m_slideTime;        // +0x1FC
+    float       m_allSlides;        // +0x200 length of all slides
+    float       m_slideLying[7];    // +0x204 length per orientation
+    int         m_slideOrientation; // +0x220
+    struct CRacer *m_racer;         // +0x224
     SFxCar     *m_car;              // +0x228
-    char        pad22c[0x230 - 0x22c];
-    SFxCar     *m_items[0x40];      // +0x230
+    short       m_readIndex;        // +0x22C
+    char        m_readBackwards;    // +0x22E
+    SFxCar     *m_items[0x40];      // +0x230 the cars hit
     int         m_itemCount;        // +0x330
-    int         m_itemsLeft;        // +0x334
+    int         m_itemsLeft;        // +0x334 of them without a record
+    // Cars with the same slot number (UpdateComboCollidingPairs)
+    int         m_slotAll;          // +0x338
+    int         m_slotKind5;        // +0x33C traffic of kind 5
+    int         m_slotKind1;        // +0x340 traffic of kind 1 and racers' cars
+    int         m_slotKind4;        // +0x344 traffic of kind 4
+    int         m_slotRacers;       // +0x348
 
     CFxRecord *NewRecord() { return ((CFxSlot *)this)->NewRecord(); }
     void FlushItems();              // 0x0017B030 (this=ECX)
@@ -134,6 +203,10 @@ struct SFxObj
     void UpdateSlideState();              // 0x0017BAA0 (this=ESI)
     void UpdateAirTime();             // 0x0017B8B0 (this=ECX)
 };
+typedef char CheckOffset_SFxObj1[offsetof(SFxObj, m_orientation) == 0x198 ? 1 : -1];
+typedef char CheckOffset_SFxObj2[offsetof(SFxObj, m_slideOrientation) == 0x220 ? 1 : -1];
+typedef char CheckOffset_SFxObj3[offsetof(SFxObj, m_slotRacers) == 0x348 ? 1 : -1];
+typedef char CheckOffset_SFxCar[offsetof(SFxCar, m_trafficKind) == 0x2420 ? 1 : -1];
 
 // The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CB3CrashAnalyser::ApplyContacts 0x1643B0 walks it from its
 // start, and needs the two entity pointers as single members; FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as

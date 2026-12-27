@@ -3,6 +3,7 @@
 #ifndef AUDIO_MUSICPLAYERDATA_H
 #define AUDIO_MUSICPLAYERDATA_H
 
+#include <stddef.h>
 #include "core/inobject.h"
 #include "audio/musicplayer.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
@@ -126,45 +127,89 @@ public:
     // soundtrack described by `preset`.
     bool SetSoundtrack(const CMusicPreset *preset, int song, int mode);
 
-    char           m_volume[4];             // +0x000
+    float          m_volume;            // +0x000 the music option, 0 to 1
     float          m_fade;              // +0x004
     CMusicStream   m_stream;            // +0x008 (also g_musicPlayer + 8)
     char           m_noSongForMode[2];             // +0x0D0
     unsigned short m_songOrder[(0x4BC - 0xD2) / 2];  // +0x0D2 song order (0x3EA bytes: only the first m_songOrderCount entries are used)
     int            m_songOrderPos;               // +0x4BC position in m_songOrder
     int            m_songOrderCount;               // +0x4C0 number of entries in m_songOrder
-    char           m_songBankPath[0x4E8 - 0x4C4];
-    unsigned       m_numSongs;               // +0x4E8 number of songs
-    char           m_4ec[0x538 - 0x4EC];
-    bool           m_useStream;         // +0x538 0 = the DirectSound stream (m_stream), 1 = m_streamObj
-    char           m_539[3];
+    char           m_songBankPath[0x4E4 - 0x4C4];
+    union
+    {
+        CMusicPreset   m_soundtrack;    // +0x4E4 the soundtrack played
+        struct
+        {
+            int        m_4e4;
+            unsigned   m_numSongs;      // +0x4E8 number of songs
+            char       m_4ec[0x538 - 0x4EC];
+            bool       m_useStream;     // +0x538 0 = the DirectSound stream (m_stream), 1 = m_streamObj
+            char       m_539[3];
+        };
+    };
     CAudioStream  *m_streamObj;         // +0x53C
-    char           m_540[4];
+    CMusicEntry   *m_currentSong;       // +0x540 entry of the current EA Trax song
     int            m_streamState;       // +0x544 (2 = playing, 6 = stopped)
     int            m_playMode;               // +0x548
     int            m_songTextState;               // +0x54C
-    char           m_songPosition[4];
+    int            m_songPosition;      // +0x550 where in the song it starts (after a pause)
     int            m_song;               // +0x554
-    char           m_558[0x564 - 0x558];
-    unsigned char  m_564_0 : 1;         // +0x564 bit 0 = resume requested
-    unsigned char  m_564_1 : 7;
+    int            m_numSoundtracks;    // +0x558 EA Trax and those of the dashboard
+    int            m_bankHigh;          // +0x55C 1 when the song is past 0x15, in the second EA Trax bank
+    int            m_songTextEnd;       // +0x560 play time (ms) at which the song's text goes
+    union
+    {
+        unsigned char  m_songFlags;     // +0x564 SONGF_*
+        unsigned char  m_564_0 : 1;     // SONGF_PLAY
+    };
     char           m_hideSongText;               // +0x565
     bool           m_isIdle;               // +0x566
-    char           m_567[0x56C - 0x567];
-    bool           m_djBankPath;               // +0x56C
-    char           m_56d[0x5AC - 0x56D];
+    char           m_567;
+    int            m_soundtrackIndex;   // +0x568 0 = EA Trax, else 1 + the index of a soundtrack of the dashboard
+    char           m_djBankPath[0x20];  // +0x56C empty: none picked
+    char           m_identBankPath[0x20];   // +0x58C
     unsigned char  m_order[0x26];       // +0x5AC shuffled song order
-    char           m_5d2[0x5E0 - 0x5D2];
+    char           m_5d2[0x5D8 - 0x5D2];
+    CgsID          m_djTrack;           // +0x5D8 the track m_djBankPath was picked for (menus)
     CAudioStream  *m_streamObj2;        // +0x5E0
     void          *m_identBank;               // +0x5E4 cue sound bank
     int            m_identSound;               // +0x5E8
     CSoundHandle  *m_handle;            // +0x5EC
-    char           m_5f0[0x614 - 0x5F0];
+    int            m_prepareState;      // +0x5F0 step of PrepareStep
+    int            m_state;             // +0x5F4 step of the mode's update
+    int            m_mode;              // +0x5F8 volatile in CMusicPlayer
+    int            m_5fc;               // +0x5FC 3 and 4 let the DJ talk in the menus
+    int            m_djSong;            // +0x600 the talk picked in the DJ bank
+    int            m_djNumSongs;        // +0x604 how many the bank has; -1 no bank open
+    int            m_djFirst;           // +0x608 the talks to pick from: m_djFirst ..
+    int            m_djEnd;             // +0x60C .. m_djEnd - 1 (0 = to the end of the bank)
+    float          m_djWait;            // +0x610 seconds until the DJ talks in a race
     char           m_identIndex;               // +0x614
     unsigned char  m_djOrderPos;               // +0x615 first song of the shuffled order
     char           m_616[2];
     unsigned       m_flags618;          // +0x618 bit 2 = handle owned
-    char           m_61c[0x630 - 0x61C];
+    char           m_61c[4];
+    float          m_djVolume;          // +0x620
+    char           m_624[4];
+    float          m_identVolume;       // +0x628
+    bool           m_62c;               // +0x62C stops the DJ; only ever cleared
+    bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus
+    bool           m_62e;               // +0x62E
+    bool           m_skipped;           // +0x62F the start button skipped the song this frame
+    bool           m_canSkip;           // +0x630 the start button may skip a song
+};
+typedef char CheckOffset_CMusicPlayerImpl[offsetof(CMusicPlayerImpl, m_canSkip) == 0x630 && offsetof(CMusicPlayerImpl, m_streamObj) == 0x53C
+                                          && offsetof(CMusicPlayerImpl, m_djTrack) == 0x5D8 ? 1 : -1];
+
+// CMusicPlayerImpl::m_songFlags.
+enum
+{
+    SONGF_PLAY      = 0x01,             // the song may be heard
+    SONGF_LOOP      = 0x02,             // the song is not to be followed by another (MUSICF_LOOP for m_stream)
+    SONGF_PAUSED    = 0x04,             // the mode is 5
+    SONGF_TEXT_KEPT = 0x08,             // m_songTextEnd is not set anew
+    SONGF_NOT_BEGUN = 0x10,             // paused before the stream had begun the song
+    SONGF_NO_STREAM = 0x20              // paused before there was a stream
 };
 
 #endif

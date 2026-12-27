@@ -30,6 +30,7 @@
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"
 #include "score/boostbar.h"
+#include "score/combo.h"
 #include "cg1/intersection.h"
 #include "core/maths.h"
 #include "render/water.h"
@@ -59,10 +60,10 @@ inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * kr
 void NetSendCrashBreakerPickup(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
-        char *p = (char *)s->m_players[i];
+        CNetPlayer *p = s->m_players[i];
         if (p) {
-            *(int *)(p + 0x4da0) = 5;
-            *(bool *)(p + 0x4d9a) = true;
+            p->m_eventSendsLeft = 5;
+            p->m_eventCrashBreaker = true;
         }
     }
 }
@@ -71,21 +72,16 @@ void NetSendCrashBreakerPickup(CNetSession *s)
 void NetSendScoreStealer(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
-        char *p = (char *)s->m_players[i];
+        CNetPlayer *p = s->m_players[i];
         if (p) {
-            *(int *)(p + 0x4da0) = 5;
-            *(bool *)(p + 0x4d9b) = true;
+            p->m_eventSendsLeft = 5;
+            p->m_eventScoreStealer = true;
         }
     }
 }
 
 // What CEnvSlot::Update reads.
-struct SEnvPoint                        // the slot's target: a position and a kind byte
-{
-    CVec4         pos;                  // +0x00
-    unsigned char kind;                 // +0x10
-};
-struct SEnvMode                         // g_session+0x1B8: the game-mode rules, slots 16 / 39 / 40
+struct SEnvMode                         // the session's mode: the game-mode rules, slots 16 / 39 / 40
 {
     virtual void Construct() = 0; virtual void Prepare() = 0; virtual void Update() = 0; virtual void UpdateCameras() = 0;
     virtual void Release() = 0; virtual void Destruct() = 0; virtual void StartLoadingTrack() = 0; virtual void V07() = 0;
@@ -111,22 +107,23 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 };
 
 // The award of a pickup: a score event (`level`) in the racer's combo (racer+0x11F4), unless one with a higher number is there
-// (0x17C3C8 / 0x17C409, repeated in every case of CEnvSlot::Update).
-#define ENV_AWARD(racerExpr, level)                                                                 \
+// (0x17C3C8 / 0x17C409, repeated in every case of CEnvSlot::Update). It is CScoreCombo::Post without a value.
+#define SESSION_MODE() ((SEnvMode *)((CStageBase *)g_session)->mode)
+#define ENV_AWARD(racer, level)                                                                     \
     {                                                                                               \
-        char *r2 = (racerExpr) + 0x11f4;                                                            \
-        if (!g_game.IsCrashMode() && *(int *)(r2 + 0x130) > (level)) {                          \
-            SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
-            if (mode->GetScoreModeFlags())                                                                        \
-                *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                \
+        CScoreCombo *combo = (CScoreCombo *)((char *)(racer) + 0x11f4);                             \
+        if (!g_game.IsCrashMode() && combo->m_award > (level)) {                                    \
+            SEnvMode *mode = SESSION_MODE();                                                        \
+            if (mode->GetScoreModeFlags())                                                          \
+                combo->m_awardValue = Max(0, combo->m_awardValue);                                  \
         } else {                                                                                    \
-            *(bool *)(r2 + 0x11) = true;                                                            \
-            SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
-            mode->GetScoreModeFlags();                                                                            \
-            *(int *)(r2 + 0x130) = (level);                                                         \
-            *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                    \
-            *(int *)(r2 + 0x138) = *(int *)(*(char **)(r2 + 0x148) + 0x10dc);                       \
-            *(bool *)(r2 + 0x10) = true;                                                            \
+            (&combo->m_showAward)[1] = true;    /* +0x11: posted by force */                        \
+            SEnvMode *mode = SESSION_MODE();                                                        \
+            mode->GetScoreModeFlags();                                                              \
+            combo->m_award = (level);                                                               \
+            combo->m_awardValue = Max(0, combo->m_awardValue);                                      \
+            *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;                   \
+            combo->m_showAward = true;                                                              \
         }                                                                                           \
     }
 
@@ -134,8 +131,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 // Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
 // car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
 // slot (m_taken/m_09, racer index in m_takenBy, a 0x1D record in the racer's effects) and awards by the point's
-// kind (0 boost, 1..3 cash bonus, 4 HBreak, 5/6 multi, 7 CBreak, 8 steal). While armed it only keeps
-// the racer's flag 0x4AC4 set for 30 units of time.
+// kind. While armed it only keeps the car's m_autoBoost set for 30 units of time.
 void CEnvSlot::Update(float time)
 {
     // ONLY-MATCHING: i and cur always hold the same racer index, i in memory and cur in a register; the memset is `i = 0`.
@@ -143,12 +139,12 @@ void CEnvSlot::Update(float time)
     memset(&i, 0, sizeof(i));
     int cur = i;
     if (g_raceState.numRacers > 0) do {
-        char *car = (char *)g_slotCars[cur].car;
+        SFxCar *car = (SFxCar *)g_slotCars[cur].car;
         if (!m_taken) {
             CVec4 sphere;
-            CVec4 carPos = (*(CMatrix **)(car + 0x204))->row[3];
+            CVec4 carPos = car->m_matrix->row[3];
             CVec4 delta;
-            delta.v = _mm_sub_ps(carPos.v, ((SEnvPoint *)m_rec)->pos.v);   // m_rec must be read again at every use
+            delta.v = _mm_sub_ps(carPos.v, m_rec->pos.v);  // m_rec must be read again at every use
             // CVec4::Length written out
             __m128 sq = _mm_mul_ps(delta.v, delta.v);
             __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -160,10 +156,10 @@ void CEnvSlot::Update(float time)
             float dist;
             _mm_store_ss(&dist, lenV.v);
             if (krEnvSlotRange > dist) {
-                CMatrix *cm = *(CMatrix **)(car + 0x204);
+                CMatrix *cm = car->m_matrix;
                 CAabb box;
-                box.a.v = ((CVec4 *)(car + 0x1d0))->v;
-                box.b.v = ((CVec4 *)(car + 0x1e0))->v;
+                box.a.v = car->m_boxMax.v;
+                box.b.v = car->m_boxMin.v;
                 CMatrix mat;
                 const CVec4 *src = cm->row;
                 mat.row[0].v = src[0].v;
@@ -175,44 +171,44 @@ void CEnvSlot::Update(float time)
 #pragma inline_depth(0)
                 // One full expression: the returned temporary must outlive the three copies.
                 const CVec4 *centre;
-                centre = &TransformPoint(mat, ((SEnvPoint *)m_rec)->pos),
+                centre = &TransformPoint(mat, m_rec->pos),
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
-                if ((int)((SEnvPoint *)m_rec)->kind == 4)
+                if ((int)m_rec->kind == PICKUP_HEARTBREAKER)
                     sphere.w = krEnvRadiusA;
                 else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_onlineStage)
                     sphere.w = krEnvRadiusB;
                 else
                     sphere.w = krEnvRadiusC;
                 if (SphereBoxClass(&sphere, &box)) {
-                    SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
-                    bool flagA = mode->IsCrashBattle();
-                    bool flagB = mode->IsCooperative();
+                    SEnvMode *mode = SESSION_MODE();
+                    bool battle = mode->IsCrashBattle();
+                    bool cooperative = mode->IsCooperative();
                     m_taken = 1;
                     m_09 = 1;
                     m_takenBy = (char)i;
-                    char *thing = *(char **)(*(char **)(car + 0x13f4) + 0x1348);
-                    if (thing) {
-                        CFxRecord *rec = ((CFxSlot *)thing)->NewRecord();
+                    CFxSlot *recorder = *(CFxSlot **)((char *)car->m_racer + 0x1348);     // the racer's crash recorder
+                    if (recorder) {
+                        CFxRecord *rec = recorder->NewRecord();
                         rec->a = 0;
                         rec->b = 0x1d;
                         rec->c = 0;
                         rec->d = 0.0f;
                     }
-                    *(float *)&m_takenTime = time;
-                    switch (((SEnvPoint *)m_rec)->kind) {
-                    case 0: {
-                        char *racer = *(char **)(car + 0x13f4);
-                        CBoostBar *bar = (CBoostBar *)(racer + 0x119c);
-                        *(bool *)((char *)bar + 0x50) = true;
-                        bar->Add(*(float *)((char *)bar + 0x34));
-                        ENV_AWARD(*(char **)(car + 0x13f4), 200);
+                    m_takenTime = time;
+                    switch (m_rec->kind) {
+                    case PICKUP_BOOST: {
+                        CRacer *racer = car->m_racer;
+                        CBoostBar *bar = &racer->progress.boostBar;
+                        bar->m_full = true;
+                        bar->Add(bar->m_size);
+                        ENV_AWARD(car->m_racer, 200);
                         break;
                     }
-                    case 7:
+                    case PICKUP_CRASHBREAKER:
                         if (g_raceState.racers[i]->progress.kind == 0) {
                             int other;
-                            if (flagA) {
+                            if (battle) {
                                 other = (i == 0);
                                 NetSendCrashBreakerPickup(&g_netSession);
                             } else {
@@ -223,54 +219,54 @@ void CEnvSlot::Update(float time)
                                 CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->V02(other, 0);
                                 oc->V08(1);
-                                *(float *)((char *)oc + 0x3a74) = g_worldTime;
+                                ((SFxCar *)oc)->m_lastBoost = g_worldTime;
                             }
                         }
                         g_sfx.PlayCBreak();
                         break;
-                    case 1:
+                    case PICKUP_CASH_1:
                         g_breakerState.AddAward(i, 1);
-                        ENV_AWARD(*(char **)(car + 0x13f4), 201);
+                        ENV_AWARD(car->m_racer, 201);
                         g_sfx.PlayCashBonus();
                         break;
-                    case 2:
+                    case PICKUP_CASH_2:
                         g_breakerState.AddAward(i, 2);
-                        ENV_AWARD(*(char **)(car + 0x13f4), 202);
+                        ENV_AWARD(car->m_racer, 202);
                         g_sfx.PlayCashBonus();
                         break;
-                    case 3:
+                    case PICKUP_CASH_3:
                         g_breakerState.AddAward(i, 3);
-                        ENV_AWARD(*(char **)(car + 0x13f4), 203);
+                        ENV_AWARD(car->m_racer, 203);
                         g_sfx.PlayCashBonus();
                         break;
-                    case 4:
-                        *((char *)&g_breakerState + 0x4a9 + i * 3) = 1;
-                        ENV_AWARD(*(char **)(car + 0x13f4), 204);
-                        if (flagB) {
+                    case PICKUP_HEARTBREAKER:
+                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
+                        ENV_AWARD(car->m_racer, 204);
+                        if (cooperative) {
                             int other = (i == 0);
                             // ONLY-MATCHING: the test has no effect, the value is the car
-                            char *oc = ((char *)g_slotCars[other].car) ? ((char *)g_slotCars[other].car) : 0;
-                            *((char *)&g_breakerState + 0x4a9 + other * 3) = 1;
-                            ENV_AWARD(*(char **)(oc + 0x13f4), 204);
+                            SFxCar *oc = ((SFxCar *)g_slotCars[other].car) ? ((SFxCar *)g_slotCars[other].car) : 0;
+                            g_breakerState.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
+                            ENV_AWARD(oc->m_racer, 204);
                         }
                         g_sfx.PlayHBreak();
                         break;
-                    case 5:
-                        *((char *)&g_breakerState + 0x4aa + i * 3) = 1;
-                        ENV_AWARD(*(char **)(car + 0x13f4), 205);
+                    case PICKUP_MULTIPLIER_1:
+                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_1] = 1;
+                        ENV_AWARD(car->m_racer, 205);
                         g_sfx.PlayMulti();
                         break;
-                    case 6:
-                        *((char *)&g_breakerState + 0x4ab + i * 3) = 1;
-                        ENV_AWARD(*(char **)(car + 0x13f4), 206);
+                    case PICKUP_MULTIPLIER_2:
+                        g_breakerState.m_multiplierPickups[i][MULTIPLIER_2] = 1;
+                        ENV_AWARD(car->m_racer, 206);
                         g_sfx.PlayMulti();
                         break;
-                    case 8:
-                        if (*(unsigned char *)(car + 0x215) == 3)
+                    case PICKUP_STEAL:
+                        if ((unsigned char)car->m_driverKind == 3)
                             return;
-                        *((char *)&g_breakerState + 0x4fb) = 1;
+                        g_breakerState.m_scoreStealer = 1;
                         if (g_onlineStage) {
-                            ENV_AWARD(*(char **)(car + 0x13f4), 208);
+                            ENV_AWARD(car->m_racer, 208);
                             g_sfx.PlaySteal();
                             NetSendScoreStealer(&g_netSession);
                         }
@@ -279,12 +275,12 @@ void CEnvSlot::Update(float time)
                 }
             }
         } else {
-            SEnvPoint *pt = (SEnvPoint *)m_rec;
-            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == 0) {
-                if (krEnvSlotSeconds > time - *(float *)&m_takenTime)
-                    *(bool *)(car + 0x4ac4) = true;
+            SEnvPoint *pt = m_rec;
+            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == PICKUP_BOOST) {
+                if (krEnvSlotSeconds > time - m_takenTime)
+                    car->m_autoBoost = true;
                 else
-                    *(bool *)(car + 0x4ac4) = false;
+                    car->m_autoBoost = false;
             }
         }
         cur = i + 1;
@@ -358,7 +354,7 @@ void CModelFx1::Update(int player)
     g_debugQuadAlpha = krModelFxAlpha;
     RwXbSetRenderState(0x3D, 0x13);
     BindDrawTexture(fx->m_texture);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }

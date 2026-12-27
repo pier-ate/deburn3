@@ -24,8 +24,7 @@ public:
     char           m_pad04[4];
     const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 3 x = roll)
     char           m_pad0C[4];
-    float          m_10;        // +0x10
-    char           m_pad14[4];
+    unsigned __int64 m_replaySlot;  // +0x10 id of the replay camera slot it holds
     float          m_18;        // +0x18 accumulated yaw (degrees)
     float          m_1c;        // +0x1C pitch of the car (degrees)
     int            m_slot;      // +0x20 racer slot

@@ -4,8 +4,7 @@
 #define FX_BREAKERSTATE_H
 
 // Vtable 0x003B122C (slots 0, 2, 3, 4 = NullFunction; slot 1 = Prepare 0x17D790). The same object as CBreakerState (fx/fxtypes.h,
-// g_breakerState, 0x739C60), whose m_00 is the vptr and whose m_cashBonuses[5][5], m_4a8 and m_numAwards
-// are wrong: they are really awards[2][5], the ring of recent hits and flag bytes per slot.
+// g_breakerState, 0x739C60), whose m_00 is the vptr.
 class CB3CrashScore
 {
 public:
@@ -29,7 +28,7 @@ public:
     bool           m_multiplierPickups[2][3];               // +0x4A9
     unsigned char  m_numCars;                    // +0x4AF
     bool           m_hit[0x42];                  // +0x4B0
-    unsigned char  m_numCashBonuses[2], m_4f4[2], m_4f6[2]; // +0x4F2
+    unsigned char  m_numCashBonuses[2], m_breakerGiven[2], m_breakerUsed[2];        // +0x4F2
     bool           m_battleScoring, m_crashBattle, m_cooperative, m_scoreStealer;   // +0x4F8
 };
 typedef char CheckSize_C_vt_003B122C[sizeof(CB3CrashScore) == 0x4fc ? 1 : -1];
