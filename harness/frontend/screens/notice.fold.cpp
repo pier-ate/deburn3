@@ -47,6 +47,6 @@ void CB3LoadingBarComponent::Release() { g_c6Sink[11] = (int)this; g_c6Op(); }
 static CB3LoadingBarComponent g_c6Release;
 void *volatile g_c6ReleaseP = &g_c6Release;   // esc357: game this=ECX (ours was EAX)
 // 0x141440 (this=EAX).
-void CSfxPlayer::Func_141440() { g_c6Sink[12] = (int)this; g_c6Op(); }
+void CSfxPlayer::PlaySelect() { g_c6Sink[12] = (int)this; g_c6Op(); }
 // 0x20CD0, the shared empty function.
-void CB3PlayVideoPage::Slot1() {}
+void CB3PlayVideoPage::Release() {}

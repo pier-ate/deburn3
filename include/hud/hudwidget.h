@@ -4,7 +4,7 @@
 // manager (src/hud/hudmanager.cpp) and then driven through three virtuals (tables 0x3AB2FC-0x3AB3C8):
 //   Update(float dt)                              each frame (the base's 0x249B0 does nothing)
 //   UpdateTransition(float t, bool in, int, int)  sliding or fading in and out (0x4E1B0, used by almost all)
-//   Slot2(bool, int, int)                         empty (0x4E2F0)
+//   StartTransition(bool, int, int)                         empty (0x4E2F0)
 // Many field names are guesses.
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
@@ -46,7 +46,7 @@ struct CHudSprite
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
     // Places and sizes the sprite: pos = anchor - size * pivot. The twin of CFeSprite::Place in
-    // frontend/scrollbar.h; used by CB3HUDScore::Refresh 0x585B0.
+    // frontend/scrollbar.h; used by CB3HUDScore::UpdateScoreObject 0x585B0.
     void Place(const CVec2 &anchor, const CVec2 &pivot, const CVec2 &sz, const CVec4 &c, HudDrawFn fn)
     {
         pos = anchor - sz * pivot;
@@ -205,7 +205,7 @@ class CB3HUDComponent
 public:
     virtual void Update(float dt) {}
     virtual void UpdateTransition(float t, bool fadeIn, int a, int b);     // 0x0004E1B0
-    virtual void Slot2(bool on, int state, int prevState);                    // 0x0004E2F0 (empty)
+    virtual void StartTransition(bool on, int state, int prevState);                    // 0x0004E2F0 (empty)
 
     bool Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags);   // 0x0004E100
     void SetVisible(bool show);         // 0x0004E300 (this=EDI, ret 4): shows or hides the pools

@@ -24,7 +24,7 @@ int __cdecl CompareOnlineRows(const void *a, const void *b);        // 0x96B60
 struct SBoardStyle
 {
     CVec4 colour;                       // +0x00
-    float m_10, m_14, m_18, m_1c, m_20, m_24;
+    float m_pivotX, m_pivotY, m_scaleX, m_scaleY, m_height, m_font;
     const unsigned short *text;         // +0x28
     float m_2c, m_30;
     char  m_pad34[0x40 - 0x34];
@@ -37,10 +37,10 @@ void __stdcall Func_96FE0(int row, int column);
 class CB3OnlineCrashResultsPage : public CScreenItemI14
 {
 public:
-    void Slot0();                       // 0x96A90 (C_vt_003AC084.cpp)
-    void Slot1();                       // 0x20CD0 (the shared empty function)
-    void Slot2(int arg);                // 0x96B00
-    void Slot3(int arg);                // 0x96B30
+    void Update();                       // 0x96A90 (C_vt_003AC084.cpp)
+    void Release();                       // 0x20CD0 (the shared empty function)
+    void AddRow(int arg);                // 0x96B00
+    void ReplaceRow(int arg);                // 0x96B30
     void Refresh();                     // 0x97520 (this EAX): lays the sorted table out
     // Shared by the results screens (src/frontend/screens/boardinput.cpp).
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
@@ -55,8 +55,8 @@ public:
     void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
     void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
     char m_pad04[0x48 - 0x04];
-    bool m_48;                          // +0x48 (Refresh shows the total in the caption when set)
-    bool m_49;                          // +0x49 (Refresh highlights the local player's row when set)
+    bool m_showTotal;                          // +0x48 (Refresh shows the total in the caption when set)
+    bool m_twoPlayers;                          // +0x49 (Refresh highlights the local player's row when set)
     char m_pad4A[0x50 - 0x4A];
 };
 typedef char CheckSize_COnlineScreen3ABF84[sizeof(CB3OnlineCrashResultsPage) == 0x50 ? 1 : -1];

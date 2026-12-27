@@ -47,7 +47,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "core/vec2.h"
 
 // The screen's fields. m_local is wrong: it is set for the online form of the menu. m_action says what each row of the
-// other form does, m_61 that its last row retires from the event.
+// other form does, m_retireRow that its last row retires from the event.
 struct CActivateView
 {
     void       *vptr;                   // +0x00
@@ -56,7 +56,7 @@ struct CActivateView
     int         m_state;                // +0x40
     int         m_action[7];            // +0x44
     bool        m_local;                // +0x60
-    bool        m_61;                   // +0x61
+    bool        m_retireRow;                   // +0x61
     bool        m_left;                 // +0x62
     char        m_pad63;
     int         m_voiceMode;            // +0x64
@@ -73,10 +73,10 @@ static __forceinline bool ActivateSessionBool(void *obj, int offset)
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();                     // ONLY-MATCHING: 16-aligns the caller's stack
-    int layer = g_widgetMgr.m_w0000.m_layer;
+    int layer = g_widgetMgr.m_background.m_layer;
     int hi = layer + 2;
     float off = g_k3B16C0;                  // -1.0f, no fade running
-    w->m_64 = g_feFade.m_19fd;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
     int l2 = layer;
@@ -100,22 +100,22 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 class IActivateMode
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
-    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
-    virtual void V36(); virtual void V37();
-    virtual bool Slot38();                      // +0x98
-    virtual void V39(); virtual void V40(); virtual void V41(); virtual void V42();
-    virtual void V43(); virtual void V44(); virtual void V45(); virtual void V46();
-    virtual void V47(); virtual void V48(); virtual void V49(); virtual void V50();
-    virtual void V51(); virtual void V52();
-    virtual bool Slot53();                      // +0xD4
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
+    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
+    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
+    virtual bool IsTurnBased();                      // +0x98
+    virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
+    virtual void V43(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void V46();
+    virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
+    virtual void LeaveLobby(); virtual void AllowRestartButton();
+    virtual bool CanEndEarly();                      // +0xD4
 };
 static inline IActivateMode *ActivateMode() { return *(IActivateMode **)((char *)g_session + 0x1B8); }
 
@@ -131,7 +131,7 @@ static __forceinline bool ActivateModeFlag38()
 {
     bool flag = false;
     if (g_session && ActivateMode())
-        flag = ActivateMode()->Slot38();
+        flag = ActivateMode()->IsTurnBased();
     return flag;
 }
 
@@ -146,10 +146,10 @@ bool CB3PausePage::Activate(bool a, bool instant)
     int count = 0;
     MakeCurrent(instant);
     v->m_local = a;
-    v->m_61 = false;
+    v->m_retireRow = false;
     v->m_left = false;
     if (instant)
-        g_feFade.m_19fe = true;
+        g_feFade.m_inGameMenu = true;
     else
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
@@ -209,8 +209,8 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_items[n].highlight = false;
         v->m_action[n] = 4;
         n++;
-        if (g_session && ActivateMode()->Slot53()) {
-            v->m_61 = true;
+        if (g_session && ActivateMode()->CanEndEarly()) {
+            v->m_retireRow = true;
             bool none = *(int *)((char *)&g_raceState + 0x1124) == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
             v->m_items[n].enabled = !none;
@@ -231,18 +231,18 @@ bool CB3PausePage::Activate(bool a, bool instant)
     if (!v->m_local && g_session && g_session == (CSnapSession *)&g_game.crashSetup2P) {
         unsigned short *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        count = ActivateMax(0, g_game.feLocalPlayer);
+        count = ActivateMax(0, g_game.pausedBy);
         if (ActivateModeFlag38())
             count += *((unsigned char *)&g_game + 0x2E181) * 2;
         int number = count + 1;
         FormatInt(&number, buf, g_textBank->strings[0x2FF0 / 4]);
         title = buf;
     }
-    g_widgetMgr.m_w0A98.SetText(5, title);
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
-    g_widgetMgr.m_w0D80.Prepare(0x184, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    FeFaderBegin(&g_widgetMgr.m_w0000, 7);
+    g_widgetMgr.m_heading.SetText(5, title);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
+    g_widgetMgr.m_prompts.Prepare(0x184, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    FeFaderBegin(&g_widgetMgr.m_background, 7);
     v->m_state = 6;
     if (v->m_local) {
         Func_86D90(this);
@@ -261,7 +261,7 @@ struct CExitMenuView
     int         m_state;                // +0x40
     int         m_action[7];            // +0x44
     bool        m_local;                // +0x60
-    bool        m_61;                   // +0x61
+    bool        m_canEndSession;                   // +0x61
     bool        m_left;                 // +0x62
     char        m_pad63;
     int         m_voiceMode;            // +0x64
@@ -278,20 +278,20 @@ struct SExitPad
     char  m_pad16[0x31 - 0x16];
     bool  m_b31;                        // +0x31
     char  m_pad32[0x74 - 0x32];
-    float m_f74;                        // +0x74 stick value
+    float m_stick;                        // +0x74 stick value
 };
 struct SExitPlayer
 {
     char     m_pad00[4];
     SExitPad *m_pad;                    // +0x04
     char     m_pad08[0x28 - 0x08];
-    short    m_28;                      // +0x28 up
+    short    m_up;                      // +0x28 up
     char     m_pad2a[0x34 - 0x2a];
-    short    m_34;                      // +0x34 down
+    short    m_down;                      // +0x34 down
     char     m_pad36[0x4c - 0x36];
-    short    m_4C;                      // +0x4C accept
+    short    m_accept;                      // +0x4C accept
     char     m_pad4e[0x184 - 0x4e];
-    float    m_184;                     // +0x184 last stick activity (g_audioTime)
+    float    m_lastInputTime;                     // +0x184 last stick activity (g_audioTime)
 };
 
 // Opens the exit screen's prompt (slot 7) with `text` and the captions of its two buttons.
@@ -303,8 +303,8 @@ static __forceinline void ExitMenuPrompt(const unsigned short **strings, const u
         button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
     if (g_promptButtons[7].second <= 9)
         button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
-    g_sfx.Func_141440();
+    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, false);
+    g_sfx.PlaySelect();
 }
 void Func_86D90(CB3PausePage *screen);
 void Func_86E70(CB3PausePage *screen);
@@ -312,14 +312,14 @@ void Func_86E70(CB3PausePage *screen);
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
-// the cursor, a changed headset state rebuilds the voice row, and the control behind m_f74 backs out.
+// the cursor, a changed headset state rebuilds the voice row, and the control behind m_stick backs out.
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SExitPlayer *pl = (SExitPlayer *)player;
     CExitMenuView *s = (CExitMenuView *)screen;
     const unsigned short **strings;
-    if (pl->m_4C != 0) {
+    if (pl->m_accept != 0) {
         int idx = s->m_list.pos;
         if (s->m_items[idx].enabled)
             return;
@@ -408,7 +408,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
             PlayFeStartSound();
             return;
         case 5:
-            if (s->m_61) {
+            if (s->m_canEndSession) {
                 s->m_state = 4;
                 strings = g_textBank->strings;
                 ExitMenuPrompt(strings, strings[0x4C4 / 4]);
@@ -425,13 +425,13 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
             return;
         }
     }
-    if (pl->m_28 != 0) {
+    if (pl->m_up != 0) {
         if (s->m_list.pos != 0) {
             s->m_list.pos--;
             return;
         }
     }
-    if (pl->m_34 != 0) {
+    if (pl->m_down != 0) {
         if (s->m_list.pos + 1 < s->m_list.count) {
             s->m_list.pos++;
             return;
@@ -457,12 +457,12 @@ padCheck:
     SExitPad *pad = pl->m_pad;
     float v = 0.0f;
     if (pad->m_b8) {
-        v = pad->m_f74;
+        v = pad->m_stick;
         if (!pad->m_b31 || pad->m_b15)
             v = 0.0f;
     }
     if (Abs(v) > 0.15f)
-        pl->m_184 = g_audioTime;
+        pl->m_lastInputTime = g_audioTime;
     if (v > 0.0f) {
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
@@ -477,10 +477,10 @@ padCheck:
 void CB3PausePage::UpdateRestartPrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -510,10 +510,10 @@ void CB3PausePage::UpdateRestartPrompt(int player)
 void CB3PausePage::UpdateLeavePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -541,12 +541,12 @@ void CB3PausePage::UpdateLeavePrompt(int player)
 // FUNCTION: 0x00086a20
 // The answer to prompts 2 and 3 (start again): "accept" leaves with result 8 for prompt 2 in a series that has
 // passed its first stage, else with 7.
-void CB3PausePage::Func_86A20(int player)
+void CB3PausePage::UpdateStartAgainPrompt(int player)
 {
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -583,10 +583,10 @@ void CB3PausePage::UpdateRetirePrompt(int player)
     CONV_STACK_THIS();      // ONLY-MATCHING
     const int kResultAccept = 4;
     const int kResultBack = 5;
-    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case kResultBack:
         *(int *)((char *)this + 0x40) = 6;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
@@ -615,7 +615,7 @@ void CB3PausePage::UpdateRetirePrompt(int player)
 // FUNCTION: 0x00086c60
 // Per-frame update: once the screen is idle (phase 5) the pad's answer is dispatched on the screen state;
 // without a local player (-1) the back cue plays and the screen leaves (phase 4).
-void CB3PausePage::Slot0()
+void CB3PausePage::Update()
 {
     const CActivateView *view = (const CActivateView *)this;
     if (g_feFade.m_phase != 5)
@@ -624,7 +624,7 @@ void CB3PausePage::Slot0()
     if (view->m_local) {
         player = 0;
     } else {
-        player = g_game.feLocalPlayer;
+        player = g_game.pausedBy;
         if (player < 0) {
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
@@ -646,7 +646,7 @@ void CB3PausePage::Slot0()
         break;
     case 2:
     case 3:
-        Func_86A20(player);
+        UpdateStartAgainPrompt(player);
         break;
     case 4:
         UpdateRetirePrompt(player);
@@ -657,10 +657,10 @@ void CB3PausePage::Slot0()
 }
 
 // FUNCTION: 0x00086d80
-void CB3PausePage::Slot1()
+void CB3PausePage::Release()
 {
-    if (!m_62)
-        g_feFade.m_19fe = false;
+    if (!m_left)
+        g_feFade.m_inGameMenu = false;
 }
 
 // The menu part of the screen: the list position (+0x04) and the row array (+0x08, stride 8).
@@ -679,7 +679,7 @@ void Func_86D90(CB3PausePage *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *)screen;
     int pos = view->m_list.pos;
-    g_widgetMgr.m_w0AC4.Release();
+    g_widgetMgr.m_vSelect.Release();
     CFeListPos *list = &view->m_list;
     int mode = g_netComms.m_voiceMode + 1;
     if (mode >= 3)
@@ -704,7 +704,7 @@ void Func_86D90(CB3PausePage *screen)
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 }
 
 // FUNCTION: 0x00086e70
@@ -715,7 +715,7 @@ void Func_86E70(CB3PausePage *screen)
     CVoiceMenuView *view = (CVoiceMenuView *) screen;
     CFeListPos *list = &view->m_list;
     int pos = list->pos;
-    g_widgetMgr.m_w0AC4.Release();
+    g_widgetMgr.m_vSelect.Release();
     int text;
     if (BUDDYSTATE_6 == g_buddyClient.m_state) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
@@ -734,5 +734,5 @@ void Func_86E70(CB3PausePage *screen)
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 }

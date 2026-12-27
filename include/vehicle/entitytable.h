@@ -49,8 +49,8 @@ struct CEntitySlot                      // 0x30 bytes
     const CMatrix *model;               // 0x04 world matrix of the object
     char        pad08[0x0C - 0x08];
     CCarObject *obj;                    // 0x0C
-    float       x0, f14, z0, f1C;       // 0x10 bounding rectangle (x/z extents)
-    float       x1, f24, z1, f2C;       // 0x20
+    float       minX, f14, minZ, f1C;       // 0x10 bounding rectangle (x/z extents)
+    float       maxX, f24, maxZ, f2C;       // 0x20
 
     // Kinds 0, 1, 2, 4, 6 and 7 are cars.
     bool IsCar() const

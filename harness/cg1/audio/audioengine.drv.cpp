@@ -168,8 +168,8 @@ void CAudioStreamPool::Shutdown()
 CSoundBank g_bank;
 static char g_mgr[0x6C00];      // CSoundMgr is polymorphic: raw storage
 // Keeps the CSoundMgr vtable (0x3AD174) alive so Slot2 (0x1CA780) is linked.
-void CSoundMgr::Slot0() { g_sink = 20; }
-void CSoundMgr::Slot1() { g_sink = 21; }
+void CSoundMgr::PauseAll() { g_sink = 20; }
+void CSoundMgr::UnpauseAll() { g_sink = 21; }
 void CSoundMgr::LoadEffects() { g_sink = 23; }
 void CSoundMgr::DisableEffects() { g_sink = 24; }
 #include <new>
@@ -337,11 +337,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 17: g_vpool.StopAll(); return 0;
     case 34: g_player.StopAll(); return 0;        // 0x13530F (this pushed)
     case 19: g_fbuf.Release(); return 0;
-    case 20: g_bank.Func_1C9840(); return 0;
-    case 21: ((CSoundMgr *)g_mgr)->Func_1CA620(); return 0;
-    case 22: g_bank.Func_1C98A0(); return 0;
-    case 23: g_voice2.Func_1CB970(); return 0;
-    case 24: return g_voice2.Func_1CBB50((float *)out, &a);
+    case 20: g_bank.BuildEntries(); return 0;
+    case 21: ((CSoundMgr *)g_mgr)->ReleaseEngine(); return 0;
+    case 22: g_bank.Unload(); return 0;
+    case 23: g_voice2.Release(); return 0;
+    case 24: return g_voice2.GetPlayingInfo((float *)out, &a);
     case 25: return g_voice3.IsPlaying();
     case 26: UnloadSiteGlobal((void **)out); UnloadSiteMember((char *)id, (void **)out); return 0;
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
@@ -356,7 +356,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 72: ((SBalance *)out)->PlaceEmitter((SVoice *)id, (const CEngineEmitterPlayer *)out, f, f + 1.0f); return 0;
     case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp, 0); return 0; }   // 0x1CAE30
     case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
-    case 29: return g_voice2.Func_1CB900b();
+    case 29: return g_voice2.Close();
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);
     case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
@@ -366,19 +366,19 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 56: g_lref.Update((const CVec3f *)out, f); return 0;   // 0x13FCC7 (this=ESI, pos=EAX, time pushed)
     case 41: g_lref.SetUp((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
     case 42: g_lref.SetFront((const CVec3f *)out); return 0;   // 0x13FCB9
-    case 43: ((CStreamVoice *)g_mgr)->Func_1CBCA0(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
-    case 44: ((CStreamVoice *)g_mgr)->Func_1CBD50(a); return 0;   // 0x1CB79D (this=ECX, a=EAX)
-    case 46: g_bank.Func_1C9900(); return 0;
+    case 43: ((CStreamVoice *)g_mgr)->SetMixLevels(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
+    case 44: ((CStreamVoice *)g_mgr)->AttachVoices(a); return 0;   // 0x1CB79D (this=ECX, a=EAX)
+    case 46: g_bank.SortEntries(); return 0;
     case 47: return (int)((CFeVoicePool *)&g_vpool)->Acquire(c != 0);   // 0x15002 (this=ECX)
     case 45: g_vpool.Release((CStreamVoice *)out); return 0;   // 0x1546D (this=EAX, voice pushed)
-    case 48: g_voice2.Func_1CBA60(); return 0;
-    case 49: ((CStreamVoice *)g_mgr)->Func_1CBBC0(a, b); return 0;   // 0x1CB7BA (this=ESI, remaining=EAX, value pushed)
+    case 48: g_voice2.ApplyVolume(); return 0;
+    case 49: ((CStreamVoice *)g_mgr)->RequestData(a, b); return 0;   // 0x1CB7BA (this=ESI, remaining=EAX, value pushed)
     case 50: return (int)((CListenerSet *)out)->Find(&f);
     case 51: return ((CFeStreamVoice *)&g_voice2)->Open((const char *)out, a, b, (int)f);   // 0x1505a (this=EAX, path=ECX, c=EDI, a, b pushed)
-    case 52: g_voice2.Func_1CB7E0(); return 0;
+    case 52: g_voice2.Update(); return 0;
     case 53: g_chan.Update(); return 0;
     case 80: ((CSoundPlayer *)out)->Init((SPlayerInit *)(out + 0x2900)); return 0;   // 0x1CA3C9 (this pushed, init=EAX)
-    case 81: ((CSoundPlayer *)out)->Func_1CDBC0(f); return 0;   // 0x1CD72E (this=EAX, d=XMM0)
+    case 81: ((CSoundPlayer *)out)->UpdateGroupFades(f); return 0;   // 0x1CD72E (this=EAX, d=XMM0)
     case 82: { CSoundParams sp; StartVoice((CVoice *)out, &sp); return 0; }   // 0x1CD9DE
     case 199: { CgsSoundParams sp; return (int)sp.m_sound; }   // 0x1CD180 out of line (game callers: audio TUs, esc39)
     case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)

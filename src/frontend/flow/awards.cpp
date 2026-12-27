@@ -40,7 +40,7 @@
 struct CFlowCtx2D
 {
     char pad00[0x2D];
-    bool m_2d;                          // +0x2D
+    bool m_toMainMenu;                          // +0x2D
 };
 
 #include "app/feloader.h"
@@ -65,7 +65,7 @@ struct CFlowCtx2D
 // Leaves the award state for the menu state that fits the event: the series, the online menu, two players or one.
 void FlowRequestState(CFlowCtx2D *ctx)
 {
-    if (ctx->m_2d) {
+    if (ctx->m_toMainMenu) {
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         return;
     }
@@ -94,10 +94,10 @@ struct CFlowAwardView
     int  m_stepA;                       // +0x1C
     int  m_stepB;                       // +0x20
     int  m_stepC;                       // +0x24
-    int  m_28;                          // +0x28
-    char m_2c;                          // +0x2C
-    bool m_2d;                          // +0x2D
-    bool m_2e;                          // +0x2E the screens finished
+    int  m_item;                          // +0x28
+    char m_groupShown;                          // +0x2C
+    bool m_toMainMenu;                          // +0x2D
+    bool m_done;                          // +0x2E the screens finished
 };
 
 // Flags the state polls (not yet in a header).
@@ -123,9 +123,9 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 return;
             }
-            s->m_2d = true;
+            s->m_toMainMenu = true;
         } else {
-            s->m_2d = false;
+            s->m_toMainMenu = false;
         }
         g_frontEndRequest.m_awardsShown = true;
         if (!g_frontEndRequest.m_countsForProfile) {
@@ -140,9 +140,9 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
             s->m_stepA = 0;
             s->m_stepB = 0;
             s->m_stepC = 0;
-            s->m_28 = -1;
-            s->m_2c = 0;
-            s->m_2e = 0;
+            s->m_item = -1;
+            s->m_groupShown = 0;
+            s->m_done = 0;
             switch (s->m_mode) {
             case 2:
                 FlowStepC(this);
@@ -164,12 +164,12 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
             switch (s->m_mode) {
             case 2:
                 FlowStepC(this);
-                if (!s->m_2e)
+                if (!s->m_done)
                     return;
                 if (g_frontEndRequest.m_onlineRaceDone) {
-                    s->m_28 = -1;
-                    s->m_2c = 0;
-                    s->m_2e = 0;
+                    s->m_item = -1;
+                    s->m_groupShown = 0;
+                    s->m_done = 0;
                     s->m_mode = 0;
                     FlowStepA(this);
                 }
@@ -181,7 +181,7 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
                 FlowStepA(this);
                 break;
             }
-            if (s->m_2e) {
+            if (s->m_done) {
                 ApplyProfile(g_profile);
                 bool hud = g_fe_4A1D44;
                 memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
@@ -222,12 +222,12 @@ struct CCarUnlockScreen
 // The first part of opening the movie screen: makes it current and stops a movie that runs.
 static __forceinline void FlowBBegin()
 {
-    CB3MoviePage &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_movie;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
     if (loaderState != 0x18 && loaderState != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     scr.m_fadeTime = krEventMovieSeconds;       // must be read here, not passed in
@@ -238,10 +238,10 @@ static __forceinline void FlowBBegin()
 static __forceinline void FlowBFaderSetup()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
@@ -255,23 +255,23 @@ static __forceinline void FlowBFaderSetup()
 static __forceinline void FlowBFader(int movie)
 {
     FlowBFaderSetup();
-    g_widgetMgr.m_w0000.Start(0);
-    g_widgetMgr.m_w0000.Update();
+    g_widgetMgr.m_background.Start(0);
+    g_widgetMgr.m_background.Update();
     *(int *)((char *)&g_frontEnd + 0x240) = movie;
-    g_widgetMgr.m_w0D80.Prepare(0, 3);
-    g_screenMgr.m_s37E4.m_skippable = false;
+    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_screenMgr.m_movie.m_skippable = false;
 }
 
 static __forceinline void FlowBTitle(int text)
 {
-    CB3MoviePage &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
-        g_widgetMgr.m_w7580.Prepare(false);
+        g_widgetMgr.m_credits.Prepare(false);
     if (text != 0x547 && text != 0xF90)
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
     else
-        FeTitleSetStyle(&g_widgetMgr.m_w0A98, 5);
-    g_widgetMgr.m_w0A7C.Refresh();
+        FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
+    g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;
     scr.m_movieReady = false;
@@ -297,17 +297,17 @@ static __forceinline void FlowBMovie(int movie, int kind)
         text = kPlayTextA[movie];
         v = kPlayMovieA[movie];
         if (movie == 2) {
-            g_screenMgr.m_s37E4.m_keepMusic = true;
-            g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
+            g_screenMgr.m_movie.m_keepMusic = true;
+            g_screenMgr.m_movie.m_fadeTime = -1.0f;
             show = false;
         } else {
-            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
         }
         break;
     }
     FlowBFader(v);
     if (show)
-        g_widgetMgr.m_w6868.Setup(kind, arg);
+        g_widgetMgr.m_awardText.Setup(kind, arg);
     FlowBTitle(text);
 }
 
@@ -319,12 +319,12 @@ extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
 // FlowBBegin with the second fade-in time (FlowStepA case 1).
 static __forceinline void FlowABeginB()
 {
-    CB3MoviePage &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_movie;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
     if (loaderState != 0x18 && loaderState != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     scr.m_fadeTime = krIntroMovieSeconds;
@@ -335,12 +335,12 @@ static __forceinline void FlowABeginB()
 static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
                            int setupMode, int setupArg)
 {
-    CB3MoviePage &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_movie;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
     if (loaderState != 0x18 && loaderState != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     scr.m_fadeTime = fadeTime;
@@ -349,11 +349,11 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
         scr.m_fadeTime = -1.0f;
     }
     if (help)
-        g_widgetMgr.m_w0D08.SetHelpOne(help, 0, 80.0f);
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+        g_widgetMgr.m_helpBar.SetHelpOne(help, 0, 80.0f);
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 4;
@@ -365,17 +365,17 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     fader.Start(0);
     fader.Update();
     *(int *)((char *)&g_frontEnd + 0x240) = movie;
-    g_widgetMgr.m_w0D80.Prepare(0, 3);
+    g_widgetMgr.m_prompts.Prepare(0, 3);
     scr.m_skippable = false;
     if (setupMode >= 0)
-        g_widgetMgr.m_w6868.Setup(setupMode, setupArg);
+        g_widgetMgr.m_awardText.Setup(setupMode, setupArg);
     if (scr.m_keepMusic)
-        g_widgetMgr.m_w7580.Prepare(false);
+        g_widgetMgr.m_credits.Prepare(false);
     if (text != 0x547 && text != 0xF90)
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
     else
-        FeTitleSetStyle(&g_widgetMgr.m_w0A98, 5);
-    g_widgetMgr.m_w0A7C.Refresh();
+        FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
+    g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;
     scr.m_movieReady = false;
@@ -385,7 +385,7 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
 // The award step machine (mode 0 of CB3AwardPresentationState): each call shows the next post-race screen and returns; a
 // step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
 // car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
-// TAKEDOWN BREAKDOWN; 0x10: the goal screens; 0x13: the profile's unlock movie; then m_2e (done).
+// TAKEDOWN BREAKDOWN; 0x10: the goal screens; 0x13: the profile's unlock movie; then m_done (done).
 void __stdcall FlowStepA(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
@@ -396,8 +396,8 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
 
     switch (s->m_stepA) {
     case 0:
-        i = NextList6(req, s->m_28, g_fe_4A1D44);
-        s->m_28 = i;
+        i = NextList6(req, s->m_item, g_fe_4A1D44);
+        s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
             return;
@@ -405,8 +405,8 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 1;
         // fall through
     case 1:
-        i = NextList5(req, s->m_28, g_fe_4A1D44);
-        s->m_28 = i;
+        i = NextList5(req, s->m_item, g_fe_4A1D44);
+        s->m_item = i;
         if (i >= 0) {
             FlowABeginB();
             int movie = kPlayMovieB[i];
@@ -418,86 +418,86 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 2;
         // fall through
     case 2:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 1, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 1, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 3;
     case 3:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 4;
     case 4:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 5;
     case 5:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 6;
     case 6:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 7;
     case 7:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 8;
     case 8:
-        s->m_28 = NextList3(req, s->m_28, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 4, 0);
+        s->m_item = NextList3(req, s->m_item, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
             return;
         }
         s->m_stepA = 9;
     case 9:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepA = 0xA;
     case 0xA:
         s->m_stepA = 0xB;
-        PrepareEventPointsPage(&g_screenMgr.m_s37E0, 0);       // BURNOUT POINTS
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
         return;
     case 0xB:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 8); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 8); return; }
         s->m_stepA = 0xC;
     case 0xC:
         s->m_stepA = 0xD;
-        PrepareEventPointsPage(&g_screenMgr.m_s37E0, 1);       // TAKEDOWN BREAKDOWN
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 1);       // TAKEDOWN BREAKDOWN
         return;
     case 0xD:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 5, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 5, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
         s->m_stepA = 0xE;
     case 0xE:
-        s->m_28 = NextList1(req, s->m_28, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 2, 0);
+        s->m_item = NextList1(req, s->m_item, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 2, 0);
             return;
         }
         s->m_stepA = 0xF;
     case 0xF:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xB, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xB, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
         s->m_stepA = 0x10;
     case 0x10:
-        for (i = s->m_28 + 1; i < 4; ) {
-            if (!s->m_2c && FindGoalSlot(req, -1, i, g_fe_4A1D44) >= 0) {
-                g_screenMgr.m_s0D88.Show(s->m_28 + 1);
-                s->m_2c = 1;
+        for (i = s->m_item + 1; i < 4; ) {
+            if (!s->m_groupShown && FindGoalSlot(req, -1, i, g_fe_4A1D44) >= 0) {
+                g_screenMgr.m_awardPresentation.Show(s->m_item + 1);
+                s->m_groupShown = 1;
                 return;
             }
-            int cur = s->m_28;
+            int cur = s->m_item;
             if (NextList0(req, cur, g_fe_4A1D44) == i) {
-                ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(i, 1, 0);
-                s->m_28++;
-                s->m_2c = 0;
+                ((CMovieScreen *)&g_screenMgr.m_movie)->Play(i, 1, 0);
+                s->m_item++;
+                s->m_groupShown = 0;
                 return;
             }
             int n = cur + 1;
-            s->m_28 = n;
-            s->m_2c = 0;
+            s->m_item = n;
+            s->m_groupShown = 0;
             i = n + 1;
         }
-        s->m_28 = -1;
+        s->m_item = -1;
         s->m_stepA = 0x11;
     case 0x11:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xC, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xC, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 9); return; }
         s->m_stepA = 0x12;
     case 0x12: {
-        int prev = s->m_28;
-        s->m_28 = NextList2(req, prev, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 3, 0);
+        int prev = s->m_item;
+        s->m_item = NextList2(req, prev, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
             return;
         }
         if (prev != -1)
@@ -505,17 +505,17 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 0x13;
     }
     case 0x13:
-        if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
-            && req->m_398 != -1) {
-            s->m_28 = req->m_398;
-            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // must be read back through `state`
+        if (s->m_item == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
+            && req->m_regionMovie != -1) {
+            s->m_item = req->m_regionMovie;
+            FlowBMovie(((CFlowAwardView *)state)->m_item, 9);     // must be read back through `state`
             return;
         }
         break;
     default:
         return;
     }
-    s->m_2e = true;
+    s->m_done = true;
 }
 
 // FindCarOfClass under a shorter name (not used).
@@ -528,7 +528,7 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
 // The award step machine of mode 1 (CB3AwardPresentationState): each call shows the next post-race screen and
 // returns; a step whose list is empty falls through to the next. 0: unlock movies; 1..5, 7, 9: the car
 // of a class the race unlocked (0x71000); 6, 10: movie screen Play; 8: BURNOUT POINTS; 11: the profile's
-// unlock movie; then m_2e (done).
+// unlock movie; then m_done (done).
 void __stdcall FlowStepB(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
@@ -539,8 +539,8 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
 
     switch (s->m_stepB) {
     case 0:
-        i = NextList6(req, s->m_28, g_fe_4A1D44);
-        s->m_28 = i;
+        i = NextList6(req, s->m_item, g_fe_4A1D44);
+        s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
             return;
@@ -548,42 +548,42 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = 1;
         // fall through
     case 1:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 2;
     case 2:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 3;
     case 3:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 4;
     case 4:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 5;
     case 5:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 6;
     case 6:
-        s->m_28 = NextList3(req, s->m_28, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 4, 0);
+        s->m_item = NextList3(req, s->m_item, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
             return;
         }
         s->m_stepB = 7;
     case 7:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepB = 8;
     case 8:
         s->m_stepB = 9;
-        PrepareEventPointsPage(&g_screenMgr.m_s37E0, 0);       // BURNOUT POINTS
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
         return;
     case 9:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 8); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 8); return; }
         s->m_stepB = 10;
     case 10: {
-        int prev = s->m_28;
-        s->m_28 = NextList2(req, prev, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 3, 0);
+        int prev = s->m_item;
+        s->m_item = NextList2(req, prev, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
             return;
         }
         if (prev != -1)
@@ -591,17 +591,17 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = 11;
     }
     case 11:
-        if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
-            && req->m_398 != -1) {
-            s->m_28 = req->m_398;
-            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // must be read back through `state`
+        if (s->m_item == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
+            && req->m_regionMovie != -1) {
+            s->m_item = req->m_regionMovie;
+            FlowBMovie(((CFlowAwardView *)state)->m_item, 9);     // must be read back through `state`
             return;
         }
         break;
     default:
         return;
     }
-    s->m_2e = true;
+    s->m_done = true;
 }
 
 // Func_1E180 0x1E180 (profile.cpp, the unlock-movie count): declared in game/savegame.h (SProfileArg by value).
@@ -609,11 +609,11 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
 // The title block of the last unlock movie (case 8 of FlowStepC with list entry 0): style 7, fixed text.
 static __forceinline void FlowCTitle()
 {
-    CB3MoviePage &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
-        g_widgetMgr.m_w7580.Prepare(false);
-    g_widgetMgr.m_w0A98.SetText(7, g_textBank->strings[0xCA3]);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_credits.Prepare(false);
+    g_widgetMgr.m_heading.SetText(7, g_textBank->strings[0xCA3]);
+    g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;
     scr.m_movieReady = false;
@@ -633,8 +633,8 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
 
     switch (s->m_stepC) {
     case 0:
-        i = NextList6(req, s->m_28, g_fe_4A1D44);
-        s->m_28 = i;
+        i = NextList6(req, s->m_item, g_fe_4A1D44);
+        s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
             return;
@@ -642,41 +642,41 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         s->m_stepC = 1;
         // fall through
     case 1:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepC = 2;
     case 2:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 8, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 8, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 6); return; }
         s->m_stepC = 3;
     case 3:
         s->m_stepC = 4;
-        PrepareEventPointsPage(&g_screenMgr.m_s37E0, 2);       // BURNOUT POINTS
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 2);       // BURNOUT POINTS
         return;
     case 4:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xA, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 7); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 7); return; }
         s->m_stepC = 5;
     case 5:
-        s->m_28 = NextList4(req, s->m_28, g_fe_4A1D44);
-        if (s->m_28 >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 5, 0);
+        s->m_item = NextList4(req, s->m_item, g_fe_4A1D44);
+        if (s->m_item >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 5, 0);
             return;
         }
         s->m_stepC = 6;
     case 6:
-        if ((i = s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xE, s->m_28)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 7); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_fe_4A1D44, 0xE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), ((signed char *)req)[0xE0], 7); return; }
         s->m_stepC = 8;
     case 8: {
         SProfileRecord *profile = g_profile;
-        if (s->m_28 == -1 && Func_1E5C0(profile, *(int *)((char *)&g_eventRequest + 0xE0))
-            && req->m_398 != -1) {
-            if ((s->m_28 = req->m_398) == 0) {
-                int last = s->m_28 = Func_1E180(ProfileArg(profile)) - 1;
+        if (s->m_item == -1 && Func_1E5C0(profile, *(int *)((char *)&g_eventRequest + 0xE0))
+            && req->m_regionMovie != -1) {
+            if ((s->m_item = req->m_regionMovie) == 0) {
+                int last = s->m_item = Func_1E180(ProfileArg(profile)) - 1;
                 FlowBBegin();
                 FlowBFader(0x24);
-                g_widgetMgr.m_w6868.Setup(0xB, last);
+                g_widgetMgr.m_awardText.Setup(0xB, last);
                 FlowCTitle();
                 return;
             }
-            FlowBMovie(s->m_28, 9);
+            FlowBMovie(s->m_item, 9);
             return;
         }
         break;
@@ -684,7 +684,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
     default:
         return;
     }
-    s->m_2e = true;
+    s->m_done = true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

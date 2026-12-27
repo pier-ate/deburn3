@@ -28,29 +28,29 @@
 inline void CAIBehaviour::Reset()
 {
     m_state = 0;
-    m_10.v = _mm_setzero_ps();
+    m_aimPoint.v = _mm_setzero_ps();
     m_startTime = -1.0f;
-    m_20 = false;
-    m_21 = false;
-    m_22 = false;
-    m_24 = false;
+    m_aimAtTarget = false;
+    m_attacking = false;
+    m_matchSpeed = false;
+    m_hit = false;
     m_endTime = -1.0f;
     m_23 = true;
     m_28 = -1.0f;
-    m_34 = 0.0f;
+    m_side = 0.0f;
     // Reseeds the AI random generator (b first, as in ai/aiarbitrator).
     g_aiRandom.b = 0x02B9D6F8;
     g_aiRandom.a = 0xFD462907;
     m_flashPattern = 0;
     m_target = 0;
     m_flashing = false;
-    m_40 = false;
-    m_41 = false;
-    m_42 = false;
+    m_linedUp = false;
+    m_canBlock = false;
+    m_canMatchSpeed = false;
     m_flashTime = 0.0f;
     m_flashStep = 0.0f;
-    m_38 = 0.0f;
-    m_3c = 0.0f;
+    m_sideGap = 0.0f;
+    m_aheadGap = 0.0f;
 }
 
 // FUNCTION: 0x00169490

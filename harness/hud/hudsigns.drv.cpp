@@ -81,6 +81,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 2: g_testWidgets[2].Fade(g_t, i == 2); break;
     }
     g_widgets[i % 3]->UpdateTransition(g_t, i != 0, 0, 1);       // 0x4D897: through the vtable
-    g_widgets[i % 3]->Slot2(true, 2, 3);
+    g_widgets[i % 3]->StartTransition(true, 2, 3);
     g_widgets[i % 3]->Update(g_dt);
 }

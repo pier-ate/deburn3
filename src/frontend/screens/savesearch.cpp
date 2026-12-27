@@ -45,9 +45,9 @@ void StopSaveFlow();                            // 0x00018810 (src/game/savegame
 bool CPopupView::Show()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0xC9]);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0xC9]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     g_fe_467730[1] = text;
@@ -59,15 +59,15 @@ bool CPopupView::Show()
     return true;
 }
 
-// FUNCTION: 0x00070cb0 ?Slot0@CB3BootMemoryCardPage@@UAEXXZ
+// FUNCTION: 0x00070cb0 ?Update@CB3BootMemoryCardPage@@UAEXXZ
 // Per-frame update while the popup is up (phase 5): polls the prompt widget for the pressed button
 // and advances the prompt (m_result) or leaves the screen.
-void CB3BootMemoryCardPage::Slot0()
+void CB3BootMemoryCardPage::Update()
 {
     CPopupView *self = (CPopupView *)this;
     if (g_feFade.m_phase != 5)
         return;
-    int r = g_widgetMgr.m_w68F0.GetAnswer(0, 1);
+    int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
     self->m_page = r;
     switch (r) {
     case 4:
@@ -154,36 +154,36 @@ void CPopupView::Notify(int id)
 // missing number of blocks, 4 the question before the dashboard is started.
 void CPopupView::Start()
 {
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
     switch (m_result) {
     case 0:
     case 1:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
         return;
     case 2:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 4, g_textBank->strings[0x8B8], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 4, g_textBank->strings[0x8B8], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 3: {
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         FormatInt(&missing, g_fe_467730[1], g_textBank->strings[0x84]);
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_fe_467730[1], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_fe_467730[1], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     }
     case 4:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x86], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     }
 }

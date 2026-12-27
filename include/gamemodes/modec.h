@@ -173,51 +173,51 @@ struct CPlayerKey
 class CModeIface
 {
 public:
-    virtual void Slot00();
-    virtual void Slot01();
-    virtual void Slot02();
-    virtual void Slot03();
-    virtual void Slot04();
-    virtual void Slot05();
-    virtual void Slot06();
+    virtual void Construct();
+    virtual void Prepare();
+    virtual void Update();
+    virtual void UpdateCameras();
+    virtual void Release();
+    virtual void Destruct();
+    virtual void StartLoadingTrack();
     virtual void Slot07();
-    virtual void Slot08();
-    virtual void Slot09();
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual void Slot15();
-    virtual void Slot16();
-    virtual void Slot17();
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20();
-    virtual void Slot21();
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual void Slot24();
-    virtual void Slot25();
-    virtual void Slot26();
-    virtual void Slot27();
-    virtual void Slot28();
+    virtual void HasStageFinished();
+    virtual void StartReplay();
+    virtual void GetHUDType();
+    virtual void GetRacePositionType();
+    virtual void GetResultsPageType();
+    virtual void GetTitleType();
+    virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags();
+    virtual void GetScoreModeFlags();
+    virtual void GetResultsPageString();
+    virtual void OnCrashStart();
+    virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset();
+    virtual void OnNonFatalCollision();
+    virtual void OnPropHit();
+    virtual void OnTakedown();
+    virtual void OnBoostStart();
+    virtual void OnRaceCarCollision();
+    virtual void OnRaceCarStartNewLap();
+    virtual void OnWorldPrepared();
+    virtual void UpdateLoading();
     virtual void OnSlot29(CRacer *racer);                       // slot 29 (+0x74)
-    virtual void Slot30();
-    virtual void Slot31();
-    virtual void Slot32();
-    virtual void Slot33();
-    virtual void Slot34();
-    virtual void Slot35();
-    virtual void Slot36();
-    virtual int  Slot37();                                      // slot 37 (+0x94)
-    virtual void Slot38(); virtual void Slot39(); virtual void Slot40(); virtual void Slot41();
-    virtual void Slot42(); virtual void Slot43(); virtual void Slot44(); virtual void Slot45();
-    virtual void Slot46(); virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
-    virtual void Slot50b(); virtual void Slot51b(); virtual void Slot52(); virtual void Slot53();
-    virtual void Slot54(); virtual void Slot55(); virtual void Slot56(); virtual void Slot57();
-    virtual void Slot58();
-    virtual void Slot59(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
+    virtual void OnNetworkCarDeath();
+    virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged();
+    virtual void ClearUpCrash();
+    virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed();
+    virtual void GetOfflineGameModeType();
+    virtual int  GetOnlineGameModeType();                                      // slot 37 (+0x94)
+    virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying();
+    virtual void UseCrashBattleScoring(); virtual void Slot43(); virtual void IsRoadRage(); virtual void IsCrashType();
+    virtual void Slot46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void Slot50b(); virtual void Slot51b(); virtual void AllowRestartButton(); virtual void CanEndEarly();
+    virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore();
+    virtual void GetTotalScore();
+    virtual void IncrementTotalScore(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
 };
 inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
 

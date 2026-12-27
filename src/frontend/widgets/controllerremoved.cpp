@@ -55,7 +55,7 @@ void CB3ControllerRemovedComponent::Init()
 // FUNCTION: 0x000c2df0
 // Slot 0: shows or removes the message of each player as the controller goes or comes back; closes all once every active
 // controller is there.
-void CB3ControllerRemovedComponent::Slot0(int arg)
+void CB3ControllerRemovedComponent::UpdateFrame(int arg)
 {
     if (!m_disabled && !g_game.input.ActivePadsConnected()) {
         if (!m_backdrop)

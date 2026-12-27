@@ -64,16 +64,16 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = text;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 }
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
 // Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
 bool CB3OnlineConnectingPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     unsigned short *heap = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x32;
@@ -82,16 +82,16 @@ bool CB3OnlineConnectingPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     *(unsigned short **)((char *)this + 8) = heap;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
     m_state = 0;
     m_phase = 1;
     *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-    if (g_widgetMgr.m_w0D08.m_active) {
-        g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+    if (g_widgetMgr.m_helpBar.m_active) {
+        g_widgetMgr.m_helpBar.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
     } else {
         ShowHelpOne(*(const unsigned short **)((char *)this + 8));
     }
@@ -102,9 +102,9 @@ bool CB3OnlineConnectingPage::Activate()
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
 bool CB3OnlineConnectingPage::Activate2()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     unsigned short *heap = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x32;
@@ -113,10 +113,10 @@ bool CB3OnlineConnectingPage::Activate2()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     *(unsigned short **)((char *)this + 8) = heap;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
                                       (int)g_textBank->strings[0x66], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     m_state = 1;
     StartConnect();
@@ -127,34 +127,34 @@ bool CB3OnlineConnectingPage::Activate2()
 // Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
 bool CB3OnlineConnectingPage::StartConnect()
 {
-    if (g_widgetMgr.m_w4A30.m_active) {
-        g_widgetMgr.m_w4A30.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    if (g_widgetMgr.m_text.m_active) {
+        g_widgetMgr.m_text.m_active = false;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
+        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     }
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-    g_netSession.m_lobby.OpenSession(kLobbyServer, 0x5532);
+    g_netSession.m_lobby.ConnectToServer(kLobbyServer, 0x5532);
     char user[100];
     char password[100];
     UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
     UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
     g_buddyClient.Create(user, password, g_onlineLocales[g_language], g_language);
     *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
-    if (g_widgetMgr.m_w0D08.m_active) {
-        g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+    if (g_widgetMgr.m_helpBar.m_active) {
+        g_widgetMgr.m_helpBar.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
     } else {
         ShowHelpOne(*(const unsigned short **)((char *)this + 8));
     }
     return true;
 }
 
-// FUNCTION: 0x000964f0 ?Slot0@CB3OnlineConnectingPage@@
-void CB3OnlineConnectingPage::Slot0()
+// FUNCTION: 0x000964f0 ?Update@CB3OnlineConnectingPage@@
+void CB3OnlineConnectingPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -206,7 +206,7 @@ void CB3OnlineConnectingPage::PollAuth()
             return;
         case 2:
             g_fe_5A3749 = false;
-            g_netSession.m_lobby.Func_1B9480(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
+            g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                              NetSessionLobbyCallbackB, &g_netSession, g_language);
             m_phase = 2;
             return;
@@ -220,12 +220,12 @@ void CB3OnlineConnectingPage::PollAuth()
             return;
         }
     } else if (m_phase == 2) {
-        if (g_netSession.Func_FC5D0(0)) {
+        if (g_netSession.Prepare(0)) {
             m_phase = 1;
-            g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x68], 0, 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x68], 0, 0, 80.0f);
         }
     } else if (m_phase == 1) {
-        bool started = g_netSession.Func_1B7A40(&g_xnetLink, 0x102B50, 0, g_audioTime);
+        bool started = g_netSession.PrepareManager(&g_xnetLink, 0x102B50, 0, g_audioTime);
         PollLinkDrop();
         if (started) {
             m_phase = 3;
@@ -241,7 +241,7 @@ void CB3OnlineConnectingPage::PollConnected()
 {
     // Called through a pointer: the game's call is virtual (g_netSession.m_lobby.f() would be direct).
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case LOBBYREQ_PENDING:
         return;
     case LOBBYREQ_FAILED:

@@ -5,7 +5,7 @@
 #define FE_ALLOC
 #include "widget_standins.h"
 
-void CB3RewardImageComponent::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
+void CB3RewardImageComponent::UpdateFrame(int arg) { g_feClob(); }   // elsewhere in the TU
 CB3RewardImageComponent g_widget;
 #include "core/textbank.h"
 extern const int g_modeTextIdsOn0[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_modeTextIdsOff2[], g_modeTextIds3[], g_messageTextIds[];

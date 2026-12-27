@@ -41,18 +41,18 @@ bool CB3MyBurnoutSettingsPage::Activate()
     s_rows[4].text = PcSettingsMenuLabel();
     s_rows[4].enabled = false;
     s_rows[4].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, s_rows, false, krScreenWidth, false);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, s_rows, false, krScreenWidth, false);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x000852b0
 // While idle: up/down move the selection, back leaves (phase 4), accept leaves through the
 // fade-out (phase 3).
-void CB3MyBurnoutSettingsPage::Slot0()
+void CB3MyBurnoutSettingsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;

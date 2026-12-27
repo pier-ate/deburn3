@@ -22,7 +22,7 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
     int        numLocal;                // +0x0C
     int        numRemote;               // +0x10
     unsigned   size;                    // +0x14 payload bytes
-    int        f18, f1c;                // +0x18
+    int        trackLo, trackHi;                // +0x18
     __int64    sessionId;               // +0x20
     CSnapRacer racers[SNAP_MAX_RACERS]; // +0x28
     char       racerFlag[SNAP_MAX_RACERS]; // +0x58
@@ -39,8 +39,8 @@ struct CSnapshotBuffer
     unsigned    highWater;              // +0x6C
     int         f70, f74;
     void       *data;                   // +0x78
-    int         f7c, f80;               // +0x7C (f7c: packets read, f80: packets written)
-    bool        f84;                    // +0x84 set: replay mode, read packets aren't re-written
+    int         packetsRead, packetsWritten;               // +0x7C (packetsRead: packets read, packetsWritten: packets written)
+    bool        replaying;                    // +0x84 set: replay mode, read packets aren't re-written
 
     bool FillHeader();                  // 0x190110, this in EAX
     bool Prepare();                     // 0x190220, this in ESI

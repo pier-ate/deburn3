@@ -148,7 +148,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     else
         rows = 0;
     if (!Raw<bool>(0x60)) {
-        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
         CFeWidget *overlayBase = &overlay;
         // The choice by `rows` must be written out in both arms.
         if (overlay.m_active) {
@@ -200,11 +200,11 @@ struct SPromptBarView
     CFeSpriteDef   *icons[3];           // 0x28
     char            pad34[0x10];
     CFeSpriteDef   *bar;                // 0x44
-    int             m_48;
+    int             shownRow;
     char            pad4C[4];
     float           top;                // 0x50
     char            pad54[8];
-    float           m_5C;
+    float           pulseTime;
     bool            flag60;
     char            pad61[7];
     char            textBuf[0x18];      // 0x68
@@ -257,9 +257,9 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
         v->rowCount = 1;
         v->cursor = 0;
     }
-    v->m_48 = -1;
+    v->shownRow = -1;
     {
-        float *pulse = &v->m_5C;        // must go through a pointer
+        float *pulse = &v->pulseTime;        // must go through a pointer
         *pulse = -1.0f;
     }
     // ONLY-MATCHING: volatile
@@ -331,15 +331,15 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
                              v->textBuf, 0x67, 0);
 }
 
-// The sounds of a choice and of a move of the cursor. Must stay wrappers: direct calls from Slot0 change the registers of
+// The sounds of a choice and of a move of the cursor. Must stay wrappers: direct calls from UpdateFrame change the registers of
 // FindSound (0x1C9E50).
 static __forceinline void RowSelectCue()
 {
-    g_sfx.Func_141440();
+    g_sfx.PlaySelect();
 }
 static __forceinline void RowMoveCue()
 {
-    g_sfx.Func_141400();
+    g_sfx.PlayVertical();
 }
 
 // The chosen label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
@@ -359,11 +359,11 @@ static __forceinline float RowSlideLeft(float c, float lo)
 #define ROW_SPRITE(i) \
     (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 
-// FUNCTION: 0x000cc440 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z
+// FUNCTION: 0x000cc440 ?UpdateFrame@CB3MessageBoxComponent@@UAEXH@Z
 // Moves the box on by one frame: while the menu opens (2) the answers slide in one after another, while it closes (3, 4)
 // they fade and the chosen one flashes, and in between (5) the bar follows the cursor and the answer under it pulses.
 // The mode must be read anew at every use, and the order of the cases must stay.
-void CB3MessageBoxComponent::Slot0(int arg)
+void CB3MessageBoxComponent::UpdateFrame(int arg)
 {
     CVec2 tmp;          // must be one variable for the function
     int n = 0;
@@ -537,7 +537,7 @@ void CB3MessageBoxComponent::DoRelease()
     v->setup = (CFeSpriteSetup *)nil;
     v->textBox = (CFeSpriteDef *)nil;
     if (!v->flag60 && g_feFade.m_phase == 5) {
-        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
         if (Raw<unsigned __int64>(0x88) == 0 && Raw<int>(0x90) == nil) {
             if (overlay.m_active)
                 overlay.CB3PromptsComponent::Release();

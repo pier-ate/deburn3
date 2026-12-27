@@ -16,14 +16,14 @@ struct CWaveBank
     void Init();                        // 0x00148C10 (this=EAX)
 
     char  m_00[8];
-    float m_08[7];                      // +0x08..0x20 zeroed by Init
+    float m_prevParams[7];                      // +0x08..0x20 zeroed by Init
     char  m_24[0x30 - 0x24];
-    int   m_30, m_34, m_38, m_3c;       // zeroed by Init
+    int   m_bank, m_cfg, m_loadState, m_3c;       // zeroed by Init
     char  m_40[0x5D - 0x40];
-    char  m_5d;                         // +0x5D (zeroed by Init)
-    bool m_5e;                          // +0x5E
+    char  m_inUse;                         // +0x5D (zeroed by Init)
+    bool m_isHighDetail;                          // +0x5E
     char m_5f[0x98 - 0x5F];
-    int  m_98;                          // +0x98
+    int  m_voice;                          // +0x98
     char m_9c[0xC8 - 0x9C];
 };
 typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
@@ -36,22 +36,22 @@ typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 struct CSoundCurve
 {
     // 0x00143190 (this=ESI, a=XMM0, b on the stack, ret 4): blends three gains by a (a falloff raised to
-    // the powers m_24 / m_28 by repeated squaring) and b (a ramp over m_10).
+    // the powers m_midSquarings / m_nearSquarings by repeated squaring) and b (a ramp over m_maxSpeed).
     float Eval(float a, float b);
     // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4): the pitch-side response.
     float EvalPitch(float a, float b);
 
-    float m_00;                         // +0x00 (EvalPitch)
-    float m_04;                         // +0x04 (EvalPitch)
-    float m_08;                         // +0x08
-    float m_0c;                         // +0x0C range of a
-    float m_10;                         // +0x10 range of b
-    float m_14;                         // +0x14 (EvalPitch)
-    float m_18;                         // +0x18
-    float m_1c;                         // +0x1C
-    float m_20;                         // +0x20
-    int   m_24;                         // +0x24 squaring count
-    int   m_28;                         // +0x28 squaring count
+    float m_pitchBase;                         // +0x00 (EvalPitch)
+    float m_pitchSpeedScale;                         // +0x04 (EvalPitch)
+    float m_level;                         // +0x08
+    float m_maxDistance;                         // +0x0C range of a
+    float m_maxSpeed;                         // +0x10 range of b
+    float m_pitchMaxSpeed;                         // +0x14 (EvalPitch)
+    float m_idleGain;                         // +0x18
+    float m_midGain;                         // +0x1C
+    float m_nearGain;                         // +0x20
+    int   m_midSquarings;                         // +0x24 squaring count
+    int   m_nearSquarings;                         // +0x28 squaring count
 };
 
 // A looping ambient sound (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0; its set-up is 0x142550).
@@ -66,11 +66,11 @@ struct CAmbientLoop
     void Update();                      // 0x00142690 (this=EAX): per-frame step of an active loop
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
-    int           m_00;                 // +0x00
-    int           m_04;                 // +0x04
+    int           m_owner;                 // +0x00
+    int           m_framesLeft;                 // +0x04
     char          m_08[0x18 - 0x08];
     CSfxVoice    *m_voice;              // +0x18
-    int           m_1c;                 // +0x1C
+    int           m_voiceId;                 // +0x1C
     char          m_20[0x5C - 0x20];
 };
 
@@ -95,10 +95,10 @@ struct CAmbientSlot
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateParamsC(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
     // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC): re-applies volume/rate to a playing squeak/rails voice
-    void Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice);
+    void UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
-    int           m_00;                 // +0x00
+    int           m_isUsed;                 // +0x00
     char          m_04[0x10 - 0x04];
     CVoice       *m_voice;              // +0x10
     char          m_14;
@@ -140,7 +140,7 @@ struct CAmbientVoice
     float         m_24;                 // +0x24
     float         m_28;                 // +0x28
     char          m_2c[0x34 - 0x2C];
-    int           m_34;                 // +0x34 id of the voice when it was started
+    int           m_voiceId;                 // +0x34 id of the voice when it was started
     int           m_38;                 // +0x38
 };
 
@@ -190,7 +190,7 @@ struct CAmbientSlots
     void ReleaseAll();                  // 0x00146280 (this=EAX)
 
     char          m_00[0xD0];
-    bool          m_d0;                 // +0x0D0
+    bool          m_isMuted;                 // +0x0D0
     bool          m_d1;                 // +0x0D1
     bool          m_d2;                 // +0x0D2
     char          m_d3[0xF0 - 0xD3];

@@ -52,7 +52,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00067330
 void FlowCheckSessionEnd()
 {
-    if (g_frontEndRequest.m_D4 && g_feFade.m_19fd) {
+    if (g_frontEndRequest.m_canReplay && g_feFade.m_loading) {
         g_fe_463AF0 = 3;
         g_menuFlow.SetState(kMenuStateLoading, 0);
         return;

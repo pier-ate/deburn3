@@ -19,7 +19,7 @@ CCarSlots g_carSlots;
 void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots, &g_feFade.m_carSlotsWait };
 
 // 0x62EE0: this=EDI, returns al.
-bool CCarSlots::Func_62EE0()
+bool CCarSlots::UpdateLoadPicture()
 {
     ALIGN_NEED();
     volatile int *p = &g_ssSink[g_ssSink[5]];
@@ -34,8 +34,8 @@ bool CCarSlots::Func_62EE0()
 float g_fe_56FD58;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_19fd };
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_loading };
 // 0xBA990 Close: this=EAX.
 void CB3BackgroundComponent::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.
@@ -47,7 +47,7 @@ void CB3BackgroundComponent::FadeTo(float target)
     m_fade = target;
     m_fadeTime = target;
 }
-void CB3BackgroundComponent::Func_BA1C0(float t)
+void CB3BackgroundComponent::FadePatternTo(float t)
 {
     CONV_STACK(t);
     ALIGN_NEED();
@@ -73,7 +73,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[9] = (int)spr; }
 void __stdcall RenderLoadingFrame(float t) { ALIGN_NEED(); CONV_STACK(t); g_ssF[0] = t; g_ssClob(); }
 // 0xC2ED0: this on the stack, ret 4.
 void CB3ControllerRemovedComponent::Reset() { ALIGN_NEED(); CONV_STACK_THIS(); g_ssSink[3] = 1; g_ssClob(); }
-void CB3ControllerRemovedComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3ControllerRemovedComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 void CB3ControllerRemovedComponent::Release() { g_ssClob(); }
 
 // ---- 0x778D0 callees ----
@@ -83,11 +83,11 @@ static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgro
 void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_initialMenuState };
 // 0xCB5F0: the real body, loadingscreen.cb5f0.cpp.
 
-void CB3LoadingScreenPage::Slot1() {}
+void CB3LoadingScreenPage::Release() {}
 CB3LoadingScreenPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
     g_screen.Activate();    // 0x67851 (the screen pointer on the stack)
 }

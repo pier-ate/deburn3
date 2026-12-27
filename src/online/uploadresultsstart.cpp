@@ -87,23 +87,23 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
 // Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x4DB]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x4DB]);
     const unsigned short *help = g_textBank->strings[0x4DC];
     g_feHelp.list.pos = 0;
     g_feHelp.text = help;
     g_feHelp.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_feHelp, krPopupTop, &g_feHelp.list, 1);
-    ShowCaptionPanel(&g_widgetMgr.m_w4A30, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_fe_4A3140, &s_panelSize,
+    g_widgetMgr.m_helpBar.SetHelp(&g_feHelp, krPopupTop, &g_feHelp.list, 1);
+    ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_fe_4A3140, &s_panelSize,
                      g_textBank->strings[0x4DB], krStatsTextHeight);
     *((bool *)&g_menuFlow + 0x6B1) = false;
     *(int *)((char *)screen + 0xCC) = 0;

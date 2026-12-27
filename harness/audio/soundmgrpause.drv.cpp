@@ -15,8 +15,8 @@ float g_vol;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_soundMgr.StopAll();               // 0x148C4: mov esi,0x40B310
-    g_soundMgr.Slot0();                 // virtual (and 0x16FBF-style direct calls)
-    g_soundMgr.Slot1();                 // 0x1701D: mov ecx,0x40B310
+    g_soundMgr.PauseAll();                 // virtual (and 0x16FBF-style direct calls)
+    g_soundMgr.UnpauseAll();                 // 0x1701D: mov ecx,0x40B310
     g_soundMgr.SetSfxVolume(g_vol);     // 0x2087C: mov esi,0x40B310
     g_sink++;
 }

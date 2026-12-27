@@ -10,12 +10,12 @@ volatile int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3TurnBasedCrashChallenge *t)
 {
-    t->Slot0();
-    if (t->Slot1())
+    t->Construct();
+    if (t->Prepare())
         g_sink = 1;
-    t->Slot5();
-    t->Slot6();
-    t->Slot7();
+    t->OnEndOfChallenge();
+    t->OnChallengeRestart();
+    t->OnChallengeFinishDriving();
 }
 // ---- the driver of track_003.cpp until q2x (tools/filemerge.py) ----
 extern CB3Game g_game;

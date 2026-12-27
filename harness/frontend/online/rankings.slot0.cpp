@@ -1,4 +1,4 @@
-// Stand-ins for the phase handlers called by CB3OnlineRecordsDisplayMenuPage::Slot0 (0xB0A30), p123_fe. They are
+// Stand-ins for the phase handlers called by CB3OnlineRecordsDisplayMenuPage::Update (0xB0A30), p123_fe. They are
 // not decompiled yet; conventions from convprobe on the original.
 #include "frontend/online/rankings.h"
 #include "common/conv.h"

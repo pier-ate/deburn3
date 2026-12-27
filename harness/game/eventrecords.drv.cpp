@@ -69,8 +69,8 @@ int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 }
 void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
 {
-    m_580 = value;
-    m_58B = flag;
+    m_value = value;
+    m_sharedTraffic = flag;
     switch (kind) {                     // copy of src/world/pickups.cpp
     case 0: m_kind = 1; return;
     case 1: m_kind = 4; return;

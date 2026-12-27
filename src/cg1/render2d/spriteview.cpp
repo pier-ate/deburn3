@@ -148,16 +148,16 @@ static inline CVec2 ClipMax(const CVec2 &a, const CVec2 &b)
 void Flush2D();
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 // FUNCTION: 0x001c63a0
-// Applies the layer's clip rectangle (rec->m_0C) as the scissor when it differs from the previous
-// layer's (acc); returns the layer's clip. rec->m_0C must be read again at every use.
+// Applies the layer's clip rectangle (rec->m_clipNode) as the scissor when it differs from the previous
+// layer's (acc); returns the layer's clip. rec->m_clipNode must be read again at every use.
 int Step2DPool(int acc, CFeHeapLayer *rec)
 {
-    if (rec->m_0C != acc) {
-        if (rec->m_0C) {
-            CVec2 end = ((SClipNode *)rec->m_0C)->pos + ((SClipNode *)rec->m_0C)->size;
+    if (rec->m_clipNode != acc) {
+        if (rec->m_clipNode) {
+            CVec2 end = ((SClipNode *)rec->m_clipNode)->pos + ((SClipNode *)rec->m_clipNode)->size;
             CVec2 lo, hi;
-            lo = ClipMin(((SClipNode *)rec->m_0C)->pos, end);
-            hi = ClipMax(((SClipNode *)rec->m_0C)->pos, end);
+            lo = ClipMin(((SClipNode *)rec->m_clipNode)->pos, end);
+            hi = ClipMax(((SClipNode *)rec->m_clipNode)->pos, end);
             Set2DScissor(&lo, &hi);
         } else if (g_2dModeB) {
             if (g_2dBatchCount > 0)
@@ -166,7 +166,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
             g_2dModeB = 0;
         }
     }
-    return rec->m_0C;
+    return rec->m_clipNode;
 }
 void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
 
@@ -225,7 +225,7 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;
-        rec->m_0C = 0;
+        rec->m_clipNode = 0;
         CFeBlockList *list = &rec->blocks;
         list->heap = (CFeHeap *)pool;
         list->used = 0;
@@ -253,7 +253,7 @@ void CSpriteView::Reset()
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)pools + i;
         rec->mode = 0;
-        rec->m_0C = 0;
+        rec->m_clipNode = 0;
         CFeBlockList *list = &rec->blocks;
         if (list->used) {
             CFeBlock *used = list->used;

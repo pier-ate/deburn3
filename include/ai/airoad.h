@@ -43,7 +43,7 @@ struct CRoadSeg
     CRoadNode *Node(unsigned short n) { return &m_track->m_nodes[n]; }
 
     bool      IsBefore(unsigned short a, unsigned short b); // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4)
-    void      Func1746F0(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
+    void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
     // 0x174740: node=EAX, this and out on the stack (ret 8).
@@ -111,9 +111,9 @@ struct CAIPathState
 // An entry of the planner's sort (0x172780 is its qsort comparator).
 struct CAISortEntry
 {
-    int  m_0;
-    int  m_4;
-    bool m_8;
+    int  m_index;
+    int  m_difficulty;
+    bool m_isAI;
 };
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172780 (cdecl)
 

@@ -41,7 +41,7 @@ struct SPlayerInit                              // a free player record; slot 0 
 // FUNCTION: 0x001b6640
 // Looks up the stored user record whose name matches `gamertag`, makes it the active gamertag and
 // sends the user service its NETCFG/SERVICEID ("prod") config. Returns 0 on success, 2 if not found.
-int CXNetLink::Func_1B6640(const char *gamertag)
+int CXNetLink::SelectUser(const char *gamertag)
 {
     CONV_STACK_THIS();
     int userState = XlUserGetState(m_users);
@@ -61,7 +61,7 @@ int CXNetLink::Func_1B6640(const char *gamertag)
 }
 
 // FUNCTION: 0x001b6750
-bool CXNetLink::Func_1B6750(const char *passcode)
+bool CXNetLink::SendPassCode(const char *passcode)
 {
     CONV_STACK_THIS();
     int state = XlUserGetState(m_users);
@@ -400,7 +400,7 @@ struct CNetSessionView
 };
 
 // Stamps a message for sending: the flags byte is zeroed while the xor checksum of the whole message is
-// formed, then flag bits 0 and 1 are put back (inlined twice in Func_1B6E10).
+// formed, then flag bits 0 and 1 are put back (inlined twice in SendMessages).
 static __forceinline void SealMsg(CNetMsgHeader *m, int size)
 {
     // The game reads the flags byte twice; the first read must go through the header's first word.
@@ -421,7 +421,7 @@ static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
     msg->flags |= 2;
 }
 
-// The transport as Func_1B6E10 calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
+// The transport as SendMessages calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
 // has a WORD port, which would be zero-extended at the call).
 struct CNetTransportRaw
 {
@@ -437,7 +437,7 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
 // FUNCTION: 0x001b6e10
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
-void CNetPlayer::Func_1B6E10()
+void CNetPlayer::SendMessages()
 {
     int i;                      // one counter for both loops (one stack slot in the game)
     int localId = PlayerSession(this)->m_localPlayerId;
@@ -456,15 +456,15 @@ void CNetPlayer::Func_1B6E10()
                     q->dest = h;
                 }
                 CNetMsgHeader *msg = m_inSlots[i].msg;
-                int size = m_inSlots[i].m_04;
+                int size = m_inSlots[i].size;
                 if (msg->reliable & 1) {
-                    PlayerSession(this)->Func_1B80C0(id,(const unsigned char *) msg, size);
+                    PlayerSession(this)->AddBufferedReliableMessage(id,(const unsigned char *) msg, size);
                     m_inSlots[i].msg->flags &= 0xfe;
                     continue;
                 }
                 MarkMsg(msg, size);
                 SealMsg(m_inSlots[i].msg, size);
-                (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(m_inSlots[i].msg, m_inSlots[i].m_04, ((DWORD *) this)[9], ((DWORD *) this)[10]);
+                (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(m_inSlots[i].msg, m_inSlots[i].size, ((DWORD *) this)[9], ((DWORD *) this)[10]);
             }
         }
     }
@@ -489,7 +489,7 @@ void CNetPlayer::Func_1B6E10()
 }
 
 // FUNCTION: 0x001b7040
-void CNetPlayer::Func_1B7040(CNetMsgHeader *msg, int size)
+void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
         if (msg->type == m_outSlots[i].state) {
@@ -534,9 +534,9 @@ void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, C
     SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
     inSlot->state = id;
     inSlot->msg = in;
-    inSlot->m_04 = size;
+    inSlot->size = size;
     SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
-    outSlot->m_04 = size;
+    outSlot->size = size;
     outSlot->state = id;
     outSlot->msg = out;
     player->m_outSlots[player->m_numMsgSlots].pad[0] = a;
@@ -563,20 +563,20 @@ void NetPlayerRemoveSlot(CNetPlayer *player, int slotId)
             player->m_outSlots[i] = player->m_outSlots[player->m_numMsgSlots - 1];
             slot = &player->m_inSlots[player->m_numMsgSlots - 1];
             slot->state = -1;
-            slot->m_04 = -1;
+            slot->size = -1;
             slot->msg = 0;
             slot = &player->m_outSlots[player->m_numMsgSlots - 1];
             slot->state = -1;
-            slot->m_04 = -1;
+            slot->size = -1;
             slot->msg = 0;
         } else {
             slot = &player->m_inSlots[i];
             slot->state = -1;
-            slot->m_04 = -1;
+            slot->size = -1;
             slot->msg = 0;
             slot = &player->m_outSlots[i];
             slot->state = -1;
-            slot->m_04 = -1;
+            slot->size = -1;
             slot->msg = 0;
         }
         player->m_numMsgSlots--;
@@ -585,7 +585,7 @@ void NetPlayerRemoveSlot(CNetPlayer *player, int slotId)
 }
 
 // FUNCTION: 0x001b7380
-void CNetPlayer::Func_1B7380()
+void CNetPlayer::UnRegisterAllMessages()
 {
     int i = 0;
     if (0 < m_numMsgSlots) {
@@ -608,11 +608,11 @@ void CNetPlayer::Func_1B7380()
 }
 
 // FUNCTION: 0x001b73f0
-void CNetPlayer::Func_1B73F0(int state, int value)
+void CNetPlayer::UpdateSendMessageLength(int state, int value)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
         if (m_inSlots[i].state == state) {
-            m_inSlots[i].m_04 = value;
+            m_inSlots[i].size = value;
             return;
         }
     }
@@ -671,7 +671,7 @@ typedef char CheckSize_SSessionRaw[sizeof(SSessionRaw) == 0x4E0 ? 1 : -1];
 // FUNCTION: 0x001b7460
 // Empties the session. The entry offset must be computed into a local before the other fields are stored, and the first
 // three message slots cleared field by field.
-void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, int count)
+void CNetSession::ConstructManager(const int *ids, int base, int total, int stride, int count)
 {
     CONV_STACK(base);
     CONV_STACK(total);
@@ -754,7 +754,7 @@ void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, i
 }
 
 // FUNCTION: 0x001b79c0
-void CNetSession::Func_1B79C0()
+void CNetSession::DestructManager()
 {
     int *w = (int *)this;
     for (int i = 0; i < 8; i++) {
@@ -773,9 +773,9 @@ void CNetSession::Func_1B79C0()
     m_state0 = 0x19;
 }
 
-// FUNCTION: 0x001b7a40 ?Func_1B7A40@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
+// FUNCTION: 0x001b7a40 ?PrepareManager@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
 // The order of the parameters must stay (the only call is at 0x9668F).
-bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
+bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
 {
     CONV_STACK(b);
     CONV_STACK(time);
@@ -803,7 +803,7 @@ bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
 // Sets the session's destination id and clears its twenty header-only messages. The second loop tests message
 // 10 + i but clears the pending bit of message i: the original's own slip (0x1B7BD2 tests [eax-8], 0x1B7BD7
 // clears [eax-0xA8]), so a pending message of the second ten stays pending.
-void CNetSession::Func_1B7AB0(int id)
+void CNetSession::SetGameID(int id)
 {
     CNetSessionView *s = (CNetSessionView *)this;
     unsigned char b = (unsigned char)id;
@@ -841,7 +841,7 @@ struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: sl
 };
 
 // FUNCTION: 0x001b7cc0
-void CNetSession::Func_1B7CC0()
+void CNetSession::ClearAllPlayers()
 {
     CNetSessionView *s = (CNetSessionView *)this;
     for (int i = 0; i < m_numPlayers; i++) {
@@ -871,7 +871,7 @@ void CNetSession::Func_1B7CC0()
 }
 
 // FUNCTION: 0x001b7d80
-void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
+void CNetSession::RegisterPlayer(int id, int a1, int a2, int a3)
 {
     CNetSessionView *s = (CNetSessionView *)this;
     for (int i = 0; i < s->m_numConns; i++) {
@@ -918,13 +918,13 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 }
 
 // FUNCTION: 0x001b7eb0
-void CNetSession::Func_1B7EB0()
+void CNetSession::SendMessages()
 {
     CONV_STACK_THIS();
     if (m_active) {
         for (int i = 0; i < m_numPlayers; i++)
             if (m_players[i])
-                m_players[i]->Func_1B6E10();
+                m_players[i]->SendMessages();
     }
 }
 
@@ -952,7 +952,7 @@ struct CNetPlayerAddr { char pad[0x24]; DWORD addr; };    // CNetPlayer +0x24: t
 // Drains the transport's receive queue and routes each datagram: acknowledgements, messages
 // addressed to another slot (relayed), messages from known players (echoed, filtered, stored)
 // and messages from unknown senders.
-void CNetSession::Func_1B7EF0()
+void CNetSession::ReceiveMessages()
 {
     CONV_STACK_THIS();
     if (!((CNetSessionRx *)this)->m_transport || !((CNetSessionRx *)this)->m_active)
@@ -978,9 +978,9 @@ void CNetSession::Func_1B7EF0()
         if (!CheckPacketParity((unsigned char *)msg, size))
             break;
         msg->flags &= 0xfd;
-        if (!Func_1B84E0(msg) && !Func_1B85A0(msg)) {
+        if (!CheckForAck(msg) && !CheckForNack(msg)) {
             if (msg->dest != session->m_localSlot) {
-                Func_1B8300(msg, fromAddr, fromPort);
+                ThrowAwayMessage(msg, fromAddr, fromPort);
             } else {
                 int playerId = msg->seq;
                 CNetPlayer *player = FindPlayer(playerId);
@@ -993,14 +993,14 @@ void CNetSession::Func_1B7EF0()
                             session->m_addrHook(player, fromAddr, knownAddr);
                     } else {
                         g_netRxEchoes++;
-                        Func_1B8270(msg, fromAddr, fromPort);
-                        if (!Func_1B8390(msg))
-                            player->Func_1B7040(msg, size);
+                        AcceptMessage(msg, fromAddr, fromPort);
+                        if (!MessageIsDuplicate(msg))
+                            player->ReceiveMessage(msg, size);
                         SetPeerValue((SPeerTable *)((char *)this + 0x4e0), playerId, fromPort);
                     }
                 } else {
                     IpToString(addrText, fromAddr);
-                    Func_1B8300(msg, fromAddr, fromPort);
+                    ThrowAwayMessage(msg, fromAddr, fromPort);
                 }
             }
         } else {
@@ -1020,7 +1020,7 @@ static inline bool NetMsgEqual(const unsigned char *a, const unsigned char *b, i
 }
 
 // FUNCTION: 0x001b80c0
-void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
+void CNetSession::AddBufferedReliableMessage(int key, const unsigned char *data, int size)
 {
     CNetSessionView *s = (CNetSessionView *)this;
     SNetOutEntry *e = 0;
@@ -1053,7 +1053,7 @@ void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
 }
 
 // FUNCTION: 0x001b81b0
-void CNetSession::Func_1B81B0()
+void CNetSession::ClearBufferedMessages()
 {
     CNetSessionView *s = (CNetSessionView *) this;
     s->m_numOut = 0;
@@ -1062,7 +1062,7 @@ void CNetSession::Func_1B81B0()
 }
 
 // FUNCTION: 0x001b8270
-void CNetSession::Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port)
+void CNetSession::AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
     int i;
     CNetSessionView *s = (CNetSessionView *)this;
@@ -1113,7 +1113,7 @@ void CNetSession::Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port)
 }
 
 // FUNCTION: 0x001b8300
-void CNetSession::Func_1B8300(CNetMsgHeader *msg, DWORD addr, DWORD port)
+void CNetSession::ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
     int i;
     CNetSessionView *s = (CNetSessionView *)this;
@@ -1185,7 +1185,7 @@ static __forceinline bool CheckSeen(const SNetSeen *e, const CNetMsgHeader *msg,
 // FUNCTION: 0x001b8390
 // True when the (reliable) message was received before; otherwise remembers it. The entry pointer must start after the
 // counter.
-bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
+bool CNetSession::MessageIsDuplicate(CNetMsgHeader *msg)
 {
     CNetSessionView *s = (CNetSessionView *) this;
     int found = -1;
@@ -1217,7 +1217,7 @@ bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
 
 
 // FUNCTION: 0x001b84e0
-bool CNetSession::Func_1B84E0(CNetMsgHeader *msg)
+bool CNetSession::CheckForAck(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();
     CNetSessionView *s = (CNetSessionView *)this;
@@ -1249,7 +1249,7 @@ bool CNetSession::Func_1B84E0(CNetMsgHeader *msg)
 }
 
 // FUNCTION: 0x001b85a0
-bool CNetSession::Func_1B85A0(CNetMsgHeader *msg)
+bool CNetSession::CheckForNack(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();
     CNetSessionView *s = (CNetSessionView *)this;
@@ -1293,7 +1293,7 @@ int CNetSession::FindPlayerSlot(int id)
 }
 
 // FUNCTION: 0x001b86a0
-void CNetSession::Func_1B86A0()
+void CNetSession::FinalisePlayerList()
 {
     CNetSessionView *s = (CNetSessionView *)this;
     for (int i = 0; i < s->m_numConns; i++) {
@@ -1322,7 +1322,7 @@ void CNetSession::Func_1B86A0()
 }
 
 // FUNCTION: 0x001b8750
-void CNetSession::Func_1B8750()
+void CNetSession::ClearSeenMessages()
 {
     int *w = (int *)this;
     for (int i = 0; i < 30; i++)
@@ -1331,7 +1331,7 @@ void CNetSession::Func_1B8750()
 }
 
 // FUNCTION: 0x001b8820
-void CNetClockSync::Func_1B8820()
+void CNetClockSync::Start()
 {
     CNetSession *session = *(CNetSession **)((char *)this + 0x40);
     CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
@@ -1350,7 +1350,7 @@ void CNetClockSync::Func_1B8820()
 }
 
 // FUNCTION: 0x001b88f0
-void SNetMsgPair::Func_1B88F0()
+void SNetMsgPair::Unregister()
 {
     CNetSession *s = m_session;
     if (s->m_hostPlayerId == s->m_localPlayerId)

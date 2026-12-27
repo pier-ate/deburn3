@@ -38,7 +38,7 @@ struct CRacerTimer
 struct CCountdownCar
 {
     char pad000[0x210];
-    bool m_210;                         // +0x210 the car is racing (timer valid)
+    bool m_crashed;                         // +0x210 the car is racing (timer valid)
 };
 
 // The countdown's font text draw callback is DrawFeCaptionTextB 0x001C5500 (frontend/feicons.h); its text style is entry 1 of

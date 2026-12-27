@@ -343,18 +343,18 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int 
 // +0x20) and its text in `bar`; `label` is only used by the tables.
 struct SGoalBand { CFeSpriteDef *icon, *bar, *label; };
 
-// Must stay a wrapper: a direct call from Slot0 changes the registers of FindSound (0x1C9E50).
+// Must stay a wrapper: a direct call from UpdateFrame changes the registers of FindSound (0x1C9E50).
 static __forceinline void GoalPickCue()
 {
-    g_sfx.Func_142480();
+    g_sfx.PlayTickBox();
 }
 
-// FUNCTION: 0x000ea220 ?Slot0@CB3TabbedDisplayComponent@@UAEXH@Z
+// FUNCTION: 0x000ea220 ?UpdateFrame@CB3TabbedDisplayComponent@@UAEXH@Z
 // Per-frame update; `arg` is really the frame time, a float. Phases 0-4 only fade the widget. In phase 5 the targets just
 // met (mode 4) pulse one after the other: at the end of a pulse the target gets the icon of a met one, with a cue, and the
 // next one is looked up. When none is left and all five are met, the whole trophy page pulses.
 // The timer +0x100 must be read from memory at every use, and the angles must stay two statements.
-void CB3TabbedDisplayComponent::Slot0(int arg)
+void CB3TabbedDisplayComponent::UpdateFrame(int arg)
 {
     CVec4 col = g_feFade.m_white;
     switch (g_feFade.m_phase) {
@@ -1077,7 +1077,7 @@ static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, c
 // FUNCTION: 0x000ebe20 ?BuildTargetList@@YGXHPAVCB3TabbedDisplayComponent@@HPBQBG@Z
 // Builds the target list of trophy `page` (five targets each): per row an icon that says whether the target is met, and
 // its text. In mode 4 (a second root) a target just met still gets the icon of an open one, and each sprite hangs on a
-// node of its own, so that Slot0 can make it pulse.
+// node of its own, so that UpdateFrame can make it pulse.
 // The locals inside the loop must stay there.
 void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts)
 {
@@ -1242,7 +1242,7 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
     return text;
 }
 
-extern int  g_feArrowsEnabled;                // 0x004A1D70 arrows wanted (the `a` of the last Func_ECB60)
+extern int  g_feArrowsEnabled;                // 0x004A1D70 arrows wanted (the `a` of the last PrepareRowBackgrounds)
 
 #include "core/startvalue.h"
 #include "core/vec2init.h"

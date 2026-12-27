@@ -84,7 +84,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 return;
             case 2:
                 if (g_fe_463AFC == 2 || g_fe_463AFC == 3) {
-                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_s3304);
+                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_fe_463B08 = 0;
@@ -148,11 +148,11 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             return;
         case 0x1b:
             if (self->m_18 == 0)
-                g_screenMgr.m_s3194.StoreName();
+                g_screenMgr.m_multiplayerNames.StoreName();
             break;
         case 0x1a:
             if (self->m_18 == 0)
-                g_screenMgr.m_s3194.HideKeyboard();
+                g_screenMgr.m_multiplayerNames.HideKeyboard();
             break;
         case 0x3e:
             NameEntryActivateFlow(self);
@@ -166,7 +166,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 // Opens the screen for the two players' names (g_screenMgr+0x3194) and goes back to step 0.
 void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self)
 {
-    NameEntryActivate(&g_screenMgr.m_s3194);
+    NameEntryActivate(&g_screenMgr.m_multiplayerNames);
     self->m_18 = 0;
 }
 
@@ -185,7 +185,7 @@ void FlowStepD(CFlowSel1D4 *self)
     g_fe_55C44C[1] = 0;
     g_fe_55C44C[2] = 0;
     g_fe_55C44C[3] = 4;
-    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_s30D0;
+    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
     s->Reset();
     g_fe_559F70[0] = 0;
     g_fe_559F70[1] = 0;
@@ -248,7 +248,7 @@ void FlowStepDEnter(CFlowSel1D4 *self)
     g_fe_55C44C[1] = 0;
     g_fe_55C44C[2] = 0;
     g_fe_55C44C[3] = 4;
-    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_s30D0;
+    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
     s->Reset();
     g_fe_559F70[0] = 0;
     g_fe_559F70[1] = 0;
@@ -308,7 +308,7 @@ void FlowStepC(CFlowSel1D4 *self)
     case 2:
     case 3:
         self->m_18 = 2;
-        g_screenMgr.m_s3304.Start(true, -1, 0, 0);
+        g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
         return;
     }
     self->m_18 = 2;

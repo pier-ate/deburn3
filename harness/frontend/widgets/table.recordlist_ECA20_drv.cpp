@@ -25,7 +25,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 int g_feSelectSink;
 void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font,&g_feFade.m_black };
 CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
-// Globals of 0xEA220 CB3TabbedDisplayComponent::Slot0 (the goal list's per-frame update) and its callee.
+// Globals of 0xEA220 CB3TabbedDisplayComponent::UpdateFrame (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
 
 #include "gamemodes/racestats.h"
@@ -33,8 +33,8 @@ CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps thi
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
 // esc312: re-escaped g_feFade.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_upEscape[] = { g_feTexture46468C, &g_feFade.m_phase, &g_feFade.m_progress };
-// 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
-void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
+// 0x142480 CSfxPlayer::PlayTickBox: this=EAX, calls out.
+void CSfxPlayer::PlayTickBox() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CGt2dFrame::FreeChildren: the real sprites.cpp, out of line as in the link; the level the game
 // expands into 0xEA640 is written out in FreeRootNodeInline, i5x.
 typedef void (CGt2dFrame::*PFN_FreeKids7)();
@@ -93,7 +93,7 @@ __declspec(noinline) void BoxCaller1(int flag)
     CVec2 anchor(g_ssF[0], g_ssF[1]);
     CVec2 pivot(g_ssF[2], g_ssF[3]);
     CVec2 size(g_ssF[4], g_ssF[5]);
-    g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, &g_table, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_table, flag != 0);
 }
 __declspec(noinline) void BoxCaller2(int flag)
 {
@@ -101,7 +101,7 @@ __declspec(noinline) void BoxCaller2(int flag)
     CVec2 anchor(g_ssF[6], g_ssF[7]);
     CVec2 pivot(g_ssF[8], g_ssF[9]);
     CVec2 size(g_ssF[10], g_ssF[11]);
-    g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, &g_text, flag != 0);
+    g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &g_text, flag != 0);
 }
 
 // The original callers (0x9FC20, 0xABD70, 0xB08A0) pass four pointers on the stack.
@@ -109,7 +109,7 @@ static CVec2 g_ecaA, g_ecaB, g_ecaC;
 __declspec(noinline) void EcaCaller()
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w49D0.Func_ECA20(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
+    g_widgetMgr.m_table.PrepareSplitBackground(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
 }
 
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
@@ -122,7 +122,7 @@ __declspec(noinline) void EceCaller(int a, int b)
     CVec2 anchor(g_ssF[0], 256.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 size(g_ssF[2], 272.0f);
-    g_widgetMgr.m_w49D0.Func_ECE60(g_eceList, &anchor, &pivot, &size, a, g_eceSprites);
+    g_widgetMgr.m_table.OpenHeadingAndBars(g_eceList, &anchor, &pivot, &size, a, g_eceSprites);
 }
 
 // 0x2DDF0 CTexDict::Find: recordlist.texdict.cpp (the real texdict.cpp).
@@ -146,7 +146,7 @@ __declspec(noinline) void EcbCaller(int a, int flag)
     CVec2 size(g_ssF[0], 256.0f);
     CVec2 anchor(g_ssF[1], 128.0f);
     CVec2 pivot(0.0f, 0.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, a, &pivot, flag != 0, g_eceList, g_ecbSprites);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, a, &pivot, flag != 0, g_eceList, g_ecbSprites);
 }
 
 __declspec(noinline) void EcbCaller2(int a, int flag)
@@ -155,7 +155,7 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
     CVec2 size(g_ssF[2], 200.0f);
     CVec2 anchor(g_ssF[3], 64.0f);
     CVec2 pivot(0.5f, 0.5f);
-    g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, a + 1, &pivot, flag == 0, g_eceList, g_ecbSprites);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, a + 1, &pivot, flag == 0, g_eceList, g_ecbSprites);
 }
 
 // Globals of 0xEBE20 (the goal-selector row builder).
@@ -172,7 +172,7 @@ static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)
 {
-    BuildTargetList(page, &g_widgetMgr.m_w5B58, 5, g_ebeTexts);
+    BuildTargetList(page, &g_widgetMgr.m_tabbedDisplay, 5, g_ebeTexts);
 }
 
 // 0xEAC60 calls 0xEB5E0 as (titles=EAX, 3=EDX, w, 5, four local arrays, 0) with the arrays in its frame.
@@ -187,14 +187,14 @@ static __declspec(noinline) void Eb5CallerA(int row)
     const unsigned short *cellB[5] = { g_ebeTexts[4], g_ebeTexts[3], g_ebeTexts[2], g_ebeTexts[1], g_ebeTexts[0] };
     int carIdx[5] = { row, row + 1, row + 2, row + 3, row + 4 };
     int frames[5] = { row - 1, row - 2, row - 3, row - 4, row - 5 };
-    BuildRecordTable(3, &g_widgetMgr.m_w5B58, 5, cellA, cellB, carIdx, frames, 0, titles);
+    BuildRecordTable(3, &g_widgetMgr.m_tabbedDisplay, 5, cellA, cellB, carIdx, frames, 0, titles);
 }
 
 // Release 0xEA640 has four game sites, all `mov ecx, 0x555A88` (0x80831, 0x80AA4, 0x80AEA, jmp 0x80BBE):
 // a second driver site, the tail-jump one (esc156).
 __declspec(noinline) void ReleaseTailSite()
 {
-    g_widgetMgr.m_w5B58.CB3TabbedDisplayComponent::Release();
+    g_widgetMgr.m_tabbedDisplay.CB3TabbedDisplayComponent::Release();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry_widgets_007_ECA20(int row, int flag)
@@ -203,16 +203,16 @@ extern "C" __declspec(dllexport) void HarnessEntry_widgets_007_ECA20(int row, in
     EbeCaller(row);
     EcbCaller(row, flag);
     EcbCaller2(flag, row);
-    g_widgetMgr.m_w5B58.Init();
-    g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
-    g_widgetMgr.m_w5B58.SelectPrev();
-    g_widgetMgr.m_w5B58.SelectNext();
-    { static CB3TabbedDisplayComponent *volatile s_vp = &g_widgetMgr.m_w5B58; s_vp->Slot0(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
-    g_widgetMgr.m_w5B58.CB3TabbedDisplayComponent::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
+    g_widgetMgr.m_tabbedDisplay.Init();
+    g_widgetMgr.m_tabbedDisplay.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
+    g_widgetMgr.m_tabbedDisplay.SelectPrev();
+    g_widgetMgr.m_tabbedDisplay.SelectNext();
+    { static CB3TabbedDisplayComponent *volatile s_vp = &g_widgetMgr.m_tabbedDisplay; s_vp->UpdateFrame(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
+    g_widgetMgr.m_tabbedDisplay.CB3TabbedDisplayComponent::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
     ReleaseTailSite();
     g_ssSink[8] = (int)FeFitText(g_table, row, 0, g_text);
     g_ssSink[9] = (int)FeFitText(g_table, row, 1, g_text);
-    g_widgetMgr.m_w49D0.DoRelease();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
+    g_widgetMgr.m_table.DoRelease();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
     BoxCaller1(flag);
     BoxCaller2(flag);
     EcaCaller();

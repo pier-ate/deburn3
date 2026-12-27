@@ -48,17 +48,17 @@ static volatile int g_ulDyn = 1;
 
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
 // 0x1B35F0 LobbyRequestGetId: DirtySock code, built without /GL: see joingame.sprintf.nogl.cpp (i8o).
-void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
+void *volatile g_escape4900[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_tableSelect.m_active, &g_widgetMgr.m_tableSelect.m_layer, &g_widgetMgr.m_tableSelect.Raw<void *>(0x14) };
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void CB3ScrollBarComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[4] = 33; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
-void CB3OnlineJoinGamePage::Slot1() {}
+void CB3OnlineJoinGamePage::Release() {}
 CB3OnlineJoinGamePage g_screenFriends;
 // 0x9D580 is reached through the vtable only (this=ECX): a plain noinline caller, no aligned frame.
-__declspec(noinline) void Slot0Caller() { g_screenFriends.CB3OnlineJoinGamePage::Slot0(); }
+__declspec(noinline) void Slot0Caller() { g_screenFriends.CB3OnlineJoinGamePage::Update(); }
 
 // CDDD0 holds an aligned local, so its callers keep the stack aligned (the dead push ecx slot).
 void AlignedCaller1()
@@ -69,7 +69,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Show(true, n);
+    g_widgetMgr.m_onScreenKeyboard.Show(true, n);
     g_screenFriends.HideDialog();
 }
 void *volatile g_pinListCb;
@@ -85,10 +85,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     AlignedCaller2(index);
     g_screenFriends.ShowLobbyError(index);
     r += g_screenFriends.JoinEntry(index);
-    g_screenFriends.Func_9E880();
+    g_screenFriends.JoinWithPassword();
     r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
     r +=g_screenFriends.Prepare((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
-    g_screenFriends.Func_9E160();
+    g_screenFriends.LayoutTable();
     Slot0Caller();
     return r;
 }
@@ -100,7 +100,7 @@ void *volatile g_escapeJoin[] = { &g_graphicsManager.m_pal50 /* i8o: the game re
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
 // 0x1BAD70: this=ECX (lobby client), request on the stack, ret 4. The game's body only reads the request (k2o:
-// a stand-in that keeps the pointer puts Slot0's store of request.b one row early).
+// a stand-in that keeps the pointer puts Update's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
     g_onlSink[30] = request->a + request->b + request->c + request->slot + (int)request->name + (int)request->password +
@@ -110,17 +110,17 @@ int CLobbyClient::Join(const SLobbyRequest *request)
 }
 typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
 PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;
-// 0x1B7AB0 CNetSession::Func_1B7AB0: this=ECX, id on the stack (ret 4).
-void CNetSession::Func_1B7AB0(int id)
+// 0x1B7AB0 CNetSession::SetGameID: this=ECX, id on the stack (ret 4).
+void CNetSession::SetGameID(int id)
 {
     CONV_STACK(id);
     ((COnlPinned *)this)->Touch();
     g_onlSink[6] = id;
 }
-// 0x1B81B0 CNetSession::Func_1B81B0: this=ECX.
+// 0x1B81B0 CNetSession::ClearBufferedMessages: this=ECX.
 // esc410: the game's body is a leaf that writes through this with EAX/EDX only (ECX survives the call: the
 // caller's `mov edi,ecx` after it), so the stand-in is a register-only leaf loop over the message entries.
-void CNetSession::Func_1B81B0()
+void CNetSession::ClearBufferedMessages()
 {
     int *p = (int *)this;
     p[0xC8] = 0;
@@ -128,9 +128,9 @@ void CNetSession::Func_1B81B0()
         p[0x2A + i * 5] = p[0x21] * i + p[0x26];
 }
 typedef void (CNetSession::*NetSession1B81B0Fn)();
-PIN_METHOD(CNetSession, Func_1B81B0, NetSession1B81B0Fn);   // keeps this=ECX (the body alone picks EAX/EDX)
-// 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
-void CNetSession::Func_FDAC0()
+PIN_METHOD(CNetSession, ClearBufferedMessages, NetSession1B81B0Fn);   // keeps this=ECX (the body alone picks EAX/EDX)
+// 0xFDAC0 CNetSession::ResetNATStatusData: this=EDI (kept), calls out.
+void CNetSession::ResetNATStatusData()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -144,7 +144,7 @@ void CNetSession::Func_FDAC0()
 // ---- 0x9E880's callees ----
 extern CVec2 g_feJoinPivot;
 float g_feJoinUnused; 
-void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinPivot, &g_feJoinUnused };
+void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), &g_feJoinPivot, &g_feJoinUnused };
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
 #include "cg1/string/utf16to8_real.h"     // esc186: the real leaf body (was g_onlClob)
 // 0x62B00 FormatWithText: text=EAX, fmt=ECX, dst on the stack (cdecl).

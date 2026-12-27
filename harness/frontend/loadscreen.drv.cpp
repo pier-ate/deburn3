@@ -198,13 +198,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, b, g_hudPlainMode);
     ResetCarSlots(&g_frontEndRequest);
     Func_61F20((char *)&g_frontEndRequest);
-    g_frontEndRequest.Func_61E40();
+    g_frontEndRequest.CacheSessionFlags();
     Call63590();
     Call636D0();
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
     g_carSlots.Set(a, g_carId, b);
-    g_out[1] += g_carSlots.Func_62EE0();
-    g_out[2] += g_carSlots.Func_62BD0();
+    g_out[1] += g_carSlots.UpdateLoadPicture();
+    g_out[2] += g_carSlots.LoadDirectory();
     FillCrashPartyResults(&g_lsBlock);
     FillLapResults(&g_lsBlock);
     FillOnlineRoadRageResults(&g_lsBlock);

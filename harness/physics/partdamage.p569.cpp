@@ -1,4 +1,4 @@
-// p569: stand-ins for the callees of the harness-visible CPartDyn::Func_12E4D0 (0x12E4D0) outside this batch.
+// p569: stand-ins for the callees of the harness-visible CPartDyn::WorkInHit (0x12E4D0) outside this batch.
 #include "physics/partfx.h"
 #include "traffic/carbody.h"
 #include "assets/skin.h"
@@ -19,7 +19,7 @@ void CVehicleTables::Init()
 }
 
 // 0x156AB0: this=EBX, two stack arguments, ret 8. i6p: the real body. No stand-in took `this` in EBX (esc609), and with
-// `this` in EAX every callee-saved register of Func_12E4D0 is another one than the game's (315 -> 26 with SkinPoints).
+// `this` in EAX every callee-saved register of WorkInHit is another one than the game's (315 -> 26 with SkinPoints).
 #include "../../src/assets/skin.cpp"
 
 // 0xFF160: a=EAX, b=ECX, result XMM0.

@@ -51,7 +51,7 @@ static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row
 
 // FUNCTION: 0x0008a2f0
 // Replaces the board row that has the same key as the row `arg` points to.
-void CB3RoadRageResultsPage::Slot3(int arg)
+void CB3RoadRageResultsPage::ReplaceRow(int arg)
 {
     const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
     for (int i = 0; i < 8; i++) {

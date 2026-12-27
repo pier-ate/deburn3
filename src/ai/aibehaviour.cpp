@@ -52,28 +52,28 @@ struct CAIUpdOwner
     char       pad00[0x10];
     CVec4      m_row[4];                // +0x10
     char       pad50[0x10DC - 0x50];
-    float      m_10dc;                  // +0x10DC
+    float      m_time;                  // +0x10DC
     char       pad10E0[0x134C - 0x10E0];
-    int        m_134c;                  // +0x134C
+    int        m_raceState;                  // +0x134C
     char       pad1350[0x15E0 - 0x1350];
-    float      m_15e0[8];               // +0x15E0 per racer slot
+    float      m_lastHitTimes[8];               // +0x15E0 per racer slot
     char       pad1600[0x1920 - 0x1600];
-    int        m_1920;                  // +0x1920
+    int        m_kind;                  // +0x1920
     char       pad1924[0x1BF1 - 0x1924];
     char       m_1bf1;                  // +0x1BF1
     char       pad1BF2[0x23E0 - 0x1BF2];
-    float      m_23e0;                  // +0x23E0
+    float      m_aggression;                  // +0x23E0
     char       pad23E4[0x2440 - 0x23E4];
     CAIUpdCar *m_car;                   // +0x2440
     char       pad2444[0x2450 - 0x2444];
-    int        m_2450;                  // +0x2450
+    int        m_attackMode;                  // +0x2450
 };
 struct CAIUpdTarget
 {
     char       pad00[0x40];
     CVec4      m_pos;                   // +0x40
     char       pad50[0x18FA - 0x50];
-    bool       m_18fa;                  // +0x18FA
+    bool       m_crashing;                  // +0x18FA
     char       pad18FB[0x19BC - 0x18FB];
     signed char m_slot;                 // +0x19BC
 };
@@ -83,16 +83,16 @@ struct CAIUpdTarget
 // Everything about the attack cleared (the state is 5, cooling down). The owner is read before the timer is set.
 static __forceinline void ClearAttack(CAIBehaviour *b, CAIUpdOwner *owner)
 {
-    b->m_20 = false;
+    b->m_aimAtTarget = false;
     owner->m_1bf1 = 0;
-    b->m_21 = false;
-    b->m_22 = false;
+    b->m_attacking = false;
+    b->m_matchSpeed = false;
     b->m_target = 0;
-    b->m_38 = 0.0f;
-    b->m_3c = 0.0f;
-    b->m_40 = false;
-    b->m_41 = false;
-    b->m_42 = false;
+    b->m_sideGap = 0.0f;
+    b->m_aheadGap = 0.0f;
+    b->m_linedUp = false;
+    b->m_canBlock = false;
+    b->m_canMatchSpeed = false;
 }
 // Ends the task: state 5 (cooling down) for `dur` seconds (-1: no end time).
 static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
@@ -109,18 +109,18 @@ static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
 // How long to wait between two attacks.
 static __forceinline float WaitTime(CAIBehaviour *b)
 {
-    return ((CAIUpdOwner *)b->m_owner)->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+    return ((CAIUpdOwner *)b->m_owner)->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
 }
 // Whether the behaviour keeps its target and only waits a second (state 2) in place of cooling down for `dur`.
 static __forceinline bool KeepsTarget(CAIBehaviour *b, float dur)
 {
-    return (dur < 0.1f || ((CAIUpdOwner *)b->m_owner)->m_2450 != 0) && b->m_target && !((CAIUpdTarget *)b->m_target)->m_18fa;
+    return (dur < 0.1f || ((CAIUpdOwner *)b->m_owner)->m_attackMode != 0) && b->m_target && !((CAIUpdTarget *)b->m_target)->m_crashing;
 }
-// The steer-out step the states 1 and 2 share when the target is still lined up (m_40): a long wait since the last
-// steer (m_38 > 2.5) goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
+// The steer-out step the states 1 and 2 share when the target is still lined up (m_linedUp): a long wait since the last
+// steer (m_sideGap > 2.5) goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
 static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
 {
-    if (b->m_38 > 2.5f)
+    if (b->m_sideGap > 2.5f)
         return true;
     dur = g_aiTuning.m_steerOutTimeSeconds;
     b->m_state = 3;
@@ -133,9 +133,9 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     float dur;
     switch (b->m_state) {
     case 0:
-        b->m_20 = false;
+        b->m_aimAtTarget = false;
         if (AIBehaviour_PickTarget(b)) {
-            b->m_21 = true;
+            b->m_attacking = true;
             dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
             b->m_state = 1;
             goto setTimer;
@@ -144,15 +144,15 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     case 1:
         if (b->TryAttack())
             return true;
-        b->m_22 = b->m_42;
-        if (b->m_40) {
+        b->m_matchSpeed = b->m_canMatchSpeed;
+        if (b->m_linedUp) {
             if (SteerOutGoesToSlam(b, dur))
                 goto slam;
             goto setTimer;
         }
         if (AIBehaviour_StartPass(b) && AIBehaviour_SimilarProgress(b)) {
             float mn = g_aiTuning.m_minTimeTryBlockSeconds;
-            dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)b->m_owner)->m_23e0 + mn;
+            dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)b->m_owner)->m_aggression + mn;
             b->m_state = 7;
             goto setTimer;
         }
@@ -160,9 +160,9 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     case 2:
         if (b->TryAttack())
             return true;
-        b->m_22 = b->m_42;
+        b->m_matchSpeed = b->m_canMatchSpeed;
         if (!expired) {
-            if (b->m_40) {
+            if (b->m_linedUp) {
                 if (SteerOutGoesToSlam(b, dur))
                     goto slam;
                 goto setTimer;
@@ -170,7 +170,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             AIBehaviour_StartPass(b);
             return false;
         } else {
-            if (b->m_40) {
+            if (b->m_linedUp) {
                 if (SteerOutGoesToSlam(b, dur))
                     goto slam;
                 goto setTimer;
@@ -192,7 +192,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             return false;
         }
     case 3:
-        b->m_22 = b->m_42;
+        b->m_matchSpeed = b->m_canMatchSpeed;
         if (expired) {
             *((char *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car + 0x153d) = 0;
         slam:
@@ -210,16 +210,16 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             s.f = d.Dot(row[0]);
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             float side = s.f;
-            b->m_34 = side;
+            b->m_side = side;
             CVec4 pos;
             pos.v = _mm_add_ps(row[3].v, (row[2] * (owner->m_car->m_speed * 0.15f)).v);
             pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
-            b->m_10 = pos;
-            b->m_20 = AIBehaviour_CanOvertake(0, b);
+            b->m_aimPoint = pos;
+            b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
         }
         return false;
     case 4:
-        b->m_22 = true;
+        b->m_matchSpeed = true;
         ((CAIUpdOwner *)b->m_owner)->m_1bf1 = 1;
         if (expired) {
             float wait = WaitTime(b);
@@ -231,7 +231,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
         }
         return false;
     case 6:
-        b->m_22 = false;
+        b->m_matchSpeed = false;
         if (expired) {
             float wait = WaitTime(b);
             if (KeepsTarget(b, wait)) {
@@ -246,28 +246,28 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
             CVec4 *row = owner->m_row;
             MATCH_VOLATILE union { float f; unsigned u; } s;
-            s.f = 0.0f - b->m_34;
+            s.f = 0.0f - b->m_side;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             CVec4 pos;
             pos.v = _mm_add_ps(row[3].v, (row[2] * (owner->m_car->m_speed * 0.15f)).v);
             float side = s.f;
             pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
-            b->m_10 = pos;
-            b->m_20 = AIBehaviour_CanOvertake(0, b);
+            b->m_aimPoint = pos;
+            b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
         }
         return false;
     case 7:
-        b->m_22 = false;
-        b->m_21 = true;
+        b->m_matchSpeed = false;
+        b->m_attacking = true;
         if (b->TryAttack())
             return true;
         if (expired || !AIBehaviour_AimAtTarget(b)) {
             dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
             b->m_state = 1;
         } else {
-            if (!b->m_40)
+            if (!b->m_linedUp)
                 return true;
-            if (b->m_38 > 1.0f) {
+            if (b->m_sideGap > 1.0f) {
                 dur = g_aiTuning.m_slamTimeSeconds;
                 b->m_state = 4;
             } else {
@@ -294,24 +294,24 @@ static __forceinline void SetRunning(CAIBehaviour *b, bool running)
         b->m_23 = true;
     else
         b->m_23 = false;
-    b->m_24 = false;
+    b->m_hit = false;
 }
 
 // FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ
 // The behaviour's per-frame update, called by the planner's update (0x17607E): runs the attack/block state machine
-// (UpdateState) on the owner racer and sets m_23 (task running) / m_24.
+// (UpdateState) on the owner racer and sets m_23 (task running) / m_hit.
 void CAIBehaviour::Update()
 {
-    if ((OWN->m_1920 == 0 && OWN->m_134c != 3) || OWN->m_134c == 0) {
-        m_20 = false;
-        m_24 = false;
+    if ((OWN->m_kind == 0 && OWN->m_raceState != 3) || OWN->m_raceState == 0) {
+        m_aimAtTarget = false;
+        m_hit = false;
         return;
     }
     UpdateFlash();
     bool flag = false;
     if (m_endTime != -1.0f && m_endTime <= g_worldTime)
         flag = true;
-    if (m_target && ((CAIUpdTarget *)m_target)->m_18fa) {
+    if (m_target && ((CAIUpdTarget *)m_target)->m_crashing) {
         CAIUpdOwner *owner = OWN;
         float dur = WaitTime(this);
         m_state = 5;
@@ -329,8 +329,8 @@ void CAIBehaviour::Update()
         CRacer *r = g_raceState.racerPool;
         CAIUpdOwner *owner = (CAIUpdOwner *)m_owner;
         for (int n = g_raceState.numLocal; n != 0; n--, r++) {
-            float v = owner->m_15e0[((CAIUpdTarget *)r)->m_slot] + g_aiTuning.m_longAfterHittingSomethingDisableImmunity;
-            if (v > owner->m_10dc)
+            float v = owner->m_lastHitTimes[((CAIUpdTarget *)r)->m_slot] + g_aiTuning.m_longAfterHittingSomethingDisableImmunity;
+            if (v > owner->m_time)
                 flag = true;
         }
     }
@@ -346,7 +346,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
     CAIRacerView *owner = (CAIRacerView *)behaviour->m_owner;
     CRacer *candidate = 0;
     behaviour->m_target = candidate;
-    if (owner->m_23e0 < g_aiTuning.m_minAggressionAttacking)
+    if (owner->m_aggression < g_aiTuning.m_minAggressionAttacking)
         return false;
     if (g_raceState.numLocal == 1) {
         candidate = &g_raceState.racerPool[0];
@@ -357,9 +357,9 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
             CAIRacerView *racerView = (CAIRacerView *)racer;
             int slot = racerView->m_slot;
             CAIRacerView *ownerView = (CAIRacerView *)behaviour->m_owner;
-            if (racer != (CRacer *)ownerView && Abs(((CAIRacerView *)behaviour->m_owner)->m_18a4[slot]) <= bestGap && !racerView->m_18fa) {
+            if (racer != (CRacer *)ownerView && Abs(((CAIRacerView *)behaviour->m_owner)->m_gaps[slot]) <= bestGap && !racerView->m_crashing) {
                 candidate = racer;
-                bestGap = Abs(((CAIRacerView *)behaviour->m_owner)->m_18a4[slot]);
+                bestGap = Abs(((CAIRacerView *)behaviour->m_owner)->m_gaps[slot]);
             }
         }
         if (bestGap > 50.0f) {
@@ -371,9 +371,9 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
     if (!candidate)
         return false;
     CAIRacerView *candidateView = (CAIRacerView *)candidate;
-    if (candidate == (CRacer *)behaviour->m_owner || (candidateView->m_1920 == 0 && candidateView->m_27d8))
+    if (candidate == (CRacer *)behaviour->m_owner || (candidateView->m_kind == 0 && candidateView->m_aiControlled))
         return false;
-    if (((CAIRacerView *)behaviour->m_owner)->m_2450 == 0) {
+    if (((CAIRacerView *)behaviour->m_owner)->m_attackMode == 0) {
         float targetLap = candidate->progress.LapDistance();
         float ownerLap = ((CRacer *)behaviour->m_owner)->progress.LapDistance();
         float gap = targetLap - ownerLap;
@@ -396,7 +396,7 @@ static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { retu
 
 // FUNCTION: 0x00169d70
 // Is the target fast enough, not much faster than the owner, close ahead or behind, and the owner driving along the lane?
-// (m_40, UpdateGaps)
+// (m_linedUp, UpdateGaps)
 bool IsLinedUp(CAIBehaviour *b)
 {
     if (!b->m_target)
@@ -412,12 +412,12 @@ bool IsLinedUp(CAIBehaviour *b)
         > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
     if (AbsInt(flag))
         return false;
-    float gap = b->m_3c;
+    float gap = b->m_aheadGap;
     bool close;
     if (!(gap < 0.0f))
         close = g_aiTuning.m_maxDistanceBetweenCarsAheadMeters > gap;
     else {
-        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * krTargetGapShare;
+        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_carLength * krTargetGapShare;
     }
     if (!close)
         return false;
@@ -425,20 +425,20 @@ bool IsLinedUp(CAIBehaviour *b)
     float dot = Check169D70Dot(*(CVec4 *)((char *)ow + 0x30), *(CVec4 *)((char *)ow + 0x18E0));
     if (g_aiTuning.m_maxCosAngleOffLaneStop > dot)
         return false;
-    if (b->m_38 > 10.0f)
+    if (b->m_sideGap > 10.0f)
         return false;
     return true;
 }
 
 // FUNCTION: 0x00169e80
-// The slam's steering (state 4): when flagged (m_24) it steers back in (state 6); while the target is still on the same side
+// The slam's steering (state 4): when flagged (m_hit) it steers back in (state 6); while the target is still on the same side
 // and lined up it aims just ahead of it; otherwise it waits (state 2) or cools down (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
 {
     CAIRacerView *o = (CAIRacerView *) b->m_owner;
     CSlotCar *car = g_slotCars[o->m_slot].car;
     float dur;
-    if (b->m_24) {
+    if (b->m_hit) {
         dur = g_aiTuning.m_steerOutTimeSeconds;
         b->m_state = 6;
         b->m_startTime = g_worldTime;
@@ -447,21 +447,21 @@ void AIBehaviour_Steer(CAIBehaviour *b)
         } else {
             b->m_endTime = -1.0f;
         }
-        b->m_34 = 0.0f - b->m_34;
-        b->m_21 = false;
-        b->m_22 = false;
+        b->m_side = 0.0f - b->m_side;
+        b->m_attacking = false;
+        b->m_matchSpeed = false;
         b->m_target = 0;
-        b->m_38 = 0.0f;
-        b->m_3c = 0.0f;
-        b->m_40 = false;
-        b->m_41 = false;
-        b->m_42 = false;
+        b->m_sideGap = 0.0f;
+        b->m_aheadGap = 0.0f;
+        b->m_linedUp = false;
+        b->m_canBlock = false;
+        b->m_canMatchSpeed = false;
         return;
     }
     CAIRacerView *t = (CAIRacerView *) b->m_target;
     CVec4 d = Vec4Sub(*(CVec4 *)((char *) o + 0x40), *(CVec4 *)((char *) t + 0x40));   // must go through Vec4Sub
     float side = d.Dot(*(CVec4 *)((char *) o + 0x10));
-    float cur = b->m_34;
+    float cur = b->m_side;
     MATCH_VOLATILE union { float f; unsigned int u; } s;   // must be one volatile union for both signs, as in 0x16A4E0
     s.f = cur;
     s.u = (s.u & 0xbf800000) | 0x3f800000;
@@ -470,25 +470,25 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     float ss = s.f;
     if (sc != ss) {
-        dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-        if ((dur < 0.1f || o->m_2450 != 0) && b->m_target && !((CAIRacerView *) b->m_target)->m_18fa) {
+        dur = o->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        if ((dur < 0.1f || o->m_attackMode != 0) && b->m_target && !((CAIRacerView *) b->m_target)->m_crashing) {
             b->m_state = 2;
             b->m_startTime = g_worldTime;
             b->m_endTime = b->m_startTime + 1.0f;
             return;
         }
-    } else if (!b->m_40) {
-        if (t->m_1920 != 1) {
+    } else if (!b->m_linedUp) {
+        if (t->m_kind != 1) {
             b->m_state = 2;
             b->m_startTime = g_worldTime;
             b->m_endTime = b->m_startTime + 1.0f;
             return;
         }
-        dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        dur = o->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
     } else {
         float s = car->velocity.w * 0.1f;
-        b->m_10.v = _mm_add_ps(((CVec4 *)((char *) t + 0x40))->v, _mm_mul_ps(((CVec4 *)((char *) t + 0x30))->v, _mm_load1_ps(&s)));
-        b->m_20 = AIBehaviour_CanOvertake(0, b);
+        b->m_aimPoint.v = _mm_add_ps(((CVec4 *)((char *) t + 0x40))->v, _mm_mul_ps(((CVec4 *)((char *) t + 0x30))->v, _mm_load1_ps(&s)));
+        b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
         return;
     }
     b->m_state = 5;
@@ -506,7 +506,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
 
 // FUNCTION: 0x0016a0a0
 // Starts a pass on the target: gives up (state 5, returns false) if the target is too slow, otherwise aims beside it,
-// well ahead, and records the side the owner is on (m_34).
+// well ahead, and records the side the owner is on (m_side).
 bool AIBehaviour_StartPass(CAIBehaviour *b)
 {
     CAIRacerView *t = (CAIRacerView *)b->m_target;
@@ -514,7 +514,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CSlotCar *oc = g_slotCars[o->m_slot].car;
     CSlotCar *tc = g_slotCars[t->m_slot].car;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * g_k38994C) {
-        float dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        float dur = o->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
         b->m_state = 5;
         b->m_startTime = g_worldTime;
         float end = -1.0f;
@@ -522,17 +522,17 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
             end = b->m_startTime;
         if (dur != -1.0f)
             end += dur;
-        b->m_20 = false;
+        b->m_aimAtTarget = false;
         b->m_endTime = end;
         o->m_1bf1 = 0;
-        b->m_21 = false;
-        b->m_22 = false;
+        b->m_attacking = false;
+        b->m_matchSpeed = false;
         b->m_target = 0;
-        b->m_40 = false;
-        b->m_41 = false;
-        b->m_42 = false;
-        b->m_38 = 0.0f;
-        b->m_3c = 0.0f;
+        b->m_linedUp = false;
+        b->m_canBlock = false;
+        b->m_canMatchSpeed = false;
+        b->m_sideGap = 0.0f;
+        b->m_aheadGap = 0.0f;
         return false;
     }
     CVec4 tp;
@@ -548,7 +548,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     else
         gap = 50.0f - gap;
     union { float f; unsigned u; } s;
-    s.f = b->m_34;
+    s.f = b->m_side;
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     // The side vector: up x the target's heading. The order of the shuffles must stay.
     __m128 b1 = _mm_shuffle_ps(((CVec4 *)((char *)t + 0x18E0))->v, ((CVec4 *)((char *)t + 0x18E0))->v, 0xD2);
@@ -558,12 +558,12 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CVec4 side;
     side.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     CVec4 cr = side * s.f;
-    b->m_10 = Vec4Add(tp, *(CVec4 *)((char *)o + 0x18E0) * gap);
-    b->m_10 += cr * 5.0f;
+    b->m_aimPoint = Vec4Add(tp, *(CVec4 *)((char *)o + 0x18E0) * gap);
+    b->m_aimPoint += cr * 5.0f;
     bool ov = AIBehaviour_CanOvertake(0, b);
-    b->m_20 = ov;
+    b->m_aimAtTarget = ov;
     ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
-    b->m_34 = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
+    b->m_side = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
     return true;
 }
 
@@ -574,40 +574,40 @@ void AIBehaviour_End(CAIBehaviour *b)
     b->m_state = 0;
     b->m_startTime = g_worldTime;
     b->m_endTime = -1.0f;
-    b->m_20 = false;
-    b->m_21 = false;
-    b->m_22 = false;
+    b->m_aimAtTarget = false;
+    b->m_attacking = false;
+    b->m_matchSpeed = false;
     ((CAIRacerView *)b->m_owner)->m_1bf1 = 0;
     b->m_target = 0;
-    b->m_38 = 0.0f;
-    b->m_3c = 0.0f;
-    b->m_40 = false;
-    b->m_41 = false;
-    b->m_42 = false;
+    b->m_sideGap = 0.0f;
+    b->m_aheadGap = 0.0f;
+    b->m_linedUp = false;
+    b->m_canBlock = false;
+    b->m_canMatchSpeed = false;
 }
 
 // CAIDriver::IsCarFlag1550 (0x171880, aigaps.cpp), which the game expands in 0x16A360.
 static __forceinline bool OwnerCarFlag1550(CAIRacerView *o)
 {
     if (o->m_car)
-        return o->m_car->m_1550;
+        return o->m_car->m_fullPhysics;
     return false;
 }
 
 // FUNCTION: 0x0016a360
-// May the owner steer for its attack point? Its car's flag m_1550 must be set, more than 2 s must have passed since the time
-// m_1598, and the road there must have no second lane link (0xFF) or m_1c12 be clear. The if/else must stay.
+// May the owner steer for its attack point? Its car's flag m_fullPhysics must be set, more than 2 s must have passed since the time
+// m_lastHitTime, and the road there must have no second lane link (0xFF) or m_driftCorner be clear. The if/else must stay.
 bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
 {
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     if (!OwnerCarFlag1550(o)) {
         return false;
     } else {
-        CAIRacerBack *r = o->m_1198;
-        if (r->m_1598 < 0.0f || r->m_1598 + 2.0f < r->m_time) {
-            if (((CAIRacerView *)b->m_owner)->m_18c4->m_array->m_recs[((CAIRacerView *)b->m_owner)->m_18c8].m_2 == 0xFF)
+        CAIRacerBack *r = o->m_self;
+        if (r->m_lastHitTime < 0.0f || r->m_lastHitTime + 2.0f < r->m_time) {
+            if (((CAIRacerView *)b->m_owner)->m_seg->m_array->m_recs[((CAIRacerView *)b->m_owner)->m_node].m_2 == 0xFF)
                 return true;
-            return o->m_1c12 ? false : true;
+            return o->m_driftCorner ? false : true;
         }
         return false;
     }
@@ -624,17 +624,17 @@ static __forceinline float SpeedMph(const CSlotCar *car)
 static __forceinline bool JustBehind(CAIBehaviour *b)
 {
     float d = 0.0f - (((CRacer *)b->m_target)->progress.LapDistance() - ((CRacer *)b->m_owner)->progress.LapDistance());
-    if (OWNER->m_2448 + 0.0001f > d)
+    if (OWNER->m_carLength + 0.0001f > d)
         return false;
-    if (!(d > OWNER->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters))
+    if (!(d > OWNER->m_carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters))
         // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
-        return OWNER->m_18c4->m_array->m_recs[*(MATCH_VOLATILE unsigned short *)&OWNER->m_18c8].m_2 == 0xFF;
+        return OWNER->m_seg->m_array->m_recs[*(MATCH_VOLATILE unsigned short *)&OWNER->m_node].m_2 == 0xFF;
     return false;
 }
 #undef OWNER
 
 // FUNCTION: 0x0016a3e0
-// Is the target at a similar speed and just behind (JustBehind)? Then it can be blocked. (m_41, UpdateGaps)
+// Is the target at a similar speed and just behind (JustBehind)? Then it can be blocked. (m_canBlock, UpdateGaps)
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
 {
     if (!b->m_target)
@@ -649,7 +649,7 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
 
 // FUNCTION: 0x0016a4e0
 // Sets the aim point for blocking the target: 15 m or more ahead of it (more the further back it is), moved 1 m sideways
-// away from the owner's side, then checks whether the owner may steer there (m_20). False when the target is not just behind.
+// away from the owner's side, then checks whether the owner may steer there (m_aimAtTarget). False when the target is not just behind.
 bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
 {
     if (!AIBehaviour_SimilarProgress(behaviour)) {
@@ -666,75 +666,75 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     sideBits.f = toOwner.Dot(*(CVec4 *)((char *) owner + 0x10));
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
     float side = sideBits.f;
-    float lead = (0.0f - ((((CRacer *) target)->progress.LapDistance()) - ((CRacer *) owner)->progress.LapDistance())) / (owner->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters);
+    float lead = (0.0f - ((((CRacer *) target)->progress.LapDistance()) - ((CRacer *) owner)->progress.LapDistance())) / (owner->m_carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters);
     lead *= 15.0f;
     lead += 15.0f;
     CVec4 aim;
     aim.v = _mm_add_ps(targetPos.v, (*(CVec4 *)((char *) target + 0x30) * lead).v);
-    behaviour->m_10 = aim;
-    behaviour->m_10 += *(CVec4 *)((char *) behaviour->m_target + 0x10) * (0.0f - side);
-    behaviour->m_20 = AIBehaviour_CanOvertake(0, behaviour);
+    behaviour->m_aimPoint = aim;
+    behaviour->m_aimPoint += *(CVec4 *)((char *) behaviour->m_target + 0x10) * (0.0f - side);
+    behaviour->m_aimAtTarget = AIBehaviour_CanOvertake(0, behaviour);
     return true;
 }
 
 // FUNCTION: 0x0016a620
 // May the owner match the target's speed to stay beside it ("sticky speed")? Close in lap distance, at a similar speed,
-// the target fast enough and not too near sideways. (m_42, UpdateGaps)
+// the target fast enough and not too near sideways. (m_canMatchSpeed, UpdateGaps)
 bool CanMatchSpeed(CAIBehaviour *behaviour)
 {
     if (!behaviour->m_target)
         return false;
     CAIRacerView *owner = (CAIRacerView *)behaviour->m_owner;
-    if (owner->m_2431)
+    if (owner->m_catchupOver)
         return false;
     CRaceProgress *ownerProgress = &((CRacer *)owner)->progress;
-    CAIRacerBack *back = owner->m_1198;
-    if (!(back->m_1598 < 0.0f || back->m_1598 + krLapGapLead < back->m_time))
+    CAIRacerBack *back = owner->m_self;
+    if (!(back->m_lastHitTime < 0.0f || back->m_lastHitTime + krLapGapLead < back->m_time))
         return false;
     float maxLapGap = 40.0f;
-    if (owner->m_2450 != 1)
+    if (owner->m_attackMode != 1)
         maxLapGap = g_aiTuning.m_maximumDistanceFromPlayerStickySpeed;
-    maxLapGap = (maxLapGap - krLapGapLead) * owner->m_23e0 + krLapGapLead;
+    maxLapGap = (maxLapGap - krLapGapLead) * owner->m_aggression + krLapGapLead;
     float ownerLap = ownerProgress->LapDistance();
     float targetLap = ((CRacer *)behaviour->m_target)->progress.LapDistance();
     if (Abs(ownerLap - targetLap) > maxLapGap)
         return false;
-    if (!behaviour->m_22 && ((CAIRacerView *)behaviour->m_owner)->m_2450 != 1) {
+    if (!behaviour->m_matchSpeed && ((CAIRacerView *)behaviour->m_owner)->m_attackMode != 1) {
         float speedDiff = g_slotCars[((CAIRacerView *)behaviour->m_owner)->m_slot].car->velocity.w * g_k38994C
                  - g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C;
         if (Abs(speedDiff) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
             return false;
     }
     CAIRacerView *ownerView = (CAIRacerView *)behaviour->m_owner;
-    int mode = ownerView->m_2450;
+    int mode = ownerView->m_attackMode;
     float minSpeed = g_k3A2928;
     if (mode == 1)
         minSpeed = 60.0f;
     if (minSpeed > g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C)
         return false;
-    if (mode == 0 && AIOwner(behaviour->m_target)->m_11ee)
+    if (mode == 0 && AIOwner(behaviour->m_target)->m_boosting)
         return false;
-    if (((CAIRacerView *)behaviour->m_owner)->m_2444 * 1.1f > behaviour->m_38)
+    if (((CAIRacerView *)behaviour->m_owner)->m_carWidth * 1.1f > behaviour->m_sideGap)
         return false;
     return true;
 }
 
 // FUNCTION: 0x0016a7d0?UpdateGaps@CAIBehaviour@@
-// The distances to the target (m_38 sideways, m_3c ahead) and what they allow; all zero without a target.
+// The distances to the target (m_sideGap sideways, m_aheadGap ahead) and what they allow; all zero without a target.
 void CAIBehaviour::UpdateGaps()
 {
     if (m_target) {
-        m_38 = CarGapOther((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
-        m_3c = CarGapAhead((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
-        m_40 = IsLinedUp(this);
-        m_41 = AIBehaviour_SimilarProgress(this);
-        m_42 = CanMatchSpeed(this);
+        m_sideGap = CarGapOther((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
+        m_aheadGap = CarGapAhead((const CCarEntity *)m_owner, (const CCarEntity *)m_target);
+        m_linedUp = IsLinedUp(this);
+        m_canBlock = AIBehaviour_SimilarProgress(this);
+        m_canMatchSpeed = CanMatchSpeed(this);
     } else {
-        m_38 = 0.0f;
-        m_3c = 0.0f;
-        m_40 = false;
-        m_41 = false;
-        m_42 = false;
+        m_sideGap = 0.0f;
+        m_aheadGap = 0.0f;
+        m_linedUp = false;
+        m_canBlock = false;
+        m_canMatchSpeed = false;
     }
 }
 
@@ -799,14 +799,14 @@ void CAIBehaviour::UpdateFlash()
 bool CAIBehaviour::TryAttack()
 {
     CAIOwner *owner = m_owner;
-    if (owner->m_2450 == 0 && owner->m_target != -1) {
+    if (owner->m_attackMode == 0 && owner->m_target != -1) {
         CRacer *target = g_raceState.racers[owner->m_target];
         if (target && target->progress.kind == 1) {
             m_target = target;
             UpdateGaps();
-            m_40 = true;
+            m_linedUp = true;
             float duration;
-            if (m_38 > 1.0f) {
+            if (m_sideGap > 1.0f) {
                 duration = g_aiTuning.m_slamTimeSeconds;
                 m_state = 4;
             } else {

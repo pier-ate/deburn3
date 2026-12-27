@@ -50,45 +50,45 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const stru
 class CB3OnScreenKeyboardComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xCDCB0
+    void UpdateFrame(int arg);                // 0xCDCB0
     void Release();                     // 0xCDD80
     void Show(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4)
 
     void SetupKeys(unsigned char flag, bool a, bool b);   // 0xCED80 (this, a and b on the stack, flag=AL, ret 0xC)
     void PressKey(CFeIdPair page);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8)
-    void Func_CF0D0(bool flag, int type, int index); // declared, but defined nowhere: use the form below
-    void Func_CF0D0(bool flag, CFeIdPair page);     // 0xCF0D0 (this=ESI, flag=AL, the pair by value on the stack, ret 8)
+    void HighlightKey(bool flag, int type, int index); // declared, but defined nowhere: use the form below
+    void HighlightKey(bool flag, CFeIdPair page);     // 0xCF0D0 (this=ESI, flag=AL, the pair by value on the stack, ret 8)
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
     // Page selectors, all this=EAX.
-    void Func_CDF80();                              // 0xCDF80
+    void SelectShift();                              // 0xCDF80
     bool Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept)
     void SelectNextLeft();                              // 0xCE080
     void SelectNextRight();                              // 0xCE140
     void SelectNextUp();                              // 0xCE200
     void SelectNextDown();                              // 0xCE250
-    void SelectPage2();                             // 0xCDFC0 (this=EAX)
-    void SelectPage3();                             // 0xCE000 (this=EAX)
-    void SelectPage4();                             // 0xCE040 (this=EAX)
+    void SelectCapsLock();                             // 0xCDFC0 (this=EAX)
+    void SelectSymbols();                             // 0xCE000 (this=EAX)
+    void SelectAccents();                             // 0xCE040 (this=EAX)
     void SetAllowableCharacters(int value);                     // 0xD0120 (this=ECX, value=EAX)
-    void Func_CFDE0();                              // 0xCFDE0 (this=EBX): adds a text line
+    void MoveCursorRight();                              // 0xCFDE0 (this=EBX): adds a text line
     void AddCharToString(unsigned short key);            // 0xCFA90 (this=ESI, key on the stack, ret 4): one key press of the text entry
-    void Func_CFCC0();                              // 0xCFCC0 (this=EBX): takes a character off the shown text
+    void MoveCursorLeft();                              // 0xCFCC0 (this=EBX): takes a character off the shown text
     void SetupTable();                              // 0xCE2B0 (this=EDI, caller-pop)
-    void Func_CFF40();                              // 0xCFF40 (this=ESI): redraws the text
+    void PlaceTextCursor();                              // 0xCFF40 (this=ESI): redraws the text
     bool Prepare(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
 
     char          m_0C[0x10 - 0x0C];
     CFeIdPair     m_page;               // +0x10
-    unsigned char m_18;                 // +0x18 one-shot shift, 0 / 1 (must stay a byte, not a bool)
-    bool          m_19;                 // +0x19 caps lock
-    bool          m_1A;                 // +0x1A
-    bool          m_1B;                 // +0x1B
+    unsigned char m_shift;                 // +0x18 one-shot shift, 0 / 1 (must stay a byte, not a bool)
+    bool          m_capsLock;                 // +0x19 caps lock
+    bool          m_symbols;                 // +0x1A
+    bool          m_accents;                 // +0x1B
     char          m_1C[0x48 - 0x1C];
-    CFeSpriteDef *m_48;                 // +0x48 on layer m_layer
-    CFeSpriteDef *m_4C;                 // +0x4C on layer m_layer + 1
+    CFeSpriteDef *m_panel;                 // +0x48 on layer m_layer
+    CFeSpriteDef *m_tableSprite;                 // +0x4C on layer m_layer + 1
     char          m_50[0x3208 - 0x50];
-    int           m_3208;               // +0x3208
+    int           m_allowedTextId;               // +0x3208
     char          m_320C[0x3220 - 0x320C];
 };
 

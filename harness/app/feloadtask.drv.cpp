@@ -187,7 +187,7 @@ extern CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 extern const char *g_feMovieGroup;                     // 0x3C8388
 extern const char *g_feMovieCfg;     // 0x3C8384
-void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_memoryManager.m_rec964.size };
+void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_memoryManager.m_moviePackets.size };
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {
@@ -237,7 +237,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
         CTaskLink *task = (CTaskLink *)&g_frontEnd;
         g_sink = task->Start();         // virtual slot 1 (called through the base: this in ecx)
     }
-    g_frontEnd.Func_154A0();
+    g_frontEnd.CloseMovie();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
     g_sink = g_frontEnd.LoadMovie();    // 0x7891b: push &g_frontEnd; call; mov [ebx+0xd],al            // 0x14d89
     // 0x14bb6: push arg2; push arg1; push &g_menuFlow; xor edi,edi; call

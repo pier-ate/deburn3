@@ -7,7 +7,7 @@
 class CB3ImageRowComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
+    void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCB560
     // 0xCB470: sets up `count` icons. this on the stack, count=EAX,
     // colours=EDX (stride 0x10), ret 0x1C. The five tables are 8 bytes per icon (static .data).

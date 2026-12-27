@@ -20,9 +20,9 @@ inline float UnplacedConstants449(float r) { return r * krPlacementAngle; }
 // FUNCTION: 0x00166eb0
 void CPlayerFlowPart::Reset()
 {
-    if ((!g_game.flag || !g_paused) && (m_flow->m_flags & PLAYERFLOW_FLAG_400))
-        g_game.b2E21E = true;
-    m_33 = false;
+    if ((!g_game.worldRunning || !g_paused) && (m_flow->m_flags & PLAYERFLOW_FLAG_400))
+        g_game.runWorldRequest = true;
+    m_active = false;
 }
 
 // FUNCTION: 0x00166ee0

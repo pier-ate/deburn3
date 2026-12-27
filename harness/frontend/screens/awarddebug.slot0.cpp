@@ -1,4 +1,4 @@
-// Stand-ins and data for CB3MyBurnoutDevelopmentPage::Slot0 (0x7AF50) in src/frontend/screens/awarddebug.cpp.
+// Stand-ins and data for CB3MyBurnoutDevelopmentPage::Update (0x7AF50) in src/frontend/screens/awarddebug.cpp.
 #include "frontend/flowviews.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"

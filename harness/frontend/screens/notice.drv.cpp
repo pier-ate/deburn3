@@ -1,5 +1,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
-// Harness driver for src/frontend/screens/notice.cpp (m19: CB3PlayVideoPage::Show 0x86F70; Slot0 0x871D0
+// Harness driver for src/frontend/screens/notice.cpp (m19: CB3PlayVideoPage::Show 0x86F70; Update 0x871D0
 // is the real draft body (p559), its callees left unresolved).
 #define SS_GLOBALS
 #define SS_R7B
@@ -36,8 +36,8 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->draw = DrawFeCameraSprite;
 }
 
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI, calls out.
-void CB3FrontEnd::Func_154A0()
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI, calls out.
+void CB3FrontEnd::CloseMovie()
 {
     // A local live across the calls takes ESI, leaving EDI to `this` (headdu.drv.cpp).
     char *p = (char *)g_ssSink[27];
@@ -106,12 +106,12 @@ bool CB3LoadingBarComponent::Prepare(int arg)
     return true;
 }
 
-CB3PlayVideoPage g_noticeScreen;           // keeps the vtable (and Slot0) alive
+CB3PlayVideoPage g_noticeScreen;           // keeps the vtable (and Update) alive
 CB3PlayVideoPage *volatile g_pNotice = &g_noticeScreen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CB3PlayVideoPage *s = &g_screenMgr.m_s37F8;
+    CB3PlayVideoPage *s = &g_screenMgr.m_playVideo;
     s->Show(g_ssSink[0], g_ssSink[1], g_ssSink[2] != 0, g_ssF[0]);     // 0x67880-style call: this=ECX, text=EAX
     s->Show(0xF90, 1, true, 0.5f);
-    g_pNotice->Slot0();                             // 0x871D0 (virtual slot 0, through the vtable)
+    g_pNotice->Update();                             // 0x871D0 (virtual slot 0, through the vtable)
 }

@@ -5,7 +5,7 @@
 #define ASSETS_UIPATHS_H
 
 struct SUiItem { float x0, y0, x1, y1, x2, y2, x3, y3, t0, t1; };       // a Bezier segment and its part of the path's time
-struct SPickList5 { short x, y; int m_04, m_08; SUiItem *items; int count; };
+struct SPickList5 { short x, y; int moviePlace, movie; SUiItem *items; int count; };
 struct SPickList2 { SUiItem *items; int count; };
 
 #include "../../src/core/uipathdecls.inc"

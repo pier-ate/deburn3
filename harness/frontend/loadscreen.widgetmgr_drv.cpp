@@ -5,7 +5,7 @@
 extern "C" int __cdecl _purecall() { return 0; }
 
 // Stand-ins for the widget virtuals (each lives in its own src/frontend/widgets/ TU). The empty ones (0x249B0, 0x20CD0) are in the source (p5x).
-#define WIDGET_SLOT0(C)   void C::Slot0(int arg) {}
+#define WIDGET_SLOT0(C)   void C::UpdateFrame(int arg) {}
 #define WIDGET_RELEASE(C) void C::Release() {}
 #define WIDGET_STUBS(C) WIDGET_SLOT0(C) WIDGET_RELEASE(C)
 WIDGET_STUBS(CB3AwardTextComponent)

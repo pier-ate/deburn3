@@ -85,7 +85,7 @@ extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
 struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
 
-// The numbers of V02 0x15F5E0.
+// The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
 #define kShotMaxDist    50.0f                   // 0x003B16B8
 #define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
@@ -105,14 +105,14 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
-// Activates the shot (CB3PlayerCameraManager::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
+// FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
+// Activates the shot (CB3PlayerCameraManager::SetActiveBehaviour calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
 // further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
 // the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
-// with capped steps (as V04), fov 25, then Place(out, 5).
-bool CB3BehaviourTrackSide::V02(CCamOut *out)
+// with capped steps (as Update), fov 25, then Place(out, 5).
+bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
     char *rc = (char *)racer;
@@ -204,7 +204,7 @@ bool CB3BehaviourTrackSide::V02(CCamOut *out)
     }
     }
     if (m_20 == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
-        // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
+        // Mode 0: aim the roadside shot at the racer (the Update steps without the pitch fallback).
         out->m_10 = kShotFovRoadside;
         CMatrix a;
         a.row[0].v = g_vecX.v;
@@ -260,14 +260,14 @@ bool CB3BehaviourTrackSide::V02(CCamOut *out)
     }
     return true;
 }
-// The same racer seen from +0x10, as V04 0x160080 takes it.
+// The same racer seen from +0x10, as Update 0x160080 takes it.
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
-// FUNCTION: 0x00160080 ?V04@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
-void CB3BehaviourTrackSide::V04(CCamOut *out, float dt)
+void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {
     if (m_20 != 0)
         return;

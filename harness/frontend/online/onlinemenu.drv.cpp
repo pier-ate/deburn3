@@ -17,11 +17,11 @@ char g_menuFlowStorage[0x970];
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
-void CB3OnlineMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+void CB3OnlineMenuPage::Release() {}    // 0x20CD0, the shared empty function
 CB3OnlineMenuPage g_screen4BC0;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen4BC0;
-    s->Slot0();
+    s->Update();
 }

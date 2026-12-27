@@ -1,4 +1,4 @@
-// Stand-ins for 0x62EE0 CCarSlots::Func_62EE0: the file device, the table fix-up and g_feRandom.
+// Stand-ins for 0x62EE0 CCarSlots::UpdateLoadPicture: the file device, the table fix-up and g_feRandom.
 #include "frontend/randomunlock.h"
 #include "core/loadqueue.h"
 #include "cg1/spheretree.h"

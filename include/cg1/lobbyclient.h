@@ -107,7 +107,7 @@ enum
     RANKSEL_LIST       = 'list',
 };
 
-// Result of CLobbyClient::GetRequestStatus (slot 3, 0x1B99D0).
+// Result of CLobbyClient::GetLobbyStatus (slot 3, 0x1B99D0).
 enum ELobbyRequestStatus
 {
     LOBBYREQ_PENDING = 0,
@@ -137,7 +137,7 @@ struct SLobbyGameParams
 typedef bool (*LobbyGameListCb)(const char *name, int id, int a, int b, int c, int players, int d, int e,
                                 int f, int g, int h, int i, int j, int flags, void *user);
 
-typedef LobbyPlayerListCb PlayerListCb;   // slot 17 reports one entry with the same callback as ListPlayers
+typedef LobbyPlayerListCb PlayerListCb;   // slot 17 reports one entry with the same callback as ForAllPlayersInLobby
 
 // The new-account form (0x1BA310, 'accc'); every text field is a C string.
 struct SLobbyAccount
@@ -167,7 +167,7 @@ struct SLobbyCreateParams
     int         m_leaveArg;             // +0x38
 };
 
-// The lobby client. Most requests end later: GetRequestStatus says how, once a frame's UpdateState has seen the answer.
+// The lobby client. Most requests end later: GetLobbyStatus says how, once a frame's Update has seen the answer.
 class CLobbyClient
 {
 public:
@@ -178,50 +178,50 @@ public:
 
     // The 53 slots of vtable 0x3AC6F8, in order, bodies in lobbyclient.cpp. Calls on `g_netSession.m_lobby` itself are direct, as in
     // the game; through a `CLobbyClient *` they go through the table unless they are written `lobby->CLobbyClient::F()`.
-    virtual void Reset(int unused);     // slot 0, 0x1B9090 (ret 4)
+    virtual void Construct(int unused);     // slot 0, 0x1B9090 (ret 4)
     // Slots 1, 7 and 14 must stay inline: the linker folds them into equal functions of other files.
-    virtual void Slot1() {}             // slot 1: empty (0x20CD0)
-    virtual int  UpdateState();         // slot 2, 0x1BA110: the per-frame poll, returns the request status
-    virtual int  GetRequestStatus();    // slot 3 (+0x0C), 0x1B99D0
+    virtual void Destruct() {}             // slot 1: empty (0x20CD0)
+    virtual int  Update();         // slot 2, 0x1BA110: the per-frame poll, returns the request status
+    virtual int  GetLobbyStatus();    // slot 3 (+0x0C), 0x1B99D0
     // slot 4, 0x1B9480 (ret 0x18): opens the lobby connection with the session's two completion callbacks.
-    virtual bool Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
+    virtual bool Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
                              int language);
     virtual void Vfn05();               // slot 5, 0x1B9740
-    virtual int  GetGameCount(int unused);  // slot 6, 0x1B9890 (always 0)
-    virtual void Slot7(int a, int b) {} // slot 7: empty (0x24BA0, ret 8)
-    virtual int  OpenSession(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
-    virtual int  Logout();              // slot 9, 0x1BAA40
-    virtual void Login(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
+    virtual int  GetMemoryRequirements(int unused);  // slot 6, 0x1B9890 (always 0)
+    virtual void SetMemoryBuffer(int a, int b) {} // slot 7: empty (0x24BA0, ret 8)
+    virtual int  ConnectToServer(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
+    virtual int  DisconnectFromServer();              // slot 9, 0x1BAA40
+    virtual void LogInToServer(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
     virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4): 'gcre' (same parameters as CreateGame)
     virtual int  Join(const struct SLobbyRequest *request);     // slot 12, 0x1BAD70 (ret 4; frontend/online/onlinefe.h has SLobbyRequest)
-    virtual void Func_1BAF70();         // slot 13, 0x1BAF70
-    virtual int  Slot14() { return GetRequestStatus(); }    // slot 14: GetRequestStatus() through the table (0x1213A0)
-    virtual int  ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14)
+    virtual void LeaveCurrentGame();         // slot 13, 0x1BAF70
+    virtual int  EndGame() { return GetLobbyStatus(); }    // slot 14: GetLobbyStatus() through the table (0x1213A0)
+    virtual int  ForAllGames(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14)
     virtual void Vfn16();               // slot 16, 0x1BB690
-    virtual int  Vfn17(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
-    virtual int  ListPlayers(int first, int last, LobbyPlayerListCb cb, void *ctx);   // slot 18, 0x1BB5B0 (ret 0x10)
-    virtual void QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);   // slot 19, 0x1BB6B0 (ret 0x18): `cb` for each matching player
+    virtual int  GetPlayerInLobby(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
+    virtual int  ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb, void *ctx);   // slot 18, 0x1BB5B0 (ret 0x10)
+    virtual void ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);   // slot 19, 0x1BB6B0 (ret 0x18): `cb` for each matching player
     virtual int  AbortRequest();        // slot 20, 0x1BB910
     virtual int  GetErrorText(char *out);   // slot 21, 0x1BBB30 (ret 4)
     virtual int  GetRequestStatus2(int a, int b);   // slot 22, 0x1BBB60 (ret 8)
     virtual bool IsLoggedIn();          // slot 23, 0x1BC810
     virtual int  GetUserId();           // slot 24, 0x1BC800
     virtual void StartGame();           // slot 25, 0x1BB920 ('gsta')
-    virtual bool IsGameRanked();        // slot 26, 0x1BB970 (sysflags bit 19)
-    virtual void ClearGameRanked();     // slot 27, 0x1BB980 ('gset')
+    virtual bool HasLaunched();        // slot 26, 0x1BB970 (sysflags bit 19)
+    virtual void LaunchComplete();     // slot 27, 0x1BB980 ('gset')
     virtual void SendBytesChat(const char *bytes, int count);   // slot 28, 0x1BB9F0 (ret 8): 'mesg' carrying "n,b0,b1,..."
     virtual bool PopMessage(char **text, int *size, int unused);   // slot 29, 0x1BBAE0 (ret 0xC)
     virtual int  GetHostPlayerId();     // slot 30 (+0x78), 0x1BBB70
     virtual int  GetOwnPlayerId();      // slot 31, 0x1BBBE0
     virtual void FindUserByMail(const char *mail);  // slot 32, 0x1BBC40 ('lost')
     virtual void FindUserByName(const char *name);  // slot 33, 0x1BBCA0 ('lost')
-    virtual bool SetPresenceCallback(int a, int b); // slot 34, 0x1BBD00
-    virtual void *GetGameList();        // slot 35, 0x1BC7C0 (+0x2C4)
-    virtual void QueryOnline(const char *persona, int a, int b);   // slot 36, 0x1BBD20 ('onln')
-    virtual void ListBuddies(BuddyListCb cb, void *ctx);    // slot 37, 0x1BC090 (ret 8): reports each buddy-list entry to `cb`
+    virtual bool RegisterServerDisconnectCallback(int a, int b); // slot 34, 0x1BBD00
+    virtual void *GetSessionKey();        // slot 35, 0x1BC7C0 (+0x2C4)
+    virtual void GetRoomUserIn(const char *persona, int a, int b);   // slot 36, 0x1BBD20 ('onln')
+    virtual void ForAllLobbys(BuddyListCb cb, void *ctx);    // slot 37, 0x1BC090 (ret 8): reports each buddy-list entry to `cb`
     virtual int  SelectRoom(int id);    // slot 38, 0x1BC150 (ret 4): 'move' to room `id`
     virtual void RequestNews(int id, NewsHookT hook, int arg);  // slot 39, 0x1BC250 (ret 0xC): fetches the news record `id` ('news')
-    virtual void *GetRoom(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
+    virtual void *GetAlternateAccountName(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
     virtual bool IsGameOwner();         // slot 41 (+0xA4), 0x1BC7D0: m_game->m_owner == m_userName
     virtual void SetGameParams(const SLobbyGameParams *params);   // slot 42, 0x1BC3A0 (ret 4): 'gset' USERPARAMS
     virtual int  CreateGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4)
@@ -231,10 +231,10 @@ public:
     // slot 47, 0x1BB370 (ret 8): asks for the game list; 2 when the callback stops the walk, else the request status.
     virtual int  ListGames(void *callback, void *user);
     virtual bool SendChat(const char *text);    // slot 48, 0x1BC820 (ret 4): 'mesg' with TEXT/ATTR
-    virtual bool SetBuddyCallback(int a, int b);    // slot 49, 0x1BC8C0
-    virtual void Func_1BC900(const void *record, int mode);     // slot 50, 0x1BC900 (ret 8): sends the game's state record
-    virtual void *GetRoomInfo();        // slot 51, 0x1BC9F0 (m_room + 0x1C)
-    virtual bool IsConnected();         // slot 52, 0x1BC7F0
+    virtual bool RegisterChatMessageCallback(int a, int b);    // slot 49, 0x1BC8C0
+    virtual void KickPlayer(const void *record, int mode);     // slot 50, 0x1BC900 (ret 8): sends the game's state record
+    virtual void *GetCurrentLobbyName();        // slot 51, 0x1BC9F0 (m_room + 0x1C)
+    virtual bool AmIInGame();         // slot 52, 0x1BC7F0
 
     // Not in the game: old names of the slots above, declared only for the test drivers in harness/.
     void Vfn00(); void Vfn03(); void Vfn06(); void Vfn09(); void Vfn20(); void Vfn21(); void Vfn22();
@@ -250,7 +250,7 @@ public:
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
 
     // Steps and checks of the per-frame poll and other helpers.
-    bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_request's game
+    bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_searchList's game
     bool ProcessLoginState();           // 0x1B9C80 (this=ESI): the steps of a login (LoginState below)
 
     bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4)
@@ -282,11 +282,11 @@ public:
     bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI)
     bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI)
     bool DispatchListDone();                                            // 0x1B9C10 (this=ESI)
-    bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_request's list
+    bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_searchList's list
     bool CheckKicked();                 // 0x1B9B40 (this=ESI): leaves the game once our name is missing from the player list
     int  UnlockGame();                                                  // 0x1BD870
     int  LockGame();                                                    // 0x1BD8F0
-    void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_3f0's list
+    void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_playerList's list
     // The callback of ListGames.
     typedef bool (*ListCallback)(char *name, int a, int b, unsigned c, int d, int e, int f, int g, unsigned h, unsigned i, int j, int k, int l, unsigned char flags, void *user);
 
@@ -309,53 +309,53 @@ public:
     char        m_pad17;
     int         m_resultCount;          // +0x18
     int         m_1c;                   // +0x1C
-    bool        m_connected;            // +0x20
+    bool        m_inGame;            // +0x20
     bool        m_21;                   // +0x21
     bool        m_loggedIn;             // +0x22
     char        m_pad23;
     bool        m_resultReady;          // +0x24
-    bool        m_25;                   // +0x25
+    bool        m_joinConfirmed;                   // +0x25
     char        m_pad26[0x28 - 0x26];
-    int         m_28;                   // +0x28
+    int         m_missingPolls;                   // +0x28
     char        m_pad2c[0x30 - 0x2c];
     int         m_userId;               // +0x30
     int         m_34;                   // +0x34
     SLobbyGame *m_game;                 // +0x38
-    int         m_3c;                   // +0x3C
+    int         m_lastPlayerCount;                   // +0x3C
     char        m_slot[8][0x24];        // +0x40: 8 entries of 0x24 (first byte cleared by 0x1B9480)
     char       *m_room;                 // +0x160
     int         m_164;                  // +0x164
     bool        m_168;                  // +0x168
     char        m_pad169[0x274 - 0x169];
-    char        m_rooms[5][0x10];       // +0x274
-    char        m_gameList[0x348 - 0x2c4];  // +0x2C4
+    char        m_alternateNames[5][0x10];       // +0x274
+    char        m_sessionKey[0x348 - 0x2c4];  // +0x2C4
     char        m_gameName[0x3a8 - 0x348];  // +0x348
     char        m_userName[0x20];       // +0x3A8
     char        m_pad3c8[0x3d4 - 0x3c8];
-    int         m_3d4[4];               // +0x3D4 (the open call's port and callbacks)
-    void       *m_3e4;                  // +0x3E4
-    void       *m_request;              // +0x3E8 pending request handle (0x1BB020)
-    void       *m_3ec;                  // +0x3EC
-    void       *m_3f0;                  // +0x3F0
+    int         m_prepareCbs[4];               // +0x3D4 (the open call's port and callbacks)
+    void       *m_roomList;                  // +0x3E4
+    void       *m_searchList;              // +0x3E8 pending request handle (0x1BB020)
+    void       *m_joinedGameList;                  // +0x3EC
+    void       *m_playerList;                  // +0x3F0
     char        m_pad3f4[0x3fc - 0x3f4];
     char        m_errorText[0x40c - 0x3fc]; // +0x3FC
-    int         m_presenceCb[2];        // +0x40C
+    int         m_disconnectCb[2];        // +0x40C
     char        m_pad414[0x438 - 0x414];
     int         m_onlineArgs[2];        // +0x438
     char        m_pad440[0x46c - 0x440];
-    int         m_46c;                  // +0x46C
+    int         m_newsId;                  // +0x46C
     char        m_pad470[0x478 - 0x470];
     int         m_478;                  // +0x478
-    int         m_47c;                  // +0x47C
-    int         m_480;                  // +0x480
-    int         m_484;                  // +0x484
-    int         m_buddyCb[2];           // +0x488
-    int         m_490[4];               // +0x490 (-1 = none)
+    int         m_searchCount;                  // +0x47C
+    int         m_searchDoneCb;                  // +0x480
+    int         m_searchDoneArg;                  // +0x484
+    int         m_chatCb[2];           // +0x488
+    int         m_handlers[4];               // +0x490 (-1 = none)
     RankQueryT *m_rankQuery;            // +0x4A0
     int         m_4a4;                  // +0x4A4
     int         m_4a8;                  // +0x4A8
     char        m_pad4ac[0x4b0 - 0x4ac];
-    void       *m_4b0;                  // +0x4B0
+    void       *m_statsTracker;                  // +0x4B0
     bool        m_4b4;                  // +0x4B4
     char        m_pad4b5[0x4b8 - 0x4b5];
     const char *m_language;             // +0x4B8 "en"
@@ -364,8 +364,8 @@ public:
     int         m_webSize;              // +0x4C4
     char       *m_webText;              // +0x4C8
     short       m_webPollsLeft;         // +0x4CC
-    bool        m_4ce;                  // +0x4CE
-    bool        m_4cf;                  // +0x4CF
+    bool        m_kicked;                  // +0x4CE
+    bool        m_cablePlugged;                  // +0x4CF
 };
 typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   // the buddy client follows
 
@@ -402,7 +402,7 @@ void LobbyPushCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyDiscCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BB310
 void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BAA70 (reply with 'IDENT' and 'NAME')
-void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1BC310 (success code is 'new0' + m_46c)
+void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1BC310 (success code is 'new0' + m_newsId)
 // 0x1BA900: a session-level completion callback (called by the library).
 void LobbySessionCallback(int a, int b, int status, CLobbyClient *client);
 // 0x1B8E80 / 0x1B8F60 (stdcall, ret 8): "%d," joined into `out` for nine / three integers.
@@ -427,7 +427,7 @@ void LobbyApiCloseList(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163
 void LobbyApiDelHandler(LobbyApiRefT *lobby, int id);             // 0x2162F0
 void LobbyApiDestroy(LobbyApiRefT *lobby);                      // 0x216EF0
 void LobbyTrackerFree(void *p);                                     // 0x21BC30
-// EA's list behind CLobbyClient::m_3f0: count at +0x14, entries at +0x40.
+// EA's list behind CLobbyClient::m_playerList: count at +0x14, entries at +0x40.
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
 typedef int (*LobbyListFilterT)(void *ctx, void *list, const int *entry);

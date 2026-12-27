@@ -71,10 +71,10 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
 }
 // 0x158A60: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { g_ssSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[3]; }
-// 0xBEAE0 EntryFlag (this=EAX, index=EDX): a leaf.
+// 0xBEAE0 IsUnlocked (this=EAX, index=EDX): a leaf.
 // esc357: the game leaf's shape (state tests through this with ECX as the temporary, then index*3) for
 // index=EDX (the old body took ECX); CanPageForward likewise for this=EAX (was ECX).
-unsigned char CB3CarouselComponent::EntryFlag(int index)
+unsigned char CB3CarouselComponent::IsUnlocked(int index)
 {
     int *p = (int *)this;
     if (p[0x234 / 4] == 4) {
@@ -99,9 +99,9 @@ void CB3HelpBarComponent::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
 // esc357: game this=ECX (virtual, called directly); a live instance emits the vtable (ours was EAX).
 static CB3HelpBarComponent g_ssHelpBarLive;
 void *volatile g_ssHelpBarLiveP = &g_ssHelpBarLive;
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 // 0xC9F50: this=ECX.
-bool CB3HelpBarComponent::Func_C9F50() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
+bool CB3HelpBarComponent::Prepare() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xC9F10: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
 void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
@@ -156,20 +156,20 @@ void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (in
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
 // 0x141400 (this=EAX), 0x142450 (this=ESI).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void CSfxPlayer::Func_142450() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayPaint() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
 
 // 0xC1530 / 0xBF860: this=ECX.
 __declspec(noinline) void CB3CarViewComponent::Release() { g_ssSink[25] <<= (int)this; g_ssClob(); }
 __declspec(noinline) void CB3CarStatsComponent::Release() { g_ssSink[26] <<= (int)this; g_ssClob(); }
-CB3CarSelectPage g_slot0Screen;            // keeps the vtable (and Slot0) alive
+CB3CarSelectPage g_slot0Screen;            // keeps the vtable (and Update) alive
 CB3CarSelectPage *volatile g_pScreen = &g_slot0Screen;
 extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst, int mode, CgsID id)
 {
     FeSetScreenHeader(mode, id);
-    g_pScreen->Func_720B0();
-    g_pScreen->Slot0();
-    g_pScreen->Slot1();
+    g_pScreen->RefreshPrompts();
+    g_pScreen->Update();
+    g_pScreen->Release();
 }
 
 // 0x717B0 OpenCarShow (stdcall, called from the flow code like flow/gamelobby's call sites); its callees are
@@ -186,7 +186,7 @@ bool CB3PromptBarComponent::Refresh()
     int keep = g_ssSink[50];
     g_ssSink[42] = (int)this;
     g_ssClob();
-    g_ssSink[51] = (int)m_0c + keep;
+    g_ssSink[51] = (int)m_upperPanel + keep;
     g_ssSink[50] = keep;
     return true;
 }
@@ -221,12 +221,12 @@ void CB3CarouselComponent::PrepareCarSelect(int a, int b, int c, int d, bool e, 
     m_state = 0;
     g_ssSink[44] = a;
     g_ssClob();
-    m_234 = b + c + d + g;          // this live across the call: this=ESI
+    m_kind = b + c + d + g;          // this live across the call: this=ESI
 }
 // esc355: 0xB9D10 / 0xBA1C0 this=ESI, the float on the stack, ret 4 (declarations right; the bodies made it
 // this=EAX + XMM0): CB3LoadingScreenPage's form.
 void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
-void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[46] = (int)this; }
+void CB3BackgroundComponent::FadePatternTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[46] = (int)this; }
 // esc357: 0xBEC10 this=ESI (stores at entry, used after the call), b on the stack, ret 4 (ours was EAX/ECX).
 bool CB3CarStatsComponent::Open(bool b)
 {

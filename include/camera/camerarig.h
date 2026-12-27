@@ -61,8 +61,8 @@ struct __declspec(align(16)) CCamRig
 class CCameraBase
 {
 public:
-    virtual void V00();                         // 0x15B160 (camerarig.cpp): clears the byte at +4
-    virtual void V01() {}                       // 0x20CD0 (NullFunction)
+    virtual void Construct();                         // 0x15B160 (camerarig.cpp): clears the byte at +4
+    virtual void Destruct() {}                       // 0x20CD0 (NullFunction)
 };
 
 // The camera that uses the rig; it can also glide from one placement to the next. (CCamRig above is a separate view of the same
@@ -70,9 +70,9 @@ public:
 class CB3BehaviourCluster : public CCameraBase
 {
 public:
-    virtual bool Fill(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
-    virtual void V03(int) {}                    // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x15B540 (callee-pop 8)
+    virtual bool Prepare(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
+    virtual void Release(int) {}                    // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x15B540 (callee-pop 8)
 
     char    m_pad04[0x40 - 4];
     CVec4   m_target;           // +0x40

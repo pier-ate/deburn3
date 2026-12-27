@@ -16,8 +16,8 @@ struct SMenuBody                        // 0x14 bytes
     void                 *items;        // +0x08 the item records
     unsigned char         style;        // +0x0C
     unsigned char         kind;         // +0x0D
-    unsigned char         m_0e;         // +0x0E
-    int                   m_10;         // +0x10
+    unsigned char         m_disabled;         // +0x0E
+    int                   m_choiceDisabled;         // +0x10
 };
 
 #endif

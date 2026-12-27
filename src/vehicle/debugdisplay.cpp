@@ -91,7 +91,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->b09 = false;
     d->b0B = false;
     d->show06 = false;
-    d->b0A = false;
+    d->showTrackMesh = false;
     d->showCollisionTris = false;
     d->b0D = false;
     d->b0E = false;
@@ -197,14 +197,14 @@ void DrawEntityBoxes()
             if ((CEntitySlot *)g_fxContacts[j].e[0] == s || (CEntitySlot *)g_fxContacts[j].e[1] == s)
                 colour.g = 1.0f;
         }
-        c[0].x = s->x0;
-        c[0].z = s->z0;
-        c[1].x = s->x1;
-        c[1].z = s->z0;
-        c[2].x = s->x1;
-        c[2].z = s->z1;
-        c[3].x = s->x0;
-        c[3].z = s->z1;
+        c[0].x = s->minX;
+        c[0].z = s->minZ;
+        c[1].x = s->maxX;
+        c[1].z = s->minZ;
+        c[2].x = s->maxX;
+        c[2].z = s->maxZ;
+        c[3].x = s->minX;
+        c[3].z = s->maxZ;
         line.a = c[0];
         line.b = c[1];
         line.Draw(&colour);
@@ -489,7 +489,7 @@ static __forceinline void DrawQueuedDebugVerts()
 }
 
 // FUNCTION: 0x00116cb0
-// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (b0A)
+// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (showTrackMesh)
 // or by the kind of surface.
 void DrawStreamDebug(CDebugDisplay *d)
 {
@@ -504,7 +504,7 @@ void DrawStreamDebug(CDebugDisplay *d)
     CVec4 query;
     query = pos;
     int slot = WorldSectionAt(ws, &query);
-    if (d->b0A) {
+    if (d->showTrackMesh) {
         g_debugVertCountB = 0;
         g_random478A38.b = 0x2B9D6F8;
         g_random478A38.a = 0xFD462907;

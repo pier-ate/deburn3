@@ -32,7 +32,7 @@ void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        reinterpret_cast<CB3OnlineNewsMenuPage *>(&g_screenMgr.m_s9518)->Activate();     // 0xA66A0
+        reinterpret_cast<CB3OnlineNewsMenuPage *>(&g_screenMgr.m_onlineNewsMenu)->Activate();     // 0xA66A0
         break;
 
     case FLOW_MSG_RESULT:

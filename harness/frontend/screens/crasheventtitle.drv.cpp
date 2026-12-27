@@ -15,7 +15,7 @@
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-void *volatile g_escape006[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_19fd };
+void *volatile g_escape006[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_loading };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4; calls out.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -61,9 +61,9 @@ bool CB3PromptBarComponent::Refresh()
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    g_screenMgr.m_s0C14.Activate();
+    g_screenMgr.m_crashIntro.Activate();
 }
 
 // ---- the driver of C_vt_003AC00C.cpp until q2x (tools/filemerge.py) ----
-void CB3CrashIntroPage::Slot1() {}
+void CB3CrashIntroPage::Release() {}
 CB3CrashIntroPage g_screen;

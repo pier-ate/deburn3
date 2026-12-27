@@ -5,11 +5,11 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 
-void C_vt_003ABE94::Slot1() {}          // 0x20CD0, the shared empty function
+void C_vt_003ABE94::Release() {}          // 0x20CD0, the shared empty function
 C_vt_003ABE94 g_pressStart;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenI12 *s = &g_pressStart;
-    s->Slot0();
+    s->Update();
 }

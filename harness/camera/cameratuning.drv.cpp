@@ -50,7 +50,7 @@ CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
-void CCameraBase::V00() { g_sink = (int)this; }
+void CCameraBase::Construct() { g_sink = (int)this; }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 // esc691: CT_LOOKBASIS_REAL = CamLookAt 0xBFBE0 and LookBasis 0xBFB50 are the real bodies from
 // src/frontend/widgets/carstats.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
@@ -73,7 +73,7 @@ CB3BehaviourOffset g_shot;
 CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
 extern float g_camMountFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
-// registers like the real one (V04 0x15E550 calls it through 0x244E9C).
+// registers like the real one (Update 0x15E550 calls it through 0x244E9C).
 extern "C" __declspec(naked) void _CIpow()
 {
     __asm xor eax, eax
@@ -476,11 +476,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
 {
     v->Prepare(sp);
     CB3BehaviourRaceCarFollow *mc = (CB3BehaviourRaceCarFollow *)ko;
-    g_sink = mc->Fill((CCamOut *)ctl);       // slot 2 of 0x3A9C28 (virtual)
+    g_sink = mc->Prepare((CCamOut *)ctl);       // slot 2 of 0x3A9C28 (virtual)
     CallBox(keys, n);
-    v->V04((CCamOut *)ctl, t);              // slot 4 (virtual)
-    v->V01();                               // slot 1 (virtual, CPlayerFlow_Stop)
-    mc->V01();
+    v->Update((CCamOut *)ctl, t);              // slot 4 (virtual)
+    v->Destruct();                               // slot 1 (virtual, CPlayerFlow_Stop)
+    mc->Destruct();
     g_sink = (int)AcquireSlot(id);
     ReleaseSlot(id);
     Place(path, n, t, n + 1);

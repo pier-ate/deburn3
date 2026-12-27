@@ -18,7 +18,7 @@ extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 
-void CB3OnlineRankingsMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+void CB3OnlineRankingsMenuPage::Release() {}    // 0x20CD0, the shared empty function
 CB3OnlineRankingsMenuPage g_screen6DBC;
 
 // The flow states call the activation with this on the stack and test AL.
@@ -26,7 +26,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int n)
 {
     if (n == 2) {
         CScreen *s = &g_screen6DBC;
-        s->Slot0();
+        s->Update();
         return 0;
     }
     if (g_screen6DBC.Activate())

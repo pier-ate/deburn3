@@ -45,7 +45,7 @@ int BuddyTranslateError(int code)
     default:  return 0x12;
     }
 }
-void CSfxPlayer::Func_141480() { g_pbSink[2] = m_started; g_pbClob(); }
+void CSfxPlayer::PlayBack() { g_pbSink[2] = m_started; g_pbClob(); }
 void PromptCallbackB(char flag, void *user) { g_pbSink[1] = flag; g_pbEsc = user; g_pbClob(); }
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
 void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 3; }

@@ -7,7 +7,7 @@ enum { RANK_AROUND_TOP = -0x5d };
 bool CLobbyClient::CloseRankQuery()
 {
     if (m_rankQuery) {
-        if (GetRequestStatus() != LOBBYREQ_DONE) {
+        if (GetLobbyStatus() != LOBBYREQ_DONE) {
             if (RankQueryStatus(m_rankQuery, RANKSEL_CATEGORIES) == 0
                 || RankQueryStatus(m_rankQuery, RANKSEL_LIST) == 0)
                 m_aborted = true;
@@ -33,7 +33,7 @@ int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, 
     m_resultCount = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd1d0
@@ -49,7 +49,7 @@ int CLobbyClient::RequestRankTop(int board, int column, int sort, int count)
     m_busy = true;
     if (RankQueryRequest(m_rankQuery, 0, RANK_AROUND_TOP, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd250
@@ -66,7 +66,7 @@ int CLobbyClient::RequestRankUsers(int board, int column, int sort, int around, 
     m_resultCount = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, numUsers, users, numUsers, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd2d0
@@ -87,5 +87,5 @@ int CLobbyClient::RequestRankSelf(int board, int column, int sort)
     m_resultCount = 0;
     if (RankQueryRequest(m_rankQuery, 0, 0, 1, &users, 1, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }

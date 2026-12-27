@@ -61,7 +61,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -73,7 +73,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 #define body ((SMenuBody *)m_08)
     int player;
     if (x) {
-        signed char sel = (signed char)g_game.feLocalPlayer;
+        signed char sel = (signed char)g_game.pausedBy;
         if (sel == -1)
             sel = 0;
         signed char pad;
@@ -86,8 +86,8 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         body[0].items = g_fe_3EAFD8;
         body[0].style = 2;
         body[0].kind = 4;
-        body[0].m_0e = 0;
-        body[0].m_10 = 0;
+        body[0].m_disabled = 0;
+        body[0].m_choiceDisabled = 0;
         body[0].m_04 = 0;
         header = (SMenuHeader *)&m_cursor;
         header->columns = 1;
@@ -95,27 +95,27 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         for (player = 0; player < 4; player++) {
             body[player].title = g_textBank->strings[player + 0xA8];
             SetPadMenuBody(&body[player], 2);
-            body[player].m_0e = 0;
-            body[player].m_10 = 0;
+            body[player].m_disabled = 0;
+            body[player].m_choiceDisabled = 0;
             body[player].m_04 = 0;
         }
         header = (SMenuHeader *)&m_cursor;
         header->columns = 4;
     }
     header->count = 0;
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
 #undef body
     if (x) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_game.padSwitch[player] == 0), krItemTextCentreX[type]);
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x2B8 / 4]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padSwitch[player] == 0), krItemTextCentreX[type]);
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
-        CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFade.m_19fd;
+        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+        int lo = g_widgetMgr.m_background.m_layer + 1;
+        int hi = g_widgetMgr.m_background.m_layer + 2;
+        fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
@@ -124,20 +124,20 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         fader.m_68 = false;
         g_feFade.m_texDict.m_layers[hi].mode = 0x10;
         g_feFade.m_texDict.m_layers[lo].mode = 8;
-        g_widgetMgr.m_w0D80.Prepare(0x18A, 0xF);
+        g_widgetMgr.m_prompts.Prepare(0x18A, 0xF);
         m_mode = 1;
     } else {
         for (int i = 0; i < 4; i++) {
-            unsigned char type = g_widgetMgr.m_w0B9C.Items()[i].type;
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_game.padSwitch[i] == 0), krItemTextCentreX[type]);
+                g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padSwitch[i] == 0), krItemTextCentreX[type]);
         }
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
-        g_widgetMgr.m_w0000.Open(0);
-        g_widgetMgr.m_w0D80.Prepare(0x10A, 0xF);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
+        g_widgetMgr.m_background.Open(0);
+        g_widgetMgr.m_prompts.Prepare(0x10A, 0xF);
         m_mode = 0;
     }
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
@@ -150,14 +150,14 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // FUNCTION: 0x00083270
 // Per-frame input: up / down move, left / right switch the vibration (and let the flow state know), select, back and
 // button 12 leave. The order of the stores in each arm and the casts to char must stay.
-void CB3MyBurnoutSettingsControllerPage::Slot0()
+void CB3MyBurnoutSettingsControllerPage::Update()
 {
     char player = 0;
     if (g_feFade.m_phase != 5)
         return;
 
     if (m_mode == 1 && !g_fe_5A3759)
-        player = (char)g_game.feLocalPlayer;
+        player = (char)g_game.pausedBy;
     char padIndex = g_game.input.padOfPlayer[player];
     CPad *pad = &g_game.input.pads[padIndex];
 
@@ -176,10 +176,10 @@ void CB3MyBurnoutSettingsControllerPage::Slot0()
         else
             slot = m_cursor;
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
-        unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
+        unsigned char type = ((unsigned char *)g_widgetMgr.m_vOptionsSelect.m_body)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
-        g_sfx.Func_141400();
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
+        g_sfx.PlayVertical();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);
         return;
@@ -221,8 +221,8 @@ void CB3MyBurnoutSettingsControllerPage::Slot0()
 
 // FUNCTION: 0x000834f0
 // The screen is released.
-void CB3MyBurnoutSettingsControllerPage::Slot1()
+void CB3MyBurnoutSettingsControllerPage::Release()
 {
     if (!m_accepted)
-        g_feFade.m_19fe = false;
+        g_feFade.m_inGameMenu = false;
 }

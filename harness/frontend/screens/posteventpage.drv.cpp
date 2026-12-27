@@ -170,11 +170,11 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
     g_ssSink[2] = style + (int)widget;
     return true;
 }
-void CB3RaceResultsPage::Slot1() {}
-void CB3RaceResultsPage::Slot3(int) {}
+void CB3RaceResultsPage::Release() {}
+void CB3RaceResultsPage::ReplaceRow(int) {}
 CB3RaceResultsPage g_screenA4;
 
-// --- 0x87DE0 (CB3PostEventPage::Slot0) ---
+// --- 0x87DE0 (CB3PostEventPage::Update) ---
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern CFrontEndRequest g_frontEndRequest;
@@ -198,7 +198,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 // 0xC8BF0 ShowMedal: this=EBX, dir/value on the stack, ret 8. esc538: two longer-lived locals take
 // ESI/EDI (as the SetHelp stand-in) so `this` gets EBX as in the real body (was ESI: conv DIFF).
 void CB3HeadingComponent::ShowMedal(int dir, int value)
@@ -215,7 +215,7 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
     g_ssSink[27] = (int)this + dir + value + y;
     g_ssSink[30] = x * y;
 }
-void CB3PostEventPage::Slot1() {}
+void CB3PostEventPage::Release() {}
 CB3PostEventPage g_e3cDummy;     // keeps the vtable (and Slot0) alive
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
@@ -247,28 +247,28 @@ PIN_FUNC(Func_88230);
 void AlignedCaller1(unsigned __int64 mask)
 {
     SS_ALIGNED_FRAME();
-    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
-    View(&g_screenMgr.m_s0D28)->RefreshButtons();
+    ScreenSetMask(&g_screenMgr.m_postEvent, mask);
+    View(&g_screenMgr.m_postEvent)->RefreshButtons();
 }
 void AlignedCaller2(unsigned __int64 mask)
 {
     SS_ALIGNED_FRAME();
-    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
-    View(&g_screenMgr.m_s0D28)->RefreshButtons();
+    ScreenSetMask(&g_screenMgr.m_postEvent, mask);
+    View(&g_screenMgr.m_postEvent)->RefreshButtons();
 }
 // The callers of Init 0x87900 (this=EBX, realign16) from a plain helper with no aligned object (R7d).
 static __declspec(noinline) void InitCallers(CMaskScreenView *v, const unsigned short *list, bool a)
 {
-    v->Func_87AD0(0, a);
-    v->Func_87B40(0, a);
-    v->Func_87BA0(a, list);
+    v->OpenResults(0, a);
+    v->OpenStats(0, a);
+    v->OpenTotals(a, list);
     v->PromptConfirm();
     v->PromptSelect();
-    v->Func_87D30();
+    v->PromptCountdownStart();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
 {
-    CMaskScreenView *v = View(&g_screenMgr.m_s0D28);
+    CMaskScreenView *v = View(&g_screenMgr.m_postEvent);
     AlignedCaller1(mask);
     AlignedCaller2(mask);
     Func_87830();
@@ -276,14 +276,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     Func_88720();
     Func_88170(v);
     Func_88230(MaskViewArg(v));
-    { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_s0D28; s_vp->Slot0(); }   // esc675: vtable-only (0x87DE0)
+    { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_postEvent; s_vp->Update(); }   // esc675: vtable-only (0x87DE0)
     v->UpdateAutoLeave();
     v->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
-    v->Func_88490(&g_onlinePlayers[g_onlineActivePlayer]);
+    v->UpdateResults(&g_onlinePlayers[g_onlineActivePlayer]);
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
-    s->Slot0();
-    s->Slot2(0);
+    s->Update();
+    s->AddRow(0);
     PrepareResultsPage(0x220000, &g_screenA4);
 }
 

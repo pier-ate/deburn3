@@ -37,7 +37,7 @@ void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s0BFC.Activate();
+        g_screenMgr.m_loadingScreen.Activate();
         break;
     }
 }

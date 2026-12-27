@@ -1,4 +1,4 @@
-// Globals and callbacks of CB3OnlineRecordsDisplayMenuPage::Func_B1660 (0xB1660), p411_fron. The two draw
+// Globals and callbacks of CB3OnlineRecordsDisplayMenuPage::BuildTable (0xB1660), p411_fron. The two draw
 // callbacks (0x1C3750 / 0x1C4750) only have their addresses stored.
 #include "frontend/online/rankings.h"
 #include "frontend/fesprite.h"

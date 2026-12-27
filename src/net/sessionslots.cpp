@@ -111,15 +111,15 @@ void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 
 // FUNCTION: 0x000fe410
 // Clears the clock/lobby state for a new session.
-void CNetSession::Func_FE410()
+void CNetSession::ResetNetworkTime()
 {
     char *raw = (char *)this;
     *(int *)(raw + 0x30DE8) = -1;
     *(int *)(raw + 0x30DE0) = -1;
     *(float *)(raw + 0x30D98) = 0.0f;
-    m_30DC4 = 0;
-    m_30DC6 = 0;
-    m_30DC8 = true;
+    m_keepAliveSentStamp = 0;
+    m_hostHeardStamp = 0;
+    m_restartHostTimeout = true;
     m_numHello = 0;
     *(float *)(raw + 0x30DE4) = -1.0f;
     raw[0x30DEC] = 0;
@@ -128,27 +128,27 @@ void CNetSession::Func_FE410()
         if (m_players[i])
             m_players[i]->m_gotHello = 0;
     }
-    m_30DD8 = false;
-    m_30DD4 = 0;
+    m_countFramesDropped = false;
+    m_numFramesDropped = 0;
     ((CNetTransport *)(raw + 0x92A8))->Vfn13();
     CNetPlayer **ring = (CNetPlayer **)(raw + 0x307E0);
     int n = 8;
     do {
-        (*ring)->Func_100440();
+        (*ring)->ResetForGame();
         ring++;
     } while (--n);
     ResetSlots();
 }
 
 // FUNCTION: 0x000fe4d0
-void CNetSession::Func_FE4D0(bool full)
+void CNetSession::ClearPendingMessages(bool full)
 {
     for (int i = 0; i < m_numPlayers; i++) {
         if (m_players[i])
-            m_players[i]->Func_1002F0();
+            m_players[i]->ClearPendingMessages();
     }
     if (full)
-        Func_1B8750();
+        ClearSeenMessages();
     ResetSlots();
 }
 
@@ -166,21 +166,21 @@ void CNetSession::ResetSlots()
         b[1] = 0;
         b[2] = 0;
         b[3] = 0;
-        slot->m_18 = 0;
-        slot->m_1C = 0.0f;
-        slot->m_20 = 0.0f;
-        slot->m_24 = 0;
+        slot->finishReason = 0;
+        slot->time = 0.0f;
+        slot->bestLapTime = 0.0f;
+        slot->takedowns = 0;
         slot->m_30 = 0;
-        slot->m_2C = 0;
-        slot->m_34 = 0;
-        slot->m_38 = 0;
-        slot->m_3C = 0;
-        slot->m_3D = 0;
-        slot->m_40 = 0;
-        slot->m_44 = 0;
+        slot->crashDamage = 0;
+        slot->crashMultiplier = 0;
+        slot->cashBonus = 0;
+        slot->crashPickups = 0;
+        slot->scoreStolen = 0;
+        slot->crashTotal = 0;
+        slot->scoreChange = 0;
         slot->m_48 = 0;
-        slot->m_4C = 0;
-        slot->m_4D = 0;
+        slot->hasResult = 0;
+        slot->resultShown = 0;
     }
     m_numSlots = 0;
 }
@@ -196,7 +196,7 @@ SNetSlot *CNetSession::FindSlot(int id)
 }
 
 // FUNCTION: 0x000fe5c0
-void CNetSession::Func_FE5C0()
+void CNetSession::StartSendBurst()
 {
     for (int n = m_numPlayers, i = 0; i < n; i++) {
         if (m_players[i])
@@ -221,11 +221,11 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
         g_initialMenuState = 0x94413E70BF8E74AFui64;
         return true;
     }
-    if (session->m_30DDA) {
-        g_menuFlow.m_state630.m_80 = false;
-        g_menuFlow.m_state630.m_82 = false;
+    if (session->m_onlineMenus) {
+        g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         buddy->Destroy();
-        session->Func_1B7CC0();
+        session->ClearAllPlayers();
         if (g_feFade.m_screen)
             g_feFade.Reset();
         g_menuFlow.SetState(0x6D6123044330FCCFui64, 0);
@@ -238,8 +238,8 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
     *(void **)((char *)session + 0x91B8) = 0;
     *((char *)session + 0x30DCC) = 0;
     CLobbyClient *lobby = &session->m_lobby;
-    g_menuFlow.m_state630.m_80 = false;
-    g_menuFlow.m_state630.m_82 = false;
+    g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
+    g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
     lobby->AbortRequest();
     return true;
 }
@@ -250,9 +250,9 @@ static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
     float sum = 0.0f;
     if (s->m_30D80 < 8)
         return false;
-    unsigned char n = s->m_30D85;
+    unsigned char n = s->m_numClockSamples;
     for (unsigned char i = 0; i < n; i++)
-        sum = s->m_30D70[i] + sum;
+        sum = s->m_clockSamples[i] + sum;
     float avg = sum / n;
     if (avg > 0.05f)
         return false;

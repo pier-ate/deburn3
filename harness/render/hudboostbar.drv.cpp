@@ -55,7 +55,7 @@ static __declspec(noinline) void MsgHelper()
 
 // 0x4E1B0
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_hook((int)t + fadeIn + a + b); }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) {}
 
 CVec4 SinCosVec(float angle);
 CVec4 SinCosVec2(float a, float b);

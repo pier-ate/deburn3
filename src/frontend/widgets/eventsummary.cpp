@@ -41,7 +41,7 @@
 #include "score/scoremessage.h"           // FormatInt
 #include "vehicle/vehiclemodelset.h"      // g_vehicleModelSet
 #include "vehicle/netsnapshot.h"          // g_session
-#include "gamemodes/gamemode.h"           // CGameMode::V39
+#include "gamemodes/gamemode.h"           // CGameMode::IsCooperative
 #include "game/racers.h"                  // g_raceState
 #include "game/raceobj.h"                 // g_race
 #include "app/racetask.h"                 // g_735524, g_fe_5A3759
@@ -95,17 +95,17 @@ void CB3EventSummaryComponent::Init()
         // must go through a pointer
         CFeItem480 *it = &m_items[i];
         it->sprite = 0;
-        it->m_0C = 0;
+        it->medal = 0;
         memset(&it->pair, 0, sizeof(it->pair));
-        it->m_10 = 0;
+        it->bar = 0;
     }
-    // m_48[0..1] is probably a CFePair480 of its own; it must be cleared as one
-    ((CFePair480 *)m_48)->Clear();
-    m_48[2] = 0;
-    m_48[3] = 0;
-    m_48[4] = 0;
-    m_48[5] = 0;
-    m_60 = 0;
+    // m_texts[0..1] is probably a CFePair480 of its own; it must be cleared as one
+    ((CFePair480 *)m_texts)->Clear();
+    m_texts[2] = 0;
+    m_texts[3] = 0;
+    m_texts[4] = 0;
+    m_texts[5] = 0;
+    m_root = 0;
 }
 
 #include "core/vec2init.h"
@@ -150,12 +150,12 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     int layer2 = m_layer + 2;
     CFeItem480 *item = &m_items[index];
     float y = (float)index * krTitleEntryStepYPixels + krFirstRowY;
-    item->m_10 = g_feFade.m_texDict.Alloc((int)m_60, layer);
-    item->m_0C = g_feFade.m_texDict.Alloc((int)m_60, layer1);
+    item->bar = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    item->medal = g_feFade.m_texDict.Alloc((int)m_root, layer1);
     int *pair = &item->pair.a;
     for (int k = 2; k != 0; k--, pair++)
-        *pair = (int)g_feFade.m_texDict.Alloc((int)m_60, layer2);
-    item->sprite = g_feFade.m_texDict.Alloc((int)m_60, layer2);
+        *pair = (int)g_feFade.m_texDict.Alloc((int)m_root, layer2);
+    item->sprite = g_feFade.m_texDict.Alloc((int)m_root, layer2);
 
     {
         CVec2 pivot(0.0f, 0.5f);
@@ -180,11 +180,11 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the bar behind both texts
     CFeSpriteDef *r = (CFeSpriteDef *)item->pair.b;
     float w = r->size.x + r->pos.x - krLinePosX + krBarOverhang;
-    SetSplitBar((CFeSpriteDef *)item->m_10, CVec2(krLinePosX, y), CVec2(0.0f, 0.5f), CVec2(w, krBarHeight),
+    SetSplitBar((CFeSpriteDef *)item->bar, CVec2(krLinePosX, y), CVec2(0.0f, 0.5f), CVec2(w, krBarHeight),
                 g_feFade.m_white);
 
     // the medal
-    CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;
+    CFeSpriteDef *icon = (CFeSpriteDef *)item->medal;
     ((struct CTexture **)icon)[0x30 / 4] = g_feArrowTexture[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
     icon->invSize = g_iconRects[0].uv0;
@@ -213,11 +213,11 @@ struct CPromptTextView
     struct CFont  *font;                // +0x00
     const wchar_t *text;                // +0x04
     float          scale;               // +0x08 1 / the text's width factor
-    float          m_0c;                // +0x0C
-    unsigned char  m_10;                // +0x10
+    float          progress;                // +0x0C
+    unsigned char  colourStyle;                // +0x10
     char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  m_12;                // +0x12
-    unsigned char  m_13;                // +0x13
+    unsigned char  whiteness;                // +0x12
+    unsigned char  ignoreSizeCodes;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 extern const float krPromptSizeTable[3];  // 0x0054FE20
@@ -232,11 +232,11 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
-    view->m_0c = 0.0f;
-    view->m_10 = (unsigned char)a;
+    view->progress = 0.0f;
+    view->colourStyle = (unsigned char)a;
     view->type = (char)c;
-    view->m_12 = 0;
-    view->m_13 = (unsigned char)d;
+    view->whiteness = 0;
+    view->ignoreSizeCodes = (unsigned char)d;
     view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -392,9 +392,9 @@ bool CB3EventSummaryComponent::Show(int mode)
     m_0B = false;
     int layer2 = m_layer + 2;
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    m_68 = false;
-    m_60 = (CFeSpriteDef *)FeAddChildInline(root);
-    FeResetRect(m_60);
+    m_singleMedal = false;
+    m_root = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_root);
 
     switch (mode) {
     case 3:                             // beat the rival, win the car
@@ -453,7 +453,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
         g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
         gm = *(CB3StageLogic **)((char *)g_session + 0x1B8);
-        if (gm->V39())
+        if (gm->IsCooperative())
             count = *(int *)((char *)g_735524 + 0x3ac);
         else
             count = *(int *)((char *)g_735524 + 0x3ac);
@@ -545,14 +545,14 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 0;
         int kind = *(unsigned char *)((char *)&g_game + 0x2e181);
         if (g_fe_5A3759) {
-            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V39())
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->IsCooperative())
                 count = *(int *)((char *)g_735524 + 0x3ac);
             else
                 count = *(int *)((char *)g_735524 + 0x3ac);
             text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
         } else {
             int id;
-            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V39()) {
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->IsCooperative()) {
                 count = *(int *)((char *)g_735524 + 0x3ac);
                 id = kind + 0x242;
             } else {
@@ -584,12 +584,12 @@ bool CB3EventSummaryComponent::Show(int mode)
     // the two title lines (ONLY-MATCHING: the volatile read and the expressions with equal arms change no value)
     {
         int i = 0;
-        CFeSpriteDef **slot = (CFeSpriteDef **)&m_48[0];
+        CFeSpriteDef **slot = (CFeSpriteDef **)&m_texts[0];
         for (; i < 2; i++, slot++) {
             if (text[i]) {
                 const unsigned short *line = *(const unsigned short *MATCH_VOLATILE *)&text[i ? i : i];
                 if (*(line ? line : line)) {
-                    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)m_60, layer2);
+                    CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)m_root, layer2);
                     *slot = spr;
                     float y;            // must be set whole in each arm
                     if (m_rows > 0)
@@ -605,8 +605,8 @@ bool CB3EventSummaryComponent::Show(int mode)
 
     // the line under the rows
     if (extra) {
-        CFeSpriteDef *spr = FeAllocInline((int)m_60, layer2);
-        m_48[2] = spr;
+        CFeSpriteDef *spr = FeAllocInline((int)m_root, layer2);
+        m_texts[2] = spr;
         FeFooterLine(spr, extra, big);
     }
     return true;
@@ -614,38 +614,38 @@ bool CB3EventSummaryComponent::Show(int mode)
 
 // FUNCTION: 0x000c5610
 // Slot 0: fades the briefing with the menu while it opens or closes.
-void CB3EventSummaryComponent::Slot0(int arg)
+void CB3EventSummaryComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase >= 2 && g_feFade.m_phase <= 4) {
-        CVec4 colour = m_60->colour;
+        CVec4 colour = m_root->colour;
         colour.w = g_feFade.m_progress;
-        m_60->colour = colour;
+        m_root->colour = colour;
     }
 }
 
 #include "frontend/freeroot.h"             // FreeRootInline (0xC5670)
 
 // FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ
-// Slot 1: closes the briefing: frees its sprites and its node. m_68 stands for another layout (three sprites from m_48[3]
-// on, one title line and one medal), which Show never makes: it sets m_68 to false.
+// Slot 1: closes the briefing: frees its sprites and its node. m_singleMedal stands for another layout (three sprites from m_texts[3]
+// on, one title line and one medal), which Show never makes: it sets m_singleMedal to false.
 void CB3EventSummaryComponent::Release()
 {
     int layer = m_layer;
     int layerB = 1 + layer;
     int layerA = layer + 2;
     m_active = false;
-    if (m_68) {
-        if (m_48[3]) g_feFade.m_texDict.Free(layerA, m_48[3]);
-        if (m_48[4]) g_feFade.m_texDict.Free(layerA, m_48[4]);
-        if (m_48[5]) g_feFade.m_texDict.Free(layerA, m_48[5]);
-        if (m_48[0]) { g_feFade.m_texDict.Free(layerA, m_48[0]); m_48[0] = 0; }
-        if (m_48[2]) { g_feFade.m_texDict.Free(layerA, m_48[2]); m_48[2] = 0; }
-        if (m_items[0].m_0C) g_feFade.m_texDict.Free(layerB, m_items[0].m_0C);
-        m_48[4] = m_48[3] = 0;
-        m_48[5] = 0;
-        m_48[0] = 0;
-        m_48[2] = 0;
-        m_items[0].m_0C = 0;
+    if (m_singleMedal) {
+        if (m_texts[3]) g_feFade.m_texDict.Free(layerA, m_texts[3]);
+        if (m_texts[4]) g_feFade.m_texDict.Free(layerA, m_texts[4]);
+        if (m_texts[5]) g_feFade.m_texDict.Free(layerA, m_texts[5]);
+        if (m_texts[0]) { g_feFade.m_texDict.Free(layerA, m_texts[0]); m_texts[0] = 0; }
+        if (m_texts[2]) { g_feFade.m_texDict.Free(layerA, m_texts[2]); m_texts[2] = 0; }
+        if (m_items[0].medal) g_feFade.m_texDict.Free(layerB, m_items[0].medal);
+        m_texts[4] = m_texts[3] = 0;
+        m_texts[5] = 0;
+        m_texts[0] = 0;
+        m_texts[2] = 0;
+        m_items[0].medal = 0;
     } else {
         CFeItem480 *item = m_items;
         for (int n = 3; n != 0; n--, item++) {
@@ -660,21 +660,21 @@ void CB3EventSummaryComponent::Release()
                     *pair = 0;
                 }
             }
-            if (item->m_0C) {
-                g_feFade.m_texDict.FreeInline(item->m_0C, layerB);
-                item->m_0C = 0;
+            if (item->medal) {
+                g_feFade.m_texDict.FreeInline(item->medal, layerB);
+                item->medal = 0;
             }
-            if (item->m_10) {
-                g_feFade.m_texDict.FreeInline(item->m_10, layer);
-                item->m_10 = 0;
+            if (item->bar) {
+                g_feFade.m_texDict.FreeInline(item->bar, layer);
+                item->bar = 0;
             }
         }
-        if (m_48[0]) { g_feFade.m_texDict.FreeInline(m_48[0], layerA); m_48[0] = 0; }
-        if (m_48[1]) { g_feFade.m_texDict.FreeInline(m_48[1], layerA); m_48[1] = 0; }
-        if (m_48[2]) { g_feFade.m_texDict.FreeInline(m_48[2], layerA); m_48[2] = 0; }
+        if (m_texts[0]) { g_feFade.m_texDict.FreeInline(m_texts[0], layerA); m_texts[0] = 0; }
+        if (m_texts[1]) { g_feFade.m_texDict.FreeInline(m_texts[1], layerA); m_texts[1] = 0; }
+        if (m_texts[2]) { g_feFade.m_texDict.FreeInline(m_texts[2], layerA); m_texts[2] = 0; }
     }
-    FreeRootInline(m_60);
-    m_60 = 0;
+    FreeRootInline(m_root);
+    m_root = 0;
 }
 
 // FUNCTION: 0x000c5a20

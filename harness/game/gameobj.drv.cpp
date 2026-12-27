@@ -116,14 +116,14 @@ int g_rwXbRenderStateNumDirty;
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_flag3F7B14 costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
-// esc329: re-escaped g_feFade.m_19fd, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_paused, &g_memoryManager.m_lock20.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_lock1F.busy, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_19fd, &g_taskFlag649B9B,
+    &g_thousandSep, &g_decimalPoint, &g_paused, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_taskFlag649B9B,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
     &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
-    &g_fe_5A3749 /* esc482: 0x165F0 loads it after the fe2E1E0/fe2E1E4 stores (0x16789) */,
+    &g_fe_5A3749 /* esc482: 0x165F0 loads it after the fe2E1E0/resumeRequest stores (0x16789) */,
     &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
@@ -132,7 +132,7 @@ static CVec2 *volatile g_alignPtr;
 static __declspec(noinline) void RenderCallerA(CB3Game *s) { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; s->RenderCurrent(); }
 static __declspec(noinline) void RenderCallerB(CB3Game *s) { CVec2 v(3.0f, 4.0f); g_alignPtr = &v; s->RenderCurrent(); }
 
-static __declspec(noinline) void SessionCallerA() { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; g_netSession.Func_FC710(); }
+static __declspec(noinline) void SessionCallerA() { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; g_netSession.Update(); }
 
 
 // Stand-in for the real 0x1B4170 (thiscall, ret 0xC).
@@ -146,34 +146,34 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *
     CB3OnlineCompCrashLogic *c80, CB3OnlineTurnBasedCrashLogic *c98, CB3OnlineCoOpCrashLogic *cea, CB3Offline2PRoadRageLogic *b18, CB3OnlineSingleRaceLogic *c528,
     CB3OnlineRoadRageRaceLogic *a240, CB3OfflineBurningLapLogic *c48, CModeSlots *sl, CB3OfflineSingleCrashLogic *c170, CB3Offline2PCrashPartyLogic *e8)
 {
-    g_slotSink += e8->CB3Offline2PCrashPartyLogic::V38();
-    g_slotSink += m->CB3StageLogic::ScoreFlags();
+    g_slotSink += e8->CB3Offline2PCrashPartyLogic::IsTurnBased();
+    g_slotSink += m->CB3StageLogic::GetScoreModeFlags();
     g_slotSink += (int)m->CB3StageLogic::GetBoostEarnScale();
-    g_slotSink += m->CB3StageLogic::V37();
-    g_slotSink += m->CB3StageLogic::V15();
-    g_slotSink += sl->CModeSlotsBase::BothKindZero((CRacer *)o, (CRacer *)st);
-    g_slotSink += o->CModeCOnline::SlotActive(g_slotSink);
-    g_slotSink += o->CModeCOnline::V36();
-    o->CModeCOnline::V54();
-    o->CModeCOnline::V55();
-    g_slotSink += st->CModeCStates::V58();
-    g_slotSink += c80->CB3OnlineCompCrashLogic::V10();
-    g_slotSink += c80->CB3OnlineCompCrashLogic::Slot13();
-    g_slotSink += c80->CB3OnlineCompCrashLogic::V62();
-    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::Slot13();
-    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V58();
-    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V61();
-    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V62();
-    g_slotSink += cea->CB3OnlineCoOpCrashLogic::V10();
-    g_slotSink += b18->CB3Offline2PRoadRageLogic::V10();
-    g_slotSink += c528->CB3OnlineSingleRaceLogic::Slot13();
-    g_slotSink += a240->CB3OnlineRoadRageRaceLogic::Slot13();
-    g_slotSink += c48->CB3OfflineBurningLapLogic::V15();
-    g_slotSink += sl->CModeSlots::V66();
-    g_slotSink += c170->CB3OfflineSingleCrashLogic::V66();
-    g_slotSink += c170->CB3OfflineSingleCrashLogic::V41();
-    st->CModeCStates::V59(g_slotSink);
-    c98->CB3OnlineTurnBasedCrashLogic::V59(g_slotSink);
+    g_slotSink += m->CB3StageLogic::GetOnlineGameModeType();
+    g_slotSink += m->CB3StageLogic::GetCheckpointMarkerFlags();
+    g_slotSink += sl->CModeSlotsBase::UseTakedownCamera((CRacer *)o, (CRacer *)st);
+    g_slotSink += o->CModeCOnline::IsUsingTakedownCamera(g_slotSink);
+    g_slotSink += o->CModeCOnline::GetOfflineGameModeType();
+    o->CModeCOnline::SetFirstResultsPageContinuePressed();
+    o->CModeCOnline::SetSecondResultsPageContinuePressed();
+    g_slotSink += st->CModeCStates::GetTotalScore();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::GetHUDType();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::GetTitleType();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::GetNumRoundsPlayed();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::GetTitleType();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::GetTotalScore();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::AllResultsAreIn();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::GetNumRoundsPlayed();
+    g_slotSink += cea->CB3OnlineCoOpCrashLogic::GetHUDType();
+    g_slotSink += b18->CB3Offline2PRoadRageLogic::GetHUDType();
+    g_slotSink += c528->CB3OnlineSingleRaceLogic::GetTitleType();
+    g_slotSink += a240->CB3OnlineRoadRageRaceLogic::GetTitleType();
+    g_slotSink += c48->CB3OfflineBurningLapLogic::GetCheckpointMarkerFlags();
+    g_slotSink += sl->CModeSlots::CanAdjustCameras();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::CanAdjustCameras();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::IsCrashIntroPlaying();
+    st->CModeCStates::IncrementTotalScore(g_slotSink);
+    c98->CB3OnlineTurnBasedCrashLogic::IncrementTotalScore(g_slotSink);
 }
 // CB3PlayerCameraManager::Init (0x15560) is virtual: CB3PlayerCameraManager's vtable keeps it.
 static volatile int g_sinkSm;

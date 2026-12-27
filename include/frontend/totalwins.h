@@ -10,7 +10,7 @@ struct CVec2f;
 class CB3MultiplayerWinsComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
+    void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCD560
     // 0xCD350 (this=ESI, a=ECX, b=EAX): lays the
     // six sprites out (a = origin, b = extent, CVec2 pairs).

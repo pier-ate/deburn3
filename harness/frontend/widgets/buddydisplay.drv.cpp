@@ -29,7 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
     CB3BuddyDisplayComponent *p = &g_w560;
     char name[16];
     p->Prepare(g_w560Buf);
-    w->Slot0(1);
+    w->UpdateFrame(1);
     g_w560Sink = p->GetSelectedName(name);
     ALIGN_PROVIDER();
     g_w560Sink = p->UpdateCursor();

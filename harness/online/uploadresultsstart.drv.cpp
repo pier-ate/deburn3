@@ -23,7 +23,7 @@ extern CVec2 g_fe_4A3140;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
-void *volatile g_s003Escape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_graphicsManager.m_font,
+void *volatile g_s003Escape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_graphicsManager.m_font,
                                   &g_menuFlow, &g_fe_4A3140 };
 static void DrawDummyA(CFeSpriteDef *spr, void *ctx) { g_ssSink[0] = (int)spr + (int)ctx; }
 static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - (int)ctx; }
@@ -40,7 +40,7 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[3] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[3] = arg; }
 void CB3HelpBarComponent::Release() { g_ssClob(); }
 CB3HelpBarComponent g_dummyHelp;
 

@@ -53,7 +53,7 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
 {
     SetCurrentScreen(this);
     CFeListPos *list = &m_list;
-    list->pos = m_04;
+    list->pos = m_startPos;
     list->count = 9;
     int item = 0;
     do {
@@ -68,11 +68,11 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
     Utf8ToUnicode("Show All Crash Awards", m_texts[3], 0x40);
     BuildItems();
     m_10 = -1;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_menu, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xCE]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_menu, false, krMenuTotalWidth, false);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xCE]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
@@ -122,18 +122,18 @@ static __forceinline void StartBack(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0007af50 ?Slot0@CB3MyBurnoutDevelopmentPage@@UAEXXZ
+// FUNCTION: 0x0007af50 ?Update@CB3MyBurnoutDevelopmentPage@@UAEXXZ
 // Per-frame input of the debug unlock menu: accept runs the chosen row (unlock/lock all, show the
 // award screens, step a goal), back leaves, up/down move the cursor and left/right change the
 // value of the row (two profile counters, the goal index, the mode index, the DNAS error).
-void CB3MyBurnoutDevelopmentPage::Slot0()
+void CB3MyBurnoutDevelopmentPage::Update()
 {
     if (g_feFade.m_phase != 5) {
         return;
     }
     COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);
     if (PadWord(input, 0x40)) {
-        m_04 = m_list.pos;
+        m_startPos = m_list.pos;
         switch (m_list.pos) {
         case 0 :
             Profile_1BFD0(g_profile);
@@ -152,13 +152,13 @@ void CB3MyBurnoutDevelopmentPage::Slot0()
             StartForward(2, false);
             break;
         case 6 :
-            RaiseGoalCounter(m_08);
+            RaiseGoalCounter(m_target);
             BuildItems();
             break;
         case 7 :
             {
                 SProfileRecord *profile = g_profile;    // must stay
-                profile->goalDone[m_0C] = !profile->goalDone[m_0C];
+                profile->goalDone[m_goal] = !profile->goalDone[m_goal];
                 BuildItems();
                 break;
             }
@@ -169,13 +169,13 @@ void CB3MyBurnoutDevelopmentPage::Slot0()
         StartBack(3, false);
         return;
     }
-    if (input->m_28) {
+    if (input->m_up) {
         if (m_list.pos) {
             m_list.pos -= 1;
             return;
         }
     }
-    if (input->m_34) {
+    if (input->m_down) {
         if (m_list.Next()) {
             return;
         }
@@ -203,17 +203,17 @@ void CB3MyBurnoutDevelopmentPage::Slot0()
         BuildItems();
         break;
     case 6 :
-        if (left && m_08 > 0)
-            m_08--;
-        else if (PadWord(input, 0x1c) && m_08 < 19)
-            m_08++;
+        if (left && m_target > 0)
+            m_target--;
+        else if (PadWord(input, 0x1c) && m_target < 19)
+            m_target++;
         BuildItems();
         break;
     case 7 :
-        if (left && m_0C > 0)
-            m_0C--;
-        else if (PadWord(input, 0x1c) && m_0C < 19)
-            m_0C++;
+        if (left && m_goal > 0)
+            m_goal--;
+        else if (PadWord(input, 0x1c) && m_goal < 19)
+            m_goal++;
         BuildItems();
         break;
     case 8 :
@@ -249,12 +249,12 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
     Utf8ToUnicode(text, m_texts[4], 0x40);
     _snprintf(text, 0x40, "C$s: %u", cash);
     Utf8ToUnicode(text, m_texts[5], 0x40);
-    _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_08] ? "UL" : "L");
+    _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_target] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[6], 0xA);
-    WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_08]]);
-    _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
+    WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_target]]);
+    _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_goal] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[7], 0xA);
-    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_goalTextIds[m_0C]]);
+    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_goalTextIds[m_goal]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
     Utf8ToUnicode(text, m_texts[8], 0x40);
     for (int i = 0; i < 9; i++) {

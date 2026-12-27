@@ -9,9 +9,9 @@
 class CB3BehaviourInterpolate : public CCameraBase
 {
 public:
-    virtual bool V02(const CCamOut *out);       // 0x15D170 (callee-pop 4)
-    virtual void V03(int) {}                    // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x15D340 (callee-pop 8)
+    virtual bool Prepare(const CCamOut *out);       // 0x15D170 (callee-pop 4)
+    virtual void Release(int) {}                    // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x15D340 (callee-pop 8)
 };
 
 #endif

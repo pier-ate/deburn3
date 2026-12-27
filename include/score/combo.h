@@ -44,7 +44,7 @@ struct CScoreCombo
 
     int  CurrentEvent() const;          // 0x19A030 (this=EAX)
     // 0x199350 (score.cpp): posts message msg unless one with a higher id is showing (then only
-    // the value is merged). mask selects the ScoreFlags() bits that let the value count; force
+    // the value is merged). mask selects the GetScoreModeFlags() bits that let the value count; force
     // posts even when the racer blocks awards. this=ESI, msg=EDI, three stack arguments (ret 0xC).
     inline bool Post(int msg, int value, int mask, bool force);
     void PostAwardC3();                 // 0x199D60 (score/combo; this=ESI)
@@ -70,7 +70,7 @@ inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
         if (msg < 0xC8 || msg > 0xD0)
             return false;
     } else if (msg < m_award) {
-        if (g_game.current->mode->ScoreFlags() & mask)
+        if (g_game.current->mode->GetScoreModeFlags() & mask)
             m_awardValue = Max(value, m_awardValue);
         return false;
     }
@@ -82,7 +82,7 @@ inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
         if (RacerNoAwards(m_racer) && !force)
             return false;
     }
-    if (!(g_game.current->mode->ScoreFlags() & mask))
+    if (!(g_game.current->mode->GetScoreModeFlags() & mask))
         value = 0;
     m_award = msg;
     m_awardValue = Max(value, m_awardValue);

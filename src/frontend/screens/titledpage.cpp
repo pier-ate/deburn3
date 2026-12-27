@@ -35,11 +35,11 @@ bool CB3AwardPresentationPage::Show(int index)
 {
     SetCurrentScreen(this);
     ((CB3AwardPresentationPage *)g_feFade.m_screen)->m_flag = false;
-    g_widgetMgr.m_w5B58.Setup(4, 0, 0, index, 1, 1);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
-    g_widgetMgr.m_w0A98.SetText(9, g_textBank->strings[g_feStepTextIds[index]]);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_tabbedDisplay.Setup(4, 0, 0, index, 1, 1);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_heading.SetText(9, g_textBank->strings[g_feStepTextIds[index]]);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 

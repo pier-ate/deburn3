@@ -19,26 +19,26 @@ bool         RaceCheck() { if (g_raceCheckFlag) g_raceCheckFp(); return g_raceCh
 // 0x153A20 (this in EAX)
 bool CMusicPlayer::IsIdle()
 {
-    if (!m_538)
+    if (!m_isBuiltIn)
         return true;
-    return m_566;
+    return m_isIdle;
 }
 
 // 0x153A40 (this in ESI)
 bool CMusicPlayer::IsReady()
 {
-    if (m_554 == -1)
+    if (m_song == -1)
         return false;
-    if (!m_538)
+    if (!m_isBuiltIn)
         return true;
-    if ((unsigned)m_554 >= m_4e8)
+    if ((unsigned)m_song >= m_numSongs)
         return false;
     char mask;
     if (g_music_73A190 == 0)
         mask = 4;
     else
         mask = (RaceCheck() != 0) + 1;
-    return (m_530[m_554 * 24 + 0x14] & mask) != 0;
+    return (m_songs[m_song * 24 + 0x14] & mask) != 0;
 }
 
 static void Helper_153310(CMusicPlayer *p) { p->m_state = 0xd; }
@@ -47,25 +47,25 @@ static void (*volatile g_clob155330)();
 static volatile int g_music1553D0;
 
 // 0x1553D0 (thiscall; reached by 0x155330's tail jump with this in ECX)
-void CMusicPlayer::Func_1553D0()
+void CMusicPlayer::ShuffleDjOrder()
 {
     g_music1553D0 = m_state;
     g_clob155330();
 }
 typedef void (CMusicPlayer::*PFN_CMusicPlayer_V)();
-PIN_METHOD(CMusicPlayer, Func_1553D0, PFN_CMusicPlayer_V);
+PIN_METHOD(CMusicPlayer, ShuffleDjOrder, PFN_CMusicPlayer_V);
 
 // 0x155330 (this in EAX, copied to EBX; the original ends in a tail jump that restores EBX
 // first, so this arrives in a scratch register. The loop below forces the same.)
-void CMusicPlayer::Func_155330()
+void CMusicPlayer::StopAll()
 {
-    m_554 = -1;
+    m_song = -1;
     m_state = 0xd;
     g_clob155330();
-    m_4e8 = 0;
-    Func_1552E0();
-    m_530 = 0;
-    Func_1553D0();
+    m_numSongs = 0;
+    StopDjStream();
+    m_songs = 0;
+    ShuffleDjOrder();
     for (int i = 0, n = g_music1553D0; i < n; i++)  // reuses the callee-saved home of this
         g_clob155330();
 }
@@ -76,23 +76,23 @@ void CMusicPlayer::Restart()
     CONV_STACK_THIS();
     CMusicPreset preset;
     Helper_153310(this);
-    if (m_554 < 1)
+    if (m_song < 1)
         preset = g_musicPreset;
     else
-        preset.v[0] = m_554 - 1;
+        preset.v[0] = m_song - 1;
     bool b = g_music_4AE1DA;
     int n = (b != 0) + 1;
-    m_4e8 = n;
-    Func_153230();
+    m_numSongs = n;
+    PrepareSong();
     g_music_4AE1D7 = b;
-    m_530 = (char *)preset.v[n];
+    m_songs = (char *)preset.v[n];
 }
 
 // 0x153230 (this in EAX)
-void CMusicPlayer::Func_153230()
+void CMusicPlayer::PrepareSong()
 {
-    if (m_554 != -1) {
-        if (m_538) {
+    if (m_song != -1) {
+        if (m_isBuiltIn) {
             if (m_564_4)
                 m_state = 1;
         } else {
@@ -102,12 +102,12 @@ void CMusicPlayer::Func_153230()
 }
 
 // 0x1552E0 (this on the stack, ret 4)
-void CMusicPlayer::Func_1552E0()
+void CMusicPlayer::StopDjStream()
 {
     CONV_STACK_THIS();
-    if (m_530) {
-        Func_153230();
-        m_530 = 0;
+    if (m_songs) {
+        PrepareSong();
+        m_songs = 0;
     }
-    m_566 = false;
+    m_isIdle = false;
 }

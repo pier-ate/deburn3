@@ -28,12 +28,12 @@ __declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
 // Called for g_snapshot only; returns false when the racer counts don't add up.
 bool CSnapshotBuffer::FillHeader()
 {
-    hdr.f08 = f80;
+    hdr.f08 = packetsWritten;
     hdr.state = 1;
     hdr.numLocal = g_raceState.numLocal;
     hdr.numRemote = g_raceState.numRemote;
-    hdr.f18 = g_raceState.f0c;
-    hdr.f1c = g_raceState.f10;
+    hdr.trackLo = g_raceState.f0c;
+    hdr.trackHi = g_raceState.f10;
     hdr.sessionId = g_session->id;
 
     // Must be a switch with case 1 written out.

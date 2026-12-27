@@ -11,34 +11,34 @@ int OnlineMessageGroup(unsigned kind);
 class CB3OnlineSignInPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xB31D0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xB31D0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0xB3020 (this ESI): returns true
 
-    void Func_B44D0();                  // 0xB44D0 (this ESI): starts the lobby connection
+    void UpdateSessionStart();                  // 0xB44D0 (this ESI): starts the lobby connection
     void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result
-    void Func_B3340();                  // 0xB3340 (this on the stack, ret 4)
+    void ShowAccountList();                  // 0xB3340 (this on the stack, ret 4)
     void PollUserState();               // 0xB3A80 (this EBX): maps the Live user's state/error to a message prompt
-    void Func_B3E70();                  // 0xB3E70 (this on the stack, ret 4)
-    void Func_B34F0();                  // 0xB34F0 (this on the stack, ret 4)
-    void Func_B3C40();                  // 0xB3C40 (this ESI)
-    void Func_B4350();                  // 0xB4350 (this EDI)
+    void ShowPasscode();                  // 0xB3E70 (this on the stack, ret 4)
+    void UpdateAccountList();                  // 0xB34F0 (this on the stack, ret 4)
+    void PollErrorPrompt();                  // 0xB3C40 (this ESI)
+    void UpdatePasscode();                  // 0xB4350 (this EDI)
 
     char m_pad04[0x6C - 0x04];
     int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)
     const char *m_userNames[40];        // +0x070
-    int  m_110;                         // +0x110
-    int  m_114;                         // +0x114 the message group (OnlineMessageGroup)
+    int  m_state;                         // +0x110
+    int  m_error;                         // +0x114 the message group (OnlineMessageGroup)
     char m_pad118[0x17C - 0x118];
     CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user
     CFeListPos m_list;                  // +0x2CC
     unsigned short *m_texts[42];        // +0x2D0 the users' names as UTF-16
-    int  m_378;                         // +0x378 retry count
-    int  m_37c;                         // +0x37C the screen result to leave with
-    int  m_380;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
+    int  m_passcodeFailures;                         // +0x378 retry count
+    int  m_exitResult;                         // +0x37C the screen result to leave with
+    int  m_exitAction;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
     char m_passcode[8];                 // +0x384 the passcode text ("0000")
-    int  m_38c;                         // +0x38C
-    int  m_390;                         // +0x390
+    int  m_passcodeLength;                         // +0x38C
+    int  m_waitFrames;                         // +0x390
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 ? 1 : -1];
 

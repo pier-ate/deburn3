@@ -14,7 +14,7 @@ enum { PEERJOIN_MAX_PLAYERS = 8, PEERJOIN_MAX_EVENTS = 5 };
 struct SJoinMsgSlot
 {
     int            m_state;             // +0x00 (2: in use)
-    int            m_04;
+    int            size;
     unsigned char *m_msg;               // +0x08 bit 0 of the first byte: send pending
     int            m_pad[3];
 };

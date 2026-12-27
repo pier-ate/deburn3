@@ -73,7 +73,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sk[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // Stand-ins for the callees of 0x8D020 (p383_fron).
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/cgsid.cpp"
@@ -155,14 +155,14 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_clob();
 }
 
-void CB3SingleEventGameOptionsPage::Slot1() {}
+void CB3SingleEventGameOptionsPage::Release() {}
 CB3SingleEventGameOptionsPage g_screen;
 
 static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuThree(count); g_sk[12] = g_sk[13]; }
-static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[14] = g_sk[15]; }
-static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[13] = g_sk[14]; }
+static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[14] = g_sk[15]; }
+static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[13] = g_sk[14]; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
@@ -170,7 +170,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     CScreen *s = &g_screen;
     CallerB(s);
     CallerC(s);
-    s->Slot1();
+    s->Release();
     CallerA(count);
     CallerD(count);
     CallerE(count);

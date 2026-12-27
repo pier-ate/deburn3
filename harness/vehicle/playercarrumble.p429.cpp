@@ -26,7 +26,7 @@ static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxi
 void *volatile harness_escape_p429[] = { &g_random478A40 };
 
 // 0x120800: this=ECX, one stack argument, ret 4 (virtual; pinned in the driver).
-void CCarView::Func_120800(int arg)
+void CCarView::DoCrashBreaker(int arg)
 {
     CONV_STACK(arg);
     g_s429 = arg;
@@ -34,4 +34,4 @@ void CCarView::Func_120800(int arg)
     g_s429 = (int)this;
 }
 typedef void (CCarView::*PFN_120800)(int);
-PIN_METHOD(CCarView, Func_120800, PFN_120800);
+PIN_METHOD(CCarView, DoCrashBreaker, PFN_120800);

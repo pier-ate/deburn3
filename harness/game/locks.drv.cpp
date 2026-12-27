@@ -4,9 +4,9 @@
 #include "common/pin.h"
 #include "gamemodes/memorytable.h"
 
-// The game reaches TryLock and Update as virtuals (thiscall); pin them so LTCG keeps it.
+// The game reaches AcquireBlock and Update as virtuals (thiscall); pin them so LTCG keeps it.
 typedef int (CB3MemoryManager::*PFN_TryLock)(int, int);
-PIN_METHOD(CB3MemoryManager, TryLock, PFN_TryLock);
+PIN_METHOD(CB3MemoryManager, AcquireBlock, PFN_TryLock);
 typedef void (CB3MemoryManager::*PFN_Update)();
 PIN_METHOD(CB3MemoryManager, Update, PFN_Update);
 
@@ -25,7 +25,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3MemoryManager *t, int type
         g_sink = 1;
     if (g_memoryManager.SetMode(0))               // 0x14898: xor ecx,ecx; mov eax,0x3f9cc0
         g_sink = 2;
-    g_sink = t->TryLock(type, i);
+    g_sink = t->AcquireBlock(type, i);
     t->Update();
 }
 
@@ -37,7 +37,7 @@ struct CModeStatus : CB3MemoryManager
     char m_pad2[0x9ac - 0x9a0];
     int  m_9ac;
 
-    virtual void SetDone(int type, int index)
+    virtual void ReleaseBlock(int type, int index)
     {
         switch (type) {
         case 30:
@@ -47,7 +47,7 @@ struct CModeStatus : CB3MemoryManager
                 m_99c = kStatusDone;
             return;
         }
-        CB3MemoryManager::SetDone(type, index);
+        CB3MemoryManager::ReleaseBlock(type, index);
     }
 };
 
@@ -55,5 +55,5 @@ CModeStatus g_status;
 
 extern "C" __declspec(dllexport) void HarnessEntry_game_007(CB3MemoryManager *t, int type, int i)
 {
-    t->SetDone(type, i);
+    t->ReleaseBlock(type, i);
 }

@@ -111,9 +111,9 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
 // 0x125AC0: this=EDI.
 void CCarView::ReleasePayload()
 {
-    if (m_212) {
-        m_212 = 1;
-        for (int i = 0; i < m_190; i++) {
+    if (m_touching) {
+        m_touching = 1;
+        for (int i = 0; i < m_contactSurface; i++) {
             g_clob(i);
             g_s += m_1353;
         }
@@ -126,7 +126,7 @@ extern int g_netStampLead8;                   // 0x003EBDC0
 extern int g_netStampWords[];           // 0x003EBDCC
 extern bool g_netClockFlag;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
-void CVehicle::ResetNetState() { m_224 = -1.0f; g_clob(5); }
+void CVehicle::ResetNetState() { m_endTime = -1.0f; g_clob(5); }
 void ConstructVehiclePhysics(CVehicle *car)
 {
     g_clob(1);
@@ -154,7 +154,7 @@ void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, CCarDamageView *dmg, char *player, bool hit)
 {
-    cv->Func_112170(hit, dmg, player);
+    cv->ClearTowing(hit, dmg, player);
     if (s->IsPlainCar())
         g_sink = 1;
     if (s->IsCar())
@@ -405,7 +405,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
     }
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
-    state->m_ids[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
+    state->m_carValues[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
     state->m_numCars++;
 }
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
@@ -454,7 +454,7 @@ extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)
 static CVec4 g_p406A, g_p406B;
 extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
 {
-    c->Func_114F30(&g_p406A, &g_p406B);
+    c->RemoveSurfacePart(&g_p406A, &g_p406B);
 }
 
 // ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in

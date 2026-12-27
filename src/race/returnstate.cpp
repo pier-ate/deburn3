@@ -44,7 +44,7 @@ void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_ENTER:
         m_prevId = ((CState *)a)->m_id;
-        ((CB3PlayerCameraManager *)context)->Func_167CE0(0);
+        ((CB3PlayerCameraManager *)context)->SetActiveBehaviour(0);
         return;
     case STATEMSG_NOTIFY:
         switch (a) {

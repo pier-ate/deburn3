@@ -64,7 +64,7 @@ bool CFeFade::CloseScreen()
 }
 
 // FUNCTION: 0x00027d40
-void CModeCRun::V00()
+void CModeCRun::Construct()
 {
     m_state = 0;
     ResetState();
@@ -72,14 +72,14 @@ void CModeCRun::V00()
 
 // FUNCTION: 0x00027d50
 // The mode starts: clears the per-race flags, enters state 1 and tells player flow 0 (0xF).
-bool CB3OnlineCompCrashLogic::V01()
+bool CB3OnlineCompCrashLogic::Prepare()
 {
-    m_6d = false;
+    m_clearUpRequested = false;
     m_6e = false;
-    m_6c = false;
-    m_6f = false;
-    m_70 = false;
-    m_71 = false;
+    m_hudWasHidden = false;
+    m_guestsReady = false;
+    m_restartOrdered = false;
+    m_messageDelivered = false;
     m_state = 1;
     RwXbSetRenderState(0x7F, 0x80000001);
     g_race2E1F0 = 2;
@@ -87,12 +87,12 @@ bool CB3OnlineCompCrashLogic::V01()
     m_73 = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_4c[0] = 0;
-    m_4c[1] = 0;
-    m_5c = false;
-    m_5d = false;
-    m_05 = true;
-    m_selected = -1;
+    m_numCrashes[0] = 0;
+    m_numCrashes[1] = 0;
+    m_statusArrived = false;
+    m_quitRequested = false;
+    m_worldPrepared = true;
+    m_statusPlayer = -1;
     return true;
 }
 
@@ -101,12 +101,12 @@ bool CB3OnlineCompCrashLogic::V01()
 // clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 saved block, 10 owner tells the
 // guests, 11 wait for every guest, 12 lap check, 13 wait again, 15 leave, 16 load the next screen, 17 done.
 // The loops' player count `n` must stay read once.
-void CB3OnlineCompCrashLogic::V02()
+void CB3OnlineCompCrashLogic::Update()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     if (m_state == 17)
         return;
-    if (m_70)
+    if (m_restartOrdered)
         m_state = 15;
     switch (m_state) {
     case 0:
@@ -114,12 +114,12 @@ void CB3OnlineCompCrashLogic::V02()
         break;
     case 1:
         g_musicPlayer.SetModeOol(4);
-        if (Func_2A060(true, true))
+        if (UpdateLaunch(true, true))
             m_state = 2;
         break;
     case 2:
-        if (Func_2A140()) {
-            Func_2A160();
+        if (UpdateStartWait()) {
+            BeginCountdownSync();
             m_state = g_netSession.IsGameOwner() ? 3 : 4;
         }
         break;
@@ -132,21 +132,21 @@ void CB3OnlineCompCrashLogic::V02()
             m_state = 5;
         break;
     case 5:
-        Func_2A580();
+        UpdateWaitCountdown();
         break;
     case 6:
         g_musicPlayer.SetModeOol(5);
-        if (m_6c) {
-            if (m_6d)
+        if (m_hudWasHidden) {
+            if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(6);
         } else if (g_hudHidden) {
-            m_6c = true;
+            m_hudWasHidden = true;
         }
         if (Func_2A5D0()) {
             if (!g_noFrontEndReturn) {
                 int out;
-                GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
-                ModeIface(this).Slot59(out);
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
+                ModeIface(this).IncrementTotalScore(out);
             }
             if (g_73B8A8 == 1) {
                 CStateMachine &flow = g_playerFlows[0];
@@ -156,7 +156,7 @@ void CB3OnlineCompCrashLogic::V02()
             ReturnToFrontEndIfNeeded();
             m_state = 7;
         } else {
-            Func_2B2B0();
+            QuitIfRequested();
         }
         break;
     case 7:
@@ -188,14 +188,14 @@ void CB3OnlineCompCrashLogic::V02()
             if (p && !p->m_dropped)
                 all = false;
         }
-        if (m_6f || all)
+        if (m_guestsReady || all)
             m_state = g_netSession.IsGameOwner() ? 12 : 14;
         break;
     }
     case 12:
-        if (m_4a) {
-            CLink *cur = g_game.current;   // must stay read before the V62 call
-            int lap = V62();
+        if (m_secondContinuePressed) {
+            CLink *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call
+            int lap = GetNumRoundsPlayed();
             if (lap < cur->GetLapCount()) {
                 int n = g_netSession.m_numPlayers;
                 for (int i = 0; i < n; i++) {
@@ -215,7 +215,7 @@ void CB3OnlineCompCrashLogic::V02()
             if (p && !p->m_dropped)
                 all = false;
         }
-        if (m_71 || all)
+        if (m_messageDelivered || all)
             m_state = 15;
         break;
     }
@@ -224,10 +224,10 @@ void CB3OnlineCompCrashLogic::V02()
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
     case 15:
-        g_netSession.Func_FCB90();
+        g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();
-        g_netSession.Func_FE410();
-        g_netSession.Func_FE4D0(false);
+        g_netSession.ResetNetworkTime();
+        g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
         m_state = 17;
         break;
@@ -235,7 +235,7 @@ void CB3OnlineCompCrashLogic::V02()
 }
 
 // FUNCTION: 0x000281c0
-void CModeCStates::V04()
+void CModeCStates::Release()
 {
     m_state = 0;
     RwXbSetRenderState(0x7F, 0x80000001);
@@ -245,75 +245,75 @@ void CModeCStates::V04()
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
-    V00();
+    Construct();
 }
 
 // FUNCTION: 0x00028240
-void CModeCRun::V05()
+void CModeCRun::Destruct()
 {
     m_state = 0;
-    V00();
+    Construct();
 }
 
 // FUNCTION: 0x00028250
 void CB3OnlineCompCrashLogic::OnQuit()
 {
-    Func_29BF0();
+    LeaveMode();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         if (g_netSession.m_players[i])
-            g_netSession.m_players[i]->Func_1002F0();
+            g_netSession.m_players[i]->ClearPendingMessages();
     }
     g_netSession.ResetSlots();
     m_state = 6;
-    m_64++;
+    m_numRoundsPlayed++;
 }
 
 // FUNCTION: 0x000282a0
 // Request flags: 1 select, 2 deselect + mark, 4 clear, 8/0x10/0x20 set the 0x6F/0x70/0x72 flags.
-void CB3OnlineCompCrashLogic::V50(int selected, unsigned char flags)
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
 {
     if (flags & 1) {
-        m_selected = selected;
-        m_5c = true;
+        m_statusPlayer = selected;
+        m_statusArrived = true;
     }
     if (flags & 2) {
-        m_selected = -1;
-        m_5d = true;
+        m_statusPlayer = -1;
+        m_quitRequested = true;
     }
     if (flags & 4) {
-        m_selected = -1;
-        m_5c = false;
+        m_statusPlayer = -1;
+        m_statusArrived = false;
     }
     if (flags & 8)
-        m_6f = true;
+        m_guestsReady = true;
     if (flags & 0x10)
-        m_70 = true;
+        m_restartOrdered = true;
     if (flags & 0x20)
         m_72 = true;
 }
 
 // FUNCTION: 0x000282f0
-void CB3OnlineCompCrashLogic::V49(int, int)
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(int, int)
 {
-    m_71 = true;
+    m_messageDelivered = true;
 }
 
 // FUNCTION: 0x00028300
-void CB3OnlineCompCrashLogic::V51()
+void CB3OnlineCompCrashLogic::LeaveLobby()
 {
-    m_64 = 0;
-    m_68 = 0;
+    m_numRoundsPlayed = 0;
+    m_totalScore = 0;
     ResetState();
 }
 
 // FUNCTION: 0x00028310
 // True when this player may end the session: connected (or in a game), the host or the game's
 // owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
-bool CB3OnlineCompCrashLogic::V52()
+bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (IsSessionHost(&LobbyIface())) {
-            if (V62() >= g_game.current->GetLapCount())
+            if (GetNumRoundsPlayed() >= g_game.current->GetLapCount())
                 return true;
             if (m_state >= 12 && (m_state <= 13 || m_state == 15))
                 return true;
@@ -323,7 +323,7 @@ bool CB3OnlineCompCrashLogic::V52()
 }
 
 // FUNCTION: 0x000283a0
-void CB3OnlineCompCrashLogic::V32(int, int selected)
+void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int selected)
 {
     switch (m_state) {
     case 3:
@@ -343,14 +343,14 @@ void CB3OnlineCompCrashLogic::V32(int, int selected)
     default:
         break;
     }
-    m_51 = false;
-    if (selected != m_selected)
-        m_5c = false;
+    m_helloSent = false;
+    if (selected != m_statusPlayer)
+        m_statusArrived = false;
 }
 
 // FUNCTION: 0x00028440
 // Slot 63.
-bool CB3OnlineCompCrashLogic::Slot63()
+bool CB3OnlineCompCrashLogic::IsAftermathPlaying()
 {
     if (m_state == 8)
         return true;

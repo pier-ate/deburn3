@@ -21,7 +21,7 @@ void CB3HeadingComponent::Release()
 // NextSoundtrack kept &m_w0A98 in ESI for the following SetText (esc154). The game's Release is a
 // vtable slot (address taken); PIN_METHOD on a virtual takes a vcall thunk's address instead, so an
 // instance is built here to emit the vtable.
-void CB3HeadingComponent::Slot0(int arg) { g_nsSink[2] = arg; }
+void CB3HeadingComponent::UpdateFrame(int arg) { g_nsSink[2] = arg; }
 CB3HeadingComponent g_nsPinWidget;
 
 // 0x1B2E60 WStrCat: dst=EAX, src=ECX; a leaf (the real body, partly inlined into 0x84570).

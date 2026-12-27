@@ -113,7 +113,7 @@ void CB3ReplaySymbolComponent::SlideBars(float phase)
 
 // FUNCTION: 0x000d6070
 // Slot 0: slides the bars while the screen opens or closes; the picture and the word are only seen once it is open.
-void CB3ReplaySymbolComponent::Slot0(int arg)
+void CB3ReplaySymbolComponent::UpdateFrame(int arg)
 {
     CVec4 colour = g_feFade.m_white;
     int phase = g_feFade.m_phase;

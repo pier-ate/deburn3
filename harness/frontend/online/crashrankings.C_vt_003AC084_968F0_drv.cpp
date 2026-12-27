@@ -12,7 +12,7 @@
 #include "online_standins.h"
 CB3OnlineCrashRecordsMenuPage g_screen6E20;
 extern CB3OnlineCrashResultsPage g_screen9500;
-void CB3OnlineCrashResultsPage::Slot1() {}
+void CB3OnlineCrashResultsPage::Release() {}
 extern "C" char g_widgetMgrStorage[0x8000];
 extern char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -39,6 +39,6 @@ CScreen *volatile g_screenPtrA = &g_screen6E20;
 CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC084_968F0()
 {
-    g_screenPtrA->Slot0();
-    g_screenPtrB->Slot0();
+    g_screenPtrA->Update();
+    g_screenPtrB->Update();
 }

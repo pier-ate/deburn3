@@ -6,7 +6,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void CB3MultiplayerWinsComponent::Slot0(int arg) {}
+void CB3MultiplayerWinsComponent::UpdateFrame(int arg) {}
 CB3MultiplayerWinsComponent g_w580;
 
 static CVec2 *volatile g_al580;

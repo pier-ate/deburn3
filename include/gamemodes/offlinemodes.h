@@ -59,37 +59,37 @@ struct CCarMgr;
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
 
 // The base of all eleven offline modes. It owns the pair of trigger slots at +0x20 and adds the virtuals 65 and 66, which
-// the online modes do not have. Every mode overrides V23 and calls this one by its qualified name (0x26B90, 0x273F0), so
-// the base's own table is not in the game; V23 must be virtual all the same.
+// the online modes do not have. Every mode overrides OnTakedown and calls this one by its qualified name (0x26B90, 0x273F0), so
+// the base's own table is not in the game; OnTakedown must be virtual all the same.
 class CModeSlotsBase : public CB3StageLogic
 {
 public:
-    virtual void V03();                     // 0x000277E0 (slot 3 of all eleven)
-    virtual void V23(CRacer *a, CRacer *b); // 0x000278B0 (ret 8)
+    virtual void UpdateCameras();                     // 0x000277E0 (slot 3 of all eleven)
+    virtual void OnTakedown(CRacer *a, CRacer *b); // 0x000278B0 (ret 8)
     // slot 65: 0x155C0 returns true (9 modes); 0x243A0 (two-player race and road rage) is true when neither racer has a nonzero kind.
-    virtual bool BothKindZero(const CRacer *a, const CRacer *b);
-    virtual bool V66() = 0;                 // slot 66 (0x155D0 / 0x155F0: m_40 == 2 / 3)
-    SModeSlot m_slots[2];               // +0x20
-    int   m_40;                         // +0x40
+    virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);
+    virtual bool CanAdjustCameras() = 0;                 // slot 66 (0x155D0 / 0x155F0: m_state == 2 / 3)
+    SModeSlot m_takedownCameras[2];               // +0x20
+    int   m_state;                         // +0x40
 };
 
 // What the six modes other than crash share: resetting and updating the two trigger slots.
 class CModeSlots : public CModeSlotsBase
 {
 public:
-    // V01, V02 and V09 are overridden by every mode, which calls these by their qualified names; they must stay virtual.
-    virtual bool V09();                 // 0x000276C0 (ResetSlots)
-    virtual void V02();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
-    bool ResetSlots() { return CModeSlots::V09(); }
-    void Func_27700() { CModeSlots::V02(); }
-    virtual bool V01();                 // 0x00027670 (this=ECX; resets both slots, also sets m_05)
-    bool ResetSlotsAndFlag() { return CModeSlots::V01(); }
-    virtual void V23(CRacer *a, CRacer *b); // 0x000273F0 (ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8)
-    virtual void V04();                 // 0x000247C0: m_04, m_40, m_05 cleared (also slot 5, ICF; gamemodes/crashmode)
-    virtual void V05() { m_04 = false; m_40 = 0; m_05 = false; }    // folded into V04
-    virtual bool V66();                 // 0x000155D0: m_40 == 2 (gameobj)
+    // Prepare, Update and StartReplay are overridden by every mode, which calls these by their qualified names; they must stay virtual.
+    virtual bool StartReplay();                 // 0x000276C0 (ResetSlots)
+    virtual void Update();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
+    bool ResetSlots() { return CModeSlots::StartReplay(); }
+    void UpdateSlots() { CModeSlots::Update(); }
+    virtual bool Prepare();                 // 0x00027670 (this=ECX; resets both slots, also sets m_worldPrepared)
+    bool ResetSlotsAndFlag() { return CModeSlots::Prepare(); }
+    virtual void OnTakedown(CRacer *a, CRacer *b); // 0x000273F0 (ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8)
+    virtual void Release();                 // 0x000247C0: m_finished, m_state, m_worldPrepared cleared (also slot 5, ICF; gamemodes/crashmode)
+    virtual void Destruct() { m_finished = false; m_state = 0; m_worldPrepared = false; }    // folded into Release
+    virtual bool CanAdjustCameras();                 // 0x000155D0: m_state == 2 (gameobj)
     virtual void OnQuit();              // 0x00024800 (slot 7 of all six)
-    virtual void V20(CCarEntity *car);  // 0x00024960 (slot 20 of all six, ret 4)
+    virtual void OnPostCrashReset(CCarEntity *car);  // 0x00024960 (slot 20 of all six, ret 4)
     virtual bool CanRestart() { return true; }      // folded into 0x29800
 
     char  m_pad44;
@@ -103,163 +103,163 @@ public:
 class CModeRaceSlots : public CModeSlots
 {
 public:
-    virtual void V00();                                                     // 0x00026CA0
-    virtual bool V01();                                                     // 0x00026CC0
-    virtual void V02();                                                     // 0x00026D30 (0x3A9048, 0x3A9770, 0x3A9FB8; the tail of 0x3A9D50's)
-    virtual bool V09();                                                     // 0x000271F0
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x00027250 (slot 18, ret 8)
-    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x00027500 (slot 25, ret 0x10)
+    virtual void Construct();                                                     // 0x00026CA0
+    virtual bool Prepare();                                                     // 0x00026CC0
+    virtual void Update();                                                     // 0x00026D30 (0x3A9048, 0x3A9770, 0x3A9FB8; the tail of 0x3A9D50's)
+    virtual bool StartReplay();                                                     // 0x000271F0
+    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x00027250 (slot 18, ret 8)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x00027500 (slot 25, ret 0x10)
 };
 
 // Burning lap: one car against the clock (g_game+0x2D9EC).
 class CB3OfflineBurningLapLogic : public CModeRaceSlots
 {
 public:
-    virtual bool V01();                                                     // 0x24770
-    virtual bool V09();                                                     // 0x248F0
-    virtual void ResetForRace();                                            // 0x24A40 (slot 27)
-    virtual void V23(CRacer *a, CRacer *b);                                 // 0x26B90 (slot 23, jmp 0x278B0 = CModeSlotsBase::V23)
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
-    virtual int  V10();                                                     // 0x24B60
-    virtual int  Slot13();                                                  // 0x247D0
-    virtual bool V53();                                                     // 0x24B20 (slot 53)
-    virtual int  V12() { return 2; }                                        // folded into 0x271E0
-    virtual int  V36() { return 4; }                                        // folded into 0x1F30D0
-    virtual void V26(CRacer *unused);                                       // 0x249D0 (slot 26, ret 4)
-    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x000249C0 (false, ret 0x10)
+    virtual bool Prepare();                                                     // 0x24770
+    virtual bool StartReplay();                                                     // 0x248F0
+    virtual void OnWorldPrepared();                                            // 0x24A40 (slot 27)
+    virtual void OnTakedown(CRacer *a, CRacer *b);                                 // 0x26B90 (slot 23, jmp 0x278B0 = CModeSlotsBase::OnTakedown)
+    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
+    virtual int  GetHUDType();                                                     // 0x24B60
+    virtual int  GetTitleType();                                                  // 0x247D0
+    virtual bool CanEndEarly();                                                     // 0x24B20 (slot 53)
+    virtual int  GetResultsPageType() { return 2; }                                        // folded into 0x271E0
+    virtual int  GetOfflineGameModeType() { return 4; }                                        // folded into 0x1F30D0
+    virtual void OnRaceCarStartNewLap(CRacer *unused);                                       // 0x249D0 (slot 26, ret 4)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x000249C0 (false, ret 0x10)
     virtual float GetBoostEarnScale();                                      // 0x00024B50 (slot 43: 3.0)
-    virtual int  V15();                                                     // 0x000156B0: 18 (also 0x3A9EA0 slot 13, ICF; gameobj)
-    virtual void V00();                                                     // 0x00024750 (slot 0: slots, flags and m_40 reset)
+    virtual int  GetCheckpointMarkerFlags();                                                     // 0x000156B0: 18 (also 0x3A9EA0 slot 13, ICF; gameobj)
+    virtual void Construct();                                                     // 0x00024750 (slot 0: slots, flags and m_state reset)
 };
 
 // Crash, one player (g_game+0x2DAFC), and the base of the other four crash modes below.
 class CB3OfflineSingleCrashLogic : public CModeSlotsBase
 {
 public:
-    virtual void V06();                                 // 0x269A0
+    virtual void StartLoadingTrack();                                 // 0x269A0
     virtual void OnQuit();                              // 0x268D0 (slot 7)
-    virtual void V21(CRacer *racer, int other);         // 0x26A70 (slot 21, ret 8; `other` is a racer)
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x2BFE0 (CModeCRacing's)
-    virtual void V19(CCarEntity *) {}                   // folded into 0x249B0
-    virtual void V23(CRacer *a, CRacer *b);             // folded with CB3OfflineBurningLapLogic's 0x26B90
-    virtual bool V45() { return true; }                 // folded into 0x29800
-    virtual bool V09();                                 // 0x26A30
-    virtual int  Slot13();                              // 0x268A0
-    virtual void ResetForRace();                        // 0x26BD0 (slot 27)
-    virtual void V20(CCarEntity *car);                  // 0x26B50 (slot 20, ret 4)
-    virtual bool V33(int id);                           // 0x269D0 (slot 33, ret 4)
-    virtual bool V01();                                 // 0x25FD0 (slot 1)
-    void Func_26C20();                                  // 0x26C20 (this=ECX; only caller 0x675F5 with ECX = g_session+0x1B8)
+    virtual void OnNonFatalCollision(CRacer *racer, int other);         // 0x26A70 (slot 21, ret 8; `other` is a racer)
+    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // folded into 0x2BFE0 (CModeCRacing's)
+    virtual void OnPreCrashReset(CCarEntity *) {}                   // folded into 0x249B0
+    virtual void OnTakedown(CRacer *a, CRacer *b);             // folded with CB3OfflineBurningLapLogic's 0x26B90
+    virtual bool IsCrashType() { return true; }                 // folded into 0x29800
+    virtual bool StartReplay();                                 // 0x26A30
+    virtual int  GetTitleType();                              // 0x268A0
+    virtual void OnWorldPrepared();                        // 0x26BD0 (slot 27)
+    virtual void OnPostCrashReset(CCarEntity *car);                  // 0x26B50 (slot 20, ret 4)
+    virtual bool ClearUpCrash(int id);                           // 0x269D0 (slot 33, ret 4)
+    virtual bool Prepare();                                 // 0x25FD0 (slot 1)
+    void EndEvent();                                  // 0x26C20 (this=ECX; only caller 0x675F5 with ECX = g_session+0x1B8)
     // Shared by the family 0x3A9170/0x3A93E8/0x3A9650/0x3A9C40/0x3AA130.
-    virtual void V00();                                 // 0x00025FC0: m_51, m_40 cleared
-    virtual void V04();                                 // 0x00026890: m_51, m_40, m_05 cleared
-    virtual bool V08();                                 // 0x00026B40: m_51
-    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x00026BA0 (true, ret 0x10)
-    virtual bool Slot63();                              // 0x00026C10: m_40 == 4
-    virtual bool V66();                                 // 0x000155F0: m_40 == 3 (gameobj)
-    virtual bool V41();                                 // 0x00015610: m_40 is 1 or 4 (gameobj)
-    virtual int  V10();                                 // 0x000269C0: 10 (also 0x3A9650)
-    virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);   // 0x26BB0 (slot 57, ret 0xC; also 0x3A93E8/0x3A9650/0x3A9C40)
+    virtual void Construct();                                 // 0x00025FC0: m_finished51, m_state cleared
+    virtual void Release();                                 // 0x00026890: m_finished51, m_state, m_worldPrepared cleared
+    virtual bool HasStageFinished();                                 // 0x00026B40: m_finished51
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x00026BA0 (true, ret 0x10)
+    virtual bool IsAftermathPlaying();                              // 0x00026C10: m_state == 4
+    virtual bool CanAdjustCameras();                                 // 0x000155F0: m_state == 3 (gameobj)
+    virtual bool IsCrashIntroPlaying();                                 // 0x00015610: m_state is 1 or 4 (gameobj)
+    virtual int  GetHUDType();                                 // 0x000269C0: 10 (also 0x3A9650)
+    virtual void GetGameModeScore(int unused, const CModeQuery *query, int *out);   // 0x26BB0 (slot 57, ret 0xC; also 0x3A93E8/0x3A9650/0x3A9C40)
 
-    virtual void V02();                                 // 0x00026050 (slot 2; shared with 0x3A93E8/0x3A9650/0x3A9C40)
+    virtual void Update();                                 // 0x00026050 (slot 2; shared with 0x3A93E8/0x3A9650/0x3A9C40)
 
-    float m_44;                                         // +0x44
-    float m_48;                                         // +0x48
-    short m_4c[2];                                      // +0x4C per local player (0x2BFE0)
-    bool  m_50;                                         // +0x50
-    bool  m_51;                                         // +0x51
-    bool  m_52;                                         // +0x52
-    bool  m_53;                                         // +0x53
-    bool  m_54;                                         // +0x54
+    float m_slowMotionStart;                                         // +0x44
+    float m_finishTime;                                         // +0x48
+    short m_numCrashes[2];                                      // +0x4C per local player (0x2BFE0)
+    bool  m_loadingTrack;                                         // +0x50
+    bool  m_finished51;                                         // +0x51
+    bool  m_slowMotionArmed;                                         // +0x52
+    bool  m_introStarted;                                         // +0x53
+    bool  m_loadingScreenLeft;                                         // +0x54
 };
 
 // Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupTeamCrash 0x5FB20). Probably Crash Party.
 class CB3Offline2PCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
-    virtual int  V10();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes/crashmode)
-    virtual bool V38();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
-    virtual int  Slot13() { return 15; }                // folded into 0x15640, 0x29800
-    virtual bool V39() { return true; }
-    virtual bool V42() { return true; }
+    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x27CC0
+    virtual int  GetHUDType();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes/crashmode)
+    virtual bool IsTurnBased();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
+    virtual int  GetTitleType() { return 15; }                // folded into 0x15640, 0x29800
+    virtual bool IsCooperative() { return true; }
+    virtual bool UseCrashBattleScoring() { return true; }
 };
 
 // The same with one controller (g_game+0x2DBAC).
 class CB3OfflineCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
-    virtual int  Slot13() { return 15; }                // folded into 0x15640
-    virtual bool V38();                                 // folded with CB3Offline2PCrashPartyLogic's 0x15650 (gameobj)
+    virtual int  GetTitleType() { return 15; }                // folded into 0x15640
+    virtual bool IsTurnBased();                                 // folded with CB3Offline2PCrashPartyLogic's 0x15650 (gameobj)
 };
 
 // Crash with two players at once, rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
 class CB3OfflineTeamCrashLogic : public CB3Offline2PCrashPartyLogic
 {
 public:
-    virtual int  Slot13() { return 13; }                // folded into 0x15630, 0x23C10
-    virtual bool V38() { return false; }
+    virtual int  GetTitleType() { return 13; }                // folded into 0x15630, 0x23C10
+    virtual bool IsTurnBased() { return false; }
 };
 
 // Crash with two players at once, rule 3 (g_game+0x2DC5C). Rules 2 and 3 are Double Impact and Team Crush; which is which is not known.
 class CB3OfflineCrashBattleLogic : public CB3OfflineSingleCrashLogic
 {
 public:
-    virtual int  V10() { return 14; }                   // folded into 0x24B80, 0x24BA0, 0x29800
-    virtual int  Slot13() { return 14; }
-    virtual void OnRacerResult(CRacer *, const CRaceResult *) {}
-    virtual bool V40() { return true; }
-    virtual bool V42() { return true; }
+    virtual int  GetHUDType() { return 14; }                   // folded into 0x24B80, 0x24BA0, 0x29800
+    virtual int  GetTitleType() { return 14; }
+    virtual void OnCrashStart(CRacer *, const CRaceResult *) {}
+    virtual bool IsCrashBattle() { return true; }
+    virtual bool UseCrashBattleScoring() { return true; }
 };
 
 // Race, one player (g_game+0x2D9A0).
 class CB3OfflineSingleRaceLogic : public CModeRaceSlots
 {
 public:
-    virtual int Slot13();                               // 0x27170
-    virtual int Slot11();                               // 0x000271E0: 2
-    virtual int V10() { return 1; }                     // folded into 0x1E8760, 0x24B90
-    virtual int V12() { return 1; }
-    virtual int ScoreFlags() { return 1; }
-    virtual int V36() { return 0; }
+    virtual int GetTitleType();                               // 0x27170
+    virtual int GetRacePositionType();                               // 0x000271E0: 2
+    virtual int GetHUDType() { return 1; }                     // folded into 0x1E8760, 0x24B90
+    virtual int GetResultsPageType() { return 1; }
+    virtual int GetScoreModeFlags() { return 1; }
+    virtual int GetOfflineGameModeType() { return 0; }
 };
 
 // Race, two players on a split screen (g_game+0x2DCB4).
 class CB3Offline2PRaceLogic : public CB3OfflineSingleRaceLogic
 {
 public:
-    virtual int  V10() { return 2; }                    // folded into 0x271E0
-    virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // folded with CB3Offline2PRoadRageLogic's 0x243A0
+    virtual int  GetHUDType() { return 2; }                    // folded into 0x271E0
+    virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);    // folded with CB3Offline2PRoadRageLogic's 0x243A0
 };
 
 // Road rage, one player (g_game+0x2DA88): take down as many rivals as possible.
 class CB3OfflineRoadRageLogic : public CModeRaceSlots
 {
 public:
-    virtual void ResetForRace();                        // 0x25AB0 (slot 27; shared with 0x3A9B18)
-    virtual void V19(CCarEntity *car);                  // 0x25850 (slot 19, ret 4)
-    virtual void V23(CRacer *a, CRacer *b);             // 0x25A30 (slot 23, ret 8)
-    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x25970 (slot 25, ret 0x10; a, b are racers)
-    virtual void V29(CRacer *racer);                    // 0x25C50 (slot 29, ret 4)
-    virtual bool V01();                                 // 0x25040 (sets +0x4C/+0x4D, then tail-calls CModeRaceSlots::V01)
-    virtual void V02();                                 // 0x25050 (slot 2; shared with 0x3A9B18)
-    virtual bool V33(int id);                           // 0x25F40 (slot 33, ret 4)
-    virtual int  Slot13();                              // 0x25930
-    virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);   // 0x25FB0 (slot 57, ret 0xC)
-    virtual int  V10() { return 7; }                    // folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
-    virtual int  Slot11() { return 1; }
-    virtual int  V12() { return 3; }
-    virtual int  V14() { return 1; }
-    virtual int  V15() { return 0; }
-    virtual int  ScoreFlags() { return 2; }
-    virtual int  V36() { return 3; }
-    virtual bool Slot44() { return true; }
-    void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack)
+    virtual void OnWorldPrepared();                        // 0x25AB0 (slot 27; shared with 0x3A9B18)
+    virtual void OnPreCrashReset(CCarEntity *car);                  // 0x25850 (slot 19, ret 4)
+    virtual void OnTakedown(CRacer *a, CRacer *b);             // 0x25A30 (slot 23, ret 8)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x25970 (slot 25, ret 0x10; a, b are racers)
+    virtual void OnPlayerCarDeath(CRacer *racer);                    // 0x25C50 (slot 29, ret 4)
+    virtual bool Prepare();                                 // 0x25040 (sets +0x4C/+0x4D, then tail-calls CModeRaceSlots::Prepare)
+    virtual void Update();                                 // 0x25050 (slot 2; shared with 0x3A9B18)
+    virtual bool ClearUpCrash(int id);                           // 0x25F40 (slot 33, ret 4)
+    virtual int  GetTitleType();                              // 0x25930
+    virtual void GetGameModeScore(int unused, const CModeQuery *query, int *out);   // 0x25FB0 (slot 57, ret 0xC)
+    virtual int  GetHUDType() { return 7; }                    // folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
+    virtual int  GetRacePositionType() { return 1; }
+    virtual int  GetResultsPageType() { return 3; }
+    virtual int  GetAIMode() { return 1; }
+    virtual int  GetCheckpointMarkerFlags() { return 0; }
+    virtual int  GetScoreModeFlags() { return 2; }
+    virtual int  GetOfflineGameModeType() { return 3; }
+    virtual bool IsRoadRage() { return true; }
+    void OnCarWrecked(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack)
     // 0x25500 (slot 67): every remote (AI) racer that is not out gets released/refilled on a timer
     // against the local racer it is racing; the per-slot timers live at this+0x50.
-    virtual void V67();
+    virtual void UpdatePlayingState();
 
-    bool  m_4c;                                         // +0x4C
+    bool  m_playerCanBeWrecked;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
 };
 
@@ -267,30 +267,30 @@ public:
 class CB3Offline2PRoadRageLogic : public CB3OfflineRoadRageLogic
 {
 public:
-    virtual bool V01();                                 // 0x243D0
-    virtual int  V10();                                 // 0x00015660: 8 (gameobj)
-    virtual bool V33(int) { return true; }              // folded into 0x2B0C0, 0x29800
-    virtual bool V35() { return true; }
-    virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // 0x243A0
-    virtual void V67();                                 // 0x24400 (slot 67; calls the base's 0x25500 on the same object)
+    virtual bool Prepare();                                 // 0x243D0
+    virtual int  GetHUDType();                                 // 0x00015660: 8 (gameobj)
+    virtual bool ClearUpCrash(int) { return true; }              // folded into 0x2B0C0, 0x29800
+    virtual bool CarsBecomeFragileAfterBeingSlammed() { return true; }
+    virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);    // 0x243A0
+    virtual void UpdatePlayingState();                                 // 0x24400 (slot 67; calls the base's 0x25500 on the same object)
 };
 
-// Eliminator, probably (g_game+0x2DA38): V10 returns the eliminator's event type 6, and only events of a series use it.
+// Eliminator, probably (g_game+0x2DA38): GetHUDType returns the eliminator's event type 6, and only events of a series use it.
 class CB3OfflineLapEliminatorLogic : public CModeRaceSlots
 {
 public:
-    virtual void ResetForRace();                        // 0x24DF0 (slot 27)
-    virtual void V02();                                 // 0x24BB0 (slot 2; ends in a tail call of CModeRaceSlots::V02)
-    virtual int  V10() { return 6; }                    // folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
-    virtual int  Slot11() { return 2; }
-    virtual int  V12() { return 4; }
-    virtual int  Slot13() { return 4; }
-    virtual int  V15() { return 9; }
-    virtual int  ScoreFlags() { return 1; }
-    virtual int  V36() { return 1; }
+    virtual void OnWorldPrepared();                        // 0x24DF0 (slot 27)
+    virtual void Update();                                 // 0x24BB0 (slot 2; ends in a tail call of CModeRaceSlots::Update)
+    virtual int  GetHUDType() { return 6; }                    // folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
+    virtual int  GetRacePositionType() { return 2; }
+    virtual int  GetResultsPageType() { return 4; }
+    virtual int  GetTitleType() { return 4; }
+    virtual int  GetCheckpointMarkerFlags() { return 9; }
+    virtual int  GetScoreModeFlags() { return 1; }
+    virtual int  GetOfflineGameModeType() { return 1; }
     int   m_4c;                                         // +0x4C
-    virtual bool V33(int id);                           // 0x24EE0 (slot 33, ret 4)
-    virtual void V26(CRacer *racer);                    // 0x24E30 (slot 26, ret 4)
+    virtual bool ClearUpCrash(int id);                           // 0x24EE0 (slot 33, ret 4)
+    virtual void OnRaceCarStartNewLap(CRacer *racer);                    // 0x24E30 (slot 26, ret 4)
     void EliminateRacer(CRacer *racer);                     // 0x24F10 (this=EAX)
 };
 

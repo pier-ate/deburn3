@@ -91,7 +91,7 @@ struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
 // with a free lane, or follows from the car's place across the road and whether a segment of type 5 comes next.
 void CChaseState::Setup(int slot, int mode)
 {
-    m_6c = slot;
+    m_racerSlot = slot;
     m_60 = 2.0f;
     m_64 = 6.0f;
     m_68 = 0.0f;
@@ -143,20 +143,20 @@ void CChaseState::Setup(int slot, int mode)
             inner = 0.5f > d;
     }
 done:
-    m_54 = 180.0f;
+    m_yawOffset = 180.0f;
     if (inner) {
-        m_54 = 180.0f - ang;
-        m_58 = 1.0f;
+        m_yawOffset = 180.0f - ang;
+        m_sideSign = 1.0f;
     } else {
-        m_54 = ang + 180.0f;
-        m_58 = -1.0f;
+        m_yawOffset = ang + 180.0f;
+        m_sideSign = -1.0f;
     }
 }
 
 // FUNCTION: 0x0015f0a0
 // Enter: the orbit camera's first pose. Same maths as Update but the basis is built facing along the
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
-bool CB3BehaviourRotate::V02(CCamOut *out)
+bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;

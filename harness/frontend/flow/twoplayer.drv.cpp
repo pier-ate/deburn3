@@ -64,7 +64,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
-void CB3ChampionshipChallenge::Slot5() {
+void CB3ChampionshipChallenge::OnEndOfChallenge() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
 bool CScreenView0D78::Show(int code, int textId)
@@ -139,7 +139,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     return true;
 }
 // 0x87AD0 / 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
+bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -150,7 +150,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
     g_sink[2] = a;
     return g_sink[3] != 0;
 }
-bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
+bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -162,7 +162,7 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
     return g_sink[6] != 0;
 }
 // 0x87BA0: this=EAX, a and list on the stack (ret 8).
-bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
+bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
 {
     CONV_STACK(a);
     CONV_STACK(list);

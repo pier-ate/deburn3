@@ -79,7 +79,7 @@ void CB3HUDCrashTimer::Refresh()
             CPlayerSlot *slot = g_playerSlots;
             CRacerTimer *timer = g_racerTimers;
             do {
-                if (((CCountdownCar *)slot->car)->m_210) {
+                if (((CCountdownCar *)slot->car)->m_crashed) {
                     float v = timer->timeLeft;
                     if (v < timeLeft)
                         timeLeft = v;
@@ -92,7 +92,7 @@ void CB3HUDCrashTimer::Refresh()
         }
     } else {
         rowY = krOwnCountdownY;
-        if (((CCountdownCar *)g_playerSlots[m_slot].car)->m_210) {
+        if (((CCountdownCar *)g_playerSlots[m_slot].car)->m_crashed) {
             timeLeft = g_racerTimers[m_slot].timeLeft;
             any = true;
         }

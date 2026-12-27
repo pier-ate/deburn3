@@ -14,9 +14,9 @@ static volatile int q4_s1, q4_s2;
 // 0x1BD970: this=EDI, id=EBX (the real body, src/cg1/online/lobbyservices.cpp).
 void *CLobbyClient::FindListEntry(int id)
 {
-    LobbyListUpdate(m_3f0);
-    for (int i = 0; i < LobbyListCount(m_3f0); i++) {
-        int *entry = (int *)LobbyListGet(m_3f0, i);
+    LobbyListUpdate(m_playerList);
+    for (int i = 0; i < LobbyListCount(m_playerList); i++) {
+        int *entry = (int *)LobbyListGet(m_playerList, i);
         if (entry && *entry == id)
             return (char *)entry + 0x198;
     }

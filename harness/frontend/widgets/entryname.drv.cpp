@@ -12,6 +12,6 @@ CB3ItemNameComponent g_caption;
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
     CFeWidget *w = &g_caption;
-    w->Slot0(arg);
+    w->UpdateFrame(arg);
     w->Release();
 }

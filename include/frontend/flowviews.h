@@ -17,33 +17,33 @@ struct CFlowSel1C4 { char pad[0x1C]; bool m_1c; };
 // The state CB3TwoPlayerModeSelectState (+0x100): a mode byte at +0x18.
 struct CFlowSel1D4 { char pad[0x18]; char m_18; };
 
-// 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_s0D78.
+// 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_confirm.
 struct CScreenView0D78
 {
     void *vptr;
-    int   m_04;                         // +0x04 code (the result passed back to FeStartScreenForward)
-    int   m_08;                         // +0x08 text id
-    bool  m_0c;                         // +0x0C the prompt is showing
+    int   m_code;                         // +0x04 code (the result passed back to FeStartScreenForward)
+    int   m_textId;                         // +0x08 text id
+    bool  m_loadingShown;                         // +0x0C the prompt is showing
     bool Show(int code, int textId);    // returns true (mov al,1)
 };
-inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m_s0D78; }
+inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m_confirm; }
 
-// 0x78DD0 (this=EBX, value=EAX): the screen g_screenMgr.m_s2A08.
+// 0x78DD0 (this=EBX, value=EAX): the screen g_screenMgr.m_multiplayerGameOptions.
 struct CScreenView2A08
 {
     void *vptr;
     bool Prepare(int value);         // returns true (mov al,1); defined in src/frontend/screens/tracksetup.cpp
 };
-inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_s2A08; }
+inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_multiplayerGameOptions; }
 
-// 0x76010 (this=ESI): the screen g_screenMgr.m_s0D10 (0x55A0A0) becomes current:
+// 0x76010 (this=ESI): the screen g_screenMgr.m_eventFinished (0x55A0A0) becomes current:
 // CB3EventFinishedPage::Activate (screenmgr.h, src/frontend/screens/resulttitle.cpp).
 struct CScreenView0D10
 {
     void *vptr;
     void Func_76010() { ((CB3EventFinishedPage *)this)->Activate(); }
 };
-inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_s0D10; }
+inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_eventFinished; }
 
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
@@ -51,7 +51,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 // Another name for CPopupView (flowscreens.h).
 typedef CPopupView CPopupViewEx;
 
-// 0x2D510 CB3ChampionshipChallenge::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).
+// 0x2D510 CB3ChampionshipChallenge::OnEndOfChallenge (this=ECX) called directly (track/series.h clashes with flowscreens.h).
 struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
 
 // flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),

@@ -49,7 +49,7 @@ void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
     }
     g_sink9 = p[5];
 }
-void CNetPlayer::Func_1002F0()          // this=ESI
+void CNetPlayer::ClearPendingMessages()          // this=ESI
 {
     g_fp();
     g_sink9 = id;
@@ -61,7 +61,7 @@ int  CLink::GetLapCount() { g_fp(); return g_sink9; }
 void CLink::V00() {} void CLink::V01() {} void CLink::V02() {} void CLink::V03() {} void CLink::V04() {} void CLink::V05() {}
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
-void CModeCOnline::V00() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
+void CModeCOnline::Construct() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
 void CRaceClock::Update() { g_sink9 = 1 << (int)this; g_fp(); }
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
@@ -74,17 +74,17 @@ CB3OnlineCompCrashLogic g_mode;
 extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b)
 {
     int r = 0;
-    mode->V00();
-    mode->V05();
-    mode->V01();
-    mode->V02();
-    mode->V04();
+    mode->Construct();
+    mode->Destruct();
+    mode->Prepare();
+    mode->Update();
+    mode->Release();
     mode->OnQuit();
-    mode->V32(a, b);
-    mode->V49(a, b);
-    mode->V50(a, (unsigned char)b);
-    mode->V51();
-    r += mode->V52();
+    mode->OnGameOwnerChanged(a, b);
+    mode->SetGameModeStatusMessageDelivered(a, b);
+    mode->SetGameModeStatusMessageArrived(a, (unsigned char)b);
+    mode->LeaveLobby();
+    r += mode->AllowRestartButton();
     r += g_feFade.CloseScreen();
     return r;
 }
@@ -95,6 +95,6 @@ int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_010(CB3StageLogic *mode)
 {
-    if (mode->Slot63())
+    if (mode->IsAftermathPlaying())
         g_sink++;
 }

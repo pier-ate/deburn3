@@ -43,12 +43,12 @@ extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, 
 struct SFeGrid                                          // 0x56D810: the board's text layout, filled by InitBoardLayout 0x8A0E0
 {
     CVec2    size;                                      // +0x00 (must stay CVec2)
-    int      m_08;
+    int      m_numRows;
     int      count;                                     // +0x0C
     SFeCell *cells;                                     // +0x10
     SFeCell *extra;                                     // +0x14
     SFeStep *steps;                                     // +0x18
-    const void *m_1c;                                   // +0x1C
+    const void *workText;                                   // +0x1C
 };
 struct SFeStyle                                         // also the style part of g_fe_56D850 (0x56D870)
 {
@@ -57,8 +57,8 @@ struct SFeStyle                                         // also the style part o
     CVec2    b;                                         // +0x18
     float    size;                                      // +0x20
     class CFont *font;                                  // +0x24
-    int      m_28;                                      // +0x28
-    int      m_2c;                                      // +0x2C
+    int      m_text;                                      // +0x28
+    int      m_style;                                      // +0x2C
     int      m_30;                                      // +0x30
 };
 extern SFeStyle g_fe_56D660;                            // 0x0056D660 (its users read it as SBoardStyle / SResultStyle too)
@@ -77,7 +77,7 @@ struct SFeTextBox
     float                 height;       // +0x20
     struct CFont         *font;         // +0x24
     const unsigned short *text;         // +0x28
-    int                   m_2c;         // +0x2C
+    int                   m_style;         // +0x2C
     int                   m_30;         // +0x30
 };
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box);

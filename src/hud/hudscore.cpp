@@ -187,34 +187,34 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_progress = &m_racer->progress;
     m_on = (mask & 0x10) != 0x10;
     m_13f = (mask & 1) == 1;
-    m_140 = (mask & 2) == 2;
-    m_141 = (mask & 4) == 4;
+    m_showFinalLap = (mask & 2) == 2;
+    m_showGaps = (mask & 4) == 4;
     m_142 = (mask & 8) == 8;
     m_bonus = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
         m_bonus = IsBonusEvent(g_game.series.event->id);
     int laps = g_game.current->GetLapCount();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
-        m_140 = false;
-    m_pos = -1.0f;
-    m_d4 = 0;
-    m_d8 = 0;
-    m_108 = 0;
-    m_10c = 0;
-    m_114 = 0.0f;
-    m_11c[0] = false;
-    m_11c[1] = false;
-    m_11c[2] = false;
-    m_11c[3] = false;
-    m_11c[4] = false;
-    m_124 = 5.0f;
-    m_20 = 0;
-    m_24 = 0;
-    m_28 = 0;
-    m_total = 0;
-    m_slot[0] = 0;
-    m_slot[1] = 0;
-    m_2c = 0;
+        m_showFinalLap = false;
+    m_scoreTimeLeft = -1.0f;
+    m_shownTakedowns = 0;
+    m_lastSplit = 0;
+    m_shownPoints = 0;
+    m_targetPoints = 0;
+    m_lastTakedownDelay = 0.0f;
+    m_messageShown[0] = false;
+    m_messageShown[1] = false;
+    m_messageShown[2] = false;
+    m_messageShown[3] = false;
+    m_messageShown[4] = false;
+    m_boostPromptDelay = 5.0f;
+    m_scoreLabel = 0;
+    m_scoreText = 0;
+    m_scoreBar = 0;
+    m_heldTotal = 0;
+    m_heldPoints[0] = 0;
+    m_heldPoints[1] = 0;
+    m_messageText = 0;
     CBarSlotRef none;                   // ONLY-MATCHING: m_138 / m_13c are copied from this cleared pair
     memset(&none, 0, sizeof(none));
     CHudSprite **root = &m_root;        // ONLY-MATCHING: through a pointer, so that it is loaded after the stores above
@@ -230,12 +230,12 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    m_b4 = 0.0f;
+    m_messageUntil = 0.0f;
     short *poolId = &m_poolId;
     short pool = *poolId;               // must be read before the first pair is written
     int *c0 = &m_c0;                    // ONLY-MATCHING: the four stores go through pointers, for their order
     *c0 = 0;
-    short *c4 = &m_c4;
+    short *c4 = &m_messagePool;
     *c4 = pool;
     int *p138 = &m_138;
     short *p13c = &m_13c;
@@ -243,11 +243,11 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     *p13c = none.pool;
     // ONLY-MATCHING: both arms are the same and the compare gives no instruction; it keeps `r` and `pool` in use up to here.
     if ((short)(int)r == pool)
-        m_130 = -5.0f;
+        m_nextDistance = -5.0f;
     else
-        m_130 = -5.0f;
-    m_134 = 0;
-    m_118 = g_k3A7950;
+        m_nextDistance = -5.0f;
+    m_racersLeft = 0;
+    m_finishCountdown = g_k3A7950;
     return true;
 }
 
@@ -337,7 +337,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
     const UTF16 *unitText;
     int   type = 1;
     const UTF16 *shown = 0;
-    CBarEntry *entry = (CBarEntry *)&widget->m_2c;
+    CBarEntry *entry = (CBarEntry *)&widget->m_messageText;
     bool  fresh = false;
 
     if (widget->m_progress->time < 0.01f)
@@ -359,7 +359,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
     bool twoRacer = g_game.current && g_game.current->mode == &g_singleRaceLogic && g_raceState.numRacers == 2;
     bool  show = true;
 
-    if (widget->m_130 == -5.0f) {
+    if (widget->m_nextDistance == -5.0f) {
         float best = FLT_MAX;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *r = g_raceState.racers[i];
@@ -380,14 +380,14 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
             }
         }
         float v = (float)(int)best;
-        widget->m_130 = v;
-        widget->m_130 = MinF(v, 5.0f);
+        widget->m_nextDistance = v;
+        widget->m_nextDistance = MinF(v, 5.0f);
     }
 
     CRaceProgress *prog = widget->m_progress;
     if (prog->lap >= 0) {
         int idx = BarSplit(prog);
-        if (widget->m_d8 < idx) {
+        if (widget->m_lastSplit < idx) {
             int   last = idx - 1;
             CRaceProgress *me = widget->m_progress;
             float mine = RingAt(me, last);
@@ -419,7 +419,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
                         }
                     }
                 }
-                widget->m_d8 = idx;
+                widget->m_lastSplit = idx;
             } else {
                 float behind = FLT_MAX;
                 {
@@ -455,7 +455,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
                                 }
                             }
                         }
-                        widget->m_d8 = idx;
+                        widget->m_lastSplit = idx;
                     }
                 }
             }
@@ -464,10 +464,10 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 
     // A new rank reached, or what is missing to the next one (probably bronze, silver and gold).
     prog = widget->m_progress;
-    if (PField<int *>(prog, 0x80) != 0 && PField<int>(prog, 0x68) != widget->m_d4 &&
+    if (PField<int *>(prog, 0x80) != 0 && PField<int>(prog, 0x68) != widget->m_shownTakedowns &&
         PField<float>(prog, 0x500) + krBoostPromptTime < prog->time) {
         int cur = PField<int>(prog, 0x68);
-        widget->m_d4 = cur;
+        widget->m_shownTakedowns = cur;
         int k = PField<int>(prog, 0x74);
         if (k == 4)
             k = 0;
@@ -487,41 +487,41 @@ afterRank:
     if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
         g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->boost < 0.1f;
-        if (low != widget->m_11c[3]) {
+        if (low != widget->m_messageShown[3]) {
             if (low)
                 boostLow = true;
             else
-                widget->m_11c[3] = false;
+                widget->m_messageShown[3] = false;
         }
     }
 
     if (g_game.current->mode == &g_roadRage2PLogic && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
-        if (widget->m_114 == 0.0f)
-            widget->m_114 = krLowBoostTime;
+        if (widget->m_lastTakedownDelay == 0.0f)
+            widget->m_lastTakedownDelay = krLowBoostTime;
         else {
-            widget->m_114 -= g_frameTime;
-            if (widget->m_114 <= 0.0f) {
+            widget->m_lastTakedownDelay -= g_frameTime;
+            if (widget->m_lastTakedownDelay <= 0.0f) {
                 splitMsg = true;
                 WStrNCpy(buf, BarText(0x309), 0x40);
-                widget->m_114 = -1.0f;
+                widget->m_lastTakedownDelay = -1.0f;
             }
         }
     }
 
-    if (widget->m_bonus && !widget->m_11c[4]) {
+    if (widget->m_bonus && !widget->m_messageShown[4]) {
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
-            widget->m_124 -= g_frameTime;
-            if (widget->m_124 <= 0.0f) {
+            widget->m_boostPromptDelay -= g_frameTime;
+            if (widget->m_boostPromptDelay <= 0.0f) {
                 bonusText = BarText(0x89);
-                widget->m_124 = krPromptMargin;
+                widget->m_boostPromptDelay = krPromptMargin;
                 bonusMsg = true;
-                widget->m_11c[4] = true;
+                widget->m_messageShown[4] = true;
             }
         } else
-            widget->m_124 = 5.0f;
+            widget->m_boostPromptDelay = 5.0f;
     }
 
-    if (g_game.current->mode->V37() == 2) {
+    if (g_game.current->mode->GetOnlineGameModeType() == 2) {
         CRaceProgress *local = &g_raceState.racerPool[0].progress;
         bool front = true;
         bool rear = true;
@@ -558,14 +558,14 @@ afterRank:
                         d *= 0.001f;
                         unitText = BarText(0x7D9);
                     }
-                    if (0.0f < widget->m_130 && d < widget->m_130) {
-                        int shownDist = (int)widget->m_130;
+                    if (0.0f < widget->m_nextDistance && d < widget->m_nextDistance) {
+                        int shownDist = (int)widget->m_nextDistance;
                         distMsg = true;
                         if (shownDist == 1)     // singular and plural share one text in the game (its dead `cmp eax,1`)
                             FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
                         else
                             FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
-                        widget->m_130 -= 1.0f;
+                        widget->m_nextDistance -= 1.0f;
                     }
                 }
             }
@@ -578,9 +578,9 @@ afterRank:
             frontMsg = true;
         if (rear)
             rearMsg = true;
-        if (widget->m_134 != 1 && n == 1)
+        if (widget->m_racersLeft != 1 && n == 1)
             lastMsg = true;
-        widget->m_134 = n;
+        widget->m_racersLeft = n;
     }
 
     if (g_fe_5A3759) {
@@ -593,10 +593,10 @@ afterRank:
         }
         if (PField<bool>(g_game.current->mode, 0x5C)) {    // m_5c of the game mode
             countdown = true;
-            widget->m_118 -= dt;
+            widget->m_finishCountdown -= dt;
         } else {
             countdown = false;          // the game clears it again too (0x57AC9)
-            widget->m_118 = 20.0f;
+            widget->m_finishCountdown = 20.0f;
         }
     }
     int lapsLeft = g_game.current->GetLapCount();
@@ -610,7 +610,7 @@ afterRank:
         SShortText arg;
         char num[32];
 #pragma inline_depth(0)
-        int secs = Max((int)(widget->m_118 + 0.9f), 0);
+        int secs = Max((int)(widget->m_finishCountdown + 0.9f), 0);
 #pragma inline_depth()
         const UTF16 *fmt = BarText(0xC42);
         arg.heap = 0;
@@ -622,15 +622,15 @@ afterRank:
         fresh = true;
         show = false;
     } else if (boostLow && BarWindow(widget, entry, widget->m_progress->time)) {
-        widget->m_11c[3] = true;
+        widget->m_messageShown[3] = true;
         shown = BarText(0x88C);
         type = 9;
         g_sfx.Play(g_sfx.m_channelA, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
-    } else if (widget->m_140 && widget->m_progress->lap + 1 == lapsLeft &&
+    } else if (widget->m_showFinalLap && widget->m_progress->lap + 1 == lapsLeft &&
                BarWindow(widget, entry, PField<float>(widget->m_progress, 0x2CC))) {
         shown = BarText(0x7F1);
         show = true;
-    } else if (widget->m_141 && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (widget->m_showGaps && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
         show = true;
     } else if (splitMsg && BarWindow(widget, entry, widget->m_progress->time)) {
@@ -762,8 +762,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         *(float *)((char *)e + 0x88) = *(float *)((char *)owner->m_progress + 0xC) + krGaugeTotal;
         WStrNCpy(buf, text, 0x40);
         e->slide = krGaugeTotal;
-        if (!e->m_00)
-            e->m_00 = (int)((CTexDictNodes *)dict)->AllocNode(e->layer, (int)e->sprite);
+        if (!e->text)
+            e->text = (int)((CTexDictNodes *)dict)->AllocNode(e->layer, (int)e->sprite);
         {
             CHudSprite *sp = (CHudSprite *)e->sprite;   // must be loaded once for all eight stores
             sp->pos.x = 0.0f;
@@ -784,11 +784,11 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pivot.y = 0.0f;
             pos.x = 0.0f;
             pos.y = 0.0f;
-            ((CFeSprite *)e->m_00)->SetText(&pos, &pivot, &colour, &colour2, krBarMessageHeight, 1.25f, buf, 0x11, krBarFitWidth);
+            ((CFeSprite *)e->text)->SetText(&pos, &pivot, &colour, &colour2, krBarMessageHeight, 1.25f, buf, 0x11, krBarFitWidth);
             break;
         }
         case 9: {
-            CHudSprite *spr = (CHudSprite *)e->m_00;
+            CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
             spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
@@ -796,7 +796,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case 10:
         case 11:
         case 12: {
-            CHudSprite *spr = (CHudSprite *)e->m_00;
+            CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
             spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
@@ -820,21 +820,21 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 CVec2 pos, pivot;
                 pivot.Set(0.5f, 0.0f);
                 pos.Set(0.0f, 0.0f);
-                ((CFeSpriteDef *)e->m_00)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
+                ((CFeSpriteDef *)e->text)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
                 CVec2 pos, pivot;
                 pivot.y = 0.0f;
                 pivot.x = 0.5f;
                 pos.Set(0.0f, 0.0f);
-                ((CFeSprite *)e->m_00)->SetText(&pos, &pivot, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, buf, 9, krBarFitWidth);
+                ((CFeSprite *)e->text)->SetText(&pos, &pivot, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, buf, 9, krBarFitWidth);
             }
             break;
         }
         }
-        e->m_90 = *(int *)e->m_00;
+        e->savedText = *(int *)e->text;
     }
-    if (e->m_00) {
+    if (e->text) {
         if (fresh) {
             e->slide = krGaugeSettledAtValue;
             PlaceBarGauge(e, owner);
@@ -842,8 +842,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             e->slide = e->slide - dt;
             if (e->slide < 0.0f) {
                 CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
-                dict->Free(e->layer, (void *)e->m_00);
-                e->m_00 = 0;
+                dict->Free(e->layer, (void *)e->text);
+                e->text = 0;
             } else {
                 PlaceBarGauge(e, owner);
             }
@@ -856,7 +856,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
 void CB3HUDScore::Update(float dt)
 {
     StepBarWidget(this, dt);
-    Refresh(dt);
+    UpdateScoreObject(dt);
 }
 
 // FUNCTION: 0x000583b0
@@ -889,47 +889,47 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
 {
     CONV_STACK(w);
-    if (w->m_on && w->m_slot[idx] != value) {
-        if (w->m_pos < 0.0f)
-            w->m_pos = krRankLastDone;
-        else if (w->m_pos < krSlotSwapSeconds) {
-            float t = (krSlotSwapSeconds - w->m_pos) * g_k3A7F34;
-            w->m_pos = t * g_k3A69C4 + krSlotInSeconds;
-        } else if (w->m_pos < krSlotInSeconds)
-            w->m_pos = krSlotInSeconds;
-        w->m_slot[idx] = value;
+    if (w->m_on && w->m_heldPoints[idx] != value) {
+        if (w->m_scoreTimeLeft < 0.0f)
+            w->m_scoreTimeLeft = krRankLastDone;
+        else if (w->m_scoreTimeLeft < krSlotSwapSeconds) {
+            float t = (krSlotSwapSeconds - w->m_scoreTimeLeft) * g_k3A7F34;
+            w->m_scoreTimeLeft = t * g_k3A69C4 + krSlotInSeconds;
+        } else if (w->m_scoreTimeLeft < krSlotInSeconds)
+            w->m_scoreTimeLeft = krSlotInSeconds;
+        w->m_heldPoints[idx] = value;
         int total = 0;
-        w->m_total = 0;
+        w->m_heldTotal = 0;
         for (int i = 0; i < 2; i++) {
-            total += w->m_slot[i];
-            w->m_total = total;
+            total += w->m_heldPoints[i];
+            w->m_heldTotal = total;
         }
     }
 }
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 
-// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z
+// FUNCTION: 0x000585b0 ?UpdateScoreObject@CB3HUDScore@@QAEXM@Z
 // Per-frame step of the counter: counts the shown number up to the score minus the amounts still held back, fades the counter
-// with its time left (m_pos), and builds its two texts and bar when it appears or frees them when the time is up.
+// with its time left (m_scoreTimeLeft), and builds its two texts and bar when it appears or frees them when the time is up.
 // Must stay: the locals shown, step and target, texU and texV before the ratio, and the blocks around pivot, pos and colours.
-void CB3HUDScore::Refresh(float dt)
+void CB3HUDScore::UpdateScoreObject(float dt)
 {
-    int shown = m_108;
-    m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
-    int step = (m_10c - shown) / 20;
-    m_108 += Max(step, 1);
-    int target = m_10c;
-    m_108 = Min(m_108, target);
-    float p = m_pos - dt;
-    m_pos = p;
+    int shown = m_shownPoints;
+    m_targetPoints = *(int *)((char *)m_progress + 0x4C) - m_heldTotal;
+    int step = (m_targetPoints - shown) / 20;
+    m_shownPoints += Max(step, 1);
+    int target = m_targetPoints;
+    m_shownPoints = Min(m_shownPoints, target);
+    float p = m_scoreTimeLeft - dt;
+    m_scoreTimeLeft = p;
     if (p < 0.0f) {
-        if (m_20) {
-            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_20);
-            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_24);
-            m_20 = 0;
-            m_24 = 0;
-            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_28);
-            m_28 = 0;
+        if (m_scoreLabel) {
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_scoreLabel);
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_scoreText);
+            m_scoreLabel = 0;
+            m_scoreText = 0;
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_scoreBar);
+            m_scoreBar = 0;
         }
         return;
     }
@@ -940,20 +940,20 @@ void CB3HUDScore::Refresh(float dt)
         a = 1.0f;
     else
         a = (krRankEmptyAt - p) * g_k3A7F34;
-    if (!m_20) {
+    if (!m_scoreLabel) {
         CHudView *view = &m_owner->players[m_player].view;
-        m_20 = (int)view->AllocSprite(m_poolId + 1, m_root);
-        m_24 = (int)view->AllocSprite(m_poolId + 1, m_root);
+        m_scoreLabel = (int)view->AllocSprite(m_poolId + 1, m_root);
+        m_scoreText = (int)view->AllocSprite(m_poolId + 1, m_root);
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(krRankTextInset, krRankRowTop - 22.0f);
-            ((CHudSprite *)m_20)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
+            ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(krRankBarSizeX, krSafeMarginHeight);     // krRankBarSizeX is at 0x003897A8
         CVec2 anchor(0.0f, krSafeBorderX - 22.0f);
         float inv = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
-        m_28 = (int)bar;
+        m_scoreBar = (int)bar;
         float aspect = size.y / size.x;
         float texU = inv * 38.0f;
         float texV = inv * 19.0f;
@@ -964,13 +964,13 @@ void CB3HUDScore::Refresh(float dt)
     {
         CVec4 c = g_hudManager.white;
         c.w = a;
-        ((CHudSprite *)m_20)->colour = c;
+        ((CHudSprite *)m_scoreLabel)->colour = c;
     }
-    FormatInt((wchar_t *)m_padE8, m_108);
+    FormatInt((wchar_t *)m_padE8, m_shownPoints);
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(14.0f, krRankRowTop - 22.0f);
-        ((CHudSprite *)m_24)->SetText(&pos, &pivot, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, (wchar_t *)m_padE8, 0x41, FLT_MAX);
+        ((CHudSprite *)m_scoreText)->SetText(&pos, &pivot, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, (wchar_t *)m_padE8, 0x41, FLT_MAX);
     }
     {
         CVec4 c2;
@@ -978,7 +978,7 @@ void CB3HUDScore::Refresh(float dt)
         c2.y = 1.0f;
         c2.z = 1.0f;
         c2.w = a;
-        ((CHudSprite *)m_24)->colour = c2;
+        ((CHudSprite *)m_scoreText)->colour = c2;
     }
 }
 

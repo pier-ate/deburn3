@@ -44,10 +44,10 @@ static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
     ShowLobbyError(code);
 }
 
-// FUNCTION: 0x000b4930 ?Slot0@CB3OnlineUploadResultsPage@@UAEXXZ
+// FUNCTION: 0x000b4930 ?Update@CB3OnlineUploadResultsPage@@UAEXXZ
 // The screen's step per frame: state 0 waits for the request under way, then submits the ranking; state 1 waits for that,
 // then leaves the screen; state 2 shows an error and leaves once the player has closed it.
-void CB3OnlineUploadResultsPage::Slot0()
+void CB3OnlineUploadResultsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -55,18 +55,18 @@ void CB3OnlineUploadResultsPage::Slot0()
     // ONLY-MATCHING: every arm must have its own copy of its tail and its own return.
     switch (State()) {
     case 0:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             FailLobbyRequest(State(), lobby);
             return;
         case LOBBYREQ_DONE:
             State() = 1;
-            Func_B4B10();
+            SubmitRanking();
             return;
         }
         return;
     case 1:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             FailLobbyRequest(State(), lobby);
             return;
@@ -75,7 +75,7 @@ void CB3OnlineUploadResultsPage::Slot0()
         }
         return;
     case 2:
-        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+        if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         // the same leaving tail as at `advance`
         g_feFade.m_pad = g_game.input.m_b38;

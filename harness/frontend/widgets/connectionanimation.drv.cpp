@@ -13,10 +13,10 @@ void *volatile g_slot0Escape[] = { &g_feFade.m_phase, &g_timeStep };
 extern "C" __declspec(dllexport) void HarnessSlot0(CB3ConnectionAnimationComponent *w)
 {
     CFeWidget *p = w;
-    p->Slot0(0);
+    p->UpdateFrame(0);
 }
 
-CB3ConnectionAnimationComponent g_vtKeep;     // keeps the vtable (and Slot0) alive
+CB3ConnectionAnimationComponent g_vtKeep;     // keeps the vtable (and UpdateFrame) alive
 extern "C" __declspec(dllexport) void HarnessKeep()
 {
     g_vtKeep.Release();

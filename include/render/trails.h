@@ -51,23 +51,23 @@ struct CStreakStyle
 struct CStreakDef
 {
     const char   *name;                 // +0x00 the texture
-    unsigned char hasList1;             // +0x04 (selects the mode in CStreak::Init)
+    unsigned char spins;             // +0x04 (selects the mode in CStreak::Init)
     int           mode;                 // +0x08 0..3
     int           blend;                // +0x0C
-    float         f10;                  // +0x10
-    float         f14;                  // +0x14
+    float         life;                  // +0x10
+    float         peakFrac;                  // +0x14
     unsigned char colour[3][4];         // +0x18 three RGBA byte colours
-    unsigned char dim;                  // +0x24 (0 = quarter brightness, else half)
-    float         f28, f2C, f30, f34, f38, f3C, f40;
-    float         f44, f48;
-    float         f4C;                  // +0x4C
-    float         f50, f54;
-    float         f58;                  // +0x58
-    unsigned char f5C, f5D;             // +0x5C
+    unsigned char brighter;                  // +0x24 (0 = quarter brightness, else half)
+    float         startSize, peakSize, endSize, nearFadeStart, farLimit, nearFadeRange, farFadeRange;
+    float         accelY, f48;
+    float         cornerNormalZ;                  // +0x4C
+    float         litColourScale, unlitColourScale;
+    float         dirY;                  // +0x58
+    unsigned char bright, f5D;             // +0x5C
     int           count0;               // +0x60 segments of the first ring
     int           count1;               // +0x64 segments of the second ring
     int           f68;
-    float         f6C, f70, f74;        // +0x6C, +0x70, +0x74
+    float         maxPixelSize, minHalf, f74;        // +0x6C, +0x70, +0x74
     float         f78, f7C;             // +0x78
 };
 typedef char CheckSize_CStreakDef[sizeof(CStreakDef) == 0x80 ? 1 : -1];

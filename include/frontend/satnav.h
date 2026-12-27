@@ -24,7 +24,7 @@ inline CgsID EventFirstId(int event)
 class CB3SatNavComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);
+    void UpdateFrame(int arg);
     void Release();
 
     bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
@@ -40,30 +40,30 @@ public:
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3): positions the selection bar, blend t
-    void  Func_DDCF0();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
+    void  OpenIntro();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
     void  UpdateIntro(float t);         // 0xDE220 (this ESI, t XMM0)
-    void  Func_E1AF0(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
-    void  Func_DA910(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
+    void  MoveCursorLines(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
+    void  UpdateTrackIconsAnim(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
     void  Update(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
     void  UpdateZoom(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
-    void  Func_DAED0();                 // 0xDAED0 (this on the stack, ret 4)
+    void  OpenEntryView();                 // 0xDAED0 (this on the stack, ret 4)
     void  CloseEventList();                 // 0xDD9C0 (this EAX)
-    void  Func_DB4E0();                 // 0xDB4E0 (this on the stack, ret 4)
+    void  UpdateEntryView();                 // 0xDB4E0 (this on the stack, ret 4)
     void  FadeOutSlots(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
-    void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
+    void  UpdateListCursor(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
     void  Init();                       // 0xD7F00 (this EAX)
-    void  Func_E0080(float dt);         // 0xE0080 (this ESI, dt XMM0)
+    void  UpdateLocationSlots(float dt);         // 0xE0080 (this ESI, dt XMM0)
     void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
-    void  Func_DA0B0();                 // 0xDA0B0 (this on the stack, ret 4)
+    void  PrepareTrackIcons();                 // 0xDA0B0 (this on the stack, ret 4)
     void  FreeSlots();                 // 0xE09F0 (this on the stack, ret 4)
     void  BuildSlots();                 // 0xDF960 (this EAX)
-    void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
-    void  Func_DF6E0();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
-    void  Func_E0740();                 // 0xE0740 (this EBX)
+    void  UpdateEventSlots(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
+    void  EndIntro();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
+    void  BuildEventSlots();                 // 0xE0740 (this EBX)
     void  OpenEventList();                 // 0xDC3E0 (this EDI)
     void  OpenLocation();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
-    void  Func_DAC70();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
-    void  Func_E1CA0(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
+    void  UpdateTrackIcons();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
+    void  UpdateTrackOutline(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
 
     // Fields past the named ones, reached by offset.
@@ -108,10 +108,10 @@ public:
     char   m_280[0x57C - 0x280];
     int    m_ids[3][0x1C];              // +0x57C per region
     char   m_6cc[0x710 - 0x6CC];
-    float  m_710;                       // +0x710
+    float  m_moveTime;                       // +0x710
     char   m_714[0x8E4 - 0x714];
-    signed char m_8e4;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
-    bool   m_8e5;
+    signed char m_viewState;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
+    bool   m_shownEntry;
     bool   m_isCrashJunction;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];
 };
@@ -164,7 +164,7 @@ struct SUiItem;
 struct SPickList5
 {
     short           x, y;       // +0x00 the entry's place on the map
-    int             m_04, m_08;
+    int             moviePlace, movie;
     struct SUiItem *items;      // +0x0C
     int             count;      // +0x10
 

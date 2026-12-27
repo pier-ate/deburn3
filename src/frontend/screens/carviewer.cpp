@@ -51,7 +51,7 @@ static inline bool &Shown(CB3MyBurnoutRewardsCarPage *s) { return *(bool *)((cha
 // FUNCTION: 0x00080de0
 // The per-frame update: back leaves, the pad moves the selection (step / page) and the
 // selected car (when its slot is usable) goes to the car-stats widget.
-void CB3MyBurnoutRewardsCarPage::Slot0()
+void CB3MyBurnoutRewardsCarPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -65,53 +65,53 @@ void CB3MyBurnoutRewardsCarPage::Slot0()
     }
     if (*(int *)((char *)this + 4) <= 0)
         return;
-    Func_80FF0();
+    ShowCarName();
     int sel = -1;
     if (g_game.input.MenuUp(0) && g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
         ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
         sel = g_carousel.m_selected;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
     if (g_game.input.MenuDown(0) && ((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
         ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
         sel = g_carousel.m_selected;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
     if (g_game.input.MenuLeft(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageBack()) {
         ((CB3CarouselComponent *)&g_carousel)->BeginPageBack();
         sel = g_carousel.m_selected;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
     if (g_game.input.MenuRight(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageForward()) {
         ((CB3CarouselComponent *)&g_carousel)->BeginPageForward();
         sel = g_carousel.m_selected;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
     if (sel < 0)
         return;
     unsigned __int64 car = g_carousel.SlotCar(sel);
-    if (car != 0 && ((CB3CarouselComponent *)&g_carousel)->EntryFlag(sel))
-        g_widgetMgr.m_w60C0.SetSelection(car, g_carousel.SlotIndex(sel));
+    if (car != 0 && ((CB3CarouselComponent *)&g_carousel)->IsUnlocked(sel))
+        g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotIndex(sel));
     else
-        g_widgetMgr.m_w60C0.SetSelection(0, 0);
+        g_widgetMgr.m_carView.SetSelection(0, 0);
 }
 
 // FUNCTION: 0x00080ff0
 // While the row stands still, shows the selected car's name as the help text (once per change).
-void CB3MyBurnoutRewardsCarPage::Func_80FF0()
+void CB3MyBurnoutRewardsCarPage::ShowCarName()
 {
     if (g_carousel.m_state != 0) {
         Shown(this) = true;
         return;
     }
     if (Shown(this)) {
-        g_widgetMgr.m_w0D08.Release();
+        g_widgetMgr.m_helpBar.Release();
         int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
         int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
         g_fe_46889C.text = g_textBank->strings[textId];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
         Shown(this) = false;
     }
 }

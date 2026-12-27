@@ -6,9 +6,9 @@
 static void (*volatile g_pgClob)();
 static volatile int g_pgSink[16];
 
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_pgSink[0] = (int)this; g_pgClob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_pgSink[1] = (int)this; g_pgClob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_pgSink[2] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_pgSink[0] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_pgSink[1] = (int)this; g_pgClob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_pgSink[2] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_pgSink[3] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_pgSink[4] = (int)this; g_pgClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_pgSink[5] = (int)this; g_pgClob(); }

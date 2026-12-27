@@ -51,20 +51,20 @@ static __declspec(noinline) void CallEdgeDp(CVec4 *pa, CVec4 *pb, CVec4 *pc)
 }
 static __declspec(noinline) void CallSnd(CPartDyn *p)
 {
-    p->UpdateFlyingBitsBones(p->m_17c, p->m_180);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
+    p->UpdateFlyingBitsBones(p->m_hitStrength, p->m_180);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
     p->UpdatePartStates();                       // 0x12eb83: mov eax,edi
 }
 static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
 {
     p->WearByHit(t);                      // 0x124709: push [esi+0x17c]; mov eax,esi
     p->AddWear(t);                      // 0x12e50c: push [edi+0x17c]; mov eax,edi
-    if (p->Func_12F8E0((signed char)sel))   // 0x1247f3: movsx eax,byte; mov ecx,esi
+    if (p->ClearOpposedHit((signed char)sel))   // 0x1247f3: movsx eax,byte; mov ecx,esi
         g_sinkI++;
-    if (p->Func_12E450())                   // 0x12e52e: mov esi,edi; call; test al,al
+    if (p->IsRoofHit())                   // 0x12e52e: mov esi,edi; call; test al,al
         g_sinkI++;
-    p->Func_12C5F0();                       // 0x12eb7c: mov esi,edi; call
+    p->LatchBrokenPoints();                       // 0x12eb7c: mov esi,edi; call
     g_dOut = ClampToBounds(&g_dA, bounds);  // 0x129340 / 0x12dba6
-    AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
+    AddHit(p->m_hitDir, p, &p->m_hitPos, t);      // 0x12feba: edi = dir, esi = this
 }
 
 // ModelPartMatrix 0x128680 is reached only through its real caller Prepare (CallBind): a direct call here with
@@ -79,7 +79,7 @@ static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, floa
 CVec4 g_hullOut;
 static __declspec(noinline) void CallHull(CPartHull *h, int a, int b, int c, int d)
 {
-    if (h->Func_1280C0(c, d, b, a))             // 0x128331: mov ecx,4; mov edx,8; push 6; push ebx
+    if (h->IsPointInFront(c, d, b, a))             // 0x128331: mov ecx,4; mov edx,8; push 6; push ebx
         g_sinkI++;
 }
 float g_nearT;
@@ -91,7 +91,7 @@ static __declspec(noinline) void CallNearest(CPartFx *fx, CVec4 *pos)
 }
 static __declspec(noinline) void CallPairs(CPartFx *fx, CPartDyn *dyn, int part)
 {
-    fx->Func_12E3A0(part);                  // 0x12ea96: mov ebx,edi (this); esi = part
+    fx->AimAtPartner(part);                  // 0x12ea96: mov ebx,edi (this); esi = part
     dyn->Update();                     // 0x12ba7: this=EDI
 }
 
@@ -150,7 +150,7 @@ static __declspec(noinline) void CallHinge(SCarPartFx *fx)
 // 0x12eabd (in 0x12e4d0, an aligned frame): this=EAX, wide pushed.
 static __declspec(noinline) void CallLinks(CPartFxEnd *fx, bool wide)
 {
-    fx->Func_12CEF0(wide);
+    fx->AimLinkParts(wide);
 }
 
 // 0x128d40 GetBox: its scale vectors and the part axes are defined in src/physics/partdamage.cpp (p9x)
@@ -190,7 +190,7 @@ static __declspec(noinline) void CallPlay(CPartEffects *e, CCarEntity *car, int 
 }
 static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 {
-    fx->Func_12A210(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
+    fx->SolvePairBend(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
 }
 void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
@@ -217,7 +217,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallRefit((SPartRefitHull *)pc, (CPartBoxProbe *)fx);
     fx->DeformRoof(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox((CPhysicsDebug *)fx, part);
-    g_sinkV.x = fx->Func_129FF0(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
+    g_sinkV.x = fx->GetPairAngle(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
     CallProbe((CPartProbe *)fx, id);
     CallExtents((CPartProbe *)fx);
     CallBoxProbe((CPartBoxProbe *)fx);
@@ -244,10 +244,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     ((CPartEffects *)fx)->FlashPart((CCarEntity *)out, part, a, t);   // 0x23d89: this=ESI, car=EAX
     for (int k = 0; k < n; k++) {           // 0x12b280: push edi; push ebx; mov ecx,4; mov eax,esi; call
         switch (sel) {
-        case 0: fx->Func_12AD10(0, a, t); break;
-        case 1: fx->Func_12ACC0(4, a, t); break;
-        case 2: fx->Func_12AC00(4, a, t); break;
-        case 3: fx->Func_12AC70(4, a, t); break;
+        case 0: fx->SwingType2(0, a, t); break;
+        case 1: fx->SwingType3(4, a, t); break;
+        case 2: fx->SwingType5(4, a, t); break;
+        case 3: fx->SwingType6(4, a, t); break;
         }
     }
 }

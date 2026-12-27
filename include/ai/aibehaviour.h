@@ -13,7 +13,7 @@ struct CCarEntity;
 struct CAIOwner
 {
     char  m_pad0000[0x11EE];
-    bool  m_11ee;                       // +0x11EE (racer+0x11EE; ai/aiarbitrator 0x16AF10)
+    bool  m_boosting;                       // +0x11EE (racer+0x11EE; ai/aiarbitrator 0x16AF10)
     char  m_pad11EF[0x1650 - 0x11EF];
     int   m_target;                     // +0x1650 index into g_raceState.racers, -1 = none
     char  m_pad1654[0x18FD - 0x1654];
@@ -21,7 +21,7 @@ struct CAIOwner
     char  m_pad18FE[0x2440 - 0x18FE];
     CCarEntity *m_car;                  // +0x2440 (CAIDriver::m_car)
     char  m_pad2444[0x2450 - 0x2444];
-    int   m_2450;                       // +0x2450
+    int   m_attackMode;                       // +0x2450
 };
 inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
 
@@ -47,12 +47,12 @@ struct __declspec(align(16)) CAIBehaviour
 {
     int    m_state;                     // +0x00 (5 after Start)
     char   m_pad04[0x10 - 0x04];
-    CVec4  m_10;                        // +0x10
-    bool   m_20;                        // +0x20
-    bool   m_21;                        // +0x21
-    bool   m_22;                        // +0x22
+    CVec4  m_aimPoint;                        // +0x10
+    bool   m_aimAtTarget;                        // +0x20
+    bool   m_attacking;                        // +0x21
+    bool   m_matchSpeed;                        // +0x22
     bool   m_23;                        // +0x23 (1 after Reset)
-    bool   m_24;                        // +0x24
+    bool   m_hit;                        // +0x24
     char   m_pad25[0x28 - 0x25];
     float  m_28;                        // +0x28 (-1)
     union
@@ -64,12 +64,12 @@ struct __declspec(align(16)) CAIBehaviour
             float m_startTime;          // +0x30 (-1 = none)
         };
     };
-    float  m_34;                        // +0x34
-    float  m_38;                        // +0x38
-    float  m_3c;                        // +0x3C
-    bool   m_40;                        // +0x40
-    bool   m_41;                        // +0x41
-    bool   m_42;                        // +0x42
+    float  m_side;                        // +0x34
+    float  m_sideGap;                        // +0x38
+    float  m_aheadGap;                        // +0x3C
+    bool   m_linedUp;                        // +0x40
+    bool   m_canBlock;                        // +0x41
+    bool   m_canMatchSpeed;                        // +0x42
     char   m_pad43[0x44 - 0x43];
     CAIOwner *m_owner;                  // +0x44
     CRacer *m_target;                   // +0x48

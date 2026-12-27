@@ -79,18 +79,18 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     unsigned short *text0 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_text = text0;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x6C]);
-    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C]);
+    g_widgetMgr.m_background.Open(0);
     if (a == -1) {
         CFeHelpText *help = &g_fe_46889C;
         const unsigned short *helpText = g_textBank->strings[0x6F];
         help->list.pos = 0;
         help->text = helpText;
         help->list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(help, krPopupTop, &help->list, 1);
-        g_widgetMgr.m_w0A7C.Refresh();
-        g_widgetMgr.m_w5D60.Show();
-        g_widgetMgr.m_w0D80.Prepare(0x145, 3);
+        g_widgetMgr.m_helpBar.SetHelp(help, krPopupTop, &help->list, 1);
+        g_widgetMgr.m_promptBar.Refresh();
+        g_widgetMgr.m_globe.Show();
+        g_widgetMgr.m_prompts.Prepare(0x145, 3);
         m_state = 1;
         m_count = 0;
         CFeListPos *list = (CFeListPos *)&m_pos;
@@ -98,15 +98,15 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         list->count = 1;
         m_filled = 0;
         m_timer = 0;
-        g_netSession.m_lobby.ListBuddies(OnlineListEntryCb, this);
-        g_widgetMgr.m_w0C8C.Setup(list, (CMenuItem *)m_cells);
+        g_netSession.m_lobby.ForAllLobbys(OnlineListEntryCb, this);
+        g_widgetMgr.m_scrollVSelect.Setup(list, (CMenuItem *)m_cells);
         return true;
     }
-    m_04 = a;
+    m_roomId = a;
     if (!c) {
         m_state = 0;
         if (g_fe_57BD1C) {
-            g_netSession.Func_1B7CC0();
+            g_netSession.ClearAllPlayers();
             g_netSession.m_lobby.LeaveGame();
         }
         const unsigned short *text = g_textBank->strings[0x2F1];
@@ -116,7 +116,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
             button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].first]];
         if (g_promptButtons[0].second <= 9)
             button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+        g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
         return true;
     }
     const unsigned short *text = g_textBank->strings[0x2A];
@@ -126,15 +126,15 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
     if (g_promptButtons[3].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+    g_widgetMgr.m_messageBox.SetPromptTexts(3, text, button1, button2, 1, false);
     m_state = 2;
-    m_04 = a;
+    m_roomId = a;
     g_netSession.m_lobby.SelectRoom(a);
     return true;
 }
 
 // FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z
-// ListBuddies callback: appends one entry; stops (false) when the list is full. The pointer `l` must stay.
+// ForAllLobbys callback: appends one entry; stops (false) when the list is full. The pointer `l` must stay.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
     CB3OnlineLobbySelectPage *s = (CB3OnlineLobbySelectPage *)ctx;
@@ -167,19 +167,19 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
 static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
     s->m_state = 3;
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
 }
 
-// FUNCTION: 0x000a4cb0 ?Slot0@CB3OnlineLobbySelectPage@@
+// FUNCTION: 0x000a4cb0 ?Update@CB3OnlineLobbySelectPage@@
 // Per-frame update by m_state: 0 waits until the game is left, 1 shows the list (up/down, accept selects a
 // lobby, back leaves), 2 waits for the way into the lobby, 3 the failure prompt. Case 0's failure must end
 // in `break`, and case 2 must set m_pad last.
-void CB3OnlineLobbySelectPage::Slot0()
+void CB3OnlineLobbySelectPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
@@ -187,12 +187,12 @@ void CB3OnlineLobbySelectPage::Slot0()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
     case 0:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 2:
             m_state = 2;
-            lobby->CLobbyClient::SelectRoom(m_04);
+            lobby->CLobbyClient::SelectRoom(m_roomId);
             return;
         case 1:
             OnlineListLobbyFailed(this);
@@ -200,12 +200,12 @@ void CB3OnlineLobbySelectPage::Slot0()
         }
         break;
     case 1:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 2:
             if (m_count == 0) {
                 m_state = 3;
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0x74], 0, false);
             }
             break;
@@ -213,17 +213,17 @@ void CB3OnlineLobbySelectPage::Slot0()
             OnlineListLobbyFailed(this);
             break;
         }
-        if (g_widgetMgr.m_w0E70.m_active) {
-            if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
+        if (g_widgetMgr.m_messageBox.m_active) {
+            if (g_widgetMgr.m_messageBox.Poll(0, true) == 1) {
                 g_feFade.m_result = 3;
                 goto back;
             }
         }
         if (m_count > 0 && g_game.input.MenuAccept(0)) {
-            m_04 = m_entries[m_pos].id;
-            lobby->CLobbyClient::SelectRoom(m_04);
+            m_roomId = m_entries[m_pos].id;
+            lobby->CLobbyClient::SelectRoom(m_roomId);
             m_state = 2;
-            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_prompts.Release();
         } else {
             if (g_game.input.MenuBack(0)) {
                 g_feFade.m_result = 3;
@@ -254,12 +254,12 @@ void CB3OnlineLobbySelectPage::Slot0()
             if (m_timer == 0) {
                 m_filled = 0;
                 m_timer = 0;
-                lobby->CLobbyClient::ListBuddies(OnlineListEntryCb, this);
+                lobby->CLobbyClient::ForAllLobbys(OnlineListEntryCb, this);
             }
         }
         break;
     case 2:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 2:
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
@@ -296,8 +296,8 @@ void CB3OnlineLobbySelectPage::Slot0()
                 }
             } else {
                 m_state = 1;
-                g_widgetMgr.m_w0E70.DoRelease();
-                g_widgetMgr.m_w0D80.Prepare(0x145, 3);
+                g_widgetMgr.m_messageBox.DoRelease();
+                g_widgetMgr.m_prompts.Prepare(0x145, 3);
             }
         }
         break;
@@ -324,5 +324,5 @@ void CB3OnlineLobbySelectPage::RefreshCounts()
         *out++ = minus;
     }
     IntToWStr(out, value, 1, 0);
-    g_widgetMgr.m_w0D08.SetText(m_text, 0, 0, 80.0f);
+    g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
 }

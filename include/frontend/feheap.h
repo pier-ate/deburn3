@@ -13,7 +13,7 @@
 class CFeWidget
 {
 public:
-    virtual void Slot0(int arg) = 0;    // slot 0: update (0x249B0, the shared empty one, is `ret 4`)
+    virtual void UpdateFrame(int arg) = 0;    // slot 0: update (0x249B0, the shared empty one, is `ret 4`)
     virtual void Release() = 0;         // slot 1: free this widget's heap blocks
 
     // Inlined into each widget's Init.

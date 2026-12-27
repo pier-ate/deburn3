@@ -5,9 +5,9 @@
 
 struct CTrackBloom
 {
-    bool  m_00;             // +0x00 cleared on reset
+    bool  m_loaded;             // +0x00 cleared on reset
     char  pad01[3];
-    int   m_04;             // +0x04 cleared on reset
+    int   m_data;             // +0x04 cleared on reset
     int   m_state;          // +0x08 0x18 after a reset
     unsigned m_loadId;        // +0x0C pending CLoadQueue request id (0 = none)
     float m_value0;         // +0x10 registered in the value database

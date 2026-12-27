@@ -74,37 +74,37 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     int pool2 = pool + 1;
     float k19 = 19.0f;
     m_racer = (CTimeRacer *)&g_raceState.racerPool[player].progress;
-    m_cc = hasBar;
+    m_hasTarget = hasBar;
     m_cd = b;
-    m_d0 = 14.0f;
-    m_20 = view->AllocSprite(pool, m_root);
-    m_24 = view->AllocSprite(pool, m_root);
-    if (m_cc) {
-        m_28 = view->AllocSprite(pool2, m_root);
-        m_2c = view->AllocSprite(pool2, m_root);
+    m_barY = 14.0f;
+    m_timeText = view->AllocSprite(pool, m_root);
+    m_timeBar = view->AllocSprite(pool, m_root);
+    if (m_hasTarget) {
+        m_label = view->AllocSprite(pool2, m_root);
+        m_targetText = view->AllocSprite(pool2, m_root);
         CHudSprite *bar = view->AllocSprite(pool2, m_root);
-        m_30 = bar;
+        m_targetBar = bar;
         CVec2 size(200.0f, 27.0f);
-        CVec2 pos(-krPromptMargin, m_d0);
+        CVec2 pos(-krPromptMargin, m_barY);
         CVec2 pivot(0.0f, 0.5f);
         float *uv = &bar->u;
         uv[0] = 0.0f;
         uv[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
         bar->Place(pos, pivot, size, g_hudManager.barColour, DrawSplitBar);
-        m_d0 += 31.0f;
+        m_barY += 31.0f;
     } else {
-        m_28 = 0;
-        m_2c = 0;
-        m_30 = 0;
+        m_label = 0;
+        m_targetText = 0;
+        m_targetBar = 0;
     }
     int i = 0;
     do {
         m_icons[i] = g_strikePipLayers[kTimeIcons[i]];
     } while (++i < 3);
 
-    CHudSprite *bar2 = m_24;
+    CHudSprite *bar2 = m_timeBar;
     CVec2 size2(200.0f, 27.0f);
-    CVec2 pos2(-30.0f, m_d0);
+    CVec2 pos2(-30.0f, m_barY);
     CVec2 pivot2(0.0f, 0.5f);
     float *uv2 = &bar2->u;
     uv2[0] = 0.0f;
@@ -146,7 +146,7 @@ void CTimeWidget::Update(float dt)
     }
     if (t < krTimeHoldSeconds && m_shown > t)
         t = m_shown;
-    if (m_shown != t || (m_cc && m_d4 != r->m_7c))
+    if (m_shown != t || (m_hasTarget && m_shownMarks != r->m_7c))
         ShowRaceTime(this, t);
 }
 
@@ -183,17 +183,17 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
 {
     w->m_shown = time;
     FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
-    CHudSprite *bar = w->m_24;
+    CHudSprite *bar = w->m_timeBar;
     float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     {
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - krTimeTextInset, krHudTextTop + by - krBottomMargin);
-            w->m_20->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
+            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
         }
     }
-    if (w->m_cc)
+    if (w->m_hasTarget)
         UpdateRaceTimeView((SRaceTimeView *)w);
 }
 

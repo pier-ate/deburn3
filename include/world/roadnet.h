@@ -29,7 +29,7 @@ struct CLinkEvent
     char          m_pad1C[4];
 };
 
-// What CRoadNode::m_30[link] points to.
+// What CRoadNode::m_schedules[link] points to.
 struct CLinkSchedule
 {
     CLinkEvent    *events;              // +0x00
@@ -51,16 +51,16 @@ struct CLinkRing
 // A piece of road with up to four lanes ("links") on which traffic is started.
 struct CRoadNode                        // 0x118 bytes
 {
-    int             m_00[4];            // +0x00
+    int             m_speeds[4];            // +0x00
     float          *m_times[4];         // +0x10 per lane group: 11 floats
     CDistanceTable *m_tables[4];        // +0x20 per lane group
-    int             m_30[4];            // +0x30
+    int             m_schedules[4];            // +0x30
     CNodeLinks     *m_links;            // +0x40
     CLinkRing       m_ring[4];          // +0x44 per link: due-slot ring
     unsigned char   m_pad94[0x9C - 0x94];   // +0x94 the four 2-byte ring buffers
-    int             m_9c[4][7];         // +0x9C
+    int             m_nextTimes[4][7];         // +0x9C
     unsigned char   m_cursor[4];        // +0x10C
-    unsigned char   m_110[4];           // +0x110
+    unsigned char   m_nextEvent[4];           // +0x110
     unsigned char   m_scripted;         // +0x114
     char            m_pad115[3];
 

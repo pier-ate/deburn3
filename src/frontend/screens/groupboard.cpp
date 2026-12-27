@@ -74,13 +74,13 @@ bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
         g_onlineBoard[i].m_used = 0;
         *(int *)&g_onlineBoard[i].m_pad30[4] = 0;
     }
-    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x241]);
-    g_widgetMgr.m_w0A7C.Refresh();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x241]);
+    g_widgetMgr.m_promptBar.Refresh();
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // Two separate reads, in this order.
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
@@ -89,7 +89,7 @@ bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
     fader.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 16;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    if (fader.m_64) {
+    if (fader.m_loadingShown) {
         fader.Start(0);
         fader.Update();
     }
@@ -100,14 +100,14 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb);
 
 // FUNCTION: 0x0008b300
 // Slot 2: adds the row, sorts the board and refreshes the screen.
-void CB3RoadRageResultsPage::Slot2(int arg)
+void CB3RoadRageResultsPage::AddRow(int arg)
 {
     CONV_ALIGN_OBJ();
     ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     bool flag;
-    if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.DoRelease();
+    if (g_widgetMgr.m_table.m_active) {
+        g_widgetMgr.m_table.DoRelease();
         BoardShow(this);
         flag = true;
     } else {
@@ -179,13 +179,13 @@ static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord 
     rec.m_00 = t.m_00;
     *(CVec2 *)&rec.m_10 = *(const CVec2 *)&t.m_10;
     *(CVec2 *)&rec.m_18 = *(const CVec2 *)&t.m_18;
-    rec.m_20 = t.m_20;
-    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&t.m_30;
-    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&t.m_38;
-    *(float *)&rec.m_40 = *(const float *)&t.m_40;
-    rec.m_44 = t.m_44;
+    rec.m_colour = t.m_colour;
+    *(CVec2 *)&rec.m_pivotX = *(const CVec2 *)&t.m_pivotX;
+    *(CVec2 *)&rec.m_scaleX = *(const CVec2 *)&t.m_scaleX;
+    *(float *)&rec.m_height = *(const float *)&t.m_height;
+    rec.m_font = t.m_font;
     rec.m_text = t.m_text;
-    rec.m_4c = t.m_4c;
+    rec.m_style = t.m_style;
 }
 
 // One board cell: the template record with its text, left aligned half-height size and the caption colour,
@@ -194,8 +194,8 @@ static __forceinline void FillBoardCell(int row, int col, int textId, const CVec
 {
     CopyRowRecord(g_fe_56C850[row][col], g_fe_56D850);
     g_fe_56C850[row][col].m_text = (const char *)g_textBank->strings[textId];
-    *(CVec2 *)&g_fe_56C850[row][col].m_30 = CVec2(0.0f, 0.5f);
-    g_fe_56C850[row][col].m_20.v = caption.v;
+    *(CVec2 *)&g_fe_56C850[row][col].m_pivotX = CVec2(0.0f, 0.5f);
+    g_fe_56C850[row][col].m_colour.v = caption.v;
     g_fe_467760[row][col].a = (int)DrawFeCellFitA;
     g_fe_467760[row][col].c = (int)&g_fe_56C850[row][col];
     g_fe_467760[row][col].b = (int)FeDrawCellTextA;
@@ -270,13 +270,13 @@ static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecor
     rec.m_00 = tmpl.m_00;
     *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
     *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
-    rec.m_20 = tmpl.m_20;
-    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
-    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
-    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-    rec.m_44 = tmpl.m_44;
+    rec.m_colour = tmpl.m_colour;
+    *(CVec2 *)&rec.m_pivotX = *(const CVec2 *)&tmpl.m_pivotX;
+    *(CVec2 *)&rec.m_scaleX = *(const CVec2 *)&tmpl.m_scaleX;
+    *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
+    rec.m_font = tmpl.m_font;
     rec.m_text = tmpl.m_text;
-    rec.m_4c = tmpl.m_4c;
+    rec.m_style = tmpl.m_style;
 }
 
 // FUNCTION: 0x0008bd20 ?BoardShow@@YGXPAVCB3RoadRageResultsPage@@@Z
@@ -306,7 +306,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
             g_fe_56C850[0][row].m_text = (const char *)g_textBank->strings[0xBAC / 4];
         else
             g_fe_56C850[0][row].m_text = 0;
-        *(CVec2 *)&g_fe_56C850[0][row].m_30 = CVec2(0.0f, 0.0f);
+        *(CVec2 *)&g_fe_56C850[0][row].m_pivotX = CVec2(0.0f, 0.0f);
         if (g_fe_56C850[0][row].m_text) {
             g_fe_467760[0][row].a = (int)DrawFeCellFitA;
             g_fe_467760[0][row].c = (int)&g_fe_56C850[0][row];
@@ -322,9 +322,9 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
         CVec2 size(x2, y2);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(x0, y0);
-        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &pivot, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, g_fe_56D810, g_fe_467738);
     }
-    g_widgetMgr.m_w49D0.FitToText();
+    g_widgetMgr.m_table.FitToText();
     BoardApply(true);
 }
 
@@ -442,8 +442,8 @@ void __stdcall BoardApply(bool flag)
         }
         CopyBoardRecord(BOARD_CELLS[idx][2], g_fe_56D850);
         BOARD_CELLS[idx][2].m_text = (const char *)g_fe_467A28[idx - 1][1];
-        BOARD_CELLS[idx][2].m_20 = g_feFade.m_selected;
-        *(CVec2 *)&BOARD_CELLS[idx][2].m_30 = CVec2(0.0f, 0.5f);
+        BOARD_CELLS[idx][2].m_colour = g_feFade.m_selected;
+        *(CVec2 *)&BOARD_CELLS[idx][2].m_pivotX = CVec2(0.0f, 0.5f);
         g_fe_467760[idx][2].a = (int)DrawFeCellFitA;
         g_fe_467760[idx][2].c = (int)&BOARD_CELLS[idx][2];
     }
@@ -453,18 +453,18 @@ void __stdcall BoardApply(bool flag)
             UTF16 *text = g_fe_467A28[idx - 1][2];
             if (!BOARD_ROWS[pos].f1) {
                 CopyBoardRecord(BOARD_CELLS[idx][3], g_fe_56D850);
-                *(CVec2 *)&BOARD_CELLS[idx][3].m_30 = CVec2(0.5f, 0.0f);
+                *(CVec2 *)&BOARD_CELLS[idx][3].m_pivotX = CVec2(0.5f, 0.0f);
                 if (BOARD_ROWS[pos].f3) {
                     BoardApplyTime(text, BOARD_ROWS[pos].time);
-                    BOARD_CELLS[idx][3].m_20 = g_feFade.m_selected;
+                    BOARD_CELLS[idx][3].m_colour = g_feFade.m_selected;
                     g_fe_467760[idx][3].a = (int)DrawFeCellFitB;
                 } else {
                     if (BOARD_ROWS[pos].f2) {
                         CopyCellText(text, g_textBank->strings[0x2c60 / 4], 0x23);
-                        BOARD_CELLS[idx][3].m_20 = g_feFade.m_caption2;
+                        BOARD_CELLS[idx][3].m_colour = g_feFade.m_caption2;
                     } else {
                         CopyCellText(text, g_textBank->strings[0xba8 / 4], 0x23);
-                        BOARD_CELLS[idx][3].m_20 = g_feFade.m_caption;
+                        BOARD_CELLS[idx][3].m_colour = g_feFade.m_caption;
                     }
                     g_fe_467760[idx][3].a = (int)DrawFeCellFitA;
                 }
@@ -499,14 +499,14 @@ void __stdcall BoardApply(bool flag)
             BoardApplyDigits(digits, score);
             CopyBoardRecord(BOARD_CELLS[idx][4], g_fe_56D850);
             BOARD_CELLS[idx][4].m_text = (const char *)g_fe_467A28[idx - 1][3];
-            BOARD_CELLS[idx][4].m_20 = g_feFade.m_caption;
+            BOARD_CELLS[idx][4].m_colour = g_feFade.m_caption;
             g_fe_467760[idx][4].a = (int)DrawFeCellFitB;
             g_fe_467760[idx][4].c = (int)&BOARD_CELLS[idx][4];
             pos++;
         }
     }
     if (flag)
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.FitToText();
 }
 
 // FUNCTION: 0x0008c670

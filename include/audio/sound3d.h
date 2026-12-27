@@ -27,7 +27,7 @@ struct CSound3DParams
     float maxDistance;                  // +0x38
     float minDistance;                  // +0x3C
     int   priority;                     // +0x40 -1 = default
-    bool  b44, b45, b46;                // +0x44
+    bool  b44, b45, ignoreVolumeOption;                // +0x44
 
     // Same block and constructor as CSoundParams (audio/soundparams.h); the statement order is the
     // game's store order (0x159060, 0x159330).
@@ -48,7 +48,7 @@ struct CSound3DParams
         priority = -1;
         b44 = false;
         b45 = false;
-        b46 = false;
+        ignoreVolumeOption = false;
     }
 };
 

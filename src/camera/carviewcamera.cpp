@@ -63,7 +63,7 @@ bool CB3BehaviourOffset::Prepare(CShotParams *p)
         p->m_fov = krShotFovNarrow;
     else
         p->m_fov = krShotFovWide;
-    m_carId = ((CShotCar *)g_slotCars[m_racer].car)->m_204;
+    m_carId = ((CShotCar *)g_slotCars[m_racer].car)->m_matrix;
     return true;
 }
 
@@ -71,7 +71,7 @@ bool CB3BehaviourOffset::Prepare(CShotParams *p)
 // Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
 // eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
 // and position. m_carId is really a pointer to the car's matrix.
-void CB3BehaviourOffset::V04(CCamOut *out, float dt)
+void CB3BehaviourOffset::Update(CCamOut *out, float dt)
 {
     if (m_slot == 4)
         return;

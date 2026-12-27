@@ -45,20 +45,20 @@ struct SFlowState11C : CState
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 
-// Screen 0x55CB74 (g_screenMgr.m_s37E4, a CMovieScreen): +4 dword, +8 float, +0xC..+0xF flags.
-#define MOVIESCREEN     (&g_screenMgr.m_s37E4)
-#define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_s0F98))     // 0x55A328
-#define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_s0F98, 8)                      // 0x55A330 the entry of the menu
+// Screen 0x55CB74 (g_screenMgr.m_movie, a CMovieScreen): +4 dword, +8 float, +0xC..+0xF flags.
+#define MOVIESCREEN     (&g_screenMgr.m_movie)
+#define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
+#define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_myBurnoutExtras, 8)                      // 0x55A330 the entry of the menu
 
-// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
+// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
 // movie/notice screen opens with (see screens notice.cpp).
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    int l1 = g_widgetMgr.m_w0000.m_layer + 1;
-    int l2 = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFade.m_19fd;
+    int layer = g_widgetMgr.m_background.m_layer;
+    int l1 = g_widgetMgr.m_background.m_layer + 1;
+    int l2 = g_widgetMgr.m_background.m_layer + 2;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
@@ -82,21 +82,21 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     SetCurrentScreen(MOVIESCREEN);
     MovieScreenClearF();
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     FieldAt<float>(MOVIESCREEN, 8) = krIntroMovieSeconds;
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();
     FieldAt<int>(&g_game, 0x2D0A8) = tag;                                           // 0x4D4248
-    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+    g_widgetMgr.m_prompts.Prepare(0x10, 3);
     FieldAt<char>(MOVIESCREEN, 0xE) = 1;
     if (FieldAt<char>(MOVIESCREEN, 0xF) != 0)
-        g_widgetMgr.m_w7580.Prepare(true);
-    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[caption]);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_credits.Prepare(true);
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[caption]);
+    g_widgetMgr.m_promptBar.Refresh();
     FieldAt<int>(MOVIESCREEN, 4) = 0;
     FieldAt<char>(MOVIESCREEN, 0xC) = 0;
     FieldAt<char>(MOVIESCREEN, 0xD) = 0;

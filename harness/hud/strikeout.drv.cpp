@@ -78,7 +78,7 @@ void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank };
 
 // CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) { g_sink = state; }
 
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
 // holds an aligned local (the original's frame is realign16: it pads its callers).
@@ -216,7 +216,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_strikeV->Update(dt);              // 0x54B20 is only reached through the vtable (esc513: a real virtual call;
                                         // the direct calls made Refresh 0x54700 aligned-entry, no `and esp,-8`: 413 -> 354)
     g_strike.UpdateTransition(dt, true, 0, 0);
-    g_strike.Slot2(true, i, 0);
+    g_strike.StartTransition(true, i, 0);
     g_sink = (int)g_strike.FindAward();
     g_sink = g_strike.m_icon.IsDone();
     g_sink = (int)&StrikeIconRunning;   // 0x56550: address-taken (stage callback)

@@ -13,8 +13,8 @@ struct CAppState
     bool  showLatched;                  // 0x03
     char  pad004[0x710 - 4];
     CDebugDisplay debug;                // 0x710 (its b12 switches the box / triangle contacts on, b13 the car / car boxes)
-    bool  m_25f0;
-    bool  m_25f1;
+    bool  showNearTrafficBounds;
+    bool  showRoadDebug;
     bool  m_25f2;
     bool  m_25f3;
     bool  m_25f4;                       // 0x25F4 while clear, CB3Game::Update keeps g_taskFlag649B9B at 0

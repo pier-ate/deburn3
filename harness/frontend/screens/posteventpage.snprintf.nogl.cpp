@@ -1,4 +1,4 @@
-// Non-LTCG CRT stand-in for CB3RaceResultsPage::Slot2 0x88CF0 (src/frontend/screens/posteventpage.cpp): _snprintf 0x243816
+// Non-LTCG CRT stand-in for CB3RaceResultsPage::AddRow 0x88CF0 (src/frontend/screens/posteventpage.cpp): _snprintf 0x243816
 // (cdecl, pointers escape, out-buffer written, clobbers).
 static const void *volatile g_s26Esc[2];
 static void (*volatile g_s26Clob)();

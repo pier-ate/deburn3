@@ -1,5 +1,5 @@
 // esc531: the real CEngineEmitterPlayer::PlaceEmitter (0x159060, MATCH in src/audio/engineemitter.cpp) for
-// CVehicleSoundBank::Set (0x149730), replacing the bankset stand-in (esc510), with audio/engineemitter's own stand-ins.
+// CVehicleSoundBank::Update (0x149730), replacing the bankset stand-in (esc510), with audio/engineemitter's own stand-ins.
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
 #include "common/conv.h"

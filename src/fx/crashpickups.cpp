@@ -87,19 +87,19 @@ struct SEnvPoint                        // the slot's target: a position and a k
 };
 struct SEnvMode                         // g_session+0x1B8: the game-mode rules, slots 16 / 39 / 40
 {
-    virtual void V00() = 0; virtual void V01() = 0; virtual void V02() = 0; virtual void V03() = 0;
-    virtual void V04() = 0; virtual void V05() = 0; virtual void V06() = 0; virtual void V07() = 0;
-    virtual void V08() = 0; virtual void V09() = 0; virtual void V10() = 0; virtual void V11() = 0;
-    virtual void V12() = 0; virtual void V13() = 0; virtual void V14() = 0; virtual void V15() = 0;
-    virtual int  V16() = 0;             // +0x40 scoring flags
-    virtual void V17() = 0; virtual void V18() = 0; virtual void V19() = 0; virtual void V20() = 0;
-    virtual void V21() = 0; virtual void V22() = 0; virtual void V23() = 0; virtual void V24() = 0;
-    virtual void V25() = 0; virtual void V26() = 0; virtual void V27() = 0; virtual void V28() = 0;
-    virtual void V29() = 0; virtual void V30() = 0; virtual void V31() = 0; virtual void V32() = 0;
-    virtual void V33() = 0; virtual void V34() = 0; virtual void V35() = 0; virtual void V36() = 0;
-    virtual void V37() = 0; virtual void V38() = 0;
-    virtual bool V39() = 0;             // +0x9C
-    virtual bool V40() = 0;             // +0xA0
+    virtual void Construct() = 0; virtual void Prepare() = 0; virtual void Update() = 0; virtual void UpdateCameras() = 0;
+    virtual void Release() = 0; virtual void Destruct() = 0; virtual void StartLoadingTrack() = 0; virtual void V07() = 0;
+    virtual void HasStageFinished() = 0; virtual void StartReplay() = 0; virtual void GetHUDType() = 0; virtual void GetRacePositionType() = 0;
+    virtual void GetResultsPageType() = 0; virtual void GetTitleType() = 0; virtual void GetAIMode() = 0; virtual void GetCheckpointMarkerFlags() = 0;
+    virtual int  GetScoreModeFlags() = 0;             // +0x40 scoring flags
+    virtual void GetResultsPageString() = 0; virtual void OnCrashStart() = 0; virtual void OnPreCrashReset() = 0; virtual void OnPostCrashReset() = 0;
+    virtual void OnNonFatalCollision() = 0; virtual void OnPropHit() = 0; virtual void OnTakedown() = 0; virtual void OnBoostStart() = 0;
+    virtual void OnRaceCarCollision() = 0; virtual void OnRaceCarStartNewLap() = 0; virtual void OnWorldPrepared() = 0; virtual void UpdateLoading() = 0;
+    virtual void OnPlayerCarDeath() = 0; virtual void OnNetworkCarDeath() = 0; virtual void OnRaceCarFinished() = 0; virtual void OnGameOwnerChanged() = 0;
+    virtual void ClearUpCrash() = 0; virtual void PlayerCarShouldResetAtFrontOfPack() = 0; virtual void CarsBecomeFragileAfterBeingSlammed() = 0; virtual void GetOfflineGameModeType() = 0;
+    virtual void GetOnlineGameModeType() = 0; virtual void IsTurnBased() = 0;
+    virtual bool IsCooperative() = 0;             // +0x9C
+    virtual bool IsCrashBattle() = 0;             // +0xA0
 };
 struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 {
@@ -117,12 +117,12 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
         char *r2 = (racerExpr) + 0x11f4;                                                            \
         if (!g_game.IsCrashMode() && *(int *)(r2 + 0x130) > (level)) {                          \
             SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
-            if (mode->V16())                                                                        \
+            if (mode->GetScoreModeFlags())                                                                        \
                 *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                \
         } else {                                                                                    \
             *(bool *)(r2 + 0x11) = true;                                                            \
             SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
-            mode->V16();                                                                            \
+            mode->GetScoreModeFlags();                                                                            \
             *(int *)(r2 + 0x130) = (level);                                                         \
             *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                    \
             *(int *)(r2 + 0x138) = *(int *)(*(char **)(r2 + 0x148) + 0x10dc);                       \
@@ -133,7 +133,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 // FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z
 // Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
 // car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
-// slot (m_08/m_09, racer index in m_0A, a 0x1D record in the racer's effects) and awards by the point's
+// slot (m_taken/m_09, racer index in m_takenBy, a 0x1D record in the racer's effects) and awards by the point's
 // kind (0 boost, 1..3 cash bonus, 4 HBreak, 5/6 multi, 7 CBreak, 8 steal). While armed it only keeps
 // the racer's flag 0x4AC4 set for 30 units of time.
 void CEnvSlot::Update(float time)
@@ -144,11 +144,11 @@ void CEnvSlot::Update(float time)
     int cur = i;
     if (g_raceState.numRacers > 0) do {
         char *car = (char *)g_slotCars[cur].car;
-        if (!m_08) {
+        if (!m_taken) {
             CVec4 sphere;
             CVec4 carPos = (*(CMatrix **)(car + 0x204))->row[3];
             CVec4 delta;
-            delta.v = _mm_sub_ps(carPos.v, ((SEnvPoint *)m_00)->pos.v);   // m_00 must be read again at every use
+            delta.v = _mm_sub_ps(carPos.v, ((SEnvPoint *)m_rec)->pos.v);   // m_rec must be read again at every use
             // CVec4::Length written out
             __m128 sq = _mm_mul_ps(delta.v, delta.v);
             __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -175,10 +175,10 @@ void CEnvSlot::Update(float time)
 #pragma inline_depth(0)
                 // One full expression: the returned temporary must outlive the three copies.
                 const CVec4 *centre;
-                centre = &TransformPoint(mat, ((SEnvPoint *)m_00)->pos),
+                centre = &TransformPoint(mat, ((SEnvPoint *)m_rec)->pos),
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
-                if ((int)((SEnvPoint *)m_00)->kind == 4)
+                if ((int)((SEnvPoint *)m_rec)->kind == 4)
                     sphere.w = krEnvRadiusA;
                 else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_fe_5A3759)
                     sphere.w = krEnvRadiusB;
@@ -186,11 +186,11 @@ void CEnvSlot::Update(float time)
                     sphere.w = krEnvRadiusC;
                 if (SphereBoxClass(&sphere, &box)) {
                     SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
-                    bool flagA = mode->V40();
-                    bool flagB = mode->V39();
-                    m_08 = 1;
+                    bool flagA = mode->IsCrashBattle();
+                    bool flagB = mode->IsCooperative();
+                    m_taken = 1;
                     m_09 = 1;
-                    m_0A = (char)i;
+                    m_takenBy = (char)i;
                     char *thing = *(char **)(*(char **)(car + 0x13f4) + 0x1348);
                     if (thing) {
                         CFxRecord *rec = ((CFxSlot *)thing)->NewRecord();
@@ -199,8 +199,8 @@ void CEnvSlot::Update(float time)
                         rec->c = 0;
                         rec->d = 0.0f;
                     }
-                    *(float *)&m_04 = time;
-                    switch (((SEnvPoint *)m_00)->kind) {
+                    *(float *)&m_takenTime = time;
+                    switch (((SEnvPoint *)m_rec)->kind) {
                     case 0: {
                         char *racer = *(char **)(car + 0x13f4);
                         CBoostBar *bar = (CBoostBar *)(racer + 0x119c);
@@ -279,9 +279,9 @@ void CEnvSlot::Update(float time)
                 }
             }
         } else {
-            SEnvPoint *pt = (SEnvPoint *)m_00;
-            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_0A && pt->kind == 0) {
-                if (krEnvSlotSeconds > time - *(float *)&m_04)
+            SEnvPoint *pt = (SEnvPoint *)m_rec;
+            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == 0) {
+                if (krEnvSlotSeconds > time - *(float *)&m_takenTime)
                     *(bool *)(car + 0x4ac4) = true;
                 else
                     *(bool *)(car + 0x4ac4) = false;

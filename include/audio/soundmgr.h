@@ -40,14 +40,14 @@ extern "C" void AudioListenerPrepareB(int handle);                  // 0x001F781
 // Engine set-up block built on the stack by CSoundMgr::Init and handed to InitEngine (0x1CA350).
 struct SSoundConfig                     // 0x4C bytes
 {
-    int          m_00;                  // +0x00 11
-    const void  *m_04;                  // +0x04 table 0x3EBFE0
-    int          m_08;                  // +0x08 2
+    int          m_numBankSlots;                  // +0x00 11
+    const void  *m_bankSlotSizes;                  // +0x04 table 0x3EBFE0
+    int          m_numStreamVoices;                  // +0x08 2
     int          m_0c;                  // +0x0C 4
-    int          m_10;                  // +0x10 2
-    int          m_14;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
-    int          m_18;                  // +0x18 that lock's third word (0x3FA6A4)
-    CFileDevice *m_1c;                  // +0x1C g_fileDevice
+    int          m_numStreams;                  // +0x10 2
+    int          m_streamMemory;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
+    int          m_streamMemorySize;                  // +0x18 that lock's third word (0x3FA6A4)
+    CFileDevice *m_fileDevice;                  // +0x1C g_fileDevice
     int          m_20, m_24;            // +0x20 (not written)
     const void  *m_28;                  // +0x28 table 0x47A064
     int          m_2c;                  // +0x2C 2
@@ -95,9 +95,9 @@ class CSoundMgr
 {
 public:
     // vtable 0x003AD174.
-    virtual void Slot0();               // 0x001356E0: pauses the voices and the music stream
-    virtual void Slot1();               // 0x00135710: resumes them
-    virtual bool Slot2();               // 0x001CA780 (returns the byte at +0x2E05)
+    virtual void PauseAll();               // 0x001356E0: pauses the voices and the music stream
+    virtual void UnpauseAll();               // 0x00135710: resumes them
+    virtual bool IsPaused();               // 0x001CA780 (returns the byte at +0x2E05)
     virtual void LoadEffects();         // 0x0014A4E0: loads Sound/DSP/B3XboxFx.bin (b3xboxfx.cpp)
     virtual void DisableEffects();      // 0x0014A6A0: m_effectsOn = false
 
@@ -148,7 +148,7 @@ public:
     bool IsIdle();                      // 0x001CA5A0 (this=ESI)
     void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680
     void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710
-    void Func_1CA620();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
+    void ReleaseEngine();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
 
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)
     char          m_pad0005[3];
@@ -157,7 +157,7 @@ public:
     CSoundPlayer  m_player;             // +0x0534 (0x0040B844)
     CVoicePool    m_voicePool;          // +0x2DC4
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
-    int           m_2e00;               // +0x2E00 (0x17 after loading, 0x18 after Shutdown)
+    int           m_openState;               // +0x2E00 (0x17 after loading, 0x18 after Shutdown)
     bool          m_effectsOn;          // +0x2E04
     char          m_pad2E05[0x2E10 - 0x2E05];
     CVehicleAudioMgr m_vehicleAudio;    // +0x2E10 (0x0040E120): constructed by 0x134F80 in start-up code (0x2BB180)
@@ -173,13 +173,13 @@ public:
     char          m_pad63A8[0x68D4 - 0x63A8];
     int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
     char          m_pad68D8[0x6905 - 0x68D8];
-    char          m_6905;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
+    char          m_songChosen;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
     char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
     char          m_pad6B3C[0x6B50 - 0x6B3C];
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
-    int           m_6b54;               // +0x6B54
-    int           m_6b58;               // +0x6B58
+    int           m_bankMemory;               // +0x6B54
+    int           m_voiceMemory;               // +0x6B58
     int           m_6b5c;               // +0x6B5C
     int           m_6b60;               // +0x6B60
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)

@@ -577,7 +577,7 @@ ORIG_SCREENMGR = 0x559390
 DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
     ("?Prepare@CB3TitleScreenComponent@@QAE_NXZ", 0xEE710),            # title screen built
     ("?SetupTable@CB3OnScreenKeyboardComponent@@QAEXXZ", 0xCE2B0),     # name keyboard laid out
-    ("?Func_D0890@CB3ProfileMessageBoxComponent@@QAEX_NHPBGHH@Z", 0xD0890),   # yes/no question box
+    ("?Open@CB3ProfileMessageBoxComponent@@QAEX_NHPBGHH@Z", 0xD0890),   # yes/no question box
     ("?PrepareMainMenuPage@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
 ]
 # A macro recorded on the original (tools/xemurecord.py C:/Tools/b3.xiso) names its anchors by original address;

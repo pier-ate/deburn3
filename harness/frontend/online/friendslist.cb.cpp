@@ -37,12 +37,12 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
     ((CbPinned *)text)->Touch();
     g_cbSink[4] = flag;
 }
-// 0x1B7CC0 CNetSession::Func_1B7CC0: this=ESI (kept), calls out.
-void CNetSession::Func_1B7CC0()
+// 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
+void CNetSession::ClearAllPlayers()
 {
     g_cbClob();
     g_cbSink[5] = m_numPlayers;
     g_cbSink[6] = m_localPlayerId;
 }
 // 0x1BAF70: this=ECX, calls out.
-void CLobbyClient::Func_1BAF70() { ((CbPinned *)this)->Touch(); g_cbSink[7] = 1; }
+void CLobbyClient::LeaveCurrentGame() { ((CbPinned *)this)->Touch(); g_cbSink[7] = 1; }

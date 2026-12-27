@@ -101,7 +101,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *bod
     CMatrix m0 = MakeMatrix(*a, *b, *c);                // 0x126C33
     g_aligned = &m0.row[0];
     body->AddTorqueAt(*a, *b);                          // 0x126EDA: eax = body, edx = point
-    car->Func_125380(flags, f, 0);                      // 0x10CFE2
+    car->FireAirRam(flags, f, 0);                      // 0x10CFE2
     DetachPart(ent, part);                              // 0x12314F: esi = part
     car->ReleasePayload();                                 // 0x1121AF: edi = car
     g_sink = car->IsTouchingHorizontalSurface(flags != 0);              // 0x12335B: esi = car

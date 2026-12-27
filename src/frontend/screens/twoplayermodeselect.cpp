@@ -62,14 +62,14 @@ bool CB3MultiplayerModeSelectPage::Activate()
     CFeListPos *list = &m_list;
     list->pos = cursor;
     list->count = itemCount;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x80000105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[m_titleId]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x80000105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
         if (TeamCrashTally().m_numbers[i] > 0) {
-            g_widgetMgr.m_w6828.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
+            g_widgetMgr.m_multiplayerWins.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
             return true;
         }
     }
@@ -86,7 +86,7 @@ enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
 // handles the menu input while idle.
-void CB3MultiplayerModeSelectPage::Slot0()
+void CB3MultiplayerModeSelectPage::Update()
 {
     char active = 0;
     CPad *pad = g_game.input.pads;
@@ -108,8 +108,8 @@ void CB3MultiplayerModeSelectPage::Slot0()
                     enabled = 0;
                 else
                     enabled = 1;
-                g_widgetMgr.m_w0AC4.Items()[i].enabled = enabled;
-                g_widgetMgr.m_w0AC4.RefreshItem(i, g_widgetMgr.m_w0AC4.Selected() == i, g_widgetMgr.m_w0AC4.Width());
+                g_widgetMgr.m_vSelect.Items()[i].enabled = enabled;
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
             }
         }
     }

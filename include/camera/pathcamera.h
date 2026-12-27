@@ -37,10 +37,10 @@ extern CVec4F g_camUp;                  // 0x414AE0 (0, 1, 0, 0) (race/movetreel
 class CB3BehaviourAftermath
 {
 public:
-    virtual void V00() {}                               // 0x20CD0 (NullFunction)
-    virtual void V01() {}                               // 0x20CD0 (NullFunction)
-    virtual bool V02(CCamOut *out);                     // 0x159750 (callee-pop 4; builds the path, places the first pose)
-    virtual void V03(int unused);                       // 0x159C00 (callee-pop 4; clears m_fixed)
+    virtual void Construct() {}                               // 0x20CD0 (NullFunction)
+    virtual void Destruct() {}                               // 0x20CD0 (NullFunction)
+    virtual bool Prepare(CCamOut *out);                     // 0x159750 (callee-pop 4; builds the path, places the first pose)
+    virtual void Release(int unused);                       // 0x159C00 (callee-pop 4; clears m_fixed)
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x159A80 (callee-pop 8)
 
     char         m_pad04[4];

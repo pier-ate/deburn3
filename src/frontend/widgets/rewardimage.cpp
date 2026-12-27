@@ -135,7 +135,7 @@ static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 
 // FUNCTION: 0x000d6320
 // Shows picture `index` of kind `mode`, dark if `c` is set. `a` 0: at the right, else in the middle of the screen. Mode 1 is
-// 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_0c is never allocated here.
+// 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_text is never allocated here.
 bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
     BuildMilestoneTextsW(this);
@@ -153,16 +153,16 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
-    m_10 = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_image = g_feFade.m_texDict.Alloc(tex, m_layer);
     CVec4 colour;
-    if (m_0c) {
+    if (m_text) {
         colour.x = 0.9f;
         colour.y = 0.9f;
         colour.z = 0.9f;
         colour.w = 1.0f;
         CVec2 textPivot(0.5f, 0.5f);
         CVec2 textPos(krPromptLabelHomeXValue, krPromptTextOriginY);
-        ((CHudSprite *)m_0c)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, krPromptTextSize, 0, 0, FLT_MAX);
+        ((CHudSprite *)m_text)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, krPromptTextSize, 0, 0, FLT_MAX);
     }
     // The goto must stay: the game jumps from mode 2 straight to the halving (0xD6533 -> 0xD64A7).
     CVec2 ext;
@@ -185,13 +185,13 @@ half:
         colour.y = 0.15f;
         colour.z = 0.15f;
         colour.w = 0.92f;
-        m_10->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
+        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
     } else {
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
         colour.w = 1.0f;
-        m_10->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
+        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
     }
     return true;
 }
@@ -200,13 +200,13 @@ half:
 void CB3RewardImageComponent::Release()
 {
     m_active = false;
-    if (m_0c) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_0c);
-        m_0c = 0;
+    if (m_text) {
+        g_feFade.m_texDict.Free(m_layer + 1, m_text);
+        m_text = 0;
     }
-    if (m_10) {
-        g_feFade.m_texDict.Free(m_layer, m_10);
-        m_10 = 0;
+    if (m_image) {
+        g_feFade.m_texDict.Free(m_layer, m_image);
+        m_image = 0;
     }
 }
 

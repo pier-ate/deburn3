@@ -1,4 +1,4 @@
-// The menu flow's Xbox Live sign-in state (CB3OnlineLoginToLobbyState, g_menuFlow+0x630): m_88 is the sub-state; OnMessage hands a
+// The menu flow's Xbox Live sign-in state (CB3OnlineLoginToLobbyState, g_menuFlow+0x630): m_sub is the sub-state; OnMessage hands a
 // screen's result code to one of the handlers below (jump table at 0x6E660). The handlers' numbers follow their
 // addresses, not the sub-states.
 #include "core/consts/barrier.h"
@@ -39,15 +39,15 @@ struct SFlowState170 : CState
     char m_name[0x32];                  // +0x18 gamertag shown on the terms screen
     char m_4A;                          // +0x4A
     char pad4B[0x7C - 0x4B];
-    int  m_7C;                          // +0x7C
-    bool m_80;                          // +0x80 the gamertag was copied
-    bool m_81;                          // +0x81
-    bool m_82;                          // +0x82
+    int  m_message;                          // +0x7C
+    bool m_gamertagCopied;                          // +0x80 the gamertag was copied
+    bool m_uploadResults;                          // +0x81
+    bool m_returnToLobby;                          // +0x82
     char pad83;
-    int  m_84;                          // +0x84 index of the failure message
-    int  m_88;                          // +0x88 sub-state 0..7
+    int  m_failure;                          // +0x84 index of the failure message
+    int  m_sub;                          // +0x88 sub-state 0..7
 };
-typedef char CheckLayout_SFlowState170[offsetof(SFlowState170, m_88) == 0x88 ? 1 : -1];
+typedef char CheckLayout_SFlowState170[offsetof(SFlowState170, m_sub) == 0x88 ? 1 : -1];
 
 static inline SFlowState170 *View(CB3OnlineLoginToLobbyState *s)
 {
@@ -66,12 +66,12 @@ int LobbyEventTextId(int kind);
 
 static inline CB3OnlineSignInPage *SignInScreen()
 {
-    return reinterpret_cast<CB3OnlineSignInPage *>(&g_screenMgr.m_s684C);
+    return reinterpret_cast<CB3OnlineSignInPage *>(&g_screenMgr.m_onlineSignIn);
 }
 
 static inline CB3OnlineConnectingPage *ServerScreen()
 {
-    return reinterpret_cast<CB3OnlineConnectingPage *>(&g_screenMgr.m_s6840);
+    return reinterpret_cast<CB3OnlineConnectingPage *>(&g_screenMgr.m_onlineConnecting);
 }
 void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state);
 void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state);
@@ -91,12 +91,12 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
         break;
 
     case 1:
-        s->m_88 = 2;
-        if (s->m_80) {
-            OnlineTermsShow(&g_screenMgr.m_s6C3C, s->m_name, &s->m_4A, 0);
+        s->m_sub = 2;
+        if (s->m_gamertagCopied) {
+            OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, s->m_name, &s->m_4A, 0);
         } else {
-            const char *card = reinterpret_cast<const char *>(&g_screenMgr.m_s684C);
-            OnlineTermsShow(&g_screenMgr.m_s6C3C, card + 0x4, card + 0x36,
+            const char *card = reinterpret_cast<const char *>(&g_screenMgr.m_onlineSignIn);
+            OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, card + 0x4, card + 0x36,
                             reinterpret_cast<const bool *>(card)[0x68]);
             const char *p = g_xnetLink.m_gamertag;
             char *d = s->m_name;
@@ -107,12 +107,12 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
                 p++;
             } while (ch);
             s->m_4A = ch;
-            s->m_80 = true;
+            s->m_gamertagCopied = true;
         }
         break;
 
     case 3:
-        g_netSession.Func_FC9F0();
+        g_netSession.Release();
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     }
@@ -125,8 +125,8 @@ void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
     CONV_STACK(state);
     switch (result) {
     case 1:
-        if (*reinterpret_cast<const unsigned short *>(reinterpret_cast<const char *>(&g_screenMgr.m_s684C) + 0x2CC)) {
-            View(state)->m_88 = 0;
+        if (*reinterpret_cast<const unsigned short *>(reinterpret_cast<const char *>(&g_screenMgr.m_onlineSignIn) + 0x2CC)) {
+            View(state)->m_sub = 0;
             ServerScreen()->Activate();
             return;
         }
@@ -145,32 +145,32 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
     SFlowState170 *s = View(state);
     switch (result) {
     case 0x17:
-        g_netSession.Func_FC9F0();
+        g_netSession.Release();
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
 
     case 0x16:
-        s->m_88 = 3;
-        switch (s->m_84) {
+        s->m_sub = 3;
+        switch (s->m_failure) {
         case -12:
         case -5:
-            g_screenMgr.m_s0F0C.Show(0x62, 0x7E, 2);
+            g_screenMgr.m_error.Show(0x62, 0x7E, 2);
             break;
         case -6:
-            g_screenMgr.m_s0F0C.Show(0x62, 0x7F, 2);
+            g_screenMgr.m_error.Show(0x62, 0x7F, 2);
             break;
         case 0:
             break;
         default:
-            g_screenMgr.m_s0F0C.Show(0x62, 0x80, 2);
+            g_screenMgr.m_error.Show(0x62, 0x80, 2);
             break;
         }
         break;
 
     case 0x13:
-        if (s->m_81) {
-            s->m_88 = 4;
-            FeStatsScreenStart(&g_screenMgr.m_sBCD0);
+        if (s->m_uploadResults) {
+            s->m_sub = 4;
+            FeStatsScreenStart(&g_screenMgr.m_onlineUploadResults);
         } else if (g_fe_57BD1C) {
             g_menuFlow.SetState(kMenuStateOnlineMenu, 1);
         } else {
@@ -187,13 +187,13 @@ void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state)
     SFlowState170 *s = View(state);
     switch (result) {
     case 1:
-        if (s->m_88 == 3) {
-            s->m_88 = 1;
+        if (s->m_sub == 3) {
+            s->m_sub = 1;
             SignInScreen()->Activate();
         }
         break;
     case 3:
-        s->m_88 = 1;
+        s->m_sub = 1;
         SignInScreen()->Activate();
         break;
     }
@@ -211,24 +211,24 @@ static inline bool FlowState170_LinkDown()
 
 // FUNCTION: 0x0006e370
 // Sub-state 6, the link error prompt. For the link states 3 to 6 accept leaves the game (probably for the dashboard),
-// otherwise it goes back. Both arms of case 1 must call Func_FC9F0 themselves.
+// otherwise it goes back. Both arms of case 1 must call Release themselves.
 void FlowState170_Mode4(int result)
 {
     switch (result) {
     case 1: {
         MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ONLY-MATCHING: read again for each compare
         if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
-            g_netSession.Func_FC9F0();
+            g_netSession.Release();
             g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         } else {
-            g_netSession.Func_FC9F0();
+            g_netSession.Release();
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         }
         break;
     }
     case 3:
-        g_netSession.Func_FC9F0();
+        g_netSession.Release();
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     }
@@ -255,13 +255,13 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
     SFlowState170 *s = View(state);
     switch (result) {
     case 1:
-        if (g_fe_57BD1C && s->m_82 && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
-            s->m_82 = false;
+        if (g_fe_57BD1C && s->m_returnToLobby && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+            s->m_returnToLobby = false;
             g_menuFlow.SetState(kMenuStateOnlineLobby, 1);
             return;
         }
-        s->m_88 = 5;
-        OnlineListOpen(&g_screenMgr.m_s7D70, s->m_7C, 0);
+        s->m_sub = 5;
+        OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, s->m_message, 0);
         break;
     }
 }
@@ -291,9 +291,9 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
     SFlowState170 *s = View(this);
     switch (msg) {
     case 0:
-        s->m_82 = false;
-        s->m_80 = false;
-        s->m_81 = false;
+        s->m_returnToLobby = false;
+        s->m_gamertagCopied = false;
+        s->m_uploadResults = false;
         g_fe_55FC44 = 0;
         break;
     case 3: {
@@ -301,8 +301,8 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
         char *flow = reinterpret_cast<char *>(&g_menuFlow);
         if (next->m_id == kMenuStateOnlineCreateAccount) {
             if (flow[0x920]) {
-                s->m_88 = 2;
-                OnlineTermsShow(&g_screenMgr.m_s6C3C, flow + 0x854, flow + 0x874, 0);
+                s->m_sub = 2;
+                OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, flow + 0x854, flow + 0x874, 0);
                 return;
             }
         } else if (g_netSession.m_lobby.m_loggedIn) {
@@ -311,17 +311,17 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
         } else {
             char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68; ONLY-MATCHING: volatile
             if (g_netSession.m_state0 == 0x17 && srv) {
-                s->m_88 = 0;
+                s->m_sub = 0;
                 ServerScreen()->Activate2();
                 return;
             }
         }
-        s->m_88 = 1;
+        s->m_sub = 1;
         SignInScreen()->Activate();
         break;
     }
     case 5:
-        switch (s->m_88) {
+        switch (s->m_sub) {
         case 0: FlowState170_Mode0(a, this); break;
         case 1: FlowState170_Mode1(a, this); break;
         case 2: FlowState170_Mode2(a, this); break;
@@ -340,23 +340,23 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
 // Sub-state 7: clears the lobby request flags and shows the lobby error text.
 void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
 {
-    View(state)->m_88 = 7;
+    View(state)->m_sub = 7;
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
     int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount);
-    g_screenMgr.m_s0F0C.Show(0x62, text, 2);
+    g_screenMgr.m_error.Show(0x62, text, 2);
 }
 
 // FUNCTION: 0x0006e6d0
 // Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
 void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
 {
-    View(state)->m_88 = 6;
+    View(state)->m_sub = 6;
     int kind = g_xnetLink.m_18;
     if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
-        g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 2);
+        g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
         return;
     }
-    g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 7);
+    g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 7);
 }

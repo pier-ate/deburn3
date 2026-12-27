@@ -49,13 +49,13 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 static volatile float s_movieSeconds;
 extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/moviescreen.cpp)
-void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_19fd, g_feLoaderStorage, &g_fe_4D4244, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
+void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_loading, g_feLoaderStorage, &g_fe_4D4244, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     int v = g_s7[21];
     g_clob();

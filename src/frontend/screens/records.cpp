@@ -52,12 +52,12 @@ static inline int &DetailIndex(CDetailView *s) { return ((int *)s)[2]; }
 static __forceinline void PickSetup(int first)
 {
     int lo, hi;
-    switch (g_widgetMgr.m_w6EF0.m_mode) {
+    switch (g_widgetMgr.m_hSelect.m_mode) {
     case 1:
     case 2: {
-        int idx = g_widgetMgr.m_w6EF0.m_index;
-        lo = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2];
-        hi = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2 + 1];
+        int idx = g_widgetMgr.m_hSelect.m_index;
+        lo = ((int *)g_widgetMgr.m_hSelect.m_vehicles)[idx * 2];
+        hi = ((int *)g_widgetMgr.m_hSelect.m_vehicles)[idx * 2 + 1];
         break;
     }
     default:
@@ -65,13 +65,13 @@ static __forceinline void PickSetup(int first)
         hi = 0;
         break;
     case 0: {
-        int idx = g_widgetMgr.m_w6EF0.m_index;
-        lo = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2];
-        hi = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2 + 1];
+        int idx = g_widgetMgr.m_hSelect.m_index;
+        lo = ((int *)g_widgetMgr.m_hSelect.m_tracks)[idx * 2];
+        hi = ((int *)g_widgetMgr.m_hSelect.m_tracks)[idx * 2 + 1];
         break;
     }
     }
-    g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
+    g_widgetMgr.m_tabbedDisplay.Setup(first, lo, hi, 0, 1, 0);
 }
 
 // FUNCTION: 0x00080730 OpenDetail
@@ -81,28 +81,28 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
     SetCurrentScreen(screen);
     int style = 12;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w6EF0.Init(a, b, 0);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_hSelect.Init(a, b, 0);
     DetailMode(screen) = a;
     DetailIndex(screen) = b;
     switch (a) {
     case 1:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA40 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xA40 / 4]);
         break;
     case 2:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA74 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xA74 / 4]);
         break;
     case 0:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3278 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3278 / 4]);
         style = 15;
         break;
     }
-    g_widgetMgr.m_w0D80.Prepare(0x101, style);
+    g_widgetMgr.m_prompts.Prepare(0x101, style);
     // ONLY-MATCHING: the flag must be read from a copy of the widget
-    CB3TabbedDisplayComponent pick = g_widgetMgr.m_w5B58;
+    CB3TabbedDisplayComponent pick = g_widgetMgr.m_tabbedDisplay;
     if (pick.m_active != 0)
-        g_widgetMgr.m_w5B58.Release();
+        g_widgetMgr.m_tabbedDisplay.Release();
     switch (DetailMode(screen)) {
     case 2:
         PickSetup(2);
@@ -117,13 +117,13 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     return true;
 }
 
-// g_carousel (0x5560F0) is g_widgetMgr.m_w61C0, the row of cars. Must not be a second extern name here.
-#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_w61C0)
+// g_carousel (0x5560F0) is g_widgetMgr.m_carousel, the row of cars. Must not be a second extern name here.
+#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_carousel)
 
-// FUNCTION: 0x000809d0 ?Slot0@CB3MyBurnoutRecordsPage@@UAEXXZ
+// FUNCTION: 0x000809d0 ?Update@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
 // for the screen's mode (+0x04), up/down move the list's highlight.
-void CB3MyBurnoutRecordsPage::Slot0()
+void CB3MyBurnoutRecordsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -143,50 +143,50 @@ void CB3MyBurnoutRecordsPage::Slot0()
         return;
     }
     if (g_game.input.MenuLeft(0)) {
-        if (g_widgetMgr.m_w5B58.m_active)
-            g_widgetMgr.m_w5B58.Release();
-        if (--g_widgetMgr.m_w6EF0.m_index < 0)
-            g_widgetMgr.m_w6EF0.m_index = g_widgetMgr.m_w6EF0.m_count - 1;
-        id = g_widgetMgr.m_w6EF0.Refresh();
+        if (g_widgetMgr.m_tabbedDisplay.m_active)
+            g_widgetMgr.m_tabbedDisplay.Release();
+        if (--g_widgetMgr.m_hSelect.m_index < 0)
+            g_widgetMgr.m_hSelect.m_index = g_widgetMgr.m_hSelect.m_count - 1;
+        id = g_widgetMgr.m_hSelect.Refresh();
     } else if (g_game.input.MenuRight(0)) {
-        if (g_widgetMgr.m_w5B58.m_active)
-            g_widgetMgr.m_w5B58.Release();
-        id = g_widgetMgr.m_w6EF0.Next();
+        if (g_widgetMgr.m_tabbedDisplay.m_active)
+            g_widgetMgr.m_tabbedDisplay.Release();
+        id = g_widgetMgr.m_hSelect.Next();
     } else {
         if (g_game.input.MenuUp(0)) {
-            g_widgetMgr.m_w5B58.SelectPrev();
+            g_widgetMgr.m_tabbedDisplay.SelectPrev();
             return;
         }
         if (g_game.input.MenuDown(0))
-            g_widgetMgr.m_w5B58.SelectNext();
+            g_widgetMgr.m_tabbedDisplay.SelectNext();
         return;
     }
     switch (RawAt<int>(this, 4)) {
     case 2:
-        g_widgetMgr.m_w5B58.Setup(2, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_w5B58, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(2, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
         break;
     case 1:
-        g_widgetMgr.m_w5B58.Setup(1, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_w5B58, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(1, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
         break;
     case 0:
-        g_widgetMgr.m_w5B58.Setup(0, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_w5B58, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(0, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
         break;
     }
 }
 
-// FUNCTION: 0x00080BB0 ?Slot1@CB3MyBurnoutRecordsPage@@UAEXXZ
+// FUNCTION: 0x00080BB0 ?Release@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Releases the list widget if it is still active.
-void CB3MyBurnoutRecordsPage::Slot1()
+void CB3MyBurnoutRecordsPage::Release()
 {
-    if (g_widgetMgr.m_w5B58.m_active)
-        g_widgetMgr.m_w5B58.Release();
+    if (g_widgetMgr.m_tabbedDisplay.m_active)
+        g_widgetMgr.m_tabbedDisplay.Release();
 }
 
 // Show must call PrepareCarSelect (0xBD5E0) through this helper: called directly, CIdList::CountOfClass (0x1574A0) below it
 // takes its parameters in other registers.
 static __forceinline void CreditsFillList()
 {
-    g_widgetMgr.m_w61C0.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
+    g_widgetMgr.m_carousel.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
 }
 
 // The fields of CB3MyBurnoutRewardsCarPage that Show writes.
@@ -214,9 +214,9 @@ static __forceinline void CreditsCopyTint(CVec4 &dst, const CVec4 &src) { dst = 
 // The car the view shows.
 static __forceinline void CreditsSetCar(CgsID car, int index)
 {
-    g_widgetMgr.m_w60C0.m_vehicle = car;
-    g_widgetMgr.m_w60C0.m_a0 = (char)index;
-    g_widgetMgr.m_w60C0.m_e8 = 0;
+    g_widgetMgr.m_carView.m_vehicle = car;
+    g_widgetMgr.m_carView.m_colour = (char)index;
+    g_widgetMgr.m_carView.m_shot = 0;
 }
 
 // FUNCTION: 0x00080BD0 ?Show@CRewardsCarView@@
@@ -226,38 +226,38 @@ bool CRewardsCarView::Show()
 {
     CExtrasCreditsState *s = (CExtrasCreditsState *)this;
     // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
-    int layer = g_widgetMgr.m_w0000.m_layer;
+    int layer = g_widgetMgr.m_background.m_layer;
     int lo = layer + 1;
     int hi = lo ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
-    g_widgetMgr.m_w0000.m_64 = g_feFade.m_19fd;
-    g_widgetMgr.m_w0000.m_active = true;
-    g_widgetMgr.m_w0000.m_0B = false;
-    g_widgetMgr.m_w0000.m_style = 0xB;
-    g_widgetMgr.m_w0000.m_fade = -1.0f;
-    g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
-    g_widgetMgr.m_w0000.m_68 = false;
+    g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
+    g_widgetMgr.m_background.m_active = true;
+    g_widgetMgr.m_background.m_0B = false;
+    g_widgetMgr.m_background.m_style = 0xB;
+    g_widgetMgr.m_background.m_fade = -1.0f;
+    g_widgetMgr.m_background.m_fadeTime = -1.0f;
+    g_widgetMgr.m_background.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
-    g_widgetMgr.m_w0000.m_handle = 0;
-    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);
-    g_widgetMgr.m_w0000.FadeTo(-1.0f);
-    g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
-    g_widgetMgr.m_w0D80.Prepare(0x101, 0xF);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
+    g_widgetMgr.m_background.m_handle = 0;
+    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_background, 0x10), g_feFade.m_white);
+    g_widgetMgr.m_background.FadeTo(-1.0f);
+    g_widgetMgr.m_background.FadePatternTo(-1.0f);
+    g_widgetMgr.m_prompts.Prepare(0x101, 0xF);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B3]);
     CreditsFillList();
-    g_widgetMgr.m_w60C0.Prepare(false, true);     // 0xBFCB0: opens the showroom view
-    g_widgetMgr.m_w0D08.Func_C9F50();
+    g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
+    g_widgetMgr.m_helpBar.Prepare();
     s->m_10 = true;
     s->m_pageBase = CreditsPageBase();
     int sel = g_carousel.m_selected;
@@ -266,7 +266,7 @@ bool CRewardsCarView::Show()
         CreditsSetCar(car, g_carousel.SlotIndex(sel));
     else
         CreditsSetCar(0, 0);
-    g_widgetMgr.m_w60C0.m_ec = 0.0f;
+    g_widgetMgr.m_carView.m_shotTime = 0.0f;
     s->m_08 = 0;
     s->m_0C = 0;
     return true;

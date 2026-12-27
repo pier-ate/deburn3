@@ -220,7 +220,7 @@ bool CB3AftermathComponent::Open()
 
 // FUNCTION: 0x000b5a40
 // Slot 0: updates the tally and advances the clock of every small icon.
-void CB3AftermathComponent::Slot0(int arg)
+void CB3AftermathComponent::UpdateFrame(int arg)
 {
     CONV_ALIGN_OBJ();                   // ONLY-MATCHING
     float dt = *(float *)&arg;
@@ -251,9 +251,9 @@ void CB3AftermathComponent::Release()
         if (m_rows[row][4]) { FreeRowSprite(m_rows[row][4], layer); }
     }
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
-    if (t->m_0c) {
-        FreeBlockAt(t->m_dict->m_layers, t->m_0c, t->m_layerA);
-        t->m_0c = 0;
+    if (t->m_bannerText) {
+        FreeBlockAt(t->m_dict->m_layers, t->m_bannerText, t->m_layerA);
+        t->m_bannerText = 0;
     }
     t->FreeSprites();
     t->FreeAll();
@@ -333,8 +333,8 @@ static __forceinline int TallyLayer(CB3AftermathComponent *w) { return TallyOf(w
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
 {
     t->m_parent = parent;
-    if (!t->m_0c)
-        t->m_0c = t->m_dict->Alloc(parent, t->m_layerA);
+    if (!t->m_bannerText)
+        t->m_bannerText = t->m_dict->Alloc(parent, t->m_layerA);
 }
 
 // The centre row shows `text` (FeTallySetMode mode 5).
@@ -344,11 +344,11 @@ static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wcha
         t->ShowCentre(parent, false, text);
     CopyRects(t, 0, t->m_sprite[0]);
     t->m_text[0] = text;
-    t->m_4c = g_audioTime;
-    t->m_b50[0] = 1;
-    t->m_b52[0] = 0;
-    t->m_b54[0] = 0;
-    t->m_b56 = 1;
+    t->m_textStartTime = g_audioTime;
+    t->m_pulsing[0] = 1;
+    t->m_turnedBright[0] = 0;
+    t->m_turnedBack[0] = 0;
+    t->m_banner = 1;
 }
 
 // The left and right rows show `text` and `text2` (FeTallySetMode mode 6).
@@ -371,11 +371,11 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
             t->m_text[i] = text;
         else
             t->m_text[i] = text2;
-        t->m_4c = g_audioTime;
-        t->m_b50[i] = 1;
-        t->m_b52[i] = 0;
-        t->m_b54[i] = 0;
-        t->m_b56 = 0;
+        t->m_textStartTime = g_audioTime;
+        t->m_pulsing[i] = 1;
+        t->m_turnedBright[i] = 0;
+        t->m_turnedBack[i] = 0;
+        t->m_banner = 0;
     }
 }
 
@@ -396,7 +396,7 @@ static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
     g_feFade.m_strings.m_next += 0x10;
     FormatMoney(s, points);
     FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
-    g_sfx.Func_141F90(1.0f, 1.0f);
+    g_sfx.PlayTallySwoosh(1.0f, 1.0f);
     g_sfx.PlayCashBonus();
 }
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
@@ -409,7 +409,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 // Step 17 passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
-    bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B: CBreakerState +0x4FB, which has no name yet
+    bool breakerFlag = (&g_breakerState.m_cooperative)[1];         // 0x73A15B: CBreakerState +0x4FB, which has no name yet
 #if defined(_M_IX86) && _MSC_VER < 1400
     const wchar_t *textL;                                   // cases 5 and 17; case 17 passes it unset for some awards
 #else
@@ -421,7 +421,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     switch (type) {
     case 0:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x229c / 4], 0, 0, 0, 0);
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 3:
         FeTallyAwardRows(arg, extra, w);
@@ -493,11 +493,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     case 7:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a0 / 4], 0, 0, 0, 0);
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 8:
         TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a4 / 4]);
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 9: {
         int n = w->GetCount(arg);
@@ -530,8 +530,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         t->FreeSprites();
         t->RebuildPair(b, parent, a);
         TallySetParent(t, TallyLayer(w));
-        t->m_b57 = 1;
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        t->m_pairMeeting = 1;
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     }
     case 12: {
@@ -601,11 +601,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     case 15:
         FeTallySetMode(TallyOf(w), TallyLayer(w), 0, 0, 0xd, 0, 0);
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 16:
         g_feWidget550C38.SwapAmounts();
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         g_sfx.PlaySteal();
         return;
     case 17: {
@@ -654,7 +654,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             FormatWithText((UTF16 *)text, fmt, name);
         }
         FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);
-        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     }
     case 19:
@@ -676,9 +676,9 @@ void CB3AftermathComponent::ResetTally()
 {
     *(float *)&m_a4[0xd4 - 0xa4] = 0.0f;
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
-    if (t->m_0c) {
-        t->m_dict->Free(t->m_layerA, t->m_0c);
-        t->m_0c = 0;
+    if (t->m_bannerText) {
+        t->m_dict->Free(t->m_layerA, t->m_bannerText);
+        t->m_bannerText = 0;
     }
     t->FreeSprites();
     t->FreeAll();
@@ -834,10 +834,10 @@ int CB3AftermathComponent::AddPoints(int mode, int idx)
     return *score;
 }
 
-// Shows `text` as the banner (sprite m_0c), centred at the top; `style` picks the colours.
+// Shows `text` as the banner (sprite m_bannerText), centred at the top; `style` picks the colours.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
     CVec2 pivot(g_k3B1684, 0.0f);           // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
-    ((CHudSprite *)t->m_0c)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
+    ((CHudSprite *)t->m_bannerText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
 }

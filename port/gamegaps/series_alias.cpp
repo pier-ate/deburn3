@@ -8,5 +8,5 @@
 
 static CB3ChampionshipChallenge *Series(CSeriesNextView *v) { return reinterpret_cast<CB3ChampionshipChallenge *>(v); }
 
-void CSeriesNextView::Slot5() { Series(this)->CB3ChampionshipChallenge::Slot5(); }
+void CSeriesNextView::Slot5() { Series(this)->CB3ChampionshipChallenge::OnEndOfChallenge(); }
 void CSeriesNextView::Restart(bool undo) { Series(this)->Restart(undo); }

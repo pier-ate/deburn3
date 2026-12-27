@@ -112,7 +112,7 @@ bool CVehicleAudio::Init(CgsID id, int c)
         if (!m_slot)
             m_slot = (CVehicleSoundSlot *)AllocSoundSet();
         char kind = m_kind;
-        ok = m_slot->Play(kind, id, c);
+        ok = m_slot->LoadSet(kind, id, c);
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
             CBankHandle *bank = m_slot->m_bank;
@@ -179,7 +179,7 @@ void CVehicleAudio::Stop()
     this->Release();
     m_layers.Stop();
     if (m_slot) {
-        m_slot->Update();
+        m_slot->Unload();
         if (m_slot)
             m_slot->m_inUse = false;
         m_slot = 0;
@@ -224,7 +224,7 @@ void CVehicleAudio::Load(CgsID id)
         char name[16];
         CgsIDToTrimmedString(id, name);
         sprintf(m_cfgPath, "../Export/ValueDB/VehicleAudio/%s.cfg", name);
-        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudio", &m_cfg->m_24, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudio", &m_cfg->m_volume, m_cfgPath, 0.0f, 0.0f, 0, 0);
         RegisterIntValue(&m_cfg->m_decel.m_offsetRange, "Wave Attack Offset", "VehicleAudio/Turbo", m_cfgPath);
         g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Falloff Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_minRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
         g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Rising Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_maxRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
@@ -244,7 +244,7 @@ extern int g_numVehicleCfgs;
 void CVehicleAudio::Release()
 {
     if (m_registered) {
-        UnregisterValue(&m_cfg->m_24);
+        UnregisterValue(&m_cfg->m_volume);
         UnregisterValue(m_cfg);
         UnregisterValue(&m_cfg->m_decel.m_minRise);
         UnregisterValue(&m_cfg->m_decel.m_maxRise);
@@ -289,7 +289,7 @@ struct CCarLayers
     char padB20[0x1169 - 0xB20];
     signed char m_swap;                 // +0x1169
     char pad116A[0x14C8 - 0x116A];
-    int  m_14C8;                        // +0x14C8
+    int  m_gear;                        // +0x14C8
     char pad14CC[0x1540 - 0x14CC];
     bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
 };
@@ -337,7 +337,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     float pitchScale = 1.0f;
     CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
     if (car->m_1540)
-        g_trackAudio.Func_1512C0();
+        g_trackAudio.StartHeartbeat();
     const unsigned char *wheels[2];
     wheels[0] = (const unsigned char *)car->m_wheels[2];
     wheels[1] = (const unsigned char *)car->m_wheels[3];

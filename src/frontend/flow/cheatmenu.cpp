@@ -31,7 +31,7 @@ void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s00C0.Activate();
+        g_screenMgr.m_inGameCheat.Activate();
         break;
 
     case FLOW_MSG_RESULT:

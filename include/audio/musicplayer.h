@@ -23,16 +23,16 @@ public:
     // dashboard into `out`. Must stay a member: its callers keep `this` (0x84B10, 0x84BA0).
     void LoadSoundtrack(int index, CMusicPreset *out);
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
-    bool Func_153F80();                 // 0x153F80 (this in EDI; CAudioGame::Release)
-    void Func_155330();                 // 0x155330 (this in EAX)
+    bool Release();                 // 0x153F80 (this in EDI; CAudioGame::Release)
+    void StopAll();                 // 0x155330 (this in EAX)
     bool IsIdle();                      // 0x153A20 (this in EAX)
     bool IsReady();                     // 0x153A40 (this in ESI)
     void Update();                      // 0x153E50 (this in EAX)
     void Restart();                     // 0x155420 (this on the stack, ret 4)
-    void Func_153230();                 // 0x153230 (this in EAX)
-    void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)
-    bool Func_153BE0(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4)
-    void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
+    void PrepareSong();                 // 0x153230 (this in EAX)
+    void StopDjStream();                 // 0x1552E0 (this on the stack, ret 4)
+    bool PrepareStep(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4)
+    void ShuffleDjOrder();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
     void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
     void SetModeOol(int mode);          // 0x154110 (this=ECX, mode=EAX; SetMode as a function that is called, by some of the game modes)
@@ -95,16 +95,16 @@ public:
         case 5:
             if (m_state != 1 || mode == 4) {
                 if (stopA)
-                    Func_155330();
+                    StopAll();
                 if (m_mode != 3 && stopB) {
                     if (IsIdle() || !IsReady()) {
                         Restart();
                         restarted = true;
                     }
-                    if (m_d0)
+                    if (m_noSongForMode)
                         m_state = 11;
                     else {
-                        Func_153230();
+                        PrepareSong();
                         m_state = 0;
                     }
                 }
@@ -112,8 +112,8 @@ public:
             break;
         }
         if (m_mode == 4) {
-            Func_1552E0();
-            if (!restarted && (!m_538 || m_566 || !IsReady()))
+            StopDjStream();
+            if (!restarted && (!m_isBuiltIn || m_isIdle || !IsReady()))
                 Restart();
             m_state = 0;
         }
@@ -122,34 +122,34 @@ public:
     __forceinline void StopTrack(bool &restarted)
     {
         if (m_state != 1) {
-            Func_155330();
+            StopAll();
             if (m_mode != 3) {
                 if (IsIdle() || !IsReady()) {
                     Restart();
                     restarted = true;
                 }
-                if (m_d0)
+                if (m_noSongForMode)
                     m_state = 11;
                 else {
-                    Func_153230();
+                    PrepareSong();
                     m_state = 0;
                 }
             }
         }
     }
 
-    char           m_00[4];
+    char           m_volume[4];
     float          m_fade;              // +0x004
     char           m_08[0xd0 - 0x08];
-    bool           m_d0;                // +0x0D0
+    bool           m_noSongForMode;                // +0x0D0
     char           m_d1[0x4e8 - 0xd1];
-    unsigned       m_4e8;               // +0x4E8
+    unsigned       m_numSongs;               // +0x4E8
     char           m_4ec[0x530 - 0x4ec];
-    char          *m_530;               // +0x530
+    char          *m_songs;               // +0x530
     char           m_534[4];
-    bool           m_538;               // +0x538
+    bool           m_isBuiltIn;               // +0x538
     char           m_539[0x554 - 0x539];
-    int            m_554;               // +0x554
+    int            m_song;               // +0x554
     char           m_558[0x564 - 0x558];
     unsigned char  m_564_0  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
@@ -157,8 +157,8 @@ public:
     unsigned char  m_564_3  : 1;
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;
-    char           m_565;
-    bool           m_566;               // +0x566
+    char           m_hideSongText;
+    bool           m_isIdle;               // +0x566
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
     MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)

@@ -18,12 +18,12 @@
 #include "common/align.h"
 
 // These sit inside widgets whose addresses escape (recipe 7).
-void *volatile g_lstEscape[] = { &g_widgetMgr.m_w4BF0.Raw<int>(0xE74), &g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C), &g_widgetMgr.m_w4BF0.Raw<bool>(0xE84), &g_buddyClient };
+void *volatile g_lstEscape[] = { &g_widgetMgr.m_buddyDisplay.Raw<int>(0xE74), &g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C), &g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84), &g_buddyClient };
 
 static void (*volatile g_brClob)();
-// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { g_feSink[5] = m_enabled; g_brClob(); }
-void CB3OnlineBuddiesMenuPage::Slot1() {}
+// 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
+void CSfxPlayer::PlaySelect() { g_feSink[5] = m_enabled; g_brClob(); }
+void CB3OnlineBuddiesMenuPage::Release() {}
 CB3OnlineBuddiesMenuPage g_screen;
 CB3OnlineBuddiesMenuPage *volatile g_scrPtr = &g_screen;
 // The callbacks' addresses are taken by the lobby code (cdecl), which runs in aligned mode (R7c): take them in
@@ -46,8 +46,8 @@ void AlignedCaller(int n)
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Show(true, n);        // other callers of the aligned callees
-    g_widgetMgr.m_w0E70.DoRelease();
+    g_widgetMgr.m_onScreenKeyboard.Show(true, n);        // other callers of the aligned callees
+    g_widgetMgr.m_messageBox.DoRelease();
     FeSetPrompt(3, g_textBank->strings[n], 0, true);
     g_screen.AddEntry(0x1e, 6, false);
     g_screen.EnterBrowse();

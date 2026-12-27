@@ -55,14 +55,14 @@ void AIResetShared()
 bool CAIPlanner::InitSteering()
 {
     m_steerDir.v = _mm_setzero_ps();
-    m_steerDist = m_780 = 0.0f;
-    m_788 = false;
+    m_steerDist = m_speedLimit = 0.0f;
+    m_wantsDrift = false;
     m_steering = true;
     m_aheadOfPlayer = 0;
     m_attackMode = 0;
     m_attackTarget = 0;
-    m_798 = false;
-    if (!Start175A10())
+    m_ignoreAvoidSpeed = false;
+    if (!Prepare())
         return false;
     if (((CB3AIAvoidance *)&m_lanes)->Prepare()) {
         return true;
@@ -77,7 +77,7 @@ struct CAIPlannerSteerView
     CAISegHolder  *m_1d4;               // +0x1D4 the lane
     short          m_1d8;               // +0x1D8
     char           pad1DA[0x75E - 0x1DA];
-    unsigned char  m_75e;               // +0x75E
+    unsigned char  m_bestChannel;               // +0x75E
 };
 
 // The next three wrappers must stay: written directly in UpdateSteering, the calls change the convention of functions
@@ -109,14 +109,14 @@ void CAIPlanner::UpdateSteering(bool keep)
     UpdateTarget();
     CB3AIAvoidanceMap *map = (CB3AIAvoidanceMap *)&m_lanes;
     SteeringUpdateAvoidance((CB3AIAvoidance *)&m_lanes);
-    if (m_798)
-        m_780 = m_1d0;
+    if (m_ignoreAvoidSpeed)
+        m_speedLimit = m_roadSpeed;
     else
-        m_780 = MinF(m_1d0, m_738);
+        m_speedLimit = MinF(m_roadSpeed, m_avoidSpeed);
     UpdateAheadOfPlayer();
     UpdateAttack();
     bool corner;
-    if (m_1fc == 0 && (m_1f8 == 1 || m_1f8 == 2))
+    if (m_cornerKind == 0 && (m_cornerStage == 1 || m_cornerStage == 2))
         corner = true;
     else
         corner = false;
@@ -135,7 +135,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     }
     if (corner ? c > g_aiTuning.m_currentCornerRiskThreshold : c > g_aiTuning.m_currentRiskThreshold) {
         m_steering = false;
-        m_788 = false;
+        m_wantsDrift = false;
         m_steerDir = m_cruiseDir;
         m_steerDist = m_cruiseDist;
         return;
@@ -145,7 +145,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         x = a * 0.5f;
         y = b * 0.5f;
     } else {
-        RiskAt(map, view->m_1d4, m_node210, &m_200, &a, &b, &c);
+        RiskAt(map, view->m_1d4, m_node210, &m_targetPoint, &a, &b, &c);
         y = b;
         x = a;
     }
@@ -153,35 +153,35 @@ void CAIPlanner::UpdateSteering(bool keep)
     // ONLY-MATCHING: the equal arms on `corner` and the BLOCK_BORDERs are the only form found.
     if (m_side == 1) {
         if (corner)
-            x -= m_740;
+            x -= m_leftRisk;
         else
-            x -= m_740;
+            x -= m_leftRisk;
         if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             BLOCK_BORDER(sideTail1);
             return;
         }
         if (corner)
-            y -= m_748;
+            y -= m_leftRiskSum;
         else
-            y -= m_748;
+            y -= m_leftRiskSum;
     } else if (m_side == 2) {
         if (corner)
-            x -= m_744;
+            x -= m_rightRisk;
         else
-            x -= m_744;
+            x -= m_rightRisk;
         if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             BLOCK_BORDER(sideTail2);
             return;
         }
         if (corner)
-            y -= m_74c;
+            y -= m_rightRiskSum;
         else
-            y -= m_74c;
+            y -= m_rightRiskSum;
     } else {
         float sideA, sideB, sideC;
-        map->GetChannelRisk(view->m_75e, &sideA, &sideB, &sideC);
+        map->GetChannelRisk(view->m_bestChannel, &sideA, &sideB, &sideC);
         if (corner)
             x -= sideA;
         else
@@ -214,7 +214,7 @@ target:
 void CAIPlanner::CruiseSteering()
 {
     m_steering = false;
-    m_788 = false;
+    m_wantsDrift = false;
     m_steerDir = m_cruiseDir;
     m_steerDist = m_cruiseDist;
 }
@@ -223,10 +223,10 @@ void CAIPlanner::CruiseSteering()
 // Steer straight at m_target (distance in seconds once the car moves), or along the path.
 void CAIPlanner::TargetSteering()
 {
-    m_788 = (char)m_212;
+    m_wantsDrift = (char)m_driftCorner;
     m_steering = true;
     CVec4 *dir = &m_steerDir;
-    if (m_190) {
+    if (m_aimAtTarget) {
         *dir = Vec4Sub(m_target, m_driver->m_pos);
         float dist = dir->NormaliseLength();
         float speed = m_driver->m_car->m_speed;
@@ -242,7 +242,7 @@ void CAIPlanner::TargetSteering()
 
 // FUNCTION: 0x0016aea0
 // Whether this racer is ahead of local player 0 on the lap (not for player 0 itself, or a car
-// with m_1550 set).
+// with m_fullPhysics set).
 void CAIPlanner::UpdateAheadOfPlayer()
 {
     if (g_raceState.numLocal == 0) {
@@ -252,7 +252,7 @@ void CAIPlanner::UpdateAheadOfPlayer()
     CRacer *racer = m_racer;
     if (racer != &g_raceState.racerPool[0]) {
         CCarEntity *car = AIOwner(racer)->m_car;
-        if (car == 0 || !car->m_1550) {
+        if (car == 0 || !car->m_fullPhysics) {
             float player = g_raceState.racerPool[0].progress.LapDistance();
             if (player > racer->progress.LapDistance())
                 m_aheadOfPlayer = 2;
@@ -265,24 +265,24 @@ void CAIPlanner::UpdateAheadOfPlayer()
 }
 
 // FUNCTION: 0x0016af10
-// Picks the chased racer (m_1b8) as the attack target when they are each other's targets, this
+// Picks the chased racer (m_chasedRacer) as the attack target when they are each other's targets, this
 // racer is in attack mode (+0x2450), or the target goes at least 100 mph.
 void CAIPlanner::UpdateAttack()
 {
     m_attackMode = 0;
     if (g_raceState.numLocal)
-        if (m_191) {
-            if (m_1b8 == 0)
+        if (m_attacking) {
+            if (m_chasedRacer == 0)
                 return;
-            int slot = m_1b8->progress.slot;
+            int slot = m_chasedRacer->progress.slot;
             CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
-            int attacking = AIOwner(m_racer)->m_2450;
+            int attacking = AIOwner(m_racer)->m_attackMode;
             if (attacking == 0) {
-                if (attacking == 0 && AIOwner(m_1b8)->m_11ee)
+                if (attacking == 0 && AIOwner(m_chasedRacer)->m_boosting)
                     return;
             }
             if (slot != AIOwner(m_racer)->m_target) {
-                if (m_racer->progress.slot != AIOwner(m_1b8)->m_target) {
+                if (m_racer->progress.slot != AIOwner(m_chasedRacer)->m_target) {
                     if (attacking == 0) {
                         if (car->m_speed * g_k38994C < g_k3A2928) {
                             return;
@@ -290,8 +290,8 @@ void CAIPlanner::UpdateAttack()
                     }
                 }
             }
-            m_attackTarget = m_1b8;
-            m_attackMode = (m_192 != 0) + 4;
+            m_attackTarget = m_chasedRacer;
+            m_attackMode = (m_matchSpeed != 0) + 4;
         }
 }
 

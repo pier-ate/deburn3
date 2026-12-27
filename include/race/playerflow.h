@@ -16,7 +16,7 @@ struct CPlayerFlowPart
     char         m_pad00[0x0C];
     CB3PlayerCameraManager *m_flow;                // +0x0C
     char         m_pad10[0x33 - 0x10];
-    bool         m_33;                  // +0x33
+    bool         m_active;                  // +0x33
 
     void Reset();                       // 0x166EB0 (race/placement; this=ECX)
 };
@@ -61,21 +61,21 @@ struct CFlowTimer
 {
     char  pad000[0x160];
     char *owner;                        // +0x160
-    float f164;                         // +0x164
-    float f168;                         // +0x168 (CB3PlayerCameraManager+0xA88)
-    float f16C;                         // +0x16C
-    int   i170;                         // +0x170 (CB3PlayerCameraManager+0xA90)
-    int   i174;                         // +0x174 (CB3PlayerCameraManager+0xA94)
-    int   i178;                         // +0x178
-    int   i17c;                         // +0x17C
-    int   i180;                         // +0x180
+    float startTime;                         // +0x164
+    float duration;                         // +0x168 (CB3PlayerCameraManager+0xA88)
+    float ownTime;                         // +0x16C
+    int   fromState;                         // +0x170 (CB3PlayerCameraManager+0xA90)
+    int   toState;                         // +0x174 (CB3PlayerCameraManager+0xA94)
+    int   beforeState;                         // +0x178
+    int   afterState;                         // +0x17C
+    int   curve;                         // +0x180
     int   mode;                         // +0x184
-    bool  b188;                         // +0x188
-    bool  b189;                         // +0x189
+    bool  noBefore;                         // +0x188
+    bool  noAfter;                         // +0x189
 
     float Elapsed();                    // 0x0015D6C0
     float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
-    // Expands in CB3BehaviourInterpolate::V02 (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
+    // Expands in CB3BehaviourInterpolate::Prepare (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
     // +0xB0, +0x100) and hands them to the flow's camera states.
     __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
@@ -84,7 +84,7 @@ struct CFlowTimer
     // 0x0015D7C0: this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
-    // 0x0015D340 (expands in CB3BehaviourInterpolate::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
+    // 0x0015D340 (expands in CB3BehaviourInterpolate::Update, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
     // records at +0x10 and +0x60 into `out`.
     __forceinline void Update(struct CCamOut *out, float dt);
 };
@@ -109,7 +109,7 @@ public:
     virtual void v1();
     virtual void Enter(void *context);  // +0x08
     virtual void Leave(int arg);        // +0x0C
-    bool m_04;                          // +0x04 set once the state has been handed a pose
+    bool m_posed;                          // +0x04 set once the state has been handed a pose
 };
 
 // The camera director. CB3Game holds two at +0x28980 (game/raceobj.h).
@@ -128,9 +128,9 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_pad2F0[0x920 - 0x2F0];
     CFlowTimer       m_timer;           // +0x920
     char             m_pad_aa8[0xAB8 - 0x920 - sizeof(CFlowTimer)];
-    CCamKey         *m_ab8;             // +0xAB8 key the camera is on
+    CCamKey         *m_curKey;             // +0xAB8 key the camera is on
     char             m_padABC[0xAC4 - 0xABC];
-    CCamKey         *m_ac4;             // +0xAC4 key it is moving to
+    CCamKey         *m_nextKey;             // +0xAC4 key it is moving to
     char             m_padAC8[0xB70 - 0xAC8];
     int              m_b70;             // +0xB70 racer index (copied from m_racer)
     char             m_padB74[0xB80 - 0xB74];
@@ -140,20 +140,20 @@ struct CB3PlayerCameraManager : CStateMachine
     bool             m_c19;             // +0xC19
     char             m_padC1A[0xC20 - 0xC1A];
     unsigned __int64 m_flags;           // +0xC20 (cleared by 0x1680E5)
-    float            m_c28;             // +0xC28
+    float            m_time;             // +0xC28
     char             m_padC2C[0xC30 - 0xC2C];
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
     char             m_padC38[0xC40 - 0xC38];
-    int              m_c40;             // +0xC40 current sub-state
-    bool             m_c44;             // +0xC44 sub-states are live (enter/leave are called)
+    int              m_curState;             // +0xC40 current sub-state
+    bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
     char             m_padC45;
-    bool             m_c46;             // +0xC46
+    bool             m_cutThisFrame;             // +0xC46
     bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];
 
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/streaks.cpp)
-    void Func_167CE0(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
+    void SetActiveBehaviour(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
     void LeaveSubState(int index);      // 0x167C90 (this=ESI, index in EDI)
     // Slot 0, 0x15560: forwards to CStateMachine::Init (jmp 0x1B4170). Only reached through
     // the vtable; the game's direct calls (0x167400) name the base explicitly.

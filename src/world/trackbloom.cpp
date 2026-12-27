@@ -24,10 +24,10 @@
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
 char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
-// The three per-owner lock/buffer slots (g_memoryManager.m_rec934, g_memoryManager.m_rec494, g_memoryManager.m_rec174 are their first words).
+// The three per-owner lock/buffer slots (g_memoryManager.m_menuBloom, g_memoryManager.m_crashBloom, g_memoryManager.m_raceBloom are their first words).
 static inline CLock *BloomLock()
 {
-    return g_memoryManager.mode == 0 ? &g_memoryManager.m_rec934 : g_memoryManager.mode == 2 ? &g_memoryManager.m_rec494 : &g_memoryManager.m_rec174;
+    return g_memoryManager.mode == 0 ? &g_memoryManager.m_menuBloom : g_memoryManager.mode == 2 ? &g_memoryManager.m_crashBloom : &g_memoryManager.m_raceBloom;
 }
 
 // FUNCTION: 0x0019ae10
@@ -40,7 +40,7 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
     switch (bloom->m_state) {
     case 1:
     case 0x18:
-        if (bloom->m_loadId > 0 || bloom->m_00 == true)
+        if (bloom->m_loadId > 0 || bloom->m_loaded == true)
             return true;
         CgsIDToTrimmedString(*(CgsID *)&g_raceState.f0c, trimmed);
         strcpy(g_cfgPath, g_cfgPathPrefix);
@@ -51,17 +51,17 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         g_valueDB->m_registry.RegisterFloat("Threshold", "Bloom Parameters", &bloom->m_value0, g_cfgPath, 0.0f, 1.0f, 0, 2);
         g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &bloom->m_value1, g_cfgPath, 0.0f, 1.0f, 0, 2);
         bloom->pad01[0] = 0;
-        bloom->m_00 = false;
+        bloom->m_loaded = false;
         bloom->m_state = 2;
         // fall through
     case 2: {
         if (g_memoryManager.mode == 0)
-            bloom->m_04 = g_memoryManager.m_rec934.TryAcquire(g_memoryManager.mode);
+            bloom->m_data = g_memoryManager.m_menuBloom.TryAcquire(g_memoryManager.mode);
         else if (g_memoryManager.mode == 2)
-            bloom->m_04 = g_memoryManager.m_rec494.TryAcquire(g_memoryManager.mode);
+            bloom->m_data = g_memoryManager.m_crashBloom.TryAcquire(g_memoryManager.mode);
         else
-            bloom->m_04 = g_memoryManager.m_rec174.TryAcquire(g_memoryManager.mode);
-        if (!bloom->m_04)
+            bloom->m_data = g_memoryManager.m_raceBloom.TryAcquire(g_memoryManager.mode);
+        if (!bloom->m_data)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
             g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
@@ -70,17 +70,17 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         strcat(path, "static.dat");
         int size;
         if (g_memoryManager.mode == 0)
-            size = g_memoryManager.m_rec934.size;
+            size = g_memoryManager.m_menuBloom.size;
         else if (g_memoryManager.mode == 2)
-            size = g_memoryManager.m_rec494.size;
+            size = g_memoryManager.m_crashBloom.size;
         else
-            size = g_memoryManager.m_rec174.size;
-        bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_00, (void *)bloom->m_04, size);
+            size = g_memoryManager.m_raceBloom.size;
+        bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_loaded, (void *)bloom->m_data, size);
         bloom->m_state = 3;
         return false;
     }
     case 3:
-        if (bloom->m_00) {
+        if (bloom->m_loaded) {
             bloom->m_state = 0x16;
             return false;
         }
@@ -88,14 +88,14 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
     case 0x16:
         bloom->m_loadId = 0;
         if (!bloom->pad01[0]) {
-            ((CStaticWorld *)bloom->m_04)->Relocate();
+            ((CStaticWorld *)bloom->m_data)->Relocate();
             bloom->pad01[0] = 1;
         }
         bloom->m_state = 0x17;
         return true;
     case 0x17: {
-        for (int i = 0; i < ((CStaticWorld *)bloom->m_04)->pad0E; i++) {
-            char *inst = (char *)((CStaticWorld *)bloom->m_04)->instances + ((short *)((CStaticWorld *)bloom->m_04)->data10)[i] * 0x28;
+        for (int i = 0; i < ((CStaticWorld *)bloom->m_data)->pad0E; i++) {
+            char *inst = (char *)((CStaticWorld *)bloom->m_data)->instances + ((short *)((CStaticWorld *)bloom->m_data)->data10)[i] * 0x28;
             inst[0x10] = 0;
             *(float *)(inst + 0x1C) = 0.0f;
         }
@@ -112,14 +112,14 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
         g_loadQueue.Cancel(bloom->m_loadId);
         bloom->m_loadId = 0;
     }
-    bloom->m_00 = false;
-    bloom->m_04 = 0;
+    bloom->m_loaded = false;
+    bloom->m_data = 0;
     if (g_memoryManager.mode == 0)
-        g_memoryManager.m_rec934.busy = 2;
+        g_memoryManager.m_menuBloom.busy = 2;
     else if (g_memoryManager.mode == 2)
-        g_memoryManager.m_rec494.busy = 2;
+        g_memoryManager.m_crashBloom.busy = 2;
     else
-        g_memoryManager.m_rec174.busy = 2;
+        g_memoryManager.m_raceBloom.busy = 2;
     UnregisterValue(&bloom->m_value0);
     UnregisterValue(&bloom->m_value1);
     bloom->m_state = 0x18;

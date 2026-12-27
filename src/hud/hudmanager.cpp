@@ -705,7 +705,7 @@ void CB3HUD::SetState(int newState)
     int mask = g_hudStateMasks[newState];
     for (CB3HUDComponent *w = widgets; w; w = w->m_next) {
         bool on = (w->m_flags & mask) != 0;
-        w->Slot2(on, state, prevState);
+        w->StartTransition(on, state, prevState);
         w->UpdateTransition(0.0f, on, state, prevState);
     }
 }

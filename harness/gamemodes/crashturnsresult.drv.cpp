@@ -27,6 +27,6 @@ int           g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3StageLogic *mode, CRacer *racer)
 {
-    mode->OnRacerResult(racer, &g_result);
+    mode->OnCrashStart(racer, &g_result);
     g_sink++;
 }

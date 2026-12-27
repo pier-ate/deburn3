@@ -67,7 +67,7 @@ inline float UnplacedConstants471(float r)
 
 static __forceinline bool AIOwnerCarFlag(CAIOwner *o)
 {
-    return o->m_car && o->m_car->m_1550;
+    return o->m_car && o->m_car->m_fullPhysics;
 }
 
 // What 0x172E80 reads of the driver's racer: the car's mode word (+0x1524) behind the car pointer (+0x2440).
@@ -77,11 +77,11 @@ struct CAISpeedRacerView { char pad00[0x2440]; CAISpeedCarView *m_car; };
 struct CAISpeedDriverView
 {
     char    pad000[0x213];
-    bool    m_213;
+    bool    m_drifting;
     char    pad214[0x7A0 - 0x214];
     CAISpeedRacerView *m_racer;
     char    pad7A4[0x9C0 - 0x7A4];
-    float   m_9c0;
+    float   m_steerAngle;
     char    pad9C4[0xA08 - 0x9C4];
     float   m_a08;
 };
@@ -113,9 +113,9 @@ struct CAIProfileRec
     char          pad00[0x10];
     float         m_wA[16];             // +0x10
     float         m_wB[16];             // +0x50
-    unsigned char m_90, m_91, m_92, m_93, m_94;
-    signed char   m_95;
-    unsigned char m_96, m_97;
+    unsigned char m_aggression, m_maxAggression, m_aggressionGain, m_catchupEnd, m_94;
+    signed char   m_difficultyType;
+    unsigned char m_flags, m_difficulty;
 };
 // The road speed entries from g_pickupState[0]+0x24 (16 bytes each).
 struct CAIProfileEntry { float m_speed, m_a, m_b, m_c; };
@@ -136,36 +136,36 @@ struct CAIDriftCarData { char pad00[0xBC]; float m_speed; };
 struct CAIDriftRacer
 {
     char            pad00[0x30];
-    CVec4           m_30;
-    CVec4           m_40;
+    CVec4           m_forward;
+    CVec4           m_pos;
     char            pad50[0x2440 - 0x50];
-    CAIDriftCarData *m_2440;
+    CAIDriftCarData *m_car;
 };
 struct CAIDriftDriver
 {
     char            pad000[0x1F4];
-    int             m_1f4;
+    int             m_cornerSide;
     char            pad1F8[0x200 - 0x1F8];
-    CVec4           m_200;
+    CVec4           m_targetPoint;
     char            pad210[0x788 - 0x210];
-    bool            m_788;
+    bool            m_wantsDrift;
     char            pad789[0x7A0 - 0x789];
     CAIDriftRacer  *m_racer;
     char            pad7A4[0x9C0 - 0x7A4];
-    float           m_9c0;
+    float           m_steerAngle;
     char            pad9C4[0xA13 - 0x9C4];
-    bool            m_a13, m_a14, m_a15;
+    bool            m_a13, m_a14, m_driftHeld;
 };
 
 // What 0x1724F0 reads of the driver's racer and its car.
 struct CAIDesiredCar
 {
     char        pad0000[0x1550];
-    bool        m_1550;                 // +0x1550
+    bool        m_fullPhysics;                 // +0x1550
     char        pad1551[3];
     signed char m_slot;                 // +0x1554 index into the racer pool
     char        pad1555[3];
-    int         m_1558;                 // +0x1558 (3 = special mode)
+    int         m_playerPlace;                 // +0x1558 (3 = special mode)
 };
 struct CAIDesiredRacer
 {
@@ -174,19 +174,19 @@ struct CAIDesiredRacer
     char            pad10E0[0x134C - 0x10E0];
     int             m_state;            // +0x134C 0 = not racing
     char            pad1350[0x18FA - 0x1350];
-    bool            m_18fa;             // +0x18FA
+    bool            m_crashing;             // +0x18FA
     char            pad18FB[0x1920 - 0x18FB];
     int             m_kind;             // +0x1920
     char            pad1924[0x2440 - 0x1924];
     CAIDesiredCar  *m_car;              // +0x2440
     char            pad2444[0x2450 - 0x2444];
-    int             m_2450;             // +0x2450
+    int             m_attackMode;             // +0x2450
 };
 
 // The copy must stay in a helper: written out in Update it changes how `this` reaches TargetSpeedA / TargetSpeedB.
 static __forceinline void CopyDriverDir(CB3AIDriver *d)
 {
-    d->m_7b0 = *(CVec4 *)((char *)d + 0x770);
+    d->m_wantedDir = *(CVec4 *)((char *)d + 0x770);
 }
 
 extern const int kiRankSlack[7];                        // 0x003A29EC (src/ai/aigaps.cpp: it lies among that file's constants)
@@ -211,19 +211,19 @@ static __forceinline bool HumanJustAhead(const CRaceProgress *prog)
 struct CSpeedMatchRacer
 {
     char                pad0000[0x10DC];
-    float               m_10dc;         // +0x10DC race time (CRaceProgress::time of the progress block at +0x10D0)
+    float               m_time;         // +0x10DC race time (CRaceProgress::time of the progress block at +0x10D0)
     char                pad10E0[0x11C0 - 0x10E0];
-    float               m_11c0;         // +0x11C0
+    float               m_boostStartTime;         // +0x11C0
     char                pad11C4[0x11D0 - 0x11C4];
-    float               m_11d0;         // +0x11D0
-    float               m_11d4;         // +0x11D4
+    float               m_boostSize;         // +0x11D0
+    float               m_boostFill;         // +0x11D4
     char                pad11D8[0x11EE - 0x11D8];
-    bool                m_11ee;         // +0x11EE
+    bool                m_boosting;         // +0x11EE
     char                pad11EF[0x1394 - 0x11EF];
-    int                 m_1394;         // +0x1394
+    int                 m_numLaps;         // +0x1394
     char                pad1398[0x16BC - 0x1398];
-    struct CSpeedMatchRacer *m_16bc;    // +0x16BC (its +0x1920 = kind)
-    float               m_16c0;         // +0x16C0
+    struct CSpeedMatchRacer *m_lastMet;    // +0x16BC (its +0x1920 = kind)
+    float               m_lastMetTime;         // +0x16C0
     char                pad16C4[0x1920 - 0x16C4];
     int                 m_kind;         // +0x1920
     char                pad1924[0x19BC - 0x1924];
@@ -231,7 +231,7 @@ struct CSpeedMatchRacer
     char                pad19BD[0x2440 - 0x19BD];
     struct CSpeedMatchCar *m_car;       // +0x2440
     char                pad2444[0x2450 - 0x2444];
-    int                 m_2450;         // +0x2450
+    int                 m_attackMode;         // +0x2450
     CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
 };
 // The racer's progress block (+0x10D0) as CalcSpeedMatchSpeed's boost test reads it.
@@ -242,10 +242,10 @@ struct CSpeedMatchProg
     char  pad010[0xF0 - 0x10];
     float m_f0;                         // +0x0F0 (racer +0x11C0)
     char  pad0F4[0x11E - 0xF4];
-    bool  m_11e;                        // +0x11E (racer +0x11EE)
+    bool  boosting;                        // +0x11E (racer +0x11EE)
     char  pad11F[0x5F0 - 0x11F];
-    float m_5f0;                        // +0x5F0 (racer +0x16C0) a race time, -1 = unset
-    bool  BoostedFor(float t) { return m_11e && time - m_f0 > t; }
+    float lastMetTime;                        // +0x5F0 (racer +0x16C0) a race time, -1 = unset
+    bool  BoostedFor(float t) { return boosting && time - m_f0 > t; }
 };
 struct CSpeedMatchCar
 {
@@ -256,9 +256,9 @@ struct CSpeedMatchCar
 struct CSpeedMatchSteer
 {
     char  pad00[0x34];
-    float m_34;                         // +0x34 (racer +0x11D0)
-    float m_38;                         // +0x38 (racer +0x11D4)
-    float Diff() { return Abs(m_34 - m_38); }
+    float m_boostSize;                         // +0x34 (racer +0x11D0)
+    float m_boostFill;                         // +0x38 (racer +0x11D4)
+    float Diff() { return Abs(m_boostSize - m_boostFill); }
 };
 struct CSpeedMatchDriver
 {
@@ -272,7 +272,7 @@ struct CSpeedMatchDriver
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets the steering angle m_9c0 from
 // the angle between the wanted direction m_7b0 and the car's heading.
 // - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity
-//   (+ the forward row unless m_1f8 == 1); the angle (radians) / m_9c8 against the yaw rate +0xD4 gives a
+//   (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_9c8 against the yaw rate +0xD4 gives a
 //   counter-steer m_9c0 = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_9d4 = yawRate - angle, m_9cc = 0.
 // - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
 //   steering"); m_9c0 = the angle in degrees, signed by the right row, slewed against the last value m_9cc by
@@ -286,11 +286,11 @@ struct CAISteerCar
     char          pad0E0[0x204 - 0xE0];
     const CMatrix *m_matrix;            // +0x204
     char          pad208[0x13AC - 0x208];
-    float         m_13AC;               // +0x13AC powerslide speed limit (mph)
+    float         m_lsdmSpeedLimit;               // +0x13AC powerslide speed limit (mph)
     char          pad13B0[0x1524 - 0x13B0];
-    int           m_1524;               // +0x1524 drive state
+    int           m_powerslide;               // +0x1524 drive state
     char          pad1528[0x1550 - 0x1528];
-    bool          m_1550;               // +0x1550
+    bool          m_fullPhysics;               // +0x1550
 
     __forceinline float GetSpeedMph() const { return m_speed * 2.2369363f; }
 };
@@ -304,25 +304,25 @@ struct CAISteerRacer
     CAISteerCar  *m_car;                // +0x2440
 
     // Members of the racer that read m_car themselves; must stay so, without a car local at the caller.
-    __forceinline bool IsCarFlag1550() const { return m_car ? m_car->m_1550 : false; }      // 0x171880 is the game's own copy
-    __forceinline bool IsInDrift() const { return m_car->m_1524 == 2 || m_car->m_1524 == 1; }
+    __forceinline bool IsCarFlag1550() const { return m_car ? m_car->m_fullPhysics : false; }      // 0x171880 is the game's own copy
+    __forceinline bool IsInDrift() const { return m_car->m_powerslide == 2 || m_car->m_powerslide == 1; }
     __forceinline CVec4 GetVelocity() const { return m_car->m_vel; }
 };
 struct CAISteerDriver
 {
     char          pad000[0x1F8];
-    int           m_1f8;                // +0x1F8
+    int           m_cornerStage;                // +0x1F8
     char          pad1FC[0x7A0 - 0x1FC];
     CAISteerRacer *m_racer;             // +0x7A0
     char          pad7A4[0x7B0 - 0x7A4];
-    CVec4         m_7b0;                // +0x7B0 wanted direction
+    CVec4         m_wantedDir;                // +0x7B0 wanted direction
     char          pad7C0[0x9C0 - 0x7C0];
-    float         m_9c0;                // +0x9C0 steering angle
+    float         m_steerAngle;                // +0x9C0 steering angle
     char          pad9C4[0x9C8 - 0x9C4];
-    float         m_9c8;                // +0x9C8
-    float         m_9cc;                // +0x9CC last steering angle
-    float         m_9d0;                // +0x9D0
-    float         m_9d4;                // +0x9D4
+    float         m_steerDist;                // +0x9C8
+    float         m_lastSteerAngle;                // +0x9CC last steering angle
+    float         m_roadTargetSpeed;                // +0x9D0
+    float         m_yawRateError;                // +0x9D4
 };
 static __forceinline float AISteerDot(const CVec4 &a, const CVec4 &b)
 {
@@ -353,41 +353,41 @@ bool CB3AIDriver::Prepare()
     m_a12 = false;
     m_a18 = false;
     m_a19 = false;
-    m_9c4 = 0.0f;
-    m_9c8 = 1.0f;
-    m_7b0.v = _mm_setzero_ps();
-    m_9c0 = 0.0f;
-    m_9cc = 0.0f;
-    m_9d0 = 0.0f;
-    m_9d4 = 0.0f;
+    m_desiredSpeed = 0.0f;
+    m_steerDist = 1.0f;
+    m_wantedDir.v = _mm_setzero_ps();
+    m_steerAngle = 0.0f;
+    m_lastSteerAngle = 0.0f;
+    m_roadTargetSpeed = 0.0f;
+    m_yawRateError = 0.0f;
     m_a13 = false;
     m_a14 = false;
     m_a15 = false;
     m_a16 = false;
-    m_9e0 = 0.0f;
-    m_9e4 = 0.0f;
-    m_9e8 = 0.0f;
-    m_9ec = 0.0f;
-    m_9f0 = 0.0f;
-    m_9f4 = 0.0f;
+    m_aggression = 0.0f;
+    m_difficultyShare = 0.0f;
+    m_catchupEndLap = 0.0f;
+    m_startAggression = 0.0f;
+    m_aggressionGain = 0.0f;
+    m_maxAggression = 0.0f;
     m_difficulty = 0;
-    m_9f8 = 0;
+    m_difficultyType = 0;
     m_a08 = 0.0f;
     m_a10 = 0xFF;
     m_a04 = 0.0f;
-    m_9fc = -1.0f;
+    m_latestTime = -1.0f;
     m_a00 = -1.0f;
     m_a31 = false;
-    memset(m_7c0, 0, sizeof(m_7c0));
-    memset(m_8c0, 0, sizeof(m_8c0));
-    m_a1c = 0;
+    memset(m_earliestTimes, 0, sizeof(m_earliestTimes));
+    memset(m_latestTimes, 0, sizeof(m_latestTimes));
+    m_matchedCar = 0;
     m_a20 = 0.0f;
     m_a24 = 0.0f;
     m_a28 = 0.0f;
     m_a2c = -1.0f;
     m_a30 = false;
-    m_9d8 = 0.0f;
-    m_9dc = 0.0f;
+    m_matchedSpeed = 0.0f;
+    m_catchupAccel = 0.0f;
     m_a0c = -1.0f;
     if (!((CAIPlanner *)this)->InitSteering())
         return false;
@@ -414,14 +414,14 @@ void CB3AIDriver::Update()
                 m_a10 = (unsigned char)((char *)(char *)m_racer)[0x245C];
             } else if (slot != (unsigned char)((char *)(char *)m_racer)[0x245C]) {
                 m_a04 = 0.0f;
-                if (m_9fc < 0.0f) {
-                    m_9fc = *(float *)(((char *)(char *)m_racer) + 0x10DC);
+                if (m_latestTime < 0.0f) {
+                    m_latestTime = *(float *)(((char *)(char *)m_racer) + 0x10DC);
                     m_a00 = *(float *)(((char *)(char *)m_racer) + 0x10DC);
                 } else {
                     int s = (signed char) slot;
-                    m_9fc = ((float *)(self + 0x8C0))[s * 8 + lap] + m_9fc;
-                    if (*(float *)(((char *)(char *)m_racer) + 0x10DC) > m_9fc)
-                        m_a04 = m_9fc - (*(float *)(((char *)(char *)m_racer) + 0x10DC));
+                    m_latestTime = ((float *)(self + 0x8C0))[s * 8 + lap] + m_latestTime;
+                    if (*(float *)(((char *)(char *)m_racer) + 0x10DC) > m_latestTime)
+                        m_a04 = m_latestTime - (*(float *)(((char *)(char *)m_racer) + 0x10DC));
                     m_a00 = ((float *)(self + 0x7C0))[s * 8 + lap] + m_a00;
                     if (*(float *)(((char *)(char *)m_racer) + 0x10DC) < m_a00)
                         m_a04 = m_a00 - *(float *)(((char *)(char *)m_racer) + 0x10DC);
@@ -431,8 +431,8 @@ void CB3AIDriver::Update()
         }
     }
     CopyDriverDir(this);
-    m_9c8 = *(float *)(self + 0x784);
-    m_7b0.Normalise();
+    m_steerDist = *(float *)(self + 0x784);
+    m_wantedDir.Normalise();
     CalculateSteerAngle();
     CheckForDrift();
     CalculateDesiredSpeed();
@@ -451,43 +451,43 @@ void CB3AIDriver::CheckForDrift()
     CAIDriftDriver *d = (CAIDriftDriver *)this;
     d->m_a13 = false;
     d->m_a14 = false;
-    if (!d->m_788)
+    if (!d->m_wantsDrift)
         return;
     float t;
     CVec4 diff;
-    if (d->m_1f4 == 4 && 0.0f > d->m_9c0) {
+    if (d->m_cornerSide == 4 && 0.0f > d->m_steerAngle) {
         CAIDriftRacer *car = d->m_racer;
         d->m_a13 = true;
         d->m_a14 = false;
         CVec4 side;
-        diff.v = _mm_sub_ps(d->m_200.v, car->m_40.v);
+        diff.v = _mm_sub_ps(d->m_targetPoint.v, car->m_pos.v);
         side.v = AIDriftCross(diff.v, g_vecUp.v);
-        if (car->m_30.Dot(side) > 0.0f)
+        if (car->m_forward.Dot(side) > 0.0f)
             goto none;
-        t = diff.Length() / car->m_2440->m_speed;
-    } else if (d->m_1f4 == 2 && d->m_9c0 > 0.0f) {
+        t = diff.Length() / car->m_car->m_speed;
+    } else if (d->m_cornerSide == 2 && d->m_steerAngle > 0.0f) {
         CAIDriftRacer *car = d->m_racer;
         d->m_a13 = false;
         d->m_a14 = true;
         CVec4 side;
-        diff.v = _mm_sub_ps(d->m_200.v, car->m_40.v);
+        diff.v = _mm_sub_ps(d->m_targetPoint.v, car->m_pos.v);
         side.v = AIDriftCross(g_vecUp.v, diff.v);
-        if (car->m_30.Dot(side) > 0.0f)
+        if (car->m_forward.Dot(side) > 0.0f)
             goto none;
-        t = diff.Length() / car->m_2440->m_speed;
+        t = diff.Length() / car->m_car->m_speed;
     } else {
         return;
     }
     // Must stay two tests, each with its own store and return.
     if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t) {
-        d->m_a15 = true;
+        d->m_driftHeld = true;
         return;
-    } else if (-g_aiTuning.m_angleDriftStarted > d->m_9c0) {
-        d->m_a15 = true;
+    } else if (-g_aiTuning.m_angleDriftStarted > d->m_steerAngle) {
+        d->m_driftHeld = true;
         return;
     }
 none:
-    d->m_a15 = false;
+    d->m_driftHeld = false;
 }
 
 // FUNCTION: 0x00171d90
@@ -516,7 +516,7 @@ void CB3AIDriver::UpdateBoostGrant()
 // What it does stands above CAISteerCar. A very sensitive match; must stay as it is:
 // - the car is read through d->m_racer at each use, without a local;
 // - h is set in both arms of the switch;
-// - each of the four gain arms has its own `sp`, multiplies one factor per statement and stores m_9c0 itself;
+// - each of the four gain arms has its own `sp`, multiplies one factor per statement and stores m_steerAngle itself;
 // - even the names and number of the file's helpers matter (they decide the order of the last two sums).
 void CB3AIDriver::CalculateSteerAngle()
 {
@@ -525,15 +525,15 @@ void CB3AIDriver::CalculateSteerAngle()
     static float kAISteerGainA = 0.04f;         // 0x41A50C
     static float kAISteerOppSign = 1.0f;        // 0x41A508: the gain when angle and yaw rate differ in sign
     CAISteerDriver *d = (CAISteerDriver *)this;
-    d->m_9d4 = 0.0f;
+    d->m_yawRateError = 0.0f;
     // A powerslide the car can still steer in: slow enough, or in drive state 1 / 2.
     if (d->m_racer->IsCarFlag1550()
-        && (d->m_racer->m_car->m_13AC >= d->m_racer->m_car->GetSpeedMph() || d->m_racer->IsInDrift())) {
+        && (d->m_racer->m_car->m_lsdmSpeedLimit >= d->m_racer->m_car->GetSpeedMph() || d->m_racer->IsInDrift())) {
         CVec4 vel = d->m_racer->m_car->m_vel;
         CVec4 fwd;
         fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
         CVec4 h;
-        switch (d->m_1f8) {                     // must stay a switch
+        switch (d->m_cornerStage) {                     // must stay a switch
         case 1:
             h = vel;
             break;
@@ -545,15 +545,15 @@ void CB3AIDriver::CalculateSteerAngle()
             h = fwd;
         else
             h.Normalise();
-        float angle = AISteerAcos(AISteerDot(d->m_7b0, h));
+        float angle = AISteerAcos(AISteerDot(d->m_wantedDir, h));
         CVec4 c = Vec4Cross(h, d->m_racer->m_car->m_matrix->row[0]);
         if (AISteerLenSq(c) < 2.3283064e-10f)
             c = Vec4Cross(h, fwd);
         CVec4 up = Vec4Cross(c, h);
         up.Normalise();
-        if (AISteerDot(up, d->m_7b0) < 0.0f)
+        if (AISteerDot(up, d->m_wantedDir) < 0.0f)
             angle = 0.0f - angle;
-        angle = angle / d->m_9c8;
+        angle = angle / d->m_steerDist;
         CVec4 av = d->m_racer->m_car->m_angVel;
         float yaw = av.y;
         // The signs as +-1.0 by bit masking; must be one volatile union for both (as in aibehaviour.cpp).
@@ -566,7 +566,7 @@ void CB3AIDriver::CalculateSteerAngle()
         float k = 1.0f;
         if (sa != s.f)
             k = kAISteerOppSign;
-        d->m_9d4 = yaw - angle;
+        d->m_yawRateError = yaw - angle;
         // Counter-steer: gain B while the turn is too weak for the wanted angle, gain A when the car turns too much.
         float r;
         if (yaw > 0.0f) {
@@ -577,7 +577,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainB;
-                d->m_9c0 = r;
+                d->m_steerAngle = r;
             } else {
                 float sp = d->m_racer->m_car->m_speed;
                 r = angle - yaw;
@@ -585,7 +585,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainA;
-                d->m_9c0 = r;
+                d->m_steerAngle = r;
             }
         } else {
             if (angle > yaw) {
@@ -595,7 +595,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainA;
-                d->m_9c0 = r;
+                d->m_steerAngle = r;
             } else {
                 float sp = d->m_racer->m_car->m_speed;
                 r = angle - yaw;
@@ -603,15 +603,15 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= kAISteerGainB;
                 r *= sp;
                 r *= sp;
-                d->m_9c0 = r;
+                d->m_steerAngle = r;
             }
         }
-        float now = d->m_9c0;
+        float now = d->m_steerAngle;
         if (now > 90.0f)
-            d->m_9c0 = 90.0f;
-        if (-90.0f > d->m_9c0)
-            d->m_9c0 = -90.0f;
-        d->m_9cc = 0.0f;
+            d->m_steerAngle = 90.0f;
+        if (-90.0f > d->m_steerAngle)
+            d->m_steerAngle = -90.0f;
+        d->m_lastSteerAngle = 0.0f;
         return;
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
@@ -619,95 +619,95 @@ void CB3AIDriver::CalculateSteerAngle()
     CVec4 vel = d->m_racer->GetVelocity();
     CVec4 h = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&u))), CVec4(_mm_mul_ps(d->m_racer->m_at.v, _mm_load1_ps(&t))));
     h.Normalise();
-    float dot = AISteerDot(d->m_7b0, h);
-    d->m_9c0 = dot;
+    float dot = AISteerDot(d->m_wantedDir, h);
+    d->m_steerAngle = dot;
     float angle = AISteerAcos(dot) * 57.29578f;
-    d->m_9c0 = angle;
-    if (AISteerDot(d->m_racer->m_right, d->m_7b0) < 0.0f)
-        d->m_9c0 = 0.0f - angle;
+    d->m_steerAngle = angle;
+    if (AISteerDot(d->m_racer->m_right, d->m_wantedDir) < 0.0f)
+        d->m_steerAngle = 0.0f - angle;
     static float s_up = kAISteerRateUp;         // 0x754B28 (function static, guard bit 1 of 0x754B2C)
     static float s_back = kAISteerRateBack;     // 0x754B24 (function static, guard bit 2)
-    float delta = d->m_9c0 - d->m_9cc;          // m_9cc must be read again at each use
-    if (d->m_9cc > 0.0f) {
+    float delta = d->m_steerAngle - d->m_lastSteerAngle;          // m_lastSteerAngle must be read again at each use
+    if (d->m_lastSteerAngle > 0.0f) {
         if (delta > s_up)
-            d->m_9c0 = d->m_9cc + s_up;
+            d->m_steerAngle = d->m_lastSteerAngle + s_up;
         if (0.0f - s_back > delta)
-            d->m_9c0 = d->m_9cc - s_back;
+            d->m_steerAngle = d->m_lastSteerAngle - s_back;
     } else {
         if (delta > s_back)
-            d->m_9c0 = d->m_9cc + s_back;
+            d->m_steerAngle = d->m_lastSteerAngle + s_back;
         if (0.0f - s_up > delta)
-            d->m_9c0 = d->m_9cc - s_up;
+            d->m_steerAngle = d->m_lastSteerAngle - s_up;
     }
-    d->m_9cc = d->m_9c0;
+    d->m_lastSteerAngle = d->m_steerAngle;
 }
 
 // FUNCTION: 0x001724f0
-// Picks the speed the driver aims for this frame (m_9c4): the road speed limited by the steering angle
+// Picks the speed the driver aims for this frame (m_desiredSpeed): the road speed limited by the steering angle
 // (SpeedForSteering), then by the lane's target speed (TargetSpeedA, when the car is in the special mode and
 // its slot's racer flag is set), or while racing as a catch-up / speed-match value, floored at the tuned minimum;
-// finally eased down when the steering rate (m_9d4) is high.
+// finally eased down when the steering rate (m_yawRateError) is high.
 void CB3AIDriver::CalculateDesiredSpeed()
 {
     bool useTarget = false;
     CAIDesiredRacer *racer = (CAIDesiredRacer *)m_racer;
     if (!AIOwnerCarFlag(AIOwner(m_racer))) {
-        if (racer->m_car->m_1558 == 3) {
+        if (racer->m_car->m_playerPlace == 3) {
             const CAIDesiredRacer *slot;
             if (g_raceState.numLocal == 0)
                 slot = 0;
             else
                 slot = (const CAIDesiredRacer *)&g_raceState.racerPool[racer->m_car->m_slot];
-            if (slot->m_18fa)
+            if (slot->m_crashing)
                 useTarget = true;
         }
     }
     float road = SpeedForSteering(*(float *)((char *)this + 0x780));
     float speed = road;
-    m_9d0 = road;
-    m_9c4 = road;
+    m_roadTargetSpeed = road;
+    m_desiredSpeed = road;
     racer = (CAIDesiredRacer *)m_racer;
     if (racer->m_state == 0) {
         float cap = kr50MilesPerHour;       // 0x005A9770
-        m_9c4 = cap;
-        m_9c4 = MinF(cap, speed);
+        m_desiredSpeed = cap;
+        m_desiredSpeed = MinF(cap, speed);
     } else if (racer->m_kind == 1 && !useTarget) {
         speed = CalcSpeedMatchSpeed(speed);
-        m_9c4 = speed;
+        m_desiredSpeed = speed;
         racer = (CAIDesiredRacer *)m_racer;
         if (!m_a31 && racer->m_time > m_a0c)
-            m_9c4 = CalcCatchupSpeed(speed);
+            m_desiredSpeed = CalcCatchupSpeed(speed);
         else
-            m_9dc = 0.0f;
+            m_catchupAccel = 0.0f;
         racer = (CAIDesiredRacer *)m_racer;
-        if (racer->m_2450 != 1)
-            m_9c4 = MaxF(m_9c4, g_aiTuning.m_minSpeedMps);
+        if (racer->m_attackMode != 1)
+            m_desiredSpeed = MaxF(m_desiredSpeed, g_aiTuning.m_minSpeedMps);
         else
-            m_9c4 = MaxF(m_9c4, 0.0f);
+            m_desiredSpeed = MaxF(m_desiredSpeed, 0.0f);
         useTarget = false;
     }
     if (useTarget)
-        m_9c4 = MinF(m_9c4, TargetSpeedA());
-    if (Abs(m_9d4) > 1.0f) {
-        float k = ClampF(Abs(m_9d4) * 0.125f, 0.0f, 1.0f);
-        m_9c4 = (1.0f - k) * m_9c4;
+        m_desiredSpeed = MinF(m_desiredSpeed, TargetSpeedA());
+    if (Abs(m_yawRateError) > 1.0f) {
+        float k = ClampF(Abs(m_yawRateError) * 0.125f, 0.0f, 1.0f);
+        m_desiredSpeed = (1.0f - k) * m_desiredSpeed;
     }
 }
 
 // FUNCTION: 0x00172780
-// qsort comparator: entries with the flag m_8 set (computer drivers) come first, then by m_4, then by m_0.
+// qsort comparator: entries with the flag m_isAI set (computer drivers) come first, then by m_difficulty, then by m_index.
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b)
 {
-    if (a->m_8 == b->m_8) {
-        int x = a->m_4;
-        int y = b->m_4;
+    if (a->m_isAI == b->m_isAI) {
+        int x = a->m_difficulty;
+        int y = b->m_difficulty;
         if (x == y) {
-            x = a->m_0;
-            y = b->m_0;
+            x = a->m_index;
+            y = b->m_index;
         }
         return x - y;
     }
-    return a->m_8 ? -1 : 1;
+    return a->m_isAI ? -1 : 1;
 }
 
 // FUNCTION: 0x001727c0 ?CalcDifficultyIndex@CB3AIDriver@@QAEHXZ
@@ -720,14 +720,14 @@ int CB3AIDriver::CalcDifficultyIndex()
         unsigned v = 0;
         if (i < g_pickupState[7])
             v = ((unsigned char *)g_pickupState[3])[0x97 + i * 0x98];
-        entries[i].m_4 = v;
-        entries[i].m_0 = i;
-        entries[i].m_8 = *(int *)((char *)g_raceState.racers[i] + 0x1920) == 1;
+        entries[i].m_difficulty = v;
+        entries[i].m_index = i;
+        entries[i].m_isAI = *(int *)((char *)g_raceState.racers[i] + 0x1920) == 1;
     }
     qsort(entries, g_raceState.numRacers, sizeof(CAISortEntry), (int (*)(const void *, const void *))CompareSortEntries);
     int idx;
     for (idx = 0; idx < g_raceState.numRacers; idx++) {
-        if (entries[idx].m_0 == *((signed char *)m_racer + 0x19BC))
+        if (entries[idx].m_index == *((signed char *)m_racer + 0x19BC))
             return idx;
     }
     return 0;
@@ -740,17 +740,17 @@ int CB3AIDriver::CalcDifficultyIndex()
 // top / minimum speed.
 void CB3AIDriver::GenerateProfile()
 {
-#define T7(j, i) (((float *)m_7c0)[(j) * 8 + (i)])
-#define T8(j, i) (((float *)m_8c0)[(j) * 8 + (i)])
+#define T7(j, i) (((float *)m_earliestTimes)[(j) * 8 + (i)])
+#define T8(j, i) (((float *)m_latestTimes)[(j) * 8 + (i)])
 #define ROAD ((CAIProfileRoad *)g_pickupState[0])
     if (*(int *)((char *)m_racer + 0x2450) == 1) {
-        m_9e8 = 1.0f;
-        m_9ec = 1.0f;
-        m_9f0 = 1.0f;
-        m_9f4 = 1.0f;
-        m_9e0 = 1.0f;
+        m_catchupEndLap = 1.0f;
+        m_startAggression = 1.0f;
+        m_aggressionGain = 1.0f;
+        m_maxAggression = 1.0f;
+        m_aggression = 1.0f;
         m_a12 = false;
-        m_9f8 = 2;
+        m_difficultyType = 2;
         for (int i = 0; i < 8; i++)
             for (unsigned j = 0; j < ROAD->m_count; j++) {
                 T7(j, i) = 0.0f;
@@ -762,14 +762,14 @@ void CB3AIDriver::GenerateProfile()
         int slot;
         if (g_pickupState[3] != 0 && (slot = *(signed char *)((char *)m_racer + 0x19BC)) < g_pickupState[7]) {
             const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
-            m_9e4 = rec->m_97 * g_k3A7ED8;
-            m_9e8 = rec->m_93 * g_k3A7ED8;
-            m_9ec = g_k3A7ED8 * rec->m_90;
-            m_9f0 = rec->m_92 * g_k3A7ED8;
-            m_9f4 = rec->m_91 * g_k3A7ED8;
-            m_9e0 = m_9ec;
-            m_9f8 = rec->m_95;
-            m_a12 = (rec->m_96 & 1) == 1;
+            m_difficultyShare = rec->m_difficulty * g_k3A7ED8;
+            m_catchupEndLap = rec->m_catchupEnd * g_k3A7ED8;
+            m_startAggression = g_k3A7ED8 * rec->m_aggression;
+            m_aggressionGain = rec->m_aggressionGain * g_k3A7ED8;
+            m_maxAggression = rec->m_maxAggression * g_k3A7ED8;
+            m_aggression = m_startAggression;
+            m_difficultyType = rec->m_difficultyType;
+            m_a12 = (rec->m_flags & 1) == 1;
             int laneCount = ((CSnapSessionSlots *)g_session)->Slot6();
             if (laneCount == 0) {
                 laneCount = 1;
@@ -787,12 +787,12 @@ void CB3AIDriver::GenerateProfile()
             }
         } else {
             g_game.IsCrashMode();
-            m_9e8 = 0.0f;
-            m_9f0 = 0.1f;
-            m_9ec = 0.0f;
-            m_9f4 = 1.0f;
-            m_9e0 = 0.0f;
-            m_9f8 = 1;
+            m_catchupEndLap = 0.0f;
+            m_aggressionGain = 0.1f;
+            m_startAggression = 0.0f;
+            m_maxAggression = 1.0f;
+            m_aggression = 0.0f;
+            m_difficultyType = 1;
             m_a12 = false;
             for (int lane = 0; lane < 8; lane++) {
                 for (unsigned entry = 0; entry < ROAD->m_count; entry++) {
@@ -861,12 +861,12 @@ float CB3AIDriver::TargetSpeedB()
 float CB3AIDriver::SpeedForSteering(float speed)
 {
     const CAISpeedDriverView *d = (const CAISpeedDriverView *)this;
-    float k = MaxF(0.0f, 1.0f - Abs(d->m_9c0) / g_aiTuning.m_angleWantMinSpd);
+    float k = MaxF(0.0f, 1.0f - Abs(d->m_steerAngle) / g_aiTuning.m_angleWantMinSpd);
     int mode = d->m_racer->m_car->m_mode;
     float want = (mode == 2 || mode == 1) ? speed : k * speed;
     float v = g_aiTuning.m_minSpeedMps + want;
     float r;
-    if (d->m_213) {
+    if (d->m_drifting) {
         v *= krBoostSpeedShare;
         r = MinF(v, speed);
     } else
@@ -877,13 +877,13 @@ float CB3AIDriver::SpeedForSteering(float speed)
 // FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z
 // The speed the driver aims for while matching another car's pace: the target car's speed adjusted by their
 // gap, the lap distances and the tuned thresholds. Sets the boost request (m_a17), the "ahead"
-// memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the target's
+// memory (m_a30) and the remembered target (m_matchedCar). Modes 1/2/3 simply follow the target's
 // speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CSpeedMatchDriver *d = (CSpeedMatchDriver *) this;
     if (d->m_mode == 0) {
-        m_a1c = 0;
+        m_matchedCar = 0;
         return speed;
     }
     float speedA = g_slotCars[d->m_racer->m_slot].car->velocity.w;
@@ -894,11 +894,11 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     float matched = MaxF(g_aiTuning.m_minSpeedMps, adj + speedB);
     if (d->m_mode == 5) {
         float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
-        m_9d8 = r;
-        m_a1c = 0;
+        m_matchedSpeed = r;
+        m_matchedCar = 0;
         CSpeedMatchRacer *t_0 = d->m_target;
         bool boost = false;
-        if (t_0->m_11ee && ((CSpeedMatchProg *) t_0->Progress())->BoostedFor(1.5f)) {
+        if (t_0->m_boosting && ((CSpeedMatchProg *) t_0->Progress())->BoostedFor(1.5f)) {
             boost = true;
         }
         m_a17 = boost;
@@ -912,20 +912,20 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         bool flag = true;
         // Must stay: +0x16C0 is read through mp (+0x5F0), numLaps through me (+0x1394), and the target's LapDistance
         // below through d->m_target, not `t`.
-        if (((CSpeedMatchProg *) mp)->m_5f0 != -1.0f && !(mp->time > ((CSpeedMatchProg *) mp)->m_5f0 + 1.0f)) {
+        if (((CSpeedMatchProg *) mp)->lastMetTime != -1.0f && !(mp->time > ((CSpeedMatchProg *) mp)->lastMetTime + 1.0f)) {
             CSpeedMatchRacer *other = *(CSpeedMatchRacer * *)((char *) mp + 0x5EC);
             if (other && other->m_kind == 0)
                 flag = false;
         }
-        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_1394 > 0 && g_pickupState[0])
+        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_numLaps > 0 && g_pickupState[0])
             flag = false;
         float result = speed;
         CSpeedMatchRacer *t = d->m_target;
-        if (me->m_2450 != 1) {
+        if (me->m_attackMode != 1) {
             float myDist = mp->LapDistance();
             float tDist = d->m_target->Progress()->LapDistance();
             float dd = tDist - myDist;
-            if (m_a1c == (int) t) {
+            if (m_matchedCar == (int) t) {
                 bool done = false;
                 float pred = tDist + (speedB + 5.0f) - (myDist + speedA);
                 if (flag && dd > 0.0f) {
@@ -951,21 +951,21 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             } else {
                 m_a30 = ahead;
             }
-            m_a1c = (int) d->m_target;
+            m_matchedCar = (int) d->m_target;
             m_a20 = speedA;
             m_a24 = speedB;
         } else {
             result = matched;
-            if (m_a1c == (int) t) {
+            if (m_matchedCar == (int) t) {
                 if (m_a30 && flag) {
-                    if (gap > m_9e0 * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
+                    if (gap > m_aggression * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
                         result = g_aiTuning.m_topSpeedMps;
                         m_a17 = true;
                     }
                 }
             } else {
                 m_a30 = ahead && gap > 10.0f;
-                m_a1c = (int) t;
+                m_matchedCar = (int) t;
             }
         }
         if (m_a17) {
@@ -981,7 +981,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         }
         return result;
     }
-    m_a1c = 0;
+    m_matchedCar = 0;
     if (d->m_mode != 3) {
         if (!ahead) {
             if (d->m_mode != 2)
@@ -998,20 +998,20 @@ road:
 
 // FUNCTION: 0x001734c0
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
-// slack depends on the game mode; m_9dc gets the boost scale then), otherwise the speed unchanged.
-// A driver past its lap-fraction trigger (m_9e8) resets its catch-up latch (m_a04/m_a31) instead.
+// slack depends on the game mode; m_catchupAccel gets the boost scale then), otherwise the speed unchanged.
+// A driver past its lap-fraction trigger (m_catchupEndLap) resets its catch-up latch (m_a04/m_a31) instead.
 float CB3AIDriver::CalcCatchupSpeed(float speed)
 {
     CONV_STACK_THIS();
     CRacer *racer = m_racer;
     CRaceProgress *prog = &racer->progress;
-    m_9dc = 0.0f;
+    m_catchupAccel = 0.0f;
     float frac;
     if (prog->lapStart != -1.0f && prog->numLaps > 0)
         frac = prog->LapProgress() / RaceLength(prog->numLaps);
     else
         frac = 0.0f;
-    if (frac >= m_9e8 && !m_a31) {
+    if (frac >= m_catchupEndLap && !m_a31) {
         m_a04 = 0.0f;
         m_a31 = true;
         return speed;
@@ -1019,7 +1019,7 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     CAIOwner *o = AIOwner(racer);
     CCarEntity *car;
     bool chase = false;                 // must stay a flag with one exit below
-    switch (o->m_2450) {
+    switch (o->m_attackMode) {
     case 0:
         car = o->m_car;
         if (*(int *)((char *)car + 0x1558) == 3 && HumanJustAhead(prog))
@@ -1039,7 +1039,7 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
         speed = speed + krChaseSpeed;
         boost *= 17.8816f;
         boost += 17.8816f;
-        m_9dc = boost;
+        m_catchupAccel = boost;
     } else {
         speed = g_aiTuning.m_topSpeedMps + krChaseSpeed;
     }

@@ -60,7 +60,7 @@ typedef void (CB3VehiclePhysics::*PFN_Arm1188)(char, int);
 PIN_METHOD(CB3VehiclePhysics, Arm, PFN_Arm1188);
 
 // 0xFE5C0: this=ECX.
-void CNetSession::Func_FE5C0()
+void CNetSession::StartSendBurst()
 {
     g_s <<= (int)this;
     g_clob(0);

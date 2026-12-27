@@ -36,7 +36,7 @@ void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         m_shownTime = g_timeNow;
-        g_screenMgr.m_s3200.Activate();
+        g_screenMgr.m_languageSelect.Activate();
         g_game.input.MarkActive(-1);
         break;
 

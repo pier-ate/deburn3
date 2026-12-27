@@ -40,9 +40,9 @@ bool CB3FrontEnd::StreamReady() { g_efOp(); g_sink[2] = (int)this; return ((char
 // esc431: flow/awards.stepb's esc77 form (SAME there): a callee-saved local loaded first takes ESI, `this` keeps EDI.
 static volatile int g_154Sink[4];
 #ifdef ABEFC_OLD_154A0
-void CB3FrontEnd::Func_154A0() { g_efOp(); for (int i = g_sink[6]; i; i--) g_efOp(); ((char *)this)[7] = 0; g_sink[7] = (int)this; }
+void CB3FrontEnd::CloseMovie() { g_efOp(); for (int i = g_sink[6]; i; i--) g_efOp(); ((char *)this)[7] = 0; g_sink[7] = (int)this; }
 #else
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     int v = g_154Sink[0];
     g_efOp();
@@ -80,7 +80,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     ((int *)b)[0x38 / 4] = parent;
     return (CFeSpriteDef *)(b + 1);
 }
-void CSfxPlayer::Func_141440() { g_sink[3] = (int)this; g_efOp(); }   // esc355: this=EAX (was unused)
+void CSfxPlayer::PlaySelect() { g_sink[3] = (int)this; g_efOp(); }   // esc355: this=EAX (was unused)
 // w25d: 0xBA990 reads m_layer (+8) and writes +0x65..+0x67, never m_active: an opaque body keeps the caller's
 // `m_active = false` before it (the old `m_active = false; m_handle = 0` stand-in made it a dead store).
 void CB3BackgroundComponent::Close() { g_sink[7] = m_layer; g_efOp(); }
@@ -92,7 +92,7 @@ void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_fadeOp(); m_s
 void CB3BackgroundComponent::Update() { g_fadeOp(); m_fade += m_fadeTime; }
 bool CB3CreditsComponent::IsDone() { g_sink[5] = (int)this; g_efOp(); return g_sink[6] != 0; }   // esc355: this=EAX (was ECX)
 
-void CB3MoviePage::Slot1() {}       // 0x20CD0, the shared empty function
+void CB3MoviePage::Release() {}       // 0x20CD0, the shared empty function
 
 CB3MoviePage g_movieScreen;
 
@@ -100,5 +100,5 @@ CB3MoviePage g_movieScreen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_movieScreen;
-    s->Slot0();
+    s->Update();
 }

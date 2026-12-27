@@ -62,7 +62,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
         case 0: {
             if (m_data[0]) {
                 if (g_gameSubMode == 3) {
-                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_s3304);
+                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_fe_463B08 = 0;
@@ -78,7 +78,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_tourSetup.cls[0] = 9;
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
             } else {
-                switch (g_screenMgr.m_s0214.m_cursor) {
+                switch (g_screenMgr.m_genericVSelect.m_cursor) {
                 case 1:
                     g_gameSubMode = 1;
                     break;
@@ -118,7 +118,7 @@ void CB3OnePlayerModeSelectState::ResetPick()
     g_fe_55BD84[1] = 0;
     g_fe_55BD84[2] = 0;
     g_fe_55BD84[3] = 5;
-    CB3GenericVSelectPage *s = &g_screenMgr.m_s0214;
+    CB3GenericVSelectPage *s = &g_screenMgr.m_genericVSelect;
     s->Reset();
     s->m_count = 4;
     s->m_titleId = 0x149;
@@ -153,7 +153,7 @@ void CB3OnePlayerModeSelectState::Finish()
 {
     m_data[0] = 1;
     if (g_gameSubMode == 3)
-        g_screenMgr.m_s3304.Start(true, -1, 0, 0);
+        g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
     else
-        g_screenMgr.m_s2340.Start(g_gameSubMode);
+        g_screenMgr.m_singleEventGameOptions.Start(g_gameSubMode);
 }

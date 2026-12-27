@@ -1,4 +1,4 @@
-// The sparks that fly out of a crashing vehicle and trail smoke or fire (thrown by SFxCarRows::Func18A170).
+// The sparks that fly out of a crashing vehicle and trail smoke or fire (thrown by SFxCarRows::StartExplosionFire).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"

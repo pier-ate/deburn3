@@ -96,8 +96,8 @@ bool CEnvironment::LoadStep()
     return g_stSink[3] != 0;
 }
 
-// 0x153BE0 CMusicPlayer::Func_153BE0: this=EAX, a on the stack, ret 4.
-bool CMusicPlayer::Func_153BE0(int a)
+// 0x153BE0 CMusicPlayer::PrepareStep: this=EAX, a on the stack, ret 4.
+bool CMusicPlayer::PrepareStep(int a)
 {
     CONV_STACK(a);
     g_stSink[5] = (int)this + a;
@@ -127,8 +127,8 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-// 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
-bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
+// 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.
+bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
 {
     CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB);
@@ -139,10 +139,10 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     return g_stSink[7] != 0;
 }
 typedef bool (CLobbyClient::*PFN_Lobby1B9480)(int, void (*)(void *), void *, void (*)(void *), void *, int);
-PIN_METHOD(CLobbyClient, Func_1B9480, PFN_Lobby1B9480);
+PIN_METHOD(CLobbyClient, Prepare, PFN_Lobby1B9480);
 
-// 0x1B7CC0 CNetSession::Func_1B7CC0: this=ESI (kept), calls out.
-void CNetSession::Func_1B7CC0()
+// 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
+void CNetSession::ClearAllPlayers()
 {
     g_stFp();
     g_stSink[0] = m_numPlayers;

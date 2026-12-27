@@ -68,9 +68,9 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 {
     CONV_STACK(list);       // ONLY-MATCHING
     CExtrasListView *view = (CExtrasListView *) list;
-    if (&g_screenMgr.m_s0BFC == g_feFade.m_screen) {
+    if (&g_screenMgr.m_loadingScreen == g_feFade.m_screen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = list;
     g_feFade.m_startFlag = false;
@@ -97,16 +97,16 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     lastItem->enabled = false;
     lastItem->highlight = false;
     view->m_08 = -1;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[878]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[878]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *helpText = g_textBank->strings[1776];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = helpText;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     Func_816D0(view->m_cursor);
     return true;
 }
@@ -114,7 +114,7 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 // FUNCTION: 0x00081550
 // Extras list screen update while idle: back leaves (phase 4), up/down move the selection (and rebuild
 // the icon row), accept leaves through the fade-out (phase 3).
-void CB3MyBurnoutRewardsPage::Slot0()
+void CB3MyBurnoutRewardsPage::Update()
 {
     CExtrasListView *listView = (CExtrasListView *)this;
     if (g_feFade.m_phase != 5)
@@ -151,32 +151,32 @@ void CB3MyBurnoutRewardsPage::Slot0()
 // Rebuilds the icon row of the extras screen for a list entry (0..4): one icon, whose id is 0x89..0x8D.
 void Func_816D0(int entry)
 {
-    if (g_widgetMgr.m_w6ED0.m_active)
-        g_widgetMgr.m_w6ED0.Release();
+    if (g_widgetMgr.m_imageRow.m_active)
+        g_widgetMgr.m_imageRow.Release();
     switch (entry) {
     case 0: {
         int iconId = 0x89;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+        g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 1: {
         int iconId = 0x8A;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+        g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 2: {
         int iconId = 0x8B;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+        g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 3: {
         int iconId = 0x8C;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+        g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     case 4: {
         int iconId = 0x8D;
-        g_widgetMgr.m_w6ED0.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
+        g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
     }

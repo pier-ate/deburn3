@@ -5,7 +5,7 @@
 
 #include "frontend/feheap.h"
 
-struct CItem4C8                         // an entry of the menu at CB3VOptionsSelectComponent::m_10
+struct CItem4C8                         // an entry of the menu at CB3VOptionsSelectComponent::m_body
 {
     char          m_00[0x0D];
     unsigned char type;                 // +0x0D 0 = action, 6 = separator, 7/8 = no colour
@@ -16,7 +16,7 @@ struct CItem4C8                         // an entry of the menu at CB3VOptionsSe
 class CB3VOptionsSelectComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xEFF90
+    void UpdateFrame(int arg);                // 0xEFF90
     void Release();                     // 0xF0910
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
     // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; returns true. Builds the menu from a
@@ -39,24 +39,24 @@ public:
     // the selected item (the same job as CB3VSelectComponent::MoveBar).
     void MoveBar(float t);
     // 0xEF450 (this, item, first word of the item's sprite, selected on the stack, ret 0x10).
-    void Func_EF450(int item, int firstWord, bool selected);
+    void LayoutLabel(int item, int firstWord, bool selected);
     // 0xEFC60: shows (or, for a disabled / non-selectable
-    // item, frees) the two arrow sprites at m_A4/m_A8 beside the item; this=EAX, item on the
+    // item, frees) the two arrow sprites at m_leftArrow/m_rightArrow beside the item; this=EAX, item on the
     // stack, x=XMM5, ret 4.
     void UpdateArrows(int item, float x);
-    // The item records at m_10 (0x14 bytes each).
-    struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_10; }
+    // The item records at m_body (0x14 bytes each).
+    struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_body; }
 
 
-    int   m_0C;
-    int   m_10;
+    int   m_header;
+    int   m_body;
     void *m_lists[4][9];                // +0x14
-    int   m_A4;
-    int   m_A8;
+    int   m_leftArrow;
+    int   m_rightArrow;
     void *m_extra[9];                   // +0xAC
-    int   m_D0;
-    int   m_D4;
-    int   m_D8;
+    int   m_bar;
+    int   m_valueNode;
+    int   m_root;
     char  m_DC[0xF0 - 0xDC];
 };
 

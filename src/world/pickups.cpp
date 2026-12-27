@@ -52,10 +52,10 @@ inline float UnplacedConstants484(float r) { return r * krPickupFull + r * krPic
 
 static inline void ClearTimer(CEnvTimer *t)
 {
-    t->m_04 = 0;
-    t->m_00 = 0;
-    t->m_08 = 0;
-    t->m_0C = false;
+    t->m_texture = 0;
+    t->m_rec = 0;
+    t->m_texture2 = 0;
+    t->m_isFinish = false;
 }
 
 // ---- 0x0018B250 CB3GameData::Prepare: the load state machine ---------------------------------
@@ -77,18 +77,18 @@ public:
 class CSessionPads
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
-    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
+    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
     virtual int  Kind();                            // slot 36
     virtual int  Mode();                            // slot 37
-    virtual void V38();
+    virtual void IsTurnBased();
     virtual char FlagB();                           // slot 39
     virtual char FlagA();                           // slot 40
 };
@@ -98,7 +98,7 @@ struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
 // Raw view of the CB3GameData fields Prepare touches (offsets as the original reads them).
 struct CEnvRaw
 {
-    struct Slot { char *rec; char pad4[4]; char m_08, m_09; signed char m_0A; char pad0B; CTexture *tex; };
+    struct Slot { char *rec; char pad4[4]; char taken, m_09; signed char takenBy; char pad0B; CTexture *tex; };
     struct Box  { char *rec; CTexture *tex; CTexture *tex2; char flag; char pad[3]; };
     struct Pair { char *rec; CTexture *tex; };
     Slot    slots[20];                              // +0x000
@@ -108,19 +108,19 @@ struct CEnvRaw
     Pair    pairs[12];                              // +0x3C8
     int     f428, f42C;                             // +0x428
     CTexture *names[9];                             // +0x430
-    CTexture *f454;                                 // +0x454
+    CTexture *rampTexture;                                 // +0x454
     char    path[0x558 - 0x458];                    // +0x458
     int     idLo, idHi;                             // +0x558
     char   *lock;                                   // +0x560 (a CLock in the file buffer, or 0)
-    char   *buf564;                                 // +0x564
-    char   *buf568;                                 // +0x568
+    char   *eventHeader;                                 // +0x564
+    char   *sharedTable;                                 // +0x568
     char   *data;                                   // +0x56C
     char   *splines;                                // +0x570
     char   *trackData;                              // +0x574
     CEnvReader *file;                               // +0x578
     int     kind, value;                            // +0x57C
     int     mode;                                   // +0x584
-    char    b588, b589, b58A, b58B;
+    char    b588, b589, b58A, sharedTraffic;
     unsigned char numSlots;                         // +0x58C
 };
 
@@ -150,9 +150,9 @@ static __forceinline void AddSlot(CEnvRaw *e, char *rec)
 {
     CEnvRaw::Slot *s = &e->slots[e->numSlots];
     s->rec = rec;
-    s->m_08 = 0;
+    s->taken = 0;
     s->m_09 = 0;
-    s->m_0A = -1;
+    s->takenBy = -1;
     s->tex = e->names[(unsigned char)rec[0x10]];
     e->numSlots++;
 }
@@ -160,7 +160,7 @@ static __forceinline void AddSlot(CEnvRaw *e, char *rec)
 // FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@
 // One step of loading the event's data; true once everything is there (or nothing is to be loaded). The file starts with a table
 // of event ids and offsets; the event's own header then gives the size and offset of each part. Each case waits until the read
-// before it is done. b58B selects the traffic by e->kind / e->value from the shared table instead of the event's own.
+// before it is done. sharedTraffic selects the traffic by e->kind / e->value from the shared table instead of the event's own.
 // The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
 {
@@ -172,8 +172,8 @@ bool CB3GameData::Prepare()
     case 0x18:
         e->b588 = 0;
         e->lock = 0;
-        e->lock = (char *)(g_memoryManager.mode == 2 ? g_memoryManager.m_rec804.TryAcquire(g_memoryManager.mode)
-                                               : g_memoryManager.m_rec344.TryAcquire(g_memoryManager.mode));
+        e->lock = (char *)(g_memoryManager.mode == 2 ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
+                                               : g_memoryManager.m_racePickups.TryAcquire(g_memoryManager.mode));
         if (!e->lock)
             return false;
         e->mode = 2;
@@ -190,8 +190,8 @@ bool CB3GameData::Prepare()
     case 4:
         if (!IsIdle())
             return false;
-        e->buf568 = e->lock + 0x800;
-        e->file->Read(e->buf568, 0x2800);
+        e->sharedTable = e->lock + 0x800;
+        e->file->Read(e->sharedTable, 0x2800);
         e->mode = 5;
     case 5:
         {
@@ -206,35 +206,35 @@ bool CB3GameData::Prepare()
                     break;
                 }
             }
-            e->buf564 = e->buf568 + 0x2800;
+            e->eventHeader = e->sharedTable + 0x2800;
             e->file->Seek(offset, 0);
             e->mode = 6;
         }
     case 6:
         if (e->file->Poll() - 1 != 0)
             return false;
-        e->file->Read(e->buf564, 0x800);
+        e->file->Read(e->eventHeader, 0x800);
         e->mode = 7;
     case 7:
         if (!IsIdle())
             return false;
-        if (e->b58B) {
-            g_pickupState[3] = (int)(e->buf568 + e->kind * 0x390);
-            g_pickupState[7] = *(int *)(e->buf568 + 0x2010 + e->kind * 4);
+        if (e->sharedTraffic) {
+            g_pickupState[3] = (int)(e->sharedTable + e->kind * 0x390);
+            g_pickupState[7] = *(int *)(e->sharedTable + 0x2010 + e->kind * 4);
         } else {
-            g_pickupState[3] = (int)e->buf564;
-            g_pickupState[7] = *(int *)(e->buf564 + 0x3B4);
+            g_pickupState[3] = (int)e->eventHeader;
+            g_pickupState[7] = *(int *)(e->eventHeader + 0x3B4);
         }
-        e->data = e->buf564 + 0x800;
+        e->data = e->eventHeader + 0x800;
         {
-            int off = *(int *)(e->buf564 + 0x3C0);
+            int off = *(int *)(e->eventHeader + 0x3C0);
             e->file->Seek(off, 0);
         }
         e->mode = 8;
     case 8:
         if (!IsIdle())
             return false;
-        e->file->Read(e->data, *(int *)(e->buf564 + 0x3BC));
+        e->file->Read(e->data, *(int *)(e->eventHeader + 0x3BC));
         e->mode = 9;
     case 9:
         if (!IsIdle())
@@ -244,20 +244,20 @@ bool CB3GameData::Prepare()
             *(int *)(d + 0x3E0) += (int)d;
             *(int *)(d + 0x3E4) += (int)d;
         }
-        *(int *)&g_trafficSystem = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
+        *(int *)&g_trafficSystem = *(int *)(e->eventHeader + 0x3BC) + (int)e->data;
         // Here and in case 10 each arm must keep its own whole call.
-        if (e->b58B)
-            e->file->Seek(*(int *)(e->buf568 + 0x2040 + e->value * 4), 0);
+        if (e->sharedTraffic)
+            e->file->Seek(*(int *)(e->sharedTable + 0x2040 + e->value * 4), 0);
         else
-            e->file->Seek(*(int *)(e->buf564 + 0x3C8), 0);
+            e->file->Seek(*(int *)(e->eventHeader + 0x3C8), 0);
         e->mode = 10;
     case 10:
         if (!IsIdle())
             return false;
-        if (e->b58B)
-            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->buf568 + 0x2034 + e->value * 4));
+        if (e->sharedTraffic)
+            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->sharedTable + 0x2034 + e->value * 4));
         else
-            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->buf564 + 0x3C4));
+            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->eventHeader + 0x3C4));
         e->mode = 11;
     case 11:
         if (!IsIdle())
@@ -265,21 +265,21 @@ bool CB3GameData::Prepare()
         ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
         {
             char *end = (char *)*(int *)&g_trafficSystem;   // must stay a local, stored once below
-            if (e->b58B)
-                end += *(int *)(e->buf568 + 0x2034 + e->value * 4);
+            if (e->sharedTraffic)
+                end += *(int *)(e->sharedTable + 0x2034 + e->value * 4);
             else
-                end += *(int *)(e->buf564 + 0x3C4);
+                end += *(int *)(e->eventHeader + 0x3C4);
             e->splines = end;
         }
         {
-            int off = *(int *)(e->buf564 + 0x3D0);
+            int off = *(int *)(e->eventHeader + 0x3D0);
             e->file->Seek(off, 0);
         }
         e->mode = 12;
     case 12:
         if (!IsIdle())
             return false;
-        e->file->Read(e->splines, *(int *)(e->buf564 + 0x3CC));
+        e->file->Read(e->splines, *(int *)(e->eventHeader + 0x3CC));
         e->mode = 13;
     case 13:
         if (!IsIdle())
@@ -288,16 +288,16 @@ bool CB3GameData::Prepare()
         for (int i = 0; i < ((CTrackSplines *)e->splines)->numRecs; i++)
             *(char **)&g_trafficPaths[i] = (char *)((CTrackSplines *)e->splines)->recs + i * 0x14;
         WorldPickups()->numPaths = ((CTrackSplines *)e->splines)->numRecs;
-        e->trackData = e->splines + *(int *)(e->buf564 + 0x3CC);
+        e->trackData = e->splines + *(int *)(e->eventHeader + 0x3CC);
         {
-            int off = *(int *)(e->buf564 + 0x3D8);
+            int off = *(int *)(e->eventHeader + 0x3D8);
             e->file->Seek(off, 0);
         }
         e->mode = 14;
     case 14:
         if (!IsIdle())
             return false;
-        e->file->Read(e->trackData, *(int *)(e->buf564 + 0x3D4));
+        e->file->Read(e->trackData, *(int *)(e->eventHeader + 0x3D4));
         e->mode = 15;
     case 15:
         if (!IsIdle())
@@ -386,7 +386,7 @@ bool CB3GameData::Prepare()
                     AddSlot(e, rec);
                 }
             }
-            e->f454 = g_hudTextures->Find("ramp");
+            e->rampTexture = g_hudTextures->Find("ramp");
             for (int i = 0; i < *(int *)(e->data + 0x3FC); i++)
                 ((CEnvChannel *)(e->pad140 + i * 0x70))->Setup(*(char **)(e->data + 0x3E4) + i * 0x50);
             e->f428 = 4;
@@ -424,7 +424,7 @@ void CB3GameData::Shutdown()
 {
     if (!m_589 || !m_58A)
         return;
-    m_560 = 0;
+    m_lock = 0;
     m_mode = 0x18;
     m_589 = false;
     m_58A = false;
@@ -438,37 +438,37 @@ void CB3GameData::Shutdown()
     g_pickupState[6] = 0;
     g_pickupState[9] = 0;
     g_pickupState[7] = 0;
-    m_370[0] = 0;
-    m_370[1] = 0;
-    m_370[2] = 0;
-    m_370[3] = 0;
-    m_370[4] = 0;
-    m_370[5] = 0;
+    m_gridRecs[0] = 0;
+    m_gridRecs[1] = 0;
+    m_gridRecs[2] = 0;
+    m_gridRecs[3] = 0;
+    m_gridRecs[4] = 0;
+    m_gridRecs[5] = 0;
     for (int i = 0; i < 4; i++)
         ClearTimer(&m_timers[i]);
     for (int i = 0; i < 12; i++) {
-        m_pairs[i].m_04 = 0;
-        m_pairs[i].m_00 = 0;
+        m_pairs[i].m_texture = 0;
+        m_pairs[i].m_rec = 0;
     }
     for (int i = 0; i < 20; i++) {
-        m_slots[i].m_00 = 0;
-        m_slots[i].m_08 = 0;
+        m_slots[i].m_rec = 0;
+        m_slots[i].m_taken = 0;
         m_slots[i].m_09 = 0;
-        m_slots[i].m_0A = -1;
+        m_slots[i].m_takenBy = -1;
     }
     for (int i = 0; i < 5; i++)
-        m_channels[i].m_60 = 0;
+        m_channels[i].m_rec = 0;
     if (g_memoryManager.mode == kStatusDone)
-        g_memoryManager.m_rec804.busy = kStatusDone;
+        g_memoryManager.m_crashPickups.busy = kStatusDone;
     else
-        g_memoryManager.m_rec344.busy = kStatusDone;
+        g_memoryManager.m_racePickups.busy = kStatusDone;
 }
 
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {
-    m_580 = value;
-    m_58B = flag;
+    m_value = value;
+    m_sharedTraffic = flag;
     switch (kind) {
     case 0:
         m_kind = 1;

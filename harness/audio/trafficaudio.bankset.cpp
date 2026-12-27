@@ -1,4 +1,4 @@
-// p278: stand-ins for CVehicleSoundBank::Set (0x149730): the front-end car pointer, the emitter and
+// p278: stand-ins for CVehicleSoundBank::Update (0x149730): the front-end car pointer, the emitter and
 // DSP updates its curve groups drive.
 #include "core/inobject.h"
 #include "common/conv.h"

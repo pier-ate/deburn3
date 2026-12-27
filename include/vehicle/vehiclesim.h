@@ -14,7 +14,7 @@
 struct CRacerFlags
 {
     char pad000[0x1171];
-    bool m_1171;                // +0x1171
+    bool m_retired;                // +0x1171
 };
 
 // Per-wheel state, 0xC0 bytes, array at CVehicle+0x870.
@@ -34,11 +34,11 @@ struct CVehicle
     char          pad0C0[0x204 - 0xC0];
     CMatrix      *m_matrix;                 // +0x204 (row 3 = position)
     char          pad208[0x216 - 0x208];
-    char          m_216;                    // +0x216
-    char          m_217;                    // +0x217 index of the world streamer this car uses
+    char          m_streamSection;                    // +0x216
+    char          m_streamIndex;                    // +0x217 index of the world streamer this car uses
     char          pad218[0x220 - 0x218];
     int           m_220;                      // +0x220
-    float         m_224;                    // +0x224 (-1 = none)
+    float         m_endTime;                    // +0x224 (-1 = none)
     char          pad228[0x870 - 0x228];
     CWheelState   m_wheels[4];              // +0x870
     char          padB70[0xCC4 - 0xB70];
@@ -51,7 +51,7 @@ struct CVehicle
     CRacerFlags  *m_racer;                  // +0x13F4
     CVehicleTuning *m_tuning;               // +0x13F8 (registered tuning record, released by 0x104C70)
     char          pad13FC[0x3A80 - 0x13FC];  // the object is larger than this view
-    char          m_3A80[1];                // +0x3A80 sub-object passed to 0x118E60
+    char          m_savedSimState[1];                // +0x3A80 sub-object passed to 0x118E60
 
     // 0x00118E10 (this=ECX; virtual, no direct callers).
     void MarkRacerFlag();
@@ -76,15 +76,15 @@ struct CVehicle
     // 0x00119C00 (this=ECX; virtual): leaves the crashed state: resets the part states and the audio gain.
     void StopCrashingPlayer();
     // 0x00119C90 (this=EAX): marks the player car state (+0x4AC6) and updates the replay/crash timer in its racer.
-    void Func_119C90();
+    void ActivateCrashBreaker();
     // 0x001203A0 (this=EBX): picks the suspension tuning by the racer's car id (the heavy cars get their own).
-    void Func_1203A0();
+    void SetDrivingInertia();
     // 0x00109190 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4): sets a three-value tuning triple.
     void SetInertia(float a, float b, float c);
     // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
-    void Func_11C720();
+    void CopyDriveState();
     // 0x001204C0 (this=EAX, t=XMM0; holds an aligned frame): velocity along the matrix's up row, wheel ratios, gearbox select.
-    void Func_1204C0(float t);
+    void SetForwardSpeed(float t);
     // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via SetInertia.
     void SetRealisticMomentsOfInertia();
 
@@ -102,17 +102,17 @@ struct CVehicle
     void StartCrashing(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
-    bool Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
+    bool InitRacerSlotBase(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void CollidePropWithWorld();
     void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void GetDrivingControls();
-    void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
+    void DoCrashBreaker(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
     int  DoDrivingWorldCollision();                     // 0x0011AEF0 (this=ECX)
     void CollideHingedPartWithWorld(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; carbody.cpp)
-    void Func_11FFA0();                     // 0x0011FFA0 (this=ESI)
+    void UpdateWheelStates();                     // 0x0011FFA0 (this=ESI)
     bool BindModel(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
 };
 
@@ -149,8 +149,8 @@ extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning 
 struct CListCursor
 {
     char  pad00[0x58];
-    float m_58;                 // +0x58 repeat delay
-    int   m_5C;                 // +0x5C changed flag
+    float m_shiftTime;                 // +0x58 repeat delay
+    int   m_shifting;                 // +0x5C changed flag
     char  pad60[0x80 - 0x60];
     int   m_index;              // +0x80
     int   m_count;              // +0x84

@@ -16,12 +16,12 @@ struct SOnlineListEntry                 // 0x30 bytes
 class CB3OnlineLobbySelectPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xA4CB0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xA4CB0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int a, bool c);       // 0xA4900 (this, a and c on the stack, ret 0xC)
     void RefreshCounts();               // 0xA5250 (this ESI)
 
-    int               m_04;             // +0x04
+    int               m_roomId;             // +0x04
     SOnlineListEntry  m_entries[100];   // +0x008
     unsigned short   *m_rows[100];      // +0x12C8 row text buffers
     unsigned short   *m_text;           // +0x1458 text buffer for the selected entry

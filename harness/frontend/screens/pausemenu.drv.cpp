@@ -40,8 +40,8 @@ static void (*volatile g_e63Clob)();
 static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
-// esc329: re-escaped g_feFade.m_19fe (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFade.m_19fe };  // written elsewhere in the game
+// esc329: re-escaped g_feFade.m_inGameMenu (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFade.m_inGameMenu };  // written elsewhere in the game
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -56,7 +56,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     return true;        // esc618: the game ends `mov al,1`
 }
 // 0x141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
+void CSfxPlayer::PlaySelect() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
 // 0x17370 (this=ECX, leaf).
 bool CB3Game::Is370() { return (int)current == g_e63Sink[4]; }
 // 0x104720: this=EAX, calls out.
@@ -74,7 +74,7 @@ void CRacer::Retire(int reason)
 }
 void *volatile g_raceStateEsc = &g_raceState;
 CB3PausePage g_screen;
-// 0x86B50: this is pushed by Slot0's tail (0x86D53).
+// 0x86B50: this is pushed by Update's tail (0x86D53).
 static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->UpdateRetirePrompt(0); }
 // 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
 static volatile bool g_eecFlagA, g_eecFlagB;
@@ -111,8 +111,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
     Call86D90Aligned();
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
     Call86B50(&g_screen);
     CallActivate();
 }

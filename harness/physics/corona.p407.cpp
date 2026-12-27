@@ -35,7 +35,7 @@ void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4
 // this=EAX here (entry SAME, 0x1A1 bytes against the game's 0x19F), and FxHitContact still scores 12 with the
 // same two `push 0` / `add edx,0x30` rows: the callee is not the cause. The stand-in stays (same code, less to
 // keep in step).
-void CTrackAudio::Func_150480(bool flag, const CVec4 *pos, float t)
+void CTrackAudio::PlayWheelHit(bool flag, const CVec4 *pos, float t)
 {
     CONV_STACK(flag);
     g_f407 = t;
@@ -45,7 +45,7 @@ void CTrackAudio::Func_150480(bool flag, const CVec4 *pos, float t)
     g_s407 = flag;
 }
 // 0x14DDF0: this=EAX, car on the stack, t=XMM0, ret 4.
-void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
+void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK(car);
     g_f407 = t;
@@ -54,7 +54,7 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
     g_s407 = (int)car;
 }
 // 0x14E780: flag=ECX, type=EDX, this/pos/t on the stack, ret 0xC.
-void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
+void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(t);
     FSink407(flag, type);
@@ -63,7 +63,7 @@ void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
     g_s407 = (int)pos + (int)t + m_randA;
 }
 // 0x14E960: this=EAX, cue=ECX, caller-pop.
-void CTrackAudio::Func_14E960(const CTrackCue *cue)
+void CTrackAudio::PlayCue(const CTrackCue *cue)
 {
     g_s407 = m_randA << (int)cue;          // esc219: cue as a shift count = ECX (was EDX)
     g_s407 += (int)cue->m_t;

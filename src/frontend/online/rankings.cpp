@@ -144,10 +144,10 @@ static __forceinline void FormatSignedCount(unsigned short *dst, int value)
     IntToWStr(dst, value, 1, g_thousandSep);
 }
 
-// FUNCTION: 0x000b1a70 ?Func_B1A70@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
+// FUNCTION: 0x000b1a70 ?FillOwnRow@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // Fills the player's own row at the top (rank, value, car and cell callbacks): from the player's leaderboard entry
 // when there is one, else from the saved profile and records.
-void CB3OnlineRecordsDisplayMenuPage::Func_B1A70()
+void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int ownEntry = lobby->FindOwnRankEntry();
@@ -245,7 +245,7 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 
 
 // The leaderboard's grid as SetupRankingData fills it: row 0 is the player's own, row 1 the captions, 2 to 6 the visible ranks (offsets
-// from the screen object, the arrays Func_B1660 sets up below).
+// from the screen object, the arrays BuildTable sets up below).
 struct SRankCell                        // 0x50 bytes
 {
     char  pad00[0x20];
@@ -288,8 +288,8 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *text = strings[0x4DA];
         const unsigned short *button1 = 0;
@@ -298,7 +298,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
             button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
         if (g_promptButtons[2].second <= 9)
             button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
         return false;
     }
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
@@ -367,27 +367,27 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
             }
         }
     }
-    g_widgetMgr.m_w49D0.FitToText();
+    g_widgetMgr.m_table.FitToText();
     CFeListPos *view = (CFeListPos *)(self + 0xEDC);
     unsigned short pos = view->pos;
     view->count = shown;
     if (pos >= shown)
         pos = view->pos - 1;            // must be read again, not `pos--`
     view->pos = pos;
-    if (g_widgetMgr.m_w4A10.m_active) {
-        void *block = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
-        g_widgetMgr.m_w4A10.m_active = false;
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        void *block = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+        g_widgetMgr.m_tableSelect.m_active = false;
         if (block) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, block);
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, block);
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C) = view;
-    g_widgetMgr.m_w4A10.Raw<void *>(0x10) = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
-    g_widgetMgr.m_w4A10.m_active = true;
-    g_widgetMgr.m_w4A10.m_0B = false;
-    g_widgetMgr.m_w4A10.Raw<int>(0x18) = -1;
-    g_widgetMgr.m_w4A10.Raw<int>(0x1C) = 2;
+    g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C) = view;
+    g_widgetMgr.m_tableSelect.Raw<void *>(0x10) = RawAt<void *>(&g_widgetMgr.m_table, 0xC);
+    g_widgetMgr.m_tableSelect.m_active = true;
+    g_widgetMgr.m_tableSelect.m_0B = false;
+    g_widgetMgr.m_tableSelect.Raw<int>(0x18) = -1;
+    g_widgetMgr.m_tableSelect.Raw<int>(0x1C) = 2;
     return true;
 }
 
@@ -400,8 +400,8 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
     if (second == 0)
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
     else
@@ -422,9 +422,9 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     CONV_STACK(vehicle);
     CB3OnlineRecordsDisplayMenuPage *settingsScreen = (CB3OnlineRecordsDisplayMenuPage *)screen;
     char *base = (char *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -445,46 +445,46 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     base[0xF04] = (char)mode;
     switch ((char)mode) {
     case 0:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x287]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x287]);
         g_fe_3EB098 = 0x2A2;
         break;
     case 1:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x288]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x288]);
         g_fe_3EB098 = 0x2A3;
         break;
     case 2:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28A]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28A]);
         g_fe_3EB098 = 0x2A4;
         break;
     case 3:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28D]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28D]);
         g_fe_3EB098 = 0x2A5;
         break;
     case 4:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28E]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28E]);
         g_fe_3EB098 = 0x2A5;
         break;
     case 5:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x292]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x292]);
         g_fe_3EB098 = 0x2A8;
         break;
     case 6:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x293]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x293]);
         g_fe_3EB098 = 0x2A9;
         break;
     case 7:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x29C]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29C]);
         g_fe_3EB098 = 0x2A3;
         break;
     case 8:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x29D]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29D]);
         g_fe_3EB098 = 0x2A3;
         break;
     }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    settingsScreen->Func_B1660();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    settingsScreen->BuildTable();
     *(int *)(base + 0xEE8) = (int)vehicle;
     *(int *)(base + 0xEF0) = 0;
     *(int *)(base + 0xF00) = 1;
@@ -499,21 +499,21 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
 // (the third entry, friends, only when the buddy list is not empty).
 void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
 {
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        g_widgetMgr.m_w4A10.m_active = false;
-        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        g_widgetMgr.m_tableSelect.m_active = false;
+        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Release();
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Release();
 
     char *self = (char *)this;
     *(int *)(self + 0xF00) = 1;
@@ -551,7 +551,7 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
     }
     menuList->pos = 0;
     m_phase = 0;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, (CMenuItem *)(self + 0xF0C), false, krMenuTotalWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, (CMenuItem *)(self + 0xF0C), false, krMenuTotalWidth, false);
 #undef MENU_ITEM
 }
 
@@ -560,26 +560,26 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
 // shows the "please wait" prompt.
 void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
 {
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        g_widgetMgr.m_w4A10.m_active = false;
-        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        g_widgetMgr.m_tableSelect.m_active = false;
+        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Release();
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Release();
 
     CVec2 boxAlign(krBoardSizeX, krTableSizeY);
     CVec2 boxPos(0.0f, 0.0f);
     CVec2 boxSize(krTableLeft, krResultTableTopEdge);
-    g_widgetMgr.m_w49D0.Func_ECA20(&boxSize, &boxPos, &boxAlign, (char *)this + 0xC88);
+    g_widgetMgr.m_table.PrepareSplitBackground(&boxSize, &boxPos, &boxAlign, (char *)this + 0xC88);
 
     float listHeight = krScrollBarHeightInPixels;
     CFeListPos *visibleRange = (CFeListPos *)((char *)this + 0xEDC);
@@ -589,7 +589,7 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     int entryTotal = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // ONLY-MATCHING: volatile
     entryList->count = entryTotal;
     entryList->pos = 0;
-    g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, entryList, listHeight);
+    g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, entryList, listHeight);
     m_phase = 1;
 
     const unsigned short *const *strings = g_textBank->strings;
@@ -600,7 +600,7 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
         button1Text = strings[g_buttonTextIds[g_promptButtons[0].first]];
     if (g_promptButtons[0].second <= 9)
         button2Text = strings[g_buttonTextIds[g_promptButtons[0].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
+    g_widgetMgr.m_messageBox.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
 }
 
 // FUNCTION: 0x000b0ac0 ?RequestRows@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
@@ -613,9 +613,9 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int index = 0;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case 2: {
-        Func_B1A70();
+        FillOwnRow();
         char board = m_board;
         if (board == 5 || board == 6)
             index = FindTrackIndex(m_key);
@@ -660,8 +660,8 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
         break;
     }
@@ -675,7 +675,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int entryIndex = 0;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case 2: {
         char boardType = *((char *)this + 0xF04);
         if (boardType == 5 || boardType == 6)
@@ -693,21 +693,21 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
         break;
     }
 }
 
-// FUNCTION: 0x000b0e50 ?Func_B0E50@CB3OnlineRecordsDisplayMenuPage@@
+// FUNCTION: 0x000b0e50 ?UpdateWaitRanks@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (when on the first page), loads the rows and opens the
 // list.
-void CB3OnlineRecordsDisplayMenuPage::Func_B0E50()
+void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case 2 :
         {
             CFeListPos *view = (CFeListPos *)(((char *) this) + 0xEDC);
@@ -737,8 +737,8 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B0E50()
                 *(int *)((char *)list + 0x20) = rows;
                 list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
                 list->count = rows;
-                if (g_widgetMgr.m_w0E70.m_active) {
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active) {
+                    g_widgetMgr.m_messageBox.DoRelease();
                 }
             }
             break;
@@ -748,8 +748,8 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B0E50()
             m_phase = 5;
             g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // m_failed must be stored first
             g_netSession.m_lobby.m_aborted = true;
-            if (g_widgetMgr.m_w0E70.m_active) {
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active) {
+                g_widgetMgr.m_messageBox.DoRelease();
             }
             const unsigned short *text = g_textBank->strings[0x4D9];
             const unsigned short *button1 = 0;
@@ -761,7 +761,7 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B0E50()
             if (g_promptButtons[2].second <= 9) {
                 button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
             }
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
             break;
         }
     }
@@ -864,7 +864,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
     if (g_game.input.MenuUp(0)) {
         if (FeListPrev(&m_view)) {
             SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
         if (m_first <= 0)
@@ -872,13 +872,13 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         m_first--;
         SetupRankingData(this, m_first);
         SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         return;
     }
     if (g_game.input.MenuDown(0)) {
         if (m_view.Next()) {
             SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
         int rows = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
@@ -888,7 +888,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
             SetupRankingData(this, m_first);
             SetListPos(&m_view, pos, m_view.count);
             SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
         }
         return;
     }
@@ -897,7 +897,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
             m_first -= 5;
             SetupRankingData(this, m_first);
             SetListPos(&m_list, m_start + m_view.pos + m_first, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
         if (m_first == 0)
@@ -906,7 +906,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         SetListPos(&m_view, 0, m_view.count);
         SetupRankingData(this, m_first);
         SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         return;
     }
     if (g_game.input.MenuPressed17(0)) {
@@ -915,7 +915,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
             m_first += 5;
             SetupRankingData(this, m_first);
             SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
         int rows = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
@@ -924,13 +924,13 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
             SetListPos(&m_view, m_view.count - 1, m_view.count);
             SetupRankingData(this, m_first);
             SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
     }
 }
 
-// The leaderboard's table once more (7 rows of 5 cells), as Func_B1660 (0xB1660) sets it up: the cells at +0x20, their text pointers at +0xB10, the per-row records at
+// The leaderboard's table once more (7 rows of 5 cells), as BuildTable (0xB1660) sets it up: the cells at +0x20, their text pointers at +0xB10, the per-row records at
 // +0xBA0, the column tables at +0xCA8 / +0xCFC and the draw records at +0xD38 (35 each, row * 5 + column).
 struct SSettingsCell                    // 0x50 bytes
 {
@@ -941,7 +941,7 @@ struct SSettingsCell                    // 0x50 bytes
     float                  textSize;    // +0x40
     CFont                 *font;        // +0x44
     const unsigned short  *text;        // +0x48
-    int                    m_4c;
+    int                    style;
 };
 struct SSettingsRow                     // 0x20 bytes
 {
@@ -965,11 +965,11 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 
-// FUNCTION: 0x000b1660 ?Func_B1660@CB3OnlineRecordsDisplayMenuPage@@
+// FUNCTION: 0x000b1660 ?BuildTable@CB3OnlineRecordsDisplayMenuPage@@
 // Builds the table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
 // The first loop must index the cells in full, the second must use the local `first`.
-void CB3OnlineRecordsDisplayMenuPage::Func_B1660()
+void CB3OnlineRecordsDisplayMenuPage::BuildTable()
 {
     char *s = (char *) this;
 #define cells ((SSettingsCell *)(s + 0x20))
@@ -1035,7 +1035,7 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B1660()
             }
             cells[i * 5 + j].textSize = krHeadingTextHeight;
             cells[i * 5 + j].font = g_graphicsManager.m_fontSmall;
-            cells[i * 5 + j].m_4c = 0;
+            cells[i * 5 + j].style = 0;
             if (j == 1) {
                 cells[i * 5 + j].pivot = CVec2(1.0f, 0.0f);
             } else if (j == 4) {
@@ -1077,9 +1077,9 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B1660()
 #undef colsB
 #undef draws
 
-// FUNCTION: 0x000b0a30 ?Slot0@CB3OnlineRecordsDisplayMenuPage@@
+// FUNCTION: 0x000b0a30 ?Update@CB3OnlineRecordsDisplayMenuPage@@
 // The screen's update: one step per phase (0 menu, 1 to 3 waiting for the server, 4 browsing, 5 failure prompt).
-void CB3OnlineRecordsDisplayMenuPage::Slot0()
+void CB3OnlineRecordsDisplayMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -1094,7 +1094,7 @@ void CB3OnlineRecordsDisplayMenuPage::Slot0()
         RequestRows();
         return;
     case 3:
-        Func_B0E50();
+        UpdateWaitRanks();
         return;
     case 4:
         UpdateNormal();
@@ -1109,7 +1109,7 @@ void CB3OnlineRecordsDisplayMenuPage::Slot0()
 // Phase 5: when the failure prompt is answered, goes back to the menu.
 void CB3OnlineRecordsDisplayMenuPage::PollBack()
 {
-    CB3MessageBoxComponent *w = &g_widgetMgr.m_w0E70;
+    CB3MessageBoxComponent *w = &g_widgetMgr.m_messageBox;
     if (w->Poll(0, true) == 0) {
         if (m_phase == 0) {
             g_feFade.m_result = 3;

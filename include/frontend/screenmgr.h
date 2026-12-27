@@ -7,12 +7,12 @@
 
 #include "frontend/felist.h"
 
-// The base of the screens. Slot0 is the update of each frame, Slot1 closes the screen.
+// The base of the screens. Update is the update of each frame, Release closes the screen.
 class CScreen
 {
 public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
+    virtual void Update() = 0;
+    virtual void Release() = 0;
 
     // 0x6FC90: makes this screen the current one; `instant` skips
     // the fade-in phase. this arrives on the stack (ret 8).
@@ -23,42 +23,42 @@ public:
 class CScreenI12
 {
 public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
+    virtual void Update() = 0;
+    virtual void Release() = 0;
 };
 
-// The base of the online result boards: Slot2 and Slot3 take one argument.
+// The base of the online result boards: AddRow and ReplaceRow take one argument.
 class CScreenItemI14
 {
 public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2(int arg) = 0;
-    virtual void Slot3(int arg) = 0;
+    virtual void Update() = 0;
+    virtual void Release() = 0;
+    virtual void AddRow(int arg) = 0;
+    virtual void ReplaceRow(int arg) = 0;
 };
 
 // The base of the entries of the debug menu.
 class CScreenItemI15
 {
 public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3(int arg) = 0;
+    virtual void Decrease() = 0;
+    virtual void Increase() = 0;
+    virtual void Activate() = 0;
+    virtual void FormatText(int arg) = 0;
 };
 
 // size <= 0x10
-// The debug-menu items (screens/cheatmenu.cpp) use the four functions as: Slot0 = decrease, Slot1 = increase,
-// Slot2 = activate, Slot3 = format the line into a UTF16 buffer (passed as an int).
+// The debug-menu items (screens/cheatmenu.cpp) use the four functions as: Decrease = decrease, Increase = increase,
+// Activate = activate, FormatText = format the line into a UTF16 buffer (passed as an int).
 
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
 class CB3CheatFunctionItem : public CScreenItemI15
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Slot2();                       // 0x773F0
-    void Slot3(int arg);                // 0x77400
+    void Decrease();
+    void Increase();
+    void Activate();                       // 0x773F0
+    void FormatText(int arg);                // 0x77400
 
     const char *m_name;                 // +0x04
     void      (*m_func)(int arg);       // +0x08
@@ -70,10 +70,10 @@ public:
 class CB3CheatTimeItem : public CScreenItemI15
 {
 public:
-    void Slot0();                       // 0x77300
-    void Slot1();                       // 0x77320
-    void Slot2();
-    void Slot3(int arg);                // 0x77340
+    void Decrease();                       // 0x77300
+    void Increase();                       // 0x77320
+    void Activate();
+    void FormatText(int arg);                // 0x77340
 
     const char *m_name;                 // +0x04
     float       m_value;                // +0x08
@@ -87,10 +87,10 @@ public:
 class CB3CheatBoolItem : public CScreenItemI15
 {
 public:
-    void Slot0();                       // 0x772A0
-    void Slot1();                       // 0x772B0
-    void Slot2();
-    void Slot3(int arg);                // 0x772C0
+    void Decrease();                       // 0x772A0
+    void Increase();                       // 0x772B0
+    void Activate();
+    void FormatText(int arg);                // 0x772C0
 
     const char *m_name;                 // +0x04
     bool        m_value;                // +0x08
@@ -101,10 +101,10 @@ public:
 class CB3CheatIntItem : public CScreenItemI15
 {
 public:
-    void Slot0();                       // 0x77220
-    void Slot1();                       // 0x77240
-    void Slot2();
-    void Slot3(int arg);                // 0x77260
+    void Decrease();                       // 0x77220
+    void Increase();                       // 0x77240
+    void Activate();
+    void FormatText(int arg);                // 0x77260
 
     const char *m_name;                 // +0x04
     int         m_value;                // +0x08
@@ -125,8 +125,8 @@ struct CMenuItem
 class CB3InGameCheatPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x76C90 (this in EBX)
-    void Slot1();
+    void Update();                       // 0x76C90 (this in EBX)
+    void Release();
 
     bool Activate();                    // 0x769F0 (this in EAX)
     void AddItem(CScreenItemI15 *item); // 0x76E10 (this EAX, item EDX)
@@ -134,16 +134,16 @@ public:
     void BuildList();                   // 0x76E80 (this EAX)
     void Apply();                       // 0x771D0 (this EAX)
 
-    CB3CheatFunctionItem   m_item04;   // +0x4
-    CB3CheatIntItem   m_item14;   // +0x14
-    CB3CheatIntItem   m_item2C;   // +0x2c
-    CB3CheatIntItem   m_item44;   // +0x44
-    CB3CheatIntItem   m_item5C;   // +0x5c
-    CB3CheatTimeItem   m_item74;   // +0x74
-    CB3CheatBoolItem   m_item8C;   // +0x8c
-    CB3CheatBoolItem   m_item98;   // +0x98
-    CB3CheatBoolItem   m_itemA4;   // +0xa4
-    CB3CheatBoolItem   m_itemB0;   // +0xb0
+    CB3CheatFunctionItem   m_forceCompletion;   // +0x4
+    CB3CheatIntItem   m_finPosition;   // +0x14
+    CB3CheatIntItem   m_finScore;   // +0x2c
+    CB3CheatIntItem   m_finCash;   // +0x44
+    CB3CheatIntItem   m_finTakedowns;   // +0x5c
+    CB3CheatTimeItem   m_finTime;   // +0x74
+    CB3CheatBoolItem   m_roadRageInvincible;   // +0x8c
+    CB3CheatBoolItem   m_showPosition;   // +0x98
+    CB3CheatBoolItem   m_ltMessages;   // +0xa4
+    CB3CheatBoolItem   m_ltCrash;   // +0xb0
     CFeListPos      m_list;     // +0xbc
     CMenuItem       m_menu[9];  // +0xc0
     CScreenItemI15 *m_shown[9]; // +0x108
@@ -155,8 +155,8 @@ public:
 class CB3ErrorPage : public CScreenI12
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0x75DB0 (screens/scoreboard): becomes the current screen showing a titled message with a button
     // prompt. this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
     bool Show(int titleId, int messageId, int prompt);
@@ -168,8 +168,8 @@ private:
 class CB3OnlineRankingsMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x34];
 };
@@ -178,8 +178,8 @@ private:
 class CB3OnlineOpenLobbyPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x46c];
 };
@@ -188,8 +188,8 @@ private:
 class CB3OnlineMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x38];
 };
@@ -198,8 +198,8 @@ private:
 class CB3OnlineFeedbackPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x58];
 };
@@ -208,8 +208,8 @@ private:
 class CB3ReplayPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Prepare(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
 private:
     char m_data[0x8];
@@ -219,8 +219,8 @@ private:
 class CB3OnlineReadMailMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x28];
 };
@@ -254,8 +254,8 @@ public:
 class CB3GenericVSelectPage : public CMenuScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();
 };
 
@@ -264,8 +264,8 @@ public:
 class CB3NFSConfirmPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x7B730 (this on the stack, ret 4)
 private:
     char m_data[0x4];
@@ -275,8 +275,8 @@ private:
 class CB3MultiplayerModeSelectPage : public CMenuScreen
 {
 public:
-    void Slot0();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
-    void Slot1();                       // 0x20CD0 (empty)
+    void Update();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
+    void Release();                       // 0x20CD0 (empty)
     bool Activate();                    // 0x7A030 (screens/twoplayermodeselect; this=EAX)
 };
 
@@ -285,8 +285,8 @@ public:
 class CB3OnlineSignInPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x390];
 };
@@ -296,8 +296,8 @@ private:
 class CB3PostEventPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x4c];
 };
@@ -306,8 +306,8 @@ private:
 class CB3OnlineConnectingPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x8];
 };
@@ -316,10 +316,10 @@ private:
 class CB3AutoSavePage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x6FCF0 (this=ESI)
-    void Func_709E0();                  // 0x709E0 (this=EAX)
+    void Restart();                  // 0x709E0 (this=EAX)
     void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
 private:
     char m_data[0xc];
@@ -329,8 +329,8 @@ private:
 class CB3OnlineGameCreateOptionsPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xec];
 };
@@ -339,8 +339,8 @@ private:
 class CB3MyBurnoutProfilePage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x7E960 (this on the stack, ret 4)
 
     int  m_selection;                   // +0x04 the selected item
@@ -350,9 +350,9 @@ public:
 class CB3OnlineUploadResultsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Func_B4B10();                  // 0xB4B10 (this=EAX; statkeys.cpp)
+    void Update();
+    void Release();
+    void SubmitRanking();                  // 0xB4B10 (this=EAX; statkeys.cpp)
     int &State() { return *(int *)(m_data + 0xc8); }    // +0xCC
 private:
     char m_data[0xcc];
@@ -363,10 +363,10 @@ private:
 class CB3EventFinishedPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x76010 (this=ESI)
-    void Func_76110();                  // 0x76110 (this=EAX): arms the timer and opens the widgets
+    void ShowResult();                  // 0x76110 (this=EAX): arms the timer and opens the widgets
 private:
     char m_data[0x8];
 };
@@ -376,8 +376,8 @@ private:
 class CB3OnlineOptimatchMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x194c];
 };
@@ -387,8 +387,8 @@ private:
 class CB3OnlineJoinGamePageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x1b1c];
 };
@@ -397,8 +397,8 @@ private:
 class CB3OnlineSelectTrackPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x65c];
 };
@@ -407,8 +407,8 @@ private:
 class CB3OnlineGameCreatePageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x30];
 };
@@ -417,8 +417,8 @@ private:
 class C_vt_003ABE94 : public CScreenI12
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
 };
 
@@ -427,8 +427,8 @@ private:
 class CB3MyBurnoutRewardsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x34];
 };
@@ -438,10 +438,10 @@ private:
 class CB3RaceResultsPage : public CScreenItemI14
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Slot2(int arg);
-    void Slot3(int arg);
+    void Update();
+    void Release();
+    void AddRow(int arg);
+    void ReplaceRow(int arg);
 private:
     char m_data[0x3c];
 };
@@ -451,10 +451,10 @@ private:
 class CB3MyBurnoutRewardsStatsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
-    bool Func_82010();                  // 0x82010 (this ESI)
+    bool BuildGoalList();                  // 0x82010 (this ESI)
 private:
     char m_data[0x72c];
 };
@@ -467,8 +467,8 @@ void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
 class CB3CrashJunctionSelectPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
     int        m_04;                    // +0x04 the picked entry
     char       m_08[2];
@@ -488,8 +488,8 @@ typedef char CheckSize_C_vt_003ABEBC[sizeof(CB3CrashJunctionSelectPage) == 0x4cc
 class CB3MyBurnoutExtrasPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 
     struct Item                         // 8 bytes
     {
@@ -509,8 +509,8 @@ public:
 class CB3OnlineGameOptionsPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x704];
 };
@@ -520,20 +520,20 @@ private:
 class CB3MyBurnoutSettingsEATraxPage : public CScreenI12
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
     char m_04[0x938 - 0x04];
-    int  m_938;                         // +0x938 (cleared on entry; the song previewed)
-    int  m_93C;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
+    int  m_song;                         // +0x938 (cleared on entry; the song previewed)
+    int  m_soundtrack;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];
-    int  m_95C;                         // +0x95C the flags of the selected song (0x84A00)
+    int  m_songFlags;                         // +0x95C the flags of the selected song (0x84A00)
     char m_960[0x9B8 - 0x960];
-    int  m_9B8;                         // +0x9B8
-    int  m_9BC;                         // +0x9BC
-    int  m_9C0;                         // +0x9C0 (set to 1)
+    int  m_player;                         // +0x9B8
+    int  m_preset;                         // +0x9BC
+    int  m_playOrder;                         // +0x9C0 (set to 1)
     char m_9C4[0x9D0 - 0x9C4];
 
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
@@ -545,8 +545,8 @@ typedef char CheckSize_C_vt_003ABED4[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0
 class CB3ConfirmPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xc];
 };
@@ -555,11 +555,11 @@ private:
 class CB3MyBurnoutPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x7BE00 (this on the stack, ret 4)
-    void Func_7CB90(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): rebuilds the icon for entry `sel`
-    void Func_7C210(int sel);           // 0x7C210 (this ECX, sel EAX)
+    void ShowPanel(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): rebuilds the icon for entry `sel`
+    void ShowStats(int sel);           // 0x7C210 (this ECX, sel EAX)
 
     int  m_selection;                   // +0x04
     char m_pad08[0x808 - 0x08];
@@ -581,15 +581,15 @@ void Func_86E70(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the bu
 class CB3PausePage : public CScreen
 {
 public:
-    void Slot0();                       // 0x86C60
-    void Slot1();                       // 0x86D80
+    void Update();                       // 0x86C60
+    void Release();                       // 0x86D80
     bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
-    void UpdateRetirePrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
+    void UpdateRetirePrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Update's result handler)
     void UpdateRestartPrompt(int player);                          // 0x86800 (this on the stack, ret 4)
     void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
-    void Func_86A20(int player);                          // 0x86A20 (this ESI)
+    void UpdateStartAgainPrompt(int player);                          // 0x86A20 (this ESI)
     char m_04[0x62 - 0x04];             // +0x04
-    bool m_62;                          // +0x62
+    bool m_left;                          // +0x62
     char m_63[0x6c - 0x63];
 };
 
@@ -598,8 +598,8 @@ public:
 class CB3MyBurnoutProfileCreateNewPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x20];
 };
@@ -611,8 +611,8 @@ typedef char CheckSize_C_vt_003ABE1C[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 :
 class CB3MoviePage : public CScreen
 {
 public:
-    void Slot0();                       // 0x787C0
-    void Slot1();                       // 0x20CD0 (empty)
+    void Update();                       // 0x787C0
+    void Release();                       // 0x20CD0 (empty)
 
     int   m_phase;                      // +0x04
     float m_fadeTime;                   // +0x08
@@ -628,10 +628,10 @@ typedef char CheckSize_C_vt_003ABEFC[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 class CB3RoadRageResultsPage : public CScreenItemI14
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Slot2(int arg);
-    void Slot3(int arg);
+    void Update();
+    void Release();
+    void AddRow(int arg);
+    void ReplaceRow(int arg);
 private:
     char m_data[0x3c];
 };
@@ -640,8 +640,8 @@ private:
 class CB3TitleScreenPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x18];
 };
@@ -650,8 +650,8 @@ private:
 class CB3SingleEventGameOptionsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true)
     void UpdateMenu();                  // 0x8CDF0 (this=EDI)
     void UpdateScroll();                  // 0x8D020 (this on the stack, ret 4)
@@ -668,8 +668,8 @@ private:
 class CB3OnlineLobbyPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x13ac];
 };
@@ -678,8 +678,8 @@ private:
 class CB3CreateAccount2MenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xe4];
 };
@@ -688,10 +688,10 @@ private:
 class CB3MyBurnoutProgressPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Show();                        // 0x80290 (this on the stack, ret 4)
-    void Func_806D0();                  // 0x806D0 (this on the stack, ret 4): re-opens the +0xD80 prompt for the cursor item at +8
+    void RefreshPrompts();                  // 0x806D0 (this on the stack, ret 4): re-opens the +0xD80 prompt for the cursor item at +8
 public:
     int  m_selection;                   // +0x04, cleared by state CB3MyBurnoutProgressState's init
 private:
@@ -702,8 +702,8 @@ private:
 class CB3EventPointsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
 };
 
@@ -711,8 +711,8 @@ private:
 class CB3MyBurnoutProfileSavePage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x24];
 };
@@ -721,9 +721,9 @@ private:
 class CB3MyBurnoutRewardsCarPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Func_80FF0();                  // 0x80FF0 (this=ESI): shows the selected car's name once the lobby is idle
+    void Update();
+    void Release();
+    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the lobby is idle
 private:
     char m_data[0x14];
 };
@@ -732,8 +732,8 @@ private:
 class CB3RecordsSelectPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x6c];
 };
@@ -743,10 +743,10 @@ private:
 class CB3OnlineCrashResultsPageStorage : public CScreenItemI14
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Slot2(int arg);
-    void Slot3(int arg);
+    void Update();
+    void Release();
+    void AddRow(int arg);
+    void ReplaceRow(int arg);
 private:
     char m_data[0x4c];
 };
@@ -755,8 +755,8 @@ private:
 class CB3OnlineBuddiesMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x15c];
 };
@@ -766,8 +766,8 @@ private:
 class CB3OnlineRecordsDisplayMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xf2c];
 };
@@ -776,8 +776,8 @@ private:
 class CB3OnlineNewsMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();                       // (Activate 0xA66A0: CB3OnlineNewsMenuPage, frontend/online/newsandterms.h)
+    void Update();
+    void Release();                       // (Activate 0xA66A0: CB3OnlineNewsMenuPage, frontend/online/newsandterms.h)
 private:
     char m_data[0x34];
 };
@@ -786,8 +786,8 @@ private:
 class CB3OnlineDupNameMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x54];
 };
@@ -797,8 +797,8 @@ private:
 class CB3MyBurnoutRecordsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x8];
 };
@@ -808,13 +808,13 @@ private:
 class CB3MyBurnoutDevelopmentPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x7ADF0 (this in EAX)
     void BuildItems();                  // 0x7B320 (this ESI)
-    int             m_04;               // +0x04 the choice (see CUnlockMenuView): the list's cursor
-    int             m_08;               // +0x08
-    int             m_0C;               // +0x0C
+    int             m_startPos;               // +0x04 the choice (see CUnlockMenuView): the list's cursor
+    int             m_target;               // +0x08
+    int             m_goal;               // +0x0C
     int             m_10;               // +0x10 (-1 on activation)
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
@@ -827,10 +827,10 @@ typedef char CheckSize_C_vt_003ABFBC[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84
 class CB3CrashResultsPage : public CScreenItemI14
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Slot2(int arg);
-    void Slot3(int arg);
+    void Update();
+    void Release();
+    void AddRow(int arg);
+    void ReplaceRow(int arg);
 private:
     char m_data[0x44];
 };
@@ -840,12 +840,12 @@ private:
 class CB3MyBurnoutSettingsAudioPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x82BB0 (850 bytes)
-    void Slot1();                       // 0x82F10
+    void Update();                       // 0x82BB0 (850 bytes)
+    void Release();                       // 0x82F10
     bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
-    void Func_82F30(int i);             // 0x82F30 (this=EAX, i=ECX)
+    void ShowRowValue(int i);             // 0x82F30 (this=EAX, i=ECX)
     char m_04[0x54 - 0x04];             // +0x04
-    bool m_54;                          // +0x54 (set while the screen is being left)
+    bool m_leaving;                          // +0x54 (set while the screen is being left)
     char m_55[3];
 };
 
@@ -854,8 +854,8 @@ public:
 class CB3MultiplayerNamesPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x7A6C0 (1220 bytes)
-    void Slot1();
+    void Update();                       // 0x7A6C0 (1220 bytes)
+    void Release();
     void StoreName();                   // 0x7AB90 (this=ESI): copies the typed name out and hides the keyboard
     void HideKeyboard();                // 0x7AC20 (this=EAX)
 
@@ -873,8 +873,8 @@ public:
 class CB3MyBurnoutTrainingPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x85440 (this in EAX): becomes the current screen
 
     int  m_selection;                   // +0x04
@@ -886,10 +886,10 @@ private:
 class CB3MainMenuPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-    bool PollPrompt();                  // 0x780D0 (tail-called by Slot0 phase 0; ignores this)
-    bool Func_78160();                  // 0x78160 (this EAX; Slot0 phase 1; returns true)
+    void Update();
+    void Release();
+    bool PollPrompt();                  // 0x780D0 (tail-called by Update phase 0; ignores this)
+    bool UpdateMenu();                  // 0x78160 (this EAX; Update phase 1; returns true)
 private:
     char m_data[0x50];
 };
@@ -899,8 +899,8 @@ private:
 class CB3CarAwardPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xc];
 };
@@ -909,24 +909,24 @@ private:
 class C_vt_003ABFFC : public CScreen
 {
 public:
-    void Slot0();                       // 0x20CD0 (empty)
-    void Slot1();                       // 0x20CD0 (empty)
+    void Update();                       // 0x20CD0 (empty)
+    void Release();                       // 0x20CD0 (empty)
 };
 
 // A second screen class with both functions empty; the game shares one table (0x3ABFFC) between the two.
 class C_vt_003ABFFC_2 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 };
 
 // size <= 0x10
 class CB3MyBurnoutRewardsTrophiesPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool AllGoalsMet();                 // 0x828C0 (this EAX): all five goals of group m_data[0] done
 private:
     char m_data[0xc];
@@ -936,8 +936,8 @@ private:
 class CB3CrashIntroPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x73AE0 (screens/crasheventtitle; this on the stack, ret 4)
 };
 
@@ -945,8 +945,8 @@ public:
 class CB3LoadingScreenPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x778D0 (this on the stack, ret 4)
 private:
     char m_data[0xc];
@@ -956,8 +956,8 @@ private:
 class CB3CreateAccount1MenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xc8];
 };
@@ -968,8 +968,8 @@ private:
 class CB3LanguageSelectPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x776D0
-    void Slot1();                       // 0x778C0: restart the loads (state 0x18)
+    void Update();                       // 0x776D0
+    void Release();                       // 0x778C0: restart the loads (state 0x18)
     bool Activate();                    // 0x774B0 (this in EBX)
 
     unsigned short m_title[0x40];       // +0x04 the prompt text
@@ -987,11 +987,11 @@ typedef char CheckSize_C_vt_003AC034[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 :
 class CB3MyBurnoutRewardsHeadlinesPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8; was CExtrasMode::Show)
-    void Func_812A0(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
-    void Func_81320(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
+    void SetCollection(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
+    void ShowEntry(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
 private:
     char m_data[0xc];
 };
@@ -1001,9 +1001,9 @@ private:
 class CB3CarSelectPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-    void Func_720B0();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
+    void Update();
+    void Release();
+    void RefreshPrompts();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
     char  m_04[0x10 - 0x04];
     unsigned __int64 m_id;                        // +0x10 (0 = none)
     char  m_18[0x35 - 0x18];
@@ -1017,8 +1017,8 @@ typedef char CheckSize_C_vt_003AC044[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 class CB3MyBurnoutSettingsGameplayPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Prepare();                  // 0x84E20 (this EAX; returns true)
 private:
     char m_data[0x38];
@@ -1029,14 +1029,14 @@ private:
 class CB3ChallengeInfoPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
     // (called by the flow state CB3ChallengeInfoState).
     bool Open(bool canRestart, bool b);
 
-    bool m_04;                          // +0x4 (b)
-    bool m_05;                          // +0x5 (canRestart)
+    bool m_waitForAccept;                          // +0x4 (b)
+    bool m_canRestart;                          // +0x5 (canRestart)
     char m_06[2];
 };
 
@@ -1044,8 +1044,8 @@ public:
 class CB3MyBurnoutAutoSavePage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x7AC40 (this on the stack, ret 4)
 private:
 };
@@ -1054,8 +1054,8 @@ private:
 class CB3AwardPresentationPage : public CScreenI12
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0x70B40 (screens/titledpage; this=EAX, index=ESI): becomes the current screen showing the text
     // g_feStepTextIds[index] under the 0x555A88 widget (flow state 0x64BD0).
     bool Show(int index);
@@ -1069,8 +1069,8 @@ extern const int g_feStepTextIds[];     // 0x0038E9BC
 class CB3PlayVideoPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
     // current screen showing a message. Returns true (`mov al,1` on both exits; no caller tests it).
     bool Show(int textId, int style, bool arg, float value);
@@ -1082,8 +1082,8 @@ private:
 class CB3OnlineCrashRecordsMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();                       // 0x968F0
-    void Slot1();                       // 0x20CD0 (empty)
+    void Update();                       // 0x968F0
+    void Release();                       // 0x20CD0 (empty)
 private:
     char m_data[0x14];
 };
@@ -1097,8 +1097,8 @@ class CB3OnlineTrackRecordsMenuPageStorage : public CB3OnlineCrashRecordsMenuPag
 class CB3OnlineLobbySelectPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x178c];
 };
@@ -1107,8 +1107,8 @@ private:
 class CB3OnlinePlayerStatsPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xc1c];
 };
@@ -1117,8 +1117,8 @@ private:
 class CB3MyBurnoutProfileRenamePage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Show();                        // 0x7EB60 (this on the stack, ret 4; returns true)
     void OnKeyboardDone();                  // 0x7EE90 (this unused; result 0x1B)
     void OnKeyboardCancel();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
@@ -1130,8 +1130,8 @@ private:
 class CB3CrashAftermathPage
 {
 public:
-    virtual void Slot0();
-    virtual void Slot1();
+    virtual void Update();
+    virtual void Release();
     virtual void Slot2();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the result row for the race state
@@ -1148,8 +1148,8 @@ private:
 class CB3MyBurnoutProfileLoadPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x8];
 };
@@ -1158,8 +1158,8 @@ private:
 class CB3OnlineOptimatchOptionsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
     // 0xAB750 (this=EBX): the options-style game filter screen.
     bool Prepare(const struct SLobbyFilter *filter);
@@ -1172,8 +1172,8 @@ private:
 class CB3OnlineLoginToLobbyPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0x1c];
 };
@@ -1182,8 +1182,8 @@ private:
 class CB3MyBurnoutSettingsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     // 0x85170 (this=EAX): resets the cursor and sets the item count to 4; returns true.
     bool Activate();
 
@@ -1198,8 +1198,8 @@ private:
 class CB3MyBurnoutSettingsControllerPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x83270
-    void Slot1();                       // 0x834F0
+    void Update();                       // 0x83270
+    void Release();                       // 0x834F0
     bool Prepare(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
 
     unsigned short m_cursor;            // +0x04
@@ -1215,19 +1215,19 @@ public:
 class CB3CrashNavPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x74C60 (2412 bytes)
-    void Slot1();                       // 0x755D0
-    void Func_74750(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
+    void Update();                       // 0x74C60 (2412 bytes)
+    void Release();                       // 0x755D0
+    void ShowTexts(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
     bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
-    int  m_04;                          // +0x04 the page (0-4)
-    int  m_08;                          // +0x08
-    int  m_0C;                          // +0x0C (the picker's state, set by 0x74940)
-    bool m_10;                          // +0x10 (cleared by Slot1)
-    char m_11;                          // +0x11
-    bool m_12;                          // +0x12
+    int  m_page;                          // +0x04 the page (0-4)
+    int  m_region;                          // +0x08
+    int  m_mapState;                          // +0x0C (the picker's state, set by 0x74940)
+    bool m_mapPrepared;                          // +0x10 (cleared by Release)
+    char m_regionMenuShown;                          // +0x11
+    bool m_textBlank;                          // +0x12
     char m_13;                          // +0x13
-    short m_14;                         // +0x14 the page's selection (m_08 as a short)
-    short m_16;                         // +0x16 number of items (3)
+    short m_listPos;                         // +0x14 the page's selection (m_region as a short)
+    short m_listCount;                         // +0x16 number of items (3)
     struct SItem {
         const unsigned short *text;     // +0x00 region name
         bool locked;                    // +0x04 region not available
@@ -1242,10 +1242,10 @@ typedef char CheckSize_C_vt_003AC0D8[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
 class CB3PartyCrashSetupPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Activate();                    // 0x85700 (this in EBX)
-    void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
+    void LayoutRows(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
     void UpdateMenu();                  // 0x85AC0 (this EDI)
     void UpdateScroll();                  // 0x85DB0 (this ESI)
 private:
@@ -1257,8 +1257,8 @@ private:
 class CB3BootMemoryCardPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x70CB0
-    void Slot1();                       // 0x7F9C0 (screens/saveprofile: tail jump to ResetSaveFlows)
+    void Update();                       // 0x70CB0
+    void Release();                       // 0x7F9C0 (screens/saveprofile: tail jump to ResetSaveFlows)
 private:
     char m_data[0xc];
 };
@@ -1267,8 +1267,8 @@ private:
 class CB3OnlinePlayersMenuPageStorage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
 private:
     char m_data[0xd4c];
 };
@@ -1277,8 +1277,8 @@ private:
 class CB3MultiplayerGameOptionsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     void UpdateMenu();                  // 0x79360 (this=EDI)
     void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
@@ -1303,96 +1303,96 @@ class CScreenMgr
 public:
     CScreenMgr();
 
-    CB3MainMenuPage  m_s0000;
-    CB3PausePage  m_s0054;
-    CB3InGameCheatPage  m_s00C0;
-    CB3GenericVSelectPage  m_s0214;
-    CB3CarSelectPage  m_s02B8;
-    CB3MyBurnoutPage  m_s02F0;
-    CB3PartyCrashSetupPage  m_s0B40;
-    CB3LoadingScreenPage  m_s0BFC;
-    CB3ChallengeInfoPage  m_s0C0C;
-    CB3CrashIntroPage  m_s0C14;
-    CB3RaceResultsPage  m_s0C18;
-    CB3CrashResultsPage  m_s0C58;
-    CB3RoadRageResultsPage  m_s0CA0;
-    CB3CrashNavPage  m_s0CE0;
-    CB3EventFinishedPage  m_s0D10;
-    CB3ReplayPage  m_s0D1C;
-    CB3PostEventPage  m_s0D28;
-    CB3ConfirmPage  m_s0D78;
-    CB3AwardPresentationPage  m_s0D88;
-    CB3CrashAftermathPage  m_s0D90;
-    CB3ErrorPage  m_s0F0C;
-    CB3MyBurnoutDevelopmentPage  m_s0F14;
-    CB3MyBurnoutExtrasPage  m_s0F98;
-    CB3NFSConfirmPage  m_s0FF0;
-    CB3MyBurnoutRecordsPage  m_s0FF8;
-    CB3MyBurnoutProgressPage  m_s1004;
-    CB3MyBurnoutRewardsPage  m_s1030;
-    CB3MyBurnoutRewardsTrophiesPage  m_s1068;
-    CB3MyBurnoutRewardsCarPage  m_s1078;
-    CB3MyBurnoutRewardsHeadlinesPage  m_s1090;
-    CB3MyBurnoutRewardsStatsPage  m_s10A0;
-    CB3MyBurnoutProfilePage  m_s17D0;
-    CB3MyBurnoutProfileLoadPage  m_s17D8;
-    CB3MyBurnoutProfileSavePage  m_s17E4;
-    CB3MyBurnoutProfileRenamePage  m_s180C;
-    CB3MyBurnoutProfileCreateNewPage  m_s1810;
-    CB3MyBurnoutSettingsPage  m_s1834;
-    CB3MyBurnoutSettingsAudioPage  m_s185C;
-    CB3MyBurnoutSettingsGameplayPage  m_s18B4;
-    CB3MyBurnoutSettingsEATraxPage  m_s18F0;
-    CB3MyBurnoutSettingsControllerPage  m_s22C0;
-    CB3MyBurnoutAutoSavePage  m_s2320;
-    CB3MyBurnoutTrainingPage  m_s2324;
-    CB3SingleEventGameOptionsPage  m_s2340;
-    CB3MultiplayerGameOptionsPage  m_s2A08;
-    CB3MultiplayerModeSelectPage  m_s30D0;
-    CB3AutoSavePage  m_s3174;
-    CB3BootMemoryCardPage  m_s3184;
-    CB3MultiplayerNamesPage  m_s3194;
-    CB3TitleScreenPage  m_s31E4;
-    CB3LanguageSelectPage  m_s3200;
-    CB3RecordsSelectPage  m_s3294;
-    CB3CrashJunctionSelectPage  m_s3304;
-    CB3CarAwardPage  m_s37D0;
-    CB3EventPointsPage  m_s37E0;
-    CB3MoviePage  m_s37E4;
+    CB3MainMenuPage  m_mainMenu;
+    CB3PausePage  m_pause;
+    CB3InGameCheatPage  m_inGameCheat;
+    CB3GenericVSelectPage  m_genericVSelect;
+    CB3CarSelectPage  m_carSelect;
+    CB3MyBurnoutPage  m_myBurnout;
+    CB3PartyCrashSetupPage  m_partyCrashSetup;
+    CB3LoadingScreenPage  m_loadingScreen;
+    CB3ChallengeInfoPage  m_challengeInfo;
+    CB3CrashIntroPage  m_crashIntro;
+    CB3RaceResultsPage  m_raceResults;
+    CB3CrashResultsPage  m_crashResults;
+    CB3RoadRageResultsPage  m_roadRageResults;
+    CB3CrashNavPage  m_crashNav;
+    CB3EventFinishedPage  m_eventFinished;
+    CB3ReplayPage  m_replay;
+    CB3PostEventPage  m_postEvent;
+    CB3ConfirmPage  m_confirm;
+    CB3AwardPresentationPage  m_awardPresentation;
+    CB3CrashAftermathPage  m_crashAftermath;
+    CB3ErrorPage  m_error;
+    CB3MyBurnoutDevelopmentPage  m_myBurnoutDevelopment;
+    CB3MyBurnoutExtrasPage  m_myBurnoutExtras;
+    CB3NFSConfirmPage  m_nfsConfirm;
+    CB3MyBurnoutRecordsPage  m_myBurnoutRecords;
+    CB3MyBurnoutProgressPage  m_myBurnoutProgress;
+    CB3MyBurnoutRewardsPage  m_myBurnoutRewards;
+    CB3MyBurnoutRewardsTrophiesPage  m_myBurnoutRewardsTrophies;
+    CB3MyBurnoutRewardsCarPage  m_myBurnoutRewardsCar;
+    CB3MyBurnoutRewardsHeadlinesPage  m_myBurnoutRewardsHeadlines;
+    CB3MyBurnoutRewardsStatsPage  m_myBurnoutRewardsStats;
+    CB3MyBurnoutProfilePage  m_myBurnoutProfile;
+    CB3MyBurnoutProfileLoadPage  m_myBurnoutProfileLoad;
+    CB3MyBurnoutProfileSavePage  m_myBurnoutProfileSave;
+    CB3MyBurnoutProfileRenamePage  m_myBurnoutProfileRename;
+    CB3MyBurnoutProfileCreateNewPage  m_myBurnoutProfileCreateNew;
+    CB3MyBurnoutSettingsPage  m_myBurnoutSettings;
+    CB3MyBurnoutSettingsAudioPage  m_myBurnoutSettingsAudio;
+    CB3MyBurnoutSettingsGameplayPage  m_myBurnoutSettingsGameplay;
+    CB3MyBurnoutSettingsEATraxPage  m_myBurnoutSettingsEATrax;
+    CB3MyBurnoutSettingsControllerPage  m_myBurnoutSettingsController;
+    CB3MyBurnoutAutoSavePage  m_myBurnoutAutoSave;
+    CB3MyBurnoutTrainingPage  m_myBurnoutTraining;
+    CB3SingleEventGameOptionsPage  m_singleEventGameOptions;
+    CB3MultiplayerGameOptionsPage  m_multiplayerGameOptions;
+    CB3MultiplayerModeSelectPage  m_multiplayerModeSelect;
+    CB3AutoSavePage  m_autoSave;
+    CB3BootMemoryCardPage  m_bootMemoryCard;
+    CB3MultiplayerNamesPage  m_multiplayerNames;
+    CB3TitleScreenPage  m_titleScreen;
+    CB3LanguageSelectPage  m_languageSelect;
+    CB3RecordsSelectPage  m_recordsSelect;
+    CB3CrashJunctionSelectPage  m_crashJunctionSelect;
+    CB3CarAwardPage  m_carAward;
+    CB3EventPointsPage  m_eventPoints;
+    CB3MoviePage  m_movie;
     C_vt_003ABE94  m_s37F4;
-    CB3PlayVideoPage  m_s37F8;
-    CB3OnlineLobbyPageStorage  m_s3810;
-    CB3OnlineMenuPageStorage  m_s4BC0;
-    CB3OnlineGameCreateOptionsPageStorage  m_s4BFC;
-    CB3OnlineGameCreatePageStorage  m_s4CEC;
-    CB3OnlineJoinGamePageStorage  m_s4D20;
-    CB3OnlineConnectingPageStorage  m_s6840;
-    CB3OnlineSignInPageStorage  m_s684C;
-    CB3OnlineFeedbackPageStorage  m_s6BE0;
-    CB3OnlineLoginToLobbyPageStorage  m_s6C3C;
-    CB3OnlineBuddiesMenuPageStorage  m_s6C5C;
-    CB3OnlineRankingsMenuPageStorage  m_s6DBC;
-    CB3OnlineReadMailMenuPageStorage  m_s6DF4;
-    CB3OnlineCrashRecordsMenuPageStorage  m_s6E20;
+    CB3PlayVideoPage  m_playVideo;
+    CB3OnlineLobbyPageStorage  m_onlineLobby;
+    CB3OnlineMenuPageStorage  m_onlineMenu;
+    CB3OnlineGameCreateOptionsPageStorage  m_onlineGameCreateOptions;
+    CB3OnlineGameCreatePageStorage  m_onlineGameCreate;
+    CB3OnlineJoinGamePageStorage  m_onlineJoinGame;
+    CB3OnlineConnectingPageStorage  m_onlineConnecting;
+    CB3OnlineSignInPageStorage  m_onlineSignIn;
+    CB3OnlineFeedbackPageStorage  m_onlineFeedback;
+    CB3OnlineLoginToLobbyPageStorage  m_onlineLoginToLobby;
+    CB3OnlineBuddiesMenuPageStorage  m_onlineBuddiesMenu;
+    CB3OnlineRankingsMenuPageStorage  m_onlineRankingsMenu;
+    CB3OnlineReadMailMenuPageStorage  m_onlineReadMailMenu;
+    CB3OnlineCrashRecordsMenuPageStorage  m_onlineCrashRecordsMenu;
     char           m_pad6E38[0x8];
-    CB3OnlineRecordsDisplayMenuPageStorage  m_s6E40;
-    CB3OnlineLobbySelectPageStorage  m_s7D70;
-    CB3OnlineTrackRecordsMenuPageStorage  m_s9500;
-    CB3OnlineNewsMenuPageStorage  m_s9518;
-    CB3OnlineOptimatchMenuPageStorage  m_s9550;
-    CB3OnlineOptimatchOptionsPage  m_sAEA0;
-    CB3CreateAccount1MenuPageStorage  m_sAEF4;
-    CB3CreateAccount2MenuPageStorage  m_sAFC0;
-    CB3OnlineDupNameMenuPageStorage  m_sB0A8;
-    CB3OnlineOpenLobbyPageStorage  m_sB100;
-    CB3OnlineGameOptionsPageStorage  m_sB570;
+    CB3OnlineRecordsDisplayMenuPageStorage  m_onlineRecordsDisplayMenu;
+    CB3OnlineLobbySelectPageStorage  m_onlineLobbySelect;
+    CB3OnlineTrackRecordsMenuPageStorage  m_onlineTrackRecordsMenu;
+    CB3OnlineNewsMenuPageStorage  m_onlineNewsMenu;
+    CB3OnlineOptimatchMenuPageStorage  m_onlineOptimatchMenu;
+    CB3OnlineOptimatchOptionsPage  m_onlineOptimatchOptions;
+    CB3CreateAccount1MenuPageStorage  m_createAccount1Menu;
+    CB3CreateAccount2MenuPageStorage  m_createAccount2Menu;
+    CB3OnlineDupNameMenuPageStorage  m_onlineDupNameMenu;
+    CB3OnlineOpenLobbyPageStorage  m_onlineOpenLobby;
+    CB3OnlineGameOptionsPageStorage  m_onlineGameOptions;
     C_vt_003ABFFC  m_sBC78;
     C_vt_003ABFFC_2  m_sBC7C;
-    CB3OnlineCrashResultsPageStorage  m_sBC80;
-    CB3OnlineUploadResultsPage  m_sBCD0;
-    CB3OnlinePlayerStatsPageStorage  m_sBDA0;
-    CB3OnlineSelectTrackPageStorage  m_sC9C0;
-    CB3OnlinePlayersMenuPageStorage  m_sD020;
+    CB3OnlineCrashResultsPageStorage  m_onlineCrashResults;
+    CB3OnlineUploadResultsPage  m_onlineUploadResults;
+    CB3OnlinePlayerStatsPageStorage  m_onlinePlayerStats;
+    CB3OnlineSelectTrackPageStorage  m_onlineSelectTrack;
+    CB3OnlinePlayersMenuPageStorage  m_onlinePlayersMenu;
 };
 
 extern CScreenMgr g_screenMgr;         // 0x00559390
@@ -1401,9 +1401,9 @@ extern CScreenMgr g_screenMgr;         // 0x00559390
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;

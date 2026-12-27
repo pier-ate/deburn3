@@ -39,33 +39,33 @@ struct CLinkSetup
 struct CRacer;
 
 // The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:
-// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::Slot6 0x2D530 and CB3SingleChallenge::Slot6
+// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::OnChallengeRestart 0x2D530 and CB3SingleChallenge::OnChallengeRestart
 // 0x2D7A0, which end in it.
 class CRaceTaskBase
 {
 public:
-    virtual void Slot6();               // 0x0002D300 (shared with SeriesAbort)
+    virtual void OnChallengeRestart();               // 0x0002D300 (shared with SeriesAbort)
 };
 
 class CB3ChampionshipChallenge
 {
 public:
-    virtual void Slot0();               // 0x0002D380 reset
-    virtual bool Slot1();               // 0x0002D400 start
-    virtual void Slot2();               // 0x0002D490 stop
+    virtual void Construct();               // 0x0002D380 reset
+    virtual bool Prepare();               // 0x0002D400 start
+    virtual void Release();               // 0x0002D490 stop
     virtual void Slot3();               // NullFunction
     virtual void Slot4();               // NullFunction
-    virtual void Slot5();               // 0x0002D510 next stage
-    virtual void Slot6();               // 0x0002D530 restart series
-    virtual void Slot7();               // 0x0002D560 stage finished
+    virtual void OnEndOfChallenge();               // 0x0002D510 next stage
+    virtual void OnChallengeRestart();               // 0x0002D530 restart series
+    virtual void OnChallengeFinishDriving();               // 0x0002D560 stage finished
 
     void ResetStandings();              // 0x0002D3A0 (this=EAX)
     void Restart(bool undo);            // 0x0002D4B0 (undo=AL, this=EDX)
     void LoadStage(int stage);          // 0x0002D5B0 (stage=EAX, this=EDX)
-    void Abort() { ((CRaceTaskBase *)this)->CRaceTaskBase::Slot6(); }   // the base's slot 6, this=ECX
+    void Abort() { ((CRaceTaskBase *)this)->CRaceTaskBase::OnChallengeRestart(); }   // the base's slot 6, this=ECX
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
-    int          m_04;                  // +0x04
+    int          m_type;                  // +0x04
     CSeriesInfo *m_info;                // +0x08
     int          m_0c;                  // +0x0C
     int          m_stage;               // +0x10

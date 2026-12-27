@@ -4,8 +4,8 @@
 #include "audio/sfxplayer.h"
 int g_w500SfxSink[4];
 static void (*volatile g_w500SfxClob)();
-void CSfxPlayer::Func_1421D0() { g_w500SfxSink[0] = (int)this; g_w500SfxClob(); }
-void CSfxPlayer::Func_1423C0() { g_w500SfxSink[1] = (int)this; g_w500SfxClob(); }
+void CSfxPlayer::PlayPointsTotal() { g_w500SfxSink[0] = (int)this; g_w500SfxClob(); }
+void CSfxPlayer::PlayPointsMulti() { g_w500SfxSink[1] = (int)this; g_w500SfxClob(); }
 void CSfxPlayer::PlayCash() { g_w500SfxSink[2] = (int)this; g_w500SfxClob(); }
 void CSfxPlayer::PlayCountdown(int step) { g_w500SfxSink[3] = step + (int)this; g_w500SfxClob(); }
 // esc359: this read before and after the call (game this=ESI: reads +0x13 and +0x7C around its 0x141010 call)

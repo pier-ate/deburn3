@@ -123,7 +123,7 @@ bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw 
             // fall through
         default:
             bank->list = owner->list;
-            ((CSoundBank *)bank)->Func_1C9840();
+            ((CSoundBank *)bank)->BuildEntries();
             RwBankFinish(owner);
             return true;
         }
@@ -138,7 +138,7 @@ bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw 
 
 // FUNCTION: 0x001c9840
 // Fills the bank's table of sounds from the loaded list and sorts it by id.
-void CSoundBank::Func_1C9840()
+void CSoundBank::BuildEntries()
 {
     CONV_STACK_THIS();
     unsigned count = RwListCount(m_list);
@@ -153,12 +153,12 @@ void CSoundBank::Func_1C9840()
         } while (i < count);
     }
     m_count = (signed char)count;
-    Func_1C9900();
+    SortEntries();
 }
 
 // FUNCTION: 0x001c98a0
 // Empties the table of sounds and frees the loaded list.
-void CSoundBank::Func_1C98A0()
+void CSoundBank::Unload()
 {
     if (m_list) {
         int i = 0;
@@ -180,7 +180,7 @@ void CSoundBank::Func_1C98A0()
 
 // FUNCTION: 0x001c9900
 // Sorts the table of sounds by id (bubble sort); FindBankSound relies on it.
-void CSoundBank::Func_1C9900()
+void CSoundBank::SortEntries()
 {
     CONV_STACK_THIS();
     if (0 < m_count) {
@@ -428,15 +428,15 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     cfg->m_20 = (int)m_effects;
     cfg->m_24 = (int)ls;
     m_player.Init((SPlayerInit *)&cfg->m_20);
-    m_banks.Init(m_effects, config->m_00, config->m_04);
-    m_voicePool.Init(config->m_08, m_effects, config->m_0c);
-    m_streams.Init(config->m_18, config->m_10, config->m_1c, (BYTE *)config->m_14);
+    m_banks.Init(m_effects, config->m_numBankSlots, config->m_bankSlotSizes);
+    m_voicePool.Init(config->m_numStreamVoices, m_effects, config->m_0c);
+    m_streams.Init(config->m_streamMemorySize, config->m_numStreams, config->m_fileDevice, (BYTE *)config->m_streamMemory);
     SYSTEMTIME st;
     GetSystemTime(&st);
     unsigned seed = ((st.wDay * 60 + st.wHour) * 60 + st.wMinute) * 60 + st.wSecond;
     g_rand4A1BE0.b = seed;
     g_rand4A1BE0.a = ~seed;
-    m_2e00 = 1;
+    m_openState = 1;
     m_pad2E05[0] = 0;
     if (g_audio3F7B84 == -1) g_audio3F7B84 = 0;
     if (g_audio3F7B88 == -1) g_audio3F7B88 = 0;
@@ -444,21 +444,21 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
 }
 
 // FUNCTION: 0x001ca4a0
-// Lays out the engine's bank slots and voice slots; the stages follow m_2e00 (1 or 0x18: start,
+// Lays out the engine's bank slots and voice slots; the stages follow m_openState (1 or 0x18: start,
 // 2: banks done, 0x17: ready). `c` is unused.
 bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
 {
     CONV_STACK(c);
-    switch (m_2e00) {
+    switch (m_openState) {
     case 1:
     case 0x18:
         if (!((CBankSlots *)&m_banks)->Layout(a))
             break;
-        m_2e00 = 2;
+        m_openState = 2;
     case 2:
         if (!((CSlotTable *)&m_voicePool)->Layout(b, d))
             break;
-        m_2e00 = 0x17;
+        m_openState = 0x17;
     case 0x17:
         return true;
     }
@@ -472,7 +472,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
     for (unsigned i = 0; i < listeners->m_count; i++)
         listeners->m_listeners[i]->Slot0();
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
-        ((CStreamVoice *)((char *)n + 8))->Func_1CB7E0();
+        ((CStreamVoice *)((char *)n + 8))->Update();
     ((CAudioStreamPool *)&m_streams)->Update();
     m_player.Update(b, sfxVolume, time, d);
 }
@@ -491,12 +491,12 @@ bool CSoundMgr::IsIdle()
     *(int *)(tmp0 + 0x4ec) = 0;
     memset(*(void * *)(self + 0x2de8), 0, *(int *)(self + 0x2de0) * 8);
     *(int *)(self + 0x528) = 0;
-    m_2e00 = 0x18;
+    m_openState = 0x18;
     return true;
 }
 
 // FUNCTION: 0x001ca620
-void CSoundMgr::Func_1CA620()
+void CSoundMgr::ReleaseEngine()
 {
     CONV_STACK_THIS();
     ((CListenerSet *)((char *)this + 0x520))->Release();
@@ -504,7 +504,7 @@ void CSoundMgr::Func_1CA620()
     }
     RwListDestroy(*(void **)((char *)this + 0x4E4));
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
-        ((CStreamVoice *)((char *)n + 8))->Func_1CB970();
+        ((CStreamVoice *)((char *)n + 8))->Release();
     ((CAudioStreamPool *)&m_streams)->Shutdown();
 }
 
@@ -546,9 +546,9 @@ void CAudioMgrBase::Resume()
     m->m_pad2E05[0] = 0;
 }
 
-// FUNCTION: 0x001ca780 ?Slot2@CSoundMgr@@
+// FUNCTION: 0x001ca780 ?IsPaused@CSoundMgr@@
 // Returns the flag byte at +0x2E05.
-bool CSoundMgr::Slot2()
+bool CSoundMgr::IsPaused()
 {
     return *((bool *)this + 0x2E05);
 }
@@ -805,7 +805,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
         ch->gain = params->m_volume;
     else
         ch->gain = 0.0f;
-    ch->noScale = params->m_46;
+    ch->noScale = params->m_ignoreVolumeOption;
     float v;
     if (ch->noScale)
         v = groupVol;
@@ -1093,12 +1093,12 @@ struct SStreamVoiceFile
 
 // FUNCTION: 0x001cb5b0
 // Opens the file `path` for the stream once its RenderWare stream is free; true when it is ready to play.
-bool CStreamVoice::Func_1CB5B0(const char *path, int b)
+bool CStreamVoice::OpenFile(const char *path, int b)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
     m_195 = 0;
     m_196 = 0;
-    m_18C = 0;
+    m_streamGroup = 0;
     flags18D = 0;
     int st = RwStreamGetState(handle);
     if (!v->m194) {
@@ -1139,7 +1139,7 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
     m_196 = 0;
     v->fade = -1.0f;
     if (!v->m194) {
-        Func_1CB5B0(path, b);
+        OpenFile(path, b);
         return false;
     }
     switch (RwStreamGetState(handle)) {
@@ -1150,18 +1150,18 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
     case 5: {
         SRwStreamQuery q;
         state = 2;
-        Func_1CBB50((float *)&a, &b);
+        GetPlayingInfo((float *)&a, &b);
         q.value = 0;
         q.mode = 3;
         q.flag = 1;
         RwStreamQuery(handle, &q);
         v->m190 = q.count;
-        Func_1CBD50(c);
+        AttachVoices(c);
         return true;
     }
     case 3:
         state = 1;
-        Func_1CBBC0(a, c);
+        RequestData(a, c);
         RwStreamSetState(handle, 3);
         break;
     }
@@ -1169,7 +1169,7 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 }
 
 // FUNCTION: 0x001cb7e0
-void CStreamVoice::Func_1CB7E0()
+void CStreamVoice::Update()
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
     if (!v->m194)
@@ -1182,14 +1182,14 @@ void CStreamVoice::Func_1CB7E0()
         v->fade = -1.0f;
         if (st == 5) {
             state = 2;
-            Func_1CBA60();
+            ApplyVolume();
             return;
         }
         break;
     case 8:
         if (st == 5) {
             state = 7;
-            Func_1CBA60();
+            ApplyVolume();
             return;
         }
         break;
@@ -1206,11 +1206,11 @@ void CStreamVoice::Func_1CB7E0()
             state = 4;
         break;
     }
-    Func_1CBA60();
+    ApplyVolume();
 }
 
 // FUNCTION: 0x001cb900
-bool CStreamVoice::Func_1CB900b()
+bool CStreamVoice::Close()
 {
     struct Raw { char active; char pad01[0x13F]; int count; char pad144[0x10]; void *items[1]; };
     Raw *r = (Raw *)this;
@@ -1227,7 +1227,7 @@ bool CStreamVoice::Func_1CB900b()
 }
 
 // FUNCTION: 0x001cb970
-void CStreamVoice::Func_1CB970()
+void CStreamVoice::Release()
 {
     RwAudioFree((void *)handle, 0, 0);
     int *p = (int *)((char *)this + 0x14C);
@@ -1267,18 +1267,18 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
     RwStreamCmd_1F9310(voice->handle, flag != 0);
     RwStreamSetState(voice->handle, 2);
     voice->state = 6;
-    voice->Func_1CBA60();
+    voice->ApplyVolume();
     voice->m_195 = 0;
 }
 
 // FUNCTION: 0x001cba60
-void CStreamVoice::Func_1CBA60()
+void CStreamVoice::ApplyVolume()
 {
     if (RwStreamGetState(handle) == 6 || RwStreamGetState(handle) == 5) {
         char *self = (char *)this;
         float base = (flags18D & 0x10) ? 1.0f : g_streamBaseVolume;
-        float groupVol = g_streamGroupLevels[m_18C].volume;
-        float master = g_streamGroupLevels[m_18C].master;
+        float groupVol = g_streamGroupLevels[m_streamGroup].volume;
+        float master = g_streamGroupLevels[m_streamGroup].master;
         for (unsigned i = 0; i < *(unsigned *)(self + 0x190); i++) {
             SRwVoiceLevel q;
             q.index = i;
@@ -1290,7 +1290,7 @@ void CStreamVoice::Func_1CBA60()
 }
 
 // FUNCTION: 0x001cbb50
-bool CStreamVoice::Func_1CBB50(float *level, int *value)
+bool CStreamVoice::GetPlayingInfo(float *level, int *value)
 {
     int s = RwStreamGetState(handle);
     if (s >= 5 && s <= 6) {
@@ -1306,7 +1306,7 @@ bool CStreamVoice::Func_1CBB50(float *level, int *value)
 }
 
 // FUNCTION: 0x001cbbc0
-void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
+void CStreamVoice::RequestData(unsigned remaining, int value)
 {
     char *self = (char *)this;
     SRwStreamQuery q;
@@ -1350,7 +1350,7 @@ struct SStreamVoiceRaw
 };
 
 // FUNCTION: 0x001cbca0
-void CStreamVoice::Func_1CBCA0(int a, float b, float c, float d, float e)
+void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
 {
     SStreamVoiceRaw *v = (SStreamVoiceRaw *)this;
     int end;
@@ -1372,7 +1372,7 @@ void CStreamVoice::Func_1CBCA0(int a, float b, float c, float d, float e)
 }
 
 // FUNCTION: 0x001cbd50
-void CStreamVoice::Func_1CBD50(int a)
+void CStreamVoice::AttachVoices(int a)
 {
     SStreamVoiceRaw *v = (SStreamVoiceRaw *)this;
     SRwStreamQuery q;
@@ -1389,7 +1389,7 @@ void CStreamVoice::Func_1CBD50(int a)
         v->outs[i] = vq.voice;
         Rw20C2D0((void *)vq.voice, v->voices[i]);
     }
-    Func_1CBCA0(-1, 1.0f, 0.708f, 0.0f, 0.125f);
+    SetMixLevels(-1, 1.0f, 0.708f, 0.0f, 0.125f);
 }
 
 // Raw view of the voice pool the init below fills (CSoundMgr+0x2DC4, 0x38 bytes).
@@ -1831,9 +1831,9 @@ void CVoice::SetParams(const CSoundParams *params)
 }
 void PoolVoiceUpdate(CPoolVoice *voice);
 
-// FUNCTION: 0x001cc700 Func_1CC700
+// FUNCTION: 0x001cc700 Update
 // Per frame: sends pitch and volume of the voice to its sound object and runs its fade-out (d = seconds passed).
-void CVoice::Func_1CC700(float d)
+void CVoice::Update(float d)
 {
     SVoiceUpd *v = (SVoiceUpd *)this;
     v->flags &= 0xDF;
@@ -2324,7 +2324,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_vz = 0.0f;
     m_sound = 0;
     m_volume = -1.0f;
-    m_20 = -1.0f;
+    m_pitch = -1.0f;
     m_frequency = -1.0f;
     m_pan = 1.175494351e-38f;
     m_34 = 0.0f;
@@ -2333,7 +2333,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_voice = -1;
     m_priority = 0;
     m_looped = false;
-    m_46 = false;
+    m_ignoreVolumeOption = false;
 }
 
 // FUNCTION: 0x001cd200
@@ -2429,13 +2429,13 @@ void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
     *(unsigned *)(self + 0x2884) = 0;
     for (unsigned char i = 0; i < 0x8C; i++) {
         CVoice *voice = (CVoice *)(self + 4 + i * 0x40);
-        voice->Func_1CC700(d);
+        voice->Update(d);
         if (!voice->IsPlaying() && !((voice->flags37 & 1) > 0)) {
             self[0x2784 + *(unsigned *)(self + 0x2884)] = i;
             ++*(unsigned *)(self + 0x2884);
         }
     }
-    Func_1CDBC0(d);
+    UpdateGroupFades(d);
 }
 
 // FUNCTION: 0x001cd760

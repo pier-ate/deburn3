@@ -15,7 +15,7 @@
 #define ONL_SETUP_E2D80
 #define ONL_SETTEXT_CAD00
 // esc97: the game's classes. CCC90 is not W, SetPromptTexts and SetText 0xCAD00 are (CAD00's callers 0x74750 and
-// 0x81320 pad for it). Func_B3340 is NEED through CAD00, so Func_B44D0 pads for B3340 as in the game.
+// 0x81320 pad for it). ShowAccountList is NEED through CAD00, so UpdateSessionStart pads for B3340 as in the game.
 #define ONL_FAITHFUL_W
 #define ONL_SETTEXT_ALIGN
 #include "online_standins.h"
@@ -28,8 +28,8 @@ int g_language;
 // g_textBank escapes too: 0xB34F0 reloads it after each store into the screen (the game's code takes its address).
 void *volatile g_b34Esc[] = { &g_netSession, &g_feFade, &g_textBank };
 // 0xB3340 is decompiled now (src).
-// 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
-bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
+// 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.
+bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
 {
     CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB); CONV_STACK(language);
@@ -39,8 +39,8 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     g_onlClob();
     return g_onlSink[1] != 0;
 }
-// 0xFC5D0 CNetSession::Func_FC5D0: this=EAX, a on the stack, ret 4; returns AL.
-bool CNetSession::Func_FC5D0(int a)
+// 0xFC5D0 CNetSession::Prepare: this=EAX, a on the stack, ret 4; returns AL.
+bool CNetSession::Prepare(int a)
 {
     CONV_STACK(a);
     int n = m_numPlayers;
@@ -100,8 +100,8 @@ extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
 void *volatile g_b34XEsc[] = { &g_xnetLink };
-// 0x1B6750 CXNetLink::Func_1B6750: this and passcode on the stack, ret 8.
-bool CXNetLink::Func_1B6750(const char *passcode)
+// 0x1B6750 CXNetLink::SendPassCode: this and passcode on the stack, ret 8.
+bool CXNetLink::SendPassCode(const char *passcode)
 {
     CONV_STACK_THIS();
     CONV_STACK(passcode);
@@ -109,8 +109,8 @@ bool CXNetLink::Func_1B6750(const char *passcode)
     g_onlSink[15] = (int)passcode + (int)this;
     return true;
 }
-// 0x1B6640 CXNetLink::Func_1B6640: this and gamertag on the stack, ret 8.
-int CXNetLink::Func_1B6640(const char *gamertag)
+// 0x1B6640 CXNetLink::SelectUser: this and gamertag on the stack, ret 8.
+int CXNetLink::SelectUser(const char *gamertag)
 {
     CONV_STACK_THIS();
     CONV_STACK(gamertag);
@@ -124,7 +124,7 @@ int CXNetLink::Func_1B6640(const char *gamertag)
 void CB3PromptsComponent::Release() { g_onlSink[17] <<= (int)this; g_onlSink[18] = *(short *)((char *)this + 8); *((char *)this + 0xA) = 0; }
 typedef void (CB3PromptsComponent::*PFN_B34Rel)();
 PFN_B34Rel volatile g_b34PinRel = &CB3PromptsComponent::Release;
-void CB3OnlineSignInPage::Slot1() {}
+void CB3OnlineSignInPage::Release() {}
 CB3OnlineSignInPage g_screen;
 
 // The prompt callee holds an aligned local, so LTCG keeps the stack aligned in its callers; it needs
@@ -142,20 +142,20 @@ int AlignedCaller2(unsigned kind)
     OnlineShowBackPrompt();
     return kind + 1;
 }
-// esc30: the aligned frame lives in its own helper (esc29). PollUserState is reached only from Slot0 (0xB32CC,
+// esc30: the aligned frame lives in its own helper (esc29). PollUserState is reached only from Update (0xB32CC,
 // `mov ebx,this`), a realigning virtual: an aligned HarnessEntry calling it made it re-home `this`.
 static __declspec(noinline) int AlignedHelper(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
-    g_screen.Func_B44D0();
-    g_screen.Func_B3340();
-    g_screen.Func_B4350();
+    g_screen.UpdateSessionStart();
+    g_screen.ShowAccountList();
+    g_screen.UpdatePasscode();
     return AlignedCaller(kind) + AlignedCaller2(kind);
 }
 extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 {
     CScreen *vs = &g_screen;
-    vs->Slot0();
+    vs->Update();
     g_screen.PollExitPrompt();
     g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     return AlignedHelper(kind);

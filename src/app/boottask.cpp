@@ -249,21 +249,21 @@ void CBootTask::Reset()
     m_step = 1;
 }
 
-// The task's own fields. m_220 / m_224 are the camera's angles, m_22c its distance, m_228 the turning of the wheels.
+// The task's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
 struct SBootState
 {
     char  m_pad000[0x220];
-    float m_220, m_224, m_228, m_22c;
-    bool  m_230, m_231, m_232, m_233, m_234;
+    float m_cameraPitch, m_cameraYaw, m_wheelSpin, m_cameraDistance;
+    bool  m_debrisAButton, m_debrisBButton, m_232, m_paintButton, m_234;
     char  m_pad235[3];
-    int   m_238, m_23c;
-    float m_240;
+    int   m_paint, m_needsSetup;
+    float m_debrisStrength;
     int   m_step;                       // +0x244
     int   m_248;
     bool  m_24c, m_24d;
     char  m_pad24e[2];
-    float m_fade;                       // +0x250 fade level 0..1
-    int   m_fadeState;                  // +0x254 0 off, 1 fading in, 2 on, 3 fading out
+    float m_partsOpen;                       // +0x250 fade level 0..1
+    int   m_partsState;                  // +0x254 0 off, 1 fading in, 2 on, 3 fading out
     char  m_pad258[8];
     float m_260, m_264, m_268;
     char  m_pad26c[4];
@@ -274,7 +274,7 @@ struct SBootState
     float m_290;
     int   m_294;
     char  m_pad298[0x320 - 0x298];
-    float m_320[6];
+    float m_partAngle[6];
 };
 
 // FUNCTION: 0x00012790
@@ -292,14 +292,14 @@ bool CBootTask::Start()
         g_raceViewReset = false;
         g_raceViewFlag = false;
         if (g_bootKeepView == 0) {
-            d->m_220 = g_k3A7950;
-            d->m_224 = -135.0f;
+            d->m_cameraPitch = g_k3A7950;
+            d->m_cameraYaw = -135.0f;
         }
-        d->m_228 = krBootStartTurn;
-        d->m_22c = krBootStartHeight;
-        d->m_238 = 0;
-        d->m_23c = 1;
-        d->m_240 = 1.0f;
+        d->m_wheelSpin = krBootStartTurn;
+        d->m_cameraDistance = krBootStartHeight;
+        d->m_paint = 0;
+        d->m_needsSetup = 1;
+        d->m_debrisStrength = 1.0f;
         d->m_248 = 2;
         d->m_260 = 1.0f;
         d->m_264 = 0.0f;
@@ -310,8 +310,8 @@ bool CBootTask::Start()
         d->m_280 = 0.0f;
         d->m_284 = 0.0f;
         d->m_288 = 1.0f;
-        d->m_fadeState = 0;
-        d->m_fade = 0.0f;
+        d->m_partsState = 0;
+        d->m_partsOpen = 0.0f;
         d->m_294 = 0;
         d->m_290 = 0.0f;
         d->m_24d = false;
@@ -320,13 +320,13 @@ bool CBootTask::Start()
         } else return false;
     case 2:
         ((CTaskLink *)this)->CTaskLink::Start();
-        d->m_230 = false;
-        d->m_231 = false;
+        d->m_debrisAButton = false;
+        d->m_debrisBButton = false;
         d->m_232 = false;
-        d->m_233 = false;
+        d->m_paintButton = false;
         d->m_234 = false;
         for (int i = 0; i < 6; i++)
-            d->m_320[i] = 0.0f;
+            d->m_partAngle[i] = 0.0f;
         return true;
     default:
         return true;
@@ -334,7 +334,7 @@ bool CBootTask::Start()
     return false;
 }
 
-// The parts of the racer that UpdateFade uses: the car's model with an angle per moving part, and the angles in use.
+// The parts of the racer that UpdateMovingParts uses: the car's model with an angle per moving part, and the angles in use.
 struct SBootFadeSrc
 {
     char        m_pad000[0xC];
@@ -356,40 +356,40 @@ struct SBootFadeB
 // FUNCTION: 0x00012930
 // The pad's input 0 swings all moving parts of the car (probably doors, bonnet and boot) out within half a
 // second, or back in. Not a fade of the screen: Update turns the parts by these angles.
-void CBootTask::UpdateFade(SBootFadeA *a, SBootFadeB *b)
+void CBootTask::UpdateMovingParts(SBootFadeA *a, SBootFadeB *b)
 {
     SBootState *d = (SBootState *)this;
     SBootFadeSrc *src = a->m_src;
     if (OnlinePadAxis0Active()) {
-        switch (d->m_fadeState) {
+        switch (d->m_partsState) {
         case 0:
-            d->m_fadeState = 1;
+            d->m_partsState = 1;
             break;
         case 2:
-            d->m_fadeState = 3;
+            d->m_partsState = 3;
             break;
         }
     }
-    switch (d->m_fadeState) {
+    switch (d->m_partsState) {
     case 1:
-        if (1.0f > d->m_fade) {
-            d->m_fade += g_frameTime * 2.0f;
-            d->m_fade = ClampF(d->m_fade, 0.0f, 1.0f);
+        if (1.0f > d->m_partsOpen) {
+            d->m_partsOpen += g_frameTime * 2.0f;
+            d->m_partsOpen = ClampF(d->m_partsOpen, 0.0f, 1.0f);
         } else {
-            d->m_fadeState = 2;
+            d->m_partsState = 2;
         }
         break;
     case 3:
-        if (d->m_fade > 0.0f) {
-            d->m_fade -= g_frameTime * 2.0f;
-            d->m_fade = ClampF(d->m_fade, 0.0f, 1.0f);
+        if (d->m_partsOpen > 0.0f) {
+            d->m_partsOpen -= g_frameTime * 2.0f;
+            d->m_partsOpen = ClampF(d->m_partsOpen, 0.0f, 1.0f);
         } else {
-            d->m_fadeState = 0;
+            d->m_partsState = 0;
         }
         break;
     }
     for (int i = 0; i < src->m_count; i++)
-        b->m_out[i] = src->m_levels[i] * d->m_fade;
+        b->m_out[i] = src->m_levels[i] * d->m_partsOpen;
 }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
@@ -456,10 +456,10 @@ void CBootTask::Update()
     char *list = *(char **)(*(char **)(matrix + 0x40) + 0x16c0);
     char *body = (char *)g_raceState.racers[0] + 0x90;
     if (list)
-        *(char **)(body + 0x1024) = list + d->m_238 * 12;
+        *(char **)(body + 0x1024) = list + d->m_paint * 12;
     char *model = *(char **)(matrix + 0x40);
-    if (d->m_23c) {
-        d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * krBootLengthScale;
+    if (d->m_needsSetup) {
+        d->m_cameraDistance = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * krBootLengthScale;
         CChildGroup *sub = &m_sub;
         if (m_sub.Activate()) {
             BtFloatAt(this, 0x1e0) = krBootStartSpin;
@@ -467,15 +467,15 @@ void CBootTask::Update()
             g_viewCamera.m_target = (CViewTarget *)sub;
             sub->m_40 = (int)&g_viewCamera;
         }
-        d->m_23c = 0;
+        d->m_needsSetup = 0;
     }
     ((CPartDyn *)(body + 0x300))->Update();
-    d->m_224 += OnlinePadClamped24() * krBootTurnRate;
-    d->m_220 += OnlinePadClamped25() * krBootTurnRate;
+    d->m_cameraYaw += OnlinePadClamped24() * krBootTurnRate;
+    d->m_cameraPitch += OnlinePadClamped25() * krBootTurnRate;
     float v = ActiveOnlinePad()->Value(27);
-    d->m_22c -= v * krBootZoomRate;
-    d->m_22c = ClampF(d->m_22c, krBootMinHeight, krBootMaxHeight);
-    d->m_228 = ActiveOnlinePad()->Value(23) * krBootSpinRate;
+    d->m_cameraDistance -= v * krBootZoomRate;
+    d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinHeight, krBootMaxHeight);
+    d->m_wheelSpin = ActiveOnlinePad()->Value(23) * krBootSpinRate;
     if (OnlinePadAxis14Latch((char *)this))
         d->m_24d = !d->m_24d;
     if (OnlinePadAxis1Latch((char *)this)) {
@@ -488,10 +488,10 @@ void CBootTask::Update()
         dir.Normalise();
         ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
-                         d->m_240 * 30000.0f, 0);
-        d->m_230 = true;
-        if (d->m_240 == 1.0f)
-            d->m_240 = 0.333f;
+                         d->m_debrisStrength * 30000.0f, 0);
+        d->m_debrisAButton = true;
+        if (d->m_debrisStrength == 1.0f)
+            d->m_debrisStrength = 0.333f;
     }
     if (OnlinePadAxis15Latch((char *)this)) {
         CVec4 up;
@@ -501,28 +501,28 @@ void CBootTask::Update()
         dir = up * -1.0f;
         ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
-                         d->m_240 * 10000.0f, 0);
-        d->m_231 = true;
-        if (d->m_240 == 1.0f)
-            d->m_240 = 0.333f;
+                         d->m_debrisStrength * 10000.0f, 0);
+        d->m_debrisBButton = true;
+        if (d->m_debrisStrength == 1.0f)
+            d->m_debrisStrength = 0.333f;
     }
     if (*(char **)(*(char **)(matrix + 0x40) + 0x16c0)) {
         float sel = ActiveOnlinePad()->Value(26);
         if (sel > krBootAxisLimit) {
-            if (!d->m_233) {
-                d->m_238 = Min(d->m_238 + 1, *(signed char *)(*(char **)(matrix + 0x40) + 0x16c8) - 1);
-                d->m_233 = true;
+            if (!d->m_paintButton) {
+                d->m_paint = Min(d->m_paint + 1, *(signed char *)(*(char **)(matrix + 0x40) + 0x16c8) - 1);
+                d->m_paintButton = true;
             }
         } else if (-0.5f > OnlinePadValue26()) {
-            if (!d->m_233) {
-                d->m_238 = Max(d->m_238 - 1, 0);
-                d->m_233 = true;
+            if (!d->m_paintButton) {
+                d->m_paint = Max(d->m_paint - 1, 0);
+                d->m_paintButton = true;
             }
         } else {
-            d->m_233 = false;
+            d->m_paintButton = false;
         }
     }
-    UpdateFade((SBootFadeA *)matrix, (SBootFadeB *)body);
+    UpdateMovingParts((SBootFadeA *)matrix, (SBootFadeB *)body);
     if (OnlinePadAxis19Active())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 1;
     else
@@ -550,7 +550,7 @@ void CBootTask::Update()
     {
         CMatrix *wheel = (CMatrix *)body;
         for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
-            float ang = (i & 1) ? d->m_228 : -d->m_228;
+            float ang = (i & 1) ? d->m_wheelSpin : -d->m_wheelSpin;
             CMatrix rot;
             rot = CMatrix::Rotation(wheel[i].row[0], ang);
             CVec4 keep;
@@ -558,19 +558,19 @@ void CBootTask::Update()
             CMatrix turned = wheel[i] * rot;
             wheel[i] = turned;
             wheel[i].row[3] = keep;
-            *(float *)(body + 0x4e8 + i * 4) = d->m_228 * krBootWheelRate;
+            *(float *)(body + 0x4e8 + i * 4) = d->m_wheelSpin * krBootWheelRate;
         }
     }
     {
         CMatrix rot;
-        rot = CMatrix::Rotation(g_bootAxisX, d->m_220);
+        rot = CMatrix::Rotation(g_bootAxisX, d->m_cameraPitch);
         CMatrix rotY;
-        rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
+        rotY = CMatrix::Rotation(g_bootAxisY, d->m_cameraYaw);
         CMatrix both = rot * rotY;
         CMatrix orient;
         orient = both;
         orient.GetQuat(BtVecAt(this, 0x1f0));
-        BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
+        BtVecAt(this, 0x200) = both.row[2] * -d->m_cameraDistance;
     }
     m_sub.Notify(g_frameTime);
     {
@@ -582,10 +582,10 @@ void CBootTask::Update()
             CVec4 keep;
             keep.v = part[j].row[3].v;
             CMatrix rot;
-            rot = CMatrix::Rotation(axis, d->m_320[j] - ((float *)(body + 0xf60))[j]);
+            rot = CMatrix::Rotation(axis, d->m_partAngle[j] - ((float *)(body + 0xf60))[j]);
             part[j] *= rot;
             part[j].row[3] = keep;
-            d->m_320[j] = ((float *)(body + 0xf60))[j];
+            d->m_partAngle[j] = ((float *)(body + 0xf60))[j];
         }
     }
     if (OnlinePadAxis12Latch((char *)this)) {
@@ -716,7 +716,7 @@ void CBootTask::Stop()
 {
     reset = true;
     if (owner)
-        owner->Slot2();
+        owner->Release();
     if (mode)
         mode->Stop();
     m_sub.Stop();

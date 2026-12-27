@@ -8,28 +8,28 @@
 #include "common/pin.h"
 
 static volatile int g_lobbySlotSink;
-void  CLobbyClient::Reset(int a) { g_lobbySlotSink = a; }
-int   CLobbyClient::GetGameCount(int a) { return a + 1; }
-int   CLobbyClient::Logout() { return 2; }
+void  CLobbyClient::Construct(int a) { g_lobbySlotSink = a; }
+int   CLobbyClient::GetMemoryRequirements(int a) { return a + 1; }
+int   CLobbyClient::DisconnectFromServer() { return 2; }
 int   CLobbyClient::AbortRequest() { return 3; }
 int   CLobbyClient::GetErrorText(char *out) { *out = 0; return 4; }
 int   CLobbyClient::GetRequestStatus2(int a, int b) { return a + b; }
 bool  CLobbyClient::IsLoggedIn() { return m_loggedIn; }
 int   CLobbyClient::GetUserId() { return m_userId; }
 void  CLobbyClient::StartGame() { g_lobbySlotSink = 5; }
-bool  CLobbyClient::IsGameRanked() { return m_busy; }
-void  CLobbyClient::ClearGameRanked() { g_lobbySlotSink = 6; }
+bool  CLobbyClient::HasLaunched() { return m_busy; }
+void  CLobbyClient::LaunchComplete() { g_lobbySlotSink = 6; }
 bool  CLobbyClient::PopMessage(char **t, int *s, int u) { *t = 0; *s = u; return false; }
 int   CLobbyClient::GetOwnPlayerId() { ASM_OPAQUE(); return 7; }   // m30: original (0x1BBBE0) contains asm
 void  CLobbyClient::FindUserByMail(const char *m) { g_lobbySlotSink = *m; }
 void  CLobbyClient::FindUserByName(const char *n) { g_lobbySlotSink = *n + 1; }
-bool  CLobbyClient::SetPresenceCallback(int a, int b) { g_lobbySlotSink = a + b; return true; }
-void *CLobbyClient::GetGameList() { return m_gameList; }
-void  CLobbyClient::QueryOnline(const char *p, int a, int b) { g_lobbySlotSink = *p + a + b; }
-void *CLobbyClient::GetRoom(int i) { return m_rooms[i]; }
-bool  CLobbyClient::SetBuddyCallback(int a, int b) { g_lobbySlotSink = a - b; return true; }
-void *CLobbyClient::GetRoomInfo() { return m_room; }
-bool  CLobbyClient::IsConnected() { return m_connected; }
+bool  CLobbyClient::RegisterServerDisconnectCallback(int a, int b) { g_lobbySlotSink = a + b; return true; }
+void *CLobbyClient::GetSessionKey() { return m_sessionKey; }
+void  CLobbyClient::GetRoomUserIn(const char *p, int a, int b) { g_lobbySlotSink = *p + a + b; }
+void *CLobbyClient::GetAlternateAccountName(int i) { return m_alternateNames[i]; }
+bool  CLobbyClient::RegisterChatMessageCallback(int a, int b) { g_lobbySlotSink = a - b; return true; }
+void *CLobbyClient::GetCurrentLobbyName() { return m_room; }
+bool  CLobbyClient::AmIInGame() { return m_inGame; }
 void  CLobbyClient::Vfn42() { g_lobbySlotSink = 42; }
 int   CLobbyClient::CreateIdentGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize + 11; return 11; }
 int   CLobbyClient::CreateGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize; return 43; }

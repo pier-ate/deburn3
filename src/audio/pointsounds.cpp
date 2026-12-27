@@ -16,7 +16,7 @@ void CSfxPlayer::StopVoice()
 }
 
 // FUNCTION: 0x001421a0
-void CSfxPlayer::Func_1421A0()
+void CSfxPlayer::PlayPointsCount()
 {
     if (!m_busy) {
         Play(0, 0x5B5CED8476000000ui64, 0.33f, 1.0f, true, 0.0f);
@@ -25,7 +25,7 @@ void CSfxPlayer::Func_1421A0()
 }
 
 // FUNCTION: 0x001421d0
-void CSfxPlayer::Func_1421D0()
+void CSfxPlayer::PlayPointsTotal()
 {
     Play(m_channelB, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
 }

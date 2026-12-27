@@ -50,19 +50,19 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
     CScreenView0B8 *view = (CScreenView0B8 *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     view->m_filter = filter;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[3141]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x10000000041ULL, 0);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[3141]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
+    g_widgetMgr.m_promptBar.Refresh();
     view->m_header.count = 0;
     view->m_header.columns = 3;
     SMenuBody *body = &view->m_body[0];
@@ -70,24 +70,24 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     body->items = (void *)kRowChoices0;
     body->style = 6;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
     view->m_body[1].title = g_textBank->strings[955];
     view->m_body[1].items = (void *)kRowChoices1;
     view->m_body[1].style = 4;
     view->m_body[1].kind = 4;
-    view->m_body[1].m_0e = 0;
-    view->m_body[1].m_10 = 0;
+    view->m_body[1].m_disabled = 0;
+    view->m_body[1].m_choiceDisabled = 0;
     view->m_body[1].m_04 = 0;
     view->m_body[2].title = g_textBank->strings[1005];
     view->m_body[2].items = (void *)kRowChoices2;
     view->m_body[2].style = 0xB;
     view->m_body[2].kind = 4;
-    view->m_body[2].m_0e = 0;
-    view->m_body[2].m_10 = 0;
+    view->m_body[2].m_disabled = 0;
+    view->m_body[2].m_choiceDisabled = 0;
     view->m_body[2].m_04 = 0;
-    g_widgetMgr.m_w0B9C.OpenList(&view->m_header, g_k398CC0, body);
+    g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, g_k398CC0, body);
     view->m_08 = view->m_filter->a;
     view->m_04 = 0;
     view->m_0c = view->m_filter->b;
@@ -97,22 +97,22 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
             break;
         }
     }
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, view->m_0c, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_0c, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, view->m_08, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_08, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, view->m_04, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_04, krItemTextCentreX[type]);
     return true;
 }
 
-// FUNCTION: 0x000ab520 ?Slot0@CB3OnlineOptimatchOptionsPage@@UAEXXZ
+// FUNCTION: 0x000ab520 ?Update@CB3OnlineOptimatchOptionsPage@@UAEXXZ
 // Per-frame input of the screen once it is fully shown (phase 5): back / the home button leave, accept
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
-void CB3OnlineOptimatchOptionsPage::Slot0()
+void CB3OnlineOptimatchOptionsPage::Update()
 {
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     if (g_feFade.m_phase != 5)
@@ -195,14 +195,14 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
         if (--*value < 0)
             *value = count - 1;
     } else if (g_game.input.MenuRight(0)) {
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         if (++*value >= count)
             *value = 0;
     }
     int now = *value;
     if (now != old) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[view->m_header.count].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.count].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(view->m_header.count, now, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_header.count, now, krItemTextCentreX[type]);
     }
 }

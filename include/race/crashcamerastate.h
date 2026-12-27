@@ -13,7 +13,7 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168FC0
 
     CRacer *m_racer;                    // +0x18 the racer being watched
-    float   m_1c;                       // +0x1C
+    float   m_restartDelay;                       // +0x1C
 };
 
 // 0x169390 (flow=EAX, state=EDI; caller-pop): the state's method with its owner passed in EAX.

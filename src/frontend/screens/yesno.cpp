@@ -37,18 +37,18 @@ void ShowPromptBar();
 bool CB3NFSConfirmPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xBE3]);   // +0x2F8C
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xBE3]);   // +0x2F8C
     ShowPromptBar();
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
@@ -61,13 +61,13 @@ static __forceinline void BackOut()
     PlayFeBackSound();
 }
 
-// FUNCTION: 0x0007b7c0 ?Slot0@CB3NFSConfirmPage@@
+// FUNCTION: 0x0007b7c0 ?Update@CB3NFSConfirmPage@@
 // The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
 // with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
-void CB3NFSConfirmPage::Slot0()
+void CB3NFSConfirmPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+        switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 4:
             g_feFade.m_pad = g_game.input.m_b38;
             g_feFade.m_result = 0;
@@ -91,8 +91,8 @@ void CB3NFSConfirmPage::Slot0()
 // Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
 void ShowPromptBar()     // must not be static: the linker's order file names it
 {
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *text = strings[0x8C4];                // +0x2310
     const unsigned short *button1 = 0;
@@ -101,10 +101,10 @@ void ShowPromptBar()     // must not be static: the linker's order file names it
         button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
     if (g_promptButtons[7].second <= 9)
         button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x109, 3);
 }
 
 // Nothing reads these two, in the game either.

@@ -35,9 +35,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // Callers 0x66B70: this=ECX, canRestart=AL, b pushed.
     if (n == 1)
-        g_drvSink = g_screenMgr.m_s0C0C.Open(false, true);
+        g_drvSink = g_screenMgr.m_challengeInfo.Open(false, true);
     else
-        g_drvSink = g_screenMgr.m_s0C0C.Open(g_game.current->mode->CanRestart(), false);
+        g_drvSink = g_screenMgr.m_challengeInfo.Open(g_game.current->mode->CanRestart(), false);
 }
 
 // ---- the driver of screens_003.cpp until q2x (tools/filemerge.py) ----

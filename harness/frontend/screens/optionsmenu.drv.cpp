@@ -25,12 +25,12 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 
-void CB3MyBurnoutSettingsPage::Slot1() {}
+void CB3MyBurnoutSettingsPage::Release() {}
 CB3MyBurnoutSettingsPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_screen.Activate();                    // 0x6974B (mov eax,0x55ABC4)
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

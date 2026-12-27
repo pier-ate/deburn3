@@ -5,15 +5,15 @@
 
 struct CGameOptions
 {
-    unsigned char  m_00[0x2C];          // 0x00 reset to 0x0F (eleven dwords, rep stosd)
+    unsigned char  songFlags[0x2C];          // 0x00 reset to 0x0F (eleven dwords, rep stosd)
     bool           rumble[4];           // 0x2C per pad (front end's padSwitch; copied to
                                         //      g_game.input.rumbleOn by ApplySound)
     signed char    screenX;             // 0x30 screen position adjust (* 0.0075)
     signed char    screenY;             // 0x31 (* -0.0075)
     char           m_32;
     char           m_33;
-    signed char    musicVolume;         // 0x34 0..100 (default 90)
-    signed char    sfxVolume;           // 0x35 0..100 (default 90)
+    signed char    sfxVolume;         // 0x34 0..100 (default 90)
+    signed char    musicVolume;           // 0x35 0..100 (default 90)
     char           m_36;                // 0x36 (default 90)
     char           m_37;
     char           m_38;

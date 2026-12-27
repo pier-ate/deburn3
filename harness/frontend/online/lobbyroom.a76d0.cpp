@@ -18,7 +18,7 @@ int  LobbyListCount(void *list) { g_l76Esc = list; g_l76Clob(); return g_l76Sink
 PIN_FUNC(LobbyListUpdate);
 PIN_FUNC(LobbyListCount);
 // 0x1BB5B0 (this=ECX, ret 0x10) and 0x1BB4B0 (slot 17, ret 0xC): enumerate through the callback.
-int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *ctx)
+int CLobbyClient::ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb, void *ctx)
 {
     g_l76Sink[10] = (int)this;
     CONV_STACK(first); CONV_STACK(last); CONV_STACK(cb); CONV_STACK(ctx);
@@ -28,8 +28,8 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return g_l76Sink[3];
 }
 typedef int (CLobbyClient::*PFN_L76ListPlayers)(int, int, LobbyPlayerListCb, void *);
-PIN_METHOD(CLobbyClient, ListPlayers, PFN_L76ListPlayers);
-int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
+PIN_METHOD(CLobbyClient, ForAllPlayersInLobby, PFN_L76ListPlayers);
+int CLobbyClient::GetPlayerInLobby(int index, PlayerListCb cb, void *ctx)
 {
     g_l76Sink[11] = (int)this;
     CONV_STACK(index); CONV_STACK(cb); CONV_STACK(ctx);

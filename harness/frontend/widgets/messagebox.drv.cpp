@@ -59,7 +59,7 @@ void CFeTexDict::Free(int layer, void *mem)
 extern int g_fe_5710B0;
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5710B8, g_fe_5710B0, g_fe_571074
-void *volatile g_esc538c[] = { &g_feFade.m_texDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
+void *volatile g_esc538c[] = { &g_feFade.m_texDict.m_layers, &g_widgetMgr.m_table.m_active };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -81,7 +81,7 @@ static __declspec(noinline) float MeasureFontText(const CFont *font, const unsig
     }
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
-// esc588: 0x1C0F50 HudFontTextWidth (font=EDI, text=EDX, ret XMM0): called from Func_D0890's inline
+// esc588: 0x1C0F50 HudFontTextWidth (font=EDI, text=EDX, ret XMM0): called from Open's inline
 // SetupFontText copy; the real body (render2d/sprites).
 float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
@@ -182,8 +182,8 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
 
 __declspec(noinline) void CallD1830(CB3ProfileMessageBoxComponent *w, int index)
 {
-    w->Func_D1830(false, index, 320.0f);
-    w->Func_D1830(true, index, 320.0f);
+    w->LayoutLabel(false, index, 320.0f);
+    w->LayoutLabel(true, index, 320.0f);
 }
 
 // The formatters must not sit below an aligned frame: called from a function holding the aligned
@@ -203,9 +203,9 @@ __declspec(noinline) int CallWidget(int index, float t)
     CallD1830(w, index);
     g_sink[15] = w->GetAnswer(0, 1);
     w->MoveBar(t);
-    ((CFeWidget *)w)->Slot0((int)*(int *)&t);    // p564: the real Slot0 (dt bits on the stack)
+    ((CFeWidget *)w)->UpdateFrame((int)*(int *)&t);    // p564: the real UpdateFrame (dt bits on the stack)
     g_sink[14] = w->FillItems(index);
-    CVec2 r = w->Func_D1E10(g_textBank->strings[1], index);
+    CVec2 r = w->PanelSize(g_textBank->strings[1], index);
     g_fsink[0] = r.x + r.y;
     w->Release();
     return NewestSaveSlot();
@@ -228,20 +228,20 @@ __declspec(noinline) void ReleaseProvider()
     ReleaseIfShown();
 }
 
-// esc588: the game calls Func_D0890 from 58 unaligned sites with a constant `this` in EBX and the flag in CL
-// (`mov ebx, 0x556820; xor cl, cl`, e.g. 0x68A88, 0x70040) and through the wrapper Func_D0860. Called from the
+// esc588: the game calls Open from 58 unaligned sites with a constant `this` in EBX and the flag in CL
+// (`mov ebx, 0x556820; xor cl, cl`, e.g. 0x68A88, 0x70040) and through the wrapper OpenTextId. Called from the
 // aligned CallWidget (a CVec2 local), D0890 took `this` on the stack (R7d); these unaligned sites give EBX.
 __declspec(noinline) void CallMsgBox(int textId, int index)
 {
-    g_w538.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    g_w538b.Func_D0890(false, 1, g_textBank->strings[textId], 1, 0);
+    g_w538.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    g_w538b.Open(false, 1, g_textBank->strings[textId], 1, 0);
 }
 // esc590: the game's only D0860 caller (0x7F6EE in 0x7F1E0) is aligned and D0860 pads (`push ecx`) for
-// Func_D0890 (a W): call it from a NEED helper under a provider, like ReleaseIfShown, with the game's
+// Open (a W): call it from a NEED helper under a provider, like ReleaseIfShown, with the game's
 // constant arguments (`mov edx,0x8bd; push 1; push 1; push ebx; push ebx`). textId/index are unused here.
 __declspec(noinline) void CallD0860(int textId, int index)
 {
-    g_w538.Func_D0860(0x8BD, 1, 1, false, 0);
+    g_w538.OpenTextId(0x8BD, 1, 1, false, 0);
     AlignNeedLeaf0();
 }
 __declspec(noinline) void CallD0860Provider(int textId, int index)

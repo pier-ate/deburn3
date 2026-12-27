@@ -31,7 +31,7 @@ static __declspec(noinline) void CarFireAligned(const CVec4 *src, int mode)
     rows.b = src[1];
     CVec4 v;
     v.v = src[2].v;
-    rows.Func18A170(&g_fxFireSys, &g_carVecs, &v);
+    rows.StartExplosionFire(&g_fxFireSys, &g_carVecs, &v);
 }
 
 static CVec4 g_carSrc[3];

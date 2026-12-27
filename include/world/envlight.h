@@ -15,8 +15,8 @@ struct CEnvHeader
     float f40, f44, f48, f4C, f50, f54, f58, f5C;
     CVec4 v60;
     CVec4 v70;
-    CVec4 v80;
-    float f90, f94, f98, f9C, fA0, fA4, fA8, fAC;
+    CVec4 sunDir;
+    float flareSize, f94, sunTexA, sunTexB, sunTexC, flareTex, fA8, fAC;
 
     CEnvHeader &operator=(const CEnvHeader &o);     // 0x00188C00 (this=EAX, o=ECX)
 };

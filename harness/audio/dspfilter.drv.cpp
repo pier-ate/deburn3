@@ -41,7 +41,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CFxParams *p, flo
 {
     ((CEngineDsp *)&g_dsp[player])->Init(p);   // 0x135089 (this=ESI, effects=EAX)
     // 0x159250: lea esi,[ebx+0xB8]; push [edi+0x18]; mov ecx,esi; call 0x152B50 (a in XMM0)
-    ((CEngineDsp *)&g_dsp[player])->Func_152720();   // 0x13F0F2 (this=ESI)
+    ((CEngineDsp *)&g_dsp[player])->Update();   // 0x13F0F2 (this=ESI)
     CDspFilter *f = &g_dsp[player].a;
     f->SetGains(gainA * 0.5f, p->gainB);
     // 0x159304: push [edi]; mov eax,ebx; call 0x152BE0 (this in ESI), ids 0..

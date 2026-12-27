@@ -10,16 +10,16 @@
 struct CCamCar
 {
     char     pad00[0x204];
-    CMatrix *m_204;             // +0x204
+    CMatrix *m_matrix;             // +0x204
 };
 
 // CB3BehaviourKeyFrame (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
 class CB3BehaviourKeyFrame : public CCameraBase
 {
 public:
-    virtual bool Fill(CCamOut *out);                    // slot 2, 0x15DA10
-    virtual void V03(int) {}                            // 0x249B0
-    virtual void FillPose(CCamOut *out, int unused);    // slot 4, 0x15DB50 (callee-pop 8)
+    virtual bool Prepare(CCamOut *out);                    // slot 2, 0x15DA10
+    virtual void Release(int) {}                            // 0x249B0
+    virtual void Update(CCamOut *out, int unused);    // slot 4, 0x15DB50 (callee-pop 8)
 
     char        m_pad04[4];
     CPlacement *m_place;                                // +0x08

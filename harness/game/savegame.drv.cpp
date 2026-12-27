@@ -51,9 +51,9 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern int g_loadRetry;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 #include "common/soundmgrstorage.h"     // g_soundMgr 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
-void CSoundMgr::Slot0() {}
-void CSoundMgr::Slot1() {}
-bool CSoundMgr::Slot2() { return false; }
+void CSoundMgr::PauseAll() {}
+void CSoundMgr::UnpauseAll() {}
+bool CSoundMgr::IsPaused() { return false; }
 void CSoundMgr::LoadEffects() {}
 void CSoundMgr::DisableEffects() {}
 int g_loadedSlot;

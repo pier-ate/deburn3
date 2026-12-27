@@ -117,7 +117,7 @@ void DrawRoadDebug()
     BindDrawTexture(0);
     RwXbSetRenderState(0x40, 0);
 
-    int index = g_trafficSystem.m_363A4;
+    int index = g_trafficSystem.m_nextSectionSlice;
     if (index < g_raceState.numSplits) {
         // Walk back along link 0 to the first segment of the road.
         CRoadSeg *seg = &g_roadSegs[0];

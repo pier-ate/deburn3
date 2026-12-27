@@ -45,5 +45,5 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 // 0xFF160: a=EAX, b=ECX, result in XMM0.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
-// 0x141700 CSfxPlayer::Func_141700 (this and other on the stack, car=EDX, ret 8): the real body, linked from
+// 0x141700 CSfxPlayer::PlayShuntAtCar (this and other on the stack, car=EDX, ret 8): the real body, linked from
 // src/audio/sfxplayer.cpp through score.sfx.cpp (w49aj; the old stand-in is gone).

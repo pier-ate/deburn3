@@ -26,8 +26,8 @@ extern CVec2 g_fe_4A3000;               // 0x004A3000 (0, 0)
 class CB3OnlineLoginToLobbyPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xA5500
-    void Slot1();                       // the vtable slot holds 0xA57A0, FreeBuffers itself
+    void Update();                       // 0xA5500
+    void Release();                       // the vtable slot holds 0xA57A0, FreeBuffers itself
     void PollAccept();                  // 0xA5E30 (this ESI)
     void ShowDeclinePrompt();           // 0xA5E70 (this EAX)
     void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX)

@@ -66,7 +66,7 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
 }
 
 // FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z
-// Reads one packet of controls (8 bytes if `full`, else 3) from the snapshot. If the snapshot's f84 is clear, it first
+// Reads one packet of controls (8 bytes if `full`, else 3) from the snapshot. If the snapshot's replaying is clear, it first
 // replaces the packet in the buffer with this object's own controls. False if the buffer is too short or the packet's
 // top three button bits are not 0. The two returns at the end must stay, and the stream calls must get pkt.Data().
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
@@ -83,7 +83,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
             return false;
         s->Read(basic, 3);
     }
-    if (!snap->f84) {
+    if (!snap->replaying) {
         if (full) {
             // Seek must go through the snapshot's member and Tell through s.
             StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 8);
@@ -94,7 +94,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
             Pack((CControlPacket *)basic, 0);
             s->Write(basic, 3);
         }
-        snap->f80++;
+        snap->packetsWritten++;
     }
     unsigned char extra;
     memset(this, 0, sizeof(*this));
@@ -102,7 +102,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
         extra = Unpack(&pkt);
     else
         extra = UnpackBasic((CControlPacket *)basic);
-    snap->f7c++;
+    snap->packetsRead++;
     if (extra)
         return false;
     return true;

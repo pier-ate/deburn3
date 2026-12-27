@@ -18,7 +18,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];
     if (g_promptButtons[prompt].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, button1, button2, style, flag);
+    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, style, flag);
 }
 
 // The same, written out at the call site. Must be used where the game's function calls SetPromptTexts itself and pads
@@ -32,7 +32,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
             fe_button1_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];            \
         if (g_promptButtons[prompt].second <= 9)                                                          \
             fe_button2_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];           \
-        g_widgetMgr.m_w0E70.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, style, flag);     \
+        g_widgetMgr.m_messageBox.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, style, flag);     \
     } while (0)
 
 #define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby

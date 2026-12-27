@@ -1,6 +1,6 @@
 // Stand-ins and globals for TallyStartRow 0xB5D80 (src/frontend/widgets/crashtallysprites.cpp): the sound cues,
 // the text formatters, the pause-widget calls and the globals it reads. Conventions from the game's callees:
-// Func_141F90 this=ESI ret 8; PlayCashBonus/PlayCount/PlayHBreak this=ESI; PlayCBreak/PlayMulti/PlayNMulti/
+// PlayTallySwoosh this=ESI ret 8; PlayCashBonus/PlayCount/PlayHBreak this=ESI; PlayCBreak/PlayMulti/PlayNMulti/
 // PlaySteal this=EAX; PlayMedal medal=EAX ding=CL this=ESI; FormatMoney out=EAX value=EDX;
 // FormatWithText text=EAX fmt=ECX dst on the stack (caller-pop); SetAmount this/pos/last on the stack (ret 0xC);
 // SwapAmounts this=EAX; Is390 this=EAX.
@@ -39,7 +39,7 @@ void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, 
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 CB3SoundListener, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).
-void CSfxPlayer::Func_141F90(float volume, float pitch)
+void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     if (m_cooldown == 0) {
         if (pitch < 2.0f)

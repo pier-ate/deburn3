@@ -74,4 +74,4 @@ void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 
 // Base-class virtuals the vtable references (0x4E1B0 / 0x4E2F0).
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { CONV_STACK(t); CONV_STACK(a); g_sink13 = (int)t + a + b + fadeIn; }
-void CB3HUDComponent::Slot2(bool on, int state, int prev) { CONV_STACK(on); CONV_STACK(state); CONV_STACK(prev); g_sink13 = state + prev + on; }
+void CB3HUDComponent::StartTransition(bool on, int state, int prev) { CONV_STACK(on); CONV_STACK(state); CONV_STACK(prev); g_sink13 = state + prev + on; }

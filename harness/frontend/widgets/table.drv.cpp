@@ -9,7 +9,7 @@
 #include "core/conv.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
-void CB3TableComponent::Slot0(int arg) {}
+void CB3TableComponent::UpdateFrame(int arg) {}
 void CB3TableComponent::Release() {}
 CB3TableComponent g_w4A8;
 extern int g_feArrowsEnabled;

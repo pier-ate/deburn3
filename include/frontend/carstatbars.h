@@ -11,7 +11,7 @@
 class CB3CarStatsComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xBF7F0 (the arg is a float frame time)
+    void UpdateFrame(int arg);                // 0xBF7F0 (the arg is a float frame time)
     void Release();
 
     void Init();                        // 0xBEB80 (this=EAX)
@@ -21,16 +21,16 @@ public:
     // sprites); this=ESI, b on the stack (ret 4). Called by OpenCarShow 0x717B0.
     bool Open(bool b);                  // returns true
 
-    CFeSpriteDef *m_a[2];               // +0x0C (layer + 1)
+    CFeSpriteDef *m_darkArrows[2];               // +0x0C (layer + 1)
     CFeSpriteDef *m_sprites[2];         // +0x14 (layer + 2)
-    CFeSpriteDef *m_b[2];               // +0x1C (layer)
+    CFeSpriteDef *m_labels[2];               // +0x1C (layer)
     float         m_cur[2];             // +0x24 eased values
     float         m_target[2];          // +0x2C targets
     CFeSpriteDef *m_rootPos;            // +0x34 root node (its position follows the lobby)
     CFeSpriteDef *m_root;               // +0x38 root node
     bool          m_want;               // +0x3C
     bool          m_shown;              // +0x3D
-    bool          m_3e;                 // +0x3E
+    bool          m_hidden;                 // +0x3E
     char          m_3f;
 };
 

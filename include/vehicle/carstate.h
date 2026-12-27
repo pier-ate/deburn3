@@ -32,8 +32,8 @@ struct __declspec(align(16)) CCarStateBlock
     CVec4         v120;                         // +0x120
     char          c130;                         // +0x130
     char          pad131[0x140 - 0x131];
-    CVec4         v140;                         // +0x140
-    CVec4         v150;                         // +0x150
+    CVec4         hitPos;                         // +0x140
+    CVec4         hitDir;                         // +0x150
     int           i160, i164, i168, i16C, i170, i174, i178, i17C, i180;   // +0x160
     char          c184, c185;                   // +0x184
     char          pad186[0x188 - 0x186];
@@ -63,9 +63,9 @@ struct __declspec(align(16)) CCarSimState
 {
     CMatrix        m000[12];                    // +0x000
     CCarStateBlock m300;                        // +0x300
-    CVec4          v490;                        // +0x490
+    CVec4          groundNormal;                        // +0x490
     int            i4A0, i4A4, i4A8;            // +0x4A0
-    char           c4AC[12];                    // +0x4AC (+0x4B2: per-part state bytes)
+    char           wheelState[12];                    // +0x4AC (+0x4B2: per-part state bytes)
     int            i4B8[18];                    // +0x4B8
     CMatrix        m500[16];                    // +0x500
     CMatrix        m900[12];                    // +0x900
@@ -74,10 +74,10 @@ struct __declspec(align(16)) CCarSimState
     CCarSimSlot    sF30[2];                     // +0xF30
     int            iF60[36];                    // +0xF60
     CVec4          vFF0;                        // +0xFF0
-    CVec4          v1000;                       // +0x1000 part target (x, y, z, time)
+    CVec4          partTarget;                       // +0x1000 part target (x, y, z, time)
     int            i1010;                       // +0x1010
     char           c1014[16];                   // +0x1014 mode, flags, dirty, ...
-    int            i1024, i1028, i102C;         // +0x1024
+    int            i1024, gear, engineRpm;         // +0x1024
     char           c1030[4];                    // +0x1030
 
     CCarSimState &operator=(const CCarSimState &o);     // 0x00118E60 (this=ESI, o=EDI): member-wise copy

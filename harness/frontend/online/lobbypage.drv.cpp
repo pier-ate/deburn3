@@ -66,15 +66,15 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
     ((COnlPinned *)this)->Touch();
     g_onlSink[4] = arg;
 }
-// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { g_onlSink[5] = m_enabled; g_onlClob(); }
-void CSfxPlayer::Func_141480() { g_onlSink[27] = m_started; g_onlClob(); }
+// 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
+void CSfxPlayer::PlaySelect() { g_onlSink[5] = m_enabled; g_onlClob(); }
+void CSfxPlayer::PlayBack() { g_onlSink[27] = m_started; g_onlClob(); }
 // 0x1BBB70 CLobbyClient::GetHostPlayerId: virtual (standard thiscall, pinned); the call on the object is direct.
 int CLobbyClient::GetHostPlayerId() { g_onlClob(); return m_error; }
 typedef int (CLobbyClient::*PFN_OnlGetHost)();
 PFN_OnlGetHost volatile g_onlPinGHP = &CLobbyClient::GetHostPlayerId;
-// 0xFD6B0 CNetSession::Func_FD6B0: this=EAX, calls out.
-void CNetSession::Func_FD6B0()
+// 0xFD6B0 CNetSession::RebuildPlayerList: this=EAX, calls out.
+void CNetSession::RebuildPlayerList()
 {
     ONL_ALIGNED_FRAME();                // 0xFBF50 below it holds aligned locals
     g_onlSink[24] = (int)this;
@@ -128,9 +128,9 @@ int CNetComms::GetVoiceIcon() { g_onlClob(); g_onlSink[17] = m_numVoicePeers; g_
 #include "common/leafclob.h"
 void CNetMsgVoiceState::Post(unsigned char st) { g_onlSink[14] = (int)this; OnlFast(0, st); LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_onlClob())
 // 0x1BAF70: this=ECX, calls out.
-void CLobbyClient::Func_1BAF70() { ((COnlPinned *)this)->Touch(); g_onlSink[25] = 1; }
+void CLobbyClient::LeaveCurrentGame() { ((COnlPinned *)this)->Touch(); g_onlSink[25] = 1; }
 // 0x1BC900 CLobbyClient slot 50: this=ECX, record and mode on the stack, ret 8.
-void CLobbyClient::Func_1BC900(const void *record, int mode)
+void CLobbyClient::KickPlayer(const void *record, int mode)
 {
     CONV_STACK(record);
     CONV_STACK(mode);
@@ -201,18 +201,18 @@ void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 
 // The row helpers are `inline` in the game (ClearRow inlines them): keep every call below out of line.
 #pragma inline_depth(0)
-// The game's callers (the state dispatch in Slot0 0x9EE60, ...) build 8-aligned frames; two such
+// The game's callers (the state dispatch in Update 0x9EE60, ...) build 8-aligned frames; two such
 // callers make LTCG keep the stack aligned in the targets (the dead `push ecx` slot).
 void AlignedCaller1(int n)
 {
     ONL_ALIGNED_FRAME();
     g_screenLobby.ShowRows();
-    g_screenLobby.Func_A01F0();
-    g_screenLobby.Func_9FE30();
+    g_screenLobby.ShowPlayerMenu();
+    g_screenLobby.ShowLobbyMenu();
     g_screenLobby.ConfirmPrompt();
     g_screenLobby.PollPrompt();
     g_screenLobby.ShowDetail();
-    g_screenLobby.Func_A1450();
+    g_screenLobby.PollKickPrompt();
     g_screenLobby.UpdateLaunchGame();
     g_screenLobby.UpdateConfirmLeave();
     g_screenLobby.UpdateBuddyBanningMode();
@@ -221,16 +221,16 @@ void AlignedCaller1(int n)
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Show(true, n);
+    g_widgetMgr.m_onScreenKeyboard.Show(true, n);
     g_screenLobby.ShowRows();
-    g_screenLobby.Func_A01F0();
-    g_screenLobby.Func_9FE30();
+    g_screenLobby.ShowPlayerMenu();
+    g_screenLobby.ShowLobbyMenu();
     g_screenLobby.ShowDetail();
     g_screenLobby.PollPrompt();
     g_screenLobby.ConfirmPrompt();
     g_screenLobby.UpdateConfirmLeave();
     g_screenLobby.UpdateLaunchGame();
-    g_screenLobby.Func_A1450();
+    g_screenLobby.PollKickPrompt();
 }
 
 // 0xED530 / 0xED680 (widgets_008/009): the bar callbacks; addresses are stored.
@@ -250,8 +250,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_onlSink[0] = g_screenLobby.Open(a);       // 0x6D69A: push arg; mov eax,screen; call
     AlignedCaller1(a);
     AlignedCaller2(b);
-    g_screenLobby.Slot1();
-    g_screenLobby.CB3OnlineLobbyPage::Slot0();     // virtual-only in the game (the screen manager)
+    g_screenLobby.Release();
+    g_screenLobby.CB3OnlineLobbyPage::Update();     // virtual-only in the game (the screen manager)
     g_screenLobby.AddEntry(0x4e, 7, false);     // text in ESI, this in EAX
     g_screenLobby.AddEntry(0x1f, 0xa, false);
     g_screenLobby.ScrollBack();
@@ -264,7 +264,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.ClearRow(a);
     g_screenLobby.UpdateBuddyBanningMode();
     g_screenLobby.OnKeyboardDone();
-    g_screenLobby.Func_9FA60();
+    g_screenLobby.UpdateVoIP();
     g_screenLobby.UpdateSelectPlayerPageMode();
     g_screenLobby.UpdateNormalPageMode();
     g_screenLobby.UpdateBuddyDetailsPageMode();

@@ -35,9 +35,9 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         UnlockMenu().choice = 0;
-        UnlockMenu().m_08 = 0;
-        UnlockMenu().m_0C = 0;
-        g_screenMgr.m_s0F14.Activate();
+        UnlockMenu().m_goal = 0;
+        UnlockMenu().m_modeGoal = 0;
+        g_screenMgr.m_myBurnoutDevelopment.Activate();
         break;
 
     case FLOW_MSG_RESULT:

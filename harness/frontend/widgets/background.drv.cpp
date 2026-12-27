@@ -11,9 +11,9 @@ CB3BackgroundComponent g_widget;
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/fesprite.h"
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_fe_4D4244 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape4F0b[] = { &g_frontEnd, &g_fe_4D4244, &g_feFade.m_19fd };
+void *volatile g_escape4F0b[] = { &g_frontEnd, &g_fe_4D4244, &g_feFade.m_loading };
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
 // esc406: 0xBA1C0 stores DrawFeQuadIcon92 (0xF96A0); a distinct body so ICF keeps it apart from 0x90
@@ -50,11 +50,11 @@ static __declspec(noinline) void AlignedCaller()
     g_widget.Update();
     g_widget.Start(g_feSink[6]);
 }
-// Func_BA1C0's game callers pass t on the stack (-1.0f from the car-show screens).
+// FadePatternTo's game callers pass t on the stack (-1.0f from the car-show screens).
 static __declspec(noinline) void BA1C0Caller()
 {
     FE_ALIGNED_FRAME();
-    g_widget.Func_BA1C0((float)g_feSink[5]);
+    g_widget.FadePatternTo((float)g_feSink[5]);
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -63,8 +63,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     AlignedCaller();
     BA1C0Caller();
     CFeWidget *volatile vw = &g_widget;  // slot 0 is only called through the vtable
-    vw->Slot0(g_feSink[6]);
+    vw->UpdateFrame(g_feSink[6]);
     g_widget.FadeTo((float)g_feSink[7]);
     g_widget.Open(g_feSink[6]);          // 0xB9620 (p563)
-    g_widgetMgr.m_w0000.Close();         // e.g. 0x787C0: this in EAX
+    g_widgetMgr.m_background.Close();         // e.g. 0x787C0: this in EAX
 }

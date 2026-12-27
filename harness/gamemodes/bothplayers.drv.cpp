@@ -10,6 +10,6 @@ int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CModeSlotsBase *mode, CRacer *a, CRacer *b)
 {
-    if (mode->BothKindZero(a, b))
+    if (mode->UseTakedownCamera(a, b))
         g_sink++;
 }

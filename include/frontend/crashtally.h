@@ -16,7 +16,7 @@ struct CFeTally
 class CB3AftermathComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xB5A40 (the arg is a float frame time)
+    void UpdateFrame(int arg);                // 0xB5A40 (the arg is a float frame time)
     void Release();
     bool Open();                        // 0xB5770 (this=EDI)
     void ResetTally();                  // 0xB69A0 (this=EAX)

@@ -40,51 +40,51 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad008[0x10 - 0x08];
     CAIPlannerPath  m_path;             // +0x010
     char            m_pad011[0x170 - 0x11];
-    int             m_170;              // +0x170
+    int             m_behaviourState;              // +0x170
     char            m_pad174[0x180 - 0x174];
     CVec4           m_target;           // +0x180 position to steer at directly
-    bool            m_190;              // +0x190 steer straight at m_target (ai/aiarbitrator)
-    bool            m_191;              // +0x191
-    bool            m_192;              // +0x192
+    bool            m_aimAtTarget;              // +0x190 steer straight at m_target (ai/aiarbitrator)
+    bool            m_attacking;              // +0x191
+    bool            m_matchSpeed;              // +0x192
     char            m_pad193[0x19C - 0x193];
-    float           m_19c;              // +0x19C (-1 = unset)
+    float           m_behaviourEndTime;              // +0x19C (-1 = unset)
     float           m_startTime;        // +0x1A0 (g_worldTime when reset)
     char            m_pad1A4[0x1A8 - 0x1A4];
-    float           m_1a8;              // +0x1A8
-    float           m_1ac;              // +0x1AC
-    bool            m_1b0;              // +0x1B0
-    bool            m_1b1;              // +0x1B1
-    bool            m_1b2;              // +0x1B2
+    float           m_sideGap;              // +0x1A8
+    float           m_aheadGap;              // +0x1AC
+    bool            m_linedUp;              // +0x1B0
+    bool            m_canBlock;              // +0x1B1
+    bool            m_canMatchSpeed;              // +0x1B2
     char            m_pad1B3[0x1B4 - 0x1B3];
     CAIDriverState *m_state;            // +0x1B4
-    CRacer         *m_1b8;              // +0x1B8 racer being chased (0 = none)
+    CRacer         *m_chasedRacer;              // +0x1B8 racer being chased (0 = none)
     char            m_pad1BC[0x1D0 - 0x1BC];
-    float           m_1d0;              // +0x1D0
+    float           m_roadSpeed;              // +0x1D0
     char            m_pad1D4[0x1D8 - 0x1D4];
     short           m_node;             // +0x1D8 (-1 = none)
     char            m_pad1DA[0x1F3 - 0x1DA];
     char            m_1f3;              // +0x1F3
-    int             m_1f4;              // +0x1F4
-    int             m_1f8;              // +0x1F8
-    int             m_1fc;              // +0x1FC
-    CVec4           m_200;              // +0x200
+    int             m_cornerSide;              // +0x1F4
+    int             m_cornerStage;              // +0x1F8
+    int             m_cornerKind;              // +0x1FC
+    CVec4           m_targetPoint;              // +0x200
     short           m_node210;          // +0x210
-    short           m_212;
-    short           m_214;              // +0x214
-    short           m_216;              // +0x216
+    short           m_driftCorner;
+    short           m_cornerStartNode;              // +0x214
+    short           m_cornerApexNode;              // +0x216
     short           m_node218;          // +0x218
     char            m_pad21A[0x220 - 0x21A];
-    CVec4           m_220;              // +0x220
-    CVec4           m_230;              // +0x230
-    CVec4           m_240;              // +0x240
-    CVec4           m_250;              // +0x250
-    signed char     m_260[3];           // +0x260
+    CVec4           m_cornerStart;              // +0x220
+    CVec4           m_cornerApex;              // +0x230
+    CVec4           m_cornerExit;              // +0x240
+    CVec4           m_exitDir;              // +0x250
+    signed char     m_edgeSegs[3];           // +0x260
     char            m_pad263;
-    short           m_264[3];           // +0x264
+    short           m_edgeNodes[3];           // +0x264
     char            m_pad26A[2];
-    int             m_26c[3];           // +0x26C
+    int             m_edgeSides[3];           // +0x26C
     char            m_pad278[0x296 - 0x278];
-    bool            m_296;              // +0x296
+    bool            m_forceTarget;              // +0x296
     char            m_pad297[0x2A4 - 0x297];
     short           m_2a4;              // +0x2A4
     short           m_2a6;              // +0x2A6
@@ -94,31 +94,31 @@ struct __declspec(align(16)) CAIPlanner
     CVec4           m_cruiseDir;        // +0x720 direction when not steering at anything
     char            m_pad730[0x734 - 0x730];
     float           m_cruiseDist;       // +0x734
-    float           m_738;              // +0x738
+    float           m_avoidSpeed;              // +0x738
     char            m_pad73C[0x740 - 0x73C];
-    float           m_740;              // +0x740 (side 1)
-    float           m_744;              // +0x744 (side 2)
-    float           m_748;              // +0x748 (side 1)
-    float           m_74c;              // +0x74C (side 2)
+    float           m_leftRisk;              // +0x740 (side 1)
+    float           m_rightRisk;              // +0x744 (side 2)
+    float           m_leftRiskSum;              // +0x748 (side 1)
+    float           m_rightRiskSum;              // +0x74C (side 2)
     char            m_pad750[0x75C - 0x750];
     char            m_side;             // +0x75C 1, 2 or other
     char            m_pad75D[0x760 - 0x75D];
     CRacer         *m_racer;            // +0x760 the racer this planner drives
     char            m_pad764[0x770 - 0x764];
     CVec4           m_steerDir;         // +0x770
-    float           m_780;              // +0x780
+    float           m_speedLimit;              // +0x780
     float           m_steerDist;        // +0x784
-    char            m_788;              // +0x788 (a byte copy of m_212 in TargetSteering, not a bool)
+    char            m_wantsDrift;              // +0x788 (a byte copy of m_driftCorner in TargetSteering, not a bool)
     bool            m_steering;         // +0x789
     char            m_pad78A[0x78C - 0x78A];
     int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = behind player 0, 2 = ahead
     int             m_attackMode;       // +0x790 0 = none, 4/5 = attacking m_attackTarget
     CRacer         *m_attackTarget;     // +0x794
-    bool            m_798;              // +0x798
+    bool            m_ignoreAvoidSpeed;              // +0x798
 
     void ResetLanes();                  // 0x176090 (ai/aiplanner; this=EAX, preserved)
     void Reset();                       // 0x179760 (ai/aiplannerreset; this=EAX)
-    bool Start175A10();                 // 0x175A10 (ai/aiplanner; this=ESI)
+    bool Prepare();                 // 0x175A10 (ai/aiplanner; this=ESI)
     bool InitSteering();                // 0x16AA50 (ai/aiarbitrator; this=EAX)
     void UpdateSteering(bool keep);     // 0x16AAC0 (ai/aiarbitrator; this on the stack, ret 8)
     void UpdateTarget();                // 0x175B10 (ai/aiplanner; this on the stack, ret 4)

@@ -173,9 +173,9 @@ struct CSoundBank
     int        m_state;                 // +0x3A4 (0x100 = just built, 1 = released)
     char       pad3a8;
     signed char m_count;                // +0x3A9 entries in use
-    void Func_1C9840();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
-    void Func_1C9900();                 // 0x001C9900 (this on the stack, ret 4)
-    void Func_1C98A0();                 // 0x001C98A0 (this=ESI): clears the entries and frees m_list
+    void BuildEntries();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
+    void SortEntries();                 // 0x001C9900 (this on the stack, ret 4)
+    void Unload();                 // 0x001C98A0 (this=ESI): clears the entries and frees m_list
 };
 
 // RenderWare Audio's sound lists and streams.

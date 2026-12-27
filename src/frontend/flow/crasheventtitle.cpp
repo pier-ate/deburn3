@@ -33,14 +33,14 @@ void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_ENTER:
-        g_screenMgr.m_s0C14.Activate();
+        g_screenMgr.m_crashIntro.Activate();
         break;
 
     case STATEMSG_NOTIFY:
         switch (b) {
         case 2: {
             CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
-            mode->Slot06();
+            mode->StartLoadingTrack();
             break;
         }
         }

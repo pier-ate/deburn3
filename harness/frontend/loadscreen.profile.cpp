@@ -56,7 +56,7 @@ struct SLpBestViewA { char pad[0x20C]; float best[kNumTrackVariants]; };
 struct SLpBestViewB { char pad[0x2A0]; float best[kNumTrackVariants]; };
 
 // 0x1BA00 / 0x1BAF0 (this=EDI, value=XMM0, ret 0x10): call FindTrackIndex only.
-void SProfileRecord::RecordBestA(float value, CgsID car, CgsID track)
+void SProfileRecord::UpdateLongestOncoming(float value, CgsID car, CgsID track)
 {
     SLpBestViewA *view = (SLpBestViewA *)this;
     int t = FindTrackIndex(track);
@@ -71,12 +71,12 @@ void SProfileRecord::RecordBestA(float value, CgsID car, CgsID track)
         if (!beaten) {
             int c = LpFindCarIdx(car);
             if (c != -1)
-                carA = c;
+                oncomingCar = c;
         }
         view->best[t] = value;
     }
 }
-void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
+void SProfileRecord::UpdateLongestDrift(float value, CgsID car, CgsID track)
 {
     SLpBestViewB *view = (SLpBestViewB *)this;
     int t = FindTrackIndex(track);
@@ -91,7 +91,7 @@ void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
         if (!beaten) {
             int c = LpFindCarIdx(car);
             if (c != -1)
-                carB = c;
+                driftCar = c;
         }
         view->best[t] = value;
     }

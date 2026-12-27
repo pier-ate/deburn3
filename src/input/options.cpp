@@ -31,8 +31,8 @@ void CGameOptions::Reset()
     screenX = 0;
     screenY = 0;
     m_33 = 0;
-    musicVolume = 90;
     sfxVolume = 90;
+    musicVolume = 90;
     m_36 = 90;
     m_37 = 0;
     m_38 = 0;
@@ -46,7 +46,7 @@ void CGameOptions::Reset()
     g_language = 1;
     g_language = GetGameLanguage();
     UpdateNumberSeparators();
-    memset(m_00, 0x0F, sizeof(m_00));
+    memset(songFlags, 0x0F, sizeof(songFlags));
     for (int p = 0; p < 4; p++)
         rumble[p] = true;
 }
@@ -66,8 +66,8 @@ void CGameOptions::Apply()
 // FUNCTION: 0x00020860
 void CGameOptions::ApplySound()
 {
-    g_soundMgr.SetSfxVolume(musicVolume * g_k3A7ED8);
-    g_sfxVolume = sfxVolume * g_k3A7ED8;
+    g_soundMgr.SetSfxVolume(sfxVolume * g_k3A7ED8);
+    g_sfxVolume = musicVolume * g_k3A7ED8;
     g_sfxVolume2 = g_sfxVolume;
     g_sfxLevelA = g_sfxScaleA * g_sfxVolume;
     g_sfxLevelB = g_sfxScaleB * g_sfxVolume;

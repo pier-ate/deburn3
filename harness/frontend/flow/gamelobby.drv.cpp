@@ -60,7 +60,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *a, int b, const char *c, int d)
     return true;
 }
 // 0x9E880: this in ESI.
-void CB3OnlineJoinGamePage::Func_9E880()
+void CB3OnlineJoinGamePage::JoinWithPassword()
 {
     ALIGN_NEED();
     g_sink[3] = (int)this;
@@ -106,8 +106,8 @@ bool CB3OnlineLobbyPage::Open(int arg)
     g_sink[1] = arg;
     return true;
 }
-void CB3OnlineLobbyPage::Slot0() {}
-void CB3OnlineLobbyPage::Slot1() {}
+void CB3OnlineLobbyPage::Update() {}
+void CB3OnlineLobbyPage::Release() {}
 
 #include "noticechoice.state.cpp"
 
@@ -159,18 +159,18 @@ void *volatile g_ocsPin = (void *)&OpenCarShow;     // h11c: all ten arguments o
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_sink[0] = (int)lobby + tag; g_clob(); return (LobbyInfoT *)g_sink[1]; }
 void SetTitleKey(const char *key) { g_sink[2] = (int)key; g_clob(); }
 // 0x1B7AB0: this=ECX, id on the stack (ret 4).
-void CNetSession::Func_1B7AB0(int id) { CONV_STACK(id); g_sink[3] = (int)this + id; g_clob(); }
+void CNetSession::SetGameID(int id) { CONV_STACK(id); g_sink[3] = (int)this + id; g_clob(); }
 // 0x1B81B0: this=ECX.
-void CNetSession::Func_1B81B0() { g_sink[4] = (int)this; g_clob(); }
+void CNetSession::ClearBufferedMessages() { g_sink[4] = (int)this; g_clob(); }
 void *volatile g_pinLobbyApi[] = { (void *)&LobbyApiGetInfo, (void *)&SetTitleKey };
 typedef void (CNetSession::*PFN_N1)(int);
 typedef void (CNetSession::*PFN_N0)();
-PIN_METHOD(CNetSession, Func_1B7AB0, PFN_N1);
-PIN_METHOD(CNetSession, Func_1B81B0, PFN_N0);
+PIN_METHOD(CNetSession, SetGameID, PFN_N1);
+PIN_METHOD(CNetSession, ClearBufferedMessages, PFN_N0);
 // 0x1B7CC0: this=ESI (kept), calls out.
-void CNetSession::Func_1B7CC0() { g_clob(); g_sink[5] = m_numPlayers; g_sink[6] = m_localPlayerId; }
+void CNetSession::ClearAllPlayers() { g_clob(); g_sink[5] = m_numPlayers; g_sink[6] = m_localPlayerId; }
 // 0xFDAC0: this=EDI (kept), calls out.
-void CNetSession::Func_FDAC0()
+void CNetSession::ResetNATStatusData()
 {
     char *p = (char *)this;
     g_clob();
@@ -223,7 +223,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 #include "frontend/online/reportplayer.h"
 #define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
-void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
+void CNetSession::ClearPendingMessages(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
 // 0x5E8C0: this=EAX.
 void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
 // 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
@@ -275,8 +275,8 @@ char g_buddyClientStorage[0x124];
 void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x27D20 CFeFade::CloseScreen: this=EAX.
 bool CFeFade::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
-// 0xFE410 CNetSession::Func_FE410: this=EAX.
-void CNetSession::Func_FE410() { g_s6[3] = (int)this; g_clob(); }
+// 0xFE410 CNetSession::ResetNetworkTime: this=EAX.
+void CNetSession::ResetNetworkTime() { g_s6[3] = (int)this; g_clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {

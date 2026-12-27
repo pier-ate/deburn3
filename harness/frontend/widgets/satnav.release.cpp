@@ -1,5 +1,5 @@
 // Stand-ins for the externals of CB3SatNavComponent::Release (0xD9860), which expands
-// CB3FrontEnd::Func_154A0 and CFeStreamBuffer::Release: the XMV library calls, the movie, the
+// CB3FrontEnd::CloseMovie and CFeStreamBuffer::Release: the XMV library calls, the movie, the
 // online allocator hooks.
 #include <xtl.h>
 #include "common/conv.h"

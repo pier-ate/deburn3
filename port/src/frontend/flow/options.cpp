@@ -48,8 +48,8 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
             break;
         case 6:
             g_menuFlow.SetState(kMenuStateGame, 0);
-            if (g_game.feLocalPlayer >= 0)
-                g_game.fe2E1E4 = g_game.feLocalPlayer;
+            if (g_game.pausedBy >= 0)
+                g_game.resumeRequest = g_game.pausedBy;
             break;
         case 3:
             if (s->m_fromPause)
@@ -73,21 +73,21 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         bool fromMain = (b == (int)&g_menuFlow + 0x90);
         s->m_fromPause = fromMain;
         if (fromMain)
-            g_feFade.m_19fe = true;
+            g_feFade.m_inGameMenu = true;
         s->m_options = g_options;
         switch (c) {
         case 3:
-            g_screenMgr.m_s22C0.Prepare(s->m_fromPause);
+            g_screenMgr.m_myBurnoutSettingsController.Prepare(s->m_fromPause);
             break;
         case 1:
             // the pause menu's PC SETTINGS row shares AUDIO's action (port/frontend/pausemenu.cpp)
             if (s->m_fromPause && PortPausePcSettingsChosen())
                 PcSettingsEnter(true);
             else
-                g_screenMgr.m_s185C.Prepare(s->m_fromPause);
+                g_screenMgr.m_myBurnoutSettingsAudio.Prepare(s->m_fromPause);
             break;
         case 0:
-            g_screenMgr.m_s18B4.Prepare();
+            g_screenMgr.m_myBurnoutSettingsGameplay.Prepare();
             break;
         case kPcSettingsFlowArg:
             PcSettingsEnter(false);

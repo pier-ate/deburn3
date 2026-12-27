@@ -4,7 +4,7 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
-void CB3PageTextComponent::Slot0(int arg) {}
+void CB3PageTextComponent::UpdateFrame(int arg) {}
 CB3PageTextComponent g_w498;
 // esc399 probe: escape the text-box border so stores through sprite pointers may alias it.
 extern CVec2 s_border;

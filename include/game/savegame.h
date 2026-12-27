@@ -29,7 +29,7 @@ struct SGameOptions
     char  steerY;                       // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
     char  pad32[0x39 - 0x32];
     signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (CB3MyBurnoutSettingsAudioPage, signed compares)
-    bool  m_3A;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
+    bool  customSoundtrack;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
     char  pad3B[0x3D - 0x3B];
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
     bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
@@ -46,9 +46,9 @@ struct SProfileRecord
     float    playTime;                  // +0x004
     unsigned short  name[8];                   // +0x008
     char     pad018[0x29C - 0x18];
-    int      carA;                      // +0x29C car index (-1 = none)
+    int      oncomingCar;                      // +0x29C car index (-1 = none)
     char     pad2A0[0x330 - 0x2A0];
-    int      carB;                      // +0x330 car index (-1 = none)
+    int      driftCar;                      // +0x330 car index (-1 = none)
     char     pad334[0x344 - 0x334];
     unsigned goalCounts[16];            // +0x344 (racestats.h's CGoalSet::values)
     char     pad384[0x433 - 0x384];
@@ -56,13 +56,13 @@ struct SProfileRecord
     char     pad447[0x451 - 0x447];
     bool     carOwned[67];              // +0x451
     char     pad494[0x49A - 0x494];
-    bool     m_49A;                     // +0x49A
+    bool     lastWasRace;                     // +0x49A
     bool     empty;                     // +0x49B
 
     bool IsTrackOpen(CgsID id);         // 0x0001BCC0 (thiscall, ret 8; `this` unused, profile/profile)
     void Stamp();                       // 0x0001BD50 (this=ESI): timestamp from the clock, empty = false
-    void RecordBestA(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10): best per track at +0x20C, car at carA
-    void RecordBestB(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10): best per track at +0x2A0, car at carB
+    void UpdateLongestOncoming(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10): best per track at +0x20C, car at oncomingCar
+    void UpdateLongestDrift(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10): best per track at +0x2A0, car at driftCar
 };
 typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
 

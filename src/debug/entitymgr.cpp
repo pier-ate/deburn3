@@ -130,7 +130,7 @@ struct ISessionObj
     virtual void S38();
     virtual void S39();
     virtual void S40();
-    virtual char Slot41();
+    virtual char IsCrashIntroPlaying();
 };
 
 #include "render/water.h"
@@ -946,7 +946,7 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
     CONV_ALIGN16_OBJ();
     CB3StageLogic *obj = Field<CB3StageLogic *>(g_session, 0x1B8);
     SStreamIndex *index = g_streamIndex;
-    bool skip = obj && obj->Slot44();       // must be a named bool
+    bool skip = obj && obj->IsRoadRage();       // must be a named bool
     if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
@@ -1435,7 +1435,7 @@ void EntityMgr_RenderStream(void *task)
         && !(&g_hudHidden)[Field<int>(task, 0x1C) * 0x27E0]
         && !g_noFrontEndReturn
         && (!g_game.IsCrashMode()
-            || !Field<ISessionObj *>(g_session, 0x1B8)->Slot41())) {
+            || !Field<ISessionObj *>(g_session, 0x1B8)->IsCrashIntroPlaying())) {
         Render_Begin();
         CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
         g_meshRenderer.RenderList(list);
@@ -1535,7 +1535,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     char *gm = (char *)&g_graphicsManager;
 
     stream->Link();
-    g_environment.m_130 = flag;
+    g_environment.m_entry = flag;
     g_environment.RenderBackdropTexture();
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
     // are set, and always ends by restoring the back buffer.
@@ -1590,7 +1590,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
             DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
     }
     CB3StageLogic *mode = Field<CB3StageLogic *>(g_session, 0x1B8);
-    if (mode && mode->V47())
+    if (mode && mode->DisplayDollarValuesAboveTraffic())
         DrawHudCarTags(base + 0x126B50);
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
@@ -1606,12 +1606,12 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     // FlushFlareC (0x33740): the sun-flare quads.
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
-    g_environment.m_130 = -1;
+    g_environment.m_entry = -1;
     g_graphicsManager.CompositeView((const float *)((char *)g_graphicsManager.m_currentView2 + 0x50));
     if (BlurSetup(flag, (SBlurParams *)((char *)g_graphicsManager.m_currentView2 + 0x60))) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !Field<CB3StageLogic *>(g_session, 0x1B8)->V41() &&
+        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !Field<CB3StageLogic *>(g_session, 0x1B8)->IsCrashIntroPlaying() &&
               (void *)g_session == (void *)&g_tracker)) {
             const float *blur = (const float *)((char *)g_graphicsManager.m_currentView2 + 0x60);
             if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
@@ -1693,7 +1693,7 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
     char *base = (char *)mgr;
     char *gm = (char *)&g_graphicsManager;
 
-    g_environment.m_130 = 0;
+    g_environment.m_entry = 0;
     g_environment.RenderBackdropTexture();
     if (cursor >= 0)
         RenderLobbyCube(&g_graphicsManager, &Field<CVec4>(Field<char *>(base, 0x12B7A8 + cursor * 4), 0x40));
@@ -1750,7 +1750,7 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
     g_environment.SpawnFlareA();
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
-    g_environment.m_130 = -1;
+    g_environment.m_entry = -1;
     Mvp_ViewComposite((char *)g_graphicsManager.m_currentView2 + 0x50);
     RwCameraEndUpdate(Field<RwCamera *>(g_graphicsManager.m_currentView, 0x58));
     g_graphicsManager.m_currentView = 0;

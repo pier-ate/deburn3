@@ -31,7 +31,7 @@ void CTrackAudio::AddCarAlarm(CCarEntity *car)
     if (!(m_randA & 1))
         params.m_sound = FindBankSound(m_bank, &kCarAlarm, 1);
     else
-        params.m_sound = m_alarmSoundB;
+        params.m_sound = m_hornSound;
     params.m_priority = 3;
     m_alarmVoices[m_numAlarms] = g_soundMgr.m_player.Play(&params);
     m_alarmPos[m_numAlarms] = params.m_pos;

@@ -115,14 +115,14 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
     }
     {
         CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - krAnchorLift);
-        m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
+        m_tableSprite->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
     const CVec2 &size = Raw<CVec2>(0x850);
     p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;     // pivot * size
     p.y += 2.0f;
     m_root->pos = p;
     m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
-    ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
     CheckTextLengths(9);
 }
 
@@ -140,7 +140,7 @@ void CB3ChatDisplayComponent::Prepare(int mode)
         Raw<unsigned short *>(0x818 + i * 4) = l;
         *l = 0;
     }
-    Func_C1BD0(mode);
+    PrepareWithoutStrings(mode);
 }
 
 // A cell of the table: ten for the names from +0x1B0 on, ten for the texts from +0x4D0 on.
@@ -152,7 +152,7 @@ struct SLogCell
     float          height;              // +0x40
     CFont         *font;                // +0x44
     unsigned short *text;               // +0x48
-    int            m_4C;                // +0x4C
+    int            style;                // +0x4C
 };
 typedef char CheckSize_SLogCell[sizeof(SLogCell) == 0x50 ? 1 : -1];
 // How a cell is drawn (two per row, from +0xC0 on).
@@ -237,22 +237,22 @@ struct SLogTable
 typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 #define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
 
-// FUNCTION: 0x000c1bd0 ?Func_C1BD0@CB3ChatDisplayComponent@@
+// FUNCTION: 0x000c1bd0 ?PrepareWithoutStrings@CB3ChatDisplayComponent@@
 // Makes the box and the table of ten rows (all empty: a space) and two columns. 1.0f and 10.0f must be read from memory
 // (g_k3B168C, g_k3A7F34), and the arrays of cells must be reached from `this`.
-bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
+bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
     int tex = g_feFade.m_texDict.m_textureId;  // must be a local
     m_active = true;
     m_0B = false;
-    m_864 = g_feFade.m_texDict.Alloc(tex, m_layer);
-    m_860 = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
+    m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_tableSprite = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
     float unit = g_k3B168C[0];          // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
     SetOrientation(mode);
     SLogTable *table = &Raw<SLogTable>(0x10);
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop
@@ -292,12 +292,12 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
         cells[0][i].height = krRowHeight;
         cells[0][i].font = g_graphicsManager.m_fontSmall;
         cells[0][i].text = bufs(0, i);
-        cells[0][i].m_4C = 0;
+        cells[0][i].style = 0;
         cells[1][i].colour = g_feFade.colour;
         cells[1][i].height = krRowHeight;
         cells[1][i].font = g_graphicsManager.m_fontSmall;
         cells[1][i].text = bufs(1, i);
-        cells[1][i].m_4C = 0;
+        cells[1][i].style = 0;
         for (int k = 0; k < 2; k++) {
             if (k == 0) {
                 // must be written i * 2 + k
@@ -313,7 +313,7 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
         *bufs(0, i) = 0x20;
         *bufs(1, i) = 0x20;
     }
-    FeSpriteFunc_1C4A60(m_860);
+    FeSpriteFunc_1C4A60(m_tableSprite);
     return true;
 }
 
@@ -322,11 +322,11 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
 void CB3ChatDisplayComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_860);
-    g_feFade.m_texDict.Free(m_layer, m_864);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
-    m_860 = 0;
-    m_864 = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, m_tableSprite);
+    g_feFade.m_texDict.Free(m_layer, m_panel);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+    m_tableSprite = 0;
+    m_panel = 0;
     FeFreeRootSprite(m_root);
     m_root = 0;
 }
@@ -358,7 +358,7 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
                 _snprintf(tagText, 0x11, "%s:", tag);
                 Utf8ToUnicode(tagText, Raw<unsigned short *>(0x814), 0x11);
                 tagWritten = true;
-                FeSpriteFunc_1C4A60(m_860);
+                FeSpriteFunc_1C4A60(m_tableSprite);
                 wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
                 rowsLeft = 9;
             } else {
@@ -376,7 +376,7 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
                 break;
         }
         CheckTextLengths(rowsLeft - 1);
-        FeSpriteFunc_1C4A60(m_860);
+        FeSpriteFunc_1C4A60(m_tableSprite);
     }
 }
 

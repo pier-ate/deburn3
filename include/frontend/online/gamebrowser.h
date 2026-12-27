@@ -14,14 +14,14 @@ struct SOnlineServiceId { unsigned lo, hi; };   // a 64-bit id (kept as two word
 struct SOnlineGameEntry
 {
     char         name[0x20];            // +0x00
-    int          m_20, m_24, m_28, m_2c;
-    int          m_30;                  // +0x30 (-1 when unused)
+    int          m_trackLo, m_trackHi, m_crashEventLo, m_crashEventHi;
+    int          m_gameId;                  // +0x30 (-1 when unused)
     unsigned     distance;              // +0x34 (sort key, ascending; 0x7FFFFFFF when unused)
-    int          m_38;
+    int          m_gameMode;
     int          players;               // +0x3C (sort key, descending)
     int          maxPlayers;            // +0x40 (sort key, descending)
-    int          m_44;
-    int          m_48;
+    int          m_roomId;
+    int          m_carClass;
     int          m_4c;
 };
 typedef char CheckSize_SOnlineGameEntry[sizeof(SOnlineGameEntry) == 0x50 ? 1 : -1];
@@ -52,8 +52,8 @@ struct SOnlineLabel
 class CB3OnlineOptimatchMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xAA4D0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xAA4D0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int mode, void *filter);  // 0xA9590 (this on the stack)
     bool SelectRow(int row);            // 0xAA240 (this ESI, row EAX): fills the request block from a session
     void SetRowHeader(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
@@ -71,17 +71,17 @@ public:
     SOnlineLabel &Label(int i) { return ((SOnlineLabel *)((char *)this + 0x360))[i]; }
 
     int               m_04;
-    int               m_08, m_0c, m_10, m_14;       // +0x08 the request block built by 0xAA240
+    int               m_trackLo, m_trackHi, m_gameId, m_gameMode;       // +0x08 the request block built by 0xAA240
     char              m_name[0x20];                 // +0x18 the chosen session's name
-    int               m_38;                         // +0x38
-    const char       *m_3c;                         // +0x3C
-    const void       *m_40;                         // +0x40
+    int               m_joinSlot;                         // +0x38
+    const char       *m_joinName;                         // +0x3C
+    const void       *m_joinPassword;                         // +0x40
     SOnlineServiceId  m_serviceId;                  // +0x44
     int               m_4c;
-    void            (*m_50)();                      // +0x50 net session callbacks (0xFD710 / 0xFD720)
-    void             *m_54;
-    void            (*m_58)();                      // +0x58
-    void             *m_5c;
+    void            (*m_joinCallbackA)();                      // +0x50 net session callbacks (0xFD710 / 0xFD720)
+    void             *m_joinUserA;
+    void            (*m_joinCallbackB)();                      // +0x58
+    void             *m_joinUserB;
     SOnlineGameEntry  m_entries[9];                 // +0x060 (a tenth, at +0x330, is compared against by 0xA9A90)
     unsigned short    m_sel;                        // +0x330 selected row
     unsigned short    m_selCount;                   // +0x332 rows shown
@@ -89,15 +89,15 @@ public:
     unsigned short   *m_rowText[9];                 // +0x1524
     char              m_pad1548[4];
     unsigned short   *m_rowTextB[9];                // +0x154C (0x40-byte buffers)
-    unsigned short   *m_1570;                       // +0x1570 (a 0x40-byte buffer)
-    unsigned short   *m_1574;                       // +0x1574 the status text buffer (JoinText())
+    unsigned short   *m_scratchText;                       // +0x1570 (a 0x40-byte buffer)
+    unsigned short   *m_statusText;                       // +0x1574 the status text buffer (JoinText())
     char              m_pad1578[0x164c - 0x1578];
     char              m_pad164c[0x18c4 - 0x164c];
-    unsigned          m_18c4;                       // +0x18C4 (the chosen session's +0x44)
+    unsigned          m_roomId;                       // +0x18C4 (the chosen session's +0x44)
     // (the id count follows)   // +0x164C cells (Cell(row * 5 + column))
     int               m_idCount;                    // +0x18C8
     int               m_ids[20];                    // +0x18CC
-    int               m_191c;                       // +0x191C the id being tried (Slot0)
+    int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
     void             *m_filter;                     // +0x1924
     int               m_mode;                       // +0x1928
@@ -107,7 +107,7 @@ public:
     int               m_1938;
     char              m_193c[4];
     bool              m_done;                       // +0x1940 the query finished
-    char              m_flag1941;                   // +0x1941
+    char              m_roomListDone;                   // +0x1941
     char              m_state;                      // +0x1942
     char              m_pad1943[0x1950 - 0x1943];   // (up to the next screen of g_screenMgr)
 };

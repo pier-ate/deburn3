@@ -21,11 +21,11 @@
 #include "game/input.h"
 
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, (void *)krItemTextCentreX, &g_session,
                                  &g_game.crashSetup2P, &g_fe_5A3759, &g_feFade.m_startFlag,
-                                 &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank, &g_feFade.m_screen, &g_feFade.m_19fd };
+                                 &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank, &g_feFade.m_screen, &g_feFade.m_loading };
 
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
 // esc390: reads through `this` like the game (+0x2E1D0), or LTCG drops the EAX `this` (conv DIFF).
@@ -41,7 +41,7 @@ void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_feFadeDuration, &g_feFade
 // 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
 #include "../../../src/app/paddriving.cpp"
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
@@ -53,8 +53,8 @@ CB3MyBurnoutSettingsAudioPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
-    g_screen.Func_82F30((int)krItemTextCentreX[0]);
+    s->Update();
+    s->Release();
+    g_screen.ShowRowValue((int)krItemTextCentreX[0]);
     ALIGN_UNTRUSTED_CALL(g_screen.Prepare(g_fe_5A3759));
 }

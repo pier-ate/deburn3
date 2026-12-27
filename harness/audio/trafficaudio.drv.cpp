@@ -30,7 +30,7 @@ volatile float g_curveB;
 extern const char *g_modelSuffixLow;  extern const char *g_modelSuffixHigh;
 void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_modelSuffixHigh};
 
-// Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
+// Virtual slots of CVehicleSoundSlot other than Stop (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
@@ -77,10 +77,10 @@ static bool g_resetOk;
 // CAmbientSlots::Reset's caller (0x13EE8C) isn't aligned in the game: reach it through a pointer held in data.
 static void ResetCaller() { g_resetOk = g_resetSlots->Reset(); }
 static void (*volatile g_resetCaller)() = &ResetCaller;
-// esc675: Func_145F60's only caller (0x13F0B7, in CVehicleAudioMgr::Func_13EF40: `sub esp,0x3c`, no aligned frame)
+// esc675: Update's only caller (0x13F0B7, in CVehicleAudioMgr::UpdateGameAudio: `sub esp,0x3c`, no aligned frame)
 // gives it no aligned entry either. Called directly from the aligned HarnessEntry it padded its frame by 4
 // (0x20 against the game's 0x1c) and pushed EBX/EBP at entry.
-static void TrafficAmbientCaller() { ((CAudioGame1A90 *)g_resetSlots)->Func_145F60(); }
+static void TrafficAmbientCaller() { ((CAudioGame1A90 *)g_resetSlots)->Update(); }
 static void (*volatile g_trafficAmbientCaller)() = &TrafficAmbientCaller;
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
@@ -93,7 +93,7 @@ __declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut,
 // 0x13E980 CAudioGame::Init's call at 0x13E9A6: lea eax,[ebx+0x1a90] (member of the parent object, no aligned locals).
 __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
 {
-    g->m_1a90.Init();
+    g->m_ambientAudio.Init();
 }
 extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
@@ -106,9 +106,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
-    loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call
+    loop->m_owner = g_abPick();            // 0x14266E: this in EDI across the call
     loop->StopVoice();
-    r += loop->m_00;
+    r += loop->m_owner;
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
     loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
@@ -126,14 +126,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     FxSoundSub((char *)audio, (SFxCrashCar *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
-    ((CVehicleSoundSet *)g_slotObj)->Set((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
-    ((CVehicleSoundSet *)g_slotObj)->Stop();      // slot 3 of 0x3AD190
-    ((CVehicleSoundSet *)g_slotObj)->Release();   // slot 4 of 0x3AD190
+    ((CVehicleSoundSet *)g_slotObj)->Update((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
+    ((CVehicleSoundSet *)g_slotObj)->Start();      // slot 3 of 0x3AD190
+    ((CVehicleSoundSet *)g_slotObj)->Stop();   // slot 4 of 0x3AD190
     if (!g_bankObj)
         g_bankObj = new (g_bankObjStorage) CVehicleSoundBank;
-    ((CVehicleSoundSet *)g_bankObj)->Release();   // slot 4 of 0x3AD148
-    r += ((CVehicleSoundSet *)g_bankObj)->Play((char)r, id, r);   // slot 0 of 0x3AD148
-    r += ((CVehicleSoundSet *)g_slotObj)->Play((char)r, id, r);   // slot 0 of 0x3AD190
+    ((CVehicleSoundSet *)g_bankObj)->Stop();   // slot 4 of 0x3AD148
+    r += ((CVehicleSoundSet *)g_bankObj)->LoadSet((char)r, id, r);   // slot 0 of 0x3AD148
+    r += ((CVehicleSoundSet *)g_slotObj)->LoadSet((char)r, id, r);   // slot 0 of 0x3AD190
     AmbientSlotStartA(slot);            // 0x1476bb
     AmbientSlotStartB(slot);            // 0x147005
     AmbientSlotStartHorn(slot);         // 0x1471C8

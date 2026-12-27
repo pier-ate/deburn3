@@ -7,14 +7,14 @@
 class CTask
 {
 public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
-    virtual void Slot5() = 0;
-    virtual void Slot6() = 0;
-    virtual void Slot7() = 0;
+    virtual void Construct() = 0;
+    virtual void Prepare() = 0;
+    virtual void Release() = 0;
+    virtual void Destruct() = 0;
+    virtual void Update() = 0;
+    virtual void OnEndOfChallenge() = 0;
+    virtual void OnChallengeRestart() = 0;
+    virtual void OnChallengeFinishDriving() = 0;
 };
 
 #endif

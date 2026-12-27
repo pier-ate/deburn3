@@ -106,9 +106,9 @@ bool CB3PromptBarComponent::Refresh()
     W4A_NEEDS_ALIGNED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
     g_ssClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_ssClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 
@@ -120,7 +120,7 @@ bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)thi
 bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
 bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL (as in crashselect.drv.cpp).
 bool CInput::MenuAccept(char player)
 {
@@ -151,7 +151,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 void CB3TableComponent::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;
@@ -168,13 +168,13 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_graphicsManager.m_fontSmall };
-// .rdata float constants Func_82010 loads by address
+// .rdata float constants BuildGoalList loads by address
 extern const float g_k3A35C4 = 24.0f;
 extern const float g_k398CC0 = 240.0f;
 extern const float g_k395BE0 = 128.0f;
 
-void CB3MyBurnoutRewardsStatsPage::Slot1() {}
-void CB3MyBurnoutRewardsTrophiesPage::Slot1() {}
+void CB3MyBurnoutRewardsStatsPage::Release() {}
+void CB3MyBurnoutRewardsTrophiesPage::Release() {}
 CB3MyBurnoutRewardsStatsPage g_goalScreen;
 CB3MyBurnoutRewardsTrophiesPage g_groupScreen;
 
@@ -190,8 +190,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float 
     FormatCountText(buf, value);
     FormatDistanceText(buf, metres);
     g_goalScreen.Show();
-    g_goalScreen.Slot0();
-    g_groupScreen.Slot0();
+    g_goalScreen.Update();
+    g_groupScreen.Update();
     RefreshGoalTexts(&g_goalScreen);
     g_ssSink[0] = FormatGoalText((int)value, (int)metres, buf);
     return g_groupScreen.AllGoalsMet();

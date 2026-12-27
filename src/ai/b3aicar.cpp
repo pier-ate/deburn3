@@ -68,17 +68,17 @@ struct CAIDriverRoadView
 };
 extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0 (vehiclemodel.cpp)
 
-// The driver fields Slot1 (0x170820) touches.
+// The driver fields Update (0x170820) touches.
 struct CAIDriverUpdateView
 {
     char           pad00[0x16C8];
-    int            m_16c8;              // +0x16C8
+    int            m_livesLeft;              // +0x16C8
     char           pad16CC[0x18C4 - 0x16CC];
     CRoadSeg      *m_seg;               // +0x18C4
     char           pad18C8[0x18D0 - 0x18C8];
-    int            m_18d0;              // +0x18D0
+    int            m_slice;              // +0x18D0
     char           pad18D4[0x1904 - 0x18D4];
-    int            m_1904;              // +0x1904
+    int            m_framesOffRoad;              // +0x1904
     char           pad1908[0x1BE4 - 0x1908];
     float          m_1be4;              // +0x1BE4
     float          m_1be8;              // +0x1BE8
@@ -87,13 +87,13 @@ struct CAIDriverUpdateView
     char           pad1BF1[0x2440 - 0x1BF1];
     void          *m_car;               // +0x2440
     char           pad2444[0x244C - 0x2444];
-    float          m_244c;              // +0x244C
+    float          m_roadHeight;              // +0x244C
     char           pad2450[0x245A - 0x2450];
-    unsigned short m_245a;              // +0x245A
+    unsigned short m_lastGoodSlice;              // +0x245A
     char           pad245C[2];
-    bool           m_245e;              // +0x245E
+    bool           m_skipNextUpdate;              // +0x245E
     char           pad245F;
-    int            m_2460;              // +0x2460
+    int            m_framesBelowRoad;              // +0x2460
 };
 extern void ResetCarInSlice(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
 // Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
@@ -103,7 +103,7 @@ struct CAIDriverSlotView
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
-// What Slot0 (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
+// What Prepare (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
 // Never instantiated, so no vtable is emitted.
 struct CSessionSlotObj
 {
@@ -118,15 +118,15 @@ struct CSnapSessionView
     CSessionSlotObj *m_obj;             // +0x1B8
 };
 
-// The driver fields Slot0 (0x1706A0) sets up.
+// The driver fields Prepare (0x1706A0) sets up.
 struct CAIDriverStartView
 {
     char           pad00[0x50];
     char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
     char           pad54[0x19E0 - 0x54];
-    float          m_19e0[8];           // +0x19E0
+    float          m_checkpointTimes[8];           // +0x19E0
     char           pad1A00[0x1BE4 - 0x1A00];
-    float          m_1be4;              // +0x1BE4
+    float          m_lightTimeOn;              // +0x1BE4
     float          m_1be8;              // +0x1BE8
     float          m_1bec;              // +0x1BEC
     unsigned char  m_1bf0;              // +0x1BF0
@@ -135,64 +135,64 @@ struct CAIDriverStartView
     char           pad1BF3[0x213C - 0x1BF3];
     float          m_213c;              // +0x213C
     char           pad2140[0x2444 - 0x2140];
-    float          m_2444;              // +0x2444
-    float          m_2448;              // +0x2448
-    float          m_244c;              // +0x244C
-    CRacer        *m_2450;              // +0x2450
-    float          m_2454;              // +0x2454
-    unsigned short m_2458;              // +0x2458
-    unsigned short m_245a;              // +0x245A
-    signed char    m_245c;              // +0x245C
+    float          m_carWidth;              // +0x2444
+    float          m_carLength;              // +0x2448
+    float          m_roadHeight;              // +0x244C
+    CRacer        *m_attackMode;              // +0x2450
+    float          m_lastCheckpointTime;              // +0x2454
+    unsigned short m_lastSlice;              // +0x2458
+    unsigned short m_lastGoodSlice;              // +0x245A
+    signed char    m_nextCheckpoint;              // +0x245C
     bool           m_245d;              // +0x245D
-    bool           m_245e;              // +0x245E
+    bool           m_skipNextUpdate;              // +0x245E
     char           pad245F;
-    int            m_2460;              // +0x2460
-    int            m_2464;              // +0x2464
+    int            m_framesBelowRoad;              // +0x2460
+    int            m_loadState;              // +0x2464
 };
 
-// FUNCTION: 0x001706a0 ?Slot0@CB3AICar@@UAE_NXZ
+// FUNCTION: 0x001706a0 ?Prepare@CB3AICar@@UAE_NXZ
 // Loads the model, then (once a race is set up) resets the driver's steering state and the
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
-bool CB3AICar::Slot0()
+bool CB3AICar::Prepare()
 {
-    if (!((CB3RaceCar *)this)->CB3RaceCar::Slot0())
+    if (!((CB3RaceCar *)this)->CB3RaceCar::Prepare())
         return false;
     if ((g_raceState.f10 | g_raceState.f0c) == 0)
         goto done;
     CAIDriverStartView *v = (CAIDriverStartView *)this;
-    switch (m_2464) {
+    switch (m_loadState) {
     case 1:
     case 0x18:
-        m_2464 = 0x17;
+        m_loadState = 0x17;
     case 0x17:
         break;
     default:
         goto done;
     }
-    m_19c0.v = _mm_setzero_ps();
-    m_19d0.v = _mm_setzero_ps();
-    v->m_245e = false;
+    m_driveDir.v = _mm_setzero_ps();
+    m_lastDriveDir.v = _mm_setzero_ps();
+    v->m_skipNextUpdate = false;
     v->m_245d = false;
-    v->m_2448 = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
-    v->m_2444 = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
-    v->m_244c = 0.0f;
-    v->m_245c = -1;
-    v->m_2460 = 0;
-    v->m_2454 = 0.0f;
-    v->m_2458 = 0xFFFF;
-    v->m_245a = 0xFFFF;
+    v->m_carLength = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
+    v->m_carWidth = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
+    v->m_roadHeight = 0.0f;
+    v->m_nextCheckpoint = -1;
+    v->m_framesBelowRoad = 0;
+    v->m_lastCheckpointTime = 0.0f;
+    v->m_lastSlice = 0xFFFF;
+    v->m_lastGoodSlice = 0xFFFF;
     // Must be cleared byte by byte.
     for (int i = 0; i < 0x20; i++)
-        ((unsigned char *)v->m_19e0)[i] = 0;
+        ((unsigned char *)v->m_checkpointTimes)[i] = 0;
     CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
     if (obj)
-        v->m_2450 = obj->Slot14();
+        v->m_attackMode = obj->Slot14();
     else
-        v->m_2450 = 0;
+        v->m_attackMode = 0;
     if (!((CB3AIDriver *)&m_planner)->Prepare())
         return false;
     v->m_213c = 20.0f;
-    v->m_1be4 = krStartGap;
+    v->m_lightTimeOn = krStartGap;
     v->m_1be8 = 0.0f;
     v->m_1bf2 = 1;
     v->m_1bf0 = 0;
@@ -205,7 +205,7 @@ done:
 // Per-frame driver update: runs the two-phase (down, then up) timer pair at +0x1BE4/+0x1BE8, steps the shared model,
 // then, once the car is on the road and the driver is active, keeps the spline position (rebasing the car when the
 // position drifts past 200) and runs the planner; a driver that is not flagged finished re-enters slot 9.
-void CB3AICar::Slot1()
+void CB3AICar::Update()
 {
     CAIDriverUpdateView *v = (CAIDriverUpdateView *)this;
     if (v->m_1bf0) {
@@ -221,53 +221,53 @@ void CB3AICar::Slot1()
             v->m_1be8 = krStartGap;
         }
     }
-    CB3RaceCar::Slot1();
-    if (!v->m_seg || !v->m_car || !m_19a8)
+    CB3RaceCar::Update();
+    if (!v->m_seg || !v->m_car || !m_active)
         return;
-    if (v->m_245e) {
-        v->m_245e = false;
+    if (v->m_skipNextUpdate) {
+        v->m_skipNextUpdate = false;
         return;
     }
-    if (v->m_16c8 == 0) {
-        Update1714C0();
+    if (v->m_livesLeft == 0) {
+        UpdateDead();
         return;
     }
     UpdateAICheckpoint();
-    if (v->m_1904 > 200) {
-        ResetCarInSlice(v->m_245a - 8, 0, (CRacer *)this);
-        ((CVehicle *)v->m_car)->Func_1204C0(g_aiTuning.m_minSpeedMps * 0.44704f);
-        v->m_1904 = 0;
-        v->m_2460 = 0;
+    if (v->m_framesOffRoad > 200) {
+        ResetCarInSlice(v->m_lastGoodSlice - 8, 0, (CRacer *)this);
+        ((CVehicle *)v->m_car)->SetForwardSpeed(g_aiTuning.m_minSpeedMps * 0.44704f);
+        v->m_framesOffRoad = 0;
+        v->m_framesBelowRoad = 0;
         return;
     }
-    if (!m_18fa) {
+    if (!m_crashing) {
         ((CB3AIDriver *)&m_planner)->Update();
         CheckSunkBelowRoad();
         if (!((CAIDriver *)this)->IsCarFlag1550())
             ((CAIDriverSlotView *)this)->S9();
         return;
     }
-    v->m_245a = (unsigned short)v->m_18d0;
-    v->m_244c = 0.0f;
-    v->m_2460 = 0;
+    v->m_lastGoodSlice = (unsigned short)v->m_slice;
+    v->m_roadHeight = 0.0f;
+    v->m_framesBelowRoad = 0;
 }
 
 // FUNCTION: 0x00170990
-void CB3AICar::Slot2()
+void CB3AICar::Release()
 {
     m_2410 = 0xFF;
-    Func_18DD20();
-    m_2464 = 0x18;
+    ReleaseBase();
+    m_loadState = 0x18;
 }
 
 // FUNCTION: 0x001709b0
-void CB3AICar::Slot4()
+void CB3AICar::StopCrashing()
 {
     PutBackOnRoad(this, RaceState16());
-    m_18fa = false;
-    m_18fb = true;
-    m_19c0.v = _mm_setzero_ps();
-    m_19d0.v = _mm_setzero_ps();
+    m_crashing = false;
+    m_stoppedCrashing = true;
+    m_driveDir.v = _mm_setzero_ps();
+    m_lastDriveDir.v = _mm_setzero_ps();
     m_planner.Reset();
 }
 
@@ -338,16 +338,16 @@ struct CAISplineTable
 struct CAIDriverSplineView
 {
     char            pad00[0x10DC];
-    float           m_10dc;             // +0x10DC
+    float           m_time;             // +0x10DC
     char            pad10E0[0x18D0 - 0x10E0];
-    int             m_18d0;             // +0x18D0
+    int             m_slice;             // +0x18D0
     char            pad18D4[0x19E0 - 0x18D4];
-    float           m_19e0[8];          // +0x19E0
+    float           m_checkpointTimes[8];          // +0x19E0
     char            pad1A00[0x2454 - 0x1A00];
-    float           m_2454;             // +0x2454
-    unsigned short  m_2458;             // +0x2458
+    float           m_lastCheckpointTime;             // +0x2454
+    unsigned short  m_lastSlice;             // +0x2458
     char            pad245A[2];
-    signed char     m_245c;             // +0x245C
+    signed char     m_nextCheckpoint;             // +0x245C
 };
 
 static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
@@ -358,9 +358,9 @@ struct CAIMoveCar
     char  pad00[0xBC];
     float m_bc;                         // +0xBC
     char  padC0[0x870 - 0xC0];
-    float m_870;                        // +0x870
+    float m_wheelRadius;                        // +0x870
     char  pad874[0x13D4 - 0x874];
-    float m_13d4;                       // +0x13D4
+    float m_maxSpeedInBoost;                       // +0x13D4
 };
 struct CAIDriverMoveView
 {
@@ -370,17 +370,17 @@ struct CAIDriverMoveView
     CRoadSeg      *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
     char           pad18CA[0x19C0 - 0x18CA];
-    CVec4          m_19c0;              // +0x19C0 direction
-    CVec4          m_19d0;              // +0x19D0 previous direction
+    CVec4          m_driveDir;              // +0x19C0 direction
+    CVec4          m_lastDriveDir;              // +0x19D0 previous direction
     char           pad19E0[0x21B0 - 0x19E0];
-    CVec4          m_21b0;              // +0x21B0 desired direction
+    CVec4          m_wantedDir;              // +0x21B0 desired direction
     char           pad21C0[0x23C4 - 0x21C0];
-    float          m_23c4;              // +0x23C4
+    float          m_desiredSpeed;              // +0x23C4
     char           pad23C8[0x2440 - 0x23C8];
     CAIMoveCar    *m_car;               // +0x2440
-    float          m_2444;              // +0x2444
+    float          m_carWidth;              // +0x2444
     char           pad2448[0x244C - 0x2448];
-    float          m_244c;              // +0x244C
+    float          m_roadHeight;              // +0x244C
 };
 
 // The game calls Normalise (0x11640), Rotation (0x11900) and TransformPoint (0x13CA0) out of line here and expands the
@@ -399,7 +399,7 @@ static __forceinline bool AiIsZero(const CVec4 &d)
 // Aims the model matrix along the road (the previous direction turned towards the wanted one by at most the tuning angle),
 // moves the car on, keeps it inside the lane edges, writes the matrix to the car and steps its speed towards the wanted one.
 // Must stay: v->m_node read a second time for `p`, seg->m_track read again in the edge arms, one Rotation call per arm.
-void CPlannedCar::Slot9()
+void CPlannedCar::UpdateOutOfRange()
 {
     CAIDriverMoveView *v = (CAIDriverMoveView *)this;
     CMatrix &m = v->m_mat;
@@ -407,36 +407,36 @@ void CPlannedCar::Slot9()
     unsigned short node = v->m_node;
     const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
     const CAILaneLink *p = &pts[v->m_node];     // this lane point and the next (p[1])
-    CVec4 &prev = v->m_19d0;
+    CVec4 &prev = v->m_lastDriveDir;
     unsigned p0 = p[0].m_a, p1 = p[1].m_a;
-    prev.v = v->m_19c0.v;
-    if (!AiIsZero(prev) && AngleBetween(&v->m_21b0, &prev) > g_aiTuning.m_maxDesDirAngleChangeOOR) {
+    prev.v = v->m_driveDir.v;
+    if (!AiIsZero(prev) && AngleBetween(&v->m_wantedDir, &prev) > g_aiTuning.m_maxDesDirAngleChangeOOR) {
         CVec4 want;
-        want.v = v->m_21b0.v;
+        want.v = v->m_wantedDir.v;
         CVec4 c;
-        c = Vec4Cross(v->m_19d0, g_vecUp);
+        c = Vec4Cross(v->m_lastDriveDir, g_vecUp);
         float side = c.Dot(want);
         CMatrix rot;
         if (side > 0.0f)
             rot = CMatrix::Rotation(g_vecUp, 0.0f - g_aiTuning.m_maxDesDirAngleChangeOOR);
         else
             rot = CMatrix::Rotation(g_vecUp, g_aiTuning.m_maxDesDirAngleChangeOOR);
-        v->m_19c0.v = TransformPoint(rot, v->m_19d0).v;
+        v->m_driveDir.v = TransformPoint(rot, v->m_lastDriveDir).v;
     } else {
-        v->m_19c0.v = v->m_21b0.v;
+        v->m_driveDir.v = v->m_wantedDir.v;
     }
     CVec4 dir = Vec4Sub(((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);   // must be used again below as the lane's right vector
     AiNormalise(dir);
-    m.row[2].v = v->m_19c0.v;
+    m.row[2].v = v->m_driveDir.v;
     m.row[2].y = m.row[2].y + dir.y;
     CVec4 &pos = m.row[3];
-    pos.y = (pos.y - v->m_244c) + v->m_car->m_870;
+    pos.y = (pos.y - v->m_roadHeight) + v->m_car->m_wheelRadius;
     m.row[1].v = g_vecUp.v;
     m.row[0].v = Vec4Cross(m.row[1], m.row[2]).v;
     AiNormalise(m.row[0]);
     m.row[1].v = Vec4Cross(m.row[2], m.row[0]).v;
     AiNormalise(m.row[1]);
-    m.row[3] += v->m_19c0 * (v->m_car->m_bc * g_frameTime);
+    m.row[3] += v->m_driveDir * (v->m_car->m_bc * g_frameTime);
     {
         unsigned short n = node;
         unsigned short cnt = 1;
@@ -464,7 +464,7 @@ void CPlannedCar::Slot9()
         } while (cnt);
     }
     seg = KeyLookupSeg(0, seg, (unsigned short *)&node, (CKeyCtx *)&m.row[3]);
-    unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_2444 * -0.5f);
+    unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_carWidth * -0.5f);
     CRoadTrack *track;                  // must be a local kept over ClearAhead
     if (flags & 1) {
         track = seg->m_track;
@@ -472,7 +472,7 @@ void CPlannedCar::Slot9()
         if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
             ((CAILaneView *)seg)->Right0(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[node * 2]]))));
+            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
         }
     }
@@ -483,22 +483,22 @@ void CPlannedCar::Slot9()
         if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
             ((CAILaneView *)seg)->Right1(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
+            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
         }
     }
 placed:
     m.Orthonormalise();
     SetCarMatrix((CB3CollidingBody *)v->m_car, &m);
     CAIMoveCar *car = v->m_car;
-    float diff = car->m_bc - v->m_23c4;
+    float diff = car->m_bc - v->m_desiredSpeed;
     float lim = g_aiTuning.m_outRangeSpeedDecreaseRate;
-    float k = car->m_13d4 * 0.0010309279f;
+    float k = car->m_maxSpeedInBoost * 0.0010309279f;
     if (diff > lim) {
-        ((CVehicle *)car)->Func_1204C0(car->m_bc - lim);
+        ((CVehicle *)car)->SetForwardSpeed(car->m_bc - lim);
     } else if (diff < 0.0f - k) {
-        ((CVehicle *)car)->Func_1204C0(car->m_bc + k);
+        ((CVehicle *)car)->SetForwardSpeed(car->m_bc + k);
     } else {
-        ((CVehicle *)car)->Func_1204C0(v->m_23c4);
+        ((CVehicle *)car)->SetForwardSpeed(v->m_desiredSpeed);
     }
 }
 
@@ -510,10 +510,10 @@ struct CAIVoiceFlag
     char pad_c6[0x168 - 0xC6];
 };
 
-// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ
-// Claims an AI engine voice (as the shared CB3NetworkCar::Slot7 does) and starts it; nothing to do
+// FUNCTION: 0x00171100 ?PrepareSound@CB3AICar@@UAE_NXZ
+// Claims an AI engine voice (as the shared CB3NetworkCar::PrepareSound does) and starts it; nothing to do
 // until the race counters are set.
-bool CB3AICar::Slot7()
+bool CB3AICar::PrepareSound()
 {
     CB3NetworkCar *car = (CB3NetworkCar *)this;
     if ((g_raceState.f10 | g_raceState.f0c) == 0)   // the order of the two must stay
@@ -536,7 +536,7 @@ bool CB3AICar::Slot7()
     }
     CVehicleAudioAI *v = car->m_voice;
     if (v) {
-        CgsID id = *(CgsID *)&car->m_1970;
+        CgsID id = *(CgsID *)&car->m_carIdLo;
         return v->Init(id, car->m_slot);
     }
     return true;
@@ -551,43 +551,43 @@ void CB3AICar::UpdateAICheckpoint()
     CAIDriverSplineView *v = (CAIDriverSplineView *)this;
     if (!SplineTable() || !SplineTable()->m_count)
         return;
-    int pos = v->m_2458;
+    int pos = v->m_lastSlice;
     int diff;
-    if (pos > v->m_18d0)
-        diff = AbsInt(pos - SplineTable()->m_08 - v->m_18d0);
+    if (pos > v->m_slice)
+        diff = AbsInt(pos - SplineTable()->m_08 - v->m_slice);
     else
-        diff = AbsInt(pos - v->m_18d0);
-    if (v->m_245c != -1 && diff <= 1) {
-        if (SplineTable()->m_e[v->m_245c].m_pos != v->m_18d0)
+        diff = AbsInt(pos - v->m_slice);
+    if (v->m_nextCheckpoint != -1 && diff <= 1) {
+        if (SplineTable()->m_e[v->m_nextCheckpoint].m_pos != v->m_slice)
             goto done;
     } else {
         for (unsigned i = 0; i < SplineTable()->m_count; i++) {
-            if (SplineTable()->m_e[i].m_pos < v->m_18d0)
-                v->m_245c = (signed char)i;
+            if (SplineTable()->m_e[i].m_pos < v->m_slice)
+                v->m_nextCheckpoint = (signed char)i;
         }
-        if (v->m_245c == -1)
+        if (v->m_nextCheckpoint == -1)
             goto done;
     }
     {
-        int slot = v->m_245c;
-        v->m_19e0[slot] = v->m_10dc - v->m_2454;
-        v->m_2454 = v->m_10dc;
-        v->m_245c = (signed char)((unsigned)(v->m_245c + 1) % SplineTable()->m_count);
+        int slot = v->m_nextCheckpoint;
+        v->m_checkpointTimes[slot] = v->m_time - v->m_lastCheckpointTime;
+        v->m_lastCheckpointTime = v->m_time;
+        v->m_nextCheckpoint = (signed char)((unsigned)(v->m_nextCheckpoint + 1) % SplineTable()->m_count);
     }
 done:
-    v->m_2458 = (unsigned short)v->m_18d0;
+    v->m_lastSlice = (unsigned short)v->m_slice;
 }
 
 // The driver fields 0x1712E0 touches (the road position, the lane fraction and the progress counters).
 struct CAIDriverFollowView
 {
     char           pad00[0x44];
-    float          m_44;                // +0x44 height of the car
+    float          m_posY;                // +0x44 height of the car
     char           pad48[0x18C4 - 0x48];
     CRoadSeg      *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
     char           pad18CA[6];
-    unsigned short m_18d0;              // +0x18D0
+    unsigned short m_slice;              // +0x18D0
     char           pad18D2[0x1BD8 - 0x18D2];
     unsigned short m_1bd8;              // +0x1BD8 (0xFFFF = none)
     char           pad1BDA[6];
@@ -595,11 +595,11 @@ struct CAIDriverFollowView
     char           pad1BE4[0x2440 - 0x1BE4];
     char          *m_car;               // +0x2440
     char           pad2444[0x244C - 0x2444];
-    float          m_244c;              // +0x244C
+    float          m_roadHeight;              // +0x244C
     char           pad2450[0x245A - 0x2450];
-    unsigned short m_245a;              // +0x245A
+    unsigned short m_lastGoodSlice;              // +0x245A
     char           pad245C[4];
-    int            m_2460;              // +0x2460
+    int            m_framesBelowRoad;              // +0x2460
 };
 
 // FUNCTION: 0x001712e0
@@ -623,32 +623,32 @@ void CB3AICar::CheckSunkBelowRoad()
         float bd = (T[d].y - yb) * t1 + yb;
         float ac = (T[c].y - ya) * t1 + ya;
         float y = (ac - bd) * t2 + bd;
-        v->m_244c = v->m_44 - y;
-        float diff = v->m_244c - *(float *)(v->m_car + 0x870);
+        v->m_roadHeight = v->m_posY - y;
+        float diff = v->m_roadHeight - *(float *)(v->m_car + 0x870);
         if (diff > -krGapAhead) {
-            v->m_245a = v->m_18d0;
-            v->m_2460 = 0;
+            v->m_lastGoodSlice = v->m_slice;
+            v->m_framesBelowRoad = 0;
         } else if (-krGapBehind > diff) {
-            if (++v->m_2460 > 60) {
-                ResetCarInSlice(v->m_245a - 8, 0, (CRacer *)this);
-                v->m_2460 = 0;
+            if (++v->m_framesBelowRoad > 60) {
+                ResetCarInSlice(v->m_lastGoodSlice - 8, 0, (CRacer *)this);
+                v->m_framesBelowRoad = 0;
             }
         } else
-            v->m_2460 = 0;
+            v->m_framesBelowRoad = 0;
         return;
     }
-    v->m_244c = 0.0f;
-    v->m_245a = v->m_18d0;
-    v->m_2460 = 0;
+    v->m_roadHeight = 0.0f;
+    v->m_lastGoodSlice = v->m_slice;
+    v->m_framesBelowRoad = 0;
 }
 
 // FUNCTION: 0x001714c0
-// Caller 0x1708E4 (Slot1) calls this before 0x1711B0.
-void CB3AICar::Update1714C0()
+// Caller 0x1708E4 (Update) calls this before 0x1711B0.
+void CB3AICar::UpdateDead()
 {
-    if (!m_18fa && m_1920 == 1 && m_19a8) {
-        m_19a8 = false;
-        Slot8(0);
+    if (!m_crashing && m_kind == 1 && m_active) {
+        m_active = false;
+        OnSetActive(0);
     }
 }
 
@@ -664,11 +664,11 @@ struct CAIDriverPlaceView
     CRoadSeg      *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
     char           pad18CA[6];
-    int            m_18d0;              // +0x18D0
+    int            m_slice;              // +0x18D0
     char           pad18D4[0x2440 - 0x18D4];
     CAICarForces  *m_car;               // +0x2440
     char           pad2444[0x245A - 0x2444];
-    short          m_245a;              // +0x245A
+    short          m_lastGoodSlice;              // +0x245A
 };
 extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rigidbody.cpp)
 
@@ -681,14 +681,14 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     CAIDriverPlaceView *d = (CAIDriverPlaceView *)driver;
     if (carField)
         SetMasterMatrix((SMatHolder *)d->m_car, (const SMat4 *)carField);
-    d->m_18d0 = value;
+    d->m_slice = value;
     if (value >= g_raceState.numSplits) {
         if (g_raceState.pointToPoint)
-            d->m_18d0 = g_raceState.numSplits - 1;
+            d->m_slice = g_raceState.numSplits - 1;
         else
-            d->m_18d0 = value % g_raceState.numSplits;
+            d->m_slice = value % g_raceState.numSplits;
     }
-    d->m_245a = (short)d->m_18d0;
+    d->m_lastGoodSlice = (short)d->m_slice;
     CRoadSeg *seg = d->m_seg;
     int node = d->m_node;
     unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
@@ -701,7 +701,7 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     }
     int start = *(short *)&seg->m_track->m_nodes[node];
     d->m_seg = seg;
-    int delta = d->m_18d0 - start;
+    int delta = d->m_slice - start;
     bool loops = seg->m_track->m_loops;
     node += delta;
     if (loops) {
@@ -723,8 +723,8 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     car->m_f3.v = _mm_setzero_ps();
     car->m_f4.v = _mm_setzero_ps();
     CB3AICar *a = (CB3AICar *)driver;
-    a->m_19c0.v = _mm_setzero_ps();
-    a->m_19d0.v = _mm_setzero_ps();
+    a->m_driveDir.v = _mm_setzero_ps();
+    a->m_lastDriveDir.v = _mm_setzero_ps();
     a->m_planner.Reset();
     CB3AICar::PutBackOnRoad(a, RaceState16());
     StopImmediately((CPlayerCar *)d->m_car);
@@ -733,13 +733,13 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
 // FUNCTION: 0x00171650
 // Slot 8: restart the (shared) vehicle model; on a restart the AI also clears its steering state,
 // otherwise the car's matrix is reset (+0x10) and the car's master matrix is re-applied.
-void CPlannedCar::Slot8(bool restart)
+void CPlannedCar::OnSetActive(bool restart)
 {
     CB3AICar *car = (CB3AICar *)this;
-    ((CB3NetworkCar *)this)->CB3NetworkCar::Slot8(restart);
+    ((CB3NetworkCar *)this)->CB3NetworkCar::OnSetActive(restart);
     if (restart) {
-        car->m_19c0.v = _mm_setzero_ps();
-        car->m_19d0.v = _mm_setzero_ps();
+        car->m_driveDir.v = _mm_setzero_ps();
+        car->m_lastDriveDir.v = _mm_setzero_ps();
         car->m_planner.Reset();
         CB3AICar::PutBackOnRoad(car, RaceState16());
         *((bool *)this + 0x245E) = true;

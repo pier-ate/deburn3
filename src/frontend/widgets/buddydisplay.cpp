@@ -159,13 +159,13 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
             m_nameB[i] = (unsigned short *)buf;
             buf += 0x20;
         }
-        m_E68 = (unsigned short *)buf;
+        m_textEnd = (unsigned short *)buf;
     }
     char name[0x10];                        // must be declared here
     int tex = g_feFade.m_texDict.m_textureId;
     m_scroll = 0;
-    m_E84 = false;
-    m_E7C = 0;
+    m_inputEnabled = false;
+    m_cursorBar = 0;
     m_list.pos = 0;
     m_list.count = 1;
     CFeBlockList *rl = (CFeBlockList *)(tex + 0x40);
@@ -195,7 +195,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_root->pos = g_fe_406790;
 
     CFeSpriteDef *panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
-    m_E70 = panel;
+    m_panel = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
@@ -203,18 +203,18 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         CVec2 *inv = &panel->invSize;       // +0x20 to +0x2C must go through one pointer
         *inv = CVec2(1.0f / size->x, 1.0f / size->y);
         ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
-        ((int *)inv)[3] = 0;                // m_2C
+        ((int *)inv)[3] = 0;                // style
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
         panel->colour = g_feFade.m_white;
         panel->draw = DrawFePanelEx;
     }
 
-    m_E6C = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
+    m_tableSprite = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 2);
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, krListAnchorY);
-        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_fe_406788);
+        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_fe_406788);
     }
 
     m_table.rowDims = &m_rowDims[0];
@@ -222,7 +222,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_table.rows = 10;
     m_table.cols = 4;
     m_table.cells = &m_hdrRow;
-    m_table.textEnd = m_E68;
+    m_table.textEnd = m_textEnd;
     m_table.size = g_fe_406788;
     m_colDims[0].a = krIconColumnWidth;
     m_colDims[0].b = krIconColumnMargin;
@@ -249,13 +249,13 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     HeaderText(this, 0).colour = g_feFade.m_highlight;
     HeaderText(this, 0).height = krNameHeaderSize;
     HeaderText(this, 0).font = g_graphicsManager.m_fontSmall;
-    HeaderText(this, 0).m_2C = 0;
+    HeaderText(this, 0).style = 0;
     HeaderText(this, 0).text = g_textBank->strings[0x26];
     HeaderText(this, 0).pivot = CVec2(0.0f, 0.5f);
     HeaderText(this, 1).colour = g_feFade.m_highlight;
     HeaderText(this, 1).height = krStateHeaderSize;
     HeaderText(this, 1).font = g_graphicsManager.m_fontSmall;
-    HeaderText(this, 1).m_2C = 0;
+    HeaderText(this, 1).style = 0;
     HeaderText(this, 1).text = g_textBank->strings[0x27];
     HeaderText(this, 1).pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
@@ -286,12 +286,12 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_names[i].font = g_graphicsManager.m_fontSmall;
         m_names[i].text = m_nameA[i];
         m_names[i].pivot = CVec2(0.0f, 0.5f);
-        m_names[i].m_2C = 0;
+        m_names[i].style = 0;
         m_states[i].colour = g_feFade.colour;
         unsigned short *state = m_nameB[i];
         m_states[i].height = krStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
-        m_states[i].m_2C = 0;
+        m_states[i].style = 0;
         m_states[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].text = state;
         *state = 0;
@@ -319,7 +319,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     if (g_buddyClient.m_connected)
         RefreshPage(false);
     else
-        FeSpriteFunc_1C4A60(m_E6C);
+        FeSpriteFunc_1C4A60(m_tableSprite);
     i = m_scroll;
     if (i < BuddyApiRosterCount(g_buddyClient.m_ref)) {
         do {
@@ -337,10 +337,10 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     return true;
 }
 
-// FUNCTION: 0x000bb320 ?Slot0@CB3BuddyDisplayComponent@@UAEXH@Z
+// FUNCTION: 0x000bb320 ?UpdateFrame@CB3BuddyDisplayComponent@@UAEXH@Z
 // Slot 0: refreshes the page when the server has reported a change (m_kicked), and gives each visible friend one picture: an
 // invitation, a message, and so on down to being online. Plays a sound when the first unread message arrives.
-void CB3BuddyDisplayComponent::Slot0(int arg)
+void CB3BuddyDisplayComponent::UpdateFrame(int arg)
 {
     if (!g_buddyClient.m_connected)
         return;
@@ -444,15 +444,15 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
 void CB3BuddyDisplayComponent::Release()
 {
     m_active = false;
-    if (m_E70)
-        g_feFade.m_texDict.Free(m_layer, m_E70);
-    if (m_E7C)
-        g_feFade.m_texDict.Free(m_layer + 1, m_E7C);
-    if (m_E6C)
-        g_feFade.m_texDict.Free(m_layer + 2, m_E6C);
-    m_E6C = 0;
-    m_E7C = 0;
-    m_E70 = 0;
+    if (m_panel)
+        g_feFade.m_texDict.Free(m_layer, m_panel);
+    if (m_cursorBar)
+        g_feFade.m_texDict.Free(m_layer + 1, m_cursorBar);
+    if (m_tableSprite)
+        g_feFade.m_texDict.Free(m_layer + 2, m_tableSprite);
+    m_tableSprite = 0;
+    m_cursorBar = 0;
+    m_panel = 0;
     FeFreeRootSprite(m_root);
     m_root = 0;
 }
@@ -594,13 +594,13 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         } while (i < count);
     }
 
-    if (m_E7C == 0 && count > 0) {
+    if (m_cursorBar == 0 && count > 0) {
         m_list.pos = 0;
         m_list.count = count;
-    } else if (m_E7C != 0) {
+    } else if (m_cursorBar != 0) {
         if (BuddyApiRosterCount(g_buddyClient.m_ref) == 0) {
-            g_feFade.m_texDict.FreeInline(m_E7C, m_layer + 1);
-            m_E7C = 0;
+            g_feFade.m_texDict.FreeInline(m_cursorBar, m_layer + 1);
+            m_cursorBar = 0;
         }
     }
     if (newPos < count) {
@@ -609,7 +609,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             m_list.count = count;
         else
             m_list.count = 9;
-        Func_BC3E0();
+        PlaceCursorBar();
     } else if (count > 0) {
         if (count < 9) {
             m_list.pos = count - 1;
@@ -618,41 +618,41 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             m_list.pos = 8;
             m_list.count = 9;
         }
-        Func_BC3E0();
+        PlaceCursorBar();
     }
-    FeSpriteFunc_1C4A60(m_E6C);
+    FeSpriteFunc_1C4A60(m_tableSprite);
 }
 
 // FUNCTION: 0x000bc2f0
 // Moves the cursor with up / down, and the page at its ends. Returns true when something has moved.
 bool CB3BuddyDisplayComponent::UpdateCursor()
 {
-    if (!m_E84 || !m_E7C)
+    if (!m_inputEnabled || !m_cursorBar)
         return false;
     int old = m_list.pos;
     if (g_game.input.MenuUp(0)) {
         if (m_list.pos != 0) {
             m_list.pos--;
-            Func_BC3E0();
-            g_sfx.Func_141400();
+            PlaceCursorBar();
+            g_sfx.PlayVertical();
         } else if (m_scroll > 0) {
             m_scroll--;
             RefreshPage(true);
-            Func_BC3E0();
-            g_sfx.Func_141400();
+            PlaceCursorBar();
+            g_sfx.PlayVertical();
             return true;
         }
     } else if (g_game.input.MenuDown(0)) {
         if (m_list.Next()) {
-            Func_BC3E0();
-            g_sfx.Func_141400();
+            PlaceCursorBar();
+            g_sfx.PlayVertical();
         } else {
             int count = BuddyApiRosterCount(g_buddyClient.m_ref);
             if (m_list.pos < count - m_scroll - 1) {
                 m_scroll++;
                 RefreshPage(true);
-                Func_BC3E0();
-                g_sfx.Func_141400();
+                PlaceCursorBar();
+                g_sfx.PlayVertical();
                 return true;
             }
         }
@@ -663,23 +663,23 @@ bool CB3BuddyDisplayComponent::UpdateCursor()
     return true;
 }
 
-// FUNCTION: 0x000bc3e0 ?Func_BC3E0@CB3BuddyDisplayComponent@@QAEXXZ
+// FUNCTION: 0x000bc3e0 ?PlaceCursorBar@CB3BuddyDisplayComponent@@QAEXXZ
 // Puts the cursor bar behind the chosen row.
-void CB3BuddyDisplayComponent::Func_BC3E0()
+void CB3BuddyDisplayComponent::PlaceCursorBar()
 {
-    if (!m_E7C)
+    if (!m_cursorBar)
         return;
     CVec2 anchor;
     {
         CVec2 t;
-        anchor = *FeTextCharPos(m_E6C, &t, m_list.pos + 1);
+        anchor = *FeTextCharPos(m_tableSprite, &t, m_list.pos + 1);
     }
     anchor.x = 7.0f;
     CVec2 tmp;
-    CVec2 size = *FeTextCharSize(m_E6C, &tmp, m_list.pos + 1);
+    CVec2 size = *FeTextCharSize(m_tableSprite, &tmp, m_list.pos + 1);
     size.x = g_fe_406788.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
-    m_E7C->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
+    m_cursorBar->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
 }
 
 // FUNCTION: 0x000bc490

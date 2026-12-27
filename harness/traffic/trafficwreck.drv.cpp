@@ -19,12 +19,12 @@ float g_towBreakDistSq; // 0x005A8094 (esc464: PoolCarUpdate's tow link; tuning,
 void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq };
 
 typedef void (CCarView::*PFN_120800)(int);
-PIN_METHOD(CCarView, Func_120800, PFN_120800);
+PIN_METHOD(CCarView, DoCrashBreaker, PFN_120800);
 
 // q30x: slots 1 and 3 of the table 0x3B11EC (debug/entitymgr_types.h g_vtPoolCar): their addresses are taken.
 typedef void (CB3TrafficPhysics::*PFN_1213A0)();
-PIN_METHOD(CB3TrafficPhysics, Func_1213A0, PFN_1213A0);
-PIN_METHOD(CB3TrafficPhysics, Func_1213B0, PFN_1213A0);
+PIN_METHOD(CB3TrafficPhysics, ReleaseCrashed, PFN_1213A0);
+PIN_METHOD(CB3TrafficPhysics, StopCrashing, PFN_1213A0);
 
 // The engine step is reached from unaligned callers (0x11BE50, 0x11ECF0): no aligned frame in HarnessEntry (R7d).
 static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int arg, float rpm)
@@ -49,7 +49,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CCarView *othe
 static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int arg, float rpm)
 {
     CVec4 al; g_aligned = &al;
-    car->Func_120800(arg);                              // 0x119E84: mov ecx,edi; push ebx
+    car->DoCrashBreaker(arg);                              // 0x119E84: mov ecx,edi; push ebx
     car->m_242C = 1;                                    // 0x120F98: mov edx,esi
     ResetForces(car);
     g_sink = car->m_242C;

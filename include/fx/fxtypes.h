@@ -10,23 +10,23 @@ struct CBreakerState
 {
     int            m_00, m_04, m_08;
     int            m_override;              // +0x0C (-1: none)
-    int            m_10, m_14;
+    int            m_randA, m_randB;
     int            m_cars[0x42];            // +0x018 tracked cars
-    int            m_ids[0x42];             // +0x120 (filled by 0x17DF50)
-    float          m_times[2][0x42];        // +0x228
-    int            m_awards[5][5];          // +0x438 per slot, up to 5 award kinds
+    int            m_carValues[0x42];             // +0x120 (filled by 0x17DF50)
+    float          m_shares[2][0x42];        // +0x228
+    int            m_cashBonuses[5][5];          // +0x438 per slot, up to 5 award kinds
     char           pad49c[0x4a8 - 0x49c];
     bool           m_4a8;                   // +0x4A8
     char           pad4a9[6];
     unsigned char  m_numCars;               // +0x4AF
     bool           m_hit[0x42];             // +0x4B0
-    unsigned char  m_numAwards[8];          // +0x4F2 per slot
-    bool           m_4fa;                   // +0x4FA
+    unsigned char  m_numCashBonuses[8];          // +0x4F2 per slot
+    bool           m_cooperative;                   // +0x4FA
 
     void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
     int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
     // 0x0017DD20 (this=EAX, car=ECX, the two floats and the other car on the stack, ret 0xC; caller 0x11214B).
-    void Func_17DD20(char *car, float a, float b, char *other);
+    void ShareContact(char *car, float a, float b, char *other);
 };
 
 #include "core/inobject.h"
@@ -58,20 +58,20 @@ struct CFxRecord { int a, b, c; float d; };         // 0x10 bytes handed out by 
 struct CFxSlot
 {
     char    pad000[0x100];
-    int     m_100;                  // +0x100
-    int     m_104;                  // +0x104
-    int     m_108;                  // +0x108
+    int     m_count;                  // +0x100
+    int     m_head;                  // +0x104
+    int     m_tail;                  // +0x108
     char    pad10c[0x114 - 0x10c];
-    int     m_114;                  // +0x114
+    int     m_airRecord;                  // +0x114
     char    pad118[0x198 - 0x118];
-    int     m_198;                  // +0x198 (index into g_fxMsgTable)
+    int     m_orientation;                  // +0x198 (index into g_fxMsgTable)
     char    pad19c[0x1d8 - 0x19c];
-    float   m_1d8;                  // +0x1D8
+    float   m_landingSpeed;                  // +0x1D8
     char    pad1dc[0x22c - 0x1dc];
-    short   m_22c;                  // +0x22C
-    bool    m_22e;                  // +0x22E
+    short   m_readIndex;                  // +0x22C
+    bool    m_readBackwards;                  // +0x22E
 
-    void       Expire();            // 0x0017BB60 (this=ECX)
+    void       AddLandingRecord();            // 0x0017BB60 (this=ECX)
     CFxRecord *NewRecord();         // 0x0017ADD0 (this=ECX; stand-in only)
     void      *NextEntry();         // 0x0017AE50 (this=ECX)
 };
@@ -101,26 +101,26 @@ struct SFxObj
     int         m_head;             // +0x104
     int         m_tail;             // +0x108
     CFxRecord  *m_last;             // +0x10C
-    CFxRecord  *m_110;              // +0x110
-    CFxRecord  *m_114;              // +0x114
-    bool        m_118;              // +0x118
-    bool        m_119;              // +0x119
+    CFxRecord  *m_slideRecord;              // +0x110
+    CFxRecord  *m_airRecord;              // +0x114
+    bool        m_hasNewRecord;              // +0x118
+    bool        m_endRequested;              // +0x119
     char        pad11a[0x128 - 0x11a];
-    float       m_128;              // +0x128
+    float       m_slideTestTime;              // +0x128
     char        pad12c[0x198 - 0x12c];
-    int         m_198;              // +0x198
+    int         m_orientation;              // +0x198
     char        pad19c[0x1bd - 0x19c];
-    bool        m_1bd;              // +0x1BD
-    bool        m_1be;              // +0x1BE
+    bool        m_landed;              // +0x1BD
+    bool        m_airborne;              // +0x1BE
     char        pad1bf;
-    float       m_1c0;              // +0x1C0
+    float       m_airTime;              // +0x1C0
     char        pad1c4[0x1e0 - 0x1c4];
-    CVec4       m_1e0;              // +0x1E0
+    CVec4       m_slideStart;              // +0x1E0
     char        pad1f0;
-    bool        m_1f1;              // +0x1F1
-    bool        m_1f2;              // +0x1F2
+    bool        m_slideEnded;              // +0x1F1
+    bool        m_sliding;              // +0x1F2
     char        pad1f3[0x220 - 0x1f3];
-    int         m_220;              // +0x220
+    int         m_slideOrientation;              // +0x220
     char        pad224[0x228 - 0x224];
     SFxCar     *m_car;              // +0x228
     char        pad22c[0x230 - 0x22c];
@@ -130,9 +130,9 @@ struct SFxObj
 
     CFxRecord *NewRecord() { return ((CFxSlot *)this)->NewRecord(); }
     void FlushItems();              // 0x0017B030 (this=ECX)
-    int  ClassifyAxes();            // 0x0017AEC0 (this=ESI)
-    void UpdateTilt();              // 0x0017BAA0 (this=ESI)
-    void UpdateBoost();             // 0x0017B8B0 (this=ECX)
+    int  ClassifyOrientation();            // 0x0017AEC0 (this=ESI)
+    void UpdateSlideState();              // 0x0017BAA0 (this=ESI)
+    void UpdateAirTime();             // 0x0017B8B0 (this=ECX)
 };
 
 // The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CB3CrashAnalyser::ApplyContacts 0x1643B0 walks it from its

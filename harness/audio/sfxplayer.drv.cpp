@@ -85,7 +85,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
     g_sfx.PlayTakedownHit(0);
     g_sfx.PlayTakedownHit(g_level);
-    g_sfx.Func_1401F0();
+    g_sfx.Update();
     g_sfx.PlayCount();
     g_sfx.PlayBoostLoss();              // 0x4CD13 (this=EAX)
     g_sfx.PlayBoostGain();              // 0x4CC8A (this=EAX)
@@ -95,9 +95,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayKbDelete();
     g_sfx.PlayKbMove();
     g_sfx.PlayKbSelect();
-    g_sfx.Func_141400();
-    g_sfx.Func_141440();
-    g_sfx.Func_141480();
+    g_sfx.PlayVertical();
+    g_sfx.PlaySelect();
+    g_sfx.PlayBack();
     g_sfx.PlayGTurn();
     g_sfx.PlayRoadshow();
     g_sfx.PlayGlobeHigh();
@@ -110,8 +110,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayPlayerJoin();
     g_sfx.PlayPlayerLeft();
     g_sfx.PlayGameStart();
-    g_sfx.Func_141700(g_carOther, g_carSelf);
-    g_sfx.Func_140610(g_cuePos, g_carOther, g_carSelf);   // 0x198a3d (pos=EAX, other=EDX)
+    g_sfx.PlayShuntAtCar(g_carOther, g_carSelf);
+    g_sfx.PlaySlam(g_cuePos, g_carOther, g_carSelf);   // 0x198a3d (pos=EAX, other=EDX)
     g_sfx.PlayMulti();
     g_sfx.PlayNMulti();
     g_sfx.PlaySteal();
@@ -122,8 +122,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     PlayAwardAligned();   // 0x1407B0 (harness-visible since esc59)
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
-    g_resetOk = g_audioGamePtr->Func_13EA20();   // 0x1AA197: push 0x40E120
-    ((CVehicleAudioMgr *)g_audioPtr)->Func_13EF40();     // 0x170e3: mov eax,0x40E120
+    g_resetOk = g_audioGamePtr->PrepareStep();   // 0x1AA197: push 0x40E120
+    ((CVehicleAudioMgr *)g_audioPtr)->UpdateGameAudio();     // 0x170e3: mov eax,0x40E120
     g_resetOk = g_listenerPtr->Reset(g_level);
     g_listenerPtr->Update();
     if (g_sfx.LoadBanks(false))
@@ -164,9 +164,9 @@ float g_vol, g_pitch;
 
 extern "C" __declspec(dllexport) void HarnessEntry_audio_008(int k)
 {
-    g_sfx.Func_141F90(1.0f, 1.0f);      // 0xB5DF3: mov esi,0x411560
-    g_sfx.Func_141F90(g_vol, g_pitch);
-    g_sfx.Func_141FF0();
+    g_sfx.PlayTallySwoosh(1.0f, 1.0f);      // 0xB5DF3: mov esi,0x411560
+    g_sfx.PlayTallySwoosh(g_vol, g_pitch);
+    g_sfx.PlayCountLoop();
     g_sink++;
 }
 
@@ -191,10 +191,10 @@ extern "C" __declspec(dllexport) void HarnessEntry_audio_011()
 // ---- the driver of audio_012.cpp before the merge (tools/filemerge.py) ----
 extern "C" __declspec(dllexport) void HarnessEntry_audio_012(int k)
 {
-    g_sfx.Func_1423C0();
-    g_sfx.Func_1423F0();
-    g_sfx.Func_142420();
-    g_sfx.Func_142450();
-    g_sfx.Func_142480();
+    g_sfx.PlayPointsMulti();
+    g_sfx.PlayTrophy();
+    g_sfx.PlayDing();
+    g_sfx.PlayPaint();
+    g_sfx.PlayTickBox();
     g_sink++;
 }

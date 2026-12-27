@@ -55,7 +55,7 @@ struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56C850[6][2], g_fe_467A28[6][2],&g_localPlayerKey, &g_feFade.m_caption,
-                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
+                                 &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
@@ -70,7 +70,7 @@ void CB3TableComponent::FitToText()
     CVec4 al;
     al.x = 1.0f;
     g_rfEsc[1] = &al;
-    g_rfSink[3] = m_10;
+    g_rfSink[3] = m_panel;
     g_rfClob();
 }
 // 0x96FE0: stdcall (ret 4), realigns the frame; takes the row in EAX. (0x96BA0 is real source now.)
@@ -82,8 +82,8 @@ void InitBoardLayout()
     g_rfEsc[2] = &al;
     g_rfClob();
 }
-// 0xECB60 Func_ECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+// 0xECB60 PrepareRowBackgrounds: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)
@@ -135,15 +135,15 @@ extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const
     m_14 = o.m_14;
     m_18 = o.m_18;
     m_1c = o.m_1c;
-    m_20 = o.m_20;
-    m_30 = o.m_30;
-    m_34 = o.m_34;
-    m_38 = o.m_38;
-    m_3c = o.m_3c;
-    m_40 = o.m_40;
-    m_44 = o.m_44;
+    m_colour = o.m_colour;
+    m_pivotX = o.m_pivotX;
+    m_pivotY = o.m_pivotY;
+    m_scaleX = o.m_scaleX;
+    m_scaleY = o.m_scaleY;
+    m_height = o.m_height;
+    m_font = o.m_font;
     m_text = o.m_text;
-    m_4c = o.m_4c;
+    m_style = o.m_style;
     return *this;
 }
 // 0x8A340 / 0x8A610 (callbacks; only their addresses are stored).

@@ -121,9 +121,9 @@ void CSoundMgr::Init()
     if (!m_effectsOn)
         LoadEffects();
     SSoundConfig config;
-    config.m_00 = 11;
-    config.m_04 = g_soundEngineTable;
-    config.m_08 = 2;
+    config.m_numBankSlots = 11;
+    config.m_bankSlotSizes = g_soundEngineTable;
+    config.m_numStreamVoices = 2;
     config.m_0c = 4;
     ((CEngineDsp *)((char *)this + 0x6910))->Init(m_effects);
     config.m_28 = g_soundEngineTable2;
@@ -135,10 +135,10 @@ void CSoundMgr::Init()
     config.m_44 = 0x18;
     config.m_38 = 0x15;
     config.m_3c = 0x16;
-    config.m_1c = g_fileDevice;
-    config.m_10 = 2;
-    config.m_14 = TryAcquireInline(g_memoryManager.m_lock20, g_memoryManager.mode);
-    config.m_18 = g_memoryManager.m_lock20.size;
+    config.m_fileDevice = g_fileDevice;
+    config.m_numStreams = 2;
+    config.m_streamMemory = TryAcquireInline(g_memoryManager.m_streamPool, g_memoryManager.mode);
+    config.m_streamMemorySize = g_memoryManager.m_streamPool.size;
     InitEngine(&config);
 
     g_listenerCtl[0].m_listener = (CSoundListener *)AudioCreateListener(0, 4, 0, 0);
@@ -158,8 +158,8 @@ void CSoundMgr::Init()
     ((CAudioGame *)((char *)this + 0x2E10))->Init();
     SetSfxVolume(1.0f);
     m_bank = 0;
-    m_6b54 = 0;
-    m_6b58 = 0;
+    m_bankMemory = 0;
+    m_voiceMemory = 0;
     g_valueDB->m_registry.RegisterFloat("Master Sfx Volume", g_sfxVolumeGroup, &g_sfxVolumeScale,
                                         g_sfxVolumeCfg, 0.0f, 0.0f, 0, 0);
     m_6b5c = 0;
@@ -170,11 +170,11 @@ void CSoundMgr::Init()
 // Takes the engine's memory, opens it and loads the generic sound bank; called again until it returns true.
 bool CSoundMgr::Start()
 {
-    if (!m_6b54)
-        m_6b54 = g_memoryManager.m_rec044.TryAcquire(g_memoryManager.mode);
-    if (!m_6b58)
-        m_6b58 = TryAcquireInline(g_memoryManager.m_lock1E, g_memoryManager.mode);
-    if (!OpenEngine(m_6b54, m_6b58, 0x801C0, 0x400E0))
+    if (!m_bankMemory)
+        m_bankMemory = g_memoryManager.m_soundBanks.TryAcquire(g_memoryManager.mode);
+    if (!m_voiceMemory)
+        m_voiceMemory = TryAcquireInline(g_memoryManager.m_soundVoices, g_memoryManager.mode);
+    if (!OpenEngine(m_bankMemory, m_voiceMemory, 0x801C0, 0x400E0))
         return false;
     if (!m_bank) {
         m_bank = m_banks.Load(g_sfxBankPath, 1, 0x2000);
@@ -182,7 +182,7 @@ bool CSoundMgr::Start()
             return false;
     }
     StopAll();
-    m_2e00 = 0x17;
+    m_openState = 0x17;
     m_6b65 = false;
     ApplyOptions((CGameOptions *)&g_options);
     return true;
@@ -217,11 +217,11 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
     Mix *mix = (Mix *)this;
     float volume;
     if (m_surround) {
-        SetSfxVolume(options->musicVolume * g_sfxVolumeStep * 0.66675f);
-        volume = options->sfxVolume * g_sfxVolumeStep * 0.75f;
+        SetSfxVolume(options->sfxVolume * g_sfxVolumeStep * 0.66675f);
+        volume = options->musicVolume * g_sfxVolumeStep * 0.75f;
     } else {
-        SetSfxVolume(options->musicVolume * g_sfxVolumeStep * krSoundOptionScale);
-        volume = options->sfxVolume * g_sfxVolumeStep;
+        SetSfxVolume(options->sfxVolume * g_sfxVolumeStep * krSoundOptionScale);
+        volume = options->musicVolume * g_sfxVolumeStep;
     }
     mix->levelA = g_sfxScaleA * volume;
     // ONLY-MATCHING form: with plain stores the levelB product is worked out in front of them.
@@ -244,7 +244,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
     }
     CMusicPreset preset = g_musicPreset;
     for (int i = 0; i < (int)preset.count; i++) {
-        unsigned char bits = options->m_00[i];
+        unsigned char bits = options->songFlags[i];
         preset.entries[i].flags &= 0xFFFFFFF0;
         preset.entries[i].flags |= bits;
     }

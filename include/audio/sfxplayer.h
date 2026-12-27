@@ -66,7 +66,7 @@ struct CSfxPlayer
     char       pad54[0x60 - 0x54];
     int        m_lastTick;              // +0x60 last countdown second ticked (999 = none)
     int        m_tickCount;             // +0x64 timer ticks played (every 10th is loud)
-    char       m_68;                    // +0x68
+    char       m_paint2Delay;                    // +0x68
     char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
     char       pad6A[0x6C - 0x6A];
     char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
@@ -83,19 +83,19 @@ struct CSfxPlayer
     // 0x00141010: plays a sound id on a channel (channel=EAX; `this` unused; ret 0x18).
     void Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade);
 
-    void Func_141400();                 // 0x00141400 (this=EAX; front end)
-    void Func_141440();                 // 0x00141440 (this=EAX; front end)
-    void Func_141480();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
-    void Func_141F90(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
-    void Func_141FF0();                 // 0x00141FF0 (this=ESI)
+    void PlayVertical();                 // 0x00141400 (this=EAX; front end)
+    void PlaySelect();                 // 0x00141440 (this=EAX; front end)
+    void PlayBack();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
+    void PlayTallySwoosh(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
+    void PlayCountLoop();                 // 0x00141FF0 (this=ESI)
     void StopVoice();                   // 0x00142160 (this=EDI)
-    void Func_1421A0();                 // 0x001421A0 (this=ESI)
-    void Func_1421D0();                 // 0x001421D0 (this=EAX)
-    void Func_1423C0();                 // 0x001423C0 (this=EAX)
-    void Func_1423F0();                 // 0x001423F0 (this=EAX)
-    void Func_142420();                 // 0x00142420 (this=EAX)
-    void Func_142450();                 // 0x00142450 (this=ESI)
-    void Func_142480();                 // 0x00142480 (this=EAX)
+    void PlayPointsCount();                 // 0x001421A0 (this=ESI)
+    void PlayPointsTotal();                 // 0x001421D0 (this=EAX)
+    void PlayPointsMulti();                 // 0x001423C0 (this=EAX)
+    void PlayTrophy();                 // 0x001423F0 (this=EAX)
+    void PlayDing();                 // 0x00142420 (this=EAX)
+    void PlayPaint();                 // 0x00142450 (this=ESI)
+    void PlayTickBox();                 // 0x00142480 (this=EAX)
     void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX)
 
     // sfxplayer.cpp cues (sound ids decoded from base 40).
@@ -129,13 +129,13 @@ struct CSfxPlayer
     void PlayTakedownHit(int level);    // 0x00140D30 (this=ESI, level=EAX) TDOWN, pitch by level
     // 0x00140480: a positional cue for two cars (this on the stack, pos=EAX, other on the stack,
     // car=EDX, ret 8). Sets +0x54 to 30 frames.
-    void Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
+    void PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
     // 0x00140610: the same cue with the second sound (kSlamSound), cooldown +0x50, volume +0x5C (this and other on the stack, pos=EAX, car=EDX, ret 8).
-    void Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
-    // 0x00141700: Func_140480 at `car`'s position (this and other on the stack, car=EDX, ret 8).
-    void Func_141700(CCarEntity *other, CCarEntity *car);
+    void PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
+    // 0x00141700: PlayShunt at `car`'s position (this and other on the stack, car=EDX, ret 8).
+    void PlayShuntAtCar(CCarEntity *other, CCarEntity *car);
 
-    void Func_1401F0();                     // 0x001401F0 (this on the stack, ret 4): per-frame tick
+    void Update();                     // 0x001401F0 (this on the stack, ret 4): per-frame tick
     void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
     void PlayAward(int kind, int award, int extra);   // 0x001407B0 (this=EAX, ret 0xC; called by CB3HUDPrimaryMessage::Refresh)
     void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)
@@ -158,6 +158,6 @@ static __forceinline void SfxPlayInline(int channel, CgsID id, float volume, flo
     g_sfx.Play(channel, id, volume, pitch, loop, fade);
 }
 // The cue members need a plain helper each, next to the caller (`static __forceinline void RowMoveCue() {
-// g_sfx.Func_141400(); }`); a template over the member pointer does not do.
+// g_sfx.PlayVertical(); }`); a template over the member pointer does not do.
 
 #endif

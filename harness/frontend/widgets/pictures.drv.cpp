@@ -8,7 +8,7 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/widgets/fe_setimage.h"
 
-void CB3ImageRowComponent::Slot0(int arg) {}
+void CB3ImageRowComponent::UpdateFrame(int arg) {}
 CB3ImageRowComponent g_w5B0;
 void *volatile g_escTex[] = { &g_feFade.m_texDict.m_textureId };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[8] = (int)spr; }

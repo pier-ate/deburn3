@@ -74,9 +74,9 @@ struct CFeHelpBox
     CVec2                 size;         // +0x08
     CVec4                 colour;       // +0x10
     const unsigned short *text;         // +0x20
-    float                 m_24;         // +0x24 text offset
+    float                 offset;         // +0x24 text offset
     float                 width;        // +0x28 text width
-    float                 m_2C;         // +0x2C
+    float                 gap;         // +0x2C
     char                  m_30[0x3C - 0x30];
     PFN_FeSpriteDraw      draw;         // +0x3C
 
@@ -102,11 +102,11 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     float cy = krHelpBarBaseY + 32.0f;      // krHelpBarHeight; must be a plain number here and in HelpDropY
     CVec2 size(krHelpBarSizeX, krHelpTextSize);
     float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
-    box->m_2C = c;
+    box->gap = c;
     box->text = text;
     box->width = adv * krHelpTextSize + c;
     if (a)
-        box->m_24 = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
+        box->offset = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 off = pivot * size;
     CVec2 anchor(krHelpMidX, cy);
@@ -412,7 +412,7 @@ static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
     parent->kids.used = block;
     return block;
 }
-// Func_C9F50's form.
+// Prepare's form.
 static __forceinline CGt2dFrame *FeAddChildInlineG(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -431,7 +431,7 @@ static __forceinline CGt2dFrame *FeAddChildInlineG(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
-// Func_CA200's form.
+// AwardPrepare's form.
 static __forceinline CGt2dFrame *FeAddChildInlineH(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -450,7 +450,7 @@ static __forceinline CGt2dFrame *FeAddChildInlineH(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
-// Func_CA3A0's form.
+// CrashScorePrepare's form.
 static __forceinline CGt2dFrame *FeAddChildInlineI(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
@@ -470,7 +470,7 @@ static __forceinline CGt2dFrame *FeAddChildInlineI(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
-// FeResetRect as Func_CA3A0 needs it: the size must go through a pointer.
+// FeResetRect as CrashScorePrepare needs it: the size must go through a pointer.
 static __forceinline void FeResetRectB(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
@@ -495,9 +495,9 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ
+// FUNCTION: 0x000c9f50 ?Prepare@CB3HelpBarComponent@@QAE_NXZ
 // Opens the bar empty: only its node, a child of the front end's root.
-bool CB3HelpBarComponent::Func_C9F50()
+bool CB3HelpBarComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
@@ -510,7 +510,7 @@ bool CB3HelpBarComponent::Func_C9F50()
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(x - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
     return true;
 }
 
@@ -529,7 +529,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(krHelpMidX - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
     Raw<CFeListPos *>(0xc) = list;
     Raw<const CFeHelpText *>(0x10) = help;
     Raw<signed char>(0x6d) = -1;
@@ -538,9 +538,9 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;
 }
 
-// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z
+// FUNCTION: 0x000ca200 ?AwardPrepare@CB3HelpBarComponent@@QAE_NPBG@Z
 // Opens the bar with one plain line of text in its middle.
-bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
+bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
@@ -551,7 +551,7 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     // the constants must be used here directly, without local copies
     m_root->pos = CVec2(krHelpMidX - krHelpBarSizeX * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(krHelpBarSizeX, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
@@ -567,7 +567,7 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 // FUNCTION: 0x000ca3a0
 // Opens the bar for money: the label `text` on the left with an amount behind it and, when there is a `text2`, that label
 // on the right with an amount before it. Both amounts begin at 0. Each SetText call must have a block of its own.
-bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const unsigned short *text2)
 {
     int tex = g_feFade.m_texDict.m_textureId;
     m_active = true;
@@ -591,7 +591,7 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(px - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
@@ -664,7 +664,7 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
 
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
-// The pulse of the two amounts. Slot0 must use these arrays as members.
+// The pulse of the two amounts. UpdateFrame must use these arrays as members.
 struct SHelpBarView
 {
     char          m_00[0x14];
@@ -707,11 +707,11 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
     }
 }
 
-// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@
+// FUNCTION: 0x000ca8f0 ?UpdateFrame@CB3HelpBarComponent@@
 // Slot 0, the per-frame update. While the screen opens or closes (phase 2-4) the bar slides in and out. In phase 5 an
 // amount pulses for 0.8 s after it was set, the two amounts slide to each other's label (SwapAmounts), and the help
 // text scrolls or changes. `p` must be one variable for the whole function.
-void CB3HelpBarComponent::Slot0(int arg)
+void CB3HelpBarComponent::UpdateFrame(int arg)
 {
     CVec2 p;
     CFeSpriteDef *box = m_sprites[0];
@@ -830,7 +830,7 @@ void CB3HelpBarComponent::Release()
         g_feFade.m_texDict.Free(m_layer, m_sprites[2]);
         m_sprites[2] = 0;
     }
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = 0;
     if (m_root) {
         FeFreeRootSprite(m_root);
         m_root = 0;

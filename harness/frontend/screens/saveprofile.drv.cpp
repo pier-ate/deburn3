@@ -57,8 +57,8 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+// 0xD0890 CB3ProfileMessageBoxComponent::Open: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -81,11 +81,11 @@ bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned 
 
 // 0xD1440 / 0xD5AD0 (Release slots, called directly: this=ECX) and the Slot0s of the widgets.
 void CB3ProfileMessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_ssClob(); }
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) { g_ssClob(); }
 // Leaf that never writes ECX (esc84 rule: callers reuse ECX after the call, 0x7FA94 `push ecx`).
 // The real body clobbers EAX/EDX (a divide here), so callers keep their values in ESI (0x801D0).
 void CB3PromptsComponent::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
-void CB3PromptsComponent::Slot0(int arg) { g_ssClob(); }
+void CB3PromptsComponent::UpdateFrame(int arg) { g_ssClob(); }
 // 0x18700 StartPreSaveCheck is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob2(); }
 // 0x18B30 SwitchSaveFlow: no arguments, calls out.
@@ -155,7 +155,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 CSaveJob g_saveJob;
-void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4) };
+void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4) };
 struct SNameEntryFlow;
 void ConfirmNameEntry(SNameEntryFlow *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
@@ -169,16 +169,16 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
     SsSinkEdx(0, (int)this);
     g_ssSink[14] = (int)name + resetProfile;
 }
-// 0x141440 CSfxPlayer::Func_141440 (this=EAX, tail-called).
-void CSfxPlayer::Func_141440() { g_ssSink[15] = (int)this; g_ssClob(); }
-void CB3MyBurnoutProfileRenamePage::Slot1() { g_ssClob(); }
+// 0x141440 CSfxPlayer::PlaySelect (this=EAX, tail-called).
+void CSfxPlayer::PlaySelect() { g_ssSink[15] = (int)this; g_ssClob(); }
+void CB3MyBurnoutProfileRenamePage::Release() { g_ssClob(); }
 CB3MyBurnoutProfileRenamePage g_screen9C;
-void CB3MyBurnoutProfileSavePage::Slot1() {}
+void CB3MyBurnoutProfileSavePage::Release() {}
 CB3MyBurnoutProfileSavePage g_screenF54;
-void CB3BootMemoryCardPage::Slot0() { g_ssClob(); }
+void CB3BootMemoryCardPage::Update() { g_ssClob(); }
 CB3BootMemoryCardPage g_screen;
 CB3MyBurnoutProfilePage g_screen5C;
-void CB3MyBurnoutProfilePage::Slot1() {}
+void CB3MyBurnoutProfilePage::Release() {}
 __declspec(noinline) void CallP9C()
 {
     ALIGN_PROVIDER();                       // 0x68C50: realign8 + pad
@@ -210,13 +210,13 @@ __declspec(noinline) void CallKeys()
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
     CScreen *f = &g_screenF54;
-    f->Slot0();
-    f->Slot1();
+    f->Update();
+    f->Release();
     g_screen5C.Activate();
-    g_screen5C.CB3MyBurnoutProfilePage::Slot0();
+    g_screen5C.CB3MyBurnoutProfilePage::Update();
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
     ALIGN_UNTRUSTED_CALL(CallConfirm());
     ALIGN_UNTRUSTED_CALL(CallKeys());

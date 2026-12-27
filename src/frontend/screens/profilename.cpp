@@ -51,51 +51,51 @@ inline float UnplacedConstants218(float r) { return r * krPopupWidth; }
 bool CB3MyBurnoutProfileRenamePage::Show()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x194]);
-    g_widgetMgr.m_w0F40.Func_CD7F0();
-    g_widgetMgr.m_w0F40.Show(true, 0);
-    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.SetupKeys(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,
-                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
-    g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
-    g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x105, 0xF);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x194]);
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
+    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = 0x27E;
+    g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,
+                                    g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
+    g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
+    g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 9;
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
     return true;
 }
 
-// FUNCTION: 0x0007ec80 ?Slot0@CB3MyBurnoutProfileRenamePage@@UAEXXZ
+// FUNCTION: 0x0007ec80 ?Update@CB3MyBurnoutProfileRenamePage@@UAEXXZ
 // The keyboard's input (screen phase 5): the d-pad moves the cursor, accept types, the page buttons switch
 // pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
-void CB3MyBurnoutProfileRenamePage::Slot0()
+void CB3MyBurnoutProfileRenamePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuLeft(0)) {
-        g_widgetMgr.m_w0F40.SelectNextLeft();
+        g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        g_widgetMgr.m_w0F40.SelectNextRight();
+        g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        g_widgetMgr.m_w0F40.SelectNextUp();
+        g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuDown(0)) {
-        g_widgetMgr.m_w0F40.SelectNextDown();
+        g_widgetMgr.m_onScreenKeyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
-        g_widgetMgr.m_w0F40.Func_CDF80();
+        g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed13(0)) {
         g_sfx.PlayKbSelect();
-        g_widgetMgr.m_w0F40.SelectPage2();
+        g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
     } else {
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
@@ -106,7 +106,7 @@ void CB3MyBurnoutProfileRenamePage::Slot0()
                 hit = p->menu.rep[14].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_w0F40.SelectPage3();
+                g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
                 return;
             }
         }
@@ -118,7 +118,7 @@ void CB3MyBurnoutProfileRenamePage::Slot0()
                 hit = p->menu.rep[15].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_w0F40.SelectPage4();
+                g_widgetMgr.m_onScreenKeyboard.SelectAccents();
                 return;
             }
         }
@@ -134,13 +134,13 @@ void CB3MyBurnoutProfileRenamePage::Slot0()
 void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
 {
     unsigned length = 0;
-    while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
+    while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
         length++;
     if (length == 0)
         return;
-    WStrNCpy(g_profile->name, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 9);
+    WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 9);
     PlayFeStartSound();
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;
@@ -153,7 +153,7 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
 void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel()
 {
     PlayFeBackSound();
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_feFade.m_result = 3;
     g_feFade.m_phase = 3;
     g_feFade.m_startFlag = false;

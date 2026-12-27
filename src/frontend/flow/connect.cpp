@@ -144,8 +144,8 @@ void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
     View(state)->m_mode = 2;
     int kind = g_xnetLink.m_18;
     if (kind != 4 && kind != 3 && kind != 5) {
-        g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 2);
+        g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
         return;
     }
-    g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 7);
+    g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 7);
 }

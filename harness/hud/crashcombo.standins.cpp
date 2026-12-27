@@ -47,7 +47,7 @@ void CB3HUDComponent::SetVisible(bool show)
         }
     }
 }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) {}
 
 static CVec2 *volatile g_aligned;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v

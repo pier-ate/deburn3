@@ -52,9 +52,9 @@ bool CB3PromptBarComponent::Refresh()
 {
     volatile int *p = &g_a8Sink[g_a8Sink[6]];
     g_a8Clob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_a8Clob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xC6690 CB3GlobeComponent::Show: this=ESI (kept).
@@ -113,8 +113,8 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     g_a8Sink[3] = p[9];
     return true;                        // w52g: the game returns true (mov al,1)
 }
-// 0x1BC090 CLobbyClient::ListBuddies: this=ECX, cb and ctx on the stack, ret 8 (virtual slot 37).
-void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
+// 0x1BC090 CLobbyClient::ForAllLobbys: this=ECX, cb and ctx on the stack, ret 8 (virtual slot 37).
+void CLobbyClient::ForAllLobbys(BuddyListCb cb, void *ctx)
 {
     CONV_STACK(cb);
     CONV_STACK(ctx);
@@ -125,7 +125,7 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
 }
 // Slot 37 of the lobby's table, which this harness does not build: exported, so it keeps the declared thiscall (q28x; PIN_METHOD would
 // take the address of a virtual function's thunk).
-#pragma comment(linker, "/EXPORT:?ListBuddies@CLobbyClient@@UAEXP6A_NHPBDHH_NPAX@Z2@Z")
+#pragma comment(linker, "/EXPORT:?ForAllLobbys@CLobbyClient@@UAEXP6A_NHPBDHH_NPAX@Z2@Z")
 // 0x1BC150 CLobbyClient::SelectRoom: this=ECX, id on the stack, ret 4.
 int CLobbyClient::SelectRoom(int id)
 {
@@ -143,8 +143,8 @@ int CLobbyClient::LeaveGame()
     g_a8Sink[6] = m_error;
     return m_busy;
 }
-// 0x1B7CC0 CNetSession::Func_1B7CC0: this=ESI (kept), calls out.
-void CNetSession::Func_1B7CC0()
+// 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
+void CNetSession::ClearAllPlayers()
 {
     g_a8Clob();
     g_a8Sink[7] = m_numPlayers;

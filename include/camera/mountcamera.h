@@ -8,18 +8,18 @@
 #include "core/vec4init.h"
 extern CVec4F g_camRight;               // 0x00414AD0 (1, 0, 0, 0)
 extern float g_camMountFov;             // 0x003F7214 (90.0)
-extern float g_camFramesPerSec;         // 0x003F720C (60.0) V04: damping steps per second
-extern float g_camMountFovHigh;         // 0x003F7210 (110.0) V04: fov when the car's +0x11AC reads 0
-extern float g_camMountPull;            // 0x003F7218 (2.3) V04: pull-back scale
-extern float g_camMountSpeedMax;        // 0x003F721C (50.0) V04: speed (mph) below which the shot is placed
+extern float g_camFramesPerSec;         // 0x003F720C (60.0) Update: damping steps per second
+extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov when the car's +0x11AC reads 0
+extern float g_camMountPull;            // 0x003F7218 (2.3) Update: pull-back scale
+extern float g_camMountSpeedMax;        // 0x003F721C (50.0) Update: speed (mph) below which the shot is placed
 
 class CB3BehaviourRaceCarFollow : public CCameraBase
 {
 public:
-    virtual void V01();                         // 0x15EF00
-    virtual bool Fill(CCamOut *out);            // slot 2, 0x15E060 (callee-pop 4)
-    virtual void V03(int) {}                    // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x15E550 (callee-pop 8)
+    virtual void Destruct();                         // 0x15EF00
+    virtual bool Prepare(CCamOut *out);            // slot 2, 0x15E060 (callee-pop 4)
+    virtual void Release(int) {}                    // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x15E550 (callee-pop 8)
 
     char           m_pad04[4];
     const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 3 x = roll)

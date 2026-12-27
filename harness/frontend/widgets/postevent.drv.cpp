@@ -12,7 +12,7 @@
 #include "render/graphicsmgr.h"
 
 CB3PostEventComponent g_w500;
-void CB3TabbedDisplayComponent::Slot0(int arg) { g_feSink[7] = arg; }
+void CB3TabbedDisplayComponent::UpdateFrame(int arg) { g_feSink[7] = arg; }
 void CB3TabbedDisplayComponent::Release() {}
 CB3TabbedDisplayComponent g_w520;
 // .rdata const objects at their original addresses (core/rdataconst.h)
@@ -80,26 +80,26 @@ static void CallerB(int type, float f, int flag)
 static __declspec(noinline) void ProviderE47B0(int index, int slot)
 {
     ALIGN_PROVIDER();
-    // E6F60's call shape: uv=EAX, index=ECX (m_138), this=EDX, slot pushed as 2
-    g_w500.Func_E4840(index);
-    g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
+    // E6F60's call shape: uv=EAX, index=ECX (m_numItems), this=EDX, slot pushed as 2
+    g_w500.AddMainIcon(index);
+    g_w500.SetupRecordRow(4, index, slot, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
 }
 // esc196: E48E0's game callers are E53E0/E5570 only; no direct call from the AlignedHelper chain.
 static __declspec(noinline) void ProviderE48E0(int index, int slot)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E48E0(index, slot, 2, 410.0f);
+    g_w500.AddTextureIcon(index, slot, 2, 410.0f);
 }
 static __declspec(noinline) void ProviderE46D0(int index, int slot, float f)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E46D0(index, f, slot, slot + 1);
-    g_w500.Func_E66B0();
+    g_w500.AddPromptText(index, f, slot, slot + 1);
+    g_w500.AddUnlockRows();
     FeRowUpdateText(index, g_fe_74C144, f, &g_w500, slot);
 }
 static __declspec(noinline) void ProviderE6CB0(int a, int b, float f)
 {
-    g_w500.Func_E6CB0(a, a, b, 0xb, b + 0x9e0);
+    g_w500.AddCountingRow(a, a, b, 0xb, b + 0x9e0);
 }
 static __declspec(noinline) void ProviderRow(int index, int slot, float f)
 {
@@ -134,12 +134,12 @@ static __declspec(noinline) void ProviderE54F0()
 static __declspec(noinline) void ProviderE4CF0(int begin, float f, float z)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E4CF0(begin, g_w500.m_138, f, 24.0f, z);
+    g_w500.LayoutSpreadRows(begin, g_w500.m_numItems, f, 24.0f, z);
 }
 static __declspec(noinline) void ProviderE5270()
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E5270();
+    g_w500.AddRecordRows();
 }
 static __declspec(noinline) void CallRelease()
 {
@@ -151,12 +151,12 @@ static __declspec(noinline) void CallRelease()
 static __declspec(noinline) void ProviderE5B10(int type, int flag)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers);
+    g_w500.SetupFigureRow(type, flag, 7, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers);
 }
 static __declspec(noinline) void ProviderE6200()
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E6200();
+    g_w500.AddRaceResultRows();
 }
 bool ShowRaceResults(CB3PostEventComponent *w);
 bool ShowResultStandings(CB3PostEventComponent *w);
@@ -172,7 +172,7 @@ static __declspec(noinline) void ProviderE59A0()
 }
 
 
-// The game calls 0xE84E0 from Slot0 (this in EDI); one noinline call site here.
+// The game calls 0xE84E0 from UpdateFrame (this in EDI); one noinline call site here.
 static __declspec(noinline) void CallE84E0(float f)
 {
     g_w500.UpdateStandings(f);
@@ -181,7 +181,7 @@ static __declspec(noinline) void CallE7C40(float f)
 {
     float pos[2] = { f, f * 2.0f };
     float a = 0.0f, b = 0.0f;
-    g_w500.Func_E7C40(pos, &a, &b);
+    g_w500.AnimateNewRecordPrompt(pos, &a, &b);
     g_feSink[6] = (int)(pos[0] + a + b);
 }
 // esc30: the aligned frame lives in its own helper (esc29): an aligned HarnessEntry made every helper it calls
@@ -198,10 +198,10 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_feSink[4] = FeTextIdForFlag(flag);
     g_feSink[5] = FeTextIdForBit(flag);
     g_w500.PrepareRaceStats();
-    g_w500.Func_E81C0(flag);
+    g_w500.FindNextRowToMove(flag);
     ProviderE5B10(type, flag);
     g_w500.FadeTable();
-    g_w500.Func_E7DB0(f, f * 2.0f);
+    g_w500.SetNewRecordPrompts(f, f * 2.0f);
     g_w500.CentreItemY(type, f);
     g_w500.Init();
     ProviderE54F0();
@@ -242,7 +242,7 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
-    if (state->m_4fa) {
+    if (state->m_cooperative) {
         if (b & 1)
             return 4;
         if ((a & 4) && (b & 4))
@@ -258,5 +258,5 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 // FeFindRowSprite's call takes state in EDX as the game only through the source's RowBreakerKind forceinline
 // wrapper (esc44 form). A direct call pushed state; with no effect: noinline, a second call site (plain and
 // through ALIGN_UNTRUSTED_CALL), an address escape of the state, g_breakerState instead of a char array,
-// a read of state->m_4fa at the stand-in's entry, E6200's provider without ALIGN_PROVIDER, an escape of
+// a read of state->m_cooperative at the stand-in's entry, E6200's provider without ALIGN_PROVIDER, an escape of
 // &g_breakerState.

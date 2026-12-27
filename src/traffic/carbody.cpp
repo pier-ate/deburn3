@@ -117,18 +117,18 @@ void CWheelRec::Reset()
     memset(this, 0, sizeof(*this));
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    m_00 = zero;
-    m_10 = zero;
-    m_20 = up;
-    m_30.v = _mm_setzero_ps();
-    m_40.v = _mm_setzero_ps();
-    m_54 = 0.0f;
-    m_58 = 0.0f;
-    m_5C = 0.0f;
-    m_60 = 0.0f;
-    m_64 = 0.0f;
+    m_pos = zero;
+    m_contactPoint = zero;
+    m_contactNormal = up;
+    m_lastPos.v = _mm_setzero_ps();
+    m_lastContactPoint.v = _mm_setzero_ps();
+    m_driveTorque = 0.0f;
+    m_spinAngle = 0.0f;
+    m_spinRate = 0.0f;
+    m_lastRideHeight = 0.0f;
+    m_rideHeight = 0.0f;
     m_68 = 0.0f;
-    m_78 = 0;
+    m_skidState = 0;
     m_A0 = 0;
     m_A1 = 0;
     m_A2 = 0;
@@ -138,11 +138,11 @@ void CWheelRec::Reset()
     m_A7 = 0;
     m_90 = 0;
     m_94 = -krTrailerUp;
-    m_B0 = 0;
-    m_B2 = 0;
-    m_B3 = 0;
-    m_B4 = 0;
-    m_74 = 0.0f;
+    m_surface = 0;
+    m_bump = 0;
+    m_onGround = 0;
+    m_landed = 0;
+    m_restHeight = 0.0f;
 }
 
 // FUNCTION: 0x00122c20
@@ -260,9 +260,9 @@ void ConstructVehiclePhysics(CVehicle *car)
     CarField<char>(c, 0x215) = 0;
     CarField<int>(c, 0x204) = 0;
     CarField<CRumbleHead *>(c, 0x200) = &g_rumbleHead;
-    g_rumbleHead.m_0 = 0;
-    g_rumbleHead.m_4 = g_rumblePoolA;
-    g_rumbleHead.m_8 = g_rumblePoolB;
+    g_rumbleHead.m_count = 0;
+    g_rumbleHead.m_triList = g_rumblePoolA;
+    g_rumbleHead.m_idList = g_rumblePoolB;
     PrepareCollidingBody((CRumbleSlot *)car);
     // The six wheels at +0x820 (0xC0 each) and their damage slots at +0xCC8. The first and the last wheel must be written
     // out, not done in the loop.
@@ -523,21 +523,21 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     CVec4 c;                                       // the centroid, and the box-space point after the loop (must be one variable)
     int i = 0;
     bool ret;
-    if (list->m_0 <= nil) {
+    if (list->m_count <= nil) {
         ret = *(bool *)&nil;
     out:
         return ret;
     }
     if (!hit) do {                          // ONLY-MATCHING: always true here
-        // The triangle (list->m_4 + i * 0x40) must be read again at each use; no local for it.
+        // The triangle (list->m_triList + i * 0x40) must be read again at each use; no local for it.
         CVec4 poly[3];
-        TransformPointsInline((const CMatrix *)invp, poly, (const CVec4 *)(list->m_4 + i * 0x40), 3);
+        TransformPointsInline((const CMatrix *)invp, poly, (const CVec4 *)(list->m_triList + i * 0x40), 3);
         CVec4 clip[32];
         int n = ClipTriangleAabbInline(clip, poly, box);
         if (n < 3)
             continue;
         hit = true;
-        sumN += ((const CVec4 *)(list->m_4 + i * 0x40))[3];
+        sumN += ((const CVec4 *)(list->m_triList + i * 0x40))[3];
         c = clip[0];
         for (int k = 1; k < n; k++) {
             c += clip[k];
@@ -545,13 +545,13 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
             mx = Vec4Max(mx, clip[k]);
         }
         c = c * (1.0f / (float)n);
-        CVec4 ln = TransformDirection(*(const CMatrix *)invp, ((const CVec4 *)(list->m_4 + i * 0x40))[3]);   // unused in the original too
+        CVec4 ln = TransformDirection(*(const CMatrix *)invp, ((const CVec4 *)(list->m_triList + i * 0x40))[3]);   // unused in the original too
         (void)ln;
         c = TransformPoint(*m, c);
         sumP += c;
-        *(short *)surf = *(const short *)(list->m_8 + i * 2);
+        *(short *)surf = *(const short *)(list->m_idList + i * 2);
         count++;
-    } while (++i < list->m_0);
+    } while (++i < list->m_count);
     ret = hit;
     if (!ret)
         goto out;
@@ -619,7 +619,7 @@ void CVehicle::CollideHingedPartWithWorld(int part)
     static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC (must be a static of the function)
     char *c = (char *)this;
     char *body = c + 0xCE0 + part * 0xC0;
-    if (CarField<CRumbleHead *>(c, 0x200)->m_0 == 0)
+    if (CarField<CRumbleHead *>(c, 0x200)->m_count == 0)
         return;
     CMatrix M = (*CarField<CMatrix *>(body, 0xB8)) * (*CarField<CMatrix *>(c, 0x204));
     CMatrix Mw, Minv;               // must be assigned afterwards, not initialised

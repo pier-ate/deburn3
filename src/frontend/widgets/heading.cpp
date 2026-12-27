@@ -523,11 +523,11 @@ void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
         return;
     }
     FeTitleApplyStyleW(heading, style);
-    CFeSpriteDef *backdrop = heading->m_0c;
+    CFeSpriteDef *backdrop = heading->m_text;
     heading->Raw < signed char > (0x26) = newState;
     if (backdrop) {
         CVec2 size = backdrop->size;
-        float maxWidth = krPanelTextRightA - (heading->m_14->size.x + heading->m_14->pos.x) - krTextHeadingIndent;
+        float maxWidth = krPanelTextRightA - (heading->m_icon->size.x + heading->m_icon->pos.x) - krTextHeadingIndent;
         if (size.x > maxWidth) {
             CFeSpriteDef *tmp0 = backdrop;
             CVec2 half, mid, scaled, newSize, newHalf;
@@ -537,7 +537,7 @@ void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
             scaled = size * maxWidth;
             backdrop->size = newSize = scaled * (1.0f / size.x);
             newHalf = CVec2(newSize.x, newSize.y * 0.5f);
-            heading->m_0c->pos = mid - newHalf;
+            heading->m_text->pos = mid - newHalf;
         }
     }
 }
@@ -562,11 +562,11 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
             return;
         } else {
             Raw<unsigned char>(0x28) = 1;
-            m_14 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
+            m_icon = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
             CVec2 size(krArrowSize, krArrowSize);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
-            ((CFeTitleSprite *)m_14)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
+            ((CFeTitleSprite *)m_icon)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
                                                  g_feTexture46468C[dir], 0.0f);
             HeadingMedalCue(dir);
         }
@@ -691,7 +691,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     CVec2 pivot;
     pivot.x = 0.0f;
     pivot.y = 0.5f;
-    w->m_14 = spr;
+    w->m_icon = spr;
     ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
 }
 
@@ -712,14 +712,14 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     w->Raw<float>(0x1C) = -1.0f;
     w->Raw<char>(0x27) = 0;
     w->Raw<char>(0x28) = 0;
-    w->m_0c = 0;
-    w->m_10 = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_text = 0;
+    w->m_backdrop = g_feFade.m_texDict.Alloc(tex, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
-    FeTitleSetupFullW(w->m_10, &anchor, &pivot);
+    FeTitleSetupFullW(w->m_backdrop, &anchor, &pivot);
     switch (style) {
     case 10:
         FeTitleApplyStyleW(w, 2);
@@ -734,7 +734,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         CVec2 size(krUnderlineWidth, krUnderlineHeight);
         CVec2 pv(0.0f, 0.0f);
-        w->m_14 = spr;
+        w->m_icon = spr;
         CVec2 at(krTitleTop, krOutNameTopY + extra);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feArrowTexture[2],
                                      &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
@@ -744,7 +744,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     case 1:
     case 2: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
-        w->m_14 = spr;
+        w->m_icon = spr;
         CVec2 size(krArrowSize, krArrowSize);
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krMenuTotalWidth, krArrowsRowY);
@@ -759,7 +759,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         int id = FeTitleEventTextId();
         if (id != 10) {
             CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
-            w->m_14 = spr;
+            w->m_icon = spr;
             const unsigned short *text = g_textBank2->strings[id];
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(30.0f, krHiddenArrowTop + extra);
@@ -773,7 +773,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     case 9: {
         int icon = g_feTitleIconIdx[style - 6];
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
-        w->m_14 = spr;
+        w->m_icon = spr;
         CVec2 size(krArrowSize, krArrowSize);
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
@@ -793,12 +793,12 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     FeTitleSetStyle(this, style);
     int textLayer = m_layer + 1;
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    m_18 = (CFeSpriteDef *)FeAddChildParentFirst(root);
-    FeResetRect(m_18);
-    FeSetPos(m_18, krPanelX, 0.0f);
-    FeSetSize(m_18, krTitleBackExtent, krPageSizeY);
-    g_feFade.m_texDict.m_layers[textLayer].m_0C = (int)m_18;
-    m_0c = g_feFade.m_texDict.Alloc((int)root, textLayer);
+    m_textNode = (CFeSpriteDef *)FeAddChildParentFirst(root);
+    FeResetRect(m_textNode);
+    FeSetPos(m_textNode, krPanelX, 0.0f);
+    FeSetSize(m_textNode, krTitleBackExtent, krPageSizeY);
+    g_feFade.m_texDict.m_layers[textLayer].m_clipNode = (int)m_textNode;
+    m_text = g_feFade.m_texDict.Alloc((int)root, textLayer);
     FeTitleLayoutText(this, text);
     return true;
 }
@@ -814,8 +814,8 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
     float room = right;
     if (w->Raw<signed char>(0x26) < 3) {
         room = right - krPanelHeight;
-    } else if (w->m_14) {
-        room = right - (w->m_14->size.x + w->m_14->pos.x) - krTextHeadingIndent;
+    } else if (w->m_icon) {
+        room = right - (w->m_icon->size.x + w->m_icon->pos.x) - krTextHeadingIndent;
     } else {
         room = right - (krPanelX - krNameInnerFarX);
     }
@@ -823,7 +823,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
         scale = room / width;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(right, krHeadingTextInsetY);
-    ((CFeSprite *)w->m_0c)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
+    ((CFeSprite *)w->m_text)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
 }
 
 
@@ -836,11 +836,11 @@ static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
     return flag;
 }
 
-// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z
+// FUNCTION: 0x000c9460 ?UpdateFrame@CB3HeadingComponent@@UAEXH@Z
 // Slot 0, the per-frame update. Moves the band down in phases 0 and 1, slides the title in and out from the right with
 // the screen (`k`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
 // out over 0.4 s and the new one in. The order of the cases and the gotos must stay.
-void CB3HeadingComponent::Slot0(int arg)
+void CB3HeadingComponent::UpdateFrame(int arg)
 {
     float k = 1.0f;
     float slide = -1.0f;
@@ -856,9 +856,9 @@ void CB3HeadingComponent::Slot0(int arg)
     case 4 :
         k = g_feFade.m_progress;
         if (Raw < signed char > (0x26) < 3) {
-            CVec4 c = m_14->colour;
+            CVec4 c = m_icon->colour;
             c.w = k;
-            m_14->colour = c;
+            m_icon->colour = c;
         }
         goto place;
     case 5 :
@@ -868,10 +868,10 @@ void CB3HeadingComponent::Slot0(int arg)
             CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_iconRects[0];
             CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
-            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
+            ((CFeSprite *) m_icon)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
             Raw < char > (0x27) = 0;
         }
-        if (!m_18) {
+        if (!m_textNode) {
             return;
         }
         if (Raw < float > (0x1c) < 0.0f) {
@@ -921,29 +921,29 @@ void CB3HeadingComponent::Slot0(int arg)
 apply :
     if (slide >= 0.0f) {
         float f = krArrowSlideDistanceB * slide;
-        *(float *)((char *) m_14 + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
-        *(CVec2 *) m_14 = CVec2(krArrowX + f, krArrowsRowY);
-        CVec4 c = m_14->colour;
+        *(float *)((char *) m_icon + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
+        *(CVec2 *) m_icon = CVec2(krArrowX + f, krArrowsRowY);
+        CVec4 c = m_icon->colour;
         c.w = slide;
-        m_14->colour = c;
+        m_icon->colour = c;
     }
 place :
-    if (m_18) {
+    if (m_textNode) {
         float x;
-        if (m_14 && !Raw < char > (0x28)) {
-            x = (krPanelX - (krPanelX - (m_14->size.x + m_14->pos.x)) * k);
+        if (m_icon && !Raw < char > (0x28)) {
+            x = (krPanelX - (krPanelX - (m_icon->size.x + m_icon->pos.x)) * k);
         } else {
             x = (krPanelX - krNameInnerFarX * k);
         }
-        *(CVec2 *) m_18 = CVec2(x, 0.0f);
+        *(CVec2 *) m_textNode = CVec2(x, 0.0f);
     }
     return;
 slideOut :
     {
         float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // ONLY-MATCHING: volatile
-        *(CVec2 *) m_10 = CVec2(0.0f, krBarTitleOutY + f);
+        *(CVec2 *) m_backdrop = CVec2(0.0f, krBarTitleOutY + f);
         if (Raw < signed char > (0x26) == 4) {
-            *(CVec2 *) m_14 = CVec2(30.0f, krOutNameTopY + f);
+            *(CVec2 *) m_icon = CVec2(30.0f, krOutNameTopY + f);
         }
     }
 }
@@ -952,19 +952,19 @@ slideOut :
 void CB3HeadingComponent::Release()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, m_10);
-    m_10 = 0;
-    if (m_0c) {
+    g_feFade.m_texDict.Free(m_layer, m_backdrop);
+    m_backdrop = 0;
+    if (m_text) {
         int textLayer = m_layer + 1;
-        g_feFade.m_texDict.m_layers[textLayer].m_0C = 0;
-        FeFreeRootSprite(m_18);
-        m_18 = 0;
-        g_feFade.m_texDict.Free(textLayer, m_0c);
-        m_0c = 0;
+        g_feFade.m_texDict.m_layers[textLayer].m_clipNode = 0;
+        FeFreeRootSprite(m_textNode);
+        m_textNode = 0;
+        g_feFade.m_texDict.Free(textLayer, m_text);
+        m_text = 0;
     }
-    if (m_14) {
-        g_feFade.m_texDict.Free(m_layer + 2, m_14);
-        m_14 = 0;
+    if (m_icon) {
+        g_feFade.m_texDict.Free(m_layer + 2, m_icon);
+        m_icon = 0;
     }
 }
 

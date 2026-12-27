@@ -123,11 +123,11 @@ void CB3VOptionsSelectComponent::Init()
         m_lists[3][i] = 0;
         m_extra[i] = 0;
     }
-    m_A4 = 0;
-    m_A8 = 0;
-    m_D0 = 0;
-    m_D4 = 0;
-    m_D8 = 0;
+    m_leftArrow = 0;
+    m_rightArrow = 0;
+    m_bar = 0;
+    m_valueNode = 0;
+    m_root = 0;
 }
 
 
@@ -193,8 +193,8 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
-// Opens the menu, centred on the height `centreX`: the node of the value column (m_D4), the node of everything else (m_D8),
-// the label and value of each row, and the bar behind the selected row (m_D0).
+// Opens the menu, centred on the height `centreX`: the node of the value column (m_valueNode), the node of everything else (m_root),
+// the label and value of each row, and the bar behind the selected row (m_bar).
 bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     m_active = true;
@@ -202,23 +202,23 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
     Raw<float>(0xE0) = -1.0f;
-    m_0C = (int)header;
-    m_10 = (int)body;
+    m_header = (int)header;
+    m_body = (int)body;
     Raw<int>(0xDC) = -1;
     float h = (float)header->columns * 32.0f;
     Raw<float>(0xE4) = centreX - h * 0.5f;
-    m_D4 = (int)FeAddChildInline(root);
-    FeResetRect((CFeSpriteDef *)m_D4);
-    FeSetPos((CFeSpriteDef *)m_D4, krItemTextCentreX[0], Raw<float>(0xE4) - 48.0f);
-    FeSetSize((CFeSpriteDef *)m_D4, kItemBoxSize.x - krBoxInset, h + 64.0f);
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_0C = m_D4;
-    m_D8 = (int)FeAddChildInline(root);
-    FeResetRect((CFeSpriteDef *)m_D8);
-    if (((SMenuHeader *)m_0C)->columns > 0) {
+    m_valueNode = (int)FeAddChildInline(root);
+    FeResetRect((CFeSpriteDef *)m_valueNode);
+    FeSetPos((CFeSpriteDef *)m_valueNode, krItemTextCentreX[0], Raw<float>(0xE4) - 48.0f);
+    FeSetSize((CFeSpriteDef *)m_valueNode, kItemBoxSize.x - krBoxInset, h + 64.0f);
+    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = m_valueNode;
+    m_root = (int)FeAddChildInline(root);
+    FeResetRect((CFeSpriteDef *)m_root);
+    if (((SMenuHeader *)m_header)->columns > 0) {
         const SMenuBody *item = body;
         int i = 0;
         do {
-            m_lists[0][i] = g_feFade.m_texDict.Alloc(m_D8, layer + 1);
+            m_lists[0][i] = g_feFade.m_texDict.Alloc(m_root, layer + 1);
             m_lists[1][i] = 0;
             m_lists[2][i] = 0;
             m_lists[3][i] = 0;
@@ -231,12 +231,12 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
                 }
                 SetItem(i, false, krStartItemCentre);
             }
-            Func_EF450(i, *(const int *)&krFreshItemX, false);    // the x of the label, passed as an int
+            LayoutLabel(i, *(const int *)&krFreshItemX, false);    // the x of the label, passed as an int
             i++;
             item++;
-        } while (i < ((SMenuHeader *)m_0C)->columns);
+        } while (i < ((SMenuHeader *)m_header)->columns);
     }
-    m_D0 = (int)g_feFade.m_texDict.Alloc(m_D8, layer);
+    m_bar = (int)g_feFade.m_texDict.Alloc(m_root, layer);
     MoveBar(0.0f);
     return true;
 }
@@ -244,7 +244,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
 // FUNCTION: 0x000ef450
 // Lays out an item's label text (item = index, firstWord = the float x of the label anchor) and
 // shrinks its height until it fits the item's column; falls back to the small font under 18.
-void CB3VOptionsSelectComponent::Func_EF450(int item, int firstWord, bool selected)
+void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selected)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -354,7 +354,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CVec2 uv0;
     float xr = x + kValueTextInset;
     if (m_lists[1][item] == 0)
-        m_lists[1][item] = g_feFade.m_texDict.Alloc(m_D8, layerBox);
+        m_lists[1][item] = g_feFade.m_texDict.Alloc(m_root, layerBox);
     // must stay two calls
     if (Items()[item].type == 6) {
         pos.x = 0.0f;                   // the pivot
@@ -392,7 +392,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         xr = kSwitchBoxSize.x * 0.5f + x;
     } else if (type == 7) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_D8, layerText);
+            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_root, layerText);
         {
             uv1.x = kVolumeFrameU;
             uv1.y = 1.0f;
@@ -406,7 +406,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                                                       g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         }
         if (m_lists[3][item] == 0)
-            m_lists[3][item] = g_feFade.m_texDict.Alloc(m_D8, layerLevel);
+            m_lists[3][item] = g_feFade.m_texDict.Alloc(m_root, layerLevel);
         {
             float u = (float)value * kVolumeStepU;
             if (style == 1)
@@ -426,7 +426,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         return;
     } else if (type == 8) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_D8, layerText);
+            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_root, layerText);
         {
             uv1.x = kBalanceFrameU;
             uv1.y = 1.0f;
@@ -440,7 +440,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                                                       g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         }
         if (m_lists[3][item] == 0)
-            m_lists[3][item] = g_feFade.m_texDict.Alloc(m_D8, layerLevel);
+            m_lists[3][item] = g_feFade.m_texDict.Alloc(m_root, layerLevel);
         if (style == 1)
             style = 0x11;
         {
@@ -458,7 +458,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     }
     if (text != 0 && *text != 0) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_D8, layerText);
+            m_lists[2][item] = g_feFade.m_texDict.Alloc(m_root, layerText);
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - kValueTextMargin;
         const unsigned short *own = *(const unsigned short **)((char *)&Items()[item] + 4);
         float w;                        // one variable for the test and the loop
@@ -499,48 +499,48 @@ void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
     int layer = m_layer + 2;
     if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
         !it->disabled) {
-        if (m_A4 == 0)
-            m_A4 = (int)g_feFade.m_texDict.Alloc(m_D8, layer);
-        if (m_A8 == 0)
-            m_A8 = (int)g_feFade.m_texDict.Alloc(m_D8, layer);
+        if (m_leftArrow == 0)
+            m_leftArrow = (int)g_feFade.m_texDict.Alloc(m_root, layer);
+        if (m_rightArrow == 0)
+            m_rightArrow = (int)g_feFade.m_texDict.Alloc(m_root, layer);
         {
             CVec2 size(krArrowWidth, krArrowHeight);
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(x - krArrowGap, y);
-            ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
+            ((CFeSprite *)m_leftArrow)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
                                           &g_iconRects[19].uv0, &g_iconRects[19].uv1, 0);
         }
         {
             CVec2 size(krArrowWidth, krArrowHeight);
             CVec2 pivot(0.0f, 0.5f);
             CVec2 pos(((CFeSprite *)m_lists[1][item])->size.x + x + krArrowGap, y);
-            ((CFeSprite *)m_A8)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
+            ((CFeSprite *)m_rightArrow)->SetImage(&pos, &pivot, &size, &g_feFade.m_selected, g_feSelectArrowTexture,
                                           &g_iconRects[20].uv0, &g_iconRects[20].uv1, 0);
         }
-        if (g_widgetMgr.m_w0D80.m_active) {
-            CFeWidget *w = &g_widgetMgr.m_w0D80;
+        if (g_widgetMgr.m_prompts.m_active) {
+            CFeWidget *w = &g_widgetMgr.m_prompts;
             unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Prepare(flags | 0x100, 0xF);
+            g_widgetMgr.m_prompts.Prepare(flags | 0x100, 0xF);
         } else {
-            g_widgetMgr.m_w0D80.Prepare(0x100, 0xF);
+            g_widgetMgr.m_prompts.Prepare(0x100, 0xF);
         }
         Raw<float>(0xE8) = 0.0f;
         Raw<float>(0xEC) = 1.0f;
     } else {
-        if (m_A4 != 0) {
-            g_feFade.m_texDict.Free(layer, (void *)m_A4);
-            m_A4 = 0;
+        if (m_leftArrow != 0) {
+            g_feFade.m_texDict.Free(layer, (void *)m_leftArrow);
+            m_leftArrow = 0;
         }
-        if (m_A8 != 0) {
-            g_feFade.m_texDict.Free(layer, (void *)m_A8);
-            m_A8 = 0;
+        if (m_rightArrow != 0) {
+            g_feFade.m_texDict.Free(layer, (void *)m_rightArrow);
+            m_rightArrow = 0;
         }
-        if (g_widgetMgr.m_w0D80.m_active) {
-            CFeWidget *w = &g_widgetMgr.m_w0D80;
+        if (g_widgetMgr.m_prompts.m_active) {
+            CFeWidget *w = &g_widgetMgr.m_prompts;
             unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Prepare(flags | 0x100, 3);
+            g_widgetMgr.m_prompts.Prepare(flags | 0x100, 3);
         }
     }
 }
@@ -549,7 +549,7 @@ void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
 // Puts the bar behind the selected row; `t` (0..1) goes from full width to the width of the label.
 void CB3VOptionsSelectComponent::MoveBar(float t)
 {
-    int idx = ((CFeListPos *)m_0C)->pos;
+    int idx = ((CFeListPos *)m_header)->pos;
     CFeSpriteDef *item = (CFeSpriteDef *)m_lists[0][idx];
     float top = item->size.x + krBarSpace;
     float base = krMenuTotalWidth + 136.0f;
@@ -557,7 +557,7 @@ void CB3VOptionsSelectComponent::MoveBar(float t)
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * 32.0f + Raw<float>(0xE4));
-    ((CFeSpriteSetup *)m_D0)->SetupBar(&anchor, &pivot, diff + krBarEndOffset, 68.0f, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, diff + krBarEndOffset, 68.0f, t, &g_feFade.m_white);
 }
 
 // Sets a sprite's x through a copy of the whole pair. The sprite must be passed by reference, and the helpers below must
@@ -578,8 +578,8 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     bp = box->pos;
     bp.x = x;
     box->pos = bp;
-    if (((CFeListPos *)w->m_0C)->pos == i)
-        w->UpdateArrows(((CFeListPos *)w->m_0C)->pos, x);
+    if (((CFeListPos *)w->m_header)->pos == i)
+        w->UpdateArrows(((CFeListPos *)w->m_header)->pos, x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
@@ -633,8 +633,8 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     bp = box->pos;
     bp.x = krItemTextCentreX[w->Items()[i].type] + x0;
     ((CFeSpriteDef *)w->m_lists[1][i])->pos = bp;       // must not be `box`
-    if (((CFeListPos *)w->m_0C)->pos == i)
-        w->UpdateArrows(((CFeListPos *)w->m_0C)->pos, bp.x);
+    if (((CFeListPos *)w->m_header)->pos == i)
+        w->UpdateArrows(((CFeListPos *)w->m_header)->pos, bp.x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
@@ -674,22 +674,22 @@ static __forceinline void AdvanceTimer(float &timer, float dt)
 // The menu's cursor and count; must be read again at every use.
 static __forceinline CFeListPos *ListOf(CB3VOptionsSelectComponent *w)
 {
-    return (CFeListPos *)w->m_0C;
+    return (CFeListPos *)w->m_header;
 }
 
-// Must stay a wrapper: a direct call from Slot0 changes the registers of FindSound (0x1C9E50).
+// Must stay a wrapper: a direct call from UpdateFrame changes the registers of FindSound (0x1C9E50).
 static __forceinline void OptionsMoveCue()
 {
-    g_sfx.Func_141400();
+    g_sfx.PlayVertical();
 }
 
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@
+// FUNCTION: 0x000eff90 ?UpdateFrame@CB3VOptionsSelectComponent@@
 // Slot 0, the per-frame update: phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
 // (+0xE8/+0xEC).
 // `tmp` must be one variable for the function; Items()[sel] must be read at every use; the order of the cases must stay.
-void CB3VOptionsSelectComponent::Slot0(int arg)
+void CB3VOptionsSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     const int labelBits = 0x42880000;   // 68.0f, the label column, passed as an int
@@ -707,7 +707,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             float v = ClampF(t, off, krItemOptionTimeDefault + off);
             CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
             SetPosX(label, kOptionLabelX - (1.0f - (v - off) * krOneOverRowWindow) * 320.0f, tmp);
-            PlaceOptionsBar((CFeSpriteDef *)m_D4, (1.0f - t) * 320.0f, Raw<float>(0xE4));
+            PlaceOptionsBar((CFeSpriteDef *)m_valueNode, (1.0f - t) * 320.0f, Raw<float>(0xE4));
             if (m_lists[1][i])
                 C4C8SlideValueIn(this, i, x0, tmp);
         }
@@ -725,7 +725,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
                         C4C8PlaceValue(this, i, tmp);
                 }
             } else {
-                Func_EF450(sel, labelBits, false);
+                LayoutLabel(sel, labelBits, false);
             }
             {
                 // the game runs this for sel == -1 too, and reads the entry before the list (0xF0372)
@@ -743,7 +743,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
             if (l)
                 SetShade(l, Items()[sel].disabled, g_feFade.m_white);
-            Func_EF450(sel, labelBits, true);
+            LayoutLabel(sel, labelBits, true);
             UpdateArrows(sel, krItemTextCentreX[Items()[sel].type]);
             MoveBar(1.0f);
         }
@@ -752,7 +752,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         AdvanceTimer(Raw<float>(0xE0), dt);
         float f = OptionsFlash(Raw<float>(0xE0));
         ((CFeSpriteDef *)m_lists[0][sel])->m_2C = f;
-        CFeSpriteDef *la = (CFeSpriteDef *)m_A4;
+        CFeSpriteDef *la = (CFeSpriteDef *)m_leftArrow;
         if (la == 0)
             return;
         float p = Raw<float>(0xEC) * dt;
@@ -769,7 +769,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         d *= Raw<float>(0xEC);
         d *= 3.0f;
         la->pos = CVec2(la->pos.x - d, la->pos.y);
-        CFeSpriteDef *ra = (CFeSpriteDef *)m_A8;
+        CFeSpriteDef *ra = (CFeSpriteDef *)m_rightArrow;
         ra->pos = ra->pos + CVec2(d, 0.0f);
         return;
     }
@@ -781,10 +781,10 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             sel = -1;
             for (int i = 0; i < ListOf(this)->count; i++) {
                 if (i == keep) {
-                    Func_EF450(i, labelBits, true);
+                    LayoutLabel(i, labelBits, true);
                     ((CFeSpriteDef *)m_lists[0][i])->m_2C = -1.0f;
                 } else {
-                    Func_EF450(i, labelBits, false);
+                    LayoutLabel(i, labelBits, false);
                 }
             }
         }
@@ -797,7 +797,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             a = -1.0f;
         }
         float x0 = (1.0f - t) * 320.0f;
-        CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
+        CFeSpriteDef *bar = (CFeSpriteDef *)m_valueNode;
         // the offset must be written out here and in the loop; only labelX uses x0
         bar->pos = CVec2((1.0f - t) * 320.0f + krItemTextCentreX[0], Raw<float>(0xE4) - 48.0f);
         float labelX = kOptionLabelX - x0;
@@ -863,21 +863,21 @@ void CB3VOptionsSelectComponent::Release()
             m_lists[3][i] = 0;
         }
     }
-    if (m_A4) {
-        g_feFade.m_texDict.FreeInline((void *)m_A4, layer2);
-        m_A4 = 0;
+    if (m_leftArrow) {
+        g_feFade.m_texDict.FreeInline((void *)m_leftArrow, layer2);
+        m_leftArrow = 0;
     }
-    if (m_A8) {
-        g_feFade.m_texDict.FreeInline((void *)m_A8, layer2);
-        m_A8 = 0;
+    if (m_rightArrow) {
+        g_feFade.m_texDict.FreeInline((void *)m_rightArrow, layer2);
+        m_rightArrow = 0;
     }
-    g_feFade.m_texDict.FreeInline((void *)m_D0, layer);
-    m_D0 = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_0C = 0;
-    FeFreeNodeInline((CGt2dFrame *)m_D4);
-    m_D4 = 0;
-    FeFreeNodeInline((CGt2dFrame *)m_D8);
-    m_D8 = 0;
+    g_feFade.m_texDict.FreeInline((void *)m_bar, layer);
+    m_bar = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = 0;
+    FeFreeNodeInline((CGt2dFrame *)m_valueNode);
+    m_valueNode = 0;
+    FeFreeNodeInline((CGt2dFrame *)m_root);
+    m_root = 0;
 }
 
 // FUNCTION: 0x000f0cb0
@@ -907,7 +907,7 @@ void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     Items()[item].disabled = !on;
-    Func_EF450(item, *(int *)m_lists[0][item], Raw < int > (0xDC) == item);
+    LayoutLabel(item, *(int *)m_lists[0][item], Raw < int > (0xDC) == item);
     CFeSpriteDef *label = (CFeSpriteDef *)m_lists[2][item];
     if (label) {
         if ((&Items()[item])->type != 7) {

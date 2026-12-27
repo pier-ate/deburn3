@@ -44,7 +44,7 @@ bool g_flag;
 __declspec(noinline) void NameEntryFromProvider()
 {
     ALIGN_PROVIDER();
-    NameEntryActivate(&g_screenMgr.m_s3194);
+    NameEntryActivate(&g_screenMgr.m_multiplayerNames);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry_screens_013()

@@ -12,8 +12,8 @@ public:
     enum EState { STATE_0 = 0, STATE_MENU = 1, STATE_2 = 2, STATE_3 = 3, STATE_4 = 4, STATE_5 = 5,
                   STATE_LEAVE = 6, STATE_7 = 7 };
 
-    void Slot0();                       // 0xAB9C0 (this ECX): state dispatcher
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xAB9C0 (this ECX): state dispatcher
+    void Release();                       // 0x20CD0 (the shared empty function)
     void AddItem(int value, bool enabled, int textId);  // 0xADF90 (this EAX, textId ESI, ret 8)
     void CloseWidgets();                // 0xABD70 (this EAX)
     void PollPrompt4();                 // 0xABB20 (this on the stack, ret 4)
@@ -21,13 +21,13 @@ public:
     void ResumeFromState3();            // 0xADEE0 (this EAX)
     void OnKeyboardDone();                  // 0xADD60 (this EAX): state 3 resume with a prompt
     void BuildMenu();                   // 0xABE10 (this EAX)
-    // State handlers reached from Slot0.
-    void Func_AC170();                  // 0xAC170 (this EAX), state 0
-    void Func_AC440();                  // 0xAC440 (this EAX), state 1
+    // State handlers reached from Update.
+    void UpdatePlayerList();                  // 0xAC170 (this EAX), state 0
+    void UpdatePlayerMenu();                  // 0xAC440 (this EAX), state 1
     void UpdateKeyboard();                  // 0xABB90 (this ESI), state 3
-    void Func_AC9A0();                  // 0xAC9A0 (this EAX), state 5
-    void Func_AC760();                  // 0xAC760 (this on the stack, ret 4), state 7
-    void Func_ACB90();                  // 0xACB90 (this ESI)
+    void PollMutePrompt();                  // 0xAC9A0 (this EAX), state 5
+    void PollFriendRequestPrompt();                  // 0xAC760 (this on the stack, ret 4), state 7
+    void LayoutTable();                  // 0xACB90 (this ESI)
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
     char       m_18[0xca0 - 0x18];      // +0x18
@@ -45,9 +45,9 @@ void PromptCallbackA(char flag, void *user);     // cb(ok, user) of the buddy cl
 void PromptCallbackB(char flag, void *user);
 
 // 0x550E34: the prompt bar's state (g_widgetMgr+0xE70 +0x94); 2 = a prompt is showing.
-inline int PromptState() { return *((const char *)&g_widgetMgr.m_w0E70 + 0x94); }
+inline int PromptState() { return *((const char *)&g_widgetMgr.m_messageBox + 0x94); }
 
-// The text box layout constants passed to g_widgetMgr.m_w49D0.Func_ECA20 (0x405AA0, 0x4A3080,
+// The text box layout constants passed to g_widgetMgr.m_w49D0.PrepareSplitBackground (0x405AA0, 0x4A3080,
 // 0x405AA8).
 extern CVec2 g_feTextBoxSize;           // 0x004A3080
 

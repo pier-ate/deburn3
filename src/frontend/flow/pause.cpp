@@ -59,7 +59,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
         case 7: {
             CTask *task = g_session ? *(CTask **)((char *)g_session + 0x1BC) : 0;
             if (task) {
-                task->Slot6();
+                task->OnChallengeRestart();
                 break;
             }
             g_game.state = 7;
@@ -68,7 +68,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             break;
         }
         case 11:
-            g_frontEndRequest.Func_61E40();
+            g_frontEndRequest.CacheSessionFlags();
             g_menuFlow.SetState(kMenuStateLoading, 0);
             g_initialMenuState = 0x94413E09C8514CA1ui64;
             g_game.Set2f0(&g_frontEnd);
@@ -82,15 +82,15 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, 3);
             return;
         }
-        if (g_game.feLocalPlayer >= 0)
-            g_game.fe2E1E4 = g_game.feLocalPlayer;
+        if (g_game.pausedBy >= 0)
+            g_game.resumeRequest = g_game.pausedBy;
         break;
 
     case FLOW_MSG_ENTER: {
         bool instant = true;
         if (b == (int)&g_menuFlow + 0x400 || b == (int)&g_menuFlow + 0xA8)
             instant = false;
-        g_screenMgr.m_s0054.Activate(false, instant);
+        g_screenMgr.m_pause.Activate(false, instant);
         break;
     }
     }

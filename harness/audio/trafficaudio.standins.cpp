@@ -29,7 +29,7 @@ PIN_FUNC(RwSoundStopHandle);
 PIN_FUNC(RwSoundDetachHandle);
 
 // 0x148EE0 CVehicleSoundSet::Load (this=ECX, ret 0x10) is real (src); pinned to keep it thiscall.
-// (p562: now CVehicleSoundSet::Play, virtual: no pin needed.)
+// (p562: now CVehicleSoundSet::LoadSet, virtual: no pin needed.)
 
 // 0x1CD8D0 CSoundPlayer::Play: this=ESI, params=EDI (the real body hands the block on).
 const CSoundParams *volatile g_abEscapeParams;

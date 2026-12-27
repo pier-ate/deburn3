@@ -80,7 +80,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     w->m_active = true;
     w->m_0B = false;
     CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, textLayer);
-    w->m_0C = head;
+    w->m_title = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
         head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, krHintTitleWidth);
@@ -96,7 +96,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     // (float)i must be written out at each use, and the order of the sums must stay.
     for (int i = 0; i < 2; i++) {
         CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
-        ((void **)&w->m_18)[i] = text;
+        ((void **)&w->m_lines)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 anchor = kHintTextStep * (float)i + kHintTextPosition;
         text->SetupFontText(27.0f, g_graphicsManager.m_font, &anchor, &textPivot, &g_feFade.m_white, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
@@ -119,7 +119,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
                       &kHintCapUV0, &kHintCapUV1, 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
-        CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_18)[i];   // must be a reference
+        CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_lines)[i];   // must be a reference
         CVec2 sz = line->size;
         CVec2 at = line->pos;
         if (sz.x + at.x > krMenuPageRightEdge) {
@@ -131,17 +131,17 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_0C)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, krHintTitleWidth);
+    ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, krHintTitleWidth);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
-    w->m_10 = hdrImg;
+    w->m_bar = hdrImg;
     CVec2 hdrSize(krHintBarWidth, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
     hdrImg->SetImage(&kHintTitleBarPosition, &hdrPivot, &hdrSize, &g_feFade.m_white, bars,
                      &kHintTitleUV0, &kHintTitleUV1, 0);
 
     CFeSprite *endImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
-    w->m_14 = endImg;
+    w->m_cap = endImg;
     CVec2 endSize(krHintCapWidth, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);
     endImg->SetImage(&kHintTitleBarPosition, &endPivot, &endSize, &g_feFade.m_white, bars,
@@ -186,8 +186,8 @@ void CB3TipComponent::Release()
     int layer = m_layer;
     int upper = layer + 1;
     m_active = false;
-    if (m_18.first)
-        FreePair(&m_18, upper);
+    if (m_lines.first)
+        FreePair(&m_lines, upper);
     CFeBlockPair *pr = m_pairs;
     for (int n = 2; n != 0; n--, pr++) {
         if (pr->first) {
@@ -197,16 +197,16 @@ void CB3TipComponent::Release()
             pr->second = 0;
         }
     }
-    if (m_0C) {
-        ReleaseFree(&g_feFade.m_texDict, upper, m_0C);
-        m_0C = 0;
+    if (m_title) {
+        ReleaseFree(&g_feFade.m_texDict, upper, m_title);
+        m_title = 0;
     }
-    if (m_14) {
-        ReleaseFree(&g_feFade.m_texDict,layer, m_14);
-        m_14 = 0;
+    if (m_cap) {
+        ReleaseFree(&g_feFade.m_texDict,layer, m_cap);
+        m_cap = 0;
     }
-    if (m_10) {
-        ReleaseFree(&g_feFade.m_texDict,layer, m_10);
-        m_10 = 0;
+    if (m_bar) {
+        ReleaseFree(&g_feFade.m_texDict,layer, m_bar);
+        m_bar = 0;
     }
 }

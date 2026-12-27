@@ -1,5 +1,5 @@
 // Menu-flow state of saving a profile under a name (CB3MyBurnoutProfileSaveState, g_menuFlow+0x368; screen at 0x55AB74,
-// g_screenMgr.m_s17E4).
+// g_screenMgr.m_myBurnoutProfileSave).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@ void FlowPickNext();                    // 0x64500 (awards.cpp)
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
     // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
-    SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_s17E4;
+    SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_myBurnoutProfileSave;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -60,8 +60,8 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             switch (flow->sub) {
             case 0: case 2: case 4: case 12:
                 flow->sub = 1;
-                if (g_widgetMgr.m_w68F0.m_active)
-                    g_widgetMgr.m_w68F0.Release();
+                if (g_widgetMgr.m_profileMessageBox.m_active)
+                    g_widgetMgr.m_profileMessageBox.Release();
                 return;
             case 1: case 5: case 10:
                 return;
@@ -72,7 +72,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             case 14:
                 flow->sub = 1;
                 ShowSaveMessage(flow, 1);
-                g_widgetMgr.m_w0F40.Show(false, 0);
+                g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 return;
             }
             return;
@@ -102,7 +102,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
         UpdateStateMachine(&g_memCardMaster);
         return;
     case FLOW_MSG_ENTER:
-        flow->m_04 = c != 0;
+        flow->m_askFirst = c != 0;
         OpenNameEntry(flow);
         return;
     }

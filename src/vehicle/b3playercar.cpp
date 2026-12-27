@@ -70,13 +70,13 @@ extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (front
 // FUNCTION: 0x0018e670
 void CB3PlayerCar::SetCar(CgsID id)
 {
-    m_1970 = (int)id;
-    m_1974 = (int)(id >> 32);
+    m_carIdLo = (int)id;
+    m_carIdHi = (int)(id >> 32);
     int index = FindCarIndex(id);
     if (index == -1)
-        m_1980 = 0;
+        m_carCategory = 0;
     else
-        m_1980 = g_vehicleCategory[index];
+        m_carCategory = g_vehicleCategory[index];
 }
 #include "debug/entitymgr.h"
 #include "core/loadqueue.h"

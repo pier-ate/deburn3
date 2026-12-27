@@ -199,7 +199,7 @@ void CB3ProgressComponent::LayoutMeters()
         int a = CellAm(i, m_current);
         int d = CellRestm(i, m_current);
         CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        m_d[i] = (CFeSprite *)s;
+        m_medalPiles[i] = (CFeSprite *)s;
         CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
         MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
@@ -227,32 +227,32 @@ void CB3ProgressComponent::Layout()
     CVec2 pivot4(0.0f, 1.0f);
     for (int row = 0; row < 3; row++) {
         // upper line, lower line, dark field, medals won, events
-        m_b[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_c[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_a[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_f[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        m_g[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        CFeSprite *meter = m_d[row];
+        m_topLines[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_bottomLines[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_darkFields[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_medalsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        m_eventsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        CFeSprite *meter = m_medalPiles[row];
         float top = meter->size.y + meter->pos.y - meter->pos.y;
         float y2 = top + 12.0f;
         y2 += g_k3A7964;
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row]);
-            ((CFeBarSprite *)m_b[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
+            ((CFeBarSprite *)m_topLines[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + y2 + krMeterLineHeight);
-            ((CFeBarSprite *)m_c[row])->Setup(&pos, &zero2, &size2, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
+            ((CFeBarSprite *)m_bottomLines[row])->Setup(&pos, &zero2, &size2, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
             size3.y = y2;
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + krMeterLineHeight);
-            ((CFeBarSprite *)m_a[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarCentreB);
+            ((CFeBarSprite *)m_darkFields[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarCentreB);
         }
         // `value` must stand before `label`.
-        CFeSpriteDef *&value = (CFeSpriteDef *&)m_g[row];
-        CFeSpriteDef *&label = (CFeSpriteDef *&)m_f[row];
-        CFeSprite *&bar = m_c[row];
+        CFeSpriteDef *&value = (CFeSpriteDef *&)m_eventsTexts[row];
+        CFeSpriteDef *&label = (CFeSpriteDef *&)m_medalsTexts[row];
+        CFeSprite *&bar = m_bottomLines[row];
         {
             CFeSpriteDef *s = label;
             CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + top + 14.0f);
@@ -330,29 +330,29 @@ bool CB3ProgressComponent::Open(int currentEntry)
 void CB3ProgressComponent::FreeSprites()
 {
     for (int row = 0; row < 3; row++) {
-        if (m_a[row]) {
-            g_feFade.m_texDict.FreeInline(m_a[row], m_layer + 1);
-            m_a[row] = 0;
+        if (m_darkFields[row]) {
+            g_feFade.m_texDict.FreeInline(m_darkFields[row], m_layer + 1);
+            m_darkFields[row] = 0;
         }
-        if (m_b[row]) {
-            g_feFade.m_texDict.FreeInline(m_b[row], m_layer + 1);
-            m_b[row] = 0;
+        if (m_topLines[row]) {
+            g_feFade.m_texDict.FreeInline(m_topLines[row], m_layer + 1);
+            m_topLines[row] = 0;
         }
-        if (m_c[row]) {
-            g_feFade.m_texDict.FreeInline(m_c[row], m_layer + 1);
-            m_c[row] = 0;
+        if (m_bottomLines[row]) {
+            g_feFade.m_texDict.FreeInline(m_bottomLines[row], m_layer + 1);
+            m_bottomLines[row] = 0;
         }
-        if (m_d[row]) {
-            g_feFade.m_texDict.FreeInline(m_d[row], m_layer + 2);
-            m_d[row] = 0;
+        if (m_medalPiles[row]) {
+            g_feFade.m_texDict.FreeInline(m_medalPiles[row], m_layer + 2);
+            m_medalPiles[row] = 0;
         }
-        if (m_f[row]) {
-            g_feFade.m_texDict.FreeInline(m_f[row], m_layer + 2);
-            m_f[row] = 0;
+        if (m_medalsTexts[row]) {
+            g_feFade.m_texDict.FreeInline(m_medalsTexts[row], m_layer + 2);
+            m_medalsTexts[row] = 0;
         }
-        if (m_g[row]) {
-            g_feFade.m_texDict.FreeInline(m_g[row], m_layer + 2);
-            m_g[row] = 0;
+        if (m_eventsTexts[row]) {
+            g_feFade.m_texDict.FreeInline(m_eventsTexts[row], m_layer + 2);
+            m_eventsTexts[row] = 0;
         }
     }
 }

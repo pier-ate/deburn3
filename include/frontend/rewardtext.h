@@ -7,7 +7,7 @@
 class CB3AwardTextComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xB89E0 (arg is really the float frame time)
+    void UpdateFrame(int arg);                // 0xB89E0 (arg is really the float frame time)
     void Release();                     // 0xB8A10
     void Layout();                      // 0xB9180 (this=EDI)
     void Init();                        // 0xB95B0 (this=EAX)

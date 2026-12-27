@@ -27,8 +27,8 @@ int FindTrackIndex(CgsID id)
 }
 PIN_FUNC(FindTrackIndex);
 
-void CB3OnlineTrackRecordsMenuPage::Slot0() { g_onlSink[20] = ((CB3OnlineCrashRecordsMenuPage *)this)->m_list.pos; }
-void CB3OnlineTrackRecordsMenuPage::Slot1() {}
+void CB3OnlineTrackRecordsMenuPage::Update() { g_onlSink[20] = ((CB3OnlineCrashRecordsMenuPage *)this)->m_list.pos; }
+void CB3OnlineTrackRecordsMenuPage::Release() {}
 CB3OnlineTrackRecordsMenuPage g_screen6E20;
 CgsID g_onlVehicle[2];
 

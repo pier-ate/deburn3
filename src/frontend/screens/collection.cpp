@@ -50,27 +50,27 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    Func_812A0(mode);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x103, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0D08.Func_C9F50();
-    g_widgetMgr.m_w61C0.Func_BD180(0, 1, Mode(this), 1);
-    Func_81320(0);
+    SetCollection(mode);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x103, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_helpBar.Prepare();
+    g_widgetMgr.m_carousel.Prepare(0, 1, Mode(this), 1);
+    ShowEntry(0);
     return true;
 }
 
-// FUNCTION: 0x00081140 ?Slot0@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ
+// FUNCTION: 0x00081140 ?Update@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
-void CB3MyBurnoutRewardsHeadlinesPage::Slot0()
+void CB3MyBurnoutRewardsHeadlinesPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -90,51 +90,51 @@ void CB3MyBurnoutRewardsHeadlinesPage::Slot0()
     }
     if (g_game.input.MenuUp(0)) {
         if (g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             int index = g_carousel.m_selected - 1;
             ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
-            g_widgetMgr.m_w5D20.Release();
-            Func_81320(index);
+            g_widgetMgr.m_rewardImage.Release();
+            ShowEntry(index);
         }
     } else if (g_game.input.MenuDown(0)) {
         if (((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             int index = g_carousel.m_selected + 1;
             ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
-            g_widgetMgr.m_w5D20.Release();
-            Func_81320(index);
+            g_widgetMgr.m_rewardImage.Release();
+            ShowEntry(index);
         }
     }
 }
 
 // FUNCTION: 0x00081290
-// Slot 1: clears the word at g_widgetMgr+0x5D38 (inside m_w5D20, 0x18 past its start).
-void CB3MyBurnoutRewardsHeadlinesPage::Slot1()
+// Slot 1: clears the word at g_widgetMgr+0x5D38 (inside m_rewardImage, 0x18 past its start).
+void CB3MyBurnoutRewardsHeadlinesPage::Release()
 {
     *(int *)((char *)&g_widgetMgr + 0x5D38) = 0;
 }
 
 // FUNCTION: 0x000812a0
 // Sets the collection and its title.
-void CB3MyBurnoutRewardsHeadlinesPage::Func_812A0(int mode)
+void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 {
     Mode(this) = mode;
     switch (mode) {
     case 2:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[1753]);    // +0x1B64
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1753]);    // +0x1B64
         break;
     case 1:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[1752]);    // +0x1B60
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1752]);    // +0x1B60
         break;
     case 0:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[1751]);    // +0x1B5C
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1751]);    // +0x1B5C
         break;
     }
 }
 
 // FUNCTION: 0x00081320
 // Shows the picture and the text of entry `index`; both depend on the entry's flag (probably: already won).
-void CB3MyBurnoutRewardsHeadlinesPage::Func_81320(int index)
+void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
 {
     unsigned char flag;
     if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
@@ -143,11 +143,11 @@ void CB3MyBurnoutRewardsHeadlinesPage::Func_81320(int index)
         flag = g_carousel.m_entries[index].flag;
     const unsigned short *text;
     if (flag) {
-        g_widgetMgr.m_w5D20.ShowReward(0, index, 0, Mode(this));
+        g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, Mode(this));
         text = ModeTextOn(index, Mode(this));
     } else {
-        g_widgetMgr.m_w5D20.ShowReward(0, index, 1, Mode(this));
-        text = ModeTextOff(index, Mode(this), &g_widgetMgr.m_w5D20);
+        g_widgetMgr.m_rewardImage.ShowReward(0, index, 1, Mode(this));
+        text = ModeTextOff(index, Mode(this), &g_widgetMgr.m_rewardImage);
     }
-    g_widgetMgr.m_w0D08.SetText(text, 1, 0, krPopupTop);
+    g_widgetMgr.m_helpBar.SetText(text, 1, 0, krPopupTop);
 }

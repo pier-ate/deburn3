@@ -23,7 +23,7 @@ struct CListCell
 };
 typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
 
-// The list layout object at screen+0xAB0 (0x134 bytes) that CB3TableComponent::Func_ECB60 reads.
+// The list layout object at screen+0xAB0 (0x134 bytes) that CB3TableComponent::PrepareRowBackgrounds reads.
 struct CListItem { float x, y; bool flag; };                        // 0xC
 struct CListFooter { float a, b; bool c; float d, e; bool f; };     // 0x18
 struct CListRow                                                     // 0x18: two (draw, text, cell) triples
@@ -41,7 +41,7 @@ struct CListState
     CListItem   *items;                 // +0x10
     CListFooter *footer;                // +0x14
     CListRow    *rows;                  // +0x18
-    int          m_1c;                  // +0x1C
+    int          workText;                  // +0x1C
     CListItem    itemArr[7];            // +0x20
     CListFooter  footerObj;             // +0x74
     CListRow     rowArr[7];             // +0x8C
@@ -57,7 +57,7 @@ struct CListState6
     CListItem   *items;                 // +0x10
     CListFooter *footer;                // +0x14
     CListRow    *rows;                  // +0x18
-    int          m_1c;                  // +0x1C
+    int          workText;                  // +0x1C
     CListItem    itemArr[6];            // +0x20
     CListFooter  footerObj;             // +0x68
     CListRow     rowArr[6];             // +0x80
@@ -97,23 +97,23 @@ struct CTexture;
 class CB3OnlinePlayerStatsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
-    bool Func_AF090();                  // 0xAF090 (this=ESI): builds the list layout and shows it
-    void Func_AE800();                  // 0xAE800 (this=EBX)
+    bool ShowWholeList();                  // 0xAF090 (this=ESI): builds the list layout and shows it
+    void ShowSummary();                  // 0xAE800 (this=EBX)
     // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8).
-    bool Func_AEE30(int index, UTF16 *dst, int flag);
+    bool FormatValue(int index, UTF16 *dst, int flag);
 
-    int     m_04, m_08, m_0c, m_10, m_14, m_18, m_1c, m_20;   // +0x04 option values read by Func_AEE30
-    int     m_24, m_28, m_2c, m_30, m_34, m_38, m_3c, m_40;   // +0x24
+    int     m_score, m_money, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 option values read by FormatValue
+    int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
     // a title cell, an icon cell, and a six-row list state (the same records as m_list below).
     const UTF16 *m_caption[6];          // +0x44 text bank strings
     UTF16  *m_buf[6];                   // +0x5C value text buffers
     char    m_pad74[0x80 - 0x74];
     CListCell m_cells[12];              // +0x80 two cells per row
-    int     m_440;                      // +0x440
+    int     m_workText;                      // +0x440
     char    m_pad444[0x450 - 0x444];
     CTitleCell m_title;                 // +0x450
     CTitleMark m_titleMark;             // +0x480
@@ -123,7 +123,7 @@ public:
     char    m_pad4d4[0x4e0 - 0x4d4];
     CListState6 m_list6;                // +0x4E0
     CFeSpriteDef *m_sprites6[6];        // +0x5F0
-    int     m_608;                      // +0x608 the row count handed to the text box
+    int     m_numRows;                      // +0x608 the row count handed to the text box
     UTF16  *m_other[7];                 // +0x60C
     char    m_pad628[0x630 - 0x628];
     CListCell m_cellB[7];               // +0x630 the value cells
@@ -134,8 +134,8 @@ public:
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites
     int     m_index;                    // +0xC00 the selected caption
     CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
-    char    m_c08[0x14];                // +0xC08 the menu items 0xAE320 hands to SetupDefault
-    signed char m_c1c;                  // +0xC1C the screen's state (0xAE320 switches on it; movsx)
+    char    m_menuItems[0x14];                // +0xC08 the menu items 0xAE320 hands to SetupDefault
+    signed char m_state;                  // +0xC1C the screen's state (0xAE320 switches on it; movsx)
     char    m_pad0c1d[0xc20 - 0xc1d];
 };
 

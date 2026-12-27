@@ -1,4 +1,4 @@
-// Stand-ins for CNetSession::Func_FC420 (0xFC420) and Func_FC5D0 (0xFC5D0) (round M2).
+// Stand-ins for CNetSession::Construct (0xFC420) and Prepare (0xFC5D0) (round M2).
 #include "core/conv.h"
 #include "net/netsession_min.h"
 #include "cg1/xnetlink.h"
@@ -39,7 +39,7 @@ int CXNetLink::Connect()
 void NetConnIdle() { s_fp(); }
 
 // 0xFFF00: this=ECX, owner=EAX, value on the stack (ret 4).
-void CNetPlayer::Func_FFF00(int owner, int value)
+void CNetPlayer::Construct(int owner, int value)
 {
     CONV_STACK(value);
     s_sink[5] = owner << (int)this;
@@ -48,7 +48,7 @@ void CNetPlayer::Func_FFF00(int owner, int value)
 }
 
 // 0x1B7460: this=EDI, ids=ECX, count=EAX, three stack args (ret 0xC).
-void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, int count)
+void CNetSession::ConstructManager(const int *ids, int base, int total, int stride, int count)
 {
     CONV_STACK(base);
     CONV_STACK(total);
@@ -77,7 +77,7 @@ void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
 }
 
 // 0xFE410: this=EAX.
-void CNetSession::Func_FE410()
+void CNetSession::ResetNetworkTime()
 {
     s_sink[11] = (int)this;
     s_fp();

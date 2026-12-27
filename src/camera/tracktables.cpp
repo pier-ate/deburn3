@@ -53,7 +53,7 @@ extern const float g_trackValues[NUM_TRACKS] = {        // 0x0039F4A0 degrees, G
     45.0f, 45.0f, 0.0f, 105.0f, -15.0f, 15.0f, 80.0f, 80.0f, 45.0f, 45.0f, -45.0f, -60.0f, -60.0f, -60.0f, 80.0f, 80.0f,
     -50.0f, 35.0f, -55.0f, 45.0f,
 };
-extern const float g_trackSideTable[NUM_TRACKS] = {     // 0x0039F530 1 or -1, the picker's Func_DB4E0
+extern const float g_trackSideTable[NUM_TRACKS] = {     // 0x0039F530 1 or -1, the picker's UpdateEntryView
     1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f,
     1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f,
 };

@@ -69,13 +69,13 @@ bool CB3PausePage::Activate(bool a, bool instant)
     s_pcRow = n - 1;
     v->m_list.pos = (unsigned short)(!instant && cursor <= n ? cursor : 0);
     // lay the list out again with the new row (Func_86D90 0x86D90 does the same for the lobby's voice row)
-    g_widgetMgr.m_w0AC4.Release();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, v->m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Release();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, v->m_items, false, krScreenWidth, false);
     return result;
 }
 
 bool PortPausePcSettingsChosen()
 {
-    const SPauseView *v = (const SPauseView *)&g_screenMgr.m_s0054;
+    const SPauseView *v = (const SPauseView *)&g_screenMgr.m_pause;
     return s_pcRow >= 0 && v->m_list.pos == s_pcRow;
 }

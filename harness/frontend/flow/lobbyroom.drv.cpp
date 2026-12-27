@@ -25,8 +25,8 @@ bool CB3OnlineOpenLobbyPage::Open()
     g_sink[0] = 1;
     return true;
 }
-void CB3OnlineOpenLobbyPage::Slot0() { g_clob(); }
-void CB3OnlineOpenLobbyPage::Slot1() {}
+void CB3OnlineOpenLobbyPage::Update() { g_clob(); }
+void CB3OnlineOpenLobbyPage::Release() {}
 
 // Callees of 0x6EF70 (the result handler, now in src).
 extern "C" char g_screenMgrStorage[0xDD70];

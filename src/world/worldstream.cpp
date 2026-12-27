@@ -96,8 +96,8 @@ void CWorldStream::Reset()
     m_curA = -1;
     m_loadedB = -1;
     m_loadedA = -1;
-    m_4C = -1;
-    m_48 = -1;
+    m_lightSection = -1;
+    m_geometrySlot = -1;
     m_numB = -1;
     m_numA = -1;
     m_wantB = -1;
@@ -131,8 +131,8 @@ bool CWorldStream::Start(bool flag, int owner)
         m_loadedA = -1;
         m_wantB = -1;
         m_wantA = -1;
-        m_4C = -1;
-        m_48 = -1;
+        m_lightSection = -1;
+        m_geometrySlot = -1;
         m_numA = 10;
         m_numB = 18;
         m_busy = true;
@@ -142,8 +142,8 @@ bool CWorldStream::Start(bool flag, int owner)
         memset(m_near[0], 0, sizeof (m_near[0]));
         memset(m_near[1], 0, sizeof (m_near[1]));
         memset(m_near[2], 0, sizeof (m_near[2]));
-        m_1C4 = 0;
-        m_1C8 = 0;
+        m_curGeometry = 0;
+        m_wantedGeometry = 0;
         if (!m_busy) {
             if (!g_streamPool.m_open) {
                 goto stream;
@@ -194,8 +194,8 @@ bool CWorldStream::Start(bool flag, int owner)
                 m_stepB = 0;
                 m_loadedA = 0;
                 m_loadedB = 0;
-                m_4C = 0;
-                m_48 = 0;
+                m_lightSection = 0;
+                m_geometrySlot = 0;
                 m_nextB = (g_streamPool.m_section + count - 8) % count;
                 m_nextA = (g_streamPool.m_section + count - 4) % count;
                 m_wantB = 17;
@@ -212,8 +212,8 @@ bool CWorldStream::Start(bool flag, int owner)
         }
         m_curB = 8;
         m_curA = 4;
-        m_4C = 8;
-        m_48 = 4;
+        m_lightSection = 8;
+        m_geometrySlot = 4;
         m_state = 2;
         return true;
     default :
@@ -236,9 +236,9 @@ void CWorldStream::Stop()
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
                     if (g_memoryManager.mode == 2)
-                        g_memoryManager.m_rec5d4[j].busy = kStatusDone;
+                        g_memoryManager.m_crashStreamBlocksB[j].busy = kStatusDone;
                     else
-                        g_memoryManager.m_rec224[j].busy = kStatusDone;
+                        g_memoryManager.m_raceStreamBlocksB[j].busy = kStatusDone;
                     g_streamPool.m_blocksB[j] = 0;
                     break;
                 }
@@ -261,8 +261,8 @@ void CWorldStream::Stop()
     m_numA = -1;
     m_wantB = -1;
     m_wantA = -1;
-    m_4C = -1;
-    m_48 = -1;
+    m_lightSection = -1;
+    m_geometrySlot = -1;
     m_state = 24;
     g_streamOwner = -1;
 }
@@ -331,7 +331,7 @@ bool CWorldStream::StepA()
     case 3: {
         SStreamBlock *block = m_blocksA[m_slotA];
         ((CMeshBatch *)block->geometry)->Relocate();
-        block->m_64 = 0;
+        block->relocated = 0;
         m_blocksA[m_slotA]->state = kBlockReady;
         m_stepA = 0;
         return true;
@@ -464,7 +464,7 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 // FUNCTION: 0x0019cf20
 // Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
 // sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
-// the lighting block (m_4C) and the geometry slot (m_48) for the racer's section.
+// the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section.
 bool CWorldStream::Follow()
 {
     if (*(unsigned __int64 *) & g_raceState.f0c == 0) {
@@ -528,14 +528,14 @@ released :
     }
     if (section >= m_curB) {
         if (!(section > m_curB + 4)) {
-            m_4C = section;
+            m_lightSection = section;
         }
     } else {
         if (m_numB + section <= 4 + m_curB) {
-            m_4C = section;
+            m_lightSection = section;
         }
     }
-    FindGeometrySlot(this, m_4C, m_48);
+    FindGeometrySlot(this, m_lightSection, m_geometrySlot);
     return true;
 }
 
@@ -560,17 +560,17 @@ inline int AbsIntCopy(int x)
 
 // FUNCTION: 0x0019d100 ?Link@CWorldStream@@
 // Links the ring around the current block: for each of the current geometry block's 17 neighbour
-// records, finds the matching record of the block at m_48, then fills the near-block tables
+// records, finds the matching record of the block at m_geometrySlot, then fills the near-block tables
 // (geometry, lighting, lighting table) with the blocks that neighbour maps to.
-// Must stay: the two blocks are read through `links`, not as m_1C4 / m_1C8, and `distant` is set in each arm.
+// Must stay: the two blocks are read through `links`, not as m_curGeometry / m_wantedGeometry, and `distant` is set in each arm.
 void CWorldStream::Link()
 {
     if (!m_flush) {
         return;
     }
     SStreamBlock *blockA = ReadyA(m_curA);
-    int slotB = m_48;
-    SStreamBlock **links = (SStreamBlock * *) & m_1C4;
+    int slotB = m_geometrySlot;
+    SStreamBlock **links = (SStreamBlock * *) & m_curGeometry;
     links[0] = blockA;
     SStreamBlock *blockB = ReadyA(slotB);
     links[1] = blockB;
@@ -720,7 +720,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 // Call fn on the nine lighting slots around the current one.
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
-    int i = m_4C - 4;
+    int i = m_lightSection - 4;
     if (i < 0)
         i += m_numB;
     int end = i + 9;
@@ -749,7 +749,7 @@ void FixupTable(int *table, int count)
 void SStreamBlock::Fixup(int count)
 {
     ((CMeshBatch *)geometry)->Relocate();
-    m_64 = 1;
+    relocated = 1;
     if (m_A4)
         m_A4 += (int)this;
     if (m_A0) {
@@ -813,18 +813,18 @@ void CStreamPool::Close()
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
             if (g_memoryManager.mode == 2)
-                g_memoryManager.m_rec4a4[i].busy = kStatusDone;
+                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
             else
-                g_memoryManager.m_rec184[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
             m_blocksA[i] = 0;
         }
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
             if (g_memoryManager.mode == 2)
-                g_memoryManager.m_rec5d4[i].busy = kStatusDone;
+                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
             else
-                g_memoryManager.m_rec224[i].busy = kStatusDone;
+                g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
             m_blocksB[i] = 0;
         }
     }
@@ -845,8 +845,8 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_rec4a4[i]
-                                                  : &g_memoryManager.m_rec184[i];
+            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksA[i]
+                                                  : &g_memoryManager.m_raceStreamBlocksA[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
                 return 0;
@@ -863,11 +863,11 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
             if (g_memoryManager.mode == 2) {
-                g_memoryManager.m_rec4a4[i].busy = kStatusDone;
+                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
                 m_blocksA[i] = 0;
                 return;
             }
-            g_memoryManager.m_rec184[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
             m_blocksA[i] = 0;
             return;
         }
@@ -879,8 +879,8 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_rec5d4[i]
-                                                  : &g_memoryManager.m_rec224[i];
+            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksB[i]
+                                                  : &g_memoryManager.m_raceStreamBlocksB[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
                 return 0;
@@ -897,11 +897,11 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
             if (g_memoryManager.mode == 2) {
-                g_memoryManager.m_rec5d4[i].busy = kStatusDone;
+                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
                 m_blocksB[i] = 0;
                 return;
             }
-            g_memoryManager.m_rec224[i].busy = kStatusDone;
+            g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
             m_blocksB[i] = 0;
             return;
         }

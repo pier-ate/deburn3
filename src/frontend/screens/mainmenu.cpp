@@ -62,9 +62,9 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);        // ONLY-MATCHING
     SMainMenuView *v = (SMainMenuView *)mgr;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = mgr;
     g_feFade.m_startFlag = false;
@@ -92,16 +92,16 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
     CFeListPos *list = &v->list;
     list->pos = v->cursor;
     list->count = 5;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, v->items, false, 480.0f, false);
-    g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, krPopupTop, &v->list, 0);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, v->items, false, 480.0f, false);
+    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[0x324 / 4]);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)v->help, krPopupTop, &v->list, 0);
     // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
     if (g_fe_57BD1E)
-        g_widgetMgr.m_w0D80.Prepare(0x104, 3);
+        g_widgetMgr.m_prompts.Prepare(0x104, 3);
     else
-        g_widgetMgr.m_w0D80.Prepare(0x104, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_prompts.Prepare(0x104, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     v->state = 1;
     g_frontEnd.StopMovie();
     g_musicPlayer.SetMode(1);

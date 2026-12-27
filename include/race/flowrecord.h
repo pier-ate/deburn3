@@ -14,9 +14,9 @@ struct CB3PlayerCameraManager;
 // Leaf the node tree points at; +0x00 doubles as an accumulator, +0x60 is the weight.
 struct CFlowLeaf
 {
-    float m_00;                     // +0x00
+    float m_weightSum;                     // +0x00
     char  pad04[0x60 - 0x04];
-    float m_60;                     // +0x60
+    float m_weight;                     // +0x60
 };
 
 // A node of a small tree (list link at +0x14, child list at +0x28, as SSphereNode).
@@ -36,7 +36,7 @@ struct CFlowNode
 struct CFlowDriver : CKeyObj
 {
     char        pad18CC[0x19BC - 0x18CC];
-    signed char m_19BC;             // +0x19BC
+    signed char m_slot;             // +0x19BC
 };
 
 // A car, as far as this needs it.
@@ -67,11 +67,11 @@ struct CB3CrashAnalyser : CSphereTree
     int         m_cur;              // +0x1004 current entry
     char        pad1008[0x1030 - 0x1008];
     int         m_numEntries;       // +0x1030
-    int         m_1034;             // +0x1034
+    int         m_nextEntry;             // +0x1034
     char        pad1038[4];
     int         m_slot;             // +0x103C
     char        pad1040[0x1049 - 0x1040];
-    bool        m_1049;             // +0x1049
+    bool        m_active;             // +0x1049
     char        pad104A[0x1050 - 0x104A];
 
     void Clear();                           // 0x1650D0 (this=EDI)
@@ -83,7 +83,7 @@ struct CB3CrashAnalyser : CSphereTree
     void ApplyContacts();                   // 0x1643B0 (this=EDI)
     void ForCars();                         // 0x164040 (this=EAX)
     void AddCollidingBody(CFlowCar *car);        // 0x164080 (this=EDI, ret 4)
-    CFlowNode *Func_164920();               // 0x164920 (this=ECX)
+    CFlowNode *LargestCluster();               // 0x164920 (this=ECX)
     CFlowLeaf *BestLeaf(CFlowNode *n);      // 0x1648C0 (this=ECX, ret 4)
     float      SumWeights(CFlowNode *n);    // 0x164A60 (this=ECX, ret 4)
 };
@@ -112,22 +112,22 @@ struct CB3CrashCameraDirector
     CB3PlayerCameraManager *m_flow;            // +0x0C
     void        *m_540;             // +0x10
     void        *m_context;         // +0x14
-    float        m_18;              // +0x18 elapsed
-    float        m_1C;              // +0x1C
-    int          m_20;              // +0x20
-    int          m_24;              // +0x24
-    int          m_28;              // +0x28 flow index
-    int          m_2C;              // +0x2C
-    bool         m_30;              // +0x30
-    bool         m_31;              // +0x31
+    float        m_elapsed;              // +0x18 elapsed
+    float        m_timeLeft;              // +0x1C
+    int          m_numShots;              // +0x20
+    int          m_impactShot;              // +0x24
+    int          m_flowIndex;              // +0x28 flow index
+    int          m_shotState;              // +0x2C
+    bool         m_insideVehicle;              // +0x30
+    bool         m_replay;              // +0x31
     char         pad32;
-    bool         m_33;              // +0x33
+    bool         m_active;              // +0x33
 
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
     void Init(CB3PlayerCameraManager *flow);   // 0x165460 (this=EAX, flow=ECX)
-    bool Func_166C30(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
-    bool Func_166D60(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
-    bool Func_166C90(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
+    bool IsPlaceOnRoad(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
+    bool IsPointInsideVehicle(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
+    bool IsAboveGround(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
@@ -139,11 +139,11 @@ struct CB3CrashCameraDirector
     // 0x1662A0 (this=EAX, p on the stack, ret 4): re-frame test.
     bool FindInterpRig(void *p);
     // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks a camera distance triple for the part's
-    // state and forwards to Func_166790 (returns its 0/1/2 in EAX; 0x1662A0 reads it).
+    // state and forwards to GetBestFitRigRotate (returns its 0/1/2 in EAX; 0x1662A0 reads it).
     int  GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b);
     // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C): builds 16 candidate
     // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.
-    int Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3, int keep, bool b);
+    int GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3, int keep, bool b);
 };
 
 bool IsCameraInVehicle(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)

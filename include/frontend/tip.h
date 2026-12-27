@@ -13,13 +13,13 @@ struct CFeBlockPair
 class CB3TipComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
+    void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xEE490
 
-    void        *m_0C;                  // +0x0C layer + 1
-    void        *m_10;                  // +0x10 layer
-    void        *m_14;                  // +0x14 layer
-    CFeBlockPair m_18;                  // +0x18 layer + 1
+    void        *m_title;                  // +0x0C layer + 1
+    void        *m_bar;                  // +0x10 layer
+    void        *m_cap;                  // +0x14 layer
+    CFeBlockPair m_lines;                  // +0x18 layer + 1
     CFeBlockPair m_pairs[2];            // +0x20 layer
 };
 

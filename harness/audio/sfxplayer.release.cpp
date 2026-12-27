@@ -73,7 +73,7 @@ bool CAmbientSlots::IsAnyAudible()
     return g_rlSink != 0;
 }
 // 0x153F80: this=EDI (a local with more uses takes ESI).
-bool CMusicPlayer::Func_153F80()
+bool CMusicPlayer::Release()
 {
     int a = g_rlA;
     g_rlFp();

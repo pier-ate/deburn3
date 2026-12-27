@@ -17,7 +17,7 @@ HEADER_INLINE(void CSoundMgr::StopAll())
 
 // FUNCTION: 0x001356e0
 // vtable slot 0: pause.
-void CSoundMgr::Slot0()
+void CSoundMgr::PauseAll()
 {
     PauseVoices();
     if (!(m_musicFlags & 0x10))
@@ -26,7 +26,7 @@ void CSoundMgr::Slot0()
 
 // FUNCTION: 0x00135710
 // vtable slot 1: resume.
-void CSoundMgr::Slot1()
+void CSoundMgr::UnpauseAll()
 {
     if (!(m_musicFlags & 0x10))
         IDirectSoundStream_Pause((LPDIRECTSOUNDSTREAM)m_musicStream, DSSTREAMPAUSE_RESUME);

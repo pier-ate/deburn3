@@ -81,8 +81,8 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
 {
     CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
-    loop->m_04 = 0;
-    loop->m_00 = loop->m_04;
+    loop->m_framesLeft = 0;
+    loop->m_owner = loop->m_framesLeft;
     *(float *)&((char *)loop)[0x20] = 1.0f;
     *(float *)&((char *)loop)[0x24] = 0.0f;
     *(float *)&((char *)loop)[0x34] = *(float *)&((char *)loop)[0x30] = 1.0f;
@@ -231,9 +231,9 @@ void CAmbientLoop::Release()
         v->level = 0.0f;
         v->flags &= 1;
         m_voice = 0;
-        m_1c = 0;
+        m_voiceId = 0;
     }
-    m_04 = 0;
+    m_framesLeft = 0;
     StopVoices();
     struct Raw { char pad00[8]; void *m_08; char pad0c[0x44 - 0x0c]; void *m_44; };
     Raw *r = (Raw *)this;
@@ -345,9 +345,9 @@ void CAmbientLoop::StopVoice()
         v->level = 0.0f;
         v->flags &= 1;
         m_voice = 0;
-        m_1c = 0;
+        m_voiceId = 0;
     }
-    m_04 = 0;
+    m_framesLeft = 0;
 }
 
 // FUNCTION: 0x00142cd0
@@ -454,7 +454,7 @@ extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
 struct SAmbientSlotRaw
 {
     char pad00[0xC8];
-    int  m_c8;                          // +0xC8 voice
+    int  m_hornVoice;                          // +0xC8 voice
     char padCC[0x110 - 0xCC];
     int  carId;                         // +0x110 near traffic car index (-1 = free)
     char pad114[0x12C - 0x114];
@@ -462,7 +462,7 @@ struct SAmbientSlotRaw
     char pad12D[3];
 };
 
-// Slot lookup of CAudioGame1A90::Func_145F60: the first slot following `carId` for `racer`.
+// Slot lookup of CAudioGame1A90::Update: the first slot following `carId` for `racer`.
 static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
 {
     for (int i = 0; i < 16; i++) {
@@ -532,19 +532,19 @@ bool CAmbientSlots::Reset()
     }
     m_d1 = false;
     m_d2 = false;
-    m_d0 = false;
+    m_isMuted = false;
     return true;
 }
 
 // The slot must stay the first parameter: the order of the parameters decides the caller's registers.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
-// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ
+// FUNCTION: 0x00145f60 ?Update@CAudioGame1A90@@QAEXXZ
 // Per-frame update of the ambient traffic sounds: fades the per-racer levels (+0xD8) towards 1 while the racer is
 // active and towards 0 otherwise, gives every near traffic car of each racer a slot (+0xF0, sixteen), retires the
 // slots whose car is no longer near, counts the slots in use (+0xD4) and updates the slots and loops (+0x13F0, sixteen).
 // `j` must be set at the top of the racer loop, and `found |= active` must stay although nothing reads it.
-void CAudioGame1A90::Func_145F60()
+void CAudioGame1A90::Update()
 {
     CONV_STACK_THIS();
     struct Raw
@@ -562,7 +562,7 @@ void CAudioGame1A90::Func_145F60()
     Raw *r = (Raw *)this;
     if (r->m_d0) {
         for (int i = 0; i < 16; i++) {
-            if (r->slots[i].m_00)
+            if (r->slots[i].m_isUsed)
                 r->slots[i].Retire();
         }
         return;
@@ -624,15 +624,15 @@ void CAudioGame1A90::Func_145F60()
     }
     r->m_d4 = 0;
     for (int i = 0; i < 16; i++) {
-        if (((const SAmbientSlotRaw *)r->slots)[i].m_c8)
+        if (((const SAmbientSlotRaw *)r->slots)[i].m_hornVoice)
             r->m_d4++;
     }
     for (int i = 0; i < 16; i++) {
-        if (r->slots[i].m_00)
+        if (r->slots[i].m_isUsed)
             r->slots[i].UpdateSlot(r->m_d8[0]);
     }
     for (int i = 0; i < 16; i++) {
-        if (r->loops[i].m_00)
+        if (r->loops[i].m_owner)
             r->loops[i].Update();
     }
 }
@@ -653,17 +653,17 @@ void FxSoundSub(char *snd, SFxCrashCar *car)
     int freeSlot = -1;
     int i;
     for (i = 0; i < 16; i++) {
-        if (slots->m_loops[i].m_00 == (int)car)
+        if (slots->m_loops[i].m_owner == (int)car)
             break;
-        if (freeSlot == -1 && slots->m_loops[i].m_00 == 0)
+        if (freeSlot == -1 && slots->m_loops[i].m_owner == 0)
             freeSlot = i;
     }
     if (i < 16) {
-        slots->m_loops[i].m_04 = 5;
+        slots->m_loops[i].m_framesLeft = 5;
         return;
     }
     if (freeSlot != -1 && freeSlot < 16)
-        slots->m_loops[freeSlot].m_00 = (int)car;
+        slots->m_loops[freeSlot].m_owner = (int)car;
 }
 
 // The two horn-variant counters of the ambient sound manager (g_soundMgr + 0x48A0).
@@ -721,7 +721,7 @@ bool CAmbientSlots::IsAnyAudible()
     float limit = 0.25f;
     for (int i = 0; i < 16; i++) {
         CAmbientSlot &slot = m_slots[i];
-        if (slot.m_00 && slot.m_voice && slot.m_voice->IsPlaying() && slot.m_15 < 8) {
+        if (slot.m_isUsed && slot.m_voice && slot.m_voice->IsPlaying() && slot.m_15 < 8) {
             float level = slot.m_level;
             if (level > limit)
                 return true;
@@ -735,12 +735,12 @@ bool CAmbientVoice::Reset(int param20, int param38)
 {
     if (m_voice) {
         if (m_voice->IsPlaying()) {
-            if (m_voice->m_id == m_34)
+            if (m_voice->m_id == m_voiceId)
                 m_voice->Stop();
         }
         m_voice = 0;
     }
-    m_34 = 0;
+    m_voiceId = 0;
     m_voice = 0;
     m_05 = false;
     m_04 = false;
@@ -978,24 +978,24 @@ void CAmbientSlot::InitTuning()
     g_ambTuningRegistered = true;
 }
 
-// The response curve's default tuning (the game has no out-of-line copy: expanded in CVehicleSoundBank::Play
+// The response curve's default tuning (the game has no out-of-line copy: expanded in CVehicleSoundBank::LoadSet
 // 0x149510 and twice in CAmbientSlot::Reset 0x146DD0, same constants and store set).
 // TODO(header): a CSoundCurve member of include/audio/trafficaudio.h.
 static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
-    c->m_00 = 0.5f;
+    c->m_pitchBase = 0.5f;
     if (g_752D80)
-        c->m_0c = g_k3A2808;            // 500.0f; must stay the named constant
+        c->m_maxDistance = g_k3A2808;            // 500.0f; must stay the named constant
     else
-        c->m_0c = 50.0f;
-    c->m_10 = 150.0f;
-    c->m_24 = 2;
-    c->m_28 = 3;
-    c->m_04 = 1.0f;
-    c->m_14 = 150.0f;
-    c->m_18 = 0.153f;
-    c->m_1c = 0.6f;
-    c->m_20 = 0.35f;
+        c->m_maxDistance = 50.0f;
+    c->m_maxSpeed = 150.0f;
+    c->m_midSquarings = 2;
+    c->m_nearSquarings = 3;
+    c->m_pitchSpeedScale = 1.0f;
+    c->m_pitchMaxSpeed = 150.0f;
+    c->m_idleGain = 0.153f;
+    c->m_midGain = 0.6f;
+    c->m_nearGain = 0.35f;
 }
 
 // FUNCTION: 0x00146dd0
@@ -1217,7 +1217,7 @@ void CAmbientSlot::UpdateSlot(float level)
             AmbientPlayAt(r->soundD0, this, g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, r->m_108, &r->voiceB);
             r->m_11c = r->voiceB->m_id;
         } else
-            Func_1486D0(r->soundD0, g_ambRailsVolume, r->m_108, r->voiceB);
+            UpdateRailVoice(r->soundD0, g_ambRailsVolume, r->m_108, r->voiceB);
         if (!r->voiceA) {
             if (!r->m_129 && (r->m_114 & 4)) {
                 r->m_100 = g_random40FBB8.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
@@ -1232,7 +1232,7 @@ void CAmbientSlot::UpdateSlot(float level)
             r->voiceA = 0;
             r->m_129 = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
         } else
-            Func_1486D0(r->soundCC, r->m_104, r->m_100, r->voiceA);
+            UpdateRailVoice(r->soundCC, r->m_104, r->m_100, r->voiceA);
         r->m_129--;
         if (r->m_114 & 1) {
             r->m_108 += g_ambPitchGainStep;
@@ -1278,7 +1278,7 @@ void CAmbientSlot::Release()
     ReleaseVoice(r->voiceB);
     ReleaseVoice(r->voiceC);
     r->m_110 = -1;
-    m_00 = 0;
+    m_isUsed = 0;
     r->m_124 = 0;
     DropSlotVoice((CSlotVoice *)&m_voice);
 }
@@ -1416,7 +1416,7 @@ void CAmbientSlot::Retire()
     r->m_12c = -1;
     r->m_110 = -1;
     r->m_124 = 0;
-    m_00 = 0;
+    m_isUsed = 0;
     DropSlotVoice((CSlotVoice *)&m_voice);
 }
 
@@ -1646,7 +1646,7 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
 // FUNCTION: 0x001486d0
 // Re-applies the slot's position, the listener's velocity, volume and pitch to a playing squeak/rails
 // voice.
-void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice)
+void CAmbientSlot::UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice)
 {
     struct SlotPos { char pad[0xB0]; CVec3f pos; };
     struct ListenerVel { char pad[0x3C]; CVec3f vel; };
@@ -1743,7 +1743,7 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     float d = r->m_dc;
     float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.2369363f;
     CSoundCurve *curve = &r->m_curve;
-    curve->m_08 = curveGain;
+    curve->m_level = curveGain;
     *pitchOut = curve->EvalPitch(closing, d);
     *gainOut = curve->Eval(Abs(d), Abs(mph));
 }

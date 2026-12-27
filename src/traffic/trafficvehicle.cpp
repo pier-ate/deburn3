@@ -73,40 +73,40 @@ static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSys
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 
 // The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded where Update removes a vehicle. The flags must
-// be read first and stored after m_0C.
+// be read first and stored after rearZ.
 static __forceinline void ResetRouteFields(CTrafficCar *c)
 {
     unsigned char flags = c->m_flags & 0xE2;
     c->mode = 0;
-    c->m_38 = 0;
-    c->m_47 = 0xFF;
+    c->gapTable = 0;
+    c->gapTableSlot = 0xFF;
     c->path = 0xFF;
     c->behind = 0xFF;
     c->ahead = 0xFF;
-    c->m_2C = 0.0f;
-    c->m_00 = 0.0f;
-    c->m_04 = 0.0f;
+    c->speedMps = 0.0f;
+    c->laneSpeed = 0.0f;
+    c->gapAhead = 0.0f;
     c->pathParam = 0.0f;
-    c->m_34 = 0.0f;
-    c->m_20 = 0.0f;
-    c->m_1C = 0.0f;
-    c->m_08 = 5.0f;
-    c->m_0C = -5.0f;
+    c->laneOffset = 0.0f;
+    c->stepLength = 0.0f;
+    c->panicSpeedChange = 0.0f;
+    c->frontZ = 5.0f;
+    c->rearZ = -5.0f;
     c->m_flags = flags;
-    c->m_4A = 0xFF;
+    c->driverIndex = 0xFF;
     c->m_lateral = 0.0f;
     c->stopDistance = -1.0f;
-    c->m_14 = 5.0f;
-    c->m_4D = 0;
-    c->m_18 = 0.0f;
+    c->followDistance = 5.0f;
+    c->type = 0;
+    c->speedChange = 0.0f;
     c->m_owner = 0xFF;
     c->m_24 = 0.0f;
-    c->m_4C = 0;
+    c->exitSide = 0;
     c->m_48 = 0;
-    c->m_42 = 0xFF;
-    c->m_43 = 0xFF;
-    c->m_3C = 0xFFFF;
-    c->m_3E = 0xFFFF;
+    c->sidePathA = 0xFF;
+    c->sidePathB = 0xFF;
+    c->sidePointA = 0xFFFF;
+    c->sidePointB = 0xFFFF;
 }
 
 // Update must call UpdateLink through this wrapper, or CTrafficRoute::Attach (0x1A09F0) changes.
@@ -118,7 +118,7 @@ static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
 // The trailer removal and the -0.06 / -0.03 brake test must each be written as two cases that do the same.
 // FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z
 // Per frame, per traffic vehicle: works out which racers are
-// close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
+// close (m_racersInRange bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
 // lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.
 void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
@@ -127,19 +127,19 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
     for (int i = 0; i < count; i++) {
         if (!racers[i].active)
             continue;
-        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].m_50);
+        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].velocity);
         d.y = 0.0f;
         float d2 = LengthSq(d);
-        if (0 != (((d2 < krRemoveRangeSq) || (m_174 & 4)) && (!(m_174 & 2)))) {
+        if (0 != (((d2 < krRemoveRangeSq) || (m_flags & 4)) && (!(m_flags & 2)))) {
             nearAny = true;
-            if ((d2 < krUpdateRangeSq) || (m_174 & 4)) {
-                m_17b |= (1 << i);
+            if ((d2 < krUpdateRangeSq) || (m_flags & 4)) {
+                m_racersInRange |= (1 << i);
             } else {
-                m_17b &= (~(1 << i));
+                m_racersInRange &= (~(1 << i));
             }
-            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_36350[i]++] = m_index;
+            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_numInRange[i]++] = m_index;
         } else {
-            m_17b &= (~(1 << i));
+            m_racersInRange &= (~(1 << i));
         }
     }
     {
@@ -150,15 +150,15 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             float dist = d.Length();
             g_trafficSystem.m_racerDist[i][m_index] = dist;
             if (nearAny) {
-                if ((dist < krCarSoundRange) || (m_174 & 4)) {
-                    if (!(m_174 & 2)) {
+                if ((dist < krCarSoundRange) || (m_flags & 4)) {
+                    if (!(m_flags & 2)) {
                         if (dist < krCarNearRange) {
-                            if (g_trafficSystem.m_3635C[i] < 8) {
-                                g_trafficSystem.m_362AE[i][g_trafficSystem.m_3635C[i]++] = m_index;
+                            if (g_trafficSystem.m_numNearCars[i] < 8) {
+                                g_trafficSystem.m_nearCarIds[i][g_trafficSystem.m_numNearCars[i]++] = m_index;
                             }
                         }
-                        if (0x19 > g_trafficSystem.m_36356[i]) {
-                            g_trafficSystem.m_36218[i][g_trafficSystem.m_36356[i]++] = m_index;
+                        if (0x19 > g_trafficSystem.m_numAiNearCars[i]) {
+                            g_trafficSystem.m_aiNearCarIds[i][g_trafficSystem.m_numAiNearCars[i]++] = m_index;
                         }
                     }
                 }
@@ -176,25 +176,25 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             Remove();
             return;
         }
-        m_speed = route->m_2C;
+        m_speed = route->speedMps;
         TrafficUpdateLink(this);
         if (nearAny) {
             if (m_17a & 1) {
                 m_17a &= 0xFE;
                 InitalisePosition();
             }
-            if (!(m_174 & 4) && !g_trafficFrozen)
+            if (!(m_flags & 4) && !g_trafficFrozen)
                 DoTrafficBehaviour(racers, count);
             Drive();
             route = (CTrafficCar *)m_route;
-            if (0.0f >= route->m_18) {
+            if (0.0f >= route->speedChange) {
                 if (0.5f > m_speed)
                     m_brakeTime = 0.0f;
                 if (route->mode == 1) {
-                    if (-0.06f > route->m_18)
+                    if (-0.06f > route->speedChange)
                         m_brakeTime = 0.0f;
                 } else {
-                    if (-0.03f > route->m_18)
+                    if (-0.03f > route->speedChange)
                         m_brakeTime = 0.0f;
                 }
             }
@@ -246,8 +246,8 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             }
         } else {
             m_17a |= 1;
-            m_matrix = g_trafficFrames[m_route->m_49].m;
-            m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
+            m_matrix = g_trafficFrames[m_route->m_index].m;
+            m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
         }
     } else {
         m_17a |= 1;
@@ -255,9 +255,9 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         m_route->Clear();
         CTrafficCar *r = (CTrafficCar *)m_route;                // CB3TrafficSystem::FreeRoute, expanded
         ResetRouteFields(r);
-        r->behind = g_trafficSystem.m_routeCursor->m_49;
+        r->behind = g_trafficSystem.m_routeCursor->index;
         g_trafficSystem.m_routeCursor = r;
-        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->m_49);
+        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->index);
         r->m_flags &= ~CARFLAG_FREE;
         m_route = 0;
         if (m_link) {
@@ -267,16 +267,16 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         if (g_trafficFrozen) {
             if (m_trailer)
                 m_trailer->Remove();
-        } else if (m_trailer && !(m_174 & 2)) {
+        } else if (m_trailer && !(m_flags & 2)) {
             m_trailer->Remove();
         }
         VehicleReleaseCar(this);
-        m_174 = 0;
+        m_flags = 0;
     }
 }
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
 #include "physics/vehiclestats.h"       // g_vehicleStats 0x00479560
-#define g_trafficModelTab IN_OBJECT(g_vehicleStats, 0x88, const int (*)[])  // 0x004795E8 (0xB0 bytes per vehicle, indexed by m_176; the first dword goes to m_168)
+#define g_trafficModelTab IN_OBJECT(g_vehicleStats, 0x88, const int (*)[])  // 0x004795E8 (0xB0 bytes per vehicle, indexed by m_modelIndex; the first dword goes to m_168)
 #define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
 #define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 
@@ -298,23 +298,23 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     axles[0].Reset();
     axles[1].Reset();
     char *body = (char *)m_body;
-    m_10c = 0;
+    m_leader = 0;
     m_trailer = 0;
-    m_14c = 0.0f;
-    m_150 = 0.0f;
+    m_rearAxle = 0.0f;
+    m_frontAxle = 0.0f;
     if (body) {
         float radius = *(float *)(body + 0x18);
-        m_120 = radius;
+        m_wheelRadius = radius;
         if (radius < 0.1f)
-            m_120 = 0.1f;
+            m_wheelRadius = 0.1f;
         CVec4 point;
-        if ((unsigned char)body[0x16BA] > 0) { point = **(CVec4 **)(body + 0x169C); m_150 = point.z; }
-        if ((unsigned char)body[0x16BB] > 0) { point = **(CVec4 **)(body + 0x16A0); m_14c = point.z; }
-        if ((unsigned char)body[0x16BC] > 0) { point = **(CVec4 **)(body + 0x16A4); m_138 = point.z * -1.0f; }
-        if ((unsigned char)body[0x16BD] > 0) { point = **(CVec4 **)(body + 0x16A8); m_134 = point.z; }
+        if ((unsigned char)body[0x16BA] > 0) { point = **(CVec4 **)(body + 0x169C); m_frontAxle = point.z; }
+        if ((unsigned char)body[0x16BB] > 0) { point = **(CVec4 **)(body + 0x16A0); m_rearAxle = point.z; }
+        if ((unsigned char)body[0x16BC] > 0) { point = **(CVec4 **)(body + 0x16A4); m_frontHitch = point.z * -1.0f; }
+        if ((unsigned char)body[0x16BD] > 0) { point = **(CVec4 **)(body + 0x16A8); m_rearHitch = point.z; }
     }
-    if (m_14c == 0.0f && m_150 == 0.0f)
-        m_14c = -0.5f;
+    if (m_rearAxle == 0.0f && m_frontAxle == 0.0f)
+        m_rearAxle = -0.5f;
     m_hornState = 0;
     m_hornRacer = -1;
     m_130 = 0.0f;
@@ -323,21 +323,21 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_bc = 0.0f;
     m_c0 = 1.0f;
     if (body) {
-        m_158 = krAxleSpeed / *(float *)(body + 0xE80);
-        m_154 = krAxleSpeed / *(float *)(body + 0xE88);
+        m_pitchGain = krAxleSpeed / *(float *)(body + 0xE80);
+        m_rollGain = krAxleSpeed / *(float *)(body + 0xE88);
     } else {
-        m_158 = 0.2f;
-        m_154 = 0.2f;
+        m_pitchGain = 0.2f;
+        m_rollGain = 0.2f;
     }
     m_type = (signed char)type;
-    m_15c = g_trafficTypeLean[m_type];
+    m_maxLean = g_trafficTypeLean[m_type];
     m_nextScan = 0.0f;
     m_dodgeTime = 1.0f;
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
-    m_174 = 1;
+    m_flags = 1;
     if (m_type > 5 && m_type < 11)
-        m_174 = 5;
+        m_flags = 5;
     m_cc[0] = 0.3125f;
     m_cc[1] = 0.247825757f;
     m_cc[2] = -0.0931382477f;
@@ -347,11 +347,11 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_cc[6] = -0.0785328001f;
     m_cc[7] = -0.118749999f;
     m_cc[8] = 0.065624997f;
-    *(int *)&m_168 = g_trafficModelTab[m_176 * 0x2C];
+    *(int *)&m_168 = g_trafficModelTab[m_modelIndex * 0x2C];
     if (flags & 1) {
         if (g_trafficScriptLock)
             return false;
-        m_174 |= 8;
+        m_flags |= 8;
         g_trafficScriptDriver = this;
     }
     return true;
@@ -366,11 +366,11 @@ void CB3TrafficVehicle::Remove()
     if (g_trafficFrozen) {
         if (m_trailer)
             m_trailer->Remove();
-    } else if (m_trailer && !(m_174 & 2)) {
+    } else if (m_trailer && !(m_flags & 2)) {
         m_trailer->Remove();
     }
     VehicleReleaseCar(this);
-    m_174 = 0;
+    m_flags = 0;
 }
 
 // FUNCTION: 0x001a7600 ?InitalisePosition@CB3TrafficVehicle@@QAEXXZ
@@ -382,17 +382,17 @@ void CB3TrafficVehicle::InitalisePosition()
     m_b8 = 1.0f;
     m_130 = 0.0f;
     m_c0 = 1.0f;
-    CTrafficFrame *fr = &g_trafficFrames[m_route->m_49];
+    CTrafficFrame *fr = &g_trafficFrames[m_route->m_index];
     m_matrix = fr->m;
-    m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
-    m_60 = m_matrix.row[3];
+    m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
+    m_lanePos = m_matrix.row[3];
     {
-        CVec4 t = Vec4Sub(m_60, m_matrix.row[2] * 1.5f);
+        CVec4 t = Vec4Sub(m_lanePos, m_matrix.row[2] * 1.5f);
         ax[0].m_pos.x = t.x; ax[0].m_pos.y = t.y; ax[0].m_pos.z = t.z;
     }
-    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_150);
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_frontAxle);
     {
-        CVec4 t = Vec4Add(m_matrix.row[3], m_matrix.row[2] * m_14c);
+        CVec4 t = Vec4Add(m_matrix.row[3], m_matrix.row[2] * m_rearAxle);
         ax[1].m_pos.x = t.x; ax[1].m_pos.y = t.y; ax[1].m_pos.z = t.z;
     }
     ax[0].Attach(this);
@@ -401,7 +401,7 @@ void CB3TrafficVehicle::InitalisePosition()
     *at = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
     if (!((at->x != 0.0f || at->y != 0.0f || at->z != 0.0f) && at->NormaliseLength() != 0.0f))
         *at = fr->m.row[2];
-    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, *at * m_150);
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, *at * m_frontAxle);
     m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
     if (m_matrix.row[1].NormaliseLength() == 0.0f)
         m_matrix.row[1].y = 1.0f;
@@ -416,7 +416,7 @@ void CB3TrafficVehicle::InitalisePosition()
 }
 
 // The vehicle's forward axis from its two axles (z = 1 if they are in one place); DriveAxleAt also sets its position,
-// m_150 behind axle 0.
+// m_frontAxle behind axle 0.
 static __forceinline void DriveAxleDir(CB3TrafficVehicle *d)
 {
     CTrafficAxle *ax = (CTrafficAxle *)d;
@@ -428,7 +428,7 @@ static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
 {
     CTrafficAxle *ax = (CTrafficAxle *)d;
     DriveAxleDir(d);
-    d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
+    d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_frontAxle);
 }
 
 // FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ
@@ -444,12 +444,12 @@ void CB3TrafficVehicle::Drive()
     old = from;
     // The named values from here to `dodge` count, see above.
     CTrafficRoute *route = m_route;
-    int frame = route->m_49;
+    int frame = route->m_index;
     CTrafficFrame *fr = &g_trafficFrames[frame];
-    m_60 = fr->m_40;
-    float height = m_120;
-    m_60 = Vec4Add(m_60, m_matrix.row[1] * height);
-    CVec4 d0 = Vec4Sub(m_60, old);
+    m_lanePos = fr->lanePos;
+    float height = m_wheelRadius;
+    m_lanePos = Vec4Add(m_lanePos, m_matrix.row[1] * height);
+    CVec4 d0 = Vec4Sub(m_lanePos, old);
     float dist = d0.Length();
     float lateral = m_route->m_lateral;
     float right = d0.Dot(fr->m.row[0]);
@@ -505,7 +505,7 @@ void CB3TrafficVehicle::Drive()
     float c = Sqrt(1.0f - s * s);
     delta.x = m_matrix.row[2].x * c - s * m_matrix.row[2].z;
     delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
-    float back = m_14c;
+    float back = m_rearAxle;
     delta = Vec4Add(old, delta * step);
     // Axle 0 must be stored through `this`, not `ax`: the compiler then knows that these stores leave row 2 alone.
     ((CTrafficAxle *)this)->m_pos.x = delta.x;
@@ -515,7 +515,7 @@ void CB3TrafficVehicle::Drive()
     ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
     }
     if (m_type == 8 || m_type == 9) {
-        ax[0].Follow(&m_60);
+        ax[0].Follow(&m_lanePos);
         CVec4 tmp;
         tmp = ax[0].m_pos;
         ax[1].Follow(&tmp);
@@ -527,7 +527,7 @@ void CB3TrafficVehicle::Drive()
         ax[1].m_dir = ax[0].m_dir;
     DriveAxleDir(this);
     float rd = m_matrix.row[2].Dot(m_matrix.row[0]);
-    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_150);
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_frontAxle);
     m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
     if (m_matrix.row[1].NormaliseLength() == 0.0f)
         m_matrix.row[1].y = 1.0f;
@@ -538,21 +538,21 @@ void CB3TrafficVehicle::Drive()
     if (m_matrix.row[1].NormaliseLength() == 0.0f)
         m_matrix.row[1].y = 1.0f;
     if (*((signed char *)m_body + 0xD) > 0) {
-        m_128 = step / m_120 + m_128;
-        if (m_128 > 628.31854f)
-            m_128 -= 628.31854f;
-        else if (-628.31854f > m_128)
-            m_128 += 628.31854f;
+        m_wheelAngle = step / m_wheelRadius + m_wheelAngle;
+        if (m_wheelAngle > 628.31854f)
+            m_wheelAngle -= 628.31854f;
+        else if (-628.31854f > m_wheelAngle)
+            m_wheelAngle += 628.31854f;
     }
-    if (!(m_174 & 4)) {
+    if (!(m_flags & 4)) {
         m_bc *= 0.95f;
-        float sway = ((CTrafficCar *)m_route)->m_18 * m_158 * -0.05f;
+        float sway = ((CTrafficCar *)m_route)->speedChange * m_pitchGain * -0.05f;
         m_bc = sway + m_bc;
-        m_bc = ClampF(m_bc, 0.0f - m_15c, m_15c);
+        m_bc = ClampF(m_bc, 0.0f - m_maxLean, m_maxLean);
         m_c0 = Sqrt(1.0f - m_bc * m_bc);
         m_b4 *= 0.9f;
-        m_b4 = m_154 * rd * m_speed * m_speed * 0.1f + m_b4;
-        m_b4 = ClampF(m_b4, 0.0f - m_15c, m_15c);
+        m_b4 = m_rollGain * rd * m_speed * m_speed * 0.1f + m_b4;
+        m_b4 = ClampF(m_b4, 0.0f - m_maxLean, m_maxLean);
         m_b8 = Sqrt(1.0f - m_b4 * m_b4);
     }
 }
@@ -565,29 +565,29 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
 {
     CB3TrafficVehicle *t = this;
     do {
-        CB3TrafficVehicle *p = (CB3TrafficVehicle *)t->m_10c;
+        CB3TrafficVehicle *p = (CB3TrafficVehicle *)t->m_leader;
         if (!p)
             return;
         CTrafficAxle *ax = (CTrafficAxle *)t;
         t->m_17a = p->m_17a;
         t->m_blink = p->m_blink;
-        t->m_17b = p->m_17b;
+        t->m_racersInRange = p->m_racersInRange;
         t->m_speed = p->m_speed;
         t->m_matrix = p->m_matrix;
         CVec4 at;
         at = p->m_matrix.row[2];
         CVec4 prod = at;
-        prod = prod * ((CB3TrafficVehicle *)t->m_10c)->m_134;
+        prod = prod * ((CB3TrafficVehicle *)t->m_leader)->m_rearHitch;
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
         t->m_matrix.row[2] = at;
-        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
-        if ((t->m_174 & 4) && t->m_10c && (t->m_type == 8 || t->m_type == 9)) {
-            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_150);
+        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_frontHitch);
+        if ((t->m_flags & 4) && t->m_leader && (t->m_type == 8 || t->m_type == 9)) {
+            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_frontAxle);
             ax[0].m_pos.x = v.x; ax[0].m_pos.y = v.y; ax[0].m_pos.z = v.z;
             ax[0].Attach(t);
         }
         {
-            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_14c);
+            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_rearAxle);
             CVec4 *pos = &ax[1].m_pos;
             pos->x = v.x; pos->y = v.y; pos->z = v.z;
         }
@@ -595,7 +595,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
         t->m_matrix.row[2] = Vec4Sub(base, ax[1].m_pos);
         if (t->m_matrix.row[2].NormaliseLength() == 0.0f)
             t->m_matrix.row[2].z = 1.0f;
-        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
+        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_frontHitch);
         t->m_matrix.row[1] = Vec4Add(p->m_matrix.row[1], ax[1].m_dir);
         if (t->m_matrix.row[1].NormaliseLength() == 0.0f)
             t->m_matrix.row[1].y = 1.0f;
@@ -613,18 +613,18 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
             CB3TrafficSystem &w = g_trafficSystem;
             w.m_racerDist[r][t->m_index] = dist;
             if (dist < 16.0f)
-                w.m_362AE[r][w.m_3635C[r]++] = t->m_index;      // g_nearTraffic / g_numNearTraffic
+                w.m_nearCarIds[r][w.m_numNearCars[r]++] = t->m_index;      // g_nearTraffic / g_numNearTraffic
             if (dist < 100.0f)
-                w.m_36218[r][w.m_36356[r]++] = t->m_index;      // g_aiNearCarIds / g_aiNearCarCount
-            w.m_racerFlag[r][w.m_36350[r]++] = t->m_index;
+                w.m_aiNearCarIds[r][w.m_numAiNearCars[r]++] = t->m_index;      // g_aiNearCarIds / g_aiNearCarCount
+            w.m_racerFlag[r][w.m_numInRange[r]++] = t->m_index;
         }
         t = t->m_trailer;
     } while (t);
 }
 
 // FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ
-// Per frame: re-places a towed vehicle behind the vehicle it follows (m_10c): the hitch point
-// is the lead's position plus its forward row * m_134; the axles follow it, the matrix is rebuilt from them, the
+// Per frame: re-places a towed vehicle behind the vehicle it follows (m_leader): the hitch point
+// is the lead's position plus its forward row * m_rearHitch; the axles follow it, the matrix is rebuilt from them, the
 // wheel roll angle advances and the racer distance lists are refreshed. If the lead is not being driven (m_17a & 1),
 // its matrix is just copied.
 // m must be taken before the five copies, and must not replace m_matrix where that is written.
@@ -632,33 +632,33 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     bool follow;
-    if (!(m_174 & 4))
+    if (!(m_flags & 4))
         follow = false;
-    else if (!m_10c)
+    else if (!m_leader)
         follow = false;
     else if (m_type == 8 || m_type == 9)
         follow = true;
     else
         follow = false;
-    CB3TrafficVehicle *p = (CB3TrafficVehicle *)m_10c;
+    CB3TrafficVehicle *p = (CB3TrafficVehicle *)m_leader;
     CMatrix *m = &m_matrix;
     m_17a = p->m_17a;
     m_blink = p->m_blink;
-    m_17b = p->m_17b;
+    m_racersInRange = p->m_racersInRange;
     m_speed = p->m_speed;
     m_c8 = p->m_c8;
     if (!(m_17a & 1)) {
         CVec4 *at = &m->row[2];
         CVec4 old, tgt;
         old = ax[1].m_pos;
-        tgt = p->m_matrix.row[2] * p->m_134;
+        tgt = p->m_matrix.row[2] * p->m_rearHitch;
         tgt = Vec4Add(p->m_matrix.row[3], tgt);
         *at = Vec4Sub(tgt, old);
         if (at->NormaliseLength() == 0.0f)
             *at = p->m_matrix.row[2];
-        m->row[3] = Vec4Add(tgt, *at * m_138);
+        m->row[3] = Vec4Add(tgt, *at * m_frontHitch);
         {
-            CVec4 t = Vec4Add(m->row[3], *at * m_14c);
+            CVec4 t = Vec4Add(m->row[3], *at * m_rearAxle);
             CVec4 &p1 = ax[1].m_pos;
             p1.x = t.x; p1.y = t.y; p1.z = t.z;
         }
@@ -676,7 +676,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
         m_matrix.row[2] = Vec4Sub(tgt, ax[1].m_pos);
         if (m_matrix.row[2].NormaliseLength() == 0.0f)
             m_matrix.row[2].z = 1.0f;
-        m_matrix.row[3] = Vec4Add(tgt, m_matrix.row[2] * m_138);
+        m_matrix.row[3] = Vec4Add(tgt, m_matrix.row[2] * m_frontHitch);
         m_matrix.row[1] = Vec4Add(p->m_matrix.row[1], ax[1].m_dir);
         if (m_matrix.row[1].NormaliseLength() == 0.0f)
             m_matrix.row[1].y = 1.0f;
@@ -688,20 +688,20 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
             m_matrix.row[1].y = 1.0f;
         float moved = Vec4Sub(ax[1].m_pos, old).Length();
         if (((signed char *)m_body)[0xD] > 0) {
-            m_128 += moved / m_120;
-            if (m_128 > 628.318542f)
-                m_128 -= 628.318542f;
-            else if (-628.318542f > m_128)
-                m_128 += 628.318542f;
+            m_wheelAngle += moved / m_wheelRadius;
+            if (m_wheelAngle > 628.318542f)
+                m_wheelAngle -= 628.318542f;
+            else if (-628.318542f > m_wheelAngle)
+                m_wheelAngle += 628.318542f;
         }
     } else {
         m_matrix = p->m_matrix;
         unsigned char drv = ax[1].m_driver;
-        ax[1] = *(CTrafficAxle *)((char *)m_10c + 0x30);
+        ax[1] = *(CTrafficAxle *)((char *)m_leader + 0x30);
         ax[1].m_driver = drv;
     }
     int numRacers = g_raceState.numRacers;
-    if (!(m_174 & 2)) {
+    if (!(m_flags & 2)) {
         for (int r = 0; r < numRacers; r++) {
             CVec4 d = Vec4Sub(m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
             d.y = 0.0f;
@@ -709,11 +709,11 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
             CB3TrafficSystem &w = g_trafficSystem;
             w.m_racerDist[r][m_index] = dist;
             // The lists hold 8 near cars and 25 cars for the AI. InitaliseTrailerPosition does not check that.
-            if (dist < 16.0f && w.m_3635C[r] < 8)
-                w.m_362AE[r][w.m_3635C[r]++] = m_index;         // g_nearTraffic / g_numNearTraffic
-            if (dist < 100.0f && w.m_36356[r] < 25)
-                w.m_36218[r][w.m_36356[r]++] = m_index;         // g_aiNearCarIds / g_aiNearCarCount
-            w.m_racerFlag[r][w.m_36350[r]++] = m_index;
+            if (dist < 16.0f && w.m_numNearCars[r] < 8)
+                w.m_nearCarIds[r][w.m_numNearCars[r]++] = m_index;         // g_nearTraffic / g_numNearTraffic
+            if (dist < 100.0f && w.m_numAiNearCars[r] < 25)
+                w.m_aiNearCarIds[r][w.m_numAiNearCars[r]++] = m_index;         // g_aiNearCarIds / g_aiNearCarCount
+            w.m_racerFlag[r][w.m_numInRange[r]++] = m_index;
         }
         if (follow) {
             m->row[2] = -m->row[2];
@@ -763,45 +763,45 @@ void CB3TrafficVehicle::Reset()
     unsigned char f = m_17a;
     m_c8 = 0;
     m_blink = 0;
-    m_17b = 0;
+    m_racersInRange = 0;
     m_index = 0;
     m_hornState = 0;
     m_16c = 0;
     m_type = 0;
     m_c9 = 0;
-    m_10c = 0;
+    m_leader = 0;
     m_trailer = 0;
     m_body = 0;
-    m_108 = 0;
-    m_174 = 0;
+    m_next = 0;
+    m_flags = 0;
     m_bc = 0.0f;
     m_c0 = 1.0f;
     m_b4 = 0.0f;
     m_b8 = 1.0f;
-    m_128 = 0.0f;
+    m_wheelAngle = 0.0f;
     m_12c = 0.0f;
     m_130 = 0.0f;
-    m_120 = 0.0f;
+    m_wheelRadius = 0.0f;
     m_dodgeTime = 1.0f;
     m_13c = 0.0f;
     m_hornRacer = -1;
     for (int t = 0; t < 3; t++)
         (&m_blinkTime)[t] = -1.0f;
-    m_14c = 0.0f;
-    m_150 = 0.0f;
-    m_154 = 0.0f;
-    m_158 = 0.0f;
-    m_15c = 0.0f;
+    m_rearAxle = 0.0f;
+    m_frontAxle = 0.0f;
+    m_rollGain = 0.0f;
+    m_pitchGain = 0.0f;
+    m_maxLean = 0.0f;
     m_168 = 0.0f;
     m_pos = 0.0f;
     m_nextScan = 0.0f;
-    m_134 = 0.0f;
-    m_138 = 0.0f;
+    m_rearHitch = 0.0f;
+    m_frontHitch = 0.0f;
     m_17a = f | 1;
-    m_60.v = zero;
+    m_lanePos.v = zero;
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
-    m_176 = 0;
+    m_modelIndex = 0;
     m_171 = 0;
     m_hornStep = 0;
     m_hornCycle = 0;
@@ -814,7 +814,7 @@ void CB3TrafficVehicle::Reset()
 void CB3TrafficVehicle::TryLink()
 {
     bool pending = (m_route->m_flags >> 2) & 1;
-    if (m_route->FindLink(&m_link, &m_linkDist, &m_pos, m_route->m_4c, pending) && pending) {
+    if (m_route->FindLink(&m_link, &m_linkDist, &m_pos, m_route->m_exitSide, pending) && pending) {
         m_route->m_48 = 0;
         m_route->m_flags &= ~ROUTEFLAG_PENDING;
     }
@@ -828,7 +828,7 @@ void CB3TrafficVehicle::UpdateLink()
     CTrafficPath *link = m_link;
     if (link) {
         CTrafficRoute *route = m_route;
-        if (route->m_30 >= m_pos) {
+        if (route->m_pathParam >= m_pos) {
             EnterLink(link, m_linkDist);
             if (m_route->m_state == 6 || m_route->m_state == 7)
                 m_route->m_state = 1;
@@ -843,7 +843,7 @@ void CB3TrafficVehicle::UpdateLink()
                 return;
             float gap = m_linkDist - carAhead->pathParam;
             if (gap < 3.0f) {
-                if (m_pos - route->m_30 > gap)
+                if (m_pos - route->m_pathParam > gap)
                     route->m_state = 6;
                 else
                     route->m_state = 7;
@@ -854,7 +854,7 @@ void CB3TrafficVehicle::UpdateLink()
         if (m_link && m_route->m_48 > 0)
             m_route->m_48--;
         if (!g_trafficNoBlink) {
-            if (m_route->m_4c)
+            if (m_route->m_exitSide)
                 m_blink |= 1;
             else
                 m_blink |= 4;
@@ -869,7 +869,7 @@ void CB3TrafficVehicle::UpdateLink()
 void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
 {
     float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
-    unsigned char ahead = m_route->m_45;
+    unsigned char ahead = m_route->m_ahead;
     if (ahead != TRAFFICCAR_NONE) {
         CTrafficRoute *car = TrafficRoute(ahead);
         if (car->m_owner == TRAFFICCAR_NONE) {
@@ -881,8 +881,8 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
     }
     m_route->Clear();
     m_route->Place(link, dist, offset, 1);
-    m_route->GetFrame(m_route->m_30, &g_trafficFrames[m_route->m_49]);
-    bool scripted = (m_174 >> 2) & 1;
+    m_route->GetFrame(m_route->m_pathParam, &g_trafficFrames[m_route->m_index]);
+    bool scripted = (m_flags >> 2) & 1;
     m_route->Attach(link, scripted, false);
     m_link = 0;
     m_linkDist = 0.0f;
@@ -952,9 +952,9 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 // A racer that drives the same way: move over, away from its side. racers[i] must be read at each use.
 bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
+    CTrafficFrame *frame = &g_trafficFrames[m_route->m_index];
 
-    if (racers[i].m_69) {
+    if (racers[i].hornOn) {
         if (dist < 40.0f && !(m_racerAhead[i] > 0.0f && dist >= krRacerPassedRange)) {
             CVec4 rel;
             rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
@@ -996,7 +996,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
 // meet. The failed tests must jump to the one `return dodged` at the end.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
+    CTrafficFrame *frame = &g_trafficFrames[m_route->m_index];
     bool dodged = false;
     bool behind = true;
 
@@ -1012,7 +1012,7 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
         if (!(side > -20.0f && side < 20.0f))
             goto done;
         CMatrix ahead;   // GetFrame writes only the matrix part of a frame
-        m_route->GetFrame(m_route->m_30 + m_racerAhead[i] * 0.16666667f, (CTrafficFrame *)&ahead);
+        m_route->GetFrame(m_route->m_pathParam + m_racerAhead[i] * 0.16666667f, (CTrafficFrame *)&ahead);
         CVec4 d = Vec4Sub(*racerPos, ahead.row[3]);
         float side2 = d.Dot(ahead.row[0]);
         if (!((side2 > -6.0f && side2 < -1.0f) || (side2 > 1.0f && side2 < 6.0f)))

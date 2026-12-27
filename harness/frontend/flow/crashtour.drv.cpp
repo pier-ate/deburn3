@@ -56,7 +56,7 @@ void CB3Game::Set2f0(CB3FrontEnd *t)
 // 0x17310: this=EAX, returns al.
 bool CB3Game::IsCrashMode() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
 // 0x61E40: this=ESI.
-void CFrontEndRequest::Func_61E40()
+void CFrontEndRequest::CacheSessionFlags()
 {
     g_clob();
     g_sink[4] = (int)this;
@@ -84,14 +84,14 @@ bool CB3PausePage::Activate(bool a, bool instant)
 // The task in session+0x1BC (virtual slot 6 = +0x18).
 struct CTaskImpl : CTask
 {
-    void Slot0() { g_sink[12] = 0; }
-    void Slot1() { g_sink[12] = 1; }
-    void Slot2() { g_sink[12] = 2; }
-    void Slot3() { g_sink[12] = 3; }
-    void Slot4() { g_sink[12] = 4; }
-    void Slot5() { g_sink[12] = 5; }
-    void Slot6() { g_sink[12] = 6; }
-    void Slot7() { g_sink[12] = 7; }
+    void Construct() { g_sink[12] = 0; }
+    void Prepare() { g_sink[12] = 1; }
+    void Release() { g_sink[12] = 2; }
+    void Destruct() { g_sink[12] = 3; }
+    void Update() { g_sink[12] = 4; }
+    void OnEndOfChallenge() { g_sink[12] = 5; }
+    void OnChallengeRestart() { g_sink[12] = 6; }
+    void OnChallengeFinishDriving() { g_sink[12] = 7; }
 };
 CTaskImpl g_taskKeep;
 void *volatile g_keep = &g_taskKeep;

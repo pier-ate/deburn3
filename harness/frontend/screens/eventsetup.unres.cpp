@@ -52,8 +52,8 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_ufSink[g_ufSink[6] & 3];
     g_ufClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_ufClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }

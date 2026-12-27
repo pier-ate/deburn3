@@ -83,8 +83,8 @@ void CB3CrashAnalyser::Setup()
         *(CFlowLeaf **)((char *)this + 0x94 + i * 0x40) = (CFlowLeaf *)(pad1008 + i * 4);
     float *radius = m_levelRadius;
     radius[1] = g_k3A795C;
-    m_1049 = false;
-    m_1034 = m_numEntries = 0;  // must be one statement
+    m_active = false;
+    m_nextEntry = m_numEntries = 0;  // must be one statement
 }
 
 // Views of record/driver fields that the shared header only declares as padding.
@@ -107,13 +107,13 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
     FLOWREC_INT(this, 0x1044) = -1;
     m_cur = -1;
     m_numEntries = 0;
-    m_1034 = 0;
+    m_nextEntry = 0;
     FLOWREC_INT(this, 0x1038) = 0;
-    m_1049 = true;
+    m_active = true;
     FLOWREC_FLOAT(this, 0x1040) = 0.0f;
     if (!g_game.IsCrashMode()) {
         CFlowDriver *d = ((CFlowRecordView *)this)->Owner()->m_driver;
-        if (d->m_19BC != m_slot || *(int *)((char *)d + 0x1920) != 0)
+        if (d->m_slot != m_slot || *(int *)((char *)d + 0x1920) != 0)
             ForCars();
         if (g_raceState.numRacers > 0) {
             int i = 0;
@@ -144,7 +144,7 @@ void CB3CrashAnalyser::ForCars()
 
 // FUNCTION: 0x00164080
 // Adds `car` to the record: reuses the first entry flagged +0x69 (never the current one), else the ring
-// slot m_1034 (a full ring first detaches the entry there from the tree, skipping the current entry).
+// slot m_nextEntry (a full ring first detaches the entry there from the tree, skipping the current entry).
 // The entry takes the car's position and radius (car+0x1CC), goes on the pending list and has its
 // scores cleared; the owner's entry becomes the current one. +0x64 is the entry's ring number.
 void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
@@ -159,11 +159,11 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     if (i < n) {
         e = &m_entries[i];
     } else {
-        e = &m_entries[m_1034];
+        e = &m_entries[m_nextEntry];
         if (n == 30) {
-            if (m_1034 == m_cur) {
-                m_1034 = (m_1034 + 1) % 30;
-                e = &m_entries[m_1034];
+            if (m_nextEntry == m_cur) {
+                m_nextEntry = (m_nextEntry + 1) % 30;
+                e = &m_entries[m_nextEntry];
             }
             if (e->node.m_parent)
                 RemoveChild(&e->node);
@@ -174,7 +174,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
             e->node.m_dirtyLink.m_prev = 0;
             e->node.m_dirtyLink.m_next = 0;
         }
-        FLOWENT_I(e, 0x64) = m_1034;
+        FLOWENT_I(e, 0x64) = m_nextEntry;
     }
     e->m_car = car;
     float radius = *(float *)((char *)car + 0x1CC);
@@ -206,7 +206,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     if (i == m_numEntries) {
         if (m_numEntries < 30)
             m_numEntries++;
-        m_1034 = (m_1034 + 1) % 30;
+        m_nextEntry = (m_nextEntry + 1) % 30;
     }
 }
 
@@ -216,7 +216,7 @@ struct CFlowCarS
     char     pad00[0xBC];
     float    m_speed;                   // +0xBC
     char     padC0[0x210 - 0xC0];
-    bool     m_210;                     // +0x210
+    bool     m_crashed;                     // +0x210
     char     pad211[4];
     char          m_kind;               // +0x215
     char     pad216[0x13F4 - 0x216];
@@ -227,15 +227,15 @@ struct CFlowEntryS
     char        pad00[0x40];
     CFlowCarS  *m_car;                  // +0x40
     char        pad44[0x50 - 0x44];
-    float       m_50;                   // +0x50
-    float       m_54;                   // +0x54
+    float       m_closeness;                   // +0x50
+    float       m_passTime;                   // +0x54
 };
 struct CFlowRecordS
 {
     char        pad000[0x1000];
     CFlowCarS  *m_curCar;               // +0x1000
     char        pad1004[0x1048 - 0x1004];
-    bool        m_1048;                 // +0x1048
+    bool        m_racerClose;                 // +0x1048
 };
 
 // FlowEntryScore must have an unused vector among its locals, and it must come from a helper like this.
@@ -254,7 +254,7 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
     FlowAlign16();
     float score = e->m_car->m_speed * g_k38994C;     // m/s to mph
     char k = e->m_car->m_kind;
-    if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54) {
+    if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_closeness > 0.0f && 1.0f > e->m_passTime) {
         float mph = e->m_car->m_speed * g_k38994C;      // must be a local
         score = mph * 2.0f + score;
     }
@@ -273,11 +273,11 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
                 CRaceProgress *pa = &car->m_racer->progress;
                 CRaceProgress *pb = &other->m_racer->progress;
                 score = 0.0f;
-                if (pb->RacerAhead(pa) && !car->m_210) {
+                if (pb->RacerAhead(pa) && !car->m_crashed) {
                     float d = pb->GetLapProgress() - pa->GetLapProgress();
                     if (g_k3A2808 > d) {
                         d = d * 0.002f;
-                        rec->m_1048 = true;
+                        rec->m_racerClose = true;
                         score = (d * 2.0f - d * d) * g_k3A340C;
                     }
                 }
@@ -301,11 +301,11 @@ struct CFlowEntryFx
     CFlowCar *m_car;                    // +0x40
     int       m_44;                     // +0x44
     float     m_48;                     // +0x48
-    int       m_4C;                     // +0x4C
-    float     m_50;                     // +0x50
-    float     m_54;                     // +0x54
+    int       m_contactStamp;                     // +0x4C
+    float     m_closeness;                     // +0x50
+    float     m_passTime;                     // +0x54
     char      pad58[0x68 - 0x58];
-    bool      m_68;                     // +0x68
+    bool      m_touched;                     // +0x68
     char      pad69[0x70 - 0x69];
 };
 
@@ -332,18 +332,18 @@ void CB3CrashAnalyser::ApplyContacts()
                 char *car = (char *)e->m_car;
                 if (car != c->e0->owner) {
                     if (car == c->e1->owner) {
-                        e->m_4C = c->m_stamp;
-                        e->m_54 = 0.0f;
-                        e->m_48 = e->m_50 = 0.0f;
+                        e->m_contactStamp = c->m_stamp;
+                        e->m_passTime = 0.0f;
+                        e->m_48 = e->m_closeness = 0.0f;
                         e->m_44 = 0;
-                        e->m_68 = true;
+                        e->m_touched = true;
                     }
                 } else {
-                    e->m_4C = c->m_stamp;
-                    e->m_50 = e->m_48 = 0.0f;
-                    e->m_54 = 0.0f;
+                    e->m_contactStamp = c->m_stamp;
+                    e->m_closeness = e->m_48 = 0.0f;
+                    e->m_passTime = 0.0f;
                     e->m_44 = 0;
-                    e->m_68 = true;
+                    e->m_touched = true;
                 }
             }
         }
@@ -469,20 +469,20 @@ struct CFlowCarV
     char  pad208[0x215 - 0x208];
     char          m_kind;               // +0x215 1..4 = racer kinds that count
     char  pad216[0x2428 - 0x216];
-    bool  m_2428;                       // +0x2428
+    bool  m_isTrailer;                       // +0x2428
 };
 struct CFlowEntryV
 {
     char       pad00[0x40];
     CFlowCarV *m_car;                   // +0x40
     char       pad44[0x50 - 0x44];
-    float      m_50;                    // +0x50
-    float      m_54;                    // +0x54
-    float      m_58;                    // +0x58
-    float      m_5C;                    // +0x5C
+    float      m_closeness;                    // +0x50
+    float      m_passTime;                    // +0x54
+    float      m_pathAlong;                    // +0x58
+    float      m_pathDist;                    // +0x5C
     char       pad60[9];
-    bool       m_69;                    // +0x69
-    bool       m_6A;                    // +0x6A
+    bool       m_dead;                    // +0x69
+    bool       m_awarded;                    // +0x6A
     char       pad6B[5];
 };
 struct CFlowRecordV
@@ -493,7 +493,7 @@ struct CFlowRecordV
     float        m_weights[10];         // +0x1008
     int          m_numEntries;          // +0x1030
     char         pad1034[0x1040 - 0x1034];
-    float        m_1040;                // +0x1040
+    float        m_sinceAward;                // +0x1040
 };
 
 // An entry seen from its car member (+0x40): FlowFastestEntry must walk this pointer.
@@ -501,8 +501,8 @@ struct CFlowEntryTailV
 {
     CFlowCarV *m_car;                   // entry +0x40
     char       pad04[0x10 - 0x04];
-    float      m_50;                    // entry +0x50
-    float      m_54;                    // entry +0x54
+    float      m_closeness;                    // entry +0x50
+    float      m_passTime;                    // entry +0x54
 };
 
 // FUNCTION: 0x00164830
@@ -521,8 +521,8 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
         do {
             CFlowCarV *car = t->m_car;
             if (car->m_kind == 1 || car->m_kind == 2 || car->m_kind == 3 || car->m_kind == 4) {
-                if (!(t->m_car->m_kind == 4 && car->m_2428)) {
-                    if (t->m_50 > 0.0f && t->m_54 < 1.5f) {
+                if (!(t->m_car->m_kind == 4 && car->m_isTrailer)) {
+                    if (t->m_closeness > 0.0f && t->m_passTime < 1.5f) {
                         float speed = car->m_speed * g_k38994C;
                         if (speed > bestSpeed) {
                             best = (CFlowEntryV *)((char *)t - 0x40);
@@ -550,9 +550,9 @@ CFlowLeaf *CB3CrashAnalyser::BestLeaf(CFlowNode *n)
         CFlowNode *child = (CFlowNode *)((char *)p - 0x14);
         p = p->m_next;
         CFlowLeaf *l = BestLeaf(child);
-        if (l->m_60 > best) {
+        if (l->m_weight > best) {
             result = l;
-            best = l->m_60;
+            best = l->m_weight;
         }
     }
     return result;
@@ -560,7 +560,7 @@ CFlowLeaf *CB3CrashAnalyser::BestLeaf(CFlowNode *n)
 
 // FUNCTION: 0x00164920
 // The tree node (of the ten at +0x60, stride 0x40) with the most children; null when all are empty.
-CFlowNode *CB3CrashAnalyser::Func_164920()
+CFlowNode *CB3CrashAnalyser::LargestCluster()
 {
     int best = 0;                       // must be an integer, not a pointer
     int bestCount = 0;
@@ -590,7 +590,7 @@ void FlowResetWeights(CB3CrashAnalyser *rec)
 float CB3CrashAnalyser::SumWeights(CFlowNode *n)
 {
     if (n->m_numChildren == 0)
-        return n->m_leaf->m_60;
+        return n->m_leaf->m_weight;
     float sum = 0.0f;
     SListLink *p = n->m_children.m_next;
     while (p != &n->m_children) {
@@ -598,7 +598,7 @@ float CB3CrashAnalyser::SumWeights(CFlowNode *n)
         p = p->m_next;
         sum = SumWeights(child) + sum;
     }
-    n->m_leaf->m_00 = sum;
+    n->m_leaf->m_weightSum = sum;
     return sum;
 }
 
@@ -813,7 +813,7 @@ struct CFlowCarVt
     char          pad04[0x204 - 4];
     CFlowKeyLive *m_live;               // +0x204
     char          pad208[0x20E - 0x208];
-    bool          m_20E;                // +0x20E
+    bool          m_atRest;                // +0x20E
 };
 #define FLOWENT_B(e, off) (*(bool *)((char *)(e) + (off)))
 
@@ -823,7 +823,7 @@ struct CFlowCarVt
 // `car` must be read before the m_keep test.
 void CB3CrashAnalyser::UpdateAnalysis(float dt)
 {
-    if (!m_1049)
+    if (!m_active)
         return;
     *(bool *)((char *)this + 0x1048) = false;
     ApplyContacts();
@@ -849,7 +849,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)
             FLOWENT_B(e, 0x68) = false;
         } else {
             FLOWENT_F(e, 0x60) = FlowEntryScore((CFlowEntryS *)e, (CFlowRecordS *)this);
-            if (!car->m_20E)
+            if (!car->m_atRest)
                 FlowMoveLeaf((const CVec4 *)((char *)car->m_live + 0x30), this, &e->node);
             FLOWENT_F(e, 0x48) = FLOWENT_F(e, 0x48) + dt;
         }
@@ -875,8 +875,8 @@ void CB3CrashAnalyser::Clear()
             e->node.m_dirtyLink.m_next = 0;
         }
     }
-    m_1049 = false;
-    m_1034 = 0;
+    m_active = false;
+    m_nextEntry = 0;
     m_numEntries = 0;
 }
 #include "core/startvalue.h"

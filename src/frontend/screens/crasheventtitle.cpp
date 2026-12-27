@@ -41,7 +41,7 @@ bool CB3CrashIntroPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CLink *link = g_game.current;
-    link->mode->Slot13();
+    link->mode->GetTitleType();
     SetCurrentScreen(this);
 
     int index = FindCrashEventIndex(link->VehicleId());
@@ -50,15 +50,15 @@ bool CB3CrashIntroPage::Activate()
         text = index + 0x549;
     else
         text = 0x47B;
-    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
-    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
+    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00073ba0
 // Waits for player 0 to confirm, or player 1 while the special event link is the current one.
-void CB3CrashIntroPage::Slot0()
+void CB3CrashIntroPage::Update()
 {
     if (g_feFade.m_phase == 5 &&
         (g_game.input.MenuAccept(0) ||

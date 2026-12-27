@@ -18,7 +18,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 CB3Game g_game;
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-void *volatile g_escape[] = { &g_game, &g_options, &g_feFade.m_19fe, &g_screenMgr, &g_menuFlow };
+void *volatile g_escape[] = { &g_game, &g_options, &g_feFade.m_inGameMenu, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
@@ -27,9 +27,9 @@ static volatile int g_sink[8];
 void CGameOptions::ApplySound()
 {
     int x = g_sink[0];
-    g_sink[5] = musicVolume + x;
+    g_sink[5] = sfxVolume + x;
     g_clob();
-    g_sink[6] = sfxVolume + x;
+    g_sink[6] = musicVolume + x;
     g_clob();
     g_sink[7] = stereo + x;
     g_sink[1] = x * 3;

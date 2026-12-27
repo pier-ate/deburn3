@@ -38,7 +38,7 @@ void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         m_returnId = ((CState *)b)->m_id;
         g_musicPlayer.SetMode(3);
-        g_screenMgr.m_s37F8.Show(g_flowMessage.textId, g_flowMessage.style, 1, g_flowMessage.value);
+        g_screenMgr.m_playVideo.Show(g_flowMessage.textId, g_flowMessage.style, 1, g_flowMessage.value);
         break;
 
     case FLOW_MSG_RESULT:

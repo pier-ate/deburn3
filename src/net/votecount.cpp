@@ -53,7 +53,7 @@ bool FewerThanHalfFlagged(void *ctx, int id)
 {
     s_flaggedPlayers = 0;
     s_players = 0;
-    g_netSession.m_lobby.QueryPlayers(0, id, 0, 100, CountPlayer, ctx);
+    g_netSession.m_lobby.ForAllPlayers(0, id, 0, 100, CountPlayer, ctx);
     if (s_flaggedPlayers < s_players / 2)
         return true;
     return false;

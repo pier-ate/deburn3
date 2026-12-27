@@ -36,7 +36,7 @@ void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g
 // esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
-    int i = m_4C - 4;
+    int i = m_lightSection - 4;
     if (i < 0)
         i += m_numB;
     int end = i + 9;

@@ -83,21 +83,21 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
     self->m_1c = false;
     switch (code) {
     case 0:
-        View(&g_screenMgr.m_s0D28)->Func_87B40((const unsigned short *)g_fe_467730, a);
+        View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_fe_467730, a);
         return;
     case 1:
-        View(&g_screenMgr.m_s0D28)->Func_87AD0((const unsigned short *)g_fe_467730, a);
+        View(&g_screenMgr.m_postEvent)->OpenResults((const unsigned short *)g_fe_467730, a);
         return;
     case 2:
-        View(&g_screenMgr.m_s0D28)->Func_87BA0(a, (const unsigned short *)g_fe_467730);
+        View(&g_screenMgr.m_postEvent)->OpenTotals(a, (const unsigned short *)g_fe_467730);
         return;
     }
     if (g_frontEndRequest.m_crashParty) {
-        ((CTask *)*(void **)((char *)g_session + 0x1BC))->Slot5();
+        ((CTask *)*(void **)((char *)g_session + 0x1BC))->OnEndOfChallenge();
         return;
     }
     if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds) {
-        ((CB3ChampionshipChallenge *)&g_game.series)->CB3ChampionshipChallenge::Slot5();
+        ((CB3ChampionshipChallenge *)&g_game.series)->CB3ChampionshipChallenge::OnEndOfChallenge();
         return;
     }
     g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -114,7 +114,7 @@ static __forceinline void FlowEndSequence()
     if (g_session) {
         CTask *task = *(CTask **)((char *)g_session + 0x1BC);
         if (task) {
-            task->Slot6();
+            task->OnChallengeRestart();
             return;
         }
     }
@@ -125,7 +125,7 @@ static __forceinline void FlowEndSequence()
 
 // FUNCTION: 0x0006b920 ?OnMessage@CB3PostEventState@@UAEXHHHH@Z
 // The state's message handler: ENTER picks the sequence and opens its first page; RESULT steps through it, or
-// (m_1c set) takes the answer to the question. Both switches must keep their own calls, and each case that
+// (m_asking set) takes the answer to the question. Both switches must keep their own calls, and each case that
 // ends in `break` must not end in `return`.
 void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 {
@@ -133,7 +133,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
     CFeListPos *list = (CFeListPos *)g_fe_467730;
     switch (msg) {
     case FLOW_MSG_RESULT:
-        if (m_1c) {
+        if (m_asking) {
             switch (b) {
             case 11:
                 g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -151,7 +151,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 break;
             case 3:
             case 4:
-                FlowStepB(self, false, m_18[list->pos]);
+                FlowStepB(self, false, m_sequence[list->pos]);
                 break;
             }
         } else {
@@ -160,7 +160,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             {
                 signed char code;
                 if (list->Next())
-                    code = m_18[list->pos];
+                    code = m_sequence[list->pos];
                 else
                     code = 3;
                 FlowStepB(self, false, code);
@@ -172,7 +172,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 break;
             case 8:
                 if (g_game.IsCrashMode() && !g_fe_5A3759) {
-                    m_1c = true;
+                    m_asking = true;
                     FlowEndSequence();
                     return;
                 }
@@ -181,50 +181,50 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             case 3:
                 if (list->pos != 0) {
                     list->pos--;
-                } else if (g_frontEndRequest.m_D4) {
+                } else if (g_frontEndRequest.m_canReplay) {
                     g_menuFlow.SetState(kMenuStateReplay, 0);
                     return;
                 }
-                FlowStepB(self, false, m_18[list->pos]);
+                FlowStepB(self, false, m_sequence[list->pos]);
                 break;
             }
         }
         return;
     case FLOW_MSG_ENTER: {
         bool fromMessage = b == (int)((char *)&g_menuFlow + 0x228);
-        m_18 = 0;
-        m_1c = false;
+        m_sequence = 0;
+        m_asking = false;
         if (g_frontEndRequest.m_crashParty) {
             if (!g_frontEndRequest.m_moreRounds)
-                m_18 = kSeq4F0;
-            else if (g_frontEndRequest.m_DA)
-                m_18 = kSeq4F4;
+                m_sequence = kSeq4F0;
+            else if (g_frontEndRequest.m_roundOver)
+                m_sequence = kSeq4F4;
             else
-                m_18 = kSeq4EC;
+                m_sequence = kSeq4EC;
             fromMessage = true;
         } else if (g_frontEndRequest.m_teams) {
-            m_18 = kSeq4F8;
+            m_sequence = kSeq4F8;
         } else if (g_frontEndRequest.m_twoPlayers) {
-            m_18 = kSeq4FC;
+            m_sequence = kSeq4FC;
         } else if (g_frontEndRequest.m_grandPrix) {
             if (g_frontEndRequest.m_moreRounds)
-                m_18 = kSeq500;
+                m_sequence = kSeq500;
             else
-                m_18 = kSeq504;
+                m_sequence = kSeq504;
         } else {
-            m_18 = kSeq508;
+            m_sequence = kSeq508;
         }
         int n = 0;
-        while (m_18[n] != 3)
+        while (m_sequence[n] != 3)
             n++;
         list->count = n;
         list->pos = 0;
-        FlowStepB(self, fromMessage, m_18[0]);
+        FlowStepB(self, fromMessage, m_sequence[0]);
         return;
     }
     case STATEMSG_INIT:
-        m_18 = 0;
-        m_1c = false;
+        m_sequence = 0;
+        m_asking = false;
         return;
     }
 }

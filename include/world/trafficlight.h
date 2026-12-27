@@ -16,37 +16,37 @@ enum { CARFLAG_PENDING_LINK = 4, CARFLAG_FREE = 8 };
 // 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.
 struct CTrafficCar
 {
-    float         m_00;                 // +0x00
-    float         m_04;                 // +0x04
-    float         m_08;                 // +0x08 5
-    float         m_0C;                 // +0x0C -5
+    float         laneSpeed;                 // +0x00
+    float         gapAhead;                 // +0x04
+    float         frontZ;                 // +0x08 5
+    float         rearZ;                 // +0x0C -5
     float         stopDistance;         // +0x10 distance to the stop line, -1 when not stopping
-    float         m_14;                 // +0x14 5
-    float         m_18;                 // +0x18
-    float         m_1C;                 // +0x1C
-    float         m_20;                 // +0x20
+    float         followDistance;                 // +0x14 5
+    float         speedChange;                 // +0x18
+    float         panicSpeedChange;                 // +0x1C
+    float         stepLength;                 // +0x20
     float         m_24;                 // +0x24
     float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
-    float         m_2C;                 // +0x2C
+    float         speedMps;                 // +0x2C
     float         pathParam;            // +0x30
-    float         m_34;                 // +0x34
-    int           m_38;                 // +0x38
-    unsigned short m_3C;                // +0x3C
-    unsigned short m_3E;                // +0x3E
+    float         laneOffset;                 // +0x34
+    int           gapTable;                 // +0x38
+    unsigned short sidePointA;                // +0x3C
+    unsigned short sidePointB;                // +0x3E
     unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
     unsigned char path;                 // +0x41 index into g_paths
-    unsigned char m_42;                 // +0x42
-    unsigned char m_43;                 // +0x43
+    unsigned char sidePathA;                 // +0x42
+    unsigned char sidePathB;                 // +0x43
     unsigned char behind;               // +0x44 previous car on the lane, 0xFF = none
     unsigned char ahead;                // +0x45 next car on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 = driving, 2 = stopping at a light
-    unsigned char m_47;                 // +0x47
+    unsigned char gapTableSlot;                 // +0x47
     unsigned char m_48;                 // +0x48
-    unsigned char m_49;                 // +0x49 index of this car (g_trafficFrames)
-    unsigned char m_4A;                 // +0x4A
+    unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
+    unsigned char driverIndex;                 // +0x4A
     unsigned char m_flags;              // +0x4B (CARFLAG_*)
-    unsigned char m_4C;                 // +0x4C
-    unsigned char m_4D;                 // +0x4D
+    unsigned char exitSide;                 // +0x4C
+    unsigned char type;                 // +0x4D
     char          m_pad4E[2];
 
     void Reset();                       // 0x001A0940 (this=EAX)
@@ -54,7 +54,7 @@ struct CTrafficCar
     void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
     void UpdateSpeed(int numFlow, bool skipA, bool skipB);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
     bool Advance(bool flags);           // 0x0019F1C0 (this=EAX, flags on the stack, ret 4); flags must stay a bool
-    void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
+    void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[index])
     void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8)
 };
 #define g_trafficCars IN_OBJECT(g_world, 0x2f2b0, CTrafficCar (*)[])  // 0x0063DCB0
@@ -76,7 +76,7 @@ struct CTrafficPath
     unsigned short laneBase;            // +0x04 first entry in g_laneCars
     char           m_pad06[0x46 - 0x06];
     unsigned char  firstCar;            // +0x46 car nearest the end, 0xFF = none
-    unsigned char  m_47;                // +0x47 a path index (the axles switch to it on a hit)
+    unsigned char  ownIndex;                // +0x47 a path index (the axles switch to it on a hit)
     char           m_pad48[0x4C - 0x48];
 
     CTrafficCar *CarNear(float param);  // 0x0019E2A0 (this EAX, param on the stack)

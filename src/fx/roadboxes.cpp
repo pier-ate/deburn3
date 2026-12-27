@@ -95,7 +95,7 @@ bool CEnvChannel::Setup(const char *rec)
 {
     float h, up5, up4, w;
     const CEnvTarget *t = (const CEnvTarget *)rec;
-    m_60 = (int)rec;
+    m_rec = (int)rec;
     int mode = t->m_40;
     if (mode == 0) {
         h = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; w = krSmallWidth;
@@ -108,15 +108,15 @@ bool CEnvChannel::Setup(const char *rec)
     }
     CVec4 *c = (CVec4 *)this;
     c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_60;
+    t = (const CEnvTarget *)m_rec;
     c[1] = Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_60;
+    t = (const CEnvTarget *)m_rec;
     c[2] = Vec4Sub(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_60;
+    t = (const CEnvTarget *)m_rec;
     c[3] = Vec4Add(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
-    t = (const CEnvTarget *)m_60;
+    t = (const CEnvTarget *)m_rec;
     c[4] = Vec4Add(Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up4);
-    t = (const CEnvTarget *)m_60;
+    t = (const CEnvTarget *)m_rec;
     c[5] = Vec4Add(Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up5);
     return true;
 }
@@ -128,7 +128,7 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
         float *dst = (i == 0) ? a : b;
         CSlotCar *car = g_slotCars[i].car;
         CVec4 carPos = ((SFxCar *)car)->m_vecs->v30;
-        CEnvTarget *t = (CEnvTarget *)m_60;
+        CEnvTarget *t = (CEnvTarget *)m_rec;
         CVec4 d;
         d.v = _mm_sub_ps(carPos.v, t->pos.v);
         float dist = d.Length();
@@ -137,7 +137,7 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
                 ApplyCrashRamp(true, this, car, t);
             else
                 ApplyCrashRamp(false, this, car, t);
-            g_envSlotValue[i] = ((CEnvTarget *)m_60)->m_40;
+            g_envSlotValue[i] = ((CEnvTarget *)m_rec)->m_40;
             *dst = dist;
         }
     }

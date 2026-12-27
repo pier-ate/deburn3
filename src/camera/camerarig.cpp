@@ -32,8 +32,8 @@
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
-// FUNCTION: 0x00159c00 ?V03@CB3BehaviourAftermath@@UAEXH@Z
-void CB3BehaviourAftermath::V03(int)
+// FUNCTION: 0x00159c00 ?Release@CB3BehaviourAftermath@@UAEXH@Z
+void CB3BehaviourAftermath::Release(int)
 {
     m_fixed = false;
 }
@@ -522,7 +522,7 @@ void CCamRig::Export(CCamOut *out)
 // FUNCTION: 0x0015b270
 // Fills the output record from the rig's pose; while the rig is not frozen, re-places the output
 // along its view direction by the distance to the target.
-bool CB3BehaviourCluster::Fill(CCamOut *out)
+bool CB3BehaviourCluster::Prepare(CCamOut *out)
 {
     CMatrix *m = &m_mat;
     GetQuatOf(out->quat, *m);
@@ -547,9 +547,9 @@ bool CB3BehaviourCluster::Fill(CCamOut *out)
 
 #pragma inline_depth()
 
-// FUNCTION: 0x0015b160 ?V00@CCameraBase@@UAEXXZ
+// FUNCTION: 0x0015b160 ?Construct@CCameraBase@@UAEXXZ
 // Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC, 0x3A975C, 0x3A9C28 and 0x3AA0C4 (clears the byte at +4).
-void CCameraBase::V00()
+void CCameraBase::Construct()
 {
     ((char *)this)[4] = 0;
 }
@@ -612,7 +612,7 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0015b540 ?V04@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x0015b540 ?Update@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
 // Updates the camera for one frame: exports the rig pose, re-places the output along its view
 // direction by the distance to the followed car's eye (stored in m_1e0), and while following (mode 3) pulls
 // the rig position to the output position (0.1 m along the line to it unless it is already there).
@@ -620,7 +620,7 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
 struct CRigEyeLive { char pad00[0x30]; CVec4 m_pos; };
 struct CRigEyeSubj { char pad00[0x204]; CRigEyeLive *m_live; };
 struct CRigEyeOwner { char pad00[0x40]; CRigEyeSubj *m_40; };
-void CB3BehaviourCluster::V04(CCamOut *out, float dt)
+void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 {
     if (m_dc == 0) {
         CamReseed(this, dt);
@@ -659,7 +659,7 @@ void CB3BehaviourCluster::V04(CCamOut *out, float dt)
 #pragma inline_depth()
 
 // FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCB3ClusterRig@@@Z
-// Copies a flow snapshot and returns dst. Must stay `extern inline` with the source last: the caller Func_166790 0x166790
+// Copies a flow snapshot and returns dst. Must stay `extern inline` with the source last: the caller GetBestFitRigRotate 0x166790
 // depends on it.
 extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3ClusterRig *src)
 {

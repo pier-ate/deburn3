@@ -38,7 +38,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game g_game;
 float g_feFadeDuration;
-void *volatile g_escape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
+void *volatile g_escape[] = { &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer,
                               &g_feFade.m_phase, &g_carousel, &g_textBank,
                               &g_game, &g_sfx, &g_feFade.m_result, &g_feFadeDuration };
 
@@ -84,13 +84,13 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_sink[g_sink[6]];
     g_clob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_clob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xC9F50: this=ECX.
-bool CB3HelpBarComponent::Func_C9F50()
+bool CB3HelpBarComponent::Prepare()
 {
     ALIGN_NEED();
     g_sink[10] <<= (int)this;
@@ -98,7 +98,7 @@ bool CB3HelpBarComponent::Func_C9F50()
     return true;
 }
 // 0xBD180: this=EBX, a=EAX, three stack args (ret 0xC).
-bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
+bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(sel);
@@ -180,7 +180,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     g_sink[31] = p[0x6d];
     g_sink[0] = (int)text + a + b;
 }
-void CB3HelpBarComponent::Slot0(int arg) { g_sink[1] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_sink[1] = arg; }
 void CB3HelpBarComponent::Release() { g_clob(); }
 
 // 0x17810/0x17850/0x17890: this=EDX, player=AL, returns AL.
@@ -197,16 +197,16 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    // esc674: no ALIGN_NEED here. Slot0 0x81140 is /EXPORTed below (as tools/ltcgfull.py exports every
-    // address-taken function): LTCG then takes Slot0's entry as aligned, so Slot0 has no `and esp,-8` and its
-    // callee Func_81320 0x81320 keeps the pad-only frame. History (esc375): with ALIGN_NEED here Func_81320
-    // matched but Slot0 realigned (91); without it and without the export Slot0 matched and Func_81320 realigned.
+    // esc674: no ALIGN_NEED here. UpdateFrame 0x81140 is /EXPORTed below (as tools/ltcgfull.py exports every
+    // address-taken function): LTCG then takes UpdateFrame's entry as aligned, so UpdateFrame has no `and esp,-8` and its
+    // callee ShowEntry 0x81320 keeps the pad-only frame. History (esc375): with ALIGN_NEED here ShowEntry
+    // matched but UpdateFrame realigned (91); without it and without the export UpdateFrame matched and ShowEntry realigned.
     g_sink[0] = channel;
     g_clob2();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_clob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_clob(); }
 // 0xBDFF0 BeginStepForward: real body in src/frontend/widgets/carousel.cpp (included above).
 // 0xD65B0 (this=ECX).
 struct CPinnedEcx { void Touch(); };
@@ -218,16 +218,16 @@ CB3MyBurnoutRewardsHeadlinesPage g_screen;
 CB3HelpBarComponent g_dummyHelp;
 
 // HARNESS-ORDER: drv-first
-// (esc674, tools/progress.py tu_files: this driver's object goes before the TU's. With the TU first, Func_81320
-// realigns itself (20) although Slot0 is exported; with the driver first all five functions match.)
-#pragma comment(linker, "/EXPORT:?Slot0@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ")     // esc674: vtable-only in the game (see Play above)
-static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Slot0(); }
+// (esc674, tools/progress.py tu_files: this driver's object goes before the TU's. With the TU first, ShowEntry
+// realigns itself (20) although Update is exported; with the driver first all five functions match.)
+#pragma comment(linker, "/EXPORT:?Update@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ")     // esc674: vtable-only in the game (see Play above)
+static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Update(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 {
     ALIGN_PROVIDER();
-    g_screenMgr.m_s1090.Show(mode);     // 0x693BA: push mode; push 0x55A420
+    g_screenMgr.m_myBurnoutRewardsHeadlines.Show(mode);     // 0x693BA: push mode; push 0x55A420
     CScreen *vs = &g_screen;
-    vs->Slot0();                        // 0x81235 / 0x81282 call Func_81320 from Slot0
+    vs->Update();                        // 0x81235 / 0x81282 call ShowEntry from Update
 
 }
 
@@ -256,7 +256,7 @@ int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac0
 int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }
 CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }
 
-// p127_fe: externals of CB3CarouselComponent::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
+// p127_fe: externals of CB3CarouselComponent::ShowCarName / FreeRowSprites (compiled in above); never called by this TU.
 #include "frontend/scrollbar.h"
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)

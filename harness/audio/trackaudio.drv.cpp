@@ -11,7 +11,7 @@
 #define SC_REAL_GAIN_C
 #include "soundcore.standins.h"
 // 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4 (id read after the loop too, as in audio/proximityaudio's harness).
-// (The shared real-shaped body without the after-loop use takes id on the stack here, also with Func_14B600
+// (The shared real-shaped body without the after-loop use takes id on the stack here, also with Prepare
 // called from an unaligned helper.)
 #ifdef SOUNDCORE_OWN_FINDSOUND
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
@@ -81,12 +81,12 @@ void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engi
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
 {
-    g_trackAudio.Func_14ECB0(&car->m_matrix->row[3], t);
+    g_trackAudio.PlaySmallPartDeform(&car->m_matrix->row[3], t);
 }
 // 0x183B03: edx = pos, t in XMM0, push flag, mov eax,0x40F270 (a plain frame, no aligned locals).
 __declspec(noinline) void FadeCaller(CCarEntity *car, float t, bool flag)
 {
-    g_trackAudio.Func_150480(flag, &car->m_matrix->row[3], t);
+    g_trackAudio.PlayWheelHit(flag, &car->m_matrix->row[3], t);
 }
 CTrackCue *volatile g_cue;
 float g_sinkF;
@@ -97,51 +97,51 @@ __declspec(noinline) void HudCueCaller(CCarEntity *car, float t)
 {
     void *x;
     memcpy(&x, &t, 4);
-    g_trackAudio.Func_14DB50(&car->m_matrix->row[3], x, false);
+    g_trackAudio.PlayGlassWindscreen(&car->m_matrix->row[3], x, false);
 }
-// 0x14d293 (CTrackCar::Func_14D0F0): pos=EAX, this=ECX, t=XMM0 (t * 10).
+// 0x14d293 (CTrackCar::PlayWorldContact): pos=EAX, this=ECX, t=XMM0 (t * 10).
 __declspec(noinline) void CueCaller(CCarEntity *car, float t)
 {
-    g_trackAudio.Func_14EEA0(&car->m_matrix->row[3], t * 10.0f);
+    g_trackAudio.PlayWorldNudge(&car->m_matrix->row[3], t * 10.0f);
 }
 #pragma comment(linker, "/include:?DisableEffects@CSoundMgr@@UAEXXZ")   // reached through the table only, which the raw storage of g_soundMgr does not name (q34x)
 extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *mgr,CCarEntity *car, int type, float t)
 {
     g_sinkF = ta->Jitter(0.1f);                 // 0x14D498: push 0x3dcccccd; mov eax,esi; fstp
-    ta->StopVoice864();                        // 0x1509E3: mov edi,ebp
+    ta->StopGlassDebris();                        // 0x1509E3: mov edi,ebp
     mgr->DisableEffects();                      // virtual slot 4 (0x16D57)
-    g_trackAudio.Func_14D2C0(car);              // 0x186887: mov eax,edi; mov ecx,0x40F270
-    g_trackAudio.Func_14D580(car);              // 0x181A66: mov ecx,0x40F270 (esi = car)
-    g_trackAudio.Func_14EAC0(&car->m_matrix->row[3], t);   // 0x12A893: edi = pos, esi = 0x40F270
-    g_trackAudio.Func_14E780((char)(type != 0), type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
-    g_trackAudio.Func_14FC30(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
-    g_trackAudio.Func_14F690(&car->m_matrix->row[3], t);   // 0x14e878: pos=EAX, push t, push this
-    g_trackAudio.Func_14DDF0(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
-    g_trackAudio.Func_14E960(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
+    g_trackAudio.PlayTrafficWorldHit(car);              // 0x186887: mov eax,edi; mov ecx,0x40F270
+    g_trackAudio.PlayGlassSideOrWindscreen(car);              // 0x181A66: mov ecx,0x40F270 (esi = car)
+    g_trackAudio.PlayBodyDeform(&car->m_matrix->row[3], t);   // 0x12A893: edi = pos, esi = 0x40F270
+    g_trackAudio.PlayBodyPartHit((char)(type != 0), type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
+    g_trackAudio.PlayPartRemove(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
+    g_trackAudio.PlayCarCrash(&car->m_matrix->row[3], t);   // 0x14e878: pos=EAX, push t, push this
+    g_trackAudio.PlayPayloadHit(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
+    g_trackAudio.PlayCue(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
-    ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
-    ta->Func_14C4E0();                                      // 0x14bf29: mov ebx,ebp
-    ta->Func_151B70();                                      // 0x14cc5e (this=ESI)
-    ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
+    ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
+    ta->SelectTrackIndex();                                      // 0x14bf29: mov ebx,ebp
+    ta->UpdateRadiatorSteam();                                      // 0x14cc5e (this=ESI)
+    ta->UpdateFireLoop();                                      // 0x14cc63 (this=ESI)
     ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
-    ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
+    ta->ReleaseCrashStreams();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
-    g_sinkI += ((CAudioGame1150 *)ta)->Func_14B600();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
-    ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
-    g_trackAudio.Func_1512C0();                             // 0x136657: push 0x40F270
-    g_sinkI += ta->Func_1518F0(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx
+    g_sinkI += ((CAudioGame1150 *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
+    ta->GetTrackSoundDir(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
+    g_trackAudio.StartHeartbeat();                             // 0x136657: push 0x40F270
+    g_sinkI += ta->IsInListenerCone(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx
     CVec3f pos3 = {g_sinkF, g_sinkF, t};
     float startTime;
-    ta->Func_1509F0(&pos3, ta->m_alarmSoundB, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
+    ta->StartLoop(&pos3, ta->m_hornSound, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
                     (CVoice **)&ta->At<char>(0x868), &startTime);       // 0x151A77
-    g_trackAudio.Func_1516C0(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
-    g_trackAudio.Func_151490(&pos3, t, type != 0);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
+    g_trackAudio.PlayExplosion(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
+    g_trackAudio.PlayAirRam(&pos3, t, type != 0);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
-    ta->Func_14E510(type, &car->m_matrix->row[3], false, t);   // 0x14ea14: pos=EAX, idx=ECX, push t, push 0, push this
+    ta->PlayPropHit(type, &car->m_matrix->row[3], false, t);   // 0x14ea14: pos=EAX, idx=ECX, push t, push 0, push this
     HudCueCaller(car, t);
     CueCaller(car, t);
     ta->Update();                                           // 0x13F0CB: lea ebx,[edi+0x1150]
-    ta->Func_150D40(&car->m_matrix->row[3]);                // 0x14D20B: lea eax,[esp+0x10]; ebx = this
+    ta->StartCrashStream(&car->m_matrix->row[3]);                // 0x14D20B: lea eax,[esp+0x10]; ebx = this
     ((CSoundParams *)&ta->At<char>(0x7E8))->UpdateFade(&pos3, (CVoice **)&ta->At<char>(0x868),
                                                        g_worldTime, 1.0f, g_vol);   // 0x151AFC
 }

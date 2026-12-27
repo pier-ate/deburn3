@@ -9,7 +9,7 @@
 class CB3EventFinishedComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xC43C0 (update; arg = the frame time)
+    void UpdateFrame(int arg);                // 0xC43C0 (update; arg = the frame time)
     void Release();                     // 0xC45D0
 
     void Animate(int dt);               // 0xC4450 (this=EAX, dt on the stack, ret 4)

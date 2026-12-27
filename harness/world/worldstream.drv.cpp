@@ -45,7 +45,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     if (!stream->m_18)
         return -1;
-    int first = stream->m_4C - 4;
+    int first = stream->m_lightSection - 4;
     if (first < 0)
         first += stream->m_numB;
     int last = first + 9;

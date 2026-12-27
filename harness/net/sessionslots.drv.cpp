@@ -31,8 +31,8 @@ bool CNetSession::IsGameOwner() { g_fp(); g_sink = (int)this; g_fp(); g_sink += 
 
 bool (*volatile g_rel)(int) = IsReliableMsgType;
 
-void CNetPlayer::Func_1002F0() { g_fp(); g_sink = id; g_fp(); g_sink += id; }   // this=ESI
-void CNetSession::Func_1B8750() { g_sink = (int)this; g_fp(); }                 // this=EAX
+void CNetPlayer::ClearPendingMessages() { g_fp(); g_sink = id; g_fp(); g_sink += id; }   // this=ESI
+void CNetSession::ClearSeenMessages() { g_sink = (int)this; g_fp(); }                 // this=EAX
  // Handlers are registered as callbacks (cdecl, stack arguments); address taken.
 void (*volatile g_hStamp)(int, CNetMsgHeader *, CNetSession *) = HandleModeStamp;
 void (*volatile g_hValue)(CNetMsgHeader *, int, CNetSession *) = HandleModeValue;
@@ -57,10 +57,10 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void CBuddyClient::Destroy() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }     // this=ESI
-void CNetSession::Func_1B7CC0() { g_fp(); g_sink = m_numPlayers; g_sink = m_localPlayerId; }  // this=ESI
+void CNetSession::ClearAllPlayers() { g_fp(); g_sink = m_numPlayers; g_sink = m_localPlayerId; }  // this=ESI
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX
 void __cdecl Crt_2425D0(void *p) { CONV_STACK(p); static const void *volatile s; s = p; g_fp(); }
-void CNetPlayer::Func_100440() { g_fp(); g_sink = id; g_fp(); g_sink += id; }                  // this=ESI
+void CNetPlayer::ResetForGame() { g_fp(); g_sink = id; g_fp(); g_sink += id; }                  // this=ESI
 CState *CStateMachine::FindState(CgsID id)
 {
     for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
@@ -105,13 +105,13 @@ void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
     g_hStamp(0, 0, &g_netSession);
     g_hValue(0, 0, &g_netSession);
     g_sink += g_hLeave(0, &g_netSession);
-    g_netSession.Func_FE410();
+    g_netSession.ResetNetworkTime();
     g_sink += (int)g_menuFlowStorage;
     if (g_netSession.IsClockStable())
         g_sink++;
     g_netSession.ResetSlots();
-    g_netSession.Func_FE5C0();
-    g_netSession.Func_FE4D0(k != 0);
+    g_netSession.StartSendBurst();
+    g_netSession.ClearPendingMessages(k != 0);
     g_sink += (int)g_netSession.FindSlot(k);
     g_sink += LobbyEventTextId(k);
     g_sink += LobbyErrorTextId(k);

@@ -54,7 +54,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     t->Stop();
     t->Update();                // slot 2 (virtual only)
     t->Render();                // slot 3 (virtual only)
-    g_bootTask.UpdateFade((SBootFadeA *)g_task, (SBootFadeB *)g_task);
+    g_bootTask.UpdateMovingParts((SBootFadeA *)g_task, (SBootFadeB *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
     g_fsink = OnlinePadValue26();
     if (OnlinePadAxis19Active())

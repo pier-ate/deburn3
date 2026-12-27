@@ -47,21 +47,21 @@ const float krShowDelaySeconds     = 1.0f;
 struct CTimedScreenView
 {
     void *vptr;                         // +0x00
-    float m_04;                         // +0x04 time at which the screen leaves (0x76270 second branch)
-    float m_08;                         // +0x08 time at which the race result is committed
+    float m_leaveTime;                         // +0x04 time at which the screen leaves (0x76270 second branch)
+    float m_commitTime;                         // +0x08 time at which the race result is committed
 };
 
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
 // Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
-// the mode, either schedules the result commit or runs Func_76110 at once.
+// the mode, either schedules the result commit or runs ShowResult at once.
 bool CB3EventFinishedPage::Activate()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -81,29 +81,29 @@ bool CB3EventFinishedPage::Activate()
     }
 
     CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
-    if (mode->Slot37() == 0) {
-        view->m_08 = g_audioTime + krShowDelaySeconds;
+    if (mode->GetOnlineGameModeType() == 0) {
+        view->m_commitTime = g_audioTime + krShowDelaySeconds;
         return true;
     }
-    view->m_08 = -1.0f;
-    Func_76110();
+    view->m_commitTime = -1.0f;
+    ShowResult();
     return true;
 }
 
-// FUNCTION: 0x00076110 ?Func_76110@CB3EventFinishedPage@@QAEXXZ
+// FUNCTION: 0x00076110 ?ShowResult@CB3EventFinishedPage@@QAEXXZ
 // Arms the leave timer, shows the result's title with the medal and opens the widgets; with two players or
-// teams it only sets the timer. The layers must be read from g_widgetMgr.m_w0000, not through `fader`.
-void CB3EventFinishedPage::Func_76110()
+// teams it only sets the timer. The layers must be read from g_widgetMgr.m_background, not through `fader`.
+void CB3EventFinishedPage::ShowResult()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
-        view->m_04 = g_audioTime + krTwoPlayerWaitSeconds;
+        view->m_leaveTime = g_audioTime + krTwoPlayerWaitSeconds;
         return;
     }
     if (g_fe_5A3759)
-        view->m_04 = g_audioTime + krOnlineWaitSeconds;
+        view->m_leaveTime = g_audioTime + krOnlineWaitSeconds;
     else
-        view->m_04 = -1.0f;
+        view->m_leaveTime = -1.0f;
 
     int style;
     switch (g_frontEndRequest.m_medal) {
@@ -122,17 +122,17 @@ void CB3EventFinishedPage::Func_76110()
     }
     const unsigned short *text = g_frontEndRequest.m_title;
     if (text)
-        g_widgetMgr.m_w0A98.SetText(style, text);
+        g_widgetMgr.m_heading.SetText(style, text);
     else
-        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
-    g_widgetMgr.m_w6620.PrepareRaceStats();
-    g_widgetMgr.m_w0A60.Prepare();
+        FeTitleSetStyle(&g_widgetMgr.m_heading, style);
+    g_widgetMgr.m_postEvent.PrepareRaceStats();
+    g_widgetMgr.m_eventFinished.Prepare();
 
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING: 16-aligns the stack
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
@@ -141,21 +141,21 @@ void CB3EventFinishedPage::Func_76110()
     fader.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 16;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    if (fader.m_64) {
+    if (fader.m_loadingShown) {
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_promptBar.Refresh();
 }
 
 // FUNCTION: 0x00076270
 // While waiting: commits the race result when the commit time has passed (the local player's
 // place, then the next front-end request), leaves when the leave timer runs out, or on accept.
-void CB3EventFinishedPage::Slot0()
+void CB3EventFinishedPage::Update()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
-    if (view->m_08 > 0.0f) {
-        if (!(g_audioTime >= view->m_08))
+    if (view->m_commitTime > 0.0f) {
+        if (!(g_audioTime >= view->m_commitTime))
             return;
         // ONLY-MATCHING: volatile
         CModeIface *MATCH_VOLATILE mode = *(CModeIface **)((char *)g_session + 0x1B8);
@@ -163,28 +163,28 @@ void CB3EventFinishedPage::Slot0()
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_block73B8A0 = place;
         OnRaceFinished(&g_frontEndRequest);
-        Func_76110();
-        view->m_08 = -1.0f;
+        ShowResult();
+        view->m_commitTime = -1.0f;
         return;
     }
-    if (view->m_04 > 0.0f) {
+    if (view->m_leaveTime > 0.0f) {
         if (g_feFade.m_phase != 5)
             return;
-        if (g_audioTime > view->m_04)
+        if (g_audioTime > view->m_leaveTime)
             BeginScreenExit(false);
         return;
     }
     switch (g_feFade.m_phase) {
     case 2:
     case 5:
-        if (g_widgetMgr.m_w6620.Raw<bool>(0x204)) {
+        if (g_widgetMgr.m_postEvent.Raw<bool>(0x204)) {
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
-            } else if (!g_widgetMgr.m_w0D80.m_active) {
-                g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+            } else if (!g_widgetMgr.m_prompts.m_active) {
+                g_widgetMgr.m_prompts.Prepare(0x10, 3);
             }
         } else if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_w6620.Raw<float>(0x13C) = krPopupWidth;
+            g_widgetMgr.m_postEvent.Raw<float>(0x13C) = krPopupWidth;
         }
         break;
     }

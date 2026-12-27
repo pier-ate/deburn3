@@ -61,8 +61,8 @@ void (*volatile g_activateCaller)() = ActivateCaller;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenI12 *s = &g_screen;
-    g_screen.CB3MyBurnoutSettingsEATraxPage::Slot0();
-    s->Slot1();
+    g_screen.CB3MyBurnoutSettingsEATraxPage::Update();
+    s->Release();
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);
     g_activateCaller();
@@ -71,6 +71,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     Func_84570(&g_screen);                              // 0x837F0: push esi
     ApplySongOptions();
     ApplySoundtrackFlags(&g_screen);
-    RestartSongPreview(&g_screen, g_screen.m_93C);
-    SelectSoundtrack(((CMusicPreset *)g_screen.m_9BC)->m_50, &g_screen);
+    RestartSongPreview(&g_screen, g_screen.m_soundtrack);
+    SelectSoundtrack(((CMusicPreset *)g_screen.m_preset)->m_50, &g_screen);
 }

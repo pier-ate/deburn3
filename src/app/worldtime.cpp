@@ -131,7 +131,7 @@ void CB3OnePlayerStage::Update()
         if (mode)
             mode->Update();
         if (owner)
-            owner->Slot4();
+            owner->Update();
         if (mode->WantsExit())
             g_game.state = 12;
         if (g_hudHidden) {
@@ -355,7 +355,7 @@ void CB3OnePlayerStage::Stop()
 {
     reset = true;
     if (owner)
-        owner->Slot2();
+        owner->Release();
     if (mode)
         mode->Stop();
     float now = g_timeNow;

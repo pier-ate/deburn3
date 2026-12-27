@@ -8,25 +8,25 @@ float *volatile g_worldTimePin = &g_worldTime;
 // 0x176090 (ai/aiplanner): the real body, a leaf touching ECX/EDX/XMM0 only (callers keep `this` in EAX).
 void CAIPlanner::ResetLanes()
 {
-    m_1f8 = 2;
-    m_1fc = 2;
+    m_cornerStage = 2;
+    m_cornerKind = 2;
     m_node218 = m_node;
     m_node210 = m_node;
-    m_1f4 = 5;
+    m_cornerSide = 5;
     m_1f3 = 0;
-    m_214 = -1;
-    m_216 = -1;
+    m_cornerStartNode = -1;
+    m_cornerApexNode = -1;
     m_2a4 = -1;
     m_2a6 = -1;
-    m_220.v = _mm_setzero_ps();
-    m_230.v = _mm_setzero_ps();
-    m_240.v = _mm_setzero_ps();
+    m_cornerStart.v = _mm_setzero_ps();
+    m_cornerApex.v = _mm_setzero_ps();
+    m_cornerExit.v = _mm_setzero_ps();
     for (int i = 0; i < 3; i++) {
-        m_260[i] = -1;
-        m_264[i] = -1;
-        m_26c[i] = 16;
+        m_edgeSegs[i] = -1;
+        m_edgeNodes[i] = -1;
+        m_edgeSides[i] = 16;
     }
-    m_250.v = _mm_setzero_ps();
+    m_exitDir.v = _mm_setzero_ps();
 }
 
 struct CDriver

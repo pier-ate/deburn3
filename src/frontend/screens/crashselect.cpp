@@ -214,7 +214,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -243,11 +243,11 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     if (a == -1) {
         if (g_gameMode == 2) {
             if (g_fe_463AFC != 3)
-                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x534 / 4]);
+                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x534 / 4]);
             else
-                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x538 / 4]);
+                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x538 / 4]);
         } else {
-            g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x560 / 4]);
+            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x560 / 4]);
         }
     } else {
         const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
@@ -260,27 +260,27 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         sprintf(number, "%d", a + 1);
         Utf8ToUnicode(number, t.empty, 0x1E);
         WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        g_widgetMgr.m_w0A98.SetText(0xE, buf);
+        g_widgetMgr.m_heading.SetText(0xE, buf);
     }
     StartSetList(&m_list, m_04, index);
-    StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
+    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
     if (0) {
-        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
-        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+        StartSlideBar(&g_widgetMgr.m_scrollVSelect, 0.0f);
+        StartSlideBar(&g_widgetMgr.m_scrollVSelect, 0.0f);
     }
 #endif
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00074450
 // The screen's update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
 // Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
-void CB3CrashJunctionSelectPage::Slot0()
+void CB3CrashJunctionSelectPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -313,15 +313,15 @@ void CB3CrashJunctionSelectPage::Slot0()
         if (!m_list.Next())
             return;
     }
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (m_items[m_list.pos].locked) {
         unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
         w.SetPrompts(mask, 3);
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     } else {
         unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) | 0x10;
         w.SetPrompts(mask, 3);
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
 }
 

@@ -25,7 +25,7 @@ void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
     }
     g_sink11 = p[5];
 }
-void CNetPlayer::Func_1002F0()          // this=ESI
+void CNetPlayer::ClearPendingMessages()          // this=ESI
 {
     g_fp();
     g_sink11 = id;
@@ -35,7 +35,7 @@ bool CLobbyIface::IsConnected() { g_fp(); return g_sink11 != 0; }
 bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink11 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink11 = a + b; }
 void CModeCOnline::OnQuit() { g_fp(); g_sink11 = 3; }    // 0x29BF0
-void CModeCOnline::V00() { g_fp(); g_sink11 = 2; }       // 0x29B40 ResetState
+void CModeCOnline::Construct() { g_fp(); g_sink11 = 2; }       // 0x29B40 ResetState
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 
@@ -45,14 +45,14 @@ CB3OnlineCoOpCrashLogic g_mode;
 extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b)
 {
     int r = 0;
-    mode->V01();
-    mode->V02();
+    mode->Prepare();
+    mode->Update();
     mode->OnQuit();
-    mode->V33(a);
-    mode->V49(a, b);
-    mode->V50(a, (unsigned char)b);
-    mode->V51();
-    r += mode->V52();
+    mode->ClearUpCrash(a);
+    mode->SetGameModeStatusMessageDelivered(a, b);
+    mode->SetGameModeStatusMessageArrived(a, (unsigned char)b);
+    mode->LeaveLobby();
+    r += mode->AllowRestartButton();
     return r;
 }
 void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
@@ -62,14 +62,14 @@ extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
 
 // The base reset (0x241E0) is a real function with stores, so the tail call stays a call.
 int g_resetSink;
-bool CB3OnlineCompCrashLogic::Slot63() { return false; }
-bool CB3OnlineTurnBasedCrashLogic::Slot63() { return false; }
+bool CB3OnlineCompCrashLogic::IsAftermathPlaying() { return false; }
+bool CB3OnlineTurnBasedCrashLogic::IsAftermathPlaying() { return false; }
 
 CB3OnlineCompCrashLogic g_modeC;
 int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_012(CB3StageLogic *mode)
 {
-    mode->ResetForRace();
+    mode->OnWorldPrepared();
     g_sink++;
 }

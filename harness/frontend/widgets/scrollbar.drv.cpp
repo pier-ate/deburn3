@@ -73,8 +73,8 @@ static __declspec(noinline) void InitCaller()
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
     CFeWidget *w = &g_scrollBar;
-    w->Slot0(arg);
+    w->UpdateFrame(arg);
     w->Release();
-    g_widgetMgr.m_w6078.Release();      // 0x901B8 etc.: direct calls, this in ECX
+    g_widgetMgr.m_scrollBar.Release();      // 0x901B8 etc.: direct calls, this in ECX
     InitCaller();
 }

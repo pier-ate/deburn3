@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0xA01F0 Func_A01F0 (p410_fron): the buddy roster queries, Alloc, SetupPanelEx (real body)
+// Stand-ins for the callees of 0xA01F0 ShowPlayerMenu (p410_fron): the buddy roster queries, Alloc, SetupPanelEx (real body)
 // and the pop-up widget globals.
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
@@ -14,7 +14,7 @@ static volatile int g_a01Sink[4];
 
 
 extern CVec2 g_fe_4A2FD8;
-void *volatile g_a01Escape[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14),
+void *volatile g_a01Escape[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_tableSelect.m_layer, &g_widgetMgr.m_tableSelect.Raw<void *>(0x14),
                                  &g_fe_4A2FD8 };
 
 extern "C" {

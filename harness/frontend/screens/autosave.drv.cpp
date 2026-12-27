@@ -5,7 +5,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
-#define SS_PLAY                         // Slot1's BeginScreenExit jingle (channel=EAX, the rest on the stack)
+#define SS_PLAY                         // Release's BeginScreenExit jingle (channel=EAX, the rest on the stack)
 #include "core/inobject.h"
 #include "screen_standins.h"
 #include "../flow/w4a_align.h"
@@ -17,7 +17,7 @@
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_p19Escape[] = { &g_options, &g_feFade.m_strings.m_next, &g_fe_46889C, &g_textBank };
-// Slot1's data (the game writes them elsewhere).
+// Release's data (the game writes them elsewhere).
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
 // esc312: re-escaped g_fe_4D423D, g_fe_5A375A (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_4D423D, &g_fe_5A375A };
@@ -50,13 +50,13 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;
 }
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+void CB3PromptsComponent::UpdateFrame(int arg) {}
+// 0xD0890 Open: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -102,19 +102,19 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 }
 void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob2(); }
 
-void CB3AutoSavePage::Slot1() {}
+void CB3AutoSavePage::Release() {}
 CB3AutoSavePage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
     g_screen.Activate();            // 0x64894: this=ESI
-    ((CScreen *)&g_screen)->Slot0();   // vtable slot 0(p564: the real body)
+    ((CScreen *)&g_screen)->Update();   // vtable slot 0(p564: the real body)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {
     ALIGN_PROVIDER();
-    g_screen.Func_709E0();          // 0x6FD8B: this=EAX
+    g_screen.Restart();          // 0x6FD8B: this=EAX
 }
 
 void Screen_EnterState707E0(int state);

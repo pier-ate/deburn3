@@ -9,21 +9,21 @@
 // It adds six locks (types 4 and 0x1D-0x20) and three physical buffers to CB3MemoryManager.
 struct CB3MemoryManagerXBox : CB3MemoryManager
 {
-    virtual void V00();                         // slot 0, 0x22F60: allocates the buffers, lays out the table
-    virtual void V01();                         // slot 1, 0x237D0: frees the buffers
+    virtual void Construct();                         // slot 0, 0x22F60: allocates the buffers, lays out the table
+    virtual void Destruct();                         // slot 1, 0x237D0: frees the buffers
     virtual void Update();                      // slot 2, 0x23800
-    virtual int  TryLock(int type, int index);  // slot 3, 0x23870
-    virtual void SetDone(int type, int index);  // slot 4, 0x239E0
-    virtual int  GetValue(int type);            // slot 6, 0x23B00
+    virtual int  AcquireBlock(int type, int index);  // slot 3, 0x23870
+    virtual void ReleaseBlock(int type, int index);  // slot 4, 0x239E0
+    virtual int  GetBlockSize(int type);            // slot 6, 0x23B00
     // slot 5, 0x23AB0 (the base declares `void V05()`; the real signature is (type, index)).
     // Kept non-virtual here: a differing override would add a slot.
     int GetOwnerValue(int type, int index);
 
-    CLock m_lock1D;                             // +0x98C type 0x1D
-    CLock m_lock4[2];                           // +0x99C type 4, modes 1 and 2
-    CLock m_lock1E;                             // +0x9BC
-    CLock m_lock1F;                             // +0x9CC
-    CLock m_lock20;                             // +0x9DC
+    CLock m_fontTextures;                             // +0x98C type 0x1D
+    CLock m_environment[2];                           // +0x99C type 4, modes 1 and 2
+    CLock m_soundVoices;                             // +0x9BC
+    CLock m_musicBuffer;                             // +0x9CC
+    CLock m_streamPool;                             // +0x9DC
     void *m_buffers[3];                         // +0x9EC XPhysicalAlloc'd by slot 0 (0x22F60)
 };
 typedef char C_vt_003AAE48_size_check[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];

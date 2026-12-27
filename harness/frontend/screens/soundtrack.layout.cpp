@@ -1,5 +1,5 @@
 // Stand-ins for the callees and data of C_vt_003ABED4_Layout (0x837F0), p514_mix: the text-box widget's
-// Func_ECB60, the cell draw callbacks whose addresses the layout stores, and the globals it reads.
+// PrepareRowBackgrounds, the cell draw callbacks whose addresses the layout stores, and the globals it reads.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "cg1/fenode.h"
@@ -16,7 +16,7 @@ void *volatile g_lyEsc[] = { &g_graphicsManager.m_fontSmall, &g_graphicsManager.
                              &g_feFade.m_selected, &g_feFade.m_white };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)

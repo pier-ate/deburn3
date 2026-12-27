@@ -19,7 +19,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 void *volatile g_b34WEsc[] = { &g_feFade.m_strings.m_next, &g_fe_46889C };
 // 0xC97F0 CB3HeadingComponent::Release (slot 1, called directly): this=ECX.
 void CB3HeadingComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3HeadingComponent::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3HeadingComponent::UpdateFrame(int arg) { g_ssSink[1] = arg; }
 // NOTE: the shared SetHelp stand-in (SS_CA090) takes help in EDI and three stack words; the original is this=EAX, help=EBX
 // with two stack words (convprobe DIFF). Not solved (p49_hot ran out of budget). sv85_08: an own copy with the
 // gamebrowser.activate.cpp shape (x/y locals in ESI/EDI) re-homed help on the stack (`push ebx; mov ebx,[esp+8]`,

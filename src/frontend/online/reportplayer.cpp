@@ -66,7 +66,7 @@ static __forceinline void ShowHelp(const unsigned short *text)
     CFeHelpText *h = &g_fe_46889C;
     h->text = text;
     SetListPosCount(&h->list, 0, 1);
-    g_widgetMgr.m_w0D08.SetHelp(h, krPopupTop, &h->list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(h, krPopupTop, &h->list, 0);
 }
 static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool enabled, bool highlight)
 {
@@ -83,18 +83,18 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     m_mode = mode;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     unsigned short *title = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_title = title;
@@ -104,7 +104,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     g_feFade.m_strings.m_next += 0x40;
     const unsigned short *caption = g_textBank->strings[0x42B];
     OnlineFormatPair(&caption, line, L"%1 - %2", &m_title);
-    g_widgetMgr.m_w0A98.SetText(0xE, line);
+    g_widgetMgr.m_heading.SetText(0xE, line);
     if (m_mode == 1) {
         SetListPosCount(&m_list, 0, 1);
         SetMenuItem(m_items[0], g_textBank->strings[0xBFD], false, false);
@@ -118,15 +118,15 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
         for (int i = 0; i < 8; i++)
             SetMenuItem(m_items[i], g_textBank->strings[s_reasonIds[i][0]], false, false);
     }
-    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, krMenuSpan, false);
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &kPanelPivot, &kPanelSize,
+    g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, krMenuSpan, false);
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &kPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x3B8], krMessageTextHeight, true, krMessageSizeX, 3, 0);
     m_state = 0;
     return true;
 }
 
-// FUNCTION: 0x00097af0 ?Slot0@CB3OnlineFeedbackPage@@
-void CB3OnlineFeedbackPage::Slot0()
+// FUNCTION: 0x00097af0 ?Update@CB3OnlineFeedbackPage@@
+void CB3OnlineFeedbackPage::Update()
 {
     CONV_ALIGN_NEED();
     if (g_feFade.m_phase != 5)
@@ -151,7 +151,7 @@ void CB3OnlineFeedbackPage::Slot0()
 void CB3OnlineFeedbackPage::PollList()
 {
     CONV_STACK_THIS();
-    CONV_ALIGN_NEED();      // ONLY-MATCHING: for Slot0
+    CONV_ALIGN_NEED();      // ONLY-MATCHING: for Update
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     bool up = false;
@@ -164,12 +164,12 @@ void CB3OnlineFeedbackPage::PollList()
     }
     if ((up && m_list.pos != 0 && (m_list.pos--, true)) ||
         (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
-        g_widgetMgr.m_w0D08.Release();
+        g_widgetMgr.m_helpBar.Release();
         const unsigned short *help = g_textBank->strings[s_reasonIds[m_list.pos][1]];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         return;
     }
     if (g_game.input.MenuAccept(0)) {
@@ -226,9 +226,9 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
 void CB3OnlineFeedbackPage::PollPrompt()
 {
     CONV_ALIGN_NEED();
-    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (m_mode == 1) {
             TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
@@ -239,7 +239,7 @@ void CB3OnlineFeedbackPage::PollPrompt()
         FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
         m_state = 2;
     } else if (result == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         m_state = 0;
     }
 }

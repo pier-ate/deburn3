@@ -326,7 +326,7 @@ void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
 // FUNCTION: 0x000d45e0
 // Lays out one prompt entry: its label text sprite (offset 21 right of the anchor) and the
 // flag box sprite at the anchor, creating the sprites on first use.
-void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
+void CB3PromptsComponent::AddFlagBoxHint(int textId, bool flag)
 {
     int layer = m_layer;
     int texDictId = g_feFade.m_texDict.m_textureId;
@@ -349,19 +349,19 @@ void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
     Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&boxAnchor, &boxPivot, Raw<int>(0x18));
 }
 
-// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and Func_D45E0 (0xD45E0).
+// Must stay wrappers: direct calls from Prepare change the registers of AddHint (0xD3F30) and AddFlagBoxHint (0xD45E0).
 static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float scale)
 {
     w->AddHint(textId, slot, scale);
 }
 static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, bool flag)
 {
-    w->Func_D45E0(textId, flag);
+    w->AddFlagBoxHint(textId, flag);
 }
 
 // FUNCTION: 0x000d4700 ?Prepare@CB3PromptsComponent@@QAE_N_KH@Z
 // Opens the bar for the 64-bit prompt mask: adds a prompt for each bit that is set. `extra` goes to SetupFlagBox
-// (Func_D45E0). `? true : false` on the three questions at the end must stay.
+// (AddFlagBoxHint). `? true : false` on the three questions at the end must stay.
 bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
 {
     CONV_STACK_THIS();
@@ -487,7 +487,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
     Raw<bool>(0xB1) = g_buddyClient.HasGameInvites() ? true : false;
     Raw<bool>(0xB2) = g_buddyClient.HasFriendRequests() ? true : false;
     FitTexts();
-    Slot0(0);
+    UpdateFrame(0);
     return true;
 }
 
@@ -506,7 +506,7 @@ static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
         j--;
     return j;
 }
-// The sound of a new message or invitation. Must stay a wrapper: a direct call from Slot0 (0xD5180) changes the
+// The sound of a new message or invitation. Must stay a wrapper: a direct call from UpdateFrame (0xD5180) changes the
 // registers of FindSound (0x1C9E50).
 static __forceinline void PromptsNotifyCue()
 {
@@ -651,12 +651,12 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
     spr->pos = p;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z
+// FUNCTION: 0x000d5180 ?UpdateFrame@CB3PromptsComponent@@UAEXH@Z
 // Per frame: when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
 // 0.4 s: every hint sprite on the bottom row (y >= 416) and its label follow.
-void CB3PromptsComponent::Slot0(int arg)
+void CB3PromptsComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     int parent = g_feFade.m_texDict.m_textureId;

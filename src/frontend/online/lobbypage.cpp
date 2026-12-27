@@ -124,8 +124,8 @@ extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
 // another stack frame.
 static __forceinline void SetNameCallback(void *screen)
 {
-    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
-    g_netSession.m_lobby.m_buddyCb[1] = (int)screen;
+    g_netSession.m_lobby.m_chatCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_chatCb[1] = (int)screen;
 }
 
 // FUNCTION: 0x0009ea20 ?Open@CB3OnlineLobbyPage@@QAE_NH@Z
@@ -136,7 +136,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -172,16 +172,16 @@ bool CB3OnlineLobbyPage::Open(int arg)
     RawAt<unsigned short *>(this, 0x1384) = text;
     RawAt<char>(this, 0x13A5) = 0;
     RawAt<char>(this, 0x13A6) = 0;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0D08.Func_C9F50();
-    Func_A1AC0();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_helpBar.Prepare();
+    LayoutScreen();
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
-        g_widgetMgr.m_w4160.Prepare(2);
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+        g_widgetMgr.m_chatDisplay.Prepare(2);
     else
-        g_widgetMgr.m_w4160.Prepare(3);
-    g_widgetMgr.m_w0F40.Func_CD7F0();
+        g_widgetMgr.m_chatDisplay.Prepare(3);
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     SetNameCallback(this);
     RawAt<short>(this, 0x1280) = 0;
     RawAt<short>(this, 0x1282) = 1;
@@ -195,10 +195,10 @@ bool CB3OnlineLobbyPage::Open(int arg)
     ShowRows();
     UpdateHints();
     Utf8ToUnicode((const char *)arg, RawAt<UTF16 *>(this, 0x137C), 0x20);
-    g_widgetMgr.m_w0A98.SetText(0xE, RawAt<UTF16 *>(this, 0x137C));
+    g_widgetMgr.m_heading.SetText(0xE, RawAt<UTF16 *>(this, 0x137C));
     RawAt<float>(this, 0x139C) = -1.0f;
     bool isHost;
-    if (!lobby->IsConnected() && !g_fe_5A3759)
+    if (!lobby->AmIInGame() && !g_fe_5A3759)
         isHost = false;
     else if (g_fe_5A375A)
         isHost = lobby->IsGameOwner();
@@ -214,7 +214,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     s.empty[0] = 0;
     s.name = RawAt<UTF16 *>(this, 0x137C);
     WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);
-    g_widgetMgr.m_w4160.AddNewMessage(s.out, "");
+    g_widgetMgr.m_chatDisplay.AddNewMessage(s.out, "");
     player->m_72 = 0;
     return true;
 }
@@ -227,25 +227,25 @@ void CB3OnlineLobbyPage::HandleError(int code)
     m_state = 0x10;
     if (code == -0x13)
         ShowRows();
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Func_F1DB0();
-    FeReleaseBlockWidget(g_widgetMgr.m_w4A10);
-    if (g_widgetMgr.m_w4A30.m_active) {
-        g_widgetMgr.m_w4A30.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Func_F1DB0();
+    FeReleaseBlockWidget(g_widgetMgr.m_tableSelect);
+    if (g_widgetMgr.m_text.m_active) {
+        g_widgetMgr.m_text.m_active = false;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
+        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     }
-    g_widgetMgr.m_w0F40.Show(false, 1);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 unsigned OnlineAveragePing();
@@ -278,11 +278,11 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0009ee60 ?Slot0@CB3OnlineLobbyPage@@UAEXXZ
+// FUNCTION: 0x0009ee60 ?Update@CB3OnlineLobbyPage@@UAEXXZ
 // Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status
 // (join / create / error prompts), refreshes the rows, hints and NAT data, then runs the page
 // handler for the current state (+0x13AC).
-void CB3OnlineLobbyPage::Slot0()
+void CB3OnlineLobbyPage::Update()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feFade.m_phase != 5)
@@ -292,10 +292,10 @@ void CB3OnlineLobbyPage::Slot0()
     float dt = *(MATCH_VOLATILE float *)&g_timeStep;
     if (*(MATCH_VOLATILE unsigned char *)&m_state == 0x10) {
         At<float>(0xC) += dt;
-        if (g_widgetMgr.m_w0E70.Poll(0, !g_netSession.IsGameOwner()))
+        if (g_widgetMgr.m_messageBox.Poll(0, !g_netSession.IsGameOwner()))
             return;
-        g_sfx.Func_141440();
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_sfx.PlaySelect();
+        g_widgetMgr.m_messageBox.DoRelease();
         if (g_fe_57BD1C) {
             ShowRows();
             return;
@@ -305,21 +305,21 @@ void CB3OnlineLobbyPage::Slot0()
     }
     At<float>(0xC) += dt;
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case 2:
         if (m_state == 0xC) {
             lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
             At<int>(0x1330) |= 1;
             lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             m_state = 0xD;
             FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
             At<int>(0x13A0) = 0x4E;
             return;
         } else if (m_state == 0xD) {
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             if (At<int>(0x13A0) == 0x4E) {
                 ShowRows();
                 return;
@@ -327,14 +327,14 @@ void CB3OnlineLobbyPage::Slot0()
             FeStartScreenForward(&g_feFade, At<int>(0x13A0), false);
             return;
         } else if (m_state == 0xE) {
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             if (At<char>(0x13A8)) {
                 At<char>(0x13A8) = 0;
                 lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x4E;
                 return;
@@ -349,16 +349,16 @@ void CB3OnlineLobbyPage::Slot0()
                    ((unsigned char)(g_netSession.m_lobby.m_game->m_sysFlags >> 12) & 1) && m_state != 0x11) {
             lobby->UnlockGame();
             m_state = 0xC;
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
         } else if (At<char>(8)) {
             At<char>(8) = 0;
             if (g_netSession.IsGameOwner()) {
                 g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&At<SLobbyGameInfo>(0x12E0));
                 m_state = 0xC;
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
             }
         } else if (*((char *)&g_netSession + 0x9A56)) {
@@ -371,8 +371,8 @@ void CB3OnlineLobbyPage::Slot0()
                     g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&At<SLobbyGameInfo>(0x12E0));
                     At<char>(0x13A9) = m_state == 2;
                     m_state = 0xE;
-                    if (g_widgetMgr.m_w0E70.m_active)
-                        g_widgetMgr.m_w0E70.DoRelease();
+                    if (g_widgetMgr.m_messageBox.m_active)
+                        g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
                 }
             }
@@ -385,8 +385,8 @@ void CB3OnlineLobbyPage::Slot0()
             At<char>(0x13A8) = 0;
             lobby->CLobbyClient::SetGameParams(&At<SLobbyGameParams>(0x131C));
             m_state = 0xD;
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
             At<int>(0x13A0) = 0x4E;
         }
@@ -401,7 +401,7 @@ void CB3OnlineLobbyPage::Slot0()
     }
     }
     if (m_state != 0xA) {
-        if (!g_widgetMgr.m_w0E70.m_active) {
+        if (!g_widgetMgr.m_messageBox.m_active) {
             if (At<char>(0x13A7)) {
                 if (!g_netSession.IsGameOwner()) {
                     At<char>(0x13A7) = 0;
@@ -414,11 +414,11 @@ void CB3OnlineLobbyPage::Slot0()
                 ShowRows();
             }
         }
-        if (m_state != 0xF && lobby->GetRequestStatus() == 2 &&
+        if (m_state != 0xF && lobby->GetLobbyStatus() == 2 &&
             !CheckCarClassLimit(*(CgsID *)&g_fe_463B70, g_localPlayerKey.m_32)) {
             m_state = 0xF;
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
             FeSetPrompt(2, g_textBank->strings[0x3A0], 0, false);
             lobby->CLobbyClient::GetGameParams(&At<SLobbyGameParams>(0x131C));
             At<int>(0x1330) &= ~1;
@@ -426,7 +426,7 @@ void CB3OnlineLobbyPage::Slot0()
         }
         BuildGameOptionsText();
         RebuildList();
-        Func_9FA60();
+        UpdateVoIP();
         UpdateHints();
         UpdateLatency();
         UpdateNATData();
@@ -449,15 +449,15 @@ void CB3OnlineLobbyPage::Slot0()
             return;
         if (!*((char *)&g_netSession + 5))
             return;
-        if (lobby->GetRequestStatus() != 2)
+        if (lobby->GetLobbyStatus() != 2)
             return;
         LobbyStartForward(1, false);
         g_sfx.PlayGameStart();
         return;
     case 0xA:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 2:
-            g_netSession.Func_1B7CC0();
+            g_netSession.ClearAllPlayers();
             LobbyStartForward(0x1D, false);
             g_sfx.PlayGameShut();
             break;
@@ -483,7 +483,7 @@ void CB3OnlineLobbyPage::Slot0()
         return;
     case 5:
         UpdateKeyboard();
-        if (player->m_58 != 0)
+        if (player->m_back != 0)
             ClosePopup();
         return;
     case 6:
@@ -493,7 +493,7 @@ void CB3OnlineLobbyPage::Slot0()
         UpdateBuddyBanningMode();
         return;
     case 8:
-        Func_A1450();
+        PollKickPrompt();
         return;
     case 2:
         UpdateKeyboard();
@@ -507,7 +507,7 @@ bool OnPlayerName(const char *tag, const char *name)
 {
     UTF16 text[0x80];
     Utf8ToUnicode(name, text, 0x80);
-    g_widgetMgr.m_w4160.AddNewMessage(text, tag);
+    g_widgetMgr.m_chatDisplay.AddNewMessage(text, tag);
     return true;
 }
 bool OnlineConfirmPressed();
@@ -516,15 +516,15 @@ bool OnlineConfirmPressed();
 struct COnlineButtons
 {
     char  m_pad00[0x10];
-    short m_10;                         // +0x10
+    short m_left;                         // +0x10
     char  m_pad12[0x1C - 0x12];
-    short m_1C;                         // +0x1C
+    short m_right;                         // +0x1C
     char  m_pad1E[0x28 - 0x1E];
-    short m_28;                         // +0x28
+    short m_up;                         // +0x28
     char  m_pad2A[0x34 - 0x2A];
-    short m_34;                         // +0x34
+    short m_down;                         // +0x34
     char  m_pad36[0x58 - 0x36];
-    short m_58;                         // +0x58
+    short m_back;                         // +0x58
     char  m_pad5A[0xA0 - 0x5A];
     short m_A0;                         // +0xA0
     char  m_padA2[0xAC - 0xA2];
@@ -537,36 +537,36 @@ struct COnlineButtons
 void CB3OnlineLobbyPage::UpdateKeyboard()
 {
     COnlineButtons *in = (COnlineButtons *)&g_onlinePlayers[g_onlineActivePlayer];
-    if (in->m_58) {
+    if (in->m_back) {
         g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
         if (m_state == 2) {
-            g_widgetMgr.m_w0F40.Show(false, 1);
+            g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
             ShowRows();
         } else if (m_state == 5) {
             m_state = 3;
-            g_widgetMgr.m_w0F40.Show(false, 1);
+            g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
         }
-    } else if (in->m_10) {
-        g_widgetMgr.m_w0F40.SelectNextLeft();
+    } else if (in->m_left) {
+        g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (in->m_1C) {
-        g_widgetMgr.m_w0F40.SelectNextRight();
+    } else if (in->m_right) {
+        g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (in->m_28) {
-        g_widgetMgr.m_w0F40.SelectNextUp();
+    } else if (in->m_up) {
+        g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();
-    } else if (in->m_34) {
-        g_widgetMgr.m_w0F40.SelectNextDown();
+    } else if (in->m_down) {
+        g_widgetMgr.m_onScreenKeyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (OnlineConfirmPressed()) {
-        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (in->m_A0) {
-        g_widgetMgr.m_w0F40.Func_CDF80();
+        g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (in->m_AC) {
-        g_widgetMgr.m_w0F40.SelectPage2();
+        g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         CPad *pads[kNumPads];
@@ -578,7 +578,7 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
                 hit = p->menu.rep[15].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
-                g_widgetMgr.m_w0F40.SelectPage4();
+                g_widgetMgr.m_onScreenKeyboard.SelectAccents();
                 return;
             }
         }
@@ -589,9 +589,9 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
 // Polls the prompt: once it is answered "yes" (0) runs the chosen pop-up entry.
 void CB3OnlineLobbyPage::PollPrompt()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        Func_A01F0();
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+        g_widgetMgr.m_messageBox.DoRelease();
+        ShowPlayerMenu();
         PlayFeStartSound();
     }
 }
@@ -605,11 +605,11 @@ bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen)
     return true;
 }
 
-// FUNCTION: 0x0009fa60 ?Func_9FA60@CB3OnlineLobbyPage@@
+// FUNCTION: 0x0009fa60 ?UpdateVoIP@CB3OnlineLobbyPage@@
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
 // player's voice state about once a second.
-void CB3OnlineLobbyPage::Func_9FA60()
+void CB3OnlineLobbyPage::UpdateVoIP()
 {
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
     bool posted = false;
@@ -682,30 +682,30 @@ void CB3OnlineLobbyPage::Func_9FA60()
 void CB3OnlineLobbyPage::ShowRows()
 {
     m_state = 1;
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Release();
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
-        g_widgetMgr.m_w4A10.m_active = false;
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Release();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        void *mem = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+        g_widgetMgr.m_tableSelect.m_active = false;
         if (mem) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, mem);
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    g_widgetMgr.m_w0F40.Show(false, 1);
-    g_widgetMgr.m_w49D0.Func_ECA20(&kListAnchor, &g_fe_4A2FD0, &kListSize, &At<char>(0x60));
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
+    g_widgetMgr.m_table.PrepareSplitBackground(&kListAnchor, &g_fe_4A2FD0, &kListSize, &At<char>(0x60));
     char text[4];
     _snprintf(text, 3, "%d", (int)ceil(20.0));
     Utf8ToUnicode(text, m_title, 3);
     float w, h, iconHeight;
     {
-        int unused = *(int *)((char *)g_widgetMgr.m_w49D0.m_0c + 0x38);
+        int unused = *(int *)((char *)g_widgetMgr.m_table.m_text + 0x38);
         CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
         const SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
         CVec2 sz(0.0f, 0.0f);           // the origin first, then the icon's size
@@ -721,43 +721,43 @@ void CB3OnlineLobbyPage::ShowRows()
     h = MaxF(iconHeight, h);
     w = MaxF(w, 21.0f);
     At<float>(0xFC) = w;
-    g_widgetMgr.m_w49D0.FitToText();
-    g_widgetMgr.m_w6078.Init(&kOptionScrollAnchor, &kScrollBarPivot, &At<CFeListPos>(0x1280), krScrollBoxHeight);
+    g_widgetMgr.m_table.FitToText();
+    g_widgetMgr.m_scrollBar.Init(&kOptionScrollAnchor, &kScrollBarPivot, &At<CFeListPos>(0x1280), krScrollBoxHeight);
 }
 
 // The pivot of the pop-up's panel.
 extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
 
-// FUNCTION: 0x0009fe30 ?Func_9FE30@CB3OnlineLobbyPage@@
+// FUNCTION: 0x0009fe30 ?ShowLobbyMenu@CB3OnlineLobbyPage@@
 // Builds the pop-up menu of the lobby (state 0): closes the front end's other widgets, then lists the entries
 // that apply to the joined game (the host-only ones first) and shows them in the pop-up menu.
-void CB3OnlineLobbyPage::Func_9FE30()
+void CB3OnlineLobbyPage::ShowLobbyMenu()
 {
     m_state = 0;
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Func_F1DB0();
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
-        g_widgetMgr.m_w4A10.m_active = false;
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Func_F1DB0();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        void *sprite = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+        g_widgetMgr.m_tableSelect.m_active = false;
         if (sprite) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, sprite);
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    g_widgetMgr.m_w0F40.Show(false, 1);
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
 
     SLobbyGameInfo info;
     g_netSession.m_lobby.GetGameInfo(&info);
     m_count = 0;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CMenuItem *item;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x3A5];
         item->enabled = false;
@@ -771,7 +771,7 @@ void CB3OnlineLobbyPage::Func_9FE30()
     item->highlight = false;
     m_ids[m_count] = 1;
     m_count++;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x39B];
         item->enabled = false;
@@ -812,19 +812,19 @@ void CB3OnlineLobbyPage::Func_9FE30()
     list.count = m_count;
     list.pos = 0;
     if (m_count == 7)
-        g_widgetMgr.m_w0AC4.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
+        g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
     else
-        g_widgetMgr.m_w0AC4.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
-    CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
-    int layer = g_widgetMgr.m_w0AC4.m_layer;
+        g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
+    CFeSpriteSetup *panel = g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    int layer = g_widgetMgr.m_vSelect.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
-        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
+        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
     panel->SetupPanelEx(&kPopupAnchor, &g_fe_4A2FD8, &kPopupSize, 0x1F, 0);
 }
 
-// AddEntry as Func_A01F0 inlines it.
+// AddEntry as ShowPlayerMenu inlines it.
 static __forceinline void OnlineAddItem(CB3OnlineLobbyPage *page, int text, int id, bool enabled)
 {
     CMenuItem *item = &page->m_items[page->m_count];
@@ -847,29 +847,29 @@ static __forceinline void OnlineAddItemOff(CB3OnlineLobbyPage *page, int text, i
     page->m_count++;
 }
 
-// FUNCTION: 0x000a01f0 ?Func_A01F0@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a01f0 ?ShowPlayerMenu@CB3OnlineLobbyPage@@
 // Builds the pop-up for the chosen player (state 3): closes the front end's other widgets, queries the
 // buddy roster for the player's name, lists the entries that apply (add buddy, ...) and shows them.
-void CB3OnlineLobbyPage::Func_A01F0()
+void CB3OnlineLobbyPage::ShowPlayerMenu()
 {
     m_state = 3;
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Func_F1DB0();
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
-        g_widgetMgr.m_w4A10.m_active = false;
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Func_F1DB0();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        void *sprite = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+        g_widgetMgr.m_tableSelect.m_active = false;
         if (sprite) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, sprite);
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    g_widgetMgr.m_w0F40.Show(false, 1);
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
 
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
     bool pending;
@@ -929,14 +929,14 @@ void CB3OnlineLobbyPage::Func_A01F0()
     list.pos = 0;
     list.count = count;
     if (m_count == 7)
-        g_widgetMgr.m_w0AC4.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
+        g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
     else
-        g_widgetMgr.m_w0AC4.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
-    CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
-    int layer = g_widgetMgr.m_w0AC4.m_layer;
+        g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
+    CFeSpriteSetup *panel = g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    int layer = g_widgetMgr.m_vSelect.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
-        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
+        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
     panel->SetupPanelEx(&kPopupAnchor, &g_fe_4A2FD8, &kPopupSize, 0x1F, 0);
 }
@@ -944,7 +944,7 @@ void CB3OnlineLobbyPage::Func_A01F0()
 // Reports the player (its vtable slot 2: the lobby id) to the lobby with reason 3.
 static __forceinline void NatReportPlayer(CNetPlayer *p)
 {
-    g_netSession.m_lobby.Func_1BC900(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
+    g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
 }
 
 // FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
@@ -964,7 +964,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
     }
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && p->m_4F0 != 3) {
+        if (p && p->m_lookupState != 3) {
             At<char>(0x13A4) = 0;
             break;
         }
@@ -977,7 +977,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
         }
     }
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (!lobby->IsConnected() && !g_fe_5A3759)
+    if (!lobby->AmIInGame() && !g_fe_5A3759)
         return;
     if (!IsSessionHost(lobby))
         return;
@@ -1035,14 +1035,14 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
         lobby->CLobbyClient::GetGameInfo(&info);
     }
     CFeListPos &list = At<CFeListPos>(0x1284);
-    if (input->m_28 != 0) {
+    if (input->m_up != 0) {
         unsigned short pos = list.pos;
         if (pos != 0) {
             list.pos = pos - 1;
             return;
         }
     }
-    if (input->m_34 != 0) {
+    if (input->m_down != 0) {
         unsigned short pos = list.pos;
         if (pos + 1 < list.count) {
             list.pos = pos + 1;
@@ -1052,7 +1052,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
     if (OnlineConfirmPressed()) {
         unsigned short pos = list.pos;
         if (!m_items[pos].enabled) {
-            g_sfx.Func_141440();
+            g_sfx.PlaySelect();
             switch (m_ids[pos]) {
             case 0:
                 lobby->LockGame();
@@ -1117,7 +1117,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
             }
         }
     }
-    if (input->m_58 != 0 && lobby->GetRequestStatus() == 2)
+    if (input->m_back != 0 && lobby->GetLobbyStatus() == 2)
         ShowRows();
 }
 bool OnlineConfirmPressed();
@@ -1129,17 +1129,17 @@ bool OnlineConfirmPressed();
 void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 {
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
-    if (!g_widgetMgr.m_w4A10.m_active) {
-        CB3TableSelectComponent &w = g_widgetMgr.m_w4A10;
-        g_widgetMgr.m_w4A10.m_active = true;
+    if (!g_widgetMgr.m_tableSelect.m_active) {
+        CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
+        g_widgetMgr.m_tableSelect.m_active = true;
         w.Raw<bool>(0xB) = false;
         w.Raw<void *>(0xC) = &At<unsigned short>(4);
         w.Raw<int>(0x18) = -1;
         w.Raw<int>(0x1C) = 1;
-        w.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
+        w.Raw<void *>(0x10) = g_widgetMgr.m_table.Raw<void *>(0xC);
     }
     int total = g_fe_4A1D4C + g_netSession.m_numPlayers;    // must be in this order
-    if (input->m_28 != 0) {
+    if (input->m_up != 0) {
         unsigned short pos = At<unsigned short>(4);
         if (pos != 0) {
             At<unsigned short>(4) = pos - 1;
@@ -1152,12 +1152,12 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             }
             RebuildList();
         } else if (m_top > 0) {
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             m_top--;
             RebuildList();
         }
     }
-    if (input->m_34 != 0) {
+    if (input->m_down != 0) {
         unsigned short pos = At<unsigned short>(4);
         if (pos + 1 < At<unsigned short>(6)) {
             At<unsigned short>(4) = pos + 1;
@@ -1170,28 +1170,28 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             }
             RebuildList();
         } else if (m_top < total - ONLINE_VISIBLE_ROWS) {
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             m_top++;
             RebuildList();
         }
     } else if (OnlineConfirmPressed()) {
         CNetPlayer *player = g_netSession.m_players[At<unsigned short>(4) + m_top];
-        g_sfx.Func_141440();
+        g_sfx.PlaySelect();
         if (player)
             strncpy(&At<char>(0x50), &PlayerAt<char>(player, 0x4B8), 0x10);
         else
             strncpy(&At<char>(0x50), (const char *)&g_localPlayerKey, 0x10);
-        Func_A01F0();
+        ShowPlayerMenu();
     }
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (input->m_58 != 0 && lobby->GetRequestStatus() == 2) {
+    if (input->m_back != 0 && lobby->GetLobbyStatus() == 2) {
         m_state = 9;
         if (g_netSession.IsGameOwner() == true)
             FeSetPrompt(7, g_textBank->strings[0x64], 5, false);
         else
             FeSetPrompt(7, g_textBank->strings[0x3A1], 5, false);
     } else if (input->m_88 != 0) {
-        Func_9FE30();
+        ShowLobbyMenu();
     }
     unsigned short sel = At<unsigned short>(4);
     int top = m_top;
@@ -1217,14 +1217,14 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
     if (At<char>(0x50)) {
         CFeListPos &list = At<CFeListPos>(0x1284);
-        if (input->m_28 != 0) {
+        if (input->m_up != 0) {
             unsigned short pos = list.pos;
             if (pos != 0) {
                 list.pos = pos - 1;
                 return;
             }
         }
-        if (input->m_34 != 0) {
+        if (input->m_down != 0) {
             unsigned short pos = list.pos;
             if (pos + 1 < list.count) {
                 list.pos = pos + 1;
@@ -1233,7 +1233,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
         }
         if (OnlineConfirmPressed()) {
             if (!m_items[list.pos].enabled) {
-                g_sfx.Func_141440();
+                g_sfx.PlaySelect();
                 switch (m_ids[list.pos]) {
                 case 7: {
                     m_state = 4;
@@ -1246,8 +1246,8 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                 }
                 case 8:
                     m_state = 5;
-                    g_widgetMgr.m_w0F40.Show(true, 1);
-                    g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
+                    g_widgetMgr.m_onScreenKeyboard.Show(true, 1);
+                    g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
                     return;
                 case 9:
                     g_netSession.m_lobby.GetGameParams(&params);
@@ -1277,7 +1277,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                 return;
             }
         }
-        if (input->m_58 == 0)
+        if (input->m_back == 0)
             return;
     }
     ShowRows();
@@ -1289,9 +1289,9 @@ bool OnlineConfirmPressed();
 void CB3OnlineLobbyPage::ConfirmPrompt()
 {
     if (FePromptState() == 2 && OnlineConfirmPressed()) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         ShowRows();
-        g_sfx.Func_141440();
+        g_sfx.PlaySelect();
     }
 }
 
@@ -1301,7 +1301,7 @@ void CB3OnlineLobbyPage::ConfirmPrompt()
 // result was confirmed) goes back to the rows.
 void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
 {
-    int result = g_widgetMgr.m_w0E70.Poll(0, !OnlineIsController());
+    int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
     if (result == 4) {
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
@@ -1318,7 +1318,7 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
             if (entry)
                 BuddyRosterSetMark(entry, error);
-            g_widgetMgr.m_w0E70.DoRelease();
+            g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];
             const unsigned short *button1 = 0;
@@ -1327,9 +1327,9 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
                 button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
             if (g_promptButtons[0].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
         } else {
-            g_widgetMgr.m_w0E70.DoRelease();
+            g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x4A];
             const unsigned short *button1 = 0;
@@ -1338,35 +1338,35 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
                 button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
         }
     } else if (result == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        g_sfx.Func_141440();
+        g_widgetMgr.m_messageBox.DoRelease();
+        g_sfx.PlaySelect();
         ShowRows();
     } else if (result == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         m_state = 3;
-        g_sfx.Func_141480();
+        g_sfx.PlayBack();
     }
 }
 
-// FUNCTION: 0x000a1450 ?Func_A1450@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a1450 ?PollKickPrompt@CB3OnlineLobbyPage@@
 // State 8 (the "kick this player?" prompt is up): yes (4) reports the name at +0x50 to the lobby with reason 0 and goes
 // back to the rows, no (5) goes back to the player's pop-up.
-void CB3OnlineLobbyPage::Func_A1450()
+void CB3OnlineLobbyPage::PollKickPrompt()
 {
     bool controller = OnlineIsController();
-    int answer = g_widgetMgr.m_w0E70.Poll(0, !controller);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, !controller);
     if (answer == 4) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        g_netSession.m_lobby.Func_1BC900((char *)this + 0x50, 0);
+        g_widgetMgr.m_messageBox.DoRelease();
+        g_netSession.m_lobby.KickPlayer((char *)this + 0x50, 0);
         ShowRows();
         PlayFeStartSound();
     } else if (answer == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         m_state = 3;
-        g_sfx.Func_141480();
+        g_sfx.PlayBack();
     }
 }
 void OnlineLoadGameInfo();
@@ -1378,7 +1378,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
         if (player->m_7C != 0 && At<char>(0x13A5) != 0 && At<char>(0x13A4) != 0 &&
             g_netSession.m_numPlayers > 1 && m_state != 0xC && m_state != 0xE && m_state != 0xD) {
             g_netSession.m_lobby.LockGame();
@@ -1388,12 +1388,12 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
     if ((g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0 && m_state != 0xC &&
         m_state != 0xE && m_state != 0xD) {
         g_fe_463B0C = At<int>(5000);
-        g_netSession.Func_FD6B0();
+        g_netSession.RebuildPlayerList();
         g_fe_5A3740 = g_netSession.m_lobby.GetHostPlayerId();
         OnlineLoadGameInfo();
         m_state = 0xB;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0x3A3], 0xF, false);
     }
 }
@@ -1473,17 +1473,17 @@ void CB3OnlineLobbyPage::UpdateLatency()
 void CB3OnlineLobbyPage::UpdateConfirmLeave()
 {
     bool controller = OnlineIsController();
-    int answer = g_widgetMgr.m_w0E70.Poll(0, !controller);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, !controller);
     if (answer == 4) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0x3A2], 0xF, false);
         m_state = 10;
-        g_netSession.m_lobby.Func_1BAF70();
+        g_netSession.m_lobby.LeaveCurrentGame();
         PlayFeStartSound();
     } else if (answer == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         ShowRows();
-        g_sfx.Func_141480();
+        g_sfx.PlayBack();
     }
 }
 
@@ -1494,23 +1494,23 @@ void OnlineCheckLobbyReady()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     bool controller = OnlineIsController();
-    if (g_widgetMgr.m_w0E70.Poll(0, !controller) == 0 && lobby->GetRequestStatus() == 2) {
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.Poll(0, !controller) == 0 && lobby->GetLobbyStatus() == 2) {
+        g_widgetMgr.m_messageBox.DoRelease();
         g_feFade.m_result = 0x1E;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
-        g_sfx.Func_141440();
+        g_sfx.PlaySelect();
     }
 }
 
-// FUNCTION: 0x000a1ab0 ?Slot1@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a1ab0 ?Release@CB3OnlineLobbyPage@@
 // Slot 1: forgets the lobby client's buddy callback.
-void CB3OnlineLobbyPage::Slot1()
+void CB3OnlineLobbyPage::Release()
 {
-    g_netSession.m_lobby.m_buddyCb[0] = 0;
-    g_netSession.m_lobby.m_buddyCb[1] = 0;
+    g_netSession.m_lobby.m_chatCb[0] = 0;
+    g_netSession.m_lobby.m_chatCb[1] = 0;
 }
 
 // One column of a list row: the two draw callbacks and their context (0xC bytes; a row is six of them).
@@ -1537,7 +1537,7 @@ static __forceinline void CopyUVPair(CVec2 &uv0, CVec2 &uv1, const CVec2 &src0, 
 struct SLobbyText { CVec4 colour; CVec2 pos; CVec2 pad18; float size; CFont *font; UTF16 *text; int flag; char pad30[0x20]; };
 struct SLobbyIcon { CVec4 colour; CVec2 size; CVec2 pivot; CFeUVRect uv; void *tex; char pad34[0xC]; };
 struct SLobbyBox { CVec2 pivot, size; char pad10[0x10]; };
-struct SLobbyBar { SLobbyIcon icon; CVec2 pivot40; int m_48; int pad4c; };
+struct SLobbyBar { SLobbyIcon icon; CVec2 pivot40; int level; int pad4c; };
 struct SLobbyCell { float gap; float size; char flag; };
 struct SLobbyView
 {
@@ -1565,11 +1565,11 @@ struct SLobbyView
     UTF16      *valueText[6];           // +0x135C
 };
 
-// FUNCTION: 0x000a1ac0 ?Func_A1AC0@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a1ac0 ?LayoutScreen@CB3OnlineLobbyPage@@
 // Lays the screen out: the list widget parameters at +0x60..+0x118, the cell sprites (text at +0x750/+0x7A0,
 // icons from +0x890) and the six rows' sprite records (+0x390.., +0x7E0.., +0xA10.., +0x1100.., +0xF20..),
 // then the 7x6 grid of column callbacks at +0x11C (row 0 is the heading).
-void CB3OnlineLobbyPage::Func_A1AC0()
+void CB3OnlineLobbyPage::LayoutScreen()
 {
     // The list widget parameters.
 #define VIEW ((SLobbyView *)this)
@@ -1719,7 +1719,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         CopyUV(VIEW->bar[r].icon.uv, g_iconRects[7]);
         VIEW->bar[r].icon.pivot = CVec2(0.0f, 0.0f);
         VIEW->bar[r].pivot40 = CVec2(0.5f, 0.5f);
-        VIEW->bar[r].m_48 = 0;
+        VIEW->bar[r].level = 0;
     }
 
     // The 7x6 grid of column callbacks. `col` must be the full path: a reference is computed once per pass.
@@ -2049,7 +2049,7 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
     char chat[0x80];
     char text[200];
     if (m_state == 2) {
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, chat, 0x80);
             g_netSession.m_lobby.SendChat(chat);
@@ -2057,8 +2057,8 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
             ClosePopup();
         }
     } else if (m_state == 5) {
-        g_widgetMgr.m_w0F40.Show(false, 1);
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, text, 200);
             m_state = 6;
@@ -2067,13 +2067,13 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
             int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, &At<char>(0x50), text,
                                                              BuddyErrorCallback, &g_buddyClient));
             if (error == 0) {
-                g_widgetMgr.m_w4BF0.GetSelectedName(text);
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
             } else {
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
             }
         } else {
@@ -2087,11 +2087,11 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
 void CB3OnlineLobbyPage::ClosePopup()
 {
     if (m_state == 2) {
-        g_widgetMgr.m_w0F40.Show(false, 1);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
         ShowRows();
     } else if (m_state == 5) {
         m_state = 3;
-        g_widgetMgr.m_w0F40.Show(false, 1);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
     }
 }
 
@@ -2100,19 +2100,19 @@ void CB3OnlineLobbyPage::ClosePopup()
 void CB3OnlineLobbyPage::ShowDetail()
 {
     if (m_state == 1) {
-        CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_w0F40;
+        CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_onScreenKeyboard;
         m_state = 2;
         panel.Show(true, 1);
         panel.Raw<int>(0x3208) = 0x27E;
         panel.SetupKeys(panel.Raw<bool>(0x18) ^ panel.Raw<bool>(0x19), panel.Raw<bool>(0x1A),
                          panel.Raw<bool>(0x1B));
         panel.Raw<int>(0x320C) = 0x40;
-        g_widgetMgr.m_w49D0.DoRelease();
-        FeReleaseBlockWidget(g_widgetMgr.m_w4A10);
-        if (g_widgetMgr.m_w0AC4.m_active)
-            g_widgetMgr.m_w0AC4.Func_F1DB0();
-        if (g_widgetMgr.m_w6078.m_active)
-            g_widgetMgr.m_w6078.Release();
+        g_widgetMgr.m_table.DoRelease();
+        FeReleaseBlockWidget(g_widgetMgr.m_tableSelect);
+        if (g_widgetMgr.m_vSelect.m_active)
+            g_widgetMgr.m_vSelect.Func_F1DB0();
+        if (g_widgetMgr.m_scrollBar.m_active)
+            g_widgetMgr.m_scrollBar.Release();
     }
 }
 
@@ -2125,7 +2125,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     SLobbyGameInfo info;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     lobby->CLobbyClient::GetGameInfo(&info);
-    if (g_widgetMgr.m_w0E70.m_active)
+    if (g_widgetMgr.m_messageBox.m_active)
         return;
     if (m_state == 0xB)
         return;
@@ -2141,15 +2141,15 @@ void CB3OnlineLobbyPage::UpdateHints()
             mask = 0x104;
         if (m_state == 1) {
             mask |= 0x1000000000ui64;
-            if (lobby->GetRequestStatus() == 2)
+            if (lobby->GetLobbyStatus() == 2)
                 mask |= 1;
         } else {
             if (m_state == 0) {
                 int item = FindEntry(6);
                 if (item != -1) {
-                    int status = lobby->GetRequestStatus();
+                    int status = lobby->GetLobbyStatus();
                     if (m_items[item].enabled == (status == 2))
-                        g_widgetMgr.m_w0AC4.SetItemDisabled(item, lobby->GetRequestStatus() == 2);
+                        g_widgetMgr.m_vSelect.SetItemDisabled(item, lobby->GetLobbyStatus() == 2);
                 }
             }
             mask |= 1;
@@ -2160,35 +2160,35 @@ void CB3OnlineLobbyPage::UpdateHints()
         g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && RawAt<char>(this, 0x13A6) &&
         m_state != 0xC && m_state != 0xE && m_state != 0xD) {
         mask |= 0x400;
-        g_widgetMgr.m_w4A30.ShowCaption(&kHintPosition, &kHintPivot, 0xBEE, 28.0f);
+        g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xBEE, 28.0f);
         idx = FindEntry(0);
         if (idx != -1) {
             bool enabled = m_items[idx].enabled;
             if (enabled && m_state == 0 && RawAt<float>(this, 0xC) > krHintDelay) {
-                g_widgetMgr.m_w0AC4.Items()[idx].enabled = false;
+                g_widgetMgr.m_vSelect.Items()[idx].enabled = false;
                 goto refresh;
             }
             if (krHintDelay > RawAt<float>(this, 0xC) && m_state == 0 && !enabled) {
-                g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
+                g_widgetMgr.m_vSelect.Items()[idx].enabled = true;
                 goto refresh;
             }
         }
     } else if (g_netSession.IsGameOwner()) {
         if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AB))
-            g_widgetMgr.m_w4A30.ShowCaption(&kHintPosition, &kHintPivot, 0xC19, 28.0f);
+            g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xC19, 28.0f);
         else if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AA))
-            g_widgetMgr.m_w4A30.ShowCaption(&kHintPosition, &kHintPivot, 0xC1A, 28.0f);
+            g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xC1A, 28.0f);
         else
-            g_widgetMgr.m_w4A30.ShowCaption(&kHintPosition, &kHintPivot, 0xBFF, 28.0f);
+            g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xBFF, 28.0f);
         idx = FindEntry(0);
         if (idx != -1 && !m_items[idx].enabled && m_state == 0) {
-            g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
+            g_widgetMgr.m_vSelect.Items()[idx].enabled = true;
         refresh:
-            g_widgetMgr.m_w0AC4.RefreshItem(idx, g_widgetMgr.m_w0AC4.Selected() == idx, g_widgetMgr.m_w0AC4.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(idx, g_widgetMgr.m_vSelect.Selected() == idx, g_widgetMgr.m_vSelect.Width());
         }
     }
     {
-        CB3PromptsComponent *hint = &g_widgetMgr.m_w0D80;
+        CB3PromptsComponent *hint = &g_widgetMgr.m_prompts;
         if (hint->m_active) {
             if (RawAt<unsigned __int64>(hint, 0x10) == mask && RawAt<int>(hint, 0x18) == kind)
                 return;
@@ -2401,17 +2401,17 @@ void CB3OnlineLobbyPage::RebuildList()
             m_rows[row].m_drawText = 0;
         }
     }
-    if (m_state == 1 && g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.FitToText();
+    if (m_state == 1 && g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.FitToText();
     OnlineSetCountMin1(&At<unsigned short>(0x1280), At<int>(0x1388));
     if (At<int>(0x1388) == 0) {
         if (m_state == 1) {
-            if (g_widgetMgr.m_w4A10.m_active) {
-                void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
-                g_widgetMgr.m_w4A10.m_active = false;
+            if (g_widgetMgr.m_tableSelect.m_active) {
+                void *mem = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+                g_widgetMgr.m_tableSelect.m_active = false;
                 if (mem) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
-                    g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, mem);
+                    g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
                 }
             }
             At<unsigned short>(4) = 0;
@@ -2425,9 +2425,9 @@ void CB3OnlineLobbyPage::RebuildList()
             if (cur >= visible)
                 cur = (unsigned short)(visible - 1);
             p[0] = cur;
-            CB3TableSelectComponent &w = g_widgetMgr.m_w4A10;
-            void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
-            g_widgetMgr.m_w4A10.m_active = true;
+            CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
+            void *block = g_widgetMgr.m_table.Raw<void *>(0xC);
+            g_widgetMgr.m_tableSelect.m_active = true;
             w.Raw<bool>(0xB) = false;
             w.Raw<void *>(0xC) = p;
             w.Raw<int>(0x18) = -1;
@@ -2461,12 +2461,12 @@ void OnlineLoadGameInfo()
     g_tourEvent = event.id;
     g_fe_463B00 = info.m_mode;
     g_tourTrack = track.id;
-    g_fe_463C65 = info.m_ranked == 1;
+    g_fe_463C65 = info.m_redTeamInfiniteBoost == 1;
     if (g_game.trackList.IsEnabled(track.id) && (info.m_mode == 0 || info.m_mode == 1)) {
         g_fe_4D4B34 = 1;
         return;
     }
-    g_fe_4D4B34 = info.m_1f;
+    g_fe_4D4B34 = info.m_numLaps;
 }
 
 // FUNCTION: 0x000a3b30 ?GetCarClass@CB3OnlineLobbyPage@@
@@ -2626,7 +2626,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
         if ((!trackEnabled || (mode != 0 && mode != 1)) && mode != 2) {
-            unsigned char count = info.m_1f;
+            unsigned char count = info.m_numLaps;
             int laps = count;
             UTF16 *out = p;
             if (laps < 0) {
@@ -2671,7 +2671,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
     } else {
         WStrNCat(p, 0x100, g_textBank->strings[g_fe_limitTextIds[limit]]);
     }
-    g_widgetMgr.m_w0D08.SetText(At<UTF16 *>(0x1384), false, false, krPopupTop);
+    g_widgetMgr.m_helpBar.SetText(At<UTF16 *>(0x1384), false, false, krPopupTop);
 }
 
 // FUNCTION: 0x000a41b0 ?OnlineConfirmPressed@@
@@ -2680,7 +2680,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
 bool OnlineConfirmPressed()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
         return g_game.input.MenuSelect(0);
     return g_game.input.MenuAccept(0);
 }

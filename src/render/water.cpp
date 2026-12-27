@@ -480,7 +480,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
         BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
         D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
         DrawViewStream(view);
-        if (g_environment.m_14C) {
+        if (g_environment.m_loaded) {
             float c[4];
             c[0] = 0.5f;
             c[1] = 1.0f;
@@ -536,7 +536,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 // probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
 // (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
 // (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky strips 4/5 when
-// g_environment.m_14C, and the flare. Then the view block, the device view/projection, the
+// g_environment.m_loaded, and the flare. Then the view block, the device view/projection, the
 // screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
 void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
@@ -574,7 +574,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
         EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
         EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
         EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
-        if (g_environment.m_14C) {
+        if (g_environment.m_loaded) {
             float c[4];
             c[0] = 0.5f;
             c[1] = 1.0f;
@@ -1300,7 +1300,7 @@ static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
             BuildTexProjMatrix((const CMatrix *)(gm + 0xA50), gmObj, (CMatrix *)(gm + 0x620));
             D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
             RenderStreamCube((CWorldStream *)stream);
-            if (g_environment.m_14C) {
+            if (g_environment.m_loaded) {
                 float c[4];
                 c[0] = 0.5f;
                 c[1] = 1.0f;

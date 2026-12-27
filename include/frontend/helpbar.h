@@ -16,9 +16,9 @@ struct CFeHelpText
 class CB3HelpBarComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xCA8F0
+    void UpdateFrame(int arg);                // 0xCA8F0
     void Release();                     // 0xCAD90
-    bool Func_C9F50();                  // 0xC9F50 (this=ECX)
+    bool Prepare();                  // 0xC9F50 (this=ECX)
     void SetAmount(int pos, bool last);  // 0xCA700 (this on the stack, ret 0xC)
     void SetText(const unsigned short *text, bool a, bool b, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC)
     // 0xCA090 (this=EAX, help=EBX, width=XMM0, `a` and `b` on the stack, ret 8): lays out a help box.
@@ -28,9 +28,9 @@ public:
     // 0xCAE20: this=EAX; takes the edges of the four sprites as the hit rectangle.
     void SwapAmounts();
     // 0xCA200 (this=ESI, text on the stack, ret 4): the one-line prompt box.
-    bool Func_CA200(const unsigned short *text);
+    bool AwardPrepare(const unsigned short *text);
     // 0xCA3A0 (this=EBX, two texts on the stack, ret 8): the two-line prompt box (second text optional).
-    bool Func_CA3A0(const unsigned short *text, const unsigned short *text2);
+    bool CrashScorePrepare(const unsigned short *text, const unsigned short *text2);
 
     char          m_0C[0x14 - 0x0C];
     CFeSpriteDef *m_sprites[4];         // +0x14 on layer m_layer (freed 0, 1, 3, 2)

@@ -370,8 +370,8 @@ void SetRequested(RwaStream *s, int st)
         } else {
             // 4 (buffering) until AudioEndFrame (RwaStreamsUpdate) has seen the voices filled, as the original's
             // worker reports 4 while it reads ahead. Reporting 5 at once let CSoundMgr::UpdateEngine's
-            // CStreamVoice::Func_1CB7E0 see "prepared" before CFeStreamVoice::Open's case 5 had set the layer
-            // count at +0x190: Func_1CBA60 then looped over an uninitialised count (heap garbage in the port,
+            // CStreamVoice::Update see "prepared" before CFeStreamVoice::Open's case 5 had set the layer
+            // count at +0x190: ApplyVolume then looped over an uninitialised count (heap garbage in the port,
             // zero on a freshly booted Xbox) and read off the end of the heap (the title-screen crash).
             StartVoices(s);
             Feed(s);
@@ -664,7 +664,7 @@ void RwStreamSetVoiceLevel(int handle, int *lv)
         return;
     Lock l;
     if (lv[0] != -1 && (lv[0] < 0 || lv[0] >= kMaxLayers)) {
-        // the caller looped past the stream's layers (CStreamVoice::Func_1CBA60 with an unset count at +0x190)
+        // the caller looped past the stream's layers (CStreamVoice::ApplyVolume with an unset count at +0x190)
         static int warned;
         if (!warned++)
             fprintf(stderr, "audio: stream %s: level for layer %d (the game's layer count is unset)\n", s->path,

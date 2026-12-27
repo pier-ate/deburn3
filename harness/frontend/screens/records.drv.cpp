@@ -24,7 +24,7 @@
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in carselect.drv.cpp (esc527).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_19fd,
+void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_loading,
                                   &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_white };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
@@ -38,9 +38,9 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
 // 0xBEB10: this=ECX, slot=EAX.
 int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
 // 0xC9F50: this=ECX.
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[39] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }
-bool CB3HelpBarComponent::Func_C9F50() { ALIGN_NEED(); g_ssSink[41] <<= (int)this; g_ssClob(); return true; }
+bool CB3HelpBarComponent::Prepare() { ALIGN_NEED(); g_ssSink[41] <<= (int)this; g_ssClob(); return true; }
 // 0xBFCB0: this=EBX, a=AL, b=CL: two locals live across the calls take ESI / EDI.
 bool CB3CarViewComponent::Prepare(bool a, char b)
 {
@@ -68,11 +68,11 @@ void CB3CarouselComponent::PrepareCarSelect(int cls, int b, int c, int d, bool e
     m_state = 0;
     g_ssSink[54] = cls;
     g_ssClob();
-    m_234 = b + c + d + g;
+    m_kind = b + c + d + g;
 }
 // 0xB9D10 / 0xBA1C0: this=ESI, the float on the stack, ret 4.
 void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
-void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[55] = (int)this; }
+void CB3BackgroundComponent::FadePatternTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[55] = (int)this; }
 
 CB3Game *volatile g_raceEsc = &g_game;
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
@@ -86,7 +86,7 @@ bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(5, (int)th
 
 // 0xEA640 CB3TabbedDisplayComponent::Release (slot 1, called directly): this=ECX.
 void CB3TabbedDisplayComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3TabbedDisplayComponent::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3TabbedDisplayComponent::UpdateFrame(int arg) { g_ssSink[1] = arg; }
 void CB3TabbedDisplayComponent::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
 void CB3TabbedDisplayComponent::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
 // 0xCB010 CB3HSelectComponent::Next (this=EAX) and 0xCB040 Refresh (this=EBX, kept): both return EDX:EAX.
@@ -113,14 +113,14 @@ CgsID CB3HSelectComponent::Refresh()
     g_ssSink[9] = m_mode;
     return ((unsigned __int64)g_ssSink[10] << 32) | (unsigned)g_ssSink[11];
 }
-void CB3HSelectComponent::Slot0(int arg) { g_ssSink[12] = arg; }
+void CB3HSelectComponent::UpdateFrame(int arg) { g_ssSink[12] = arg; }
 void CB3HSelectComponent::Release() { g_ssSink[13] = 1; }
 
 CB3MyBurnoutRecordsPage g_screenBFB4;         // keeps the vtable (and Slot0's declared convention) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    ALIGN_UNTRUSTED_CALL(g_screenBFB4.CB3MyBurnoutRecordsPage::Slot0());
+    ALIGN_UNTRUSTED_CALL(g_screenBFB4.CB3MyBurnoutRecordsPage::Update());
 }
 
 // The callers (0x69340 and the flow code) pass `this` on the stack.

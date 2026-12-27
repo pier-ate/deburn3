@@ -105,12 +105,12 @@ bool PrepareVideosPage(SClassMenu *screen)
     screen->items[7].text = g_textBank->strings[0x2FA8 / 4];
     screen->items[7].enabled = last;
     screen->items[7].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, items, false,
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, items, false,
                               krMenuTotalWidth, false);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
@@ -122,7 +122,7 @@ enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
 // FUNCTION: 0x0007bc60
 // While idle: accept picks the highlighted entry (unless locked), back leaves, up/down move.
-void CB3MyBurnoutExtrasPage::Slot0()
+void CB3MyBurnoutExtrasPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;

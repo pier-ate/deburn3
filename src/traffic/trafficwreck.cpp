@@ -59,7 +59,7 @@ struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) 
 
 // FUNCTION: 0x00120800
 // The car blows up: a kick upwards, all parts break off, and a shock wave hits what is near. `arg` is really a bool.
-void CCarView::Func_120800(int arg)
+void CCarView::DoCrashBreaker(int arg)
 {
     CVec3A dir(0.0f, -1.0f, 0.0f);
     CVec3A a(0.5f, 1.0f, 0.5f);
@@ -68,45 +68,45 @@ void CCarView::Func_120800(int arg)
     DoCrashBreakerBlast(&g_carMgr, this, 0, *(bool *)&arg);
 }
 
-// This and the next two change the spin (m_E0, angular momentum) of a truck and its trailer. This one turns the part
+// This and the next two change the spin (m_angMomentum, angular momentum) of a truck and its trailer. This one turns the part
 // about the up axis round; the next two turn the parts about the forward and side axes round at half strength.
 // FUNCTION: 0x00120880
 void DampYaw(CCarView *a, CCarView *b)
 {
-    float d = a->m_matrix->row[1].Dot(a->m_E0);
+    float d = a->m_matrix->row[1].Dot(a->m_angMomentum);
     CVec4 t = a->m_matrix->row[1] * d;
     t = t * 2.0f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[1].Dot(b->m_E0);
+    a->m_angMomentum -= t;
+    float e = b->m_matrix->row[1].Dot(b->m_angMomentum);
     CVec4 u = b->m_matrix->row[1] * e;
     u = u * 2.0f;
-    b->m_E0 -= u;
+    b->m_angMomentum -= u;
 }
 
 // FUNCTION: 0x00120990
 void DampRoll(CCarView *a, CCarView *b)
 {
-    float d = a->m_matrix->row[2].Dot(a->m_E0);
+    float d = a->m_matrix->row[2].Dot(a->m_angMomentum);
     CVec4 t = a->m_matrix->row[2] * d;
     t = t * 1.5f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[2].Dot(b->m_E0);
+    a->m_angMomentum -= t;
+    float e = b->m_matrix->row[2].Dot(b->m_angMomentum);
     CVec4 u = b->m_matrix->row[2] * e;
     u = u * 1.5f;
-    b->m_E0 -= u;
+    b->m_angMomentum -= u;
 }
 
 // FUNCTION: 0x00120aa0
 void DampPitch(CCarView *a, CCarView *b)
 {
-    float d = a->m_matrix->row[0].Dot(a->m_E0);
+    float d = a->m_matrix->row[0].Dot(a->m_angMomentum);
     CVec4 t = a->m_matrix->row[0] * d;
     t = t * 1.5f;
-    a->m_E0 -= t;
-    float e = b->m_matrix->row[0].Dot(b->m_E0);
+    a->m_angMomentum -= t;
+    float e = b->m_matrix->row[0].Dot(b->m_angMomentum);
     CVec4 u = b->m_matrix->row[0] * e;
     u = u * 1.5f;
-    b->m_E0 -= u;
+    b->m_angMomentum -= u;
 }
 
 // FUNCTION: 0x00120ec0
@@ -171,7 +171,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
     } else {
         car[0x20E] = (signed char)car[0x216] == -1;
     }
-    if (self->m_2428 == 1) {
+    if (self->m_isTrailer == 1) {
         // The tow link (0x121051-0x121383): a spring between the hitch points of the car and its trailer.
         CVec4 imp;
         imp.x = 0.0f;
@@ -253,14 +253,14 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001213a0 ?Func_1213A0@CB3TrafficPhysics@@QAEXXZ
-void CB3TrafficPhysics::Func_1213A0()
+// FUNCTION: 0x001213a0 ?ReleaseCrashed@CB3TrafficPhysics@@QAEXXZ
+void CB3TrafficPhysics::ReleaseCrashed()
 {
     V03();
 }
 
-// FUNCTION: 0x001213b0 ?Func_1213B0@CB3TrafficPhysics@@QAEXXZ
-void CB3TrafficPhysics::Func_1213B0()
+// FUNCTION: 0x001213b0 ?StopCrashing@CB3TrafficPhysics@@QAEXXZ
+void CB3TrafficPhysics::StopCrashing()
 {
     if (m_armed)
         ((CB3VehiclePhysics *)this)->Reset();
@@ -285,7 +285,7 @@ void ResetForces(CCarView *car)
 // Cuts the link between a truck and its trailer.
 void CCarView::ReleaseTowed()
 {
-    m_2428 = 0;
+    m_isTrailer = 0;
     if (m_towed) {
         float f = m_towed->m_speed * krTowRollResistance;
         if (f > m_speed) {
@@ -308,7 +308,7 @@ bool CGearbox::Init(CCarView *owner)
     ClearState();
     m_8C = 0.0f;
     m_88 = 0.0f;
-    m_90 = owner;
+    m_owner = owner;
     return true;
 }
 
@@ -336,7 +336,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
     const float &revMax = At<float>(this, 0x38);
     if (boost && pedal < 0.9f)
         pedal = 0.9f;
-    int gear = m_80;
+    int gear = m_gear;
     if (gear == 1 && wheel < 0.0f)
         wheel *= 100.0f;
     float w = wheel;
@@ -346,48 +346,48 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
     float shiftUp = m_limit * 0.10471976f;
     if (gear == 0)
         w = pedal * (revCur * 0.10471976f);
-    if (m_5C != 0) {
-        float t = m_58 - g_frameTime;
-        m_58 = t;
+    if (m_shifting != 0) {
+        float t = m_shiftTime - g_frameTime;
+        m_shiftTime = t;
         if (t <= 0.0f)
-            m_5C = 0;
+            m_shifting = 0;
         else
             pedal *= 0.1f;
     } else {
-        if (m_70 == 0) {
+        if (m_manual == 0) {
             m_8C -= g_frameTime;
             float hold = m_88 - g_frameTime;
             m_88 = hold;
             if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
                 if (m_8C <= 0.0f) {
-                    m_80 = gear - 1;
-                    m_58 = 0.35f;
-                    m_5C = 1;
+                    m_gear = gear - 1;
+                    m_shiftTime = 0.35f;
+                    m_shifting = 1;
                     m_88 = 1.0f;
                 }
             } else if (shiftUp < w && gear > 0 && gear < m_count && m_60 == 0 && hold <= 0.0f) {
                 w = wheel * (m_final * m_ratio[gear - 1]);
-                m_80 = gear + 1;
-                m_5C = 1;
+                m_gear = gear + 1;
+                m_shifting = 1;
                 if (boost) {
-                    m_58 = 0.1f;
+                    m_shiftTime = 0.1f;
                     m_8C = 0.1f;
                 } else {
-                    m_58 = 0.35f;
+                    m_shiftTime = 0.35f;
                     m_8C = 1.0f;
                 }
             }
         }
     }
-#define rng (*(CRandom *)&m_68)             // must be worked out at each use
-    gear = m_80;
+#define rng (*(CRandom *)&m_randomA)             // must be worked out at each use
+    gear = m_gear;
     float limit = revCur * 0.10471976f;
     if (gear == -1)
         limit *= 0.8f;
     else if (gear != 0) {
         if (boost)
             limit *= 1.1f;
-        else if (m_70 != 0)
+        else if (m_manual != 0)
             limit *= 1.05f;
     }
     float load;
@@ -425,17 +425,17 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             m_result = m_result - dn;
         else
             m_result = w;
-        float mph = m_90->m_speed * 2.2369363f;
+        float mph = m_owner->m_speed * 2.2369363f;
         if (m_result < idle || mph < 1.0f) {
             static float g_engineIdleTune[2] = { 16.0f, 0.1f };     // 0x0041A4F8 (.data): idle jitter, idle margin
             if (m_result <= idle + g_engineIdleTune[1]) {
                 float r = RandStep(&rng);
                 m_result = r * g_engineIdleTune[0] + idle;
             }
-            if (pedal <= 0.0f && (m_80 == 1 || m_80 == -1 || m_70 != 0)) {
-                m_80 = 0;
-                m_5C = 1;
-                m_58 = 0.035f;
+            if (pedal <= 0.0f && (m_gear == 1 || m_gear == -1 || m_manual != 0)) {
+                m_gear = 0;
+                m_shifting = 1;
+                m_shiftTime = 0.035f;
             }
         }
     }
@@ -447,10 +447,10 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
         load = 1.0f;
     if (autoBox)
         load = 2.0f;
-    if (m_80 == -1)
+    if (m_gear == -1)
         load = (limit - m_result) / limit;
     if (boost) {
-        CCarView *car = m_90;
+        CCarView *car = m_owner;
         if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
             char *state = At<char *>(car, 0x13F4) + 0x10D0;    // the racer's member object at +0x10D0
             float gap = At<float>(state, 0xC) - At<float>(state, 0xF0);
@@ -461,7 +461,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
         }
     }
     float r = RandStep(&rng);
-    return (r * 0.1f + 0.95f) * m_ratio[m_80 - 1] * m_torque * m_final * load * pedal;
+    return (r * 0.1f + 0.95f) * m_ratio[m_gear - 1] * m_torque * m_final * load * pedal;
 #undef rng
 }
 

@@ -32,16 +32,16 @@ void CB3TableComponent::FitToText()
     CONV_STACK_THIS();
     g_d20Sink[2] = m_flags;
     g_d20Clob();
-    g_d20Sink[3] = (int)m_0c;
+    g_d20Sink[3] = (int)m_text;
 }
 
 // 0x1C32C0 CFeSpriteDef::SetupAnchoredRect: the real body (messagebox.r2d5.cpp, w49t); the clobber-set stand-in
 // took pivot/size in EAX/EDX (the game ECX/EAX; t10's shift-count form got the registers but 0xD2020 550 -> 611).
 
-// 0xED090 CB3TableComponent::Func_ED090: the real body (copy of src/frontend/widgets/recordlist.cpp, MATCH
+// 0xED090 CB3TableComponent::Prepare: the real body (copy of src/frontend/widgets/recordlist.cpp, MATCH
 // there). The game expands it, with CFeTexDict::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
 // its inlined code is what frees EDI there (0xD2734 `mov edi,[g_feFade.m_texDict.m_layers]`), so `this` arrives in ECX.
-bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
+bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
@@ -59,13 +59,13 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_0c = text;
+    m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-        m_10 = (int)back;
+        m_panel = (int)back;
         if (m_flags & 2)
-            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
+            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_text)->size, 0x1F, 0);
         else
             back->SetupPanelEx(anchor, pivot, size, 0x1F, 0);
     }

@@ -101,7 +101,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *o
 // 0x16d821: this=ECX, push node, push &out.
 extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned short n, CVec4 *out)
 {
-    seg->Func1746F0(n, out);
+    seg->GetRightVector(n, out);
 }
 
 // 0x172780 is a callback (qsort).
@@ -225,10 +225,10 @@ extern "C" __declspec(dllexport) float HarnessEntry18(CAILaneView *v, unsigned s
     return v->SegLength(i);
 }
 
-// 0x1769e0: this=EAX, node=ESI, push &m_200 (0x178100 forwards ESI to 0x1781c0).
+// 0x1769e0: this=EAX, node=ESI, push &m_targetPoint (0x178100 forwards ESI to 0x1781c0).
 extern "C" __declspec(dllexport) void HarnessEntry19(CAIPlanner *p, unsigned short node)
 {
-    p->SetAheadPoint(node, &p->m_200);
+    p->SetAheadPoint(node, &p->m_targetPoint);
 }
 
 // p91_ai call sites.
@@ -369,7 +369,7 @@ bool CAIBehaviour::Start(CAIOwner *owner)
 // 0x16aa97: this=ESI.
 extern "C" __declspec(dllexport) void HarnessEntry40(CAIPlanner *p)
 {
-    if (p->Start175A10())
+    if (p->Prepare())
         g_sink = 29;
 }
 // 0x171a1e: push esi.

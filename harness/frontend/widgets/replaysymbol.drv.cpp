@@ -40,12 +40,12 @@ CB3ReplaySymbolComponent g_w598;
 __declspec(noinline) void SetupCaller()
 {
     ALIGN_PROVIDER();
-    g_widgetMgr.m_w5B3C.Prepare();
+    g_widgetMgr.m_replaySymbol.Prepare();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
-    w->Slot0(0);
+    w->UpdateFrame(0);
     w->Release();
     SetupCaller();
 }

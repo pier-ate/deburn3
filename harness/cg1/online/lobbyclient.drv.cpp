@@ -146,14 +146,14 @@ typedef void (CLobbyClient::*PFN_ListBuddies)(CLobbyClient::BuddyListCb, void *)
 typedef void (CLobbyClient::*PFN_RequestNews)(int, CLobbyClient::NewsHookT, int);
 typedef bool (CLobbyClient::*PFN_SendChat)(const char *);
 typedef void (CLobbyClient::*PFN_GameInfo)(struct SLobbyGameInfo *);
-PIN_METHOD(CLobbyClient, Func_1BAF70, PFN_Void0);
+PIN_METHOD(CLobbyClient, LeaveCurrentGame, PFN_Void0);
 typedef bool (CLobbyClient::*PFN_Open)(int, void (*)(void *), void *, void (*)(void *), void *, int);
-PIN_METHOD(CLobbyClient, Func_1B9480, PFN_Open);
-PIN_METHOD(CLobbyClient, ListBuddies, PFN_ListBuddies);
+PIN_METHOD(CLobbyClient, Prepare, PFN_Open);
+PIN_METHOD(CLobbyClient, ForAllLobbys, PFN_ListBuddies);
 PIN_METHOD(CLobbyClient, RequestNews, PFN_RequestNews);
 PIN_METHOD(CLobbyClient, SendChat, PFN_SendChat);
 typedef void (CLobbyClient::*PFN_QueryPlayers)(int, int, int, int, CLobbyClient::PlayerCallback, void *);
-PIN_METHOD(CLobbyClient, QueryPlayers, PFN_QueryPlayers);
+PIN_METHOD(CLobbyClient, ForAllPlayers, PFN_QueryPlayers);
 PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GameInfo);
 typedef int (CLobbyClient::*PFN_UpdateState)();
 typedef int (CLobbyClient::*PFN_OpenSession)(const char *, int);
@@ -163,18 +163,18 @@ typedef int (CLobbyClient::*PFN_SelectRoom)(int);
 typedef void (CLobbyClient::*PFN_SetParams)(const SLobbyGameParams *);
 typedef int (CLobbyClient::*PFN_GetParams)(SLobbyGameParams *);
 typedef void (CLobbyClient::*PFN_Kick)(const void *, int);
-PIN_METHOD(CLobbyClient, UpdateState, PFN_UpdateState);
-PIN_METHOD(CLobbyClient, OpenSession, PFN_OpenSession);
-PIN_METHOD(CLobbyClient, ListPlayers, PFN_ListPlayers);
+PIN_METHOD(CLobbyClient, Update, PFN_UpdateState);
+PIN_METHOD(CLobbyClient, ConnectToServer, PFN_OpenSession);
+PIN_METHOD(CLobbyClient, ForAllPlayersInLobby, PFN_ListPlayers);
 PIN_METHOD(CLobbyClient, SendBytesChat, PFN_SendBytes);
 PIN_METHOD(CLobbyClient, SelectRoom, PFN_SelectRoom);
 PIN_METHOD(CLobbyClient, SetGameParams, PFN_SetParams);
 PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
-PIN_METHOD(CLobbyClient, Func_1BC900, PFN_Kick);
+PIN_METHOD(CLobbyClient, KickPlayer, PFN_Kick);
 typedef void (CLobbyClient::*PFN_Login)(const char *, const char *, int);
 typedef int (CLobbyClient::*PFN_StartList)(int, int, bool, void *, int);
 typedef int (CLobbyClient::*PFN_ListGames)(void *, void *);
-PIN_METHOD(CLobbyClient, Login, PFN_Login);
+PIN_METHOD(CLobbyClient, LogInToServer, PFN_Login);
 PIN_METHOD(CLobbyClient, StartListGames, PFN_StartList);
 PIN_METHOD(CLobbyClient, ListGames, PFN_ListGames);
 extern const char *const g_lobbyLanguages[];
@@ -202,7 +202,7 @@ LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
 bool CLobbyClient::CloseRankQuery()
 {
     if (m_rankQuery) {
-        if (GetRequestStatus() != LOBBYREQ_DONE) {
+        if (GetLobbyStatus() != LOBBYREQ_DONE) {
             if (RankQueryStatus(m_rankQuery, RANKSEL_CATEGORIES) == 0
                 || RankQueryStatus(m_rankQuery, RANKSEL_LIST) == 0)
                 m_aborted = true;
@@ -254,35 +254,35 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
 extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, char **text, int *size, int a, int b)
 {
     int r = 0;
-    c->Reset(0);
-    if (c->Func_1B9480(a, (void (*)(void *))text, buf, (void (*)(void *))size, text, b)) r++;
-    r += c->GetGameCount(a);
-    r += c->Logout();
+    c->Construct(0);
+    if (c->Prepare(a, (void (*)(void *))text, buf, (void (*)(void *))size, text, b)) r++;
+    r += c->GetMemoryRequirements(a);
+    r += c->DisconnectFromServer();
     r += c->AbortRequest();
     r += c->GetErrorText(buf);
     r += c->GetRequestStatus2(a, b);
     if (c->IsLoggedIn()) r++;
     r += c->GetUserId();
     c->StartGame();
-    if (c->IsGameRanked()) r++;
-    c->ClearGameRanked();
+    if (c->HasLaunched()) r++;
+    c->LaunchComplete();
     if (c->PopMessage(text, size, a)) r++;
     r += c->GetHostPlayerId();
     r += c->GetOwnPlayerId();
     c->FindUserByMail(buf);
     c->FindUserByName(buf);
-    if (c->SetPresenceCallback(a, b)) r++;
-    r += (int)c->GetGameList();
-    c->QueryOnline(buf, a, b);
-    r += (int)c->GetRoom(a);
+    if (c->RegisterServerDisconnectCallback(a, b)) r++;
+    r += (int)c->GetSessionKey();
+    c->GetRoomUserIn(buf, a, b);
+    r += (int)c->GetAlternateAccountName(a);
     if (c->IsGameOwner()) r++;
-    if (c->SetBuddyCallback(a, b)) r++;
-    r += (int)c->GetRoomInfo();
-    if (c->IsConnected()) r++;
+    if (c->RegisterChatMessageCallback(a, b)) r++;
+    r += (int)c->GetCurrentLobbyName();
+    if (c->AmIInGame()) r++;
     c->Vfn05();
     c->Vfn16();
-    r += c->ListGamesRange(a, b, 0, GameCb, buf);
-    r += c->GetRequestStatus();
+    r += c->ForAllGames(a, b, 0, GameCb, buf);
+    r += c->GetLobbyStatus();
     if (c->PollPlugState()) r++;
     if (c->CheckHostPresent()) r++;
     if (c->NotifyPlayersChanged()) r++;
@@ -302,18 +302,18 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     LobbyParseInts3(size, buf);
     if (c->CheckKicked()) r++;
     if (c->CheckSelfListed()) r++;
-    g_lobbyClient.Func_1BAF70();
+    g_lobbyClient.LeaveCurrentGame();
     if (g_lobbyClient.GetPlayerPing(buf, size)) r++;
     SLobbyGameInfo info;
     g_lobbyClient.GetGameInfo(&info);
     r += info.m[a];
-    g_lobbyClient.ListBuddies(BuddyCb, c);
+    g_lobbyClient.ForAllLobbys(BuddyCb, c);
     g_lobbyClient.RequestNews(a, NewsHook, b);
     if (g_lobbyClient.SendChat(buf)) r++;
     // r4_cg1: the update poll and the slots it was missing.
-    r += g_lobbyClient.UpdateState();
-    r += g_lobbyClient.OpenSession(buf, a);
-    r += g_lobbyClient.ListPlayers(a, b, PlayerCb, c);
+    r += g_lobbyClient.Update();
+    r += g_lobbyClient.ConnectToServer(buf, a);
+    r += g_lobbyClient.ForAllPlayersInLobby(a, b, PlayerCb, c);
     g_lobbyClient.SendBytesChat(buf, a);
     r += g_lobbyClient.SelectRoom(a);
     SLobbyGameParams params;
@@ -326,8 +326,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     g_lobbyClient.SetGameParams(&params);
     r += g_lobbyClient.GetGameParams(&params);
     r += params.m_userId;
-    g_lobbyClient.Func_1BC900(buf, a);
-    g_lobbyClient.Login(buf, buf + 1, 0);
+    g_lobbyClient.KickPlayer(buf, a);
+    g_lobbyClient.LogInToServer(buf, buf + 1, 0);
     r += g_lobbyClient.StartListGames(a, b, buf[2] != 0, (void *)NewsHook, r);
     r += g_lobbyClient.ListGames((void *)NewsHook, c);
     r += JoinCaller(c, size, a, b);

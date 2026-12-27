@@ -65,6 +65,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     if (t->IsFinished())
         g_b = true;
     g_f[1] = (float)t->GetLapCount();
-    t->Slot7();
+    t->StartReplay();
 }
 #pragma inline_depth()

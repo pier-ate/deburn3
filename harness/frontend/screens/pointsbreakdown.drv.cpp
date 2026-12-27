@@ -21,12 +21,12 @@ bool CB3PostEventComponent::PrepareSummary(int mode)
     return true;
 }
 
-void CB3EventPointsPage::Slot1() {}
+void CB3EventPointsPage::Release() {}
 CB3EventPointsPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int mode)
 {
-    PrepareEventPointsPage(&g_screenMgr.m_s37E0, mode);     // 0x65145 (push mode; push 0x55CB70)
+    PrepareEventPointsPage(&g_screenMgr.m_eventPoints, mode);     // 0x65145 (push mode; push 0x55CB70)
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

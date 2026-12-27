@@ -52,7 +52,7 @@ struct CDebugDisplay
     bool            show07;             // +0x07 -> 0x116270
     bool            show08;             // +0x08 -> 0x116310
     bool            b09;                // +0x09
-    bool            b0A;                // +0x0A
+    bool            showTrackMesh;                // +0x0A
     bool            b0B;                // +0x0B
     bool            showCollisionTris;  // +0x0C -> 0x116E30
     bool            b0D;                // +0x0D

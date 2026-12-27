@@ -44,7 +44,7 @@ struct CVoice
     // 0x001CD0D0 (this=ESI, ret 0x1C): per-channel mix levels.
     void SetMixLevels(float a, float b, float c, float d, float e, float f, int flag);
     void SetParams(const CSoundParams *params);     // 0x001CC3E0 (this=EAX, params=EDI)
-    void Func_1CC700(float d);                      // 0x001CC700 (this=EAX, d on the stack, ret 4)
+    void Update(float d);                      // 0x001CC700 (this=EAX, d on the stack, ret 4)
 };
 
 // 0x001C99D0 (id=EAX, bank and flags on the stack, ret 8): looks a sound up in a bank.
@@ -61,7 +61,7 @@ struct CSoundParams
     float          m_vx, m_vy, m_vz;    // +0x0C velocity
     CSound        *m_sound;             // +0x18
     float          m_volume;            // +0x1C
-    float          m_20;                // +0x20
+    float          m_pitch;                // +0x20
     float          m_frequency;         // +0x24 (Hz; -1 = sound's own rate)
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
     float          m_2c;
@@ -72,7 +72,7 @@ struct CSoundParams
     unsigned int   m_voice;             // +0x40 start offset in samples (-1 = none); must stay unsigned
     unsigned char  m_priority;          // +0x44
     bool           m_looped;            // +0x45 set by UI cues: Play (0x1CD8D0) skips its volume/range cull
-    bool           m_46;
+    bool           m_ignoreVolumeOption;
 
     // 0x00150AF0 (this=ECX, pos=EAX, four stack arguments, ret 0x10): fades the voice in
     // *slot out over `duration` from `start`; stops it when the level reaches zero.
@@ -86,7 +86,7 @@ struct CSoundParams
         m_vz = 0.0f;
         m_sound = 0;
         m_volume = -1.0f;
-        m_20 = -1.0f;
+        m_pitch = -1.0f;
         m_frequency = -1.0f;
         m_pan = 1.175494351e-38f;
         m_34 = 0.0f;
@@ -95,7 +95,7 @@ struct CSoundParams
         m_voice = -1;
         m_priority = 0;
         m_looped = false;
-        m_46 = false;
+        m_ignoreVolumeOption = false;
     }
 
 protected:
@@ -137,7 +137,7 @@ struct CSoundPlayer
     void StopAll();
     // 0x1CD620 (this EDI, b XMM0, three stack arguments, ret 0xC)
     void Update(float b, float sfxVolume, float time, float d);
-    void Func_1CDBC0(float d);          // 0x1CDBC0 (this EAX, d XMM0)
+    void UpdateGroupFades(float d);          // 0x1CDBC0 (this EAX, d XMM0)
     char m_pad[0x2890];
 };
 

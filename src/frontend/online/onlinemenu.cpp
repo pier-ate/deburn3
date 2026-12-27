@@ -51,11 +51,11 @@ static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, b
 bool CB3OnlineMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x8F]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x1000144, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w5D60.Show();
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x8F]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x1000144, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_globe.Show();
 
     SetListPos(&m_list, 0, 6);
     SetItem(&m_items[0], g_textBank->strings[0xC46], false);
@@ -67,7 +67,7 @@ bool CB3OnlineMenuPage::Activate()
         SetItem(&m_items[5], g_textBank->strings[0x2AF], false);
     else
         SetListPos(&m_list, 0, m_list.count - 1);
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
 
     char user[104];
     char password[104];
@@ -78,7 +78,7 @@ bool CB3OnlineMenuPage::Activate()
 
     if (g_fe_57BD1C) {
         m_state = 0;
-        g_netSession.Func_1B7CC0();
+        g_netSession.ClearAllPlayers();
         g_netSession.m_lobby.LeaveGame();
     } else {
         m_state = 1;
@@ -86,23 +86,23 @@ bool CB3OnlineMenuPage::Activate()
     return true;
 }
 
-// FUNCTION: 0x000a63d0 ?Slot0@CB3OnlineMenuPage@@
+// FUNCTION: 0x000a63d0 ?Update@CB3OnlineMenuPage@@
 // Per-frame update: 0 waits until the old game is left, 1 the menu, 2 the leave question.
-void CB3OnlineMenuPage::Slot0()
+void CB3OnlineMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
 
     switch (m_state) {
     case 0:
-        switch (g_netSession.m_lobby.GetRequestStatus()) {
+        switch (g_netSession.m_lobby.GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_aborted = true;
             // fall through
         case LOBBYREQ_DONE:
-            g_netSession.Func_1B7CC0();
+            g_netSession.ClearAllPlayers();
             m_state = 1;
             break;
         }
@@ -116,14 +116,14 @@ void CB3OnlineMenuPage::Slot0()
         return;
     }
 
-    if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
+    if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         g_feFade.m_result = 1;
         g_feFade.m_pad = g_game.input.m_b38;
-    } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
+    } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         m_state = 2;
         FeSetPrompt(7, g_textBank->strings[0x83], 5, false);
         return;
-    } else if (g_game.input.MenuPressed10(0) && g_netSession.m_lobby.GetRequestStatus() != LOBBYREQ_PENDING) {
+    } else if (g_game.input.MenuPressed10(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         g_feFade.m_result = 0x24;
     } else {
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
@@ -144,15 +144,15 @@ void CB3OnlineMenuPage::Slot0()
 // The "leave?" prompt: 4 leaves the online session, 5 dismisses the prompt.
 bool CB3OnlineMenuPage::PollLeavePrompt()
 {
-    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
         g_fe_5A375A = false;
-        g_netSession.Func_FC9F0();
-        g_menuFlow.m_state630.m_80 = false;
-        g_menuFlow.m_state630.m_82 = false;
+        g_netSession.Release();
+        g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         OnlineScreenBack(3);
     } else if (result == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         m_state = 1;
     }
     return true;

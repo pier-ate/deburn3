@@ -57,8 +57,8 @@ PIN_METHOD(CRaceClock, Update, PFN_CRaceClock_Update);
 // 0xFC710 / 0xFC990: this=ESI. FC710 holds a surviving 8-aligned local (like the game's session
 // code), which keeps its callers' stacks aligned (docs/research/wave4-frontend-online.md).
 static CVec2 *volatile g_alignedPtr;
-void CNetSession::Func_FC710() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp(); g_sinkA = *(int *)this; ((char *)this)[4] = 1; }
-void CNetSession::Func_FC990() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }
+void CNetSession::Update() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp(); g_sinkA = *(int *)this; ((char *)this)[4] = 1; }
+void CNetSession::PostUpdate() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }
 
 // 0x636D0: this=ESI.
 void CFeFade::Update() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
@@ -85,18 +85,18 @@ void CGraphicsManager::FreeViewTargets() { g_fp(); g_sinkA = *(int *)this; ((int
 // 0x155C00: this=ESI.
 void CMusicStream::Stop() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 2; }
 // 0x1CA620: this on the stack, ret 4.
-void CSoundMgr::Func_1CA620() { CONV_STACK_THIS(); g_fp(); g_sinkA = 3; }
+void CSoundMgr::ReleaseEngine() { CONV_STACK_THIS(); g_fp(); g_sinkA = 3; }
 // 0x1CA680: this=ECX (CAudioMgrBase's own virtual slot 0, esc56: no pin needed).
 void CAudioMgrBase::Pause() { g_fp(); g_sinkA = *(int *)this; }
 void CSoundMgr::DisableEffects() { g_fp(); g_sinkA = 4; }
-void CSoundMgr::Slot1() { g_fp(); g_sinkA = 5; }   // 0x135710 this=ECX; esc356: `(int)this + 5` gives ECX (SAME), 0x16EF0 28 neutral
+void CSoundMgr::UnpauseAll() { g_fp(); g_sinkA = 5; }   // 0x135710 this=ECX; esc356: `(int)this + 5` gives ECX (SAME), 0x16EF0 28 neutral
 // 0x1AABD0: this=ESI.
 void EntityMgr_ResetEffects(CB3World *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
 // 0xFCB30: this on the stack, ret 4.
-void CNetSession::Func_FCB30() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
+void CNetSession::Destruct() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
 // 0x13EF40: this=EAX; changes EBP in the game.
 // esc91: `this` used only before the call (a use after it keeps this in ESI in the caller).
-void CVehicleAudioMgr::Func_13EF40() { g_sinkA = *(int *)this; g_fp(); }
+void CVehicleAudioMgr::UpdateGameAudio() { g_sinkA = *(int *)this; g_fp(); }
 // 0x1B41F0: this=ECX.
 void CStateMachine::Shutdown() { g_fp(); g_sinkA = *(int *)this; }
 // 0x167940: this=ESI, dt on the stack, ret 4.

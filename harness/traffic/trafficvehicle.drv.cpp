@@ -21,7 +21,7 @@ void CTrafficCar::Unlink()
     for (int i = 0; i < g_trafficSystem.m_data->numLights; i++) {
         CTrafficLight *light = &g_trafficSystem.m_lights[i];
         for (int lane = 0; lane < light->m_lanes->numLanes; lane++) {
-            if (light->m_queued[lane] == m_49) {
+            if (light->m_queued[lane] == index) {
                 light->m_queued[lane] = 0xFF;
                 return;
             }
@@ -40,11 +40,11 @@ bool CTrafficRoute::Clear()
     else
         path->firstCar = self->ahead;
     int count = path->curve.m_table->count;
-    int start = (int)m_30;
+    int start = (int)m_pathParam;
     if (start >= count)
         start = count - 1;
     for (int i = start; i >= 0; i--) {
-        if (laneCars[path->laneBase + i] != self->m_49)
+        if (laneCars[path->laneBase + i] != self->index)
             break;
         if (self->behind != 0xFF)
             laneCars[path->laneBase + i] = self->behind;
@@ -52,15 +52,15 @@ bool CTrafficRoute::Clear()
             laneCars[path->laneBase + i] = 0xFF;
     }
     int j = path->curve.m_table->count - 1;
-    if (laneCars[path->laneBase + j] == self->m_49)
+    if (laneCars[path->laneBase + j] == self->index)
         laneCars[path->laneBase + j] = 0xFF;
     for (j--; j >= 0; j--) {
-        if (laneCars[path->laneBase + j] == self->m_49)
+        if (laneCars[path->laneBase + j] == self->index)
             laneCars[path->laneBase + j] = laneCars[path->laneBase + j + 1];
     }
     self->behind = 0xFF;
     self->ahead = 0xFF;
-    self->m_1C = 0.0f;
+    self->panicSpeedChange = 0.0f;
     return true;
 }
 // 0x1A3970: this in ESI, car in EAX, flags on the stack, ret 4.
@@ -73,7 +73,7 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool flags)
     g_sink = (int)this;
 }
 // 0x1A3A80: this in ECX (a shift count asks for it), route in EAX.
-void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute *)route)->m_49 << (int)this; g_fp(); }
+void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute *)route)->m_index << (int)this; g_fp(); }
 
 // Data read by Setup (0x1A7210) and InitalisePosition (0x1A7600).
 extern const float g_trafficTypeLean[16];
@@ -132,8 +132,8 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     CONV_STACK(t); CONV_STACK(out);
     // esc405: read this before the opaque call so it stays in ECX (the game's entry register)
     g_sink = 1 << (int)this;   // a shift count takes ECX (R3)
-    float m30 = ((CTrafficRoute *)this)->m_30;
-    g_sink = ((CTrafficRoute *)this)->m_49;
+    float m30 = ((CTrafficRoute *)this)->m_pathParam;
+    g_sink = ((CTrafficRoute *)this)->m_index;
     g_fp();
     out->m.row[0].x = t + m30;
 }

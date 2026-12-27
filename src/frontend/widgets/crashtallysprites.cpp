@@ -142,8 +142,8 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
 {
     t->m_parent = parent;
-    if (!t->m_0c)
-        t->m_0c = t->m_dict->Alloc(parent, t->m_layerA);
+    if (!t->m_bannerText)
+        t->m_bannerText = t->m_dict->Alloc(parent, t->m_layerA);
 }
 
 // The centre row shows `text` (FeTallySetMode mode 5).
@@ -153,11 +153,11 @@ static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wcha
         t->ShowCentre(parent, false, text);
     CopyRects(t, 0, t->m_sprite[0]);
     t->m_text[0] = text;
-    t->m_4c = g_audioTime;
-    t->m_b50[0] = 1;
-    t->m_b52[0] = 0;
-    t->m_b54[0] = 0;
-    t->m_b56 = 1;
+    t->m_textStartTime = g_audioTime;
+    t->m_pulsing[0] = 1;
+    t->m_turnedBright[0] = 0;
+    t->m_turnedBack[0] = 0;
+    t->m_banner = 1;
 }
 
 // The left and right rows show `text` and `text2` (FeTallySetMode mode 6).
@@ -180,11 +180,11 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
             t->m_text[i] = text;
         else
             t->m_text[i] = text2;
-        t->m_4c = g_audioTime;
-        t->m_b50[i] = 1;
-        t->m_b52[i] = 0;
-        t->m_b54[i] = 0;
-        t->m_b56 = 0;
+        t->m_textStartTime = g_audioTime;
+        t->m_pulsing[i] = 1;
+        t->m_turnedBright[i] = 0;
+        t->m_turnedBack[i] = 0;
+        t->m_banner = 0;
     }
 }
 
@@ -489,13 +489,13 @@ static inline void SetVec2(CVec2 &dst, const CVec2 &v)
 // The two zeros must not become a named variable: that would change the stack frame.
 void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 {
-    m_0c = 0;
+    m_bannerText = 0;
     for (int i = 0; i < 2; i++) {
         m_sprite[i] = 0;
         m_extra[i] = 0;
-        m_b50[i] = 0;
-        m_b52[i] = 0;
-        m_b54[i] = 0;
+        m_pulsing[i] = 0;
+        m_turnedBright[i] = 0;
+        m_turnedBack[i] = 0;
     }
     m_dict = dict;
     m_layerA = layerA;
@@ -504,18 +504,18 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
         SetVec2(m_v[0][j], CVec2(0.0f, 0.0f));
         SetVec2(m_v[1][j], CVec2(0.0f, 0.0f));
     }
-    m_4c = -1.0f;
-    m_b56 = 0;
-    m_b57 = 0;
-    m_b58 = 0;
+    m_textStartTime = -1.0f;
+    m_banner = 0;
+    m_pairMeeting = 0;
+    m_dropping = 0;
 }
 
-// Shows `text` as the banner (sprite m_0c), centred at the top; `style` picks the colours.
+// Shows `text` as the banner (sprite m_bannerText), centred at the top; `style` picks the colours.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
     CVec2 pivot(g_k3B1684, 0.0f);           // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
-    ((CHudSprite *)t->m_0c)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, krCountTextSize, text, 0, FLT_MAX);
+    ((CHudSprite *)t->m_bannerText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, krCountTextSize, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b7a30 ?FeTallySetMode@@
@@ -579,10 +579,10 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
         ShowPrompt(t, text, 5, &g_hudManager.white);
         return;
     case 13:
-        t->m_b58 = 1;
+        t->m_dropping = 1;
         return;
     case 10:
-        t->m_b57 = 1;
+        t->m_pairMeeting = 1;
         return;
     case 11: {
         int i = 0;
@@ -621,40 +621,40 @@ void CFeTally::Update(float dt)
     CFeTallyObj *t = (CFeTallyObj *)this;
 #define TALLY_TEXT(i) (t->m_text[i])
 #define TALLY_PARENT (t->m_parent)
-    float elapsed = g_audioTime - t->m_4c;
+    float elapsed = g_audioTime - t->m_textStartTime;
     for (int i = 0; i < 2; i++) {
-        if (!t->m_b50[i] || !t->m_sprite[i])
+        if (!t->m_pulsing[i] || !t->m_sprite[i])
             continue;
         if (elapsed > 0.8f) {
-            t->m_b50[i] = 0;
+            t->m_pulsing[i] = 0;
             t->m_sprite[i]->size = t->m_v[1][i];
             t->m_sprite[i]->pos = t->m_v[0][i];
             continue;
         }
         if (TALLY_TEXT(i)) {
-            if (!t->m_b52[i]) {
+            if (!t->m_turnedBright[i]) {
                 if (elapsed > krFirstCueTime) {
                     if (i == 0) {
-                        if (t->m_b56)
+                        if (t->m_banner)
                             t->ShowCentre(TALLY_PARENT, true, TALLY_TEXT(0));
                         else
                             t->ShowLeft(TALLY_PARENT, true, TALLY_TEXT(0));
                     } else {
                         t->ShowRight(TALLY_PARENT, true, TALLY_TEXT(i));
                     }
-                    t->m_b52[i] = 1;
+                    t->m_turnedBright[i] = 1;
                 }
             }
-            if (!t->m_b54[i] && elapsed > krNextRowTimeB) {
+            if (!t->m_turnedBack[i] && elapsed > krNextRowTimeB) {
                 if (i == 0) {
-                    if (t->m_b56)
+                    if (t->m_banner)
                         t->ShowCentre(TALLY_PARENT, false, TALLY_TEXT(0));
                     else
                         t->ShowLeft(TALLY_PARENT, false, TALLY_TEXT(0));
                 } else {
                     t->ShowRight(TALLY_PARENT, false, TALLY_TEXT(i));
                 }
-                t->m_b54[i] = 1;
+                t->m_turnedBack[i] = 1;
             }
         }
         float f;
@@ -677,7 +677,7 @@ void CFeTally::Update(float dt)
         if (e)
             e->anim.time += dt;
     }
-    if (t->m_b58) {
+    if (t->m_dropping) {
         CFeSpriteDef *s = t->m_extra[0];
         CVec2 p = s->pos;
         if (p.y >= 255.0f) {
@@ -686,14 +686,14 @@ void CFeTally::Update(float dt)
             STallyAnim *tail = &((STallySpriteState *)t->m_extra[0])->anim;
             tail->state = 2;
             tail->time = 0.0f;
-            t->m_b58 = 0;
+            t->m_dropping = 0;
         } else {
             p.y += krRowTallySlide / (1.0f / dt);
             s->pos = p;
         }
     }
     CVec2 half(0.5f, 0.0f);
-    if (t->m_b57) {
+    if (t->m_pairMeeting) {
         CFeSpriteDef *s = t->m_extra[0];
         if (s) {
             CVec2 q;
@@ -701,7 +701,7 @@ void CFeTally::Update(float dt)
             if (q.x >= 0.0f) {
                 CVec2 c(0.0f, q.y);
                 s->pos = c - s->size * CVec2(0.5f, 0.0f);
-                t->m_b57 = 0;
+                t->m_pairMeeting = 0;
                 if (t->m_extra[1])
                     FreeTallySprite(t->m_dict, t->m_layerB, t->m_extra[1]);
             } else {
@@ -711,12 +711,12 @@ void CFeTally::Update(float dt)
         }
         s = t->m_extra[1];
         if (s) {
-            if (t->m_b57) {
+            if (t->m_pairMeeting) {
                 CVec2 q;
                 q = s->pos + s->size * CVec2(0.5f, 0.0f);
                 if (q.x <= 0.0f) {
                     s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
-                    t->m_b57 = 0;
+                    t->m_pairMeeting = 0;
                     if (t->m_extra[0])
                         FreeTallySprite(t->m_dict, t->m_layerB, t->m_extra[0]);
                 } else {

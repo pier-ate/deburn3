@@ -61,8 +61,8 @@ void CB3AutoSavePage::OnSaveEvent(int key)
     g_ssClob();
     g_ssSink[4] = (int)this;
 }
-void CB3AutoSavePage::Slot0() {}
-void CB3AutoSavePage::Slot1() {}
+void CB3AutoSavePage::Update() {}
+void CB3AutoSavePage::Release() {}
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
@@ -80,15 +80,15 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;
 }
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void CB3PromptsComponent::Slot0(int arg) {}
+void CB3PromptsComponent::UpdateFrame(int arg) {}
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D44
 void *volatile g_flowEscape[] = { &g_profileCopyB, &g_frontEndRequest };
 
-struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
+struct CFlowCtx2D { char pad00[0x2D]; bool m_toMainMenu; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();
 void FlowRequestState(CFlowCtx2D *ctx);
 

@@ -690,7 +690,7 @@ private:
     }
 
     // on5: the address a player has in the records the game reads. The game keys its race peers by IPv4 alone
-    // (CNetSession::Func_1B7EF0), so instances on one address (one PC, or behind one NAT) need addresses of their
+    // (CNetSession::ReceiveMessages), so instances on one address (one PC, or behind one NAT) need addresses of their
     // own: 127.219.x.y from the user ident, the same in every record (also the player's own '+who'). The real
     // address and race port go beside it (DBADDR / DBUDP, DBADDRn / DBUDPn), and deburn3's port layer maps one to the
     // other (port/online/xonline.cpp PortNetSetPeer). --virtual-addrs 0 hands out the real addresses (on3).
@@ -872,7 +872,7 @@ private:
     }
 
     // takes s out of its game. The last player leaving deletes it; the host leaving hands HOST to the next member:
-    // the game itself migrates the race host (CNetSession::Func_FCE80), and a vanished game would make every
+    // the game itself migrates the race host (CNetSession::UpdateHostKeepAlive), and a vanished game would make every
     // client leave (CheckSelfListed); a host who quits on purpose sends 'gdel'
     void leave_game(Session &s, const char *why)
     {
@@ -1155,7 +1155,7 @@ private:
 
     // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
     // race is over for it, and the game drops it. The game sends it to SELECT GAMERTAG after the results (its session
-    // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Func_FC9F0), so it never comes back into this game; a
+    // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Release), so it never comes back into this game; a
     // '+who' G naming the old game made a joiner's CNetSession crash (NetPeerAssign 0x1B6BF0 on a torn-down session).
     // The last one out deletes the game.
     void drop_away_member(Game &g, int user, const std::string &name)
@@ -1432,7 +1432,7 @@ private:
         if (g->members[0].user != s.user) { fail(s, p, "nown"); return; }
         g->started = true;
         g->when = (uint32_t)std::time(nullptr);
-        // on3: the started game is no longer LOCKED in its record. The host's lobby page (CB3OnlineLobbyPage::Slot0
+        // on3: the started game is no longer LOCKED in its record. The host's lobby page (CB3OnlineLobbyPage::Update
         // 0x9EE60) launches the race from state 0xB only while its game record is not locked: with the lock bit
         // still set it takes the record for a lock left over and unlocks the game (state 0xC), and the race never
         // starts. Joins stay refused ('lock') through `started`.

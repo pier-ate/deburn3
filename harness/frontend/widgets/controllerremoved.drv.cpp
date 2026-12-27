@@ -84,7 +84,7 @@ CB3ControllerRemovedComponent g_w4B8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
 {
-    w->Slot0(arg);
+    w->UpdateFrame(arg);
     g_w4B8.Reset();                     // 0x77BA9: push 0x555D50
     g_w4B8.Init();                      // 0x60DAE: lea eax,[edi+0x5E20]; tail jmp
 }

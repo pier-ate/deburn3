@@ -29,9 +29,9 @@ void *volatile g_sbEscScreen[] = { &g_feFade.m_screen };    // written elsewhere
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI (it took ESI on its own).
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     int v = g_sbSink[30];
     g_sbClob();

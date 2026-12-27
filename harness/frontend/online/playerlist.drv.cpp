@@ -28,7 +28,7 @@
 
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feFade.m_strings.m_next };
-// 0xACB90 (Func_ACB90) is the real body in src/frontend/online/playerlist.cpp; the globals and
+// 0xACB90 (LayoutTable) is the real body in src/frontend/online/playerlist.cpp; the globals and
 // callbacks it uses:
 #define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 CFeUVRect g_iconRects[9];               // 0x005576B0
@@ -53,12 +53,12 @@ PIN_FUNC(Utf8Sink);
 static void *volatile g_utfEsc;
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
-void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
+void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_tableSelect.Raw<void *>(0x14) };
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX, calls out.
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
-// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
@@ -66,10 +66,10 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     return true;
 }
 // 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out.
-void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_panel; g_onlClob(); }
 
-// 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/sfxplayer.cpp).
-void CSfxPlayer::Func_141440()
+// 0x141440 CSfxPlayer::PlaySelect (this=EAX): the real body (src/audio/sfxplayer.cpp).
+void CSfxPlayer::PlaySelect()
 {
     if (!m_started) {
         m_started = true;
@@ -86,7 +86,7 @@ extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 void *volatile g_budEscape[] = { g_buddyClientStorage };
-// Buddy library (EA, non-LTCG cdecl) and CBuddyClient pieces used by Func_AC760.
+// Buddy library (EA, non-LTCG cdecl) and CBuddyClient pieces used by PollFriendRequestPrompt.
 static const void *volatile g_budEsc;
 extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
@@ -134,14 +134,14 @@ void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g
 void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
 void (*volatile g_onlPinCb2)(bool, int, int, void *);
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
-// 0x141480 CSfxPlayer::Func_141480 (this=EAX).
-void CSfxPlayer::Func_141480() { g_onlSink[20] = m_started; g_onlClob(); }
+// 0x141480 CSfxPlayer::PlayBack (this=EAX).
+void CSfxPlayer::PlayBack() { g_onlSink[20] = m_started; g_onlClob(); }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
-void CB3OnlinePlayersMenuPage::Slot1() {}
+void CB3OnlinePlayersMenuPage::Release() {}
 CB3OnlinePlayersMenuPage g_screenC0F0;
 
 
@@ -174,10 +174,10 @@ __declspec(noinline) void AlignedRest(int arg)
     ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
     ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
 }
-// The state dispatcher (and so Func_AC170/Func_AC440) is not in an aligned chain in the game.
+// The state dispatcher (and so Func_AC170/UpdatePlayerMenu) is not in an aligned chain in the game.
 __declspec(noinline) void PlainSlot()
 {
-    ((CB3OnlinePlayersMenuPage *)&g_screenC0F0)->CB3OnlinePlayersMenuPage::Slot0();
+    ((CB3OnlinePlayersMenuPage *)&g_screenC0F0)->CB3OnlinePlayersMenuPage::Update();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
@@ -187,7 +187,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     PlainSlot();
 }
 #include "frontend/online/lobbypage.h"
-// p376: callees of Func_AC170 / Func_AC440.
+// p376: callees of UpdatePlayerList / UpdatePlayerMenu.
 // 0x1BE5E0 CBuddyClient::AskFriend: the real body (src/cg1/online/buddyclient.cpp) over a stubbed library call.
 extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[26] = (int)r + (int)cb; g_onlClob(); return g_onlSink[26]; }

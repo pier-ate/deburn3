@@ -49,7 +49,7 @@ static inline void LimitChange(float &value, const float &prev, const CParamRang
 
 // 0x001595A0 (cur=ECX, prev=EDX, limits=EAX): cur = prev + clamp(cur - prev, min, max).
 // Must stay `inline` and never be expanded: its callers do not rely on the registers it leaves alone
-// (CVehicleSoundSlot::Set 0x14A0D0).
+// (CVehicleSoundSlot::Update 0x14A0D0).
 inline __declspec(noinline) void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur,
                                                   const CParamRange *limits)
 {

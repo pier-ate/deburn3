@@ -94,8 +94,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 0: part->Start(true); break;
     case 1: g_updPart = part; ALIGN_UNTRUSTED_CALL(g_updPart->Update(g_raceFrameTime)); break;
     case 2: part->Init(flow); break;
-    case 3: g_sink = part->Func_166C30(ctx); break;
-    case 4: g_sink = part->Func_166D60((char *)ctx + 0x80); break;   // game caller: 0x1662A0 (MVP-only here)
+    case 3: g_sink = part->IsPlaceOnRoad(ctx); break;
+    case 4: g_sink = part->IsPointInsideVehicle((char *)ctx + 0x80); break;   // game caller: 0x1662A0 (MVP-only here)
     case 5: rec->ForCars(); break;
     case 6: rec->Clear(); break;
     case 8: FlowResetWeights(rec); break;
@@ -115,7 +115,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 17: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
     case 18: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
     case 26: { float lo, hi; FlowProjectCars(0, (struct CFlowPathV *)node, (struct CFlowRecordV *)rec, &lo, &hi); g_projLo = lo; g_projHi = hi; break; }
-    case 14: g_sink = part->Func_166C90(ctx); break;
+    case 14: g_sink = part->IsAboveGround(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;
     }
 }

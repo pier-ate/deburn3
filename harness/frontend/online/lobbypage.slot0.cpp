@@ -55,10 +55,10 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 #include "../../../src/net/votecount.cpp"
 static void (*volatile g_s0Fp)();
 static volatile int g_s0LobbySink;
-void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
+void CLobbyClient::ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
 {
     g_s0Fp();
     g_s0LobbySink = cb(ctx, a, id, b, max, 0);
 }
 typedef void (CLobbyClient::*PFN_S0Query)(int, int, int, int, CLobbyClient::PlayerCallback, void *);
-PIN_METHOD(CLobbyClient, QueryPlayers, PFN_S0Query);
+PIN_METHOD(CLobbyClient, ForAllPlayers, PFN_S0Query);

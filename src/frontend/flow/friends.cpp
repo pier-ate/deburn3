@@ -43,9 +43,9 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 struct SFlowState1CC : CState
 {
     CgsID         m_prev;               // +0x18 id of the state that was left (restored on the "back" result)
-    int           m_20;                 // +0x20 SetState's arg of the entry
+    int           m_arg;                 // +0x20 SetState's arg of the entry
     unsigned char m_sub;                // +0x24 sub-state
-    unsigned char m_25;                 // +0x25 sub-state to return to
+    unsigned char m_returnSub;                 // +0x25 sub-state to return to
     char          m_name[0x10];         // +0x26 the selected buddy's name
     char          m_text[0xC8];         // +0x36 the message text
     char          m_date[0x12];         // +0xFE the message date
@@ -57,11 +57,11 @@ static inline SFlowState1CC *View(CB3OnlineBuddiesState *s)
 }
 
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the online screen views.
-#define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_s6C5C))
-#define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_s6DF4))
-#define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_s6BE0))
-#define ROOMS       (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_s4D20))
-#define LISTSCREEN  (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_s7D70))
+#define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
+#define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
+#define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback))
+#define ROOMS       (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_onlineJoinGame))
+#define LISTSCREEN  (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_onlineLobbySelect))
 
 // FUNCTION: 0x0006c920
 // msg 3 = enter (b = previous state, c = SetState's arg), msg 5 = a result of the shown screen (b). Sub-state: 0 the
@@ -79,7 +79,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
         case 0x25:
             if (s->m_sub != 5) {
-                g_widgetMgr.m_w4BF0.GetSelectedName(s->m_name);
+                g_widgetMgr.m_buddyDisplay.GetSelectedName(s->m_name);
                 g_buddyClient.GetMessage(s->m_name, 0, s->m_text, s->m_date);
             }
             MSGSCREEN->Activate();
@@ -104,7 +104,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
             case 4:
-                s->m_sub = s->m_25;
+                s->m_sub = s->m_returnSub;
                 if (s->m_sub == 0)
                     LOBBY->Activate();
                 break;
@@ -116,11 +116,11 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             case 0:
                 if (s->m_prev == kMenuStateOnlineLobby) {
                     if (g_fe_57BD1C)
-                        g_menuFlow.SetState(kMenuStateOnlineLobby, s->m_20);
+                        g_menuFlow.SetState(kMenuStateOnlineLobby, s->m_arg);
                     else
-                        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, s->m_20);
+                        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, s->m_arg);
                 } else {
-                    g_menuFlow.SetState(s->m_prev, s->m_20);
+                    g_menuFlow.SetState(s->m_prev, s->m_arg);
                 }
                 break;
             case 1:
@@ -128,7 +128,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 s->m_sub = 0;
                 break;
             case 4:
-                s->m_sub = s->m_25;
+                s->m_sub = s->m_returnSub;
                 if (s->m_sub == 0)
                     LOBBY->Activate();
                 break;
@@ -138,7 +138,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case 0x20:
             if (s->m_sub == 0)
                 ROOMS->Prepare(LOBBY->m_hostName, LOBBY->m_sessionId,
-                                  (const char *)&LOBBY->m_34, LOBBY->m_userId);
+                                  (const char *)&LOBBY->m_messageText, LOBBY->m_userId);
             s->m_sub = 2;
             break;
 
@@ -150,8 +150,8 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
         case 0x2c:
             if (s->m_sub == 0) {
-                s->m_25 = 0;
-                OnlineListOpenOn(&g_screenMgr.m_sBDA0, (const char *)LOBBY + 4);
+                s->m_returnSub = 0;
+                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (const char *)LOBBY + 4);
             }
             s->m_sub = 4;
             break;
@@ -187,7 +187,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         s->m_sub = 0;
         LOBBY->Activate();
         s->m_prev = ((CState *)b)->m_id;
-        s->m_20 = c;
+        s->m_arg = c;
         break;
     }
 }

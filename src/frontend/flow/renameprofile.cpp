@@ -32,7 +32,7 @@ void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s180C.Show();
+        g_screenMgr.m_myBurnoutProfileRename.Show();
         break;
 
     case FLOW_MSG_RESULT:
@@ -44,10 +44,10 @@ void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c)
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             break;
         case 0x1B:      // must stand before 0x1A (0x68C9B, 0x68CA7)
-            g_screenMgr.m_s180C.OnKeyboardDone();
+            g_screenMgr.m_myBurnoutProfileRename.OnKeyboardDone();
             return;
         case 0x1A:
-            g_screenMgr.m_s180C.OnKeyboardCancel();
+            g_screenMgr.m_myBurnoutProfileRename.OnKeyboardCancel();
             return;
         }
         break;

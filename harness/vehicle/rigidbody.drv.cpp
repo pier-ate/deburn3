@@ -27,7 +27,7 @@ PIN_METHOD(CB3CollidingBody, ResetTarget, PFN_v);
 PIN_METHOD(CB3CollidingBody, Arm, PFN_ci);
 PIN_METHOD(CB3CollidingBody, Reset, PFN_v);
 PIN_METHOD(CB3CollidingBody, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
-PIN_METHOD(CB3CollidingBody, Func_1072A0, PFN_v);   // virtual slot 4: keeps its declared thiscall
+PIN_METHOD(CB3CollidingBody, CollideLoosePart, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
 bool (*volatile g_cb)(CMeshItem *, CB3CollidingBody *) = CollectSurfaceCallback;
 CVec4 g_velOut;
@@ -124,7 +124,7 @@ float g_breakerRandScale;               // 0x0054F46C
 void *volatile harness_escape_box[] = { g_64ACE8, &g_breakerRandScale };
 extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
 {
-    v->Func_106F20();
+    v->StartLoosePart();
 }
 
 // 0x10A490: called from 0x113840 (HandleCarContact): carB=EDI, carA=ESI, five stack arguments, ret 0x14.

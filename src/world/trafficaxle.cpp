@@ -25,14 +25,14 @@ inline CB3TrafficVehicle *GetTrafficDriver(unsigned char index)
 // FUNCTION: 0x0019dbf0
 void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 {
-    const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;
+    const SScriptedLane *scripted = (const SScriptedLane *)driver->m_leader;
     if (scripted) {
         m_path = scripted->path;
     } else {
         m_path = driver->m_route->m_path;
     }
     m_driver = driver->m_index;
-    m_pos.w = driver->m_120;
+    m_pos.w = driver->m_wheelRadius;
     m_points = GetTrafficPath(m_path)->curve.m_table->points;
     m_point = -1;
     Advance();
@@ -41,7 +41,7 @@ void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 // FUNCTION: 0x0019dc60
 // Keeps the axle on its lane: while on the path, steps to the next point when the probe misses; when off
 // the path, searches back (up to 10 points) from the driver's position for the quad under the car.
-// driver->m_10c must stay read again in the branch.
+// driver->m_leader must stay read again in the branch.
 bool CTrafficAxle::Advance()
 {
     unsigned char noPath = 0xFF;
@@ -67,12 +67,12 @@ bool CTrafficAxle::Advance()
     CB3TrafficVehicle *driver = GetTrafficDriver(m_driver);
     int point;
     CTrafficPath *startPath;
-    const SScriptedLane *scriptedLane = (const SScriptedLane *)driver->m_10c;
-    if (driver->m_10c) {
-        point = ((const SScriptedLane *)driver->m_10c)->point;
-        startPath = ((const SScriptedLane *)driver->m_10c)->path == noPath ? 0 : &g_trafficPaths[scriptedLane->path];
+    const SScriptedLane *scriptedLane = (const SScriptedLane *)driver->m_leader;
+    if (driver->m_leader) {
+        point = ((const SScriptedLane *)driver->m_leader)->point;
+        startPath = ((const SScriptedLane *)driver->m_leader)->path == noPath ? 0 : &g_trafficPaths[scriptedLane->path];
     } else {
-        point = (int)driver->m_route->m_30;
+        point = (int)driver->m_route->m_pathParam;
         startPath = driver->m_route->m_path == noPath ? 0 : &g_trafficPaths[driver->m_route->m_path];
     }
     m_dir = driver->m_matrix.row[1];
@@ -85,7 +85,7 @@ bool CTrafficAxle::Advance()
         m_quad.v[0] = startPath->curve.m_table->edges[point].left;
         m_quad.v[1] = startPath->curve.m_table->edges[point].right;
         if (Probe()) {
-            m_path = startPath->m_47;
+            m_path = startPath->ownIndex;
             m_point = point;
             return true;
         }

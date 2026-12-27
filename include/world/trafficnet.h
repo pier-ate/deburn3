@@ -45,19 +45,19 @@ public:
     char            m_pad2F430[0x34454 - 0x2F430];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
     unsigned char   m_racerFlag[6][254];    // +0x35C24
-    unsigned char   m_36218[6][0x19];       // +0x36218
-    unsigned char   m_362AE[6][8];          // +0x362AE
+    unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
+    unsigned char   m_nearCarIds[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
     unsigned        m_freeDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = idle
-    unsigned        m_freeRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_49: set = free
-    unsigned        m_36320[8];             // +0x36320
-    unsigned        m_36340;                // +0x36340
+    unsigned        m_freeRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = free
+    unsigned        m_controlledGlows[8];             // +0x36320
+    unsigned        m_sectionWindow;                // +0x36340
     char            m_pad36344[0x36348 - 0x36344];
     int             m_seedA;                // +0x36348 (g_trafficRandom, 0x00649B28)
     int             m_seedB;                // +0x3634C
-    unsigned char   m_36350[6];             // +0x36350
-    unsigned char   m_36356[6];             // +0x36356
-    unsigned char   m_3635C[6];             // +0x3635C
+    unsigned char   m_numInRange[6];             // +0x36350
+    unsigned char   m_numAiNearCars[6];             // +0x36356
+    unsigned char   m_numNearCars[6];             // +0x3635C
     char            m_pad36362[0x36364 - 0x36362];
     CB3TrafficVehicle *m_pendingHead;          // +0x36364 queue of drivers waiting to be placed
     CB3TrafficVehicle *m_pendingTail;          // +0x36368
@@ -69,24 +69,24 @@ public:
     unsigned char   m_removedRingPos;       // +0x36399
     char            m_pad3639A[0x3639C - 0x3639A];
     unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_laneMask, 0xFF = free)
-    float           m_363A0;                // +0x363A0
-    unsigned short  m_363A4;                // +0x363A4
-    unsigned char   m_363A6;                // +0x363A6
-    unsigned char   m_363A7[2];             // +0x363A7
-    unsigned char   m_363A9[2];             // +0x363A9
-    unsigned char   m_363AB;                // +0x363AB
+    float           m_nextSectionTime;                // +0x363A0
+    unsigned short  m_nextSectionSlice;                // +0x363A4
+    unsigned char   m_nextSectionLap;                // +0x363A6
+    unsigned char   m_racerSection[2];             // +0x363A7
+    unsigned char   m_spansLeft[2];             // +0x363A9
+    unsigned char   m_maxDrivers;                // +0x363AB
     unsigned char   m_numPending;           // +0x363AC
     unsigned char   m_numNodes;             // +0x363AD live entries of the node table at +4
     unsigned char   m_363AE;                // +0x363AE
     unsigned char   m_numLights;            // +0x363AF
     unsigned char   m_363B0;                // +0x363B0
-    unsigned char   m_363B1;                // +0x363B1
+    unsigned char   m_section;                // +0x363B1
     char            m_pad363B2[0x363B4 - 0x363B2];
     unsigned char   m_laneChoice[3];        // +0x363B4
     char            m_pad363B7[2];
     unsigned char   m_hasEdgeBits;          // +0x363B9
     char            m_pad363BA[0x363BC - 0x363BA];
-    unsigned char   m_363BC;                // +0x363BC
+    unsigned char   m_movingForward;                // +0x363BC
 
     void Init();                                        // 0x1A3EA0 (this=EAX)
     void ResetAll();                                    // 0x1A10E0 (this=ESI)
@@ -109,7 +109,7 @@ public:
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];
-typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_363BC) == 0x363BC ? 1 : -1];
+typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_movingForward) == 0x363BC ? 1 : -1];
 #define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0
 
 // 0x00111680: eax = 0x0064B310, ebx = the car.

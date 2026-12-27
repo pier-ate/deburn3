@@ -74,94 +74,94 @@ class CMusicPlayerImpl
 {
 public:
     // 0x001538D0 (this=EAX): the stream is playing or there is no stream at all.
-    bool Func_1538D0();
+    bool IsStreamReady();
     // 0x00153580 (this=EAX): size of the current song.
-    int  Func_153580();
+    int  GetPlayTime();
     // 0x00153890 (this=ECX): the stream is running.
-    bool Func_153890();
+    bool IsPlaying();
     // 0x001532D0 (this=EAX): requests a resume.
-    void Func_1532D0();
+    void Play();
     // 0x00155630 (this on the stack, unused; `a` in EAX, `b` in EDI, path on the stack; ret 8): picks
     // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70). Must
     // keep the order (path, b, a): the caller sets up a before b.
     void PickTrackBank(char *path, int *b, int *a);
     // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
-    void Func_153500();
+    void Resume();
     // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded.
-    void Func_154270();
+    void PlayIdent();
     // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks a random bank path.
     // Must keep the order of the parameters, which decides their registers.
-    void Func_1554A0(char *path, int *b, int *a);
+    void PickRaceDjBank(char *path, int *b, int *a);
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.
-    bool Func_154460();
+    bool UnloadIdentBank();
     // 0x001543B0 (this=ESI): the last part of loading the cue bank.
-    bool Func_1543B0();
+    bool LoadIdentBank();
     // 0x001544C0 / 0x00154A70 (this on the stack, ret 4), 0x00154800 / 0x00152F30 (this=EAX): per-mode
     // steps of CMusicPlayer::Update.
     bool HandleActive();                // 0x154350 (this=EAX): the cue handle (+0x5EC) exists and is active
-    void Func_1544C0();
-    void Func_154A70();
-    void Func_154800();
-    void Func_152F30();
+    void UpdateMenuMusic();
+    void UpdateRaceMusic();
+    void UpdatePreRaceMusic();
+    void UpdateStream();
     // 0x00152ED0 (this=EAX): stops both players, resets the entry flags from g_options.
-    bool Func_152ED0();
+    bool ResetSongFlags();
     // 0x00153950 (this=EBX, count=EAX): rebuilds the shuffled song order.
     void BuildOrder(int count);
     // 0x001539B0 (this=EAX, song=ESI): selects a song in the order.
-    void Func_1539B0(int song);
+    void SetNextSong(int song);
     // 0x001530D0 (this=EAX): advances the stream state machine.
-    void Func_1530D0();
+    void UpdateSongText();
     // 0x00152E00 (this on the stack, ret 4): resets the player to its start-up state (CMusicPlayer::Init).
-    void Func_152E00();
+    void ResetState();
     // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream.
-    void Func_1537C0(int song);
+    void OpenSong(int song);
     // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
-    void Func_153390();
+    void Pause();
     // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.
     // Must keep path as the first parameter, for its caller 0x154800.
-    void Func_155590(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
+    void PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
     // soundtrack described by `preset`.
-    bool Func_1535C0(const CMusicPreset *preset, int song, int mode);
+    bool SetSoundtrack(const CMusicPreset *preset, int song, int mode);
 
-    char           m_00[4];             // +0x000
+    char           m_volume[4];             // +0x000
     float          m_fade;              // +0x004
     CMusicStream   m_stream;            // +0x008 (also g_musicPlayer + 8)
-    char           m_d0[2];             // +0x0D0
-    unsigned short m_d2[(0x4BC - 0xD2) / 2];  // +0x0D2 song order (0x3EA bytes: only the first m_4c0 entries are used)
-    int            m_4bc;               // +0x4BC position in m_d2
-    int            m_4c0;               // +0x4C0 number of entries in m_d2
-    char           m_4c4[0x4E8 - 0x4C4];
-    unsigned       m_4e8;               // +0x4E8 number of songs
+    char           m_noSongForMode[2];             // +0x0D0
+    unsigned short m_songOrder[(0x4BC - 0xD2) / 2];  // +0x0D2 song order (0x3EA bytes: only the first m_songOrderCount entries are used)
+    int            m_songOrderPos;               // +0x4BC position in m_songOrder
+    int            m_songOrderCount;               // +0x4C0 number of entries in m_songOrder
+    char           m_songBankPath[0x4E8 - 0x4C4];
+    unsigned       m_numSongs;               // +0x4E8 number of songs
     char           m_4ec[0x538 - 0x4EC];
     bool           m_useStream;         // +0x538 0 = the DirectSound stream (m_stream), 1 = m_streamObj
     char           m_539[3];
     CAudioStream  *m_streamObj;         // +0x53C
     char           m_540[4];
     int            m_streamState;       // +0x544 (2 = playing, 6 = stopped)
-    int            m_548;               // +0x548
-    int            m_54c;               // +0x54C
-    char           m_550[4];
-    int            m_554;               // +0x554
+    int            m_playMode;               // +0x548
+    int            m_songTextState;               // +0x54C
+    char           m_songPosition[4];
+    int            m_song;               // +0x554
     char           m_558[0x564 - 0x558];
     unsigned char  m_564_0 : 1;         // +0x564 bit 0 = resume requested
     unsigned char  m_564_1 : 7;
-    char           m_565;               // +0x565
-    bool           m_566;               // +0x566
+    char           m_hideSongText;               // +0x565
+    bool           m_isIdle;               // +0x566
     char           m_567[0x56C - 0x567];
-    bool           m_56c;               // +0x56C
+    bool           m_djBankPath;               // +0x56C
     char           m_56d[0x5AC - 0x56D];
     unsigned char  m_order[0x26];       // +0x5AC shuffled song order
     char           m_5d2[0x5E0 - 0x5D2];
     CAudioStream  *m_streamObj2;        // +0x5E0
-    void          *m_5e4;               // +0x5E4 cue sound bank
-    int            m_5e8;               // +0x5E8
+    void          *m_identBank;               // +0x5E4 cue sound bank
+    int            m_identSound;               // +0x5E8
     CSoundHandle  *m_handle;            // +0x5EC
     char           m_5f0[0x614 - 0x5F0];
-    char           m_614;               // +0x614
-    unsigned char  m_615;               // +0x615 first song of the shuffled order
+    char           m_identIndex;               // +0x614
+    unsigned char  m_djOrderPos;               // +0x615 first song of the shuffled order
     char           m_616[2];
     unsigned       m_flags618;          // +0x618 bit 2 = handle owned
     char           m_61c[0x630 - 0x61C];

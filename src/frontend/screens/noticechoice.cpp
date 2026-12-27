@@ -71,16 +71,16 @@ bool CB3MyBurnoutTrainingPage::Activate()
     int widthBits = *(int *)&krMenuTotalWidth;
     v->m_item1.enabled = false;
     v->m_item1.highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, *(float *)&widthBits, false);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[220]);     // +0x370
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, *(float *)&widthBits, false);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[220]);     // +0x370
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[225];    // +0x384
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     return true;
 }
 
@@ -92,7 +92,7 @@ enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
 // FUNCTION: 0x00085590
 // Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.
-void CB3MyBurnoutTrainingPage::Slot0()
+void CB3MyBurnoutTrainingPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;

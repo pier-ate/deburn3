@@ -42,7 +42,7 @@ volatile int g_sink;
 static void (*volatile g_fp)();
 
 // 0x1B7380 (this=EDI; online/netpeers): clobbers like the real one.
-void CNetPlayer::Func_1B7380()
+void CNetPlayer::UnRegisterAllMessages()
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
         g_fp();
@@ -95,7 +95,7 @@ CVec4 AbsVec(const CVec4 &a);
 struct SMat4 { CVec4 r[4]; };
 struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
-struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); SMatPair &operator=(const SMatPair &o); };
+struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SEntryRing *r, SRingEntry *e);
@@ -145,8 +145,8 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
 }
 
 // 0x100950 (this=ESI), 0x101790 (e=EAX, p=ECX), 0x1019B0 (stdcall, p on the stack): not decompiled.
-// Func_100950 is now defined in src (p223_net).
-// Func_101790 is now defined in src (p231_net).
+// UpdatePing is now defined in src (p223_net).
+// ApplyBufferedUpdate is now defined in src (p231_net).
 
 // 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
 extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc516: COMDAT, as in src
@@ -215,9 +215,9 @@ void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, C
     SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
     inSlot->state = id;
     inSlot->msg = in;
-    inSlot->m_04 = size;
+    inSlot->size = size;
     SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
-    outSlot->m_04 = size;
+    outSlot->size = size;
     outSlot->state = id;
     outSlot->msg = out;
     player->m_outSlots[player->m_numMsgSlots].pad[0] = a;
@@ -272,7 +272,7 @@ void SCrashCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bo
         *p = n;
     }
     g_cpB = m_2429;
-    g_cpA = (int)m_towed + m_2428 + (int)unused + noNet + (int)limit;
+    g_cpA = (int)m_towed + m_isTrailer + (int)unused + noNet + (int)limit;
 }
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
 
@@ -296,26 +296,26 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PostMsg08(m);
     PostMsg0A(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
-    p->Func_1027C0();
-    p->Func_101790((SRingEntry *)h);
-    p->Func_1012B0(m, s);
-    p->Func_100440();
+    p->ResetEventFlags();
+    p->ApplyBufferedUpdate((SRingEntry *)h);
+    p->ApplyRaceCarDataForPrediction(m, s);
+    p->ResetForGame();
     g_sink += ((CB3NetworkPlayer *)p)->CB3NetworkPlayer::Vfn00((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
     p->RegisterMessages();
-    p->Func_100950();
+    p->UpdatePing();
     ApplyCarPose(s, p, (SRingEntry *)h);
     MatrixAxisAngle((CMatrix *)obj, (CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40));
     g_sink += ((CPoseMatrix *)obj)->Unpack((SCarPoseMsg *)m, (char *)p, (float *)h, (float *)(obj + 0x100));
-    p->Func_101C90();
+    p->UpdateReceive();
     g_sink += Func_101E10(p);
-    p->Func_101120((SCarPoseMsg *)m);
+    p->ApplyRaceCarData((SCarPoseMsg *)m);
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
             SendPlayerList(0, g_netSession.m_players[i]);
     g_sink += p->SendSnapshotStep(&g_snapshot, g_snapshot.data);
     Func_FFDD0(*(int *)(obj + 8), (CMatrix *)p, (CMatrix *)h, (CVec4 *)m, (CMatrix *)obj);
-    p->Func_1002F0();
-    p->Func_FFF00(s, *(int *)(obj + 0x10));
+    p->ClearPendingMessages();
+    p->Construct(s, *(int *)(obj + 0x10));
     ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);
     SRec16 r1 = r, r2 = r;
     ((CNetRecQueue *)obj)->Push(&r2, &r1, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
@@ -338,7 +338,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     ResetBoundsAndMsg(m);
     MatrixToQuatAxis((CVec4 *)obj, (float *)p);
     unsigned stamp;
-    if (p->Func_101FA0(&stamp))
+    if (p->IsOurTurnToSend(&stamp))
         g_sink += stamp;
-    p->Func_1020A0();
+    p->SendCarPose();
 }

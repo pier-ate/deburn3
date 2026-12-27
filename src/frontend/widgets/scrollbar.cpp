@@ -95,7 +95,7 @@ void CB3ScrollBarComponent::SetupArrow(int which)
 // FUNCTION: 0x000e2b50
 // Slot 0: follows the list: another size of the slider when the number of entries has changed, another place and other
 // arrow colours when the position has.
-void CB3ScrollBarComponent::Slot0(int arg)
+void CB3ScrollBarComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == 5) {
         if (m_list->count != m_count) {

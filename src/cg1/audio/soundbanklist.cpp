@@ -159,7 +159,7 @@ void CSoundBankList::Unload(void *bank)
         return;
     }
     id = b->m_39c;
-    b->Func_1C98A0();
+    b->Unload();
     ((CBankSlots *)this)->Unmark((int)id);
     SBankListRaw *list = (SBankListRaw *)this;
     SBankNode *node = (SBankNode *)((char *)bank - 8);

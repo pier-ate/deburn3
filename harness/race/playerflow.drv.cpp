@@ -41,7 +41,7 @@ extern int g_raceCamStep;            // 0x0047A12C
 extern bool g_raceAfterClip;          // 0x0047A130
 extern bool g_raceCam47A131;          // 0x0047A131
 extern bool g_replayCamera;           // 0x0047A132
-void *volatile harness_escape_cam[] = { &g_memoryManager.m_rec054, &g_raceKfsLoad };
+void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &g_raceKfsLoad };
 bool EntityMgr_LoadRaceFlow();
 
 // CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.
@@ -139,16 +139,16 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     // 0x167150 (mode, len, flag), 70 -> 26; a static member (timer first) is caller-pop, the game's is ret 0xC.
     CONV_STACK_THIS();
     CONV_STACK(i174); CONV_STACK(i180);
-    this->i174 = i174;
+    this->toState = i174;
     this->mode = mode;
-    this->i170 = i170;
-    this->i180 = i180;
-    this->f168 = f168;
+    this->fromState = i170;
+    this->curve = i180;
+    this->duration = f168;
     switch (mode)
     {
-    case 0: this->f164 = *(float *)(this->owner + 0xC28); break;
-    case 1: this->f164 = *(float *)(this->owner + 0xC2C); break;
-    case 2: this->f164 = 0.0f; this->f16C = 0.0f; break;
+    case 0: this->startTime = *(float *)(this->owner + 0xC28); break;
+    case 1: this->startTime = *(float *)(this->owner + 0xC2C); break;
+    case 2: this->startTime = 0.0f; this->ownTime = 0.0f; break;
     }
     // esc507: the real body clears bit i170 (`1ui64 << i170` needs CL: the game's i170=ECX), then calls on
     // through m_states[10] (kept opaque here).
@@ -191,10 +191,10 @@ float CFlowTimer::Elapsed()
     // was neutral for 0x167BF0 (19); kept the store.
     g_shift = 1 << (int)this;   // pins `this` to ECX (shift count)
     switch (mode) {
-    case 0:  return *(float *)(owner + 0xC28) - f164;
-    case 1:  return *(float *)(owner + 0xC2C) - f164;
-    case 2:  return f16C - f164;
-    default: return g_fret - f164;
+    case 0:  return *(float *)(owner + 0xC28) - startTime;
+    case 1:  return *(float *)(owner + 0xC2C) - startTime;
+    case 2:  return ownTime - startTime;
+    default: return g_fret - startTime;
     }
 }
 
@@ -262,7 +262,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow,
     flow->Shutdown();
     // 0x15b7d0 etc.: mov edi, idx; call 0x167c90 (esi = flow)
     flow->LeaveSubState(idx);
-    flow->Func_167CE0(idx);
+    flow->SetActiveBehaviour(idx);
     g_sink = FlowsPaused();
     g_sink = NoFlowActive();
     // 0x1AAA40: mov esi, 0x4cfb20; call 0x167aa0 (per flow)

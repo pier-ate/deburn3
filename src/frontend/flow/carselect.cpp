@@ -33,9 +33,9 @@
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63 (g_eventRequest+0x173)
 
-// The car the car-selection screen shows (g_screenMgr.m_s02B8 +0x08) and its colour (+0x28).
-static inline CgsID &CarShowCar() { return *(CgsID *)((char *)&g_screenMgr.m_s02B8 + 8); }
-static inline int &CarShowColour() { return *(int *)((char *)&g_screenMgr.m_s02B8 + 0x28); }
+// The car the car-selection screen shows (g_screenMgr.m_carSelect +0x08) and its colour (+0x28).
+static inline CgsID &CarShowCar() { return *(CgsID *)((char *)&g_screenMgr.m_carSelect + 8); }
+static inline int &CarShowColour() { return *(int *)((char *)&g_screenMgr.m_carSelect + 0x28); }
 static inline CgsID &EventCar(int i) { return *(CgsID *)&EventView().m_cars[i]; }
 
 // The class used for the random opponents: GetVehicleClass, with class 5 split by the car on show (it tests the

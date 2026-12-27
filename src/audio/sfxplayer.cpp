@@ -119,7 +119,7 @@ struct CSfxPlayerGains
     float m_slam3D;             // +0x5C
     int   m_lastTick;           // +0x60
     int   m_tickCount;          // +0x64
-    char  m_68;                 // +0x68
+    char  m_paint2Delay;                 // +0x68
     char  m_busy;               // +0x69
     char  pad6A[0x78 - 0x6A];
     int   m_bankA;              // +0x78
@@ -233,7 +233,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
 // the delayed cue when +0x68 runs out, ages the sound-test voices (stopping them at zero) and announces
 // players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
-void CSfxPlayer::Func_1401F0()
+void CSfxPlayer::Update()
 {
     g_rand4A1BE0.Int();
     if (g_session && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28)
@@ -246,9 +246,9 @@ void CSfxPlayer::Func_1401F0()
         cooldownB--;
     if ((unsigned char)m_busy > 0)
         m_busy--;
-    if (m_68) {
-        m_68--;
-        if (!m_68)
+    if (m_paint2Delay) {
+        m_paint2Delay--;
+        if (!m_paint2Delay)
             SfxPlayInline(m_channelB, 0xA4F3B88DDAB40000ui64, 1.0f, 1.0f, false, 0.0f);
     }
     if (pad6A[0])
@@ -311,7 +311,7 @@ void CSfxPlayer::Func_1401F0()
 // FUNCTION: 0x00140480
 // The shunt sound of two cars, at the place of the contact: skipped while the previous one runs (+0x54) or when neither car is a
 // human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
-void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
+void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
     CONV_STACK(other);
@@ -343,7 +343,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
 // FUNCTION: 0x00140610
 // The slam sound of two cars, like the shunt sound above: skipped while the cooldown (+0x50) runs or when neither
 // car is a human player; the cue ducks the engine sounds and a human car's is played at half volume.
-void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
+void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
     CONV_STACK(other);
@@ -679,7 +679,7 @@ void CSfxPlayer::PlayKbSelect()
 }
 
 // FUNCTION: 0x00141400
-void CSfxPlayer::Func_141400()
+void CSfxPlayer::PlayVertical()
 {
     if (!m_verticalStarted) {
         m_verticalStarted = true;
@@ -691,7 +691,7 @@ void CSfxPlayer::Func_141400()
 }
 
 // FUNCTION: 0x00141440
-void CSfxPlayer::Func_141440()
+void CSfxPlayer::PlaySelect()
 {
     if (!m_started) {
         m_started = true;
@@ -703,7 +703,7 @@ void CSfxPlayer::Func_141440()
 }
 
 // FUNCTION: 0x00141480
-void CSfxPlayer::Func_141480()
+void CSfxPlayer::PlayBack()
 {
     if (!m_backStarted) {
         m_backStarted = true;
@@ -791,9 +791,9 @@ void CSfxPlayer::PlayGameStart()
 
 
 // FUNCTION: 0x00141700
-void CSfxPlayer::Func_141700(CCarEntity *other, CCarEntity *car)
+void CSfxPlayer::PlayShuntAtCar(CCarEntity *other, CCarEntity *car)
 {
-    Func_140480(car->GetPosition(), other, car);
+    PlayShunt(car->GetPosition(), other, car);
 }
 
 // FUNCTION: 0x00141750
@@ -939,7 +939,7 @@ void CSfxPlayer::StartEffectsTest()
 }
 
 // FUNCTION: 0x00141f90
-void CSfxPlayer::Func_141F90(float volume, float pitch)
+void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     if (m_cooldown == 0) {
         if (pitch < 2.0f)
@@ -951,7 +951,7 @@ void CSfxPlayer::Func_141F90(float volume, float pitch)
 }
 
 // FUNCTION: 0x00141ff0
-void CSfxPlayer::Func_141FF0()
+void CSfxPlayer::PlayCountLoop()
 {
     if (!m_busy) {
         Play(0, 0x5B5CED8476000000ui64, 0.6f, 1.0f, true, 0.0f);
@@ -1019,35 +1019,35 @@ void CSfxPlayer::PlayCash()
 }
 
 // FUNCTION: 0x001423c0
-void CSfxPlayer::Func_1423C0()
+void CSfxPlayer::PlayPointsMulti()
 {
     Play(m_channelB, 0xA8C02E2F34AC8000ui64, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
 }
 
 // FUNCTION: 0x001423f0
-void CSfxPlayer::Func_1423F0()
+void CSfxPlayer::PlayTrophy()
 {
     Play(m_channelB, 0xBEBB1CDB8DB40000ui64, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
 }
 
 // FUNCTION: 0x00142420
-void CSfxPlayer::Func_142420()
+void CSfxPlayer::PlayDing()
 {
     Play(m_channelB, 0x6048D35D03000000ui64, 0.7f, 1.0f, false, 0.0f);          // "DING"
 }
 
 // FUNCTION: 0x00142450
-void CSfxPlayer::Func_142450()
+void CSfxPlayer::PlayPaint()
 {
     if (!m_busy) {
         Play(m_channelB, 0xA4F3B88CE6900000ui64, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
         m_busy = 8;
-        m_68 = 0x10;
+        m_paint2Delay = 0x10;
     }
 }
 
 // FUNCTION: 0x00142480
-void CSfxPlayer::Func_142480()
+void CSfxPlayer::PlayTickBox()
 {
     Play(m_channelB, 0xBD608E178EA1C000ui64, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
 }

@@ -79,7 +79,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 
-void CB3OnlineSelectTrackPage::Slot1() {}
+void CB3OnlineSelectTrackPage::Release() {}
 CB3OnlineSelectTrackPage g_screenBE84;
 
 
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ONL_ALIGNED_FRAME();
     CScreen *s = &g_screenBE84;
-    s->Slot0();
+    s->Update();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry2(unsigned short count)

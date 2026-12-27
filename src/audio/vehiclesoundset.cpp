@@ -94,19 +94,19 @@ extern bool g_ambTuningRegistered;      // 0x004A1DCC
 // TODO(header): a CSoundCurve member of include/audio/trafficaudio.h.
 static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
-    c->m_00 = 0.5f;
+    c->m_pitchBase = 0.5f;
     if (g_752D80)
-        c->m_0c = g_k3A2808;            // 500.0f; must be the named constant
+        c->m_maxDistance = g_k3A2808;            // 500.0f; must be the named constant
     else
-        c->m_0c = 50.0f;
-    c->m_10 = 150.0f;
-    c->m_24 = 2;
-    c->m_28 = 3;
-    c->m_04 = 1.0f;
-    c->m_14 = 150.0f;
-    c->m_18 = 0.153f;
-    c->m_1c = 0.6f;
-    c->m_20 = 0.35f;
+        c->m_maxDistance = 50.0f;
+    c->m_maxSpeed = 150.0f;
+    c->m_midSquarings = 2;
+    c->m_nearSquarings = 3;
+    c->m_pitchSpeedScale = 1.0f;
+    c->m_pitchMaxSpeed = 150.0f;
+    c->m_idleGain = 0.153f;
+    c->m_midGain = 0.6f;
+    c->m_nearGain = 0.35f;
 }
 
 // Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
@@ -134,16 +134,16 @@ extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac
 // FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ
 void CWaveBank::Init()
 {
-    m_5d = 0;
-    m_34 = 0;
-    m_30 = 0;
-    m_38 = 0;
-    m_5e = false;
+    m_inUse = 0;
+    m_cfg = 0;
+    m_bank = 0;
+    m_loadState = 0;
+    m_isHighDetail = false;
     m_5f[0] = 0;
     m_5f[1] = 0;
     m_3c = 0;
     for (int i = 0; i < 7; i++)
-        m_08[i] = 0.0f;
+        m_prevParams[i] = 0.0f;
     if (g_esmId1 == -1)
         g_esmId1 = 0;
     if (g_esmId2 == -1)
@@ -169,14 +169,14 @@ void CWaveBank::Init()
 #define g_racerModels73A1A8 IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
 void GetVehicleModelPath(CgsID id, bool high, char *out);
-// Play reads the offroad tuning CWaveBank::Init registers (g_slotStepBlend 0x3EC31C, g_slotStepPeriodMin/Max
+// LoadSet reads the offroad tuning CWaveBank::Init registers (g_slotStepBlend 0x3EC31C, g_slotStepPeriodMin/Max
 // 0x3EC320/0x3EC324).
 
 // FUNCTION: 0x00148ee0
 // State +0x38: 0 picks the model's sound entry (+0x16E0, or +0x16DC for the alternate set +0x5E), 2 opens
 // "<model path>wd" through the bank list (retried until it loads), 4/5 loaded: resets the playback state and
 // draws two random rates. Returns true once loaded.
-bool CVehicleSoundSet::Play(char kind, CgsID id, int c)
+bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
 {
     char *s = (char *)this;
     char base[256];
@@ -338,9 +338,9 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
 
 // FUNCTION: 0x00149510
 // Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
-// shared voice; sets the engine-sound tuning defaults. Plays through the slot's Release. The three values after
+// shared voice; sets the engine-sound tuning defaults. Plays through the slot's Stop. The three values after
 // SoundCurveSetDefaults must be set through `r`, not through the curve's pointer.
-bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
+bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
 {
     struct Set { char pad00[0x3C]; unsigned char *entries; unsigned char count; };
     struct Stream { char pad00[0x18]; void *h; char pad1c[8]; void *h2; char pad28[4]; unsigned char n; unsigned char n2; };
@@ -375,11 +375,11 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
         }
         r->state = 5;
     }
-    Release();
+    Stop();
     SoundCurveSetDefaults(&r->curve);
-    r->curve.m_18 = krJitterPeriod;
-    r->curve.m_1c = 0.0f;
-    r->curve.m_20 = krJitterHigh;
+    r->curve.m_idleGain = krJitterPeriod;
+    r->curve.m_midGain = 0.0f;
+    r->curve.m_nearGain = krJitterHigh;
     r->f08 = 0.0f;
     r->f0c = 0.0f;
     r->f10 = 0.0f;
@@ -403,7 +403,7 @@ struct SCarRevView                      // the fields of g_playerCar the front-e
 // listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
 // src = the engine audio source (the racer); `layer` scales the emitters. `rise` must be set in two statements, and
 // `steer` read last.
-void CVehicleSoundBank::Set(CEngineAudioSource *src, float volume, float load, float layer)
+void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load, float layer)
 {
     struct Raw
     {
@@ -424,16 +424,16 @@ void CVehicleSoundBank::Set(CEngineAudioSource *src, float volume, float load, f
     Raw *r = (Raw *)this;
     if (!*((char *)src + 0x19A8)) {
         if (r->started)
-            Release();
+            Stop();
         return;
     }
     if (!r->started)
-        Stop();
+        Start();
     if (r->m_60)
         return;
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, load);
-    if (g_game.feLocalPlayer != -1) {
+    if (g_game.pausedBy != -1) {
         r->m_48 += 0.016f;
         float speed = ((const SCarRevView *)g_playerCar)->speed;
         float rise = speed;
@@ -482,14 +482,14 @@ void CVehicleSoundBank::Set(CEngineAudioSource *src, float volume, float load, f
 
 // FUNCTION: 0x00149a10
 // Releases the set, then stops the stream and voice of every entry and unloads the bank.
-void CVehicleSoundBank::Update()
+void CVehicleSoundBank::Unload()
 {
     struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
     struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
     struct Raw { char pad00[0x30]; void *bank; Set *set; void *m_38; char pad3c[0x68 - 0x3C]; void *streams[4]; char pad78[0x98 - 0x78]; CSfxVoice *voice; };
     struct Stream { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
     Raw *r = (Raw *)this;
-    Release();
+    Stop();
     for (unsigned i = 0; i < r->set->count; i++) {
         switch (r->set->entries[i].type & 0xF) {
         case 0:
@@ -529,7 +529,7 @@ void CVehicleSoundBank::Update()
 // Starts every entry of the set: kind 0 plays its sound on the entry's stream channel, kind 1 sets the
 // DSP filter of the entry's player, kind 2 plays the (fallback) sound on the shared voice.
 // `filters` must be passed on, though StartChannel does not use it: the game counts it.
-void CVehicleSoundBank::Stop()
+void CVehicleSoundBank::Start()
 {
     struct Entry { CgsID id; char pad08[5]; unsigned char type; char pad0e[2]; };
     struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
@@ -562,7 +562,7 @@ void CVehicleSoundBank::Stop()
 }
 
 // FUNCTION: 0x00149cc0
-void CVehicleSoundBank::Release()
+void CVehicleSoundBank::Stop()
 {
     struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
     struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
@@ -631,7 +631,7 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     float relSpeed = rel.Length();
     float speed = SRC->m_speed;                 // read again after the length (the game loads m_speed twice)
     CSoundCurve *curve = &((SlotView *)slot)->m_curve;
-    curve->m_08 = 1.0f;
+    curve->m_level = 1.0f;
     *pitchOut = curve->EvalPitch(relSpeed * cosAngle, along);
     *gainOut = curve->Eval(Abs(along), Abs(speed));
 #undef SRC

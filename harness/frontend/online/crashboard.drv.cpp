@@ -33,19 +33,19 @@ PIN_FUNC(qsort);
 
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
 void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
-void CB3RoadRageResultsPage::Slot3(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
-void CB3OnlineCrashResultsPage::Slot1() {}
+void CB3RoadRageResultsPage::ReplaceRow(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
+void CB3OnlineCrashResultsPage::Release() {}
 CB3OnlineCrashResultsPage g_screenBF84;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenItemI14 *s = &g_screenBF84;
-    s->Slot2(1);
-    s->Slot3(2);
+    s->AddRow(1);
+    s->ReplaceRow(2);
 }
 
 // ---- the driver of C_vt_003AC084.cpp before the merge (tools/filemerge.py) ----
-void CB3OnlineCrashRecordsMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+void CB3OnlineCrashRecordsMenuPage::Release() {}    // 0x20CD0, the shared empty function
 CB3OnlineCrashRecordsMenuPage g_screen6E20;
 CB3OnlineCrashResultsPage g_screen9500;
 extern "C" char g_widgetMgrStorage[0x8000];
@@ -73,6 +73,6 @@ CScreen *volatile g_screenPtrA = &g_screen6E20;
 CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC084()
 {
-    g_screenPtrA->Slot0();
-    g_screenPtrB->Slot0();
+    g_screenPtrA->Update();
+    g_screenPtrB->Update();
 }

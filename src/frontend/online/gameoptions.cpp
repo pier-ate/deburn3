@@ -117,16 +117,16 @@ static __forceinline CgsID OnlGameVehicle(void *game)
 // The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
 static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 {
-    if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+    if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_trackChoice])) {
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, false);
     } else {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, screen->m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, true);
     }
 }
 CgsID PickRandomTrackB();
@@ -141,9 +141,9 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
     // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves. The four
     // stores must go through references.
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     unsigned short *title = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 3;
@@ -157,22 +157,22 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     phase = 2;
     ONL_FLD(unsigned short *, screen, 0xEC) = title;
     if (flag) {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x417]);
         ONL_FLD(int, screen, 0xF8) = 0x2C4;
     } else {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x8F]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x8F]);
         ONL_FLD(int, screen, 0xF8) = 0x2AC;
     }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     ONL_FLD(void *, screen, 0xF0) = request;
-    screen->m_f4 = 0;
+    screen->m_state = 0;
     screen->m_mode = ONL_GAME(int, request, 0x14);
-    screen->m_6f0 = ONL_GAME(unsigned char, request, 0x1F);
-    screen->m_6fc = ONL_GAME(char, request, 0x1A) == 1;
-    screen->m_6e8 = 0;
-    screen->m_6ec = 0;
+    screen->m_numLaps = ONL_GAME(unsigned char, request, 0x1F);
+    screen->m_infiniteBoost = ONL_GAME(char, request, 0x1A) == 1;
+    screen->m_region = 0;
+    screen->m_trackChoice = 0;
     ONL_FLD(int, screen, 0x1C0) = 0x2CB;
     *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
     ONL_FLD(int, screen, 0x210) = 1;
@@ -192,29 +192,29 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     ONL_FLD(short, screen, 4) = 0;
     ONL_FLD(short, screen, 6) = 5;
     screen->BuildOptionList();
-    screen->m_6f4 = 0;
-    screen->m_6f8 = 0;
+    screen->m_carClass = 0;
+    screen->m_otherCarClass = 0;
     for (int i = 0; i < screen->m_count; i++) {
         if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x1D))
-            screen->m_6f4 = i;
+            screen->m_carClass = i;
         if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x19))
-            screen->m_6f8 = i;
+            screen->m_otherCarClass = i;
     }
     switch (screen->m_mode) {
     case 0:
-        screen->Func_9AFE0();
+        screen->SetupRaceOptions();
         break;
     case 1:
-        screen->Func_9B530();
+        screen->SetupRoadRageOptions();
         break;
     case 2:
     case 3:
     case 4:
-        screen->Func_9BBA0();
+        screen->SetupCrashOptions();
         break;
     }
     if (flag) {
-        screen->m_6ec = 0;
+        screen->m_trackChoice = 0;
         switch (screen->m_mode) {
         case 0:
         case 1:
@@ -231,12 +231,12 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         switch (screen->m_mode) {
         case 0:
         case 1:
-            if (screen->m_701) {
-                if (screen->m_702)
+            if (screen->m_randomRegion) {
+                if (screen->m_randomTrack)
                     *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
                 else
                     Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
-            } else if (screen->m_702) {
+            } else if (screen->m_randomTrack) {
                 void *game = ONL_FLD(void *, screen, 0xF0);
                 int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
                 CgsID pick;
@@ -244,14 +244,14 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                 *(CgsID *)&screen->m_pairs[0] = pick;
                 for (int i = 0; i < 4; i++) {
                     if (ONL_FLD(int, screen, 0xFC + i * 4) == g_game.trackList.GetRegion(*(CgsID *)&screen->m_pairs[0])) {
-                        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
                         if (type != 0 && type != 6)
-                            g_widgetMgr.m_w0B9C.SetItem(1, i, krItemTextCentreX[type]);
-                        screen->m_6e8 = i;
+                            g_widgetMgr.m_vOptionsSelect.SetItem(1, i, krItemTextCentreX[type]);
+                        screen->m_region = i;
                         break;
                     }
                 }
-                g_widgetMgr.m_w0B9C.SetItemEnabled(1, true);
+                g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, true);
             } else {
                 Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
             }
@@ -260,7 +260,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         case 2:
         case 3:
         case 4:
-            if (screen->m_702)
+            if (screen->m_randomTrack)
                 *(CgsID *)((char *)screen + 0x218) = PickRandomCrashEvent();
             else
                 Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
@@ -270,47 +270,47 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     return true;
 }
 
-// FUNCTION: 0x00099b20 ?Slot0@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x00099b20 ?Update@CB3OnlineGameOptionsPage@@
 // The screen's update: hands the pad to the input routine for the current race type.
-void CB3OnlineGameOptionsPage::Slot0()
+void CB3OnlineGameOptionsPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (m_f4) {
+        switch (m_state) {
         case 1:
             if (m_mode == 1 || m_mode == 0)
-                Func_9A3A0();
+                ChangeTrackOption();
             else
-                Func_9A8D0();
+                ChangeCrashOption();
             break;
         case 0:
             if (m_mode == 1)
-                Func_9A0D0();
+                UpdateRoadRageMenu();
             else if (m_mode == 0)
-                Func_99B90();
+                UpdateRaceMenu();
             else
-                Func_99E20();
+                UpdateCrashMenu();
             break;
         }
     }
 }
 
-// FUNCTION: 0x00099b90 ?Func_99B90@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x00099b90 ?UpdateRaceMenu@CB3OnlineGameOptionsPage@@
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
 // leaves, up/down move the cursor, left/right change the value (0x9A3A0).
 // The accept part is OnlineScreenAccept written out: g_feFade.m_pad must be stored last. Same in 0x9A0D0.
-void CB3OnlineGameOptionsPage::Func_99B90()
+void CB3OnlineGameOptionsPage::UpdateRaceMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
         if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
-            m_701 = m_6e8 == 0;
-            m_702 = m_6ec == 0;
-            m_sink->m_14 = mode;
-            COptionPair pr = ((COptionPair *)m_pairs)[m_6ec];
+            m_randomRegion = m_region == 0;
+            m_randomTrack = m_trackChoice == 0;
+            m_sink->m_mode = mode;
+            COptionPair pr = ((COptionPair *)m_pairs)[m_trackChoice];
             COptionSink *sink = m_sink;
             sink->SetPair(pr.a, pr.b);
-            m_sink->OrHi(m_6f0);
-            m_sink->OrMid(m_optionIds[m_6f4]);
+            m_sink->OrHi(m_numLaps);
+            m_sink->OrMid(m_optionIds[m_carClass]);
             m_sink->OrLang(g_language);
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
@@ -337,29 +337,29 @@ void CB3OnlineGameOptionsPage::Func_99B90()
     if (ItemLocked(m_list.pos))
         return;
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_9A3A0();
+        ChangeTrackOption();
 }
 
-// FUNCTION: 0x00099e20 ?Func_99E20@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x00099e20 ?UpdateCrashMenu@CB3OnlineGameOptionsPage@@
 // Option list input (modes 2-4): like 0x99B90, but the accept stores the picked event and that event's
 // track; left/right change the value (0x9A8D0). The locals `ev` and `sink` must stay.
-void CB3OnlineGameOptionsPage::Func_99E20()
+void CB3OnlineGameOptionsPage::UpdateCrashMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         int amode = m_mode;
         if (!(m_disabled && amode >= 0 && amode <= m_maxDisabled && m_disabled[amode])) {
             int mode = amode;
-            m_701 = false;
-            m_702 = m_6ec == 0;
-            m_sink->m_14 = mode;
-            COptionPair ev = ((COptionPair *)((char *)this + 0x218))[m_6ec];
+            m_randomRegion = false;
+            m_randomTrack = m_trackChoice == 0;
+            m_sink->m_mode = mode;
+            COptionPair ev = ((COptionPair *)((char *)this + 0x218))[m_trackChoice];
             COptionSink *sink = m_sink;
             sink->m_24.a = ev.a;
             sink->m_24.b = ev.b;
-            CgsID track = GetEventTrack(*(CgsID *)&((COptionPair *)((char *)this + 0x218))[m_6ec]);
+            CgsID track = GetEventTrack(*(CgsID *)&((COptionPair *)((char *)this + 0x218))[m_trackChoice]);
             m_sink->SetPair((int)track, (int)(track >> 32));
-            m_sink->OrHi(m_6f0);
-            m_sink->OrMid(m_optionIds[m_6f4]);
+            m_sink->OrHi(m_numLaps);
+            m_sink->OrMid(m_optionIds[m_carClass]);
             m_sink->OrLang(g_language);
             // OnlineScreenAccept written out: the timer must be stored through a pointer.
             float *timer = &g_feFade.m_timer;
@@ -388,26 +388,26 @@ void CB3OnlineGameOptionsPage::Func_99E20()
     if (ItemLocked(m_list.pos))
         return;
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_9A8D0();
+        ChangeCrashOption();
 }
 
-// FUNCTION: 0x0009a0d0 ?Func_9A0D0@CB3OnlineGameOptionsPage@@
-// Option list input (mode 1): like 0x99B90 with two more selection fields (m_6f8, m_6fc) in the sink.
-void CB3OnlineGameOptionsPage::Func_9A0D0()
+// FUNCTION: 0x0009a0d0 ?UpdateRoadRageMenu@CB3OnlineGameOptionsPage@@
+// Option list input (mode 1): like 0x99B90 with two more selection fields (m_otherCarClass, m_infiniteBoost) in the sink.
+void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
         if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
-            m_701 = m_6e8 == 0;
-            m_702 = m_6ec == 0;
-            m_sink->m_14 = mode;
-            COptionPair pr = ((COptionPair *)m_pairs)[m_6ec];
+            m_randomRegion = m_region == 0;
+            m_randomTrack = m_trackChoice == 0;
+            m_sink->m_mode = mode;
+            COptionPair pr = ((COptionPair *)m_pairs)[m_trackChoice];
             m_sink->SetPair(pr.a, pr.b);
-            m_sink->OrHi(m_6f0);
-            m_sink->OrMid(m_optionIds[m_6f4]);
-            m_sink->OrMid18(m_optionIds[m_6f8]);
+            m_sink->OrHi(m_numLaps);
+            m_sink->OrMid(m_optionIds[m_carClass]);
+            m_sink->OrMid18(m_optionIds[m_otherCarClass]);
             m_sink->OrLang(g_language);
-            if (m_6fc == 1) {
+            if (m_infiniteBoost == 1) {
                 COptionSink *s = m_sink;
                 s->b18[2] = 0;
                 s->m_18 |= 0x10000;
@@ -439,7 +439,7 @@ void CB3OnlineGameOptionsPage::Func_9A0D0()
     if (ItemLocked(m_list.pos))
         return;
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-        Func_9A3A0();
+        ChangeTrackOption();
 }
 
 extern const int g_fe_393758[];         // 0x00393758 (.rdata: text ids of the page-0 options)
@@ -458,8 +458,8 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
     b->items = items;
     b->style = style;
     b->kind = 4;
-    b->m_0e = disabled;
-    b->m_10 = choices;
+    b->m_disabled = disabled;
+    b->m_choiceDisabled = choices;
     b->m_04 = 0;
 }
 
@@ -470,23 +470,23 @@ static __forceinline void InitBodyRange(SMenuBody *b, const SMenuRange *range, c
     b->items = (void *)range;
     b->style = (unsigned char)(range->max - range->min);
     b->kind = 5;
-    b->m_0e = disabled;
-    b->m_10 = choices;
+    b->m_disabled = disabled;
+    b->m_choiceDisabled = choices;
     b->m_04 = 0;
 }
 
 // Whether choice `mode` of a menu body is flagged disabled.
 static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 {
-    if (b->m_10 && mode >= 0 && mode <= b->style)
-        return ((const char *)b->m_10)[mode];
+    if (b->m_choiceDisabled && mode >= 0 && mode <= b->style)
+        return ((const char *)b->m_choiceDisabled)[mode];
     return 0;
 }
 
-// The same test with the table (and below also the mode) in locals. Func_9B530 needs all three forms.
+// The same test with the table (and below also the mode) in locals. SetupRoadRageOptions needs all three forms.
 static __forceinline char BodyDisabledT(const SMenuBody *b, int mode)
 {
-    const char *table = (const char *)b->m_10;
+    const char *table = (const char *)b->m_choiceDisabled;
     if (table && mode >= 0 && mode <= b->style)
         return table[mode];
     return 0;
@@ -494,7 +494,7 @@ static __forceinline char BodyDisabledT(const SMenuBody *b, int mode)
 
 static __forceinline char BodyDisabledTM(const SMenuBody *b, int mode)
 {
-    const char *table = (const char *)b->m_10;
+    const char *table = (const char *)b->m_choiceDisabled;
     int m = mode;
     if (table && m >= 0 && m <= b->style)
         return table[m];
@@ -508,8 +508,8 @@ static __forceinline void InitBodyChoiceN(SMenuBody *b, const unsigned short *ti
     b->items = items;
     b->style = count;
     b->kind = 4;
-    b->m_0e = disabled;
-    b->m_10 = choices;
+    b->m_disabled = disabled;
+    b->m_choiceDisabled = choices;
     b->m_04 = 0;
 }
 
@@ -520,8 +520,8 @@ static __forceinline void InitBodyToggle(SMenuBody *b, const unsigned short *tit
     b->items = 0;
     b->style = 0;
     b->kind = 6;
-    b->m_0e = disabled;
-    b->m_10 = choices;
+    b->m_disabled = disabled;
+    b->m_choiceDisabled = choices;
     b->m_04 = 0;
 }
 
@@ -532,8 +532,8 @@ static __forceinline void InitBodyText(SMenuBody *b, const unsigned short *title
     b->items = (void *)text;
     b->style = 1;
     b->kind = 1;
-    b->m_0e = disabled;
-    b->m_10 = choices;
+    b->m_disabled = disabled;
+    b->m_choiceDisabled = choices;
     b->m_04 = 0;
 }
 
@@ -548,21 +548,21 @@ static __forceinline bool TrackIsOpen(CgsID id)
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// These two statements must stand in helpers of their own: written straight into Func_9A3A0 / Func_9A8D0 they change
+// These two statements must stand in helpers of their own: written straight into ChangeTrackOption / ChangeCrashOption they change
 // the code of functions called further down.
-static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
+static __forceinline void OptionsSfx141440() { g_sfx.PlaySelect(); }
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 
-// FUNCTION: 0x0009a3a0 ?Func_9A3A0@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x0009a3a0 ?ChangeTrackOption@CB3OnlineGameOptionsPage@@
 // Left/right on one option of the track page (the row picked by m_list.pos, seven of them): steps the
 // value with wrap-around, redraws the item and, on the first two rows, rebuilds the dependent track
 // list. For a race type that cannot be chosen it shows the text box saying so and takes the select hint away.
 // The `profile` local must come before `region`.
-void CB3OnlineGameOptionsPage::Func_9A3A0()
+void CB3OnlineGameOptionsPage::ChangeTrackOption()
 {
     int *sel;
     int hi;
@@ -575,32 +575,32 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
         break;
     case 1:
         hi = *(int *)((char *)this + 0x11c);
-        sel = &m_6e8;
+        sel = &m_region;
         lo = 0;
         break;
     case 2:
         hi = *(int *)((char *)this + 0x210);
-        sel = &m_6ec;
+        sel = &m_trackChoice;
         lo = 0;
         break;
     case 3:
         lo = *(unsigned short *)((char *)this + 0x94);
         hi = *(unsigned short *)((char *)this + 0x96);
-        sel = &m_6f0;
+        sel = &m_numLaps;
         hi++;
         break;
     case 4:
         hi = m_count;
-        sel = &m_6f4;
+        sel = &m_carClass;
         lo = 0;
         break;
     case 5:
         hi = m_count;
-        sel = &m_6f8;
+        sel = &m_otherCarClass;
         lo = 0;
         break;
     case 6:
-        sel = &m_6fc;
+        sel = &m_infiniteBoost;
         hi = 2;
         lo = 0;
         break;
@@ -618,61 +618,61 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
     if (*sel == old)
         return;
     if (m_list.pos != 0) {
-        m_f4 = 0;
+        m_state = 0;
         OptionsSfx141440();
         if (m_list.pos == 6) {
             // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
-            if (m_6fc == 1) {
-                if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-                    g_widgetMgr.m_w0B9C.SetItem(6, 0, krItemTextCentreX[6]);
+            if (m_infiniteBoost == 1) {
+                if (g_widgetMgr.m_vOptionsSelect.Items()[6].type == 6)
+                    g_widgetMgr.m_vOptionsSelect.SetItem(6, 0, krItemTextCentreX[6]);
             } else {
-                if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-                    g_widgetMgr.m_w0B9C.SetItem(6, 1, krItemTextCentreX[6]);
+                if (g_widgetMgr.m_vOptionsSelect.Items()[6].type == 6)
+                    g_widgetMgr.m_vOptionsSelect.SetItem(6, 1, krItemTextCentreX[6]);
             }
         } else {
-            g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+            g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
         }
     }
     if (m_list.pos == 0) {
         unsigned char page = *((unsigned char *)this + 0x700);
-        m_f4 = 0;
+        m_state = 0;
         if (page != 0 && page != 1) {
-            m_6e8 = 0;
-            m_6ec = 0;
+            m_region = 0;
+            m_trackChoice = 0;
             CgsID pick = PickRandomTrackB();
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         }
         OptionsSfx141440();
-        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
-        if (g_widgetMgr.m_w4A30.m_active)
-            g_widgetMgr.m_w4A30.Release();
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+        if (g_widgetMgr.m_text.m_active)
+            g_widgetMgr.m_text.Release();
         switch (*sel) {
         case 0:
-            Func_9AFE0();
+            SetupRaceOptions();
             break;
         case 1:
-            Func_9B530();
+            SetupRoadRageOptions();
             break;
         case 2:
         case 3:
         case 4:
-            Func_9BBA0();
+            SetupCrashOptions();
             break;
         }
     } else if (m_list.pos == 2) {
         goto rebuild;
     } else if (m_list.pos == 1) {
-        m_6ec = 0;
-        if (m_6e8 == 0) {
+        m_trackChoice = 0;
+        if (m_region == 0) {
             CgsID pick = PickRandomTrackB();
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         } else {
             SProfileRecord *profile = g_profile;
-            int region = *(int *)((char *)this + 0xfc + m_6e8 * 4);
+            int region = *(int *)((char *)this + 0xfc + m_region * 4);
             CgsID pick = PickRandomTrackInRegion(region);
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
@@ -691,18 +691,18 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
     rebuild:
         switch (m_mode) {
         case 0:
-            Func_9AFE0();
+            SetupRaceOptions();
             break;
         case 1:
-            Func_9B530();
+            SetupRoadRageOptions();
             break;
         }
     }
     if (m_list.pos != 0)
         return;
-    if (g_widgetMgr.m_w4A30.m_active)
-        g_widgetMgr.m_w4A30.Release();
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    if (g_widgetMgr.m_text.m_active)
+        g_widgetMgr.m_text.Release();
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
@@ -712,8 +712,8 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
         float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
-            g_widgetMgr.m_w4A30.m_active = true;
-            g_widgetMgr.m_w4A30.m_0B = false;
+            g_widgetMgr.m_text.m_active = true;
+            g_widgetMgr.m_text.m_0B = false;
             int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
@@ -721,13 +721,13 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
+        g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
@@ -735,10 +735,10 @@ void CB3OnlineGameOptionsPage::Func_9A3A0()
 }
 CgsID PickRandomTrackB();
 
-// FUNCTION: 0x0009a8d0 ?Func_9A8D0@CB3OnlineGameOptionsPage@@
-// Left/right on one option of the event page (modes 2-4, four rows): as Func_9A3A0, but on the second row the
+// FUNCTION: 0x0009a8d0 ?ChangeCrashOption@CB3OnlineGameOptionsPage@@
+// Left/right on one option of the event page (modes 2-4, four rows): as ChangeTrackOption, but on the second row the
 // value 0 ("random") rolls a new random event.
-void CB3OnlineGameOptionsPage::Func_9A8D0()
+void CB3OnlineGameOptionsPage::ChangeCrashOption()
 {
     int *sel;
     int hi;
@@ -751,18 +751,18 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
         break;
     case 1:
         hi = *(int *)((char *)this + 0x6e0);
-        sel = &m_6ec;
+        sel = &m_trackChoice;
         lo = 0;
         break;
     case 2:
-        sel = &m_6f0;
+        sel = &m_numLaps;
         lo = *(unsigned short *)((char *)this + 0x94);
         hi = *(unsigned short *)((char *)this + 0x96);
         hi++;
         break;
     case 3:
         hi = m_count;
-        sel = &m_6f4;
+        sel = &m_carClass;
         lo = 0;
         break;
     default:
@@ -779,36 +779,36 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
     if (*sel == old)
         return;
     if (m_list.pos != 0) {
-        m_f4 = 0;
+        m_state = 0;
         OptionsSfx141440();
-        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
     }
     if (m_list.pos == 0) {
         unsigned char page = *((unsigned char *)this + 0x700);
-        m_f4 = 0;
+        m_state = 0;
         if (page == 0 || page == 1) {
-            m_6e8 = 0;
-            m_6ec = 0;
+            m_region = 0;
+            m_trackChoice = 0;
             CgsID pick = PickRandomTrackB();
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         }
         OptionsSfx141440();
-        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
-        if (g_widgetMgr.m_w4A30.m_active)
-            g_widgetMgr.m_w4A30.Release();
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+        if (g_widgetMgr.m_text.m_active)
+            g_widgetMgr.m_text.Release();
         switch (*sel) {
         case 0:
-            Func_9AFE0();
+            SetupRaceOptions();
             break;
         case 1:
-            Func_9B530();
+            SetupRoadRageOptions();
             break;
         case 2:
         case 3:
         case 4:
-            Func_9BBA0();
+            SetupCrashOptions();
             break;
         }
     } else if (m_list.pos == 1 && *sel == 0) {
@@ -818,19 +818,19 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
     }
     if (m_list.pos != 0)
         return;
-    if (g_widgetMgr.m_w4A30.m_active)
-        g_widgetMgr.m_w4A30.Release();
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    if (g_widgetMgr.m_text.m_active)
+        g_widgetMgr.m_text.Release();
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
-        // ShowTextPanel written out, as in Func_9A3A0.
+        // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
         float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
-            g_widgetMgr.m_w4A30.m_active = true;
-            g_widgetMgr.m_w4A30.m_0B = false;
+            g_widgetMgr.m_text.m_active = true;
+            g_widgetMgr.m_text.m_0B = false;
             int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
@@ -838,13 +838,13 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
+        g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
         return;
     }
@@ -970,13 +970,13 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     return id;
 }
 
-// FUNCTION: 0x0009afe0 ?Func_9AFE0@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x0009afe0 ?SetupRaceOptions@CB3OnlineGameOptionsPage@@
 // Rebuilds the five-row option menu of the track page (mode 0): the region list (one entry per region that
 // has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five bodies, then redraws the item
 // values and sets the hint.
 // The row and body 0 must be written through one pointer (`p + 8`) and read through another (`body`), here and in
 // the two builders below.
-void CB3OnlineGameOptionsPage::Func_9AFE0()
+void CB3OnlineGameOptionsPage::SetupRaceOptions()
 {
     CONV_STACK_THIS();
     char *p = (char *)this;
@@ -1038,35 +1038,35 @@ void CB3OnlineGameOptionsPage::Func_9AFE0()
     InitBodyRange((SMenuBody *)(p + 0x44), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bc], BodyDisabled(body, m_mode), 0);
     BuildOptionList();
     InitBodyChoiceN((SMenuBody *)(p + 0x58), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
-    if (g_widgetMgr.m_w0B9C.m_active)
-        g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
-    if (m_6f4 >= m_count)
-        m_6f4 = 0;
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (g_widgetMgr.m_vOptionsSelect.m_active)
+        g_widgetMgr.m_vOptionsSelect.Release();
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
+    if (m_carClass >= m_count)
+        m_carClass = 0;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_region, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, krItemTextCentreX[type]);
-    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
-        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_trackChoice, krItemTextCentreX[type]);
+    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_trackChoice])) {
+        type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, false);
     } else {
-        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabled(body, m_mode));
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, !BodyDisabled(body, m_mode));
     }
-    type = g_widgetMgr.m_w0B9C.Items()[4].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[4].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, krItemTextCentreX[type]);
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+        g_widgetMgr.m_vOptionsSelect.SetItem(4, m_carClass, krItemTextCentreX[type]);
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -1082,10 +1082,10 @@ void CB3OnlineGameOptionsPage::Func_9AFE0()
     }
 }
 
-// FUNCTION: 0x0009b530 ?Func_9B530@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x0009b530 ?SetupRoadRageOptions@CB3OnlineGameOptionsPage@@
 // Rebuilds the seven-row option menu of the track page (mode 1; region list as in 0x9AFE0, then the header and
 // the seven bodies, the item values and the hint). The column count must be stored in both arms.
-void CB3OnlineGameOptionsPage::Func_9B530()
+void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
 {
     char *p = (char *)this;
     *(int *)(p + 0xfc) = 3;
@@ -1134,47 +1134,47 @@ void CB3OnlineGameOptionsPage::Func_9B530()
     InitBodyChoiceN((SMenuBody *)(p + 0x58), g_textBank->strings[0x2bf], p + 0xa0, m_count, BodyDisabledTM(body, m_mode), 0);
     InitBodyChoiceN((SMenuBody *)(p + 0x6c), g_textBank->strings[0x2c0], p + 0xa0, m_count, BodyDisabledT(body, m_mode), 0);
     InitBodyToggle((SMenuBody *)(p + 0x80), g_textBank->strings[0x2c3], BodyDisabledT(body, m_mode), 0);
-    if (g_widgetMgr.m_w0B9C.m_active)
-        g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
-    if (m_6f4 >= m_count)
-        m_6f4 = 0;
-    if (m_6f8 >= m_count)
-        m_6f8 = 0;
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (g_widgetMgr.m_vOptionsSelect.m_active)
+        g_widgetMgr.m_vOptionsSelect.Release();
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
+    if (m_carClass >= m_count)
+        m_carClass = 0;
+    if (m_otherCarClass >= m_count)
+        m_otherCarClass = 0;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_region, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, krItemTextCentreX[type]);
-    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
-        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_trackChoice, krItemTextCentreX[type]);
+    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_trackChoice])) {
+        type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, false);
     } else {
-        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabledTM(body, m_mode));
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, !BodyDisabledTM(body, m_mode));
     }
-    type = g_widgetMgr.m_w0B9C.Items()[4].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[4].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[5].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(4, m_carClass, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[5].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(5, m_6f8, krItemTextCentreX[type]);
-    if (m_6fc == 1) {
-        if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-            g_widgetMgr.m_w0B9C.SetItem(6, 0, krItemTextCentreX[6]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(5, m_otherCarClass, krItemTextCentreX[type]);
+    if (m_infiniteBoost == 1) {
+        if (g_widgetMgr.m_vOptionsSelect.Items()[6].type == 6)
+            g_widgetMgr.m_vOptionsSelect.SetItem(6, 0, krItemTextCentreX[6]);
     } else {
-        if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
-            g_widgetMgr.m_w0B9C.SetItem(6, 1, krItemTextCentreX[6]);
+        if (g_widgetMgr.m_vOptionsSelect.Items()[6].type == 6)
+            g_widgetMgr.m_vOptionsSelect.SetItem(6, 1, krItemTextCentreX[6]);
     }
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -1190,11 +1190,11 @@ void CB3OnlineGameOptionsPage::Func_9B530()
     }
 }
 
-// FUNCTION: 0x0009bba0 ?Func_9BBA0@CB3OnlineGameOptionsPage@@
+// FUNCTION: 0x0009bba0 ?SetupCrashOptions@CB3OnlineGameOptionsPage@@
 // Rebuilds the four-row option menu of the event page (modes 2-4): the table of unlocked events, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.
 // The column count must be stored in both arms.
-void CB3OnlineGameOptionsPage::Func_9BBA0()
+void CB3OnlineGameOptionsPage::SetupCrashOptions()
 {
     char *p = (char *)this;
     bool mode2 = false;
@@ -1233,24 +1233,24 @@ void CB3OnlineGameOptionsPage::Func_9BBA0()
     }
     BuildOptionList();
     InitBodyChoiceN((SMenuBody *)(p + 0x44), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
-    if (g_widgetMgr.m_w0B9C.m_active)
-        g_widgetMgr.m_w0B9C.Release();
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (g_widgetMgr.m_vOptionsSelect.m_active)
+        g_widgetMgr.m_vOptionsSelect.Release();
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, m_6ec, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_trackChoice, krItemTextCentreX[type]);
     if (!mode2) {
-        type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(2, m_6f0, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_numLaps, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[3].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, krItemTextCentreX[type]);
-    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+        g_widgetMgr.m_vOptionsSelect.SetItem(3, m_carClass, krItemTextCentreX[type]);
+    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -1286,13 +1286,13 @@ static __forceinline int TrackTextId(CgsID id)
 // BodyDisabled over a bool table: the byte is passed on without a test.
 static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
 {
-    if (b->m_10 && mode >= 0 && mode <= b->style)
-        return ((const bool *)b->m_10)[mode];
+    if (b->m_choiceDisabled && mode >= 0 && mode <= b->style)
+        return ((const bool *)b->m_choiceDisabled)[mode];
     return false;
 }
 
 // FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
-// Selects the screen's entries for one id. In modes 0/1 it is a track: finds the track's region (m_6e8), then
+// Selects the screen's entries for one id. In modes 0/1 it is a track: finds the track's region (m_region), then
 // rebuilds the list of listed, open tracks of that region (ids at +0x120, text ids at +0x1c0, count at +0x210) and
 // selects the entry holding `id`. In the other modes it is an event, looked up in the table at +0x218 (count +0x6e0).
 void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
@@ -1301,10 +1301,10 @@ void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
     if (screen->m_mode != 0 && screen->m_mode != 1) {
         for (int i = 1; i < *(int *)(p + 0x6e0); i++) {
             if (((CgsID *)(p + 0x218))[i] == id) {
-                unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
                 if (type != 0 && type != 6)
-                    g_widgetMgr.m_w0B9C.SetItem(1, i, krItemTextCentreX[type]);
-                screen->m_6ec = i;
+                    g_widgetMgr.m_vOptionsSelect.SetItem(1, i, krItemTextCentreX[type]);
+                screen->m_trackChoice = i;
                 return;
             }
         }
@@ -1316,14 +1316,14 @@ void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
         key.half.lo = *(MATCH_VOLATILE unsigned *)&id;
         key.half.hi = ((unsigned *)&id)[1];
         if (*(int *)(p + 0xfc + k * 4) == TrackIdRegion(key.id)) {
-            unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(1, k, krItemTextCentreX[type]);
-            screen->m_6e8 = k;
+                g_widgetMgr.m_vOptionsSelect.SetItem(1, k, krItemTextCentreX[type]);
+            screen->m_region = k;
             break;
         }
     }
-    int region = *(int *)(p + 0xfc + screen->m_6e8 * 4);
+    int region = *(int *)(p + 0xfc + screen->m_region * 4);
     *(int *)(p + 0x210) = 1;
     // Must be a do-while, not a `for`.
     int track = 0;
@@ -1343,26 +1343,26 @@ void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
         } while (++track < g_game.trackList.count);
     }
     InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabledT((const SMenuBody *)(p + 8), screen->m_mode), 0);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(2, true);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(2, true);
     for (int i = 1; i < *(int *)(p + 0x210); i++) {
         if (*(CgsID *)&screen->m_pairs[i] == id) {
-            unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(2, i, krItemTextCentreX[type]);
-            screen->m_6ec = i;
+                g_widgetMgr.m_vOptionsSelect.SetItem(2, i, krItemTextCentreX[type]);
+            screen->m_trackChoice = i;
             break;
         }
     }
     if (IdListIsEnabled(&g_game.trackList, id)) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, RowDisabled((const SMenuBody *)(p + 8), screen->m_mode));
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, RowDisabled((const SMenuBody *)(p + 8), screen->m_mode));
     } else {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, krItemTextCentreX[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, screen->m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, true);
     }
 }
 

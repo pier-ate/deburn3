@@ -115,14 +115,14 @@ struct CResultRacer
     CRaceProgress progress;             // +0x10D0 (rank at +0x10D0, finished at +0x1170, slot at +0x19BC)
 };
 // What the tags read of a racer's car: world matrix (row 3 = position) and the height above it.
-struct CResultCarPart { char pad00[0xE84]; float m_E84; };
-struct CResultCarDef  { char pad00[0x40]; CResultCarPart *m_40; };
+struct CResultCarPart { char pad00[0xE84]; float m_boxMaxY; };
+struct CResultCarDef  { char pad00[0x40]; CResultCarPart *m_model; };
 struct CResultCar
 {
     char           pad000[0x204];
     CMatrix       *m_matrix;            // +0x204
     char           pad208[0xCC0 - 0x208];
-    CResultCarDef *m_CC0;               // +0xCC0
+    CResultCarDef *m_definition;               // +0xCC0
 };
 
 // FUNCTION: 0x0018ea50
@@ -176,7 +176,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     continue;
                 int place;
                 CB3StageLogic *mode = g_session ? *(CB3StageLogic **)((char *)g_session + 0x1B8) : 0;
-                if (mode && mode->Slot44()) {
+                if (mode && mode->IsRoadRage()) {
                     place = 0;
                     for (int j = 0; j < n; j++) {
                         CResultRacer *r = (CResultRacer *)g_raceState.racers[j];
@@ -190,7 +190,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     continue;
                 CResultCar *car = (CResultCar *)g_slotCars[idx].car;
                 CVec4 pos = car->m_matrix->row[3];
-                pos.y = car->m_CC0->m_40->m_E84 + pos.y;
+                pos.y = car->m_definition->m_model->m_boxMaxY + pos.y;
                 if (!begun) {
                     begun = true;
                     HudBeginBatch();
@@ -239,9 +239,9 @@ void __stdcall DrawHudCarTags(void *arg)
 
 // ---- 0x18EF10 ----
 // What DrawTag reads of the car (CCarEntity's layout, vehicle/carentity.h, plus fields it lacks).
-struct CTagHeightSrc { char pad00[0xE84]; float m_E84; };       // the object at (car+0xCC0)->+0x40
-struct CTagHeightHolder { char pad00[0x40]; CTagHeightSrc *m_40; };
-struct CTagRacerId { char pad00[0x1970]; CgsID m_1970; };       // the racer's car id
+struct CTagHeightSrc { char pad00[0xE84]; float m_boxMaxY; };       // the object at (car+0xCC0)->+0x40
+struct CTagHeightHolder { char pad00[0x40]; CTagHeightSrc *m_model; };
+struct CTagRacerId { char pad00[0x1970]; CgsID m_carId; };       // the racer's car id
 struct CHudCarView
 {
     char              pad000[0x204];
@@ -249,7 +249,7 @@ struct CHudCarView
     char              pad208[0x215 - 0x208];
     char              m_control;        // +0x215 1 = local human player
     char              pad216[0xCC0 - 0x216];
-    CTagHeightHolder *m_CC0;            // +0xCC0
+    CTagHeightHolder *m_definition;            // +0xCC0
     char              padCC4[0x13F4 - 0xCC4];
     CTagRacerId      *m_racer;          // +0x13F4
     char              pad13F8[0x242A - 0x13F8];
@@ -272,16 +272,16 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
 {
     CONV_STACK(money);
     CHudCarView *car = (CHudCarView *)this;
-    CTagHeightHolder *h = car->m_CC0;
+    CTagHeightHolder *h = car->m_definition;
     CVec4 pos;
-    g_hudTagHeight = h->m_40->m_E84;
+    g_hudTagHeight = h->m_model->m_boxMaxY;
     pos = car->m_matrix->row[3];
-    pos.y += h->m_40->m_E84;
+    pos.y += h->m_model->m_boxMaxY;
     unsigned short *text = (unsigned short *)((char *)tags + idx * 0x80 + 0x24);
     FormatMoney(text, money);
     int nameId;
     if (car->m_control == 1) {
-        int i = FindCarIndex(car->m_racer->m_1970);
+        int i = FindCarIndex(car->m_racer->m_carId);
         nameId = i > -1 ? g_hudCarText[i] : 0x4E9;
     } else {
         int i = FindTrafficIndex(g_trafficCarIds[car->m_traffic]);

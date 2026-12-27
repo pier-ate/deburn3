@@ -48,16 +48,16 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            g_netSession.Func_FC9F0();
+            g_netSession.Release();
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;
             if (LobbyResultIs(code, -0x38)) {
-                g_netSession.Func_FC9F0();
+                g_netSession.Release();
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
             } else if (LobbyResultIs(code, -0x35) || LobbyResultIs(code, -2) || LobbyResultIs(code, -0xC)) {
-                g_netSession.Func_FC9F0();
+                g_netSession.Release();
                 g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             } else {
                 LAUNCH_DATA data;
@@ -73,8 +73,8 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER: {
         *((bool *)this + 0x18) = false;
         bool hasCode = reinterpret_cast<char *>(&g_netSession)[0x984B] != 0;
-        g_menuFlow.m_state630.m_80 = false;
-        g_menuFlow.m_state630.m_82 = false;
+        g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         int prompt, text;
         if (hasCode) {
             int code = g_netSession.m_lobby.m_resultCount;
@@ -98,7 +98,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
             text = 0x8A;
             prompt = 9;
         }
-        g_screenMgr.m_s0F0C.Show(0xB20, text, prompt);
+        g_screenMgr.m_error.Show(0xB20, text, prompt);
         break;
     }
     }

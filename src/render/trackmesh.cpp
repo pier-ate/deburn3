@@ -78,9 +78,9 @@ static inline CVec4 NegatedColour(const CVec4 &c)
 // `m2` must be set before `fog`.
 void Render_Begin()
 {
-    CVec4 col = g_environment.m_entries[g_environment.m_130].m_sunDir;      // the sun's direction
+    CVec4 col = g_environment.m_entries[g_environment.m_entry].m_sunDir;      // the sun's direction
     CVec4 negCol = NegatedColour(col);
-    const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_130] + 0x10);
+    const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_entry] + 0x10);
     CVec4 lightB = *(CVec4 *)(0x660 + (char *) & g_graphicsManager);
     float m2 = -2.0f;
     SConst4 fog(krOneOverFarDistance, 0.0f, e.m_fogEnd, 0.0f);

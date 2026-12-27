@@ -63,7 +63,7 @@ bool CVehicle::ResetOnTrack(bool a, int b)
 
 // 0x1204C0: this=EAX, t=XMM0, aligned frame.
 static float g_t1204;
-void CVehicle::Func_1204C0(float t)
+void CVehicle::SetForwardSpeed(float t)
 {
     ALIGN_NEED();
     g_s1 = (int)this;

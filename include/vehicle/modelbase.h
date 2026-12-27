@@ -11,23 +11,23 @@
 class CB3RaceCar
 {
 public:
-    virtual bool Slot0();                       // 0x18D0E0 (vehiclemodel.cpp): the .bgv loader, true when done
-    virtual void Slot1();                       // 0x18D790 (vehiclemodel.cpp): per-frame tracking of the road key
-    virtual void Slot2();                       // 0x18DD20 (vehiclemodel.cpp): stops the voice, frees the slot
-    virtual void Slot3(int a);                  // 0x18E010 (vehiclemodel.cpp; ret 4)
-    virtual void Slot4() = 0;
-    virtual CVec4 Slot5();                      // 0x18DFD0 (vehiclemodel.cpp; hidden result pointer on the stack, ret 4): the position +0x40
-    virtual int  Slot6();                       // 0x18E000 (vehiclemodel.cpp): the int at +0x18D0
-    virtual bool Slot7() = 0;
-    virtual void Slot8(bool restart) = 0;
+    virtual bool Prepare();                       // 0x18D0E0 (vehiclemodel.cpp): the .bgv loader, true when done
+    virtual void Update();                       // 0x18D790 (vehiclemodel.cpp): per-frame tracking of the road key
+    virtual void Release();                       // 0x18DD20 (vehiclemodel.cpp): stops the voice, frees the slot
+    virtual void StartCrashing(int a);                  // 0x18E010 (vehiclemodel.cpp; ret 4)
+    virtual void StopCrashing() = 0;
+    virtual CVec4 GetPosition();                      // 0x18DFD0 (vehiclemodel.cpp; hidden result pointer on the stack, ret 4): the position +0x40
+    virtual int  GetSlice();                       // 0x18E000 (vehiclemodel.cpp): the int at +0x18D0
+    virtual bool PrepareSound() = 0;
+    virtual void OnSetActive(bool restart) = 0;
 };
 
 // The cars that a planner drives, or can take over: the AI's and the local players'.
 class CPlannedCar : public CB3RaceCar
 {
 public:
-    virtual void Slot8(bool restart);           // 0x171650 (ai/b3aicar.cpp; ret 4)
-    virtual void Slot9();                       // 0x170B30 (ai/b3aicar.cpp; aligned frame)
+    virtual void OnSetActive(bool restart);           // 0x171650 (ai/b3aicar.cpp; ret 4)
+    virtual void UpdateOutOfRange();                       // 0x170B30 (ai/b3aicar.cpp; aligned frame)
 };
 
 #endif

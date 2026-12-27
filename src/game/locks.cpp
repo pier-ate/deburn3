@@ -81,71 +81,71 @@ void CB3MemoryManager::Update()
 {
     if (m_modeHold > 0 && --m_modeHold == 0)
         mode = -1;
-    CountDown(m_rec054.busy);
-    CountDown(m_rec064.busy);
-    CountDown(m_rec074[0].busy);
-    CountDown(m_rec074[1].busy);
-    CountDown(m_rec074[2].busy);
-    CountDown(m_rec074[3].busy);
-    CountDown(m_rec074[4].busy);
-    CountDown(m_rec074[5].busy);
-    CountDown(m_rec074[6].busy);
-    CountDown(m_rec074[7].busy);
-    CountDown(m_rec074[8].busy);
-    CountDown(m_rec014.busy);
-    CountDown(m_rec024.busy);
-    CountDown(m_rec034.busy);
-    CountDown(m_rec344.busy);
-    CountDown(m_rec174.busy);
+    CountDown(m_raceCameraData.busy);
+    CountDown(m_snapshotBuffer.busy);
+    CountDown(m_loadingScreen[0].busy);
+    CountDown(m_loadingScreen[1].busy);
+    CountDown(m_loadingScreen[2].busy);
+    CountDown(m_loadingScreen[3].busy);
+    CountDown(m_loadingScreen[4].busy);
+    CountDown(m_loadingScreen[5].busy);
+    CountDown(m_loadingScreen[6].busy);
+    CountDown(m_loadingScreen[7].busy);
+    CountDown(m_loadingScreen[8].busy);
+    CountDown(m_globalText.busy);
+    CountDown(m_headText.busy);
+    CountDown(m_progressionData.busy);
+    CountDown(m_racePickups.busy);
+    CountDown(m_raceBloom.busy);
     CountDown(m_rec164.busy);
-    CountDown(m_rec354.busy);
-    CountDown(m_rec184[0].busy);
-    CountDown(m_rec184[1].busy);
-    CountDown(m_rec184[2].busy);
-    CountDown(m_rec184[3].busy);
-    CountDown(m_rec184[4].busy);
-    CountDown(m_rec184[5].busy);
-    CountDown(m_rec184[6].busy);
-    CountDown(m_rec184[7].busy);
-    CountDown(m_rec184[8].busy);
-    CountDown(m_rec184[9].busy);
+    CountDown(m_raceSharedCarData.busy);
+    CountDown(m_raceStreamBlocksA[0].busy);
+    CountDown(m_raceStreamBlocksA[1].busy);
+    CountDown(m_raceStreamBlocksA[2].busy);
+    CountDown(m_raceStreamBlocksA[3].busy);
+    CountDown(m_raceStreamBlocksA[4].busy);
+    CountDown(m_raceStreamBlocksA[5].busy);
+    CountDown(m_raceStreamBlocksA[6].busy);
+    CountDown(m_raceStreamBlocksA[7].busy);
+    CountDown(m_raceStreamBlocksA[8].busy);
+    CountDown(m_raceStreamBlocksA[9].busy);
     for (int i = 0; i < 18; i++)
-        CountDown(m_rec224[i].busy);
-    CountDown(m_rec804.busy);
-    CountDown(m_rec494.busy);
+        CountDown(m_raceStreamBlocksB[i].busy);
+    CountDown(m_crashPickups.busy);
+    CountDown(m_crashBloom.busy);
     CountDown(m_rec484.busy);
-    CountDown(m_rec814.busy);
+    CountDown(m_crashSharedCarData.busy);
     for (int i = 0; i < 19; i++)
-        CountDown(m_rec4a4[i].busy);
+        CountDown(m_crashStreamBlocksA[i].busy);
     for (int i = 0; i < 35; i++)
-        CountDown(m_rec5d4[i].busy);
-    CountDown(m_rec004.busy);
-    CountDown(m_rec044.busy);
+        CountDown(m_crashStreamBlocksB[i].busy);
+    CountDown(m_globalTextures.busy);
+    CountDown(m_soundBanks.busy);
     for (int i = 0; i < 12; i++) {
-        CountDown(m_rec364[i].busy);
-        CountDown(m_rec824[i].busy);
+        CountDown(m_raceTrafficModels[i].busy);
+        CountDown(m_crashTrafficModels[i].busy);
     }
-    CountDown(m_rec104[0].busy);
-    CountDown(m_rec424[0].busy);
-    CountDown(m_rec104[1].busy);
-    CountDown(m_rec424[1].busy);
-    CountDown(m_rec104[2].busy);
-    CountDown(m_rec424[2].busy);
-    CountDown(m_rec104[3].busy);
-    CountDown(m_rec424[3].busy);
-    CountDown(m_rec104[4].busy);
-    CountDown(m_rec424[4].busy);
-    CountDown(m_rec104[5].busy);
-    CountDown(m_rec424[5].busy);
-    CountDown(m_rec8e4[0].busy);
-    CountDown(m_rec8e4[1].busy);
-    CountDown(m_rec924.busy);
+    CountDown(m_raceCarModels[0].busy);
+    CountDown(m_crashCarModels[0].busy);
+    CountDown(m_raceCarModels[1].busy);
+    CountDown(m_crashCarModels[1].busy);
+    CountDown(m_raceCarModels[2].busy);
+    CountDown(m_crashCarModels[2].busy);
+    CountDown(m_raceCarModels[3].busy);
+    CountDown(m_crashCarModels[3].busy);
+    CountDown(m_raceCarModels[4].busy);
+    CountDown(m_crashCarModels[4].busy);
+    CountDown(m_raceCarModels[5].busy);
+    CountDown(m_crashCarModels[5].busy);
+    CountDown(m_menuCarModels[0].busy);
+    CountDown(m_menuCarModels[1].busy);
+    CountDown(m_menuEnvironment.busy);
     CountDown(m_rec914.busy);
-    CountDown(m_rec934.busy);
-    CountDown(m_rec944.busy);
-    CountDown(m_rec964.busy);
-    CountDown(m_rec974.busy);
-    CountDown(m_rec904.busy);
+    CountDown(m_menuBloom.busy);
+    CountDown(m_frontEndTextures.busy);
+    CountDown(m_moviePackets.busy);
+    CountDown(m_stageHeaders.busy);
+    CountDown(m_globeData.busy);
     CountDown(m_rec954.busy);
 }
 
@@ -161,24 +161,24 @@ bool CB3MemoryManager::SetMode(int newMode)
 
 // FUNCTION: 0x00019110
 // Virtual (slot 2/3 of CB3MemoryManager, game/statustable.h).
-// The lock of the record SetDone (0x19460) would mark, tried with the mode as owner.
-int CB3MemoryManager::TryLock(int type, int index)
+// The lock of the record ReleaseBlock (0x19460) would mark, tried with the mode as owner.
+int CB3MemoryManager::AcquireBlock(int type, int index)
 {
     switch (type) {
     case 0:
-        return m_rec054.TryAcquire(mode);
+        return m_raceCameraData.TryAcquire(mode);
     case 1:
         if (mode == 0)
-            return m_rec8e4[index].TryAcquire(mode);
+            return m_menuCarModels[index].TryAcquire(mode);
         else if (mode == 2)
-            return m_rec424[index].TryAcquire(mode);
+            return m_crashCarModels[index].TryAcquire(mode);
         else
-            return m_rec104[index].TryAcquire(mode);
+            return m_raceCarModels[index].TryAcquire(mode);
     case 2:
         if (mode == 2)
-            return m_rec824[index].TryAcquire(mode);
+            return m_crashTrafficModels[index].TryAcquire(mode);
         else
-            return m_rec364[index].TryAcquire(mode);
+            return m_raceTrafficModels[index].TryAcquire(mode);
     case 3:
         if (mode == 0)
             return m_rec914.TryAcquire(mode);
@@ -188,82 +188,82 @@ int CB3MemoryManager::TryLock(int type, int index)
             return m_rec164.TryAcquire(mode);
     case 5:
         if (mode == 0)
-            return m_rec934.TryAcquire(mode);
+            return m_menuBloom.TryAcquire(mode);
         else if (mode == 2)
-            return m_rec494.TryAcquire(mode);
+            return m_crashBloom.TryAcquire(mode);
         else
-            return m_rec174.TryAcquire(mode);
+            return m_raceBloom.TryAcquire(mode);
     case 6:
         if (mode == 2)
-            return m_rec4a4[index].TryAcquire(mode);
+            return m_crashStreamBlocksA[index].TryAcquire(mode);
         else
-            return m_rec184[index].TryAcquire(mode);
+            return m_raceStreamBlocksA[index].TryAcquire(mode);
     case 7:
         if (mode == 2)
-            return m_rec5d4[index].TryAcquire(mode);
+            return m_crashStreamBlocksB[index].TryAcquire(mode);
         else
-            return m_rec224[index].TryAcquire(mode);
+            return m_raceStreamBlocksB[index].TryAcquire(mode);
     case 8:
-        return m_rec064.TryAcquire(mode);
+        return m_snapshotBuffer.TryAcquire(mode);
     case 9:
         if (mode == 2)
-            return m_rec804.TryAcquire(mode);
+            return m_crashPickups.TryAcquire(mode);
         else
-            return m_rec344.TryAcquire(mode);
+            return m_racePickups.TryAcquire(mode);
     case 10:
-        return m_rec014.TryAcquire(mode);
+        return m_globalText.TryAcquire(mode);
     case 11:
-        return m_rec024.TryAcquire(mode);
+        return m_headText.TryAcquire(mode);
     case 13:
         if (mode == 2)
-            return m_rec814.TryAcquire(mode);
+            return m_crashSharedCarData.TryAcquire(mode);
         else
-            return m_rec354.TryAcquire(mode);
+            return m_raceSharedCarData.TryAcquire(mode);
     case 12:
-        return m_rec034.TryAcquire(mode);
+        return m_progressionData.TryAcquire(mode);
     case 14:
-        return ((CLock *)&m_rec004.busy)->TryAcquire(mode);
+        return ((CLock *)&m_globalTextures.busy)->TryAcquire(mode);
     case 15:
-        return m_rec044.TryAcquire(mode);
+        return m_soundBanks.TryAcquire(mode);
     case 16:
-        return m_rec944.TryAcquire(mode);
+        return m_frontEndTextures.TryAcquire(mode);
     case 17:
-        return m_rec964.TryAcquire(mode);
+        return m_moviePackets.TryAcquire(mode);
     case 18:
-        return m_rec974.TryAcquire(mode);
+        return m_stageHeaders.TryAcquire(mode);
     case 19:
-        return m_rec904.TryAcquire(mode);
+        return m_globeData.TryAcquire(mode);
     case 20:
         return m_rec954.TryAcquire(mode);
     case 21:
-        return m_rec074[index].TryAcquire(mode);
+        return m_loadingScreen[index].TryAcquire(mode);
     case 22:
-        return m_rec074[8].TryAcquire(mode);
+        return m_loadingScreen[8].TryAcquire(mode);
     }
     return 0;
 }
 
 // FUNCTION: 0x00019460
-// Gives back the record that TryLock took: its busy count runs down from kStatusDone.
-void CB3MemoryManager::SetDone(int type, int index)
+// Gives back the record that AcquireBlock took: its busy count runs down from kStatusDone.
+void CB3MemoryManager::ReleaseBlock(int type, int index)
 {
     switch (type) {
     case 0:
-        m_rec054.busy = kStatusDone;
+        m_raceCameraData.busy = kStatusDone;
         break;
     case 1:
         if (mode == 0)
-            m_rec8e4[index].busy = kStatusDone;
+            m_menuCarModels[index].busy = kStatusDone;
         else if (mode == 2)
-            m_rec424[index].busy = kStatusDone;
+            m_crashCarModels[index].busy = kStatusDone;
         else
-            m_rec104[index].busy = kStatusDone;
+            m_raceCarModels[index].busy = kStatusDone;
         break;
     case 2:
         if (mode == 2)
-            m_rec824[index].busy = kStatusDone;
+            m_crashTrafficModels[index].busy = kStatusDone;
         else
-            m_rec364[index].busy = kStatusDone;
+            m_raceTrafficModels[index].busy = kStatusDone;
         break;
     case 3:
         if (mode == 0)
@@ -275,95 +275,95 @@ void CB3MemoryManager::SetDone(int type, int index)
         break;
     case 5:
         if (mode == 0)
-            m_rec934.busy = kStatusDone;
+            m_menuBloom.busy = kStatusDone;
         else if (mode == 2)
-            m_rec494.busy = kStatusDone;
+            m_crashBloom.busy = kStatusDone;
         else
-            m_rec174.busy = kStatusDone;
+            m_raceBloom.busy = kStatusDone;
         break;
     case 6:
         if (mode == 2)
-            m_rec4a4[index].busy = kStatusDone;
+            m_crashStreamBlocksA[index].busy = kStatusDone;
         else
-            m_rec184[index].busy = kStatusDone;
+            m_raceStreamBlocksA[index].busy = kStatusDone;
         break;
     case 7:
         if (mode == 2)
-            m_rec5d4[index].busy = kStatusDone;
+            m_crashStreamBlocksB[index].busy = kStatusDone;
         else
-            m_rec224[index].busy = kStatusDone;
+            m_raceStreamBlocksB[index].busy = kStatusDone;
         break;
     case 8:
-        m_rec064.busy = kStatusDone;
+        m_snapshotBuffer.busy = kStatusDone;
         break;
     case 9:
         if (mode == 2)
-            m_rec804.busy = kStatusDone;
+            m_crashPickups.busy = kStatusDone;
         else
-            m_rec344.busy = kStatusDone;
+            m_racePickups.busy = kStatusDone;
         break;
     case 10:
-        m_rec014.busy = kStatusDone;
+        m_globalText.busy = kStatusDone;
         break;
     case 11:
-        m_rec024.busy = kStatusDone;
+        m_headText.busy = kStatusDone;
         break;
     case 13:
         if (mode == 2)
-            m_rec814.busy = kStatusDone;
+            m_crashSharedCarData.busy = kStatusDone;
         else
-            m_rec354.busy = kStatusDone;
+            m_raceSharedCarData.busy = kStatusDone;
         break;
     case 12:
-        m_rec034.busy = kStatusDone;
+        m_progressionData.busy = kStatusDone;
         break;
     case 14:
-        m_rec004.busy = kStatusDone;
+        m_globalTextures.busy = kStatusDone;
         break;
     case 15:
-        m_rec044.busy = kStatusDone;
+        m_soundBanks.busy = kStatusDone;
         break;
     case 16:
-        m_rec944.busy = kStatusDone;
+        m_frontEndTextures.busy = kStatusDone;
         break;
     case 17:
-        m_rec964.busy = kStatusDone;
+        m_moviePackets.busy = kStatusDone;
         break;
     case 20:
         m_rec954.busy = kStatusDone;
         break;
     case 18:
-        m_rec974.busy = kStatusDone;
+        m_stageHeaders.busy = kStatusDone;
         break;
     case 19:
-        m_rec904.busy = kStatusDone;
+        m_globeData.busy = kStatusDone;
         break;
     case 21:
-        m_rec074[index].busy = kStatusDone;
+        m_loadingScreen[index].busy = kStatusDone;
         break;
     case 22:
-        m_rec074[8].busy = kStatusDone;
+        m_loadingScreen[8].busy = kStatusDone;
         break;
     }
 }
 
 // FUNCTION: 0x000196f0
 // The size of a type's records in the current mode.
-int CB3MemoryManager::GetValue(int type)
+int CB3MemoryManager::GetBlockSize(int type)
 {
     switch (type) {
     case 0:
-        return m_rec054.size;
+        return m_raceCameraData.size;
     case 1:
         if (mode == 0)
-            return m_rec8e4[0].size;
+            return m_menuCarModels[0].size;
         if (mode == 2)
-            return m_rec424[0].size;
-        return m_rec104[0].size;
+            return m_crashCarModels[0].size;
+        return m_raceCarModels[0].size;
     case 2:
         if (mode == 2)
-            return m_rec824[0].size;
-        return m_rec364[0].size;
+            return m_crashTrafficModels[0].size;
+        return m_raceTrafficModels[0].size;
     case 3:
         if (mode == 0)
             return m_rec914.size;
@@ -372,52 +372,52 @@ int CB3MemoryManager::GetValue(int type)
         return m_rec164.size;
     case 5:
         if (mode == 0)
-            return m_rec934.size;
+            return m_menuBloom.size;
         if (mode == 2)
-            return m_rec494.size;
-        return m_rec174.size;
+            return m_crashBloom.size;
+        return m_raceBloom.size;
     case 6:
         if (mode == 2)
-            return m_rec4a4[0].size;
-        return m_rec184[0].size;
+            return m_crashStreamBlocksA[0].size;
+        return m_raceStreamBlocksA[0].size;
     case 7:
         if (mode == 2)
-            return m_rec5d4[0].size;
-        return m_rec224[0].size;
+            return m_crashStreamBlocksB[0].size;
+        return m_raceStreamBlocksB[0].size;
     case 8:
-        return m_rec064.size;
+        return m_snapshotBuffer.size;
     case 9:
         if (mode == 2)
-            return m_rec804.size;
-        return m_rec344.size;
+            return m_crashPickups.size;
+        return m_racePickups.size;
     case 10:
-        return m_rec014.size;
+        return m_globalText.size;
     case 11:
-        return m_rec024.size;
+        return m_headText.size;
     case 13:
         if (mode == 2)
-            return m_rec814.size;
-        return m_rec354.size;
+            return m_crashSharedCarData.size;
+        return m_raceSharedCarData.size;
     case 12:
-        return m_rec034.size;
+        return m_progressionData.size;
     case 14:
-        return m_rec004.size;
+        return m_globalTextures.size;
     case 15:
-        return m_rec044.size;
+        return m_soundBanks.size;
     case 16:
-        return m_rec944.size;
+        return m_frontEndTextures.size;
     case 17:
-        return m_rec964.size;
+        return m_moviePackets.size;
     case 20:
         return m_rec954.size;
     case 18:
-        return m_rec974.size;
+        return m_stageHeaders.size;
     case 19:
-        return m_rec904.size;
+        return m_globeData.size;
     case 21:
-        return m_rec074[0].size;
+        return m_loadingScreen[0].size;
     case 22:
-        return m_rec074[8].size;
+        return m_loadingScreen[8].size;
     }
     return -1;
 }

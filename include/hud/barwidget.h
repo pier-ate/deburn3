@@ -10,51 +10,51 @@ class CB3HUDScore : public CB3HUDComponent
 public:
     virtual void Update(float dt);              // 0x00058380
 
-    void Refresh(float dt);                     // 0x000585B0 (this=ESI, dt on the stack, ret 4)
+    void UpdateScoreObject(float dt);                     // 0x000585B0 (this=ESI, dt on the stack, ret 4)
 
     // 0x00056DB0 (strikeout.cpp; ps2 name CB3HUDScore::Prepare): the widget's set-up. this=ESI, flags=EAX,
     // anchor=ECX, mask=EDX, player on the stack (ret 4).
     bool Prepare(int anchor, int flags, int player, int mask);
 
-    int          m_20, m_24, m_28, m_2c;    // +0x20
+    int          m_scoreLabel, m_scoreText, m_scoreBar, m_messageText;    // +0x20
     struct CGt2dFrame *m_node;             // +0x30
     char         m_pad34[0xB4 - 0x34];
-    float        m_b4;                  // +0xB4
+    float        m_messageUntil;                  // +0xB4
     char         m_padB8[0xC0 - 0xB8];
     int          m_c0;                  // +0xC0
-    short        m_c4;                  // +0xC4 the pool id
+    short        m_messagePool;                  // +0xC4 the pool id
     char         m_padC6[2];
     struct CRacer *m_racer;             // +0xC8
     struct CRaceProgress *m_progress;   // +0xCC
     int          m_playerIdx;           // +0xD0 the local player (CB3HUDComponent::m_player is a char at +0x1C)
-    int          m_d4, m_d8;            // +0xD4
-    int          m_slot[2];             // +0xDC the two shown values (SetBarSlot)
-    int          m_total;               // +0xE4 their sum
+    int          m_shownTakedowns, m_lastSplit;            // +0xD4
+    int          m_heldPoints[2];             // +0xDC the two shown values (SetBarSlot)
+    int          m_heldTotal;               // +0xE4 their sum
     char         m_padE8[0x108 - 0xE8];
-    int          m_108, m_10c;          // +0x108
-    float        m_pos;                 // +0x110 the slide position (SetBarSlot)
-    float        m_114;                 // +0x114
-    float        m_118;                 // +0x118
-    bool         m_11c[5];              // +0x11C
+    int          m_shownPoints, m_targetPoints;          // +0x108
+    float        m_scoreTimeLeft;                 // +0x110 the slide position (SetBarSlot)
+    float        m_lastTakedownDelay;                 // +0x114
+    float        m_finishCountdown;                 // +0x118
+    bool         m_messageShown[5];              // +0x11C
     bool         m_bonus;               // +0x121 (bonus event)
     char         m_pad122[2];
-    float        m_124;                 // +0x124
+    float        m_boostPromptDelay;                 // +0x124
     char         m_pad128[0x130 - 0x128];
-    float        m_130;                 // +0x130
-    int          m_134;                 // +0x134
+    float        m_nextDistance;                 // +0x130
+    int          m_racersLeft;                 // +0x134
     int          m_138;                 // +0x138
     short        m_13c;                 // +0x13C
     bool         m_on;                  // +0x13E
     bool         m_13f;                 // +0x13F
-    bool         m_140;                 // +0x140
-    bool         m_141;                 // +0x141
+    bool         m_showFinalLap;                 // +0x140
+    bool         m_showGaps;                 // +0x141
     bool         m_142;                 // +0x142
 };
 
 // The sprite holder of a bar gauge (0x583B0 reads its slide time at +0x8C and moves the sprite at +4).
 struct CBarGauge
 {
-    int         m_00;                   // +0x00
+    int         text;                   // +0x00
     CHudSprite *sprite;                 // +0x04
     char        pad08[0x8C - 0x08];
     float       slide;                  // +0x8C
@@ -62,10 +62,10 @@ struct CBarGauge
 
 // A text bar entry kept by the HUD bar code (0x57FA0, this=EBX): CBarGauge's head, the text at +8, the
 // bar's y at +0x88, the slide time at +0x8C (CBarGauge::slide), the first sprite word at +0x90 and the
-// pool layer at +0x98. `m_00` is the text sprite (CHudSprite *) and `sprite` the root it hangs from.
+// pool layer at +0x98. `text` is the text sprite (CHudSprite *) and `sprite` the root it hangs from.
 struct CBarEntry : CBarGauge
 {
-    int   m_90;                         // +0x90 copy of the text sprite's first word
+    int   savedText;                         // +0x90 copy of the text sprite's first word
     int   pad94;                        // +0x94
     short layer;                        // +0x98 pool layer
 };

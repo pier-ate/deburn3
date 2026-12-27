@@ -130,8 +130,8 @@ void Crt_2425D0(void *) {}
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
 // 0x1BA500: the 'SPAM' request's callback is the login callback
 #pragma comment(linker, "/alternatename:?LobbyStateCallback@@YAXHHHPAVCLobbyClient@@@Z=?LobbyLoginCallback@@YAXHHHPAVCLobbyClient@@@Z")
-// 0x8A2F0: CB3RoadRageResultsPage's slot 3 (`this` unused), called directly by CB3OnlineCrashResultsPage::Slot3 0x96B30
-#pragma comment(linker, "/alternatename:?ApplyIncrease@CB3OnlineCrashResultsPage@@QAEXH@Z=?Slot3@CB3RoadRageResultsPage@@UAEXH@Z")
+// 0x8A2F0: CB3RoadRageResultsPage's slot 3 (`this` unused), called directly by CB3OnlineCrashResultsPage::ReplaceRow 0x96B30
+#pragma comment(linker, "/alternatename:?ApplyIncrease@CB3OnlineCrashResultsPage@@QAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")
 // the kernel imports above
 #pragma comment(linker, "/alternatename:__imp__RtlEnterCriticalSection@4=_PortImpRtlEnter")
 #pragma comment(linker, "/alternatename:__imp__RtlLeaveCriticalSection@4=_PortImpRtlLeave")

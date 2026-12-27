@@ -127,15 +127,15 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 
 CB3CrashJunctionSelectPage g_screen;
-void CB3CrashJunctionSelectPage::Slot1() { g_ssClob(); }
+void CB3CrashJunctionSelectPage::Release() { g_ssClob(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
     CScreen *scr = &g_screen;
-    scr->Slot0();
+    scr->Update();
     // 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5: the screen at 0x55C694 in ECX, flag in AL.
     g_screen.Start(which == 0, g_ssSink[4], g_ssSink[5], g_ssSink[6]);
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.

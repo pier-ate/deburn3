@@ -120,7 +120,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
         CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
         m_clip->size = sz;
     }
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_clip;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_clip;
     s_window.scale = 1.0f;
     s_window.height = krTextSize;
     {
@@ -152,7 +152,7 @@ void CB3PageTextComponent::Release()
     if (m_cursor)
         g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
     g_feFade.m_texDict.Free(m_layer, m_frame);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;

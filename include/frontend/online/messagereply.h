@@ -10,16 +10,16 @@
 class CB3OnlineReadMailMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xAF960 (this ECX): runs the state handler during phase 5
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xAF960 (this ECX): runs the state handler during phase 5
+    void Release();                       // 0x20CD0 (the shared empty function)
     void CancelWait();                  // 0xAFBE0 (this ECX): leaves state 1, hides the 0xF40 widget
     void PollPrompt();                  // 0xAFB60 (this on the stack, ret 4): state 5
     void PollAccept();                  // 0xB0160 (this unused): state 2, accepts when the prompt answers
 
-    void State0();                      // 0xAFCD0 (this EAX)
-    void State1();                      // 0xAFF30 (this on the stack, ret 4)
-    void State3();                      // 0xB03B0 (this on the stack, ret 4)
-    void State4();                      // 0xB0270 (this EBX)
+    void UpdateMenu();                      // 0xAFCD0 (this EAX)
+    void UpdateKeyboard();                      // 0xAFF30 (this on the stack, ret 4)
+    void PollLeavePrompt();                      // 0xB03B0 (this on the stack, ret 4)
+    void PollMutePrompt();                      // 0xB0270 (this EBX)
     bool Activate();                    // 0xAF7B0 (this on the stack, ret 4): makes the screen current and builds its widgets
     void SendEnteredText();             // 0xAF9E0 (this EBX)
 

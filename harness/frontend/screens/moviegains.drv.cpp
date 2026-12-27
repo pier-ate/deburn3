@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/screens/moviegains.cpp (CB3CarAwardPage Slot0 0x714A0, Slot1 0x715F0).
+// Harness driver for src/frontend/screens/moviegains.cpp (CB3CarAwardPage Update 0x714A0, Release 0x715F0).
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_PLAY
@@ -139,7 +139,7 @@ void CB3BackgroundComponent::FadeTo(float target)
     m_fade = target;
     m_fadeTime = target;
 }
-void CB3BackgroundComponent::Func_BA1C0(float t)
+void CB3BackgroundComponent::FadePatternTo(float t)
 {
     // esc328: `this` used once after the call went to the stack (R2: `push esi`, ret 8); used through a member
     // store as FadeTo it arrives in ESI as in the game.
@@ -159,7 +159,7 @@ static __declspec(noinline) void CallShow(CCarUnlockScreen *s)
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
     CallShow((CCarUnlockScreen *)&g_screen);
 }

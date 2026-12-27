@@ -2,7 +2,7 @@
 // docs/research/pc-port.md "PC settings").
 //
 // It is drawn like the game's option screens (GAMEPLAY CB3MyBurnoutSettingsGameplayPage, AUDIO CB3MyBurnoutSettingsAudioPage): a CB3VOptionsSelectComponent
-// list (g_widgetMgr.m_w0B9C, up to 9 rows: label, value box and value text or a volume bar), the DRIVER DETAILS heading
+// list (g_widgetMgr.m_vOptionsSelect, up to 9 rows: label, value box and value text or a volume bar), the DRIVER DETAILS heading
 // with the page's caption, the fader and the prompt bar (Cancel / Change / Confirm). All pages share one screen
 // object: the top page (DISPLAY, GRAPHICS, AUDIO, CONTROLS), a page of settings per category, and two keyboard pages
 // (the keys of the d-pad / Start / Back, and of the buttons and triggers; CONTROLS' KEYBOARD row opens the first,
@@ -175,8 +175,8 @@ void Widen(UChar *dst, size_t n, const char *src)
 class CPcSettingsScreen : public CScreen
 {
 public:
-    void Slot0();                       // the per-frame input (the front end's screen tick)
-    void Slot1() {}                     // release: the widgets are released by CFeFade::Reset
+    void Update();                       // the per-frame input (the front end's screen tick)
+    void Release() {}                     // release: the widgets are released by CFeFade::Reset
 
     void Open(int page, int cursor);
     void ShowRow(int i);
@@ -187,7 +187,7 @@ public:
 
     CFeListPos m_list;                  // the cursor and row count (also the SMenuHeader the widget takes)
     SMenuBody m_before;                 // always zero: the widget's first tick reads the row in front of the table
-                                        // (0xF0372 with selection -1) and recolours row 9 from its m_0e
+                                        // (0xF0372 with selection -1) and recolours row 9 from its m_disabled
     SMenuBody m_body[9];
     const UChar *m_table[9][1];         // T_CHOICE: the one text of each row's table (value 0)
     UChar m_value[9][64];
@@ -379,7 +379,7 @@ void CPcSettingsScreen::ShowId(int id)
 // The row's value, drawn by the widget (SetItem: value text, or the bar's level)
 void CPcSettingsScreen::ShowRow(int i)
 {
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[i].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
     if (type == T_ACTION)
         return;
     if (type == T_BAR) {
@@ -388,8 +388,8 @@ void CPcSettingsScreen::ShowRow(int i)
             v = 20;
         if (v < 0)
             v = 0;
-        g_widgetMgr.m_w0B9C.Items()[i].m_00[0xC] = (char)v;   // the bar's level, as the AUDIO screen keeps it
-        g_widgetMgr.m_w0B9C.SetItem(i, v, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xC] = (char)v;   // the bar's level, as the AUDIO screen keeps it
+        g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krItemTextCentreX[type]);
         return;
     }
     char text[64];
@@ -398,7 +398,7 @@ void CPcSettingsScreen::ShowRow(int i)
     else
         FormatValue(m_page, i, text, sizeof text);
     Widen(m_value[i], 64, text);
-    g_widgetMgr.m_w0B9C.SetItem(i, 0, krItemTextCentreX[type]);
+    g_widgetMgr.m_vOptionsSelect.SetItem(i, 0, krItemTextCentreX[type]);
 }
 
 void CPcSettingsScreen::Open(int page, int cursor)
@@ -423,13 +423,13 @@ void CPcSettingsScreen::Open(int page, int cursor)
         b->items = rows[i].type == T_TEXT ? (void *)m_value[i] : (void *)m_table[i];
         b->style = rows[i].type == T_BAR ? 0x13 : 1;
         b->kind = rows[i].type;
-        b->m_0e = 0;
-        b->m_10 = 0;
+        b->m_disabled = 0;
+        b->m_choiceDisabled = 0;
     }
     // centred lower than the game's 240 when the page is long: the widget's panel starts 48 above the first row and
     // would cover the DRIVER DETAILS heading with 9 rows
     float centre = count > 7 ? 240.0f + (float)(count - 7) * 16.0f : 240.0f;
-    g_widgetMgr.m_w0B9C.OpenList((const SMenuHeader *)&m_list, centre, m_body);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)&m_list, centre, m_body);
     for (int i = 0; i < count; i++)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);
@@ -437,10 +437,10 @@ void CPcSettingsScreen::Open(int page, int cursor)
         // from the pause menu: as the AUDIO screen opened from there (CB3MyBurnoutSettingsAudioPage::Prepare 0x828F0, modes 1 / 2):
         // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
         // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
-        g_widgetMgr.m_w0A98.SetText(5, m_caption);
-        CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+        g_widgetMgr.m_heading.SetText(5, m_caption);
+        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
         int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
-        fader.m_64 = g_feFade.m_19fd;
+        fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
@@ -453,19 +453,19 @@ void CPcSettingsScreen::Open(int page, int cursor)
         // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
         void *self = g_feFade.m_screen;
-        g_feFade.m_screen = &g_screenMgr.m_s18B4;
-        g_widgetMgr.m_w0A98.SetText(0xE, m_caption);
+        g_feFade.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
+        g_widgetMgr.m_heading.SetText(0xE, m_caption);
         g_feFade.m_screen = self;
-        g_widgetMgr.m_w0000.Open(0);
+        g_widgetMgr.m_background.Open(0);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
     // top and keyboard pages (B goes back, A picks a row), as the SETTINGS menu
     unsigned race = s_inRace ? 0x80 : 0;
     if (IsSettingsPage(page))
-        g_widgetMgr.m_w0D80.Prepare(0x10A | race, 0xF);
+        g_widgetMgr.m_prompts.Prepare(0x10A | race, 0xF);
     else
-        g_widgetMgr.m_w0D80.Prepare(0x105 | race, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_prompts.Prepare(0x105 | race, 3);
+    g_widgetMgr.m_promptBar.Refresh();
 }
 
 void CPcSettingsScreen::ChangeValue(int row, int dir)
@@ -562,7 +562,7 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     if (!memcmp(&st, &PortSettingsGet(), sizeof st))
         return;
     Apply(st);
-    g_sfx.Func_141400();                 // the option screens' change cue
+    g_sfx.PlayVertical();                 // the option screens' change cue
     ShowRow(row);
     if (id == ID_WIDE) {
         ShowId(ID_RES);                  // the resolution's width follows the shape
@@ -590,7 +590,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
         PlayFeBackSound();
 }
 
-void CPcSettingsScreen::Slot0()
+void CPcSettingsScreen::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -606,8 +606,8 @@ void CPcSettingsScreen::Slot0()
         ShowId(ID_RES);
         ShowId(ID_AA);                                       // and so can the supersampling factor in force
     }
-    // the pad of the player who paused (the AUDIO screen's Slot0 0x82BB0 in a race), else player 0's
-    char who = s_inRace && g_game.feLocalPlayer >= 0 ? (char)g_game.feLocalPlayer : 0;
+    // the pad of the player who paused (the AUDIO screen's Update 0x82BB0 in a race), else player 0's
+    char who = s_inRace && g_game.pausedBy >= 0 ? (char)g_game.pausedBy : 0;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
     if (m_capture >= 0) {
         // waiting for a key: the keyboard feeds no pad meanwhile; Escape or the gamepad's B cancels
@@ -628,14 +628,14 @@ void CPcSettingsScreen::Slot0()
                     st.keys[j] = old;   // the key another action had: swapped
             st.keys[a] = code;
             Apply(st);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
         }
         for (int i = 0; i < m_list.count; i++)
             ShowRow(i);
         return;
     }
     if (s_inRace && (char)pad->Button12(true)) {
-        // Start resumes the race from any page, as from the pause menu's AUDIO screen (CB3MyBurnoutSettingsAudioPage::Slot0 0x82BB0:
+        // Start resumes the race from any page, as from the pause menu's AUDIO screen (CB3MyBurnoutSettingsAudioPage::Update 0x82BB0:
         // code 6 with the slide-out, which the options flow state turns into the race state +0x30). The settings stay
         // as they are now (every change is already live) and are saved, as a Confirm would.
         PortSettingsSave();
@@ -683,7 +683,7 @@ void CPcSettingsScreen::Slot0()
             for (int a = 0; a < PK_COUNT; a++)
                 st.keys[a] = PortDefaultKey(a);
             Apply(st);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             for (int i = 0; i < m_list.count; i++)
                 ShowRow(i);
         } else if (def.action >= 0) {

@@ -18,7 +18,7 @@
 class CB3ScrollBarComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xE2B50 (update)
+    void UpdateFrame(int arg);                // 0xE2B50 (update)
     void Release();                     // 0xE2CE0
 
     // 0xE2880: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8. The parameters must stay in

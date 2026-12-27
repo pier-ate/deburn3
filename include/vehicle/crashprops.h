@@ -27,7 +27,7 @@ struct CCrashState
 struct CCrashProp
 {
     char           pad00[0xC0];
-    CVec4          m_c0;                // +0xC0
+    CVec4          m_direction;                // +0xC0
     char           padD0[0x160 - 0xD0];
     CCrashState    m_state;             // +0x160
 
@@ -68,10 +68,10 @@ struct ICrashSlotOwner
 // One flow-car mark of the record table (12 bytes at +0x278 + 12 * g_hudCarCount).
 struct CFlowMark
 {
-    float f0;                           // +0x00
-    int   i4;                           // +0x04
-    bool  b8;                           // +0x08 random coin flip (rand * scale > 0.5)
-    bool  b9;                           // +0x09
+    float slideTime;                           // +0x00
+    int   target;                           // +0x04
+    bool  rolled;                           // +0x08 random coin flip (rand * scale > 0.5)
+    bool  thrown;                           // +0x09
     bool  bA;                           // +0x0A
     char  padB;
 };
@@ -105,7 +105,7 @@ struct SCrashCar
     CMatrix      *m_matrix;             // +0x204
     char          pad208[0x2424 - 0x208];
     CSlotCar     *m_towed;              // +0x2424
-    char          m_2428;               // +0x2428
+    char          m_isTrailer;               // +0x2428
     unsigned char m_2429;               // +0x2429
 
     void ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet);
@@ -120,11 +120,11 @@ struct SCrashModeObj
     char          pad000[8];
     int           m_mode;               // +0x008
     char          pad00C[0x57C - 0x0C];
-    float         m_f57C;               // +0x57C
-    float         m_f580;               // +0x580
-    float         m_f584;               // +0x584
-    float         m_f588;               // +0x588
-    float         m_f58C;               // +0x58C
+    float         m_ramFrontCorner;               // +0x57C
+    float         m_ramBackCorner;               // +0x580
+    float         m_ramSide;               // +0x584
+    float         m_ramFront;               // +0x588
+    float         m_ramBack;               // +0x58C
 };
 struct CCarView;
 struct CMatrix;
@@ -151,7 +151,7 @@ struct CFlowCarView
     char          m_follow;             // +0x116B
     char          pad116C[0x2424 - 0x116C];
     struct CSlotCar *m_towed;           // +0x2424
-    char          m_2428;               // +0x2428
+    char          m_isTrailer;               // +0x2428
 };
 typedef char CheckSize_CFlowCarViewSteer[offsetof(CFlowCarView, m_steer) == 0x1164 ? 1 : -1];
 typedef char CheckSize_CFlowCarViewTowed[offsetof(CFlowCarView, m_towed) == 0x2424 ? 1 : -1];
@@ -177,10 +177,10 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
 // One 0x3C-byte record (the table's +0x110 array; +0x20 is the float ClearRecordSpeed/0x10DD20 call f[0]).
 struct CCrashSlotRec
 {
-    int   i00, i04, i08, i0c, i10, i14;
-    bool  b18, b19, b1a;
-    int   i1c;
-    float f20, f24, f28, f2c;
+    int   quadrant, kind, quadA, edgeA, quadB, edgeB;
+    bool  side, hard, fast;
+    int   otherType;
+    float time, f24, f28, f2c;
     int   i30, i34;
     float f38;
 };

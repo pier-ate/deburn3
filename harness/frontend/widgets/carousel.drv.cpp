@@ -88,7 +88,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 SProfileRecord *g_profile;                  // 0x44CFBC
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
-void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
+void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_carView.m_slotB, g_feShowCars };
 
 
 CB3CarouselComponent g_w4E0;
@@ -97,12 +97,12 @@ CVec2 g_bddOut;
 __declspec(noinline) void BD0D0Caller(CB3CarouselComponent *x)
 {
     ALIGN_PROVIDER();
-    x->Func_BD0D0();
+    x->ShowCarName();
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
 {
-    w->Slot0(dt);
+    w->UpdateFrame(dt);
     CB3CarouselComponent *x = &g_w4E0;
     int r = 0;
     if (x->CanStepForward()) r += 1;
@@ -112,11 +112,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->BeginStepForward();
     g_carousel.SetColour((char)dt);
     x->Init();
-    x->Func_BD730();
+    x->UpdateArrowColours();
     // 0xBDD90 is reached through Func_BCBA0 (BeginPageForward below), its only caller in the game: a direct
     // call from here re-homed its index (EDX) on the stack (esc265, from ddc's driver).
     BD0D0Caller(x);
-    x->Func_BD9C0();
+    x->FreeRowSprites();
     x->CB3CarouselComponent::Release();
     x->BeginStepBack();
     Func_BCF50(x);
@@ -130,5 +130,5 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     if (CarouselCarHasColours()) r += 32;
     g_carousel.NextColour();
     r += (int)g_carousel.SlotCar(dt);
-    return r + x->EntryFlag(dt);
+    return r + x->IsUnlocked(dt);
 }

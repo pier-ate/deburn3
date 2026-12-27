@@ -41,7 +41,7 @@ const float krTimerCRestart    = 4.0f;
 const float krCrashCost[9] = { StartValue(0.04f), StartValue(0.04f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.025f), StartValue(0.15f), StartValue(0.15f) }; // 0x004D58D0 damage per reason (EDamageType)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// ResetForRace has 10.0f and 4.0f as numbers, which must stay: a name would change the order of its instructions.
+// OnWorldPrepared has 10.0f and 4.0f as numbers, which must stay: a name would change the order of its instructions.
 inline float UnplacedConstants35(float r) { return r * krTimerBStart + r * krTimerCStart + r * krTimerCRestart; }
 
 
@@ -79,7 +79,7 @@ static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
 void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {
-        g_game.current->owner->Slot7();
+        g_game.current->owner->OnChallengeFinishDriving();
         OnRaceFinished(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
     }
@@ -87,7 +87,7 @@ void ReturnToFrontEnd()
 
 // FUNCTION: 0x00023c10
 // The linker uses this copy for every `return false` virtual in the game (211 vtable slots).
-bool CB3StageLogic::Slot63()
+bool CB3StageLogic::IsAftermathPlaying()
 {
     return false;
 }
@@ -282,7 +282,7 @@ void ResetCarDamage(CRacer *racer)
 
 // FUNCTION: 0x000241d0
 // Slot 57 of most modes.
-void CB3StageLogic::GetQueryValue(int unused, const CModeQuery *query, int *out)
+void CB3StageLogic::GetGameModeScore(int unused, const CModeQuery *query, int *out)
 {
     *out = query->m_value;
 }
@@ -293,7 +293,7 @@ void CB3StageLogic::GetQueryValue(int unused, const CModeQuery *query, int *out)
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
-void CB3StageLogic::ResetForRace()
+void CB3StageLogic::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numLocal; i++) {
         m_timerA[i] = 0.0f;
@@ -305,7 +305,7 @@ void CB3StageLogic::ResetForRace()
 }
 
 // FUNCTION: 0x000242d0
-int CB3StageLogic::Slot60(int value)
+int CB3StageLogic::AssignStartPositionIndex(int value)
 {
     return value;
 }
@@ -318,7 +318,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);
     if (!set)
         return;
-    g_raceStats.Record(event, Slot44());
+    g_raceStats.Record(event, IsRoadRage());
     CB3StageLogic *mode = g_game.current->mode;
     if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_modeNoGoalsB &&
         mode != &g_crashBattleLogic && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {

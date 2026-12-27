@@ -71,15 +71,15 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
 }
 
 // FUNCTION: 0x0006d100 ?OnMessage@CB3OnlineGameCreateState@@
-// The state's message handler: msg 0 clears the game's settings (g_screenMgr.m_s4BFC+4), msg 3 resets the
+// The state's message handler: msg 0 clears the game's settings (g_screenMgr.m_onlineGameCreateOptions+4), msg 3 resets the
 // lobby session and opens the settings screen, msg 5 acts on a screen's result (a): 0..2 go on to the next
 // screen (m_mode: 0 settings, 1 options, 2 waiting; from there to the lobby state), 3 goes back.
 // `kbd` is the settings screen. m_mode must be set before the ids.
 void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CB3OnlineGameCreateOptionsPage *kbd = (CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_s4BFC;
-    char *req = (char *)&g_screenMgr.m_s4BFC + 4;
+    CB3OnlineGameCreateOptionsPage *kbd = (CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions;
+    char *req = (char *)&g_screenMgr.m_onlineGameCreateOptions + 4;
     switch (msg) {
     case 5:
         switch (a) {
@@ -88,8 +88,8 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         case 2:
             switch (View1A8(this)->m_mode) {
             case 2:
-                g_netSession.Func_1B7AB0(g_netSession.m_lobby.m_userId);
-                g_netSession.Func_1B81B0();
+                g_netSession.SetGameID(g_netSession.m_lobby.m_userId);
+                g_netSession.ClearBufferedMessages();
                 {
                     const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
                     SetTitleKey(info == 0 ? 0 : info + 0x198);
@@ -101,7 +101,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 View1A8(this)->m_mode = 2;
                 g_tourTrack = JoinId(FieldAt<unsigned>(req, 0xC), FieldAt<unsigned>(req, 0x20));
                 g_tourEvent = JoinId(FieldAt<unsigned>(req, 0x24), FieldAt<unsigned>(req, 0x28));
-                PrepareGameCreatePage(&g_screenMgr.m_s4CEC, req);
+                PrepareGameCreatePage(&g_screenMgr.m_onlineGameCreate, req);
                 break;
             case 0:
                 View1A8(this)->m_mode = 1;
@@ -137,8 +137,8 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         break;
     case 3:
         View1A8(this)->m_mode = 0;
-        g_netSession.Func_1B7CC0();
-        g_netSession.Func_FDAC0();
+        g_netSession.ClearAllPlayers();
+        g_netSession.ResetNATStatusData();
         kbd->Activate();
         break;
     case 0:

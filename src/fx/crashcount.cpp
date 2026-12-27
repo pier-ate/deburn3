@@ -92,57 +92,57 @@ static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
 class CSessionHost
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
-    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
-    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
-    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
-    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
-    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
-    virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38();
-    virtual bool V39(); virtual bool V40(); virtual void V41(); virtual bool V42();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
+    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
+    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased();
+    virtual bool IsCooperative(); virtual bool IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual bool UseCrashBattleScoring();
 };
 // The game re-reads g_session and the host pointer for each call.
 #define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
 
 
-// FUNCTION: 0x0017d790 ?Init@CB3CrashScore@@UAE_NXZ
-// Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_10/m_14 words, clears the 66 car
+// FUNCTION: 0x0017d790 ?Prepare@CB3CrashScore@@UAE_NXZ
+// Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_randA/m_randB words, clears the 66 car
 // slots, both players' times, awards (9 = none) and flags, the recent-car ring (times -1), and copies
 // three rule flags from the current game mode (all false without one).
-bool CB3CrashScore::Init()
+bool CB3CrashScore::Prepare()
 {
-    m_14 = 0x2b9d6f8;
-    m_10 = (int)0xfd462907;
+    m_randB = 0x2b9d6f8;
+    m_randA = (int)0xfd462907;
     for (int i = 0; i < 0x42; i++) {
         m_cars[i] = 0;
-        m_ids[i] = 0;
+        m_carValues[i] = 0;
         m_hit[i] = false;
     }
     for (int k = 0; k < 2; k++) {
-        memset(m_times[k], 0, sizeof(m_times[k]));
+        memset(m_shares[k], 0, sizeof(m_shares[k]));
         for (int j = 0; j < 5; j++)
-            m_awards[k][j] = 9;
-        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
-        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
+            m_cashBonuses[k][j] = 9;
+        memset(m_multiplierPickups[k], 0, sizeof(m_multiplierPickups[k]));
+        memset(m_multiplierPickups[k], 0, sizeof(m_multiplierPickups[k]));
         m_460[k] = 0;
-        m_4f2[k] = 0;
+        m_numCashBonuses[k] = 0;
         m_4f4[k] = 0;
         m_4f6[k] = 0;
     }
     m_08 = 0;
     m_numCars = 0;
-    m_4fb = false;
+    m_scoreStealer = false;
     if (g_game.current->mode) {
         // must stay: the first call through a local, the other two through g_game
         CB3StageLogic *mode = g_game.current->mode;
-        m_4f8 = mode->V42();
-        m_4f9 = g_game.current->mode->V40();
-        m_4fa = g_game.current->mode->V39();
+        m_battleScoring = mode->UseCrashBattleScoring();
+        m_crashBattle = g_game.current->mode->IsCrashBattle();
+        m_cooperative = g_game.current->mode->IsCooperative();
     } else {
-        m_4f8 = false;
-        m_4f9 = false;
-        m_4fa = false;
+        m_battleScoring = false;
+        m_crashBattle = false;
+        m_cooperative = false;
     }
     for (int i = 0; i < 8; i++)
         m_recentCars[i] = 0;
@@ -166,8 +166,8 @@ void BreakerAddCar(CBreakerState *state, char *car)
     for (int i = 0; i < 128; i++) {
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
-            state->m_ids[state->m_numCars] = g_laneValues[i];
-            state->m_times[0][side * 0x42 + state->m_numCars] = g_k3A2928;
+            state->m_carValues[state->m_numCars] = g_laneValues[i];
+            state->m_shares[0][side * 0x42 + state->m_numCars] = g_k3A2928;
             break;
         }
     }
@@ -182,7 +182,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
         return;
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
-    state->m_ids[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
+    state->m_carValues[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
     state->m_numCars++;
 }
 
@@ -200,7 +200,7 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
             else
                 side = *(char *)(car + 0x218);
             state->m_hit[i] = true;
-            float *t = &state->m_times[0][side * 0x42 + i];
+            float *t = &state->m_shares[0][side * 0x42 + i];
             if (*t < g_k3A69C4)
                 *t = g_k3A69C4;
             return;
@@ -209,7 +209,7 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
 }
 
 // FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z
-// The worth of all cars for one player. With m_4f8 each car's worth is shared between the two players by their m_times.
+// The worth of all cars for one player. With m_battleScoring each car's worth is shared between the two players by their m_shares.
 // `(a > b) == 0` must stay.
 int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 {
@@ -222,12 +222,12 @@ int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
                 bool add = true;
                 if (BreakerFlag4F8(state)) {
                     float frac = 0.0f;
-                    if (!(state->m_times[slot][i] > 0.0f)) {
+                    if (!(state->m_shares[slot][i] > 0.0f)) {
                         add = false;
                     } else {
                         int sw = slot == 0;
-                        if ((g_k3A69C4 > state->m_times[slot][i]) == 0)
-                            frac = state->m_times[slot][i] / (state->m_times[sw][i] + state->m_times[slot][i]);
+                        if ((g_k3A69C4 > state->m_shares[slot][i]) == 0)
+                            frac = state->m_shares[slot][i] / (state->m_shares[sw][i] + state->m_shares[slot][i]);
                         id = (int)((float)id * frac);
                     }
                 }
@@ -244,9 +244,9 @@ int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 int CBreakerState::AwardTotal(int slot)
 {
     float total = 0.0f;
-    int n = m_numAwards[slot];
+    int n = m_numCashBonuses[slot];
     if (n > 0) {
-        const int *p = m_awards[slot];
+        const int *p = m_cashBonuses[slot];
         do {
             switch (*p) {
             case 1: total += krBonusStep1; break;
@@ -265,7 +265,7 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
-    if (state->m_4fa) {
+    if (state->m_cooperative) {
         if (b & 1)
             return 4;
         if ((a & 4) && (b & 4))
@@ -302,34 +302,34 @@ int BreakerScale(int b, int a, int mode)
 // FUNCTION: 0x0017dcf0
 void CBreakerState::AddAward(int slot, int kind)
 {
-    if (m_numAwards[slot] < 5) {
-        m_awards[slot][m_numAwards[slot]] = kind;
-        m_numAwards[slot]++;
+    if (m_numCashBonuses[slot] < 5) {
+        m_cashBonuses[slot][m_numCashBonuses[slot]] = kind;
+        m_numCashBonuses[slot]++;
     }
 }
 
-// FUNCTION: 0x0017dd20 ?Func_17DD20@CBreakerState@@QAEXPADMM0@Z
-void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
+// FUNCTION: 0x0017dd20 ?ShareContact@CBreakerState@@QAEXPADMM0@Z
+void CBreakerState::ShareContact(char *car, float a, float b, char *other)
 {
     CONV_STACK(other);
     int ia = BreakerFindCar(this, (int)car);
     int ib = BreakerFindCar(this, (int)other);
-    float x1 = m_times[0][ia];
-    float x2 = m_times[1][ia];
-    float x3 = m_times[0][ib];
-    float x4 = m_times[1][ib];
-    m_times[0][ia] = 1.0f / (x4 + x3) * x3 * a + x1;
-    m_times[1][ia] = 1.0f / (x4 + x3) * x4 * a + x2;
-    m_times[0][ib] = 1.0f / (x2 + x1) * x1 * b + x3;
-    m_times[1][ib] = 1.0f / (x2 + x1) * x2 * b + x4;
-    if (m_times[0][ia] > 0.0f && 0.1f > m_times[0][ia])
-        m_times[0][ia] = krShortestTimeA;
-    if (m_times[1][ia] > 0.0f && 0.1f > m_times[1][ia])
-        m_times[1][ia] = krShortestTimeB;
-    if (m_times[0][ib] > 0.0f && 0.1f > m_times[0][ib])
-        m_times[0][ib] = 0.1f;
-    if (m_times[1][ib] > 0.0f && 0.1f > m_times[1][ib])
-        m_times[1][ib] = 0.1f;
+    float x1 = m_shares[0][ia];
+    float x2 = m_shares[1][ia];
+    float x3 = m_shares[0][ib];
+    float x4 = m_shares[1][ib];
+    m_shares[0][ia] = 1.0f / (x4 + x3) * x3 * a + x1;
+    m_shares[1][ia] = 1.0f / (x4 + x3) * x4 * a + x2;
+    m_shares[0][ib] = 1.0f / (x2 + x1) * x1 * b + x3;
+    m_shares[1][ib] = 1.0f / (x2 + x1) * x2 * b + x4;
+    if (m_shares[0][ia] > 0.0f && 0.1f > m_shares[0][ia])
+        m_shares[0][ia] = krShortestTimeA;
+    if (m_shares[1][ia] > 0.0f && 0.1f > m_shares[1][ia])
+        m_shares[1][ia] = krShortestTimeB;
+    if (m_shares[0][ib] > 0.0f && 0.1f > m_shares[0][ib])
+        m_shares[0][ib] = 0.1f;
+    if (m_shares[1][ib] > 0.0f && 0.1f > m_shares[1][ib])
+        m_shares[1][ib] = 0.1f;
 }
 
 // FUNCTION: 0x0017deb0
@@ -337,7 +337,7 @@ unsigned char BreakerPlayedCount(CBreakerState *state, int slot)
 {
     unsigned char n = 0;
     for (int i = 0; i < state->m_numCars; i++) {
-        if (state->m_times[slot][i] > 0.0f)
+        if (state->m_shares[slot][i] > 0.0f)
             n++;
     }
     if (n > 0)
@@ -371,15 +371,15 @@ int BreakerId(CBreakerState *state, int car)
     if (1.0f < f) {
         f = 1.0f;
     }
-    int v = (int)(state->m_ids[i] * f);
+    int v = (int)(state->m_carValues[i] * f);
     if (100000 < v) {
         v = 100000;
     }
-    int a = state->m_10;
+    int a = state->m_randA;
     a = (a << 16) + (a >> 16);
-    a = state->m_10 = a + state->m_14;
-    state->m_14 = a + state->m_14;
-    float r = g_breakerRandScale * (unsigned)state->m_10;
+    a = state->m_randA = a + state->m_randB;
+    state->m_randB = a + state->m_randB;
+    float r = g_breakerRandScale * (unsigned)state->m_randA;
     r *= -1.0f;
     r *= -25.0f;
     return v - (int)r;
@@ -393,7 +393,7 @@ int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
     CONV_STACK(state);
     if (g_game.IsCrashMode() && !BreakerFlags(state)[slot]) {
         int left;
-        if (state->m_4fa) {
+        if (state->m_cooperative) {
             left = *(int *)((char *)g_735524 + 0x3ac) - state->m_numCars;
             if (*((char *)g_raceState.racers[0] + 0x18fa))
                 left++;
@@ -413,7 +413,7 @@ void BreakerRefresh(CBreakerState *state)
 {
     for (int i = 0; i < 0x42; i++) {
         if (state->m_cars[i])
-            state->m_ids[i] = BreakerId(state, state->m_cars[i]);
+            state->m_carValues[i] = BreakerId(state, state->m_cars[i]);
     }
     state->m_4a8 = false;
 }

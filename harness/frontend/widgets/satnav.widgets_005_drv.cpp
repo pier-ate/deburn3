@@ -31,7 +31,7 @@ extern const CgsID *g_eventGroups[kNumEventGroups];
 
 extern "C" __declspec(dllexport) int HarnessEntry_widgets_005()
 {
-    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
+    CB3SatNavComponent *w = &g_widgetMgr.m_satNav;
     if (w->NextEntry())             // 0x75292: push 0x54FFA0; call
         g_feClob();
     return 0;

@@ -75,7 +75,7 @@ extern CVec2 g_fe_4A2F00;
 CFeTextBoxParams g_feTextBoxParams;
 // g_fe_56E574 (the box height ShowTextPanel gets by value) is not escaped: the game loads it at its use,
 // after the first Alloc (match_m21).
-void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F00,
+void *volatile g_actEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_fe_4A2F00,
                                  &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_strings.m_next };
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }

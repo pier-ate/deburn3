@@ -20,7 +20,7 @@
 void CRacerTags::Render()
 {
     CONV_STACK_THIS();
-    if (g_game.current->mode->Slot63() && !g_tagsHidden) {
+    if (g_game.current->mode->IsAftermathPlaying() && !g_tagsHidden) {
         if (Draw()) {
             if (g_2dBatchCount > 0)
                 Flush2D();
@@ -43,7 +43,7 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 
 // FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVCB3CrashScore@@PAD@Z
 // A car has been hit: puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
-// by their m_times in the two-player crash game), up to each player's limit. The limits must stay locals.
+// by their m_shares in the two-player crash game), up to each player's limit. The limits must stay locals.
 void BreakerAddHit(CB3CrashScore *state, char *car)
 {
     if (!g_752D80)
@@ -54,21 +54,21 @@ void BreakerAddHit(CB3CrashScore *state, char *car)
     if (state->m_recentHead >= 8)
         state->m_recentHead = 0;
     int idx = BreakerFindCarIdx(state, (int)car);
-    int id = state->m_ids[idx];
+    int id = state->m_carValues[idx];
     if ((void *)g_session != 0 && (void *)g_session == (void *)&g_game.crashSetup2P) {
         float f0, f1;
-        if (0.1f > state->m_times[0][idx])
+        if (0.1f > state->m_shares[0][idx])
             f0 = 0.0f;
         else
-            f0 = state->m_times[0][idx] / (state->m_times[1][idx] + state->m_times[0][idx]);
+            f0 = state->m_shares[0][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
         g_breakerTotals[0] += (int)((float)id * f0);
         int cap0 = BreakerPoolCap(0);
         if (g_breakerTotals[0] > cap0)
             g_breakerTotals[0] = cap0;
-        if (0.1f > state->m_times[1][idx])
+        if (0.1f > state->m_shares[1][idx])
             f1 = 0.0f;
         else
-            f1 = state->m_times[1][idx] / (state->m_times[1][idx] + state->m_times[0][idx]);
+            f1 = state->m_shares[1][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
         g_breakerTotals[1] += (int)((float)id * f1);
         int cap1 = BreakerPoolCap(1);
         if (g_breakerTotals[1] > cap1)
@@ -122,7 +122,7 @@ bool CRacerTags::Draw()
             int idx = BreakerFindCarIdx(s, (int)car);
             ents[n].distance = d.Length();
             ents[n].car = car;
-            ents[n].value = s->m_ids[idx];
+            ents[n].value = s->m_carValues[idx];
             ents[n].index = k;
             ents[n].age = now - s->m_recentTimes[k];
             n++;

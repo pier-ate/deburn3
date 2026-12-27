@@ -61,7 +61,7 @@ static volatile float s_krBarTitleOutY[1]; extern const float krBarTitleOutY = s
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): krBarTitleOutY, krBarTitleSlidePixels
 void *volatile g_f14Esc2[] = { g_onlinePlayers };
 // 0xC9F50: this=ECX, realigns.
-bool CB3HelpBarComponent::Func_C9F50() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
+bool CB3HelpBarComponent::Prepare() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xEE710: this=EBX, realigns.
 // esc188: comes out this=EDI here (game EBX); the two-locals EBX form re-homes it on the stack instead
 // (0x8D790 199 -> 201: an 8-aligned object up the chain, esc57), so it is kept as it was.
@@ -78,12 +78,12 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = 0;
 }
 CB3TitleScreenPage g_screen;
-void CB3TitleScreenPage::Slot1() { g_ssClob(); }
+void CB3TitleScreenPage::Release() { g_ssClob(); }
 
 extern "C" __declspec(dllexport) int HarnessEntry()
 {
     CScreen *scr = &g_screen;
-    scr->Slot0();
+    scr->Update();
     PrepareTitleScreenPage(&g_screen);
     return XNetLinkTakePending(&g_xnetLink);
 }

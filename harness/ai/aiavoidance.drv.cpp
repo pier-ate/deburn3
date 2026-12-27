@@ -64,15 +64,15 @@ void ResetModelState(CB3AICar *self)
 }
 
 // Stand-in so the polymorphic class's vtable stays alive.
-bool CB3AICar::Slot0() { return false; }
-void CB3AICar::Slot1() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
-void CB3AICar::Slot2() {}
-void CB3RaceCar::Slot3(int) {}
-void CB3AICar::Slot4() {}
-CVec4 CB3RaceCar::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
-int CB3RaceCar::Slot6() { return 0; }
-bool CB3AICar::Slot7() { return true; }
-void CPlannedCar::Slot8(bool) {}
+bool CB3AICar::Prepare() { return false; }
+void CB3AICar::Update() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
+void CB3AICar::Release() {}
+void CB3RaceCar::StartCrashing(int) {}
+void CB3AICar::StopCrashing() {}
+CVec4 CB3RaceCar::GetPosition() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
+int CB3RaceCar::GetSlice() { return 0; }
+bool CB3AICar::PrepareSound() { return true; }
+void CPlannedCar::OnSetActive(bool) {}
 
 static volatile float g_sinkF;
 extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CAISegHolder *lane,

@@ -78,18 +78,18 @@ bool CB3PartyCrashSetupPage::Activate()
     At<unsigned short>(this, 0x7C) = 1;
     At<unsigned short>(this, 0x7E) = 5;
 
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14F]);
-    Func_85880(0);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14F]);
+    LayoutRows(0);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     At<int>(this, 0xB4) = 0;
     return true;
 }
 
-// FUNCTION: 0x00085840 ?Slot0@CB3PartyCrashSetupPage@@
+// FUNCTION: 0x00085840 ?Update@CB3PartyCrashSetupPage@@
 // Idle update: state 0 and 1 hand over to their handlers once the screen is up.
-void CB3PartyCrashSetupPage::Slot0()
+void CB3PartyCrashSetupPage::Update()
 {
     CONV_ALIGN_NEED();
     if (g_feFade.m_phase != 5)
@@ -113,9 +113,9 @@ struct CScreen0E0View
     void           *vptr;               // +0x00
     int             m_mode;             // +0x04 chosen mode (g_fe_391C8C[cursor 0])
     int             m_04b;              // +0x08 g_fe_391C8C[cursor 1 + 4]
-    char            m_0c;               // +0x0C
-    char            m_0d;               // +0x0D cursor 3
-    bool            m_0e;               // +0x0E cursor 4 == 0
+    char            m_carsPerRound;               // +0x0C
+    char            m_rounds;               // +0x0D cursor 3
+    bool            m_random;               // +0x0E cursor 4 == 0
     char            m_0f;
     SMenuHeader     m_header;           // +0x10 count = the selected row, columns = 5
     SMenuBody       m_body[5];          // +0x14 stride 0x14
@@ -130,14 +130,14 @@ typedef char CheckSize_CScreen0E0View[sizeof(CScreen0E0View) == 0xBC ? 1 : -1];
 
 static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
 {
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, on, krItemTextCentreX[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@CB3PartyCrashSetupPage@@QAEXH@Z
+// FUNCTION: 0x00085880 ?LayoutRows@CB3PartyCrashSetupPage@@QAEXH@Z
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
-void CB3PartyCrashSetupPage::Func_85880(int a)
+void CB3PartyCrashSetupPage::LayoutRows(int a)
 {
     CScreen0E0View *v = (CScreen0E0View *)this;
     v->m_header.count = a;
@@ -148,8 +148,8 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     body->items = (void *)kModeTextIds;
     body->style = 2;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 
     body = &v->m_body[2];
@@ -158,8 +158,8 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     body->items = range;
     body->style = (unsigned char)(range[1] - range[0]);
     body->kind = 5;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 
     body = &v->m_body[3];
@@ -167,8 +167,8 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     body->items = (void *)kThirdTextIds;
     body->style = 2;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 
     body = &v->m_body[4];
@@ -176,8 +176,8 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
     body->items = (void *)kFourthTextIds;
     body->style = 2;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 
     body = &v->m_body[1];
@@ -193,19 +193,19 @@ void CB3PartyCrashSetupPage::Func_85880(int a)
         body->style = (unsigned char)(range[1] - range[0]);
         body->kind = 5;
     }
-    body->m_0e = 0;
+    body->m_disabled = 0;
     // ONLY-MATCHING: this one store must go through a pointer of its own.
     SMenuBody *row1 = &v->m_body[1];
-    row1->m_10 = 0;
+    row1->m_choiceDisabled = 0;
     body->m_04 = 0;
 
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, &v->m_body[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &v->m_body[0]);
     SetRowItem(v, 0, v->m_cursor[0]);
     SetRowItem(v, 1, v->m_cursor[2]);
     SetRowItem(v, 2, v->m_cursor[3]);
     SetRowItem(v, 3, v->m_cursor[1]);
     SetRowItem(v, 4, v->m_cursor[4]);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(0, v->m_multi);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(0, v->m_multi);
 }
 
 // FUNCTION: 0x00085AC0 ?UpdateMenu@CB3PartyCrashSetupPage@@QAEXXZ
@@ -228,21 +228,21 @@ void CB3PartyCrashSetupPage::UpdateMenu()
             v->m_cursor[0] = 0;
             v->m_cursor[2] = v->m_range[0];
         }
-        if (At<bool>(&g_widgetMgr.m_w0B9C, 0xA))
-            g_widgetMgr.m_w0B9C.Release();
-        Func_85880(v->m_header.count);
+        if (At<bool>(&g_widgetMgr.m_vOptionsSelect, 0xA))
+            g_widgetMgr.m_vOptionsSelect.Release();
+        LayoutRows(v->m_header.count);
         return;
     }
 
     if (g_game.input.MenuAccept(0)) {
         v->m_mode = kModeValues[v->m_cursor[0]];
         v->m_04b = kSecondValues[v->m_cursor[1]];
-        v->m_0d = (char)v->m_cursor[3];
-        v->m_0e = !v->m_cursor[4];
+        v->m_rounds = (char)v->m_cursor[3];
+        v->m_random = !v->m_cursor[4];
         if (kModeValues[v->m_cursor[0]] == 1)
-            v->m_0c = (char)kValues[v->m_cursor[2]];    // 0x391CB4
+            v->m_carsPerRound = (char)kValues[v->m_cursor[2]];    // 0x391CB4
         else
-            v->m_0c = (char)v->m_cursor[2];
+            v->m_carsPerRound = (char)v->m_cursor[2];
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
@@ -273,12 +273,12 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         if (!list->Next())
             goto lr;
 moved:
-        if (v->m_body[list->pos].m_0e) {
-            g_widgetMgr.m_w0D80.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) & ~4ULL, 3);
-            g_sfx.Func_141400();
+        if (v->m_body[list->pos].m_disabled) {
+            g_widgetMgr.m_prompts.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_prompts, 0x10) & ~4ULL, 3);
+            g_sfx.PlayVertical();
         } else {
-            g_widgetMgr.m_w0D80.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) | 4, 3);
-            g_sfx.Func_141400();
+            g_widgetMgr.m_prompts.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_prompts, 0x10) | 4, 3);
+            g_sfx.PlayVertical();
         }
         return;
     }
@@ -356,8 +356,8 @@ void CB3PartyCrashSetupPage::UpdateScroll()
             v->m_cursor[2] = 0;
         else
             v->m_cursor[2] = v->m_range[0];
-        if (g_widgetMgr.m_w0B9C.m_active)
-            g_widgetMgr.m_w0B9C.Release();
-        Func_85880(v->m_header.count);
+        if (g_widgetMgr.m_vOptionsSelect.m_active)
+            g_widgetMgr.m_vOptionsSelect.Release();
+        LayoutRows(v->m_header.count);
     }
 }

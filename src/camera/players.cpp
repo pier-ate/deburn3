@@ -58,7 +58,7 @@ inline float UnplacedConstants435(float r) { return r * krDebugCamFovStep + r * 
 void CB3BehaviourFlyAround::Setup(CCamOut *out)
 {
     CMatrix look;
-    const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
+    const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_racerSlot].car + 0x204);
     CVec4 d;
     look = ((CQuatPos *)&out->quat)->ToMatrix();
     look = CamLookAt(&look, (const CVec4 *)&car->row[3], &g_camUp);
@@ -68,21 +68,21 @@ void CB3BehaviourFlyAround::Setup(CCamOut *out)
     d = TransformPoint(basis, look.row[3]);
     float l = d.Length();
     float s = d.y / l;
-    m_50 = l;
+    m_distance = l;
     float rsq = Sqrt(g_k3B168C[0] - s * s);
-    m_5c = ATan2(s, rsq) * g_k395D78;
-    m_54 = ATan2(0.0f - d.x, 0.0f - d.z) * g_k395D78;
+    m_pitch = ATan2(s, rsq) * g_k395D78;
+    m_yaw = ATan2(0.0f - d.x, 0.0f - d.z) * g_k395D78;
 }
 
 #pragma inline_depth(0)
 
-// The camera's quat/pos re-based from the car in the old slot to the car in the new one (V04's slot change).
-// The slot must be read again from c->m_68 behind ToMatrix.
+// The camera's quat/pos re-based from the car in the old slot to the car in the new one (Update's slot change).
+// The slot must be read again from c->m_racerSlot behind ToMatrix.
 // FUNCTION: 0x0015bef0
 void CB3BehaviourFlyAround::Retarget(int slot, CCamOut *out, CB3BehaviourFlyAround *cam)
 {
     CB3BehaviourFlyAround *c = cam;
-    c->m_68 = slot;
+    c->m_racerSlot = slot;
     CQuatPos *qp = (CQuatPos *)&out->quat;
     CMatrix m;
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -92,10 +92,10 @@ void CB3BehaviourFlyAround::Retarget(int slot, CCamOut *out, CB3BehaviourFlyArou
     const CMatrix *qm = &qmRef;
 #endif
     CopyMatrix(m, *qm);
-    CSlotCar *to = g_slotCars[c->m_68].car;
-    CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[c->m_6c].car + 0x70));
+    CSlotCar *to = g_slotCars[c->m_racerSlot].car;
+    CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[c->m_prevRacerSlot].car + 0x70));
     CopyMatrix(m, m * **(const CMatrix **)((char *)to + 0x204));
-    c->m_6c = c->m_68;
+    c->m_prevRacerSlot = c->m_racerSlot;
     GetQuatOf(qp->rot, m);
     qp->pos.v = m.row[3].v;
 }
@@ -105,20 +105,20 @@ void CB3BehaviourFlyAround::Init(int player, int arg)
 {
     m_player = player;
     m_04 = false;
-    m_68 = g_raceState.racerPool[player].progress.slot;
-    m_70 = arg;
+    m_racerSlot = g_raceState.racerPool[player].progress.slot;
+    m_startStill = arg;
     if (player == 0)
         strcpy(m_name, "Player 1");
     else
         strcpy(m_name, "Player 2");
     m_60 = 0;
-    m_88 = false;
-    m_89 = false;
+    m_invertPitch = false;
+    m_autoOrbit = false;
 }
 
 // FUNCTION: 0x0015c070
 // Switches the camera on: it keeps the car's matrix, finds the pad to read (m_60) and begins by circling round the car, or
-// with m_70 set, standing still.
+// with m_startStill set, standing still.
 bool CB3BehaviourFlyAround::Begin(CCamOut *out)
 {
     __declspec(align(16)) CMatrix frame;    // ONLY-MATCHING: unused, gives the game's aligned stack
@@ -127,24 +127,24 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
         who = -1;
     else
         who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
-    // The pointer local must stay: m_68 is then read again behind the copy.
+    // The pointer local must stay: m_racerSlot is then read again behind the copy.
     CMatrix *dst = (CMatrix *)m_10;
-    CopyMatrix(*dst, **(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204));
-    m_6c = m_68;
-    m_89 = false;
+    CopyMatrix(*dst, **(const CMatrix **)((char *)g_slotCars[m_racerSlot].car + 0x204));
+    m_prevRacerSlot = m_racerSlot;
+    m_autoOrbit = false;
     m_60 = who != 1;
-    if (m_70 == 0) {
-        m_74 = 3;
+    if (m_startStill == 0) {
+        m_moveMode = 3;
         Setup(out);
         out->m_10 = 90.0f;
     } else {
-        m_74 = 0;
+        m_moveMode = 0;
     }
     return true;
 }
 
 // The pad record behind g_onlinePlayers[i] (stride 0x188, +4 the pad state, +0x184 the time of the
-// last meaningful input); only what V04 reads is named.
+// last meaningful input); only what Update reads is named.
 struct CCamPad
 {
     char  pad00[8];
@@ -205,23 +205,23 @@ static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float in, float dt
     CopyMatrix(m, m * rot);
     m.row[3].v = saved.v;
 }
-// Must stay a wrapper: a direct call from V04 changes how Retarget takes its arguments.
+// Must stay a wrapper: a direct call from Update changes how Retarget takes its arguments.
 static __forceinline void RetargetCall(int slot, CCamOut *out, CB3BehaviourFlyAround *cam)
 {
     CB3BehaviourFlyAround::Retarget(slot, out, cam);
 }
 
 #pragma inline_depth(255)
-// FUNCTION: 0x0015c130 ?V04@CB3BehaviourFlyAround@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x0015c130 ?Update@CB3BehaviourFlyAround@@UAEXPAUCCamOut@@M@Z
 // Per-frame update of the player-controlled free camera: the sticks move and turn the pose in `out`. Mode 0 stands still,
 // 1 moves and turns with the car, 2 only moves with it, 3 circles round it. One button switches mode 3 on and off, another
 // changes between 1 and 2; while a third is held the sticks give height, roll and field of view.
-void CB3BehaviourFlyAround::V04(CCamOut *out, float dt)
+void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
 {
     float absTmp;
     float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
-    if (m_6c != m_68)
-        RetargetCall(m_68, out, this);
+    if (m_prevRacerSlot != m_racerSlot)
+        RetargetCall(m_racerSlot, out, this);
     CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_60];
     float a8 = 0.0f;
     if (rec->m_pad->m_active)
@@ -273,11 +273,11 @@ void CB3BehaviourFlyAround::V04(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (b7c != 0.0f) {
-        if (m_74 != 3) {
-            m_74 = 3;
+        if (m_moveMode != 3) {
+            m_moveMode = 3;
             Setup(out);
         } else {
-            m_74 = 0;
+            m_moveMode = 0;
         }
     }
     float b80 = 0.0f;
@@ -290,19 +290,19 @@ void CB3BehaviourFlyAround::V04(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (b80 != 0.0f) {
-        switch (m_74) {
+        switch (m_moveMode) {
         case 2:
-            m_74 = 1;
+            m_moveMode = 1;
             break;
         default:
-            m_74 = 2;
+            m_moveMode = 2;
             break;
         }
     }
-    const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
+    const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_racerSlot].car + 0x204);
     CMatrix cur;
     cur = out->Pose().ToMatrix();
-    switch (m_74) {
+    switch (m_moveMode) {
     case 3:
         CopyMatrix(cur, *car);
         break;
@@ -324,32 +324,32 @@ void CB3BehaviourFlyAround::V04(CCamOut *out, float dt)
     dst->row[1] = car->row[1];
     dst->row[2] = car->row[2];
     dst->row[3] = car->row[3];
-    if (!m_88)
+    if (!m_invertPitch)
         pitchIn = 0.0f - pitchIn;
-    if (m_74 == 3) {
+    if (m_moveMode == 3) {
         CVec4 back;
-        if (m_89) {
-            m_58 = m_58 + 3.0f;
-            back = cur.row[2] * (0.0f - m_50);
+        if (m_autoOrbit) {
+            m_orbitAngle = m_orbitAngle + 3.0f;
+            back = cur.row[2] * (0.0f - m_distance);
             cur.row[3].v = back.v;
             CMatrix rot;
-            rot = CMatrix::Rotation(car->row[1], m_54);
+            rot = CMatrix::Rotation(car->row[1], m_yaw);
             CopyMatrix(cur, cur * rot);
-            rot = CMatrix::Rotation(cur.row[0], m_5c);
+            rot = CMatrix::Rotation(cur.row[0], m_pitch);
             CopyMatrix(cur, cur * rot);
-            rot = CMatrix::Rotation(g_camUp, m_58);
+            rot = CMatrix::Rotation(g_camUp, m_orbitAngle);
             CopyMatrix(cur, cur * rot);
             cur.row[3] += car->row[3];      // must be written in both arms
         } else {
-            m_50 = m_50 - fwd * krDebugCamMoveScale;
-            m_54 = yawIn + m_54;
-            m_5c = m_5c + pitchIn;
-            back = cur.row[2] * (0.0f - m_50);
+            m_distance = m_distance - fwd * krDebugCamMoveScale;
+            m_yaw = yawIn + m_yaw;
+            m_pitch = m_pitch + pitchIn;
+            back = cur.row[2] * (0.0f - m_distance);
             cur.row[3].v = back.v;
             CMatrix rot;
-            rot = CMatrix::Rotation(car->row[1], m_54);
+            rot = CMatrix::Rotation(car->row[1], m_yaw);
             CopyMatrix(cur, cur * rot);
-            rot = CMatrix::Rotation(cur.row[0], m_5c);
+            rot = CMatrix::Rotation(cur.row[0], m_pitch);
             CopyMatrix(cur, cur * rot);
             cur.row[3] += car->row[3];
         }

@@ -19,8 +19,8 @@ void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 static int g_sfxSink588[2];
 static void (*volatile g_sfxClob588)();
-// 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
-void CSfxPlayer::Func_141400() { g_sfxSink588[0] = (int)this; g_sfxClob588(); }
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX, calls out.
+void CSfxPlayer::PlayVertical() { g_sfxSink588[0] = (int)this; g_sfxClob588(); }
 extern const float krScrollBarClearance;
 extern const float krRowPitch;
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
@@ -80,10 +80,10 @@ __declspec(noinline) void CallRow(int row)
     g_alignedPtr588 = &al;
     g_w588.LayoutLabel(row);
 }
-// 0xE33B0 Slot0 (this=ECX, dt on the stack): reached through the vtable only; called from an unaligned helper.
+// 0xE33B0 UpdateFrame (this=ECX, dt on the stack): reached through the vtable only; called from an unaligned helper.
 __declspec(noinline) void CallSlot0(float dt)
 {
-    g_w588.CB3ScrollVSelectComponent::Slot0(*(int *)&dt);
+    g_w588.CB3ScrollVSelectComponent::UpdateFrame(*(int *)&dt);
 }
 CFeListPos *volatile g_setupList;
 CMenuItem *volatile g_setupItems;

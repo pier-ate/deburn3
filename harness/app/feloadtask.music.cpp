@@ -21,50 +21,50 @@ static volatile int g_fmSink, g_fmSink2, g_fmSink3, g_fmSink4;
 // 0x153A20 (this in EAX)
 bool CMusicPlayer::IsIdle()
 {
-    if (!m_538)
+    if (!m_isBuiltIn)
         return true;
-    return m_566;
+    return m_isIdle;
 }
 
 // 0x153A40 (this in ESI)
 bool CMusicPlayer::IsReady()
 {
-    if (m_554 == -1)
+    if (m_song == -1)
         return false;
-    if (!m_538)
+    if (!m_isBuiltIn)
         return true;
-    if ((unsigned)m_554 >= m_4e8)
+    if ((unsigned)m_song >= m_numSongs)
         return false;
     char mask;
     if (g_fmMusic73A190 == 0)
         mask = 4;
     else
         mask = (FmRaceCheck() != 0) + 1;
-    return (m_530[m_554 * 24 + 0x14] & mask) != 0;
+    return (m_songs[m_song * 24 + 0x14] & mask) != 0;
 }
 
 static void FmHelper_153310(CMusicPlayer *p) { p->m_state = 0xd; }
 static volatile int g_fm1553D0;
 
 // 0x1553D0 (thiscall)
-void CMusicPlayer::Func_1553D0()
+void CMusicPlayer::ShuffleDjOrder()
 {
     g_fm1553D0 = m_state;
     g_fmFp();
 }
 typedef void (CMusicPlayer::*PFN_FmMusicV)();
-PIN_METHOD(CMusicPlayer, Func_1553D0, PFN_FmMusicV);
+PIN_METHOD(CMusicPlayer, ShuffleDjOrder, PFN_FmMusicV);
 
 // 0x155330 (this in EAX)
-void CMusicPlayer::Func_155330()
+void CMusicPlayer::StopAll()
 {
-    m_554 = -1;
+    m_song = -1;
     m_state = 0xd;
     g_fmFp();
-    m_4e8 = 0;
-    Func_1552E0();
-    m_530 = 0;
-    Func_1553D0();
+    m_numSongs = 0;
+    StopDjStream();
+    m_songs = 0;
+    ShuffleDjOrder();
     for (int i = 0, n = g_fm1553D0; i < n; i++)
         g_fmFp();
 }
@@ -75,34 +75,34 @@ void CMusicPlayer::Restart()
     CONV_STACK_THIS();
     SFmPreset preset;
     FmHelper_153310(this);
-    if (m_554 < 1)
+    if (m_song < 1)
         preset = g_fmPreset;
     else
-        preset.v[0] = m_554 - 1;
+        preset.v[0] = m_song - 1;
     bool b = g_fmFlagA;
     int n = (b != 0) + 1;
-    m_4e8 = n;
-    Func_153230();
+    m_numSongs = n;
+    PrepareSong();
     g_fmFlagB = b;
-    m_530 = (char *)preset.v[n];
+    m_songs = (char *)preset.v[n];
 }
 
 // 0x153230 (this in EAX)
-void CMusicPlayer::Func_153230()
+void CMusicPlayer::PrepareSong()
 {
-    if (m_554 != -1 && m_538 && m_564_4)
+    if (m_song != -1 && m_isBuiltIn && m_564_4)
         m_state = 1;
 }
 
 // 0x1552E0 (this on the stack, ret 4)
-void CMusicPlayer::Func_1552E0()
+void CMusicPlayer::StopDjStream()
 {
     CONV_STACK_THIS();
-    if (m_530) {
-        Func_153230();
-        m_530 = 0;
+    if (m_songs) {
+        PrepareSong();
+        m_songs = 0;
     }
-    m_566 = false;
+    m_isIdle = false;
 }
 
 // 0x1CE920: this=EAX.
@@ -128,7 +128,7 @@ void CVoicePool::Release(CStreamVoice *voice)
 }
 
 // 0x1CB900: this=ESI (used twice after calls, never written).
-bool CStreamVoice::Func_1CB900b()
+bool CStreamVoice::Close()
 {
     g_fmSink2 = (int)pad000[0];
     g_fmFp();

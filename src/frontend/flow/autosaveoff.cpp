@@ -33,7 +33,7 @@ void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s2320.Activate();
+        g_screenMgr.m_myBurnoutAutoSave.Activate();
         break;
 
     case STATEMSG_UPDATE:

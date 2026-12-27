@@ -18,7 +18,7 @@ class CB3GameState : public CState       // +0x30, size <= 0x60: the options dia
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-    virtual void Slot1(int msg, int a, int b, int c);   // 0x67670 (vtable slot 1: the options dialog's result)
+    virtual void OnOptionsResult(int msg, int a, int b, int c);   // 0x67670 (vtable slot 1: the options dialog's result)
 private:
     char m_data[0x48];
 };
@@ -108,8 +108,8 @@ public:
     void Enter0();                      // 0x6AAC0 (this=EDI)
     void Enter1();                      // 0x6AC10 (this=EDI)
     void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)
-    void Func_6A970();                  // 0x6A970 (this=EBX)
-    void Func_6AE80(int a);             // 0x6AE80 (a=EAX, this=ECX)
+    void UpdateResultScreen();                  // 0x6A970 (this=EBX)
+    void OnResultButton(int a);             // 0x6AE80 (a=EAX, this=ECX)
     void AddRaceTimes(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
@@ -162,8 +162,8 @@ class CB3PostEventState : public CState       // +0x240, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 private:
-    const unsigned char *m_18;          // +0x18 the screen codes of the current sequence (ends with 3)
-    bool m_1c;                          // +0x1C a sequence is running (CFlowSel1C4::m_1c)
+    const unsigned char *m_sequence;          // +0x18 the screen codes of the current sequence (ends with 3)
+    bool m_asking;                          // +0x1C a sequence is running (CFlowSel1C4::m_1c)
     char m_data[0x8 - 5];
 };
 
@@ -402,12 +402,12 @@ public:
 
     // The other fields: SFlowState170 in src/frontend/flow/signin.cpp.
     char m_data[0x80 - 0x18];
-    bool m_80;                          // +0x80 (0x567820) the gamertag was copied
-    bool m_81;                          // +0x81 (0x567821)
-    bool m_82;                          // +0x82 (0x567822)
+    bool m_gamertagCopied;                          // +0x80 (0x567820) the gamertag was copied
+    bool m_uploadResults;                          // +0x81 (0x567821)
+    bool m_returnToLobby;                          // +0x82 (0x567822)
     char m_data83[0x90 - 0x83];
 };
-typedef char CheckLayout_C_vt_003AC170[offsetof(CB3OnlineLoginToLobbyState, m_82) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
+typedef char CheckLayout_C_vt_003AC170[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
 
 class CB3OnlineNewsState : public CState       // +0x6c0, size <= 0x18
 {
@@ -478,69 +478,69 @@ public:
     static const CStateEntry ms_states[];       // 0x0038A8F0 (public: CB3Game's start-up passes it to Init, 0x15A60)
 
 private:
-    CB3LoadingState  m_state018;
-    CB3GameState  m_state030;
-    CB3PauseState  m_state090;
-    CB3InGameCheatState  m_state0A8;
-    CB3MainMenuState  m_state0C0;
-    CB3OnePlayerModeSelectState  m_state0E0;
-    CB3TwoPlayerModeSelectState  m_state100;
-    CB3CarSelectState  m_state120;
-    CB3MyBurnoutState  m_state138;
-    CB3PartyCrashSetupState  m_state158;
-    CB3OnlineEndOfRaceState  m_state178;
-    CB3CrashNavState  m_state1A8;
-    CB3ChallengeInfoState  m_state1C8;
-    CB3CrashIntroState  m_state1E0;
-    CB3EventState  m_state1F8;
-    CB3EventFinishedState  m_state210;
-    CB3ReplayState  m_state228;
-    CB3PostEventState  m_state240;
-    CB3AwardPresentationState  m_state260;
-    CB3MyBurnoutExtrasState  m_state290;
-    CB3NFSConfirmState  m_state2B0;
-    CB3MyBurnoutRecordsState  m_state2C8;
-    CB3MyBurnoutProgressState  m_state2E8;
-    CB3MyBurnoutStatsState  m_state300;
-    CB3MyBurnoutRewardsState  m_state318;
-    CB3MyBurnoutProfileState  m_state338;
-    CB3MyBurnoutProfileLoadState  m_state350;
-    CB3MyBurnoutProfileSaveState  m_state368;
-    CB3MyBurnoutProfileRenameState  m_state380;
-    CB3MyBurnoutProfileCreateNewState  m_state398;
-    CB3MyBurnoutDevelopmentState  m_state3B0;
-    CB3MyBurnoutSettingsState  m_state3C8;
-    CB3MyBurnoutSettingsEATraxState  m_state3E0;
-    CB3MyBurnoutSettingsDetailState  m_state400;
-    CB3MyBurnoutAutoSaveState  m_state460;
-    CB3MyBurnoutTrainingState  m_state478;
-    CB3MyBurnoutVideosState  m_state490;
-    CB3PreEventVideosState  m_state4B8;
-    CB3AutoSaveState  m_state4D8;
-    CB3BootMemoryCardState  m_state4F0;
-    CB3LogoVideosState  m_state508;
-    CB3TitleScreenState  m_state528;
-    CB3LanguageSelectState  m_state548;
-    CB3TitleSequenceState  m_state568;
-    CB3OnlineLobbyState  m_state590;
-    CB3OnlineMenuState  m_state5B0;
-    CB3OnlineGameCreateState  m_state5D0;
-    CB3OnlineJoinGameState  m_state5F0;
-    CB3OnlineOpenConnectionState  m_state610;
+    CB3LoadingState  m_loading;
+    CB3GameState  m_game;
+    CB3PauseState  m_pause;
+    CB3InGameCheatState  m_inGameCheat;
+    CB3MainMenuState  m_mainMenu;
+    CB3OnePlayerModeSelectState  m_onePlayerModeSelect;
+    CB3TwoPlayerModeSelectState  m_twoPlayerModeSelect;
+    CB3CarSelectState  m_carSelect;
+    CB3MyBurnoutState  m_myBurnout;
+    CB3PartyCrashSetupState  m_partyCrashSetup;
+    CB3OnlineEndOfRaceState  m_onlineEndOfRace;
+    CB3CrashNavState  m_crashNav;
+    CB3ChallengeInfoState  m_challengeInfo;
+    CB3CrashIntroState  m_crashIntro;
+    CB3EventState  m_event;
+    CB3EventFinishedState  m_eventFinished;
+    CB3ReplayState  m_replay;
+    CB3PostEventState  m_postEvent;
+    CB3AwardPresentationState  m_awardPresentation;
+    CB3MyBurnoutExtrasState  m_myBurnoutExtras;
+    CB3NFSConfirmState  m_nfsConfirm;
+    CB3MyBurnoutRecordsState  m_myBurnoutRecords;
+    CB3MyBurnoutProgressState  m_myBurnoutProgress;
+    CB3MyBurnoutStatsState  m_myBurnoutStats;
+    CB3MyBurnoutRewardsState  m_myBurnoutRewards;
+    CB3MyBurnoutProfileState  m_myBurnoutProfile;
+    CB3MyBurnoutProfileLoadState  m_myBurnoutProfileLoad;
+    CB3MyBurnoutProfileSaveState  m_myBurnoutProfileSave;
+    CB3MyBurnoutProfileRenameState  m_myBurnoutProfileRename;
+    CB3MyBurnoutProfileCreateNewState  m_myBurnoutProfileCreateNew;
+    CB3MyBurnoutDevelopmentState  m_myBurnoutDevelopment;
+    CB3MyBurnoutSettingsState  m_myBurnoutSettings;
+    CB3MyBurnoutSettingsEATraxState  m_myBurnoutSettingsEATrax;
+    CB3MyBurnoutSettingsDetailState  m_myBurnoutSettingsDetail;
+    CB3MyBurnoutAutoSaveState  m_myBurnoutAutoSave;
+    CB3MyBurnoutTrainingState  m_myBurnoutTraining;
+    CB3MyBurnoutVideosState  m_myBurnoutVideos;
+    CB3PreEventVideosState  m_preEventVideos;
+    CB3AutoSaveState  m_autoSave;
+    CB3BootMemoryCardState  m_bootMemoryCard;
+    CB3LogoVideosState  m_logoVideos;
+    CB3TitleScreenState  m_titleScreen;
+    CB3LanguageSelectState  m_languageSelect;
+    CB3TitleSequenceState  m_titleSequence;
+    CB3OnlineLobbyState  m_onlineLobby;
+    CB3OnlineMenuState  m_onlineMenu;
+    CB3OnlineGameCreateState  m_onlineGameCreate;
+    CB3OnlineJoinGameState  m_onlineJoinGame;
+    CB3OnlineOpenConnectionState  m_onlineOpenConnection;
 public:
-    CB3OnlineLoginToLobbyState  m_state630;          // public: other files read and write its m_80 / m_82
+    CB3OnlineLoginToLobbyState  m_onlineLoginToLobby;          // public: other files read and write its m_gamertagCopied / m_returnToLobby
 private:
-    CB3OnlineNewsState  m_state6C0;
-    CB3OnlineRankingsState  m_state6D8;
-    CB3OnlineBuddiesState  m_state6F8;
-    CB3OnlineOptimatchState  m_state808;
-    CB3OnlineCreateAccountState  m_state830;
-    CB3OnlineOpenLobbyState  m_state928;
-    CB3ServerDisconnectState  m_state948;
+    CB3OnlineNewsState  m_onlineNews;
+    CB3OnlineRankingsState  m_onlineRankings;
+    CB3OnlineBuddiesState  m_onlineBuddies;
+    CB3OnlineOptimatchState  m_onlineOptimatch;
+    CB3OnlineCreateAccountState  m_onlineCreateAccount;
+    CB3OnlineOpenLobbyState  m_onlineOpenLobby;
+    CB3ServerDisconnectState  m_serverDisconnect;
     int            m_968;
 };
 
-typedef char CheckLayout_CMenuFlow_state630[offsetof(CB3MenuFlowFSM, m_state630) == 0x630 ? 1 : -1];
+typedef char CheckLayout_CMenuFlow_state630[offsetof(CB3MenuFlowFSM, m_onlineLoginToLobby) == 0x630 ? 1 : -1];
 
 extern CB3MenuFlowFSM g_menuFlow;            // 0x00567170
 

@@ -1,4 +1,4 @@
-// p314_audi: stand-ins for the callees of CTrackAudio::Func_150E80 (0x150E80) that live in the audio engine core.
+// p314_audi: stand-ins for the callees of CTrackAudio::UpdateCrashStreams (0x150E80) that live in the audio engine core.
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/trackaudio.h"
@@ -21,7 +21,7 @@ __declspec(noinline) void CChannelLevels::SetLevel(int channel, float level)
     m_level[channel] = level;
 }
 
-// 0x1CC110: this=ECX. The real body (cg1/audio/audioengine): Func_14B600 expands it inline in the game.
+// 0x1CC110: this=ECX. The real body (cg1/audio/audioengine): Prepare expands it inline in the game.
 int CVoiceList::CountKind1()
 {
     int n = 0;
@@ -37,7 +37,7 @@ int CVoiceList::CountKind1()
 // as a shift count with a this-derived pointer held across the calls (the real body's mov esi,eax shape).
 // esc382: stand-ins for Open's callees, shaped to the game's conventions.
 // 0x1CB5B0: this=ESI, path and b on the stack, ret 8.
-bool CStreamVoice::Func_1CB5B0(const char *path, int b)
+bool CStreamVoice::OpenFile(const char *path, int b)
 {
     CONV_STACK(path); CONV_STACK(b);
     g_p314Sink = handle;
@@ -46,7 +46,7 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
     return state != 0;
 }
 // 0x1CBB50: this=ESI, level and value on the stack, ret 8.
-bool CStreamVoice::Func_1CBB50(float *level, int *value)
+bool CStreamVoice::GetPlayingInfo(float *level, int *value)
 {
     CONV_STACK(level); CONV_STACK(value);
     g_p314Sink = handle;
@@ -56,7 +56,7 @@ bool CStreamVoice::Func_1CBB50(float *level, int *value)
     return true;
 }
 // 0x1CBBC0: this=ESI, remaining=EAX, value on the stack, ret 4.
-void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
+void CStreamVoice::RequestData(unsigned remaining, int value)
 {
     CONV_STACK(value);
     g_p314Sink = handle + value;
@@ -64,7 +64,7 @@ void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
     g_p314Sink = remaining + state;
 }
 // 0x1CBD50: this=ECX, a=EAX.
-void CStreamVoice::Func_1CBD50(int a)
+void CStreamVoice::AttachVoices(int a)
 {
     g_p314Sink = a;
     g_p314Path = handle;
@@ -79,7 +79,7 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
     v->m196 = 0;
     v->fade = -1.0f;
     if (!v->m194) {
-        Func_1CB5B0(path, b);
+        OpenFile(path, b);
         return false;
     }
     switch (RwStreamGetState(handle)) {
@@ -91,19 +91,19 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
         state = 2;
         float level;
         int value;
-        Func_1CBB50(&level, &value);
+        GetPlayingInfo(&level, &value);
         SRwStreamQuery q;
         q.value = 0;
         q.mode = 3;
         q.flag = 1;
         RwStreamQuery(handle, &q);
         v->m190 = q.count;
-        Func_1CBD50(c);
+        AttachVoices(c);
         return true;
     }
     case 3:
         state = 1;
-        Func_1CBBC0(a, c);
+        RequestData(a, c);
         RwStreamSetState(handle, 3);
         break;
     }

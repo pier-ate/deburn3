@@ -55,12 +55,12 @@ void CSoundMgr::ApplyOptions(const CGameOptions *o)
     g_cS[2] += (int)o;
 }
 // 0x62BD0 (this=EDI)
-bool CCarSlots::Func_62BD0() { BODY_EDI(4, this) return g_cS[46] != 0; }
+bool CCarSlots::LoadDirectory() { BODY_EDI(4, this) return g_cS[46] != 0; }
 // 0x63590 (this=ESI)
 // h7d: the real body holds a CVec2 (its panel scale), so it needs an aligned stack and LoadStep 0x15F10 pads its frame.
 bool CFeFade::Restart() { double need = 0.0; (void)need; BODY_ESI(6, this) return g_cS[45] != 0; }
 // 0xFC5D0 (this=EAX, a on the stack, ret 4)
-bool CNetSession::Func_FC5D0(int a)
+bool CNetSession::Prepare(int a)
 {
     CONV_STACK(a);
     g_cS[7] = (int)this;

@@ -60,15 +60,15 @@ struct CFeEventDef
 
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
 
-// CB3BackgroundComponent::Open (mode 7), written out. The two layers must be read from g_widgetMgr.m_w0000, not
+// CB3BackgroundComponent::Open (mode 7), written out. The two layers must be read from g_widgetMgr.m_background, not
 // through `fader`.
 static __forceinline void FeFaderOpen7()
 {
     CONV_ALIGN16_OBJ();
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_0B = false;
     fader.m_68 = false;
     fader.m_active = true;
@@ -127,16 +127,16 @@ bool CB3InGameCheatPage::Activate()
 {
     SetCurrentScreen(this);
 
-    SetFuncItem(m_item04, "FORCE COMPLETION", ForceCompletion, (int)this);
-    SetIntItem(m_item14, "FIN. POSITION", 1, 1, g_raceState.numRacers, 1);
-    SetIntItem(m_item2C, "FIN. SCORE", 0, 0, 0x7FFFFFFF, 100);
-    SetIntItem(m_item44, "FIN. CASH", 0, 0, 0x7FFFFFFF, 1000);
-    SetIntItem(m_item5C, "FIN. TAKEDOWNS", 0, 0, 0x7FFFFFFF, 1);
-    SetTimeItem(m_item74, "FIN. TIME", 60.0f, 0.0f, 3600.0f, 1.0f);
-    SetBoolItem(m_item8C, "R.RAGE INVINCIBLE", !g_mode_4D4C74);
-    SetBoolItem(m_item98, "SHOW POSITION", g_debugSwitch_4A1D47);
-    SetBoolItem(m_itemA4, "LT. MESSAGES", g_debugSwitch_4A1D48);
-    SetBoolItem(m_itemB0, "LT. CRASH", g_debugSwitch_4A1D49);
+    SetFuncItem(m_forceCompletion, "FORCE COMPLETION", ForceCompletion, (int)this);
+    SetIntItem(m_finPosition, "FIN. POSITION", 1, 1, g_raceState.numRacers, 1);
+    SetIntItem(m_finScore, "FIN. SCORE", 0, 0, 0x7FFFFFFF, 100);
+    SetIntItem(m_finCash, "FIN. CASH", 0, 0, 0x7FFFFFFF, 1000);
+    SetIntItem(m_finTakedowns, "FIN. TAKEDOWNS", 0, 0, 0x7FFFFFFF, 1);
+    SetTimeItem(m_finTime, "FIN. TIME", 60.0f, 0.0f, 3600.0f, 1.0f);
+    SetBoolItem(m_roadRageInvincible, "R.RAGE INVINCIBLE", !g_mode_4D4C74);
+    SetBoolItem(m_showPosition, "SHOW POSITION", g_debugSwitch_4A1D47);
+    SetBoolItem(m_ltMessages, "LT. MESSAGES", g_debugSwitch_4A1D48);
+    SetBoolItem(m_ltCrash, "LT. CRASH", g_debugSwitch_4A1D49);
 
     m_numShown = 0;
     BuildList();
@@ -149,10 +149,10 @@ bool CB3InGameCheatPage::Activate()
     InitList(m_list, m_numShown);
     RefreshTexts();
 
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, krScreenWidth, false);
-    g_widgetMgr.m_w0A98.SetText(5, kCheatsTitle);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 15);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, krScreenWidth, false);
+    g_widgetMgr.m_heading.SetText(5, kCheatsTitle);
+    g_widgetMgr.m_prompts.Prepare(0x105, 15);
+    g_widgetMgr.m_promptBar.Refresh();
 
     FeFaderOpen7();
     return true;
@@ -161,7 +161,7 @@ bool CB3InGameCheatPage::Activate()
 // FUNCTION: 0x00076c90
 // While idle: back applies the settings and leaves; up/down move; accept/left/right go to the
 // highlighted entry (activate/decrease/increase) and refresh the texts.
-void CB3InGameCheatPage::Slot0()
+void CB3InGameCheatPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -180,13 +180,13 @@ void CB3InGameCheatPage::Slot0()
         m_list.pos++;
     } else if (!m_menu[m_list.pos].enabled) {
         if (pad->menu.rep[MENU_ACCEPT].pressed) {
-            m_shown[m_list.pos]->Slot2();
+            m_shown[m_list.pos]->Activate();
             RefreshTexts();
         } else if (pad->menu.rep[MENU_LEFT].pressed) {
-            m_shown[m_list.pos]->Slot0();
+            m_shown[m_list.pos]->Decrease();
             RefreshTexts();
         } else if (pad->menu.rep[MENU_RIGHT].pressed) {
-            m_shown[m_list.pos]->Slot1();
+            m_shown[m_list.pos]->Increase();
             RefreshTexts();
         }
     }
@@ -203,7 +203,7 @@ void CB3InGameCheatPage::AddItem(CScreenItemI15 *item)
 void CB3InGameCheatPage::RefreshTexts()
 {
     for (int i = 0; i < m_numShown; i++) {
-        m_shown[i]->Slot3((int)m_texts[i]);
+        m_shown[i]->FormatText((int)m_texts[i]);
         CMenuItem *item = &m_menu[i];
         item->text = m_texts[i];
         item->enabled = false;
@@ -219,37 +219,37 @@ void CB3InGameCheatPage::BuildList()
         if (g_game.current->owner == (CTask *)&g_game.series) {
             // AddItem must be written out here and at the four places below, and called at the others.
             if (!g_73B2A8 && m_numShown < 9)
-                m_shown[m_numShown++] = &m_item04;
+                m_shown[m_numShown++] = &m_forceCompletion;
             switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
             case 0:
             case 1:
-                AddItem(&m_item74);
-                AddItem(&m_item14);
-                AddItem(&m_item2C);
-                AddItem(&m_item5C);
+                AddItem(&m_finTime);
+                AddItem(&m_finPosition);
+                AddItem(&m_finScore);
+                AddItem(&m_finTakedowns);
                 break;
             case 3:
-                AddItem(&m_item5C);
-                AddItem(&m_item2C);
+                AddItem(&m_finTakedowns);
+                AddItem(&m_finScore);
                 break;
             case 4:
-                AddItem(&m_item74);
-                AddItem(&m_item2C);
+                AddItem(&m_finTime);
+                AddItem(&m_finScore);
                 break;
             case 6:
-                AddItem(&m_item44);
+                AddItem(&m_finCash);
                 break;
             }
         }
         if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28 && m_numShown < 9)
-            m_shown[m_numShown++] = &m_item8C;
+            m_shown[m_numShown++] = &m_roadRageInvincible;
     }
     if (m_numShown < 9)
-        m_shown[m_numShown++] = &m_item98;
+        m_shown[m_numShown++] = &m_showPosition;
     if (m_numShown < 9)
-        m_shown[m_numShown++] = &m_itemB0;
+        m_shown[m_numShown++] = &m_ltCrash;
     if (m_numShown < 9)
-        m_shown[m_numShown++] = &m_itemA4;
+        m_shown[m_numShown++] = &m_ltMessages;
 }
 
 // The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
@@ -264,27 +264,27 @@ void ForceCompletion(int screen)
     CB3InGameCheatPage *menu = (CB3InGameCheatPage *)screen;
     switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
     case 0:
-        RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
-        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        RACER0_AT(float, 0x110C) = menu->m_finTime.m_value;
+        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
         g_raceState.racerPool[0].Retire(1);
-        *(short *)&g_block73B8A0 = (short)menu->m_item14.m_value;
+        *(short *)&g_block73B8A0 = (short)menu->m_finPosition.m_value;
         break;
     case 1:
-        RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
-        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
-        if (menu->m_item14.m_value == 1)
+        RACER0_AT(float, 0x110C) = menu->m_finTime.m_value;
+        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
+        if (menu->m_finPosition.m_value == 1)
             g_raceState.racerPool[0].Retire(5);
         else
             g_raceState.racerPool[0].Retire(2);
-        *(short *)&g_block73B8A0 = (short)menu->m_item14.m_value;
+        *(short *)&g_block73B8A0 = (short)menu->m_finPosition.m_value;
         break;
     // Types 2 and 5 copy nothing (the game's table is at 0x771B0).
     case 3: {
-        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;    // twice in the game
+        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;    // twice in the game
         if (RACER0_AT(int *, 0x1150)) {
             int i = 3;
             do {
@@ -302,11 +302,11 @@ void ForceCompletion(int screen)
         break;
     }
     case 4: {
-        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
-        float time = menu->m_item74.m_value;
+        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
+        float time = menu->m_finTime.m_value;
         float *thresholds = RACER0_AT(float *, 0x114C);
         RACER0_AT(float, 0x110C) = time;
-        RACER0_AT(float, 0x10DC) = menu->m_item74.m_value;
+        RACER0_AT(float, 0x10DC) = menu->m_finTime.m_value;
         if (thresholds) {
             int rank = RACER0_AT(int, 0x1140);
             int i = 3;
@@ -321,7 +321,7 @@ void ForceCompletion(int screen)
         break;
     }
     case 6:
-        g_breakerState.m_override = menu->m_item44.m_value;
+        g_breakerState.m_override = menu->m_finCash.m_value;
         g_raceState.racerPool[0].Retire(6);
         break;
     }
@@ -342,14 +342,14 @@ void ForceCompletion(int screen)
 void CB3InGameCheatPage::Apply()
 {
     if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28)
-        g_mode_4D4C74 = !m_item8C.m_value;
-    g_debugSwitch_4A1D47 = m_item98.m_value;
-    g_debugSwitch_4A1D48 = m_itemA4.m_value;
-    g_debugSwitch_4A1D49 = m_itemB0.m_value;
+        g_mode_4D4C74 = !m_roadRageInvincible.m_value;
+    g_debugSwitch_4A1D47 = m_showPosition.m_value;
+    g_debugSwitch_4A1D48 = m_ltMessages.m_value;
+    g_debugSwitch_4A1D49 = m_ltCrash.m_value;
 }
 
 // FUNCTION: 0x00077220
-void CB3CheatIntItem::Slot0()
+void CB3CheatIntItem::Decrease()
 {
     m_value -= m_step;
     if (m_value < m_min)
@@ -357,7 +357,7 @@ void CB3CheatIntItem::Slot0()
 }
 
 // FUNCTION: 0x00077240
-void CB3CheatIntItem::Slot1()
+void CB3CheatIntItem::Increase()
 {
     m_value += m_step;
     if (m_value > m_max)
@@ -365,7 +365,7 @@ void CB3CheatIntItem::Slot1()
 }
 
 // FUNCTION: 0x00077260
-void CB3CheatIntItem::Slot3(int arg)
+void CB3CheatIntItem::FormatText(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %d", m_name, m_value);
@@ -373,19 +373,19 @@ void CB3CheatIntItem::Slot3(int arg)
 }
 
 // FUNCTION: 0x000772a0
-void CB3CheatBoolItem::Slot0()
+void CB3CheatBoolItem::Decrease()
 {
     m_value = false;
 }
 
 // FUNCTION: 0x000772b0
-void CB3CheatBoolItem::Slot1()
+void CB3CheatBoolItem::Increase()
 {
     m_value = true;
 }
 
 // FUNCTION: 0x000772c0
-void CB3CheatBoolItem::Slot3(int arg)
+void CB3CheatBoolItem::FormatText(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %s", m_name, m_value ? "YES" : "NO");
@@ -393,7 +393,7 @@ void CB3CheatBoolItem::Slot3(int arg)
 }
 
 // FUNCTION: 0x00077300
-void CB3CheatTimeItem::Slot0()
+void CB3CheatTimeItem::Decrease()
 {
     m_value -= m_step;
     if (m_value < m_min)
@@ -401,7 +401,7 @@ void CB3CheatTimeItem::Slot0()
 }
 
 // FUNCTION: 0x00077320
-void CB3CheatTimeItem::Slot1()
+void CB3CheatTimeItem::Increase()
 {
     m_value += m_step;
     if (m_value > m_max)
@@ -409,7 +409,7 @@ void CB3CheatTimeItem::Slot1()
 }
 
 // FUNCTION: 0x00077340
-void CB3CheatTimeItem::Slot3(int arg)
+void CB3CheatTimeItem::FormatText(int arg)
 {
     char text[32];
     int minutes, seconds, hundredths;
@@ -429,13 +429,13 @@ void CB3CheatTimeItem::Slot3(int arg)
 }
 
 // FUNCTION: 0x000773f0
-void CB3CheatFunctionItem::Slot2()
+void CB3CheatFunctionItem::Activate()
 {
     m_func(m_arg);
 }
 
 // FUNCTION: 0x00077400
-void CB3CheatFunctionItem::Slot3(int arg)
+void CB3CheatFunctionItem::FormatText(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s", m_name);

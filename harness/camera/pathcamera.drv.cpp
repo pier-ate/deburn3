@@ -15,7 +15,7 @@ extern float g_camScanSpeedHigh;
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);
 int g_replayCameraBase;
 
-void CB3BehaviourAftermath::V03(int) { g_sink = 3; }
+void CB3BehaviourAftermath::Release(int) { g_sink = 3; }
 
 // 0x1637C0 AddPoint: the real body is in pathcamera.addpoint.cpp (esc518).
 
@@ -102,5 +102,5 @@ CB3BehaviourAftermath g_cam;
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourAftermath *c, CCamOut *o, float dt)
 {
     c->Update(o, dt);
-    g_sink = c->V02(o);
+    g_sink = c->Prepare(o);
 }

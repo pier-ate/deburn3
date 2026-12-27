@@ -135,14 +135,14 @@ static inline int LinksScripted(const CNodeLinks *l)
 static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
 {
     if (node->m_tables[link]->count <= 0) {
-        car->m_47 = 0xFF;
+        car->gapTableSlot = 0xFF;
         return 0;
     }
-    car->m_47 = node->m_cursor[link];
+    car->gapTableSlot = node->m_cursor[link];
     node->m_cursor[link]++;
     node->m_cursor[link] = node->m_cursor[link] % node->m_tables[link]->count;
     if (node->m_tables[link] == 0)
-        car->m_47 = 0xFF;
+        car->gapTableSlot = 0xFF;
     return node->m_tables[link];
 }
 #include "core/matrix.h"
@@ -186,7 +186,7 @@ bool CRoadNode::Init(const CNodeLinks *links)
 {
     for (int group = 0; group < 4; group++)
         for (int slot = 0; slot < 7; slot++)
-            m_9c[group][slot] = 0;
+            m_nextTimes[group][slot] = 0;
     m_links = (CNodeLinks *)links;
     m_scripted = LinksScripted(links);
     memset(m_pad94, 0, sizeof(m_pad94));
@@ -267,7 +267,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
     }
     for (unsigned char g = first; g < last; g++) {
         if (m_times[link][g] > 0.0f) {
-            float *cell = (float *)&m_9c[link][g];
+            float *cell = (float *)&m_nextTimes[link][g];
             if (c > *cell) {
                 if (m_ring[link].count < 2) {
                     RingPush(&m_ring[link], g);
@@ -317,13 +317,13 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
     } else {
         mask = 0;
     }
-    float nodeValue = *(float *)m_00[link];
+    float nodeValue = *(float *)m_speeds[link];
     CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
     CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key.a, key.b, mask, key2.a, key2.b, path, (float)pos, nodeValue,
                                                    *(float *)&m_times[link][type], weight, weight2, 0);
-    if (d && !(d->m_174 & 4)) {
+    if (d && !(d->m_flags & 4)) {
         CTrafficCar *route = (CTrafficCar *)d->m_route;
-        unsigned char *out = &route->m_47;
+        unsigned char *out = &route->gapTableSlot;
         CDistanceTable *t;
         if (m_tables[link]->count <= 0) {
             *out = 0xFF;
@@ -336,7 +336,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
                 *out = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->m_38 = (int)t;
+        ((CTrafficCar *)d->m_route)->gapTable = (int)t;
     }
 }
 
@@ -344,17 +344,17 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
 // Planned traffic on one link: spawns the next event of its schedule once its time has come.
 void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
 {
-    CLinkSchedule *sch = (CLinkSchedule *)node->m_30[link];
-    if (sch && node->m_110[link] < sch->numReady) {
-        CLinkEvent *ev = &sch->events[node->m_110[link]];
+    CLinkSchedule *sch = (CLinkSchedule *)node->m_schedules[link];
+    if (sch && node->m_nextEvent[link] < sch->numReady) {
+        CLinkEvent *ev = &sch->events[node->m_nextEvent[link]];
         if (ev->time <= t) {
             int mask = (ev->type != 4) - 1 & 0xB;
-            float nodeValue = *(float *)node->m_00[link];
+            float nodeValue = *(float *)node->m_speeds[link];
             int index = node->m_links->path[link];
             float p = LinkPath(index)->curve.ParamAt(sch->t);
             g_trafficSystem.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, LinkPath(index), p,
                                        nodeValue, node->m_times[link][ev->type], ev->arg[0], ev->arg[1], ev->arg[2]);
-            node->m_110[link]++;
+            node->m_nextEvent[link]++;
         }
     }
 }
@@ -363,13 +363,13 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
 void CRoadNode::Clear()
 {
     for (int i = 0; i < 4; i++) {
-        m_00[i] = 0;
+        m_speeds[i] = 0;
         m_times[i] = 0;
         m_tables[i] = 0;
-        m_110[i] = 0;
-        m_30[i] = 0;
+        m_nextEvent[i] = 0;
+        m_schedules[i] = 0;
         for (int j = 0; j < 7; j++)
-            m_9c[i][j] = 0;
+            m_nextTimes[i][j] = 0;
     }
     m_links = 0;
 }
@@ -533,7 +533,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         sum += *rate++;
     if (sum <= 0.0f)
         return;
-    float speed = *(float *)m_00[link] * 0.44704f;
+    float speed = *(float *)m_speeds[link] * 0.44704f;
     if (speed <= 0.0f)
         return;
     float minutes = span / speed * 0.016666668f;
@@ -581,7 +581,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             mask = 0;
         }
         CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, mask, key2.a, key2.b, path, p,
-                                                       *(float *)m_00[link], m_times[link][slot],
+                                                       *(float *)m_speeds[link], m_times[link][slot],
                                                        weight, weight2, 0);
         if (!d)
             return;
@@ -599,7 +599,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             t = m_tables[link];
         }
         *(CDistanceTable **)((char *)d->m_route + 0x38) = t;
-        *(float *)d->m_route = *(float *)m_00[link];
+        *(float *)d->m_route = *(float *)m_speeds[link];
         float *speedp = (float *)d->m_route;
         if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
@@ -738,10 +738,10 @@ void CRoadNode::AssignLinkCars(int linkIndex)
             if (endPosF < car->pathParam)
                 break;
             if (car->m_48 == 0) {
-                car->m_38 = (int)TakeTable(node, linkIndex, car);
+                car->gapTable = (int)TakeTable(node, linkIndex, car);
             } else {
-                car->m_47 = 0xFF;
-                car->m_38 = 0;
+                car->gapTableSlot = 0xFF;
+                car->gapTable = 0;
             }
             unsigned short carPos = (unsigned short)(int)car->pathParam;
             unsigned char nextId = laneCars[carPos + path->laneBase + 1];
@@ -758,10 +758,10 @@ void CRoadNode::AssignLinkCars(int linkIndex)
 void __stdcall CRoadNode::FlushLink(int link)
 {
     CRoadNode *node = this;
-    CLinkSchedule *sch = (CLinkSchedule *) node->m_30[link];
+    CLinkSchedule *sch = (CLinkSchedule *) node->m_schedules[link];
     if (sch) {
         CTrafficPath *path = LinkPath(node->m_links->path[link]);
-        float nodeValue = *(float *) node->m_00[link];
+        float nodeValue = *(float *) node->m_speeds[link];
         if (sch->numAll > 0) {
             int i = 0;
             do {
@@ -781,6 +781,6 @@ void __stdcall CRoadNode::FlushLink(int link)
                 i++;
             } while (i < sch->numAll);
         }
-        node->m_110[link] = sch->numAll;
+        node->m_nextEvent[link] = sch->numAll;
     }
 }

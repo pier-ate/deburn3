@@ -17,13 +17,13 @@
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feFade.m_screen,
-                                &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd };
+                                &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_loading };
 
 // 0xCB560 (virtual slot 1, called directly): this=ECX.
 void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3ImageRowComponent::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3ImageRowComponent::UpdateFrame(int arg) { g_ssSink[1] = arg; }
 
-void CB3MyBurnoutRewardsPage::Slot1() {}
+void CB3MyBurnoutRewardsPage::Release() {}
 CB3MyBurnoutRewardsPage g_screen;
 
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
@@ -47,7 +47,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    PrepareExtrasPage((CExtrasList *)&g_screenMgr.m_s1030);    // 0x6930D / 0x69403 (push 0x55A3C0)
+    PrepareExtrasPage((CExtrasList *)&g_screenMgr.m_myBurnoutRewards);    // 0x6930D / 0x69403 (push 0x55A3C0)
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

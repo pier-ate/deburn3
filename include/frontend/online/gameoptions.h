@@ -18,7 +18,7 @@ struct COptionSink
     char pad00[0x0c];
     int  m_0c;
     char pad10[4];
-    int  m_14;
+    int  m_mode;
     union { unsigned m_18; unsigned char b18[4]; };
     union { unsigned m_1c; unsigned char b1c[4]; };
     int  m_20;
@@ -34,17 +34,17 @@ struct COptionSink
 class CB3OnlineGameOptionsPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     void BuildOptionList();             // 0x99510 (this EAX)
-    void Func_99B90();                  // 0x99B90 (this EAX)
-    void Func_99E20();                  // 0x99E20 (this EAX)
-    void Func_9A0D0();                  // 0x9A0D0 (this EAX)
-    void Func_9A3A0();                  // 0x9A3A0 (this EAX)
-    void Func_9A8D0();                  // 0x9A8D0 (this EAX)
-    void Func_9AFE0();                  // 0x9AFE0 (this on the stack, ret 4)
-    void Func_9B530();                  // 0x9B530 (this on the stack, ret 4)
-    void Func_9BBA0();                  // 0x9BBA0 (this EAX)
+    void UpdateRaceMenu();                  // 0x99B90 (this EAX)
+    void UpdateCrashMenu();                  // 0x99E20 (this EAX)
+    void UpdateRoadRageMenu();                  // 0x9A0D0 (this EAX)
+    void ChangeTrackOption();                  // 0x9A3A0 (this EAX)
+    void ChangeCrashOption();                  // 0x9A8D0 (this EAX)
+    void SetupRaceOptions();                  // 0x9AFE0 (this on the stack, ret 4)
+    void SetupRoadRageOptions();                  // 0x9B530 (this on the stack, ret 4)
+    void SetupCrashOptions();                  // 0x9BBA0 (this EAX)
 
     CFeListPos m_list;                  // +0x04
     char m_pad08[0x14 - 0x08];
@@ -58,20 +58,20 @@ public:
     int  m_count;                       // +0x0E8
     char m_padec[0xf0 - 0xec];
     COptionSink *m_sink;                // +0x0F0
-    signed char m_f4;                   // +0x0F4 the screen's page (0 or 1)
+    signed char m_state;                   // +0x0F4 the screen's page (0 or 1)
     char m_padf5[0x120 - 0xf5];
     struct { int a, b; } m_pairs[8];    // +0x120
     char m_pad160[0x6e4 - 0x160];
     int  m_mode;                        // +0x6E4
-    int  m_6e8;
-    int  m_6ec;                         // index into m_pairs
-    int  m_6f0;
-    int  m_6f4;                         // index into m_optionIds
-    int  m_6f8;                         // index into m_optionIds
-    int  m_6fc;
+    int  m_region;
+    int  m_trackChoice;                         // index into m_pairs
+    int  m_numLaps;
+    int  m_carClass;                         // index into m_optionIds
+    int  m_otherCarClass;                         // index into m_optionIds
+    int  m_infiniteBoost;
     char m_pad700;
-    bool m_701;
-    bool m_702;
+    bool m_randomRegion;
+    bool m_randomTrack;
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };

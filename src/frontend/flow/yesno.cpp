@@ -41,7 +41,7 @@ void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s0FF0.Activate();
+        g_screenMgr.m_nfsConfirm.Activate();
         break;
 
     case FLOW_MSG_RESULT:

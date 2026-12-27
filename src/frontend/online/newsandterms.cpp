@@ -83,8 +83,8 @@ static __forceinline bool CancelDownload()
 // is set up again, the scroll list restarts and the prompt shows `prompt`.
 static __forceinline void ReopenTextBox(CB3OnlineNewsMenuPage *s, const unsigned short *text)
 {
-    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
-    unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
+    unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
     s->m_view.pos = 0;
     s->m_view.count = rows;
 }
@@ -120,12 +120,12 @@ static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHe
         }
     }
     s->m_state = 0;
-    g_widgetMgr.m_w4A70.Release();
-    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
-    s->m_view.count = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+    g_widgetMgr.m_pageText.Release();
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
+    s->m_view.count = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
     unsigned short *pos = &s->m_view.pos;
     *pos = 0;
-    g_widgetMgr.m_w0D80.SetPrompts(0x145, 3);
+    g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
     return true;
 }
 void StartTextDownload();
@@ -139,16 +139,16 @@ bool CB3OnlineNewsMenuPage::Activate()
     SetCurrentScreen(this);
     m_wide = 0;
     m_text = 0;
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x3C7]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[0xB8], 0x65);
-    unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x3C7]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[0xB8], 0x65);
+    unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_pageText.m_text->size.y * (1.0f / 27.0f));
     float scrollHeight = krScrollHeight;
     CFeListPos *textView = &m_view;
     textView->count = lineCount;
     textView->pos = 0;
-    g_widgetMgr.m_w6078.Init(&kListStart, &kScrollBarPivot,textView, scrollHeight);
+    g_widgetMgr.m_scrollBar.Init(&kListStart, &kScrollBarPivot,textView, scrollHeight);
     m_list.pos = 0;
     m_list.count = 2;
     CMenuItem *items = m_items;
@@ -158,31 +158,31 @@ bool CB3OnlineNewsMenuPage::Activate()
     m_items[1].text = g_textBank->strings[0x3C9];
     m_items[1].enabled = false;
     m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     StartTextDownload();
     m_state = 2;
     return true;
 }
 
-// FUNCTION: 0x000a6820 ?Slot0@CB3OnlineNewsMenuPage@@UAEXXZ
+// FUNCTION: 0x000a6820 ?Update@CB3OnlineNewsMenuPage@@UAEXXZ
 // Per-frame update (phase 5 only), by state: 0 the menu (up/down switch between the two texts, accept goes
 // into the text), 1 reading (up/down scroll the text, back returns to the menu), 2 and 3 waiting for the
 // download of the first / second text. When scrolling, `pos` and `rows` must be read first and stored after.
-void CB3OnlineNewsMenuPage::Slot0()
+void CB3OnlineNewsMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0:
         if (g_game.input.MenuAccept(0)) {
-            g_sfx.Func_141440();
-            g_widgetMgr.m_w4A70.PlaceCursor();
+            g_sfx.PlaySelect();
+            g_widgetMgr.m_pageText.PlaceCursor();
             m_state = 1;
-            g_widgetMgr.m_w0AC4.Items()[0].enabled = true;
-            g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
-            g_widgetMgr.m_w0AC4.Items()[1].enabled = true;
-            g_widgetMgr.m_w0AC4.RefreshItem(1, g_widgetMgr.m_w0AC4.Selected() == 1, g_widgetMgr.m_w0AC4.Width());
-            g_widgetMgr.m_w0D80.SetPrompts(0x141, 3);
+            g_widgetMgr.m_vSelect.Items()[0].enabled = true;
+            g_widgetMgr.m_vSelect.RefreshItem(0, g_widgetMgr.m_vSelect.Selected() == 0, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.Items()[1].enabled = true;
+            g_widgetMgr.m_vSelect.RefreshItem(1, g_widgetMgr.m_vSelect.Selected() == 1, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_prompts.SetPrompts(0x141, 3);
             return;
         }
         if (g_game.input.MenuBack(0)) {
@@ -192,8 +192,8 @@ void CB3OnlineNewsMenuPage::Slot0()
         if (g_game.input.MenuPressed10(0))
             goto pressed10;
         if (g_game.input.MenuUp(0) && m_list.Prev()) {
-            g_widgetMgr.m_w0D80.SetPrompts(1, 3);
-            g_widgetMgr.m_w4A70.Release();
+            g_widgetMgr.m_prompts.SetPrompts(1, 3);
+            g_widgetMgr.m_pageText.Release();
             if (m_wide) {
                 g_onlineFree(m_wide);
                 m_wide = 0;
@@ -204,12 +204,12 @@ void CB3OnlineNewsMenuPage::Slot0()
             return;
         }
         if (g_game.input.MenuDown(0) && m_list.Next()) {
-            g_widgetMgr.m_w4A70.Release();
+            g_widgetMgr.m_pageText.Release();
             if (m_wide) {
                 g_onlineFree(m_wide);
                 m_wide = 0;
             }
-            g_widgetMgr.m_w0D80.SetPrompts(1, 3);
+            g_widgetMgr.m_prompts.SetPrompts(1, 3);
             ReopenTextBox(this, g_textBank->strings[0xBF7]);
             StartEaTosDownload();
             m_state = 3;
@@ -217,28 +217,28 @@ void CB3OnlineNewsMenuPage::Slot0()
         return;
     case 1:
         if (g_game.input.MenuBack(0)) {
-            g_sfx.Func_141480();
-            ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->FreeExtra();
+            g_sfx.PlayBack();
+            ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->FreeExtra();
             m_state = 0;
-            g_widgetMgr.m_w0D80.SetPrompts(0x145, 3);
-            g_widgetMgr.m_w0AC4.Items()[0].enabled = false;
-            g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
-            g_widgetMgr.m_w0AC4.Items()[1].enabled = false;
-            g_widgetMgr.m_w0AC4.RefreshItem(1, g_widgetMgr.m_w0AC4.Selected() == 1, g_widgetMgr.m_w0AC4.Width());
+            g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
+            g_widgetMgr.m_vSelect.Items()[0].enabled = false;
+            g_widgetMgr.m_vSelect.RefreshItem(0, g_widgetMgr.m_vSelect.Selected() == 0, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.Items()[1].enabled = false;
+            g_widgetMgr.m_vSelect.RefreshItem(1, g_widgetMgr.m_vSelect.Selected() == 1, g_widgetMgr.m_vSelect.Width());
             return;
         }
         if (g_game.input.MenuPressed10(0))
             goto pressed10;
-        if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+        if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
             int pos = m_view.pos;
-            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
             m_view.pos = pos - 1;
             m_view.count = rows;
             return;
         }
-        if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
+        if (g_game.input.MenuDown(0) && g_widgetMgr.m_pageText.ScrollDown()) {
             int pos = m_view.pos;
-            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
             m_view.pos = pos + 1;
             m_view.count = rows;
         }
@@ -274,7 +274,7 @@ backOut:
 // FUNCTION: 0x000a6df0
 // Leaving the screen: frees the downloaded text (CLobbyClient::FreeWebText written out), the transfer and the
 // UTF-16 copy.
-void CB3OnlineNewsMenuPage::Slot1()
+void CB3OnlineNewsMenuPage::Release()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (lobby->m_webText) {

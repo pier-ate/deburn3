@@ -1,4 +1,4 @@
-// Stand-ins for CB3OnlineNewsMenuPage::Slot0 (0xA6820): the input queries, the sound cues, the text-box
+// Stand-ins for CB3OnlineNewsMenuPage::Update (0xA6820): the input queries, the sound cues, the text-box
 // and prompt widgets, the lobby's web text and the string helpers it calls.
 #include "frontend/online/newsandterms.h"
 #include "frontend/online/terms.h"
@@ -20,8 +20,8 @@ void *(*g_onlineAlloc)(int size, int flags);
 void *volatile g_s0Pin[] = { &g_onlineAlloc, &g_fe_57C1C4 };
 
 // 0x141440 / 0x141480 CSfxPlayer cues: this=EAX, call out.
-void CSfxPlayer::Func_141440() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141480() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayBack() { g_s0Sink[1] = (int)this; g_s0Clob(); }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)

@@ -157,7 +157,7 @@ SEntityLayout::SEntityLayout()
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
     CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
-    CAR_SLOT(CB3CollidingBody::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+    CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
     CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
     CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
@@ -165,7 +165,7 @@ extern const SCarTable g_vtCarBase = {                                          
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
-    CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::Func_1213A0), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::Func_1213B0),
+    CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::ReleaseCrashed), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::StopCrashing),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 
 // ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xEE950 bytes at +0x3C910) ----
@@ -239,9 +239,9 @@ void CB3World::Construct()
     Field<char>(m, 0x3C2F4) = 0;
     Field<int>(m, 0x3C2F0) = 0;
     char *snap = m + 0x3C8E8;               // the snapshot buffer
-    int lock = g_memoryManager.m_rec064.TryAcquire(g_memoryManager.mode);
+    int lock = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
     Field<int>(m, 0x3C900) = lock;
-    int pad = g_memoryManager.m_rec064.size;
+    int pad = g_memoryManager.m_snapshotBuffer.size;
     Field<int>(m, 0x3C8EC) = lock;
     Field<int>(m, 0x3C8F0) = lock;
     Field<int>(m, 0x3C8F4) = lock;
@@ -318,7 +318,7 @@ void CB3World::Construct()
     dir.x = 1.0f;
     dir.y = 1.0f;
     dir.z = 1.0f;
-    g_environment.m_130 = -1;
+    g_environment.m_entry = -1;
     Field<int>(&g_environment, 0x140) = 1;
     Field<int>(&g_environment, 0x148) = 0;
     dir.Normalise();
@@ -397,7 +397,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 4;
     case 4:
-        if (!g_audioGame40E120.Func_13EA20())
+        if (!g_audioGame40E120.PrepareStep())
             return false;
         state = 5;
     case 5:
@@ -611,7 +611,7 @@ void CB3World::Update()
     }
     if (!Field<CgsID>(m, 0x12B790))
         return;
-    if (g_game.feLocalPlayer == -1)
+    if (g_game.pausedBy == -1)
         EntityMgr_Clock(this);
     if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330))
         return;
@@ -690,14 +690,14 @@ void EntityMgr_Release(CB3World *mgr)
         CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_flow4CFB20 + i * 0xC50));
     if (g_raceCamData47A134) {
         UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
-        g_memoryManager.m_rec054.busy = 2;
+        g_memoryManager.m_raceCameraData.busy = 2;
         g_raceCamStep = 0;
         g_raceCamData47A134 = 0;
     }
     if (g_memoryManager.mode == 2)
-        g_memoryManager.m_rec814.busy = 2;
+        g_memoryManager.m_crashSharedCarData.busy = 2;
     else
-        g_memoryManager.m_rec354.busy = 2;
+        g_memoryManager.m_raceSharedCarData.busy = 2;
     Field<int>(m, 0x128C74) = 0;
     Field<int>(m, 0x128C78) = 0;
     Field<int>(m, 0x128C7C) = 0;
@@ -750,7 +750,7 @@ void EntityMgr_ResetEffects(CB3World *mgr)
     Field<int>(mgr, 0x126B3C) = 9;
     Field<int>(mgr, 0x126B40) = 3;
     Field<char>(mgr, 0x126B4B) = 0;
-    g_memoryManager.m_rec064.busy = 2;
+    g_memoryManager.m_snapshotBuffer.busy = 2;
     Field<int>(&g_environment, 0x140) = 0x19;
 #pragma inline_depth(0)     // must stay: the library's function is called here, not expanded
     if (g_effectTarget)

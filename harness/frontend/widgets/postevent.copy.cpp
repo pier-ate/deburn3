@@ -20,5 +20,5 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
 extern CB3PostEventComponent g_w500;
 extern "C" __declspec(dllexport) void HarnessRowMove(int index, int up)
 {
-    g_w500.Func_E8260(index, up != 0);
+    g_w500.MoveItemLayers(index, up != 0);
 }

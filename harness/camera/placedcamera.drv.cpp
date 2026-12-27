@@ -7,7 +7,7 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-void CCameraBase::V00() { g_sink = 0; }
+void CCameraBase::Construct() { g_sink = 0; }
 
 // 0x166EE0: this in EAX, the return slot pushed (ret 4), an 8-aligned frame.
 CMatrix CPlacement::GetMatrix() const
@@ -25,6 +25,6 @@ CB3BehaviourKeyFrame g_cam;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourKeyFrame *c, CCamOut *o)
 {
-    g_sink = c->Fill(o);
-    c->FillPose(o, 0);
+    g_sink = c->Prepare(o);
+    c->Update(o, 0);
 }

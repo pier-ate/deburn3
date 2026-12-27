@@ -24,13 +24,13 @@ extern bool g_aiRandomSeeded;
 void *volatile g_pins[] = { &g_aiRandom, &g_raceState };
 
 // 0x175A10: this=ESI (used after calls to the end), ret AL.
-bool CAIPlanner::Start175A10()
+bool CAIPlanner::Prepare()
 {
     g_fp();
-    m_170 = 1;
+    m_behaviourState = 1;
     g_fp();
     m_1f3 = 1;
-    return m_191;
+    return m_attacking;
 }
 // 0x16C3B0: this=ECX, ret AL.
 bool CB3AIAvoidance::Prepare()
@@ -92,7 +92,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     *a = 0.0f;
     *b = 0.0f;
     *c = 0.0f;
-    if (m_444 == 0.0f)
+    if (m_roadWidth == 0.0f)
         return 0;
     float here = AILaneLength(seg, lane, seg);
     if (Abs(here) <= 1.5258789e-05f)
@@ -107,7 +107,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     dir.y = 0.0f;
     dir.Normalise();
     float d = Vec4Sub(*pos, p).Dot(dir);
-    float v = (d / here - (m_444 - m_44c) / m_444) * len;
+    float v = (d / here - (m_roadWidth - m_44c) / m_roadWidth) * len;
     v *= g_aiRiskScale;
     int iv = (int)(-v - -128.0f);
     iv = Max(iv, 0);
@@ -121,24 +121,24 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
 {
     const float k = 8.0f / 255.0f;
     *a = *b = *c = 0.0f;
-    if (m_444 == 0.0f)
+    if (m_roadWidth == 0.0f)
         return;
-    unsigned char width = m_440;
+    unsigned char width = m_carChannels;
     float v;
     if (channel < 0x80) {
         if (width != 0) {
-            for (int i = 0; i < m_440; i++) {
+            for (int i = 0; i < m_carChannels; i++) {
                 v = 8.0f - m_b[channel + i] * k;
                 if (m_a[channel + i] == 7)
                     v = 0.0f;
                 *a = *a + v;
                 *c = MaxF(*c, v);
             }
-            *a = *a / (float)m_440;
+            *a = *a / (float)m_carChannels;
         } else {
             *a = 8.0f - m_b[channel] * k;
         }
-        int j = m_442;
+        int j = m_carLowChannel;
         for (; j >= channel; j--) {
             float f = m_b[j] * k;
             if (f < 2.0f && m_a[j + channel] != 7)
@@ -146,18 +146,18 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
         }
     } else {
         if (width != 0) {
-            for (int i = 0; i < m_440; i++) {
+            for (int i = 0; i < m_carChannels; i++) {
                 v = 8.0f - m_b[channel - i] * k;
                 if (m_a[channel - i] == 7)
                     v = 0.0f;
                 *a = *a + v;
                 *c = MaxF(*c, v);
             }
-            *a = *a / (float)m_440;
+            *a = *a / (float)m_carChannels;
         } else {
             *a = 8.0f - m_b[channel] * k;
         }
-        int j = m_441;
+        int j = m_carHighChannel;
         for (; j <= channel; j++) {
             float f = m_b[j] * k;
             if (f < 2.0f && m_a[j + channel] != 7)

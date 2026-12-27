@@ -6,10 +6,10 @@
 static void (*volatile g_pqClob)();
 static volatile int g_pqSink[16];
 
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_pqSink[0] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_pqSink[11] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_pqSink[1] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_pqSink[2] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_pqSink[0] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_pqSink[11] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_pqSink[1] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_pqSink[2] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_pqSink[3] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_pqSink[4] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_pqSink[5] = (int)this; g_pqClob(); }

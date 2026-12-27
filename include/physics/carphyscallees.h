@@ -23,7 +23,7 @@ bool CrashPairPtrsSet(const int *x);
 // 0x00121560 (trafficwreck.cpp): this=ESI (the block at car+0x1448), EDI = a flag (0 from 0x11BE50), three
 //   stack dwords, ret 0xC. Callers 0x11BED4, 0x11F3D2.
 // 0x0011AEF0: this=ECX, caller-pop.   0x00117870 / 0x00119D60: this=ECX, one stack dword, ret 4.
-// 0x00118E60: ESI and EDI (CVehicle::m_3A80 sub-object and the car), caller-pop.
+// 0x00118E60: ESI and EDI (CVehicle::m_savedSimState sub-object and the car), caller-pop.
 // 0x0011B3F0: EBX, EDI, EBP plus XMM1-3 and a long stack tail, caller-pop (aligned frame).
 // 0x0011C7C0 / 0x0011D460: two stack dwords, ret 8.
 // 0x00125100 (traffic carbody.cpp; declared in audio/sound3d.h as a member): this=ESI, three stack

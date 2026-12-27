@@ -16,9 +16,9 @@ static void (*volatile g_sfOp)();
 static volatile int g_sfSink[8];
 
 void __stdcall HudSetAllStates(CB3HUDManager *hud) { CONV_STACK(hud); g_sfSink[0] = (int)hud; g_sfOp(); }      // 0x53620 (stack, ret 4; esc356)
-void CVehicle::Func_119C90() { g_sfSink[1] = (int)this; g_sfOp(); }                          // 0x119C90 (EAX)
+void CVehicle::ActivateCrashBreaker() { g_sfSink[1] = (int)this; g_sfOp(); }                          // 0x119C90 (EAX)
 static float g_sfT;
-void CVehicle::Func_1204C0(float t) { ALIGN_NEED(); g_sfSink[2] = (int)this; g_sfT = t; g_sfOp(); }    // 0x1204C0 (EAX, XMM0, aligned frame; w7c: ECX in the old `this + (int)(t*t)` form)
+void CVehicle::SetForwardSpeed(float t) { ALIGN_NEED(); g_sfSink[2] = (int)this; g_sfT = t; g_sfOp(); }    // 0x1204C0 (EAX, XMM0, aligned frame; w7c: ECX in the old `this + (int)(t*t)` form)
 void CAIPlanner::Reset() { g_sfSink[3] = (int)this; g_sfOp(); }                              // 0x179760 (EAX)
 // 0x17A480 (racer=EAX, this=ECX). esc663: `(int)this + (int)racer` is commutative and LTCG crossed the two
 // registers (argorder.py ROLE-SWAP, conv line SAME); racer - this pins racer to EAX as the game's body does

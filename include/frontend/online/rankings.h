@@ -8,20 +8,20 @@
 class CB3OnlineRecordsDisplayMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xB0A30: dispatches on m_phase
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xB0A30: dispatches on m_phase
+    void Release();                       // 0x20CD0 (the shared empty function)
     // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the lobby result prompt.
     void ShowResultPrompt(int second);
-    // Phase handlers of Slot0 (m_phase 0..5).
+    // Phase handlers of Update (m_phase 0..5).
     void UpdateMenu();                  // 0xB1080 (this EDI)
     void RequestOwnRank();                  // 0xB0D20 (this EAX)
     void RequestRows();                  // 0xB0AC0 (this on the stack, ret 4)
-    void Func_B1A70();                  // 0xB1A70 (this EBX)
-    void Func_B0E50();                  // 0xB0E50 (this EAX)
+    void FillOwnRow();                  // 0xB1A70 (this EBX)
+    void UpdateWaitRanks();                  // 0xB0E50 (this EAX)
     void UpdateNormal();                  // 0xB1190 (this EAX)
     void SetupTableData();                  // 0xB08A0 (this EAX)
     void OpenMenu();                  // 0xB06F0 (this EAX)
-    void Func_B1660();                  // 0xB1660 (this EAX)
+    void BuildTable();                  // 0xB1660 (this EAX)
     void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
 
     char m_name[0x10];                  // +0x004 the picked entry's name

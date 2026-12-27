@@ -20,7 +20,7 @@ class CScreenMgr;
 struct CNetSession;
 class CB3World;
 extern CSoundMgr   g_soundMgr;          // 0x0040B310
-// 0x0040E120, the sound manager's m_vehicleAudio. It must be this member and not an object of its own: its Func_13EF40
+// 0x0040E120, the sound manager's m_vehicleAudio. It must be this member and not an object of its own: its UpdateGameAudio
 // finds the music player (this + 0x34C8) in the memory behind it.
 #define g_vehicleAudioMgr IN_OBJECT(g_soundMgr, 0x2E10, CVehicleAudioMgr *)
 extern CB3Game     g_game;              // 0x004A71A0

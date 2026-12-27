@@ -32,12 +32,12 @@ void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s18F0.m_9B8 = 0;
-        g_screenMgr.m_s18F0.m_9BC = 0;
-        g_screenMgr.m_s18F0.m_940 = 0;
-        g_screenMgr.m_s18F0.m_93C = 0;
-        g_screenMgr.m_s18F0.m_9C0 = 1;
-        g_screenMgr.m_s18F0.Activate();
+        g_screenMgr.m_myBurnoutSettingsEATrax.m_player = 0;
+        g_screenMgr.m_myBurnoutSettingsEATrax.m_preset = 0;
+        g_screenMgr.m_myBurnoutSettingsEATrax.m_940 = 0;
+        g_screenMgr.m_myBurnoutSettingsEATrax.m_soundtrack = 0;
+        g_screenMgr.m_myBurnoutSettingsEATrax.m_playOrder = 1;
+        g_screenMgr.m_myBurnoutSettingsEATrax.Activate();
         break;
 
     case FLOW_MSG_RESULT:

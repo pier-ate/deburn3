@@ -7,7 +7,7 @@
 class CB3VListComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
+    void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xEEFD0
 
     int   m_count;                      // +0x0C

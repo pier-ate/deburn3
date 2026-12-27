@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3OnlineOptimatchMenuPage::Slot0 (0xAA4D0), p501_fe.
+// Stand-ins for the callees of CB3OnlineOptimatchMenuPage::Update (0xAA4D0), p501_fe.
 #include "frontend/online/gamebrowser.h"
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
@@ -111,7 +111,7 @@ bool CFeListPos::Next()
 }
 
 // 0x141400 / 0x141640: this=EAX; call out.
-void CSfxPlayer::Func_141400() { g_s0Sink[9] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayVertical() { g_s0Sink[9] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayJoinedGame() { g_s0Sink[10] = (int)this; g_s0Clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -143,8 +143,8 @@ int CLobbyClient::SelectRoom(int id)
     g_s0Clob();
     return g_s0Sink[23];
 }
-// 0x1BC090 ListBuddies: this=ECX, callback and context on the stack, ret 8.
-void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
+// 0x1BC090 ForAllLobbys: this=ECX, callback and context on the stack, ret 8.
+void CLobbyClient::ForAllLobbys(BuddyListCb cb, void *ctx)
 {
     CONV_STACK(cb);
     CONV_STACK(ctx);
@@ -170,10 +170,10 @@ int CNetSession::FindFreeSlot()
             return i;
     return -1;
 }
-// 0x1B81B0 CNetSession::Func_1B81B0: this=ECX, calls out.
-void CNetSession::Func_1B81B0() { g_s0Sink[26] <<= (int)this; g_s0Clob(); }
-// 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
-void CNetSession::Func_FDAC0()
+// 0x1B81B0 CNetSession::ClearBufferedMessages: this=ECX, calls out.
+void CNetSession::ClearBufferedMessages() { g_s0Sink[26] <<= (int)this; g_s0Clob(); }
+// 0xFDAC0 CNetSession::ResetNATStatusData: this=EDI (kept), calls out.
+void CNetSession::ResetNATStatusData()
 {
     char *p = (char *)this;
     g_s0Clob();

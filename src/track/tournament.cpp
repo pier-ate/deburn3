@@ -50,7 +50,7 @@ static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }
 // Slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
 __forceinline void CB3TurnBasedCrashChallenge::Clear()
 {
-    m_04 = 2;
+    m_type = 2;
     m_started = false;
     for (int r = 0; r < kTourRounds; r++) {
         m_events[r] = 0;
@@ -70,19 +70,19 @@ __forceinline void CB3TurnBasedCrashChallenge::Clear()
 }
 
 // Must stay in front of slot 0, so that the linker keeps that copy.
-void CB3TurnBasedCrashChallenge::Slot2()
+void CB3TurnBasedCrashChallenge::Release()
 {
     Clear();
 }
 
 // FUNCTION: 0x0002d7b0
-void CB3TurnBasedCrashChallenge::Slot0()
+void CB3TurnBasedCrashChallenge::Construct()
 {
     Clear();
 }
 
 // FUNCTION: 0x0002d880
-bool CB3TurnBasedCrashChallenge::Slot1()
+bool CB3TurnBasedCrashChallenge::Prepare()
 {
     if (m_started)
         return true;
@@ -109,7 +109,7 @@ void CB3TurnBasedCrashChallenge::Slot4()
 
 // FUNCTION: 0x0002d8f0
 // Scores the race (both players' results in split screen), then re-sorts the running order.
-void CB3TurnBasedCrashChallenge::Slot7()
+void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
     bool split = g_game.current && g_game.current == &g_special;
     m_score[m_race] = RacerScore(&g_raceState.racerPool[0]);
@@ -141,7 +141,7 @@ void CB3TurnBasedCrashChallenge::Slot7()
 
 // FUNCTION: 0x0002d9f0
 // The next race: the next player's turn, or the first player's in the next round, or the end.
-void CB3TurnBasedCrashChallenge::Slot5()
+void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 {
     unsigned char races;
     if (g_game.current && g_game.current == &g_special)
@@ -162,7 +162,7 @@ void CB3TurnBasedCrashChallenge::Slot5()
 }
 
 // FUNCTION: 0x0002dab0
-void CB3TurnBasedCrashChallenge::Slot6()
+void CB3TurnBasedCrashChallenge::OnChallengeRestart()
 {
     m_round = 0;
     m_race = 0;

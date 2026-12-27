@@ -50,7 +50,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 }
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int)out + (int)box; g_lyClob(); }
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) / 0xED6C0 (this on the stack, ret 4).
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_lySink[6] = a;
@@ -93,7 +93,7 @@ char g_netSessionStorage[sizeof(CNetSession)];
 char g_fe_467738[16];
 extern float g_fe_56AA74;  extern float g_fe_56AA6C;  extern float g_fe_56AA44;  extern float g_fe_56AA20;
 extern UTF16 g_fe_467A28[9][5][35];    // f40b: defined in scoreboard.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
-struct SResultStyle { CVec4 colour; CVec2 m_10; CVec2 m_18; float m_20; int m_24; const UTF16 *text; int m_2c, m_30; };
+struct SResultStyle { CVec4 colour; CVec2 pivot; CVec2 scale; float height; int font; const UTF16 *text; int style, m_30; };
 extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
 #define g_fe_56D730 IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
 SFeStyle g_fe_56D660;

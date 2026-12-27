@@ -298,8 +298,8 @@ void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b)
         m_icon.Free();
 }
 
-// FUNCTION: 0x00054c60 ?Slot2@CB3HUDPrimaryMessage@@UAEX_NHH@Z
-void CB3HUDPrimaryMessage::Slot2(bool on, int state, int prevState)
+// FUNCTION: 0x00054c60 ?StartTransition@CB3HUDPrimaryMessage@@UAEX_NHH@Z
+void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState)
 {
     if (m_icon.tex0 && m_icon.duration > m_icon.time)
         m_icon.time = m_icon.duration;

@@ -222,7 +222,7 @@ void _rwMemoryClose()
 }
 
 // Zero-filled: the game reads fields it never set that are zero on a freshly booted Xbox's heap (CStreamVoice+0x190,
-// the stream layer count, set only at 0x1CB797, read by Func_1CBA60 / Func_150E80 / FadeOutStream); the CRT's
+// the stream layer count, set only at 0x1CB797, read by ApplyVolume / UpdateCrashStreams / FadeOutStream); the CRT's
 // malloc hands back reused, dirty blocks (a title-screen crash, 2026-11-24).
 static void *DefaultMalloc(size_t size, RwUInt32) { return calloc(1, size); }                    // RW 0x001FEDE0
 static void DefaultFree(void *mem) { free(mem); }

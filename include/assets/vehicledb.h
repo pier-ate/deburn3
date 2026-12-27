@@ -18,7 +18,7 @@ struct CVehicle                         // 0x40 bytes
     char          pad00[0x34];
     CVehicleInfo *info;                 // +0x34
     char          pad38[0x40 - 0x38];
-    void Func_1204C0(float t);          // 0x1204C0 (this=EAX, t=XMM0; src/vehicle/playercarrumble.cpp; the game-mode AI code reaches it through this view)
+    void SetForwardSpeed(float t);          // 0x1204C0 (this=EAX, t=XMM0; src/vehicle/playercarrumble.cpp; the game-mode AI code reaches it through this view)
 };
 
 struct CVehicleClass                    // 0x18 bytes

@@ -23,7 +23,7 @@ CB3OnlineNewsMenuPage g_screen9518;
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
     CScreen *vs = &g_screen9518;
-    vs->Slot0();
-    g_screen9518.Slot1();
+    vs->Update();
+    g_screen9518.Release();
     return g_screen9518.Activate();
 }

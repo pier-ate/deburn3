@@ -61,7 +61,7 @@ int CNetSession::ErrorTextId(int code)
 }
 
 // 0xFC9F0: this=EDI (kept), calls out.
-void CNetSession::Func_FC9F0()
+void CNetSession::Release()
 {
     char *p = (char *)this;
     g_clob();
@@ -85,9 +85,9 @@ bool CB3OnlineConnectingPage::Activate()
 bool CB3OnlineSignInPage::Activate()
 {
     g_clob();
-    g_sink[6] = m_390;
+    g_sink[6] = m_waitFrames;
     g_clob();
-    g_sink[7] = m_390 + 1;
+    g_sink[7] = m_waitFrames + 1;
     return true;
 }
 
@@ -132,10 +132,10 @@ void FlowState170_Mode5(int result);
 void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state);
 void FlowState170_Mode7(int result);
 
-void CB3OnlineConnectingPage::Slot0() {}
-void CB3OnlineConnectingPage::Slot1() {}
-void CB3OnlineSignInPage::Slot0() {}
-void CB3OnlineSignInPage::Slot1() {}
+void CB3OnlineConnectingPage::Update() {}
+void CB3OnlineConnectingPage::Release() {}
+void CB3OnlineSignInPage::Update() {}
+void CB3OnlineSignInPage::Release() {}
 
 // 0x96120: this=EBX (kept), calls out, aligned frame.
 bool CB3OnlineConnectingPage::Activate2()

@@ -11,43 +11,43 @@
 class CB3PlayerCar : public CPlannedCar         // slots 8 and 9: vehicle/modelbase.h
 {
 public:
-    virtual bool Slot0();
-    virtual void Slot1();
-    virtual void Slot2();                       // 0x18C6C0 (reset)
-    virtual void Slot3(int a);                  // 0x18C7D0 (ret 4; a unused)
-    virtual void Slot4();
-    virtual CVec4 Slot5();                      // 0x18CA70 (hidden result pointer on the stack, ret 4)
-    virtual int  Slot6();                       // 0x18CAC0
-    virtual bool Slot7();                       // 0x18C6F0: claims a player or AI voice, returns its Init result
+    virtual bool Prepare();
+    virtual void Update();
+    virtual void Release();                       // 0x18C6C0 (reset)
+    virtual void StartCrashing(int a);                  // 0x18C7D0 (ret 4; a unused)
+    virtual void StopCrashing();
+    virtual CVec4 GetPosition();                      // 0x18CA70 (hidden result pointer on the stack, ret 4)
+    virtual int  GetSlice();                       // 0x18CAC0
+    virtual bool PrepareSound();                       // 0x18C6F0: claims a player or AI voice, returns its Init result
 
     // 0x18E670 (this=ESI, id on the stack, ret 8): remembers the car id and its category.
     void SetCar(CgsID id);
 
     char    m_pad04[0x40 - 4];
-    CVec4   m_40;                               // +0x40
+    CVec4   m_pos;                               // +0x40
     char    m_pad50[0x54 - 0x50];
-    float   m_54, m_58, m_5c, m_60;             // +0x54 (reset to 0, 1, 0, 1)
+    float   m_rollSin, m_rollCos, m_pitchSin, m_pitchCos;             // +0x54 (reset to 0, 1, 0, 1)
     char    m_pad64[0x18D0 - 0x64];
-    int     m_18d0;                             // +0x18D0
+    int     m_slice;                             // +0x18D0
     char    m_pad18D4[0x18F0 - 0x18D4];
-    int     m_18f0;                             // +0x18F0
+    int     m_retiredSlice;                             // +0x18F0
     char    m_pad18F4[0x18FA - 0x18F4];
-    bool    m_18fa;                             // +0x18FA
+    bool    m_crashing;                             // +0x18FA
     char    m_pad18FB[0x1970 - 0x18FB];
-    int     m_1970;                             // +0x1970 car id (low)
-    int     m_1974;                             // +0x1974 car id (high)
+    int     m_carIdLo;                             // +0x1970 car id (low)
+    int     m_carIdHi;                             // +0x1974 car id (high)
     char    m_pad1978[0x1980 - 0x1978];
-    int     m_1980;                             // +0x1980 category of the car
+    int     m_carCategory;                             // +0x1980 category of the car
     char    m_pad1984[0x19AB - 0x1984];
-    bool    m_19ab;                             // +0x19AB
+    bool    m_atReplayPlace;                             // +0x19AB
     char    m_pad19AC[0x2410 - 0x19AC];
-    unsigned char m_2410;                       // +0x2410
+    unsigned char m_lastCheckpoint;                       // +0x2410
     char    m_pad2411[0x2464 - 0x2411];
-    int     m_2464;                             // +0x2464
+    int     m_loadState;                             // +0x2464
     char    m_pad2468[0x27D0 - 0x2468];
-    int     m_27d0;                             // +0x27D0 local player index
+    int     m_playerIndex;                             // +0x27D0 local player index
     char    m_pad27D4[0x27D9 - 0x27D4];
-    bool    m_27d9;                             // +0x27D9
+    bool    m_watching;                             // +0x27D9
 };
 typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 
@@ -57,22 +57,22 @@ class CVehicleAudioAI;
 class CB3NetworkCar : public CB3RaceCar         // slots 3, 5 and 6: vehicle/modelbase.h
 {
 public:
-    virtual bool Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls CB3RaceCar::Slot0
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot4();
-    virtual bool Slot7();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
-    virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
+    virtual bool Prepare();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls CB3RaceCar::Prepare
+    virtual void Update();
+    virtual void Release();
+    virtual void StopCrashing();
+    virtual bool PrepareSound();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
+    virtual void OnSetActive(bool restart);           // 0x18E6B0 (ret 4)
 
-    // 0x18D0E0 (the .bgv loader) is CB3RaceCar::Slot0 (vehicle/modelbase.h): call it qualified through a cast.
+    // 0x18D0E0 (the .bgv loader) is CB3RaceCar::Prepare (vehicle/modelbase.h): call it qualified through a cast.
 
     char    m_pad04[0x179C - 4];
-    int     m_179c;                             // +0x179C
+    int     m_driveStage;                             // +0x179C
     char    m_pad17A0[0x1924 - 0x17A0];
     CVehicleAudioAI *m_voice;                   // +0x1924
     char    m_pad1928[0x1970 - 0x1928];
-    int     m_1970;                             // +0x1970 car id (low)
-    int     m_1974;                             // +0x1974 car id (high)
+    int     m_carIdLo;                             // +0x1970 car id (low)
+    int     m_carIdHi;                             // +0x1974 car id (high)
     char    m_pad1978[0x19BC - 0x1978];
     signed char m_slot;                         // +0x19BC
 };

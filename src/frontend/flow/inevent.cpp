@@ -42,7 +42,7 @@
 void FlowOptionsResult(CB3GameState *self, int code);
 
 // FUNCTION: 0x00067420
-// Sub-state at +0x58: 0 = the pause menu's results, 1 = those of an option screen (Slot1).
+// Sub-state at +0x58: 0 = the pause menu's results, 1 = those of an option screen (OnOptionsResult).
 void CB3GameState::OnMessage(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);
@@ -50,7 +50,7 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (subState) {
         case 1:
-            Slot1(msg, a, b, c);
+            OnOptionsResult(msg, a, b, c);
             break;
         case 0:
             FlowOptionsResult(this, b);
@@ -59,7 +59,7 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        if (g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
+        if (g_game.pausedBy != -1 && g_game.resumeRequest == -1)
             g_menuFlow.SetState(kMenuStatePause, 0);
         break;
 
@@ -92,8 +92,8 @@ void FlowOptionsResult(CB3GameState *self, int code)
         break;
 
     case 11:
-        g_menuFlow.m_state630.m_82 = false;
-        g_frontEndRequest.Func_61E40();
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
+        g_frontEndRequest.CacheSessionFlags();
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         g_initialMenuState = 0x94413E09C8514CA1ui64;
         if (g_game.mode == 5) {
@@ -105,19 +105,19 @@ void FlowOptionsResult(CB3GameState *self, int code)
     case 76:
         *(int *)((char *)self + 0x58) = 1;
         *(SGameOptions *)((char *)self + 0x18) = g_options;
-        g_screenMgr.m_s185C.Prepare(true);
+        g_screenMgr.m_myBurnoutSettingsAudio.Prepare(true);
         break;
 
     case 77:
         *(int *)((char *)self + 0x58) = 1;
         *(SGameOptions *)((char *)self + 0x18) = g_options;
-        g_screenMgr.m_s22C0.Prepare(true);
+        g_screenMgr.m_myBurnoutSettingsController.Prepare(true);
         break;
 
     case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)
         if (g_session && *(CB3StageLogic **)((char *)g_session + 0x1B8)) {
-            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V36() == 6)
-                ((CB3OfflineSingleCrashLogic *)*(CB3StageLogic **)((char *)g_session + 0x1B8))->Func_26C20();
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->GetOfflineGameModeType() == 6)
+                ((CB3OfflineSingleCrashLogic *)*(CB3StageLogic **)((char *)g_session + 0x1B8))->EndEvent();
         }
         break;
     }
@@ -126,13 +126,13 @@ void FlowOptionsResult(CB3GameState *self, int code)
 // FUNCTION: 0x00067670
 // A result of an option screen: 1 keep the change, 3 take it back (both return to the pause menu), 6 go on with
 // the event; 0x4A and 0x4B only bring the sound in line with the old or the new options.
-void CB3GameState::Slot1(int msg, int a, int b, int c)
+void CB3GameState::OnOptionsResult(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);
     switch (b) {
     case 1:
         subState = 0;
-        g_screenMgr.m_s0054.Activate(true, false);
+        g_screenMgr.m_pause.Activate(true, false);
         break;
 
     case 6:
@@ -143,7 +143,7 @@ void CB3GameState::Slot1(int msg, int a, int b, int c)
 
     case 3:
         subState = 0;
-        g_screenMgr.m_s0054.Activate(true, false);
+        g_screenMgr.m_pause.Activate(true, false);
         // fall through
     case 0x4A:
         g_options = *(SGameOptions *)((char *)this + 0x18);

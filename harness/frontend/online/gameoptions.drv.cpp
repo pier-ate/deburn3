@@ -66,7 +66,7 @@ CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack;
 SProfileRecord *g_profile;              // 0x0044CFBC
 void *volatile g_escapeProfileECC = &g_profile;
 bool SProfileRecord::IsTrackOpen(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccSink[4] != 0; }
-void CB3OnlineGameOptionsPage::Slot1() {}
+void CB3OnlineGameOptionsPage::Release() {}
 
 // Callees of 0x9A8D0 / 0x9BBA0.
 extern "C" char g_widgetMgrStorage[0x7640];
@@ -79,15 +79,15 @@ CFeTextBoxParams g_feTextBoxParams;
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 extern const int g_fe_393758[4];
 extern const int g_fe_393758[];
-void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomCrashEvent() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }
 typedef void (CEccPinned::*PFN_EccTouch)();
 PFN_EccTouch volatile g_eccPinTouch = &CEccPinned::Touch;
-// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { g_eccSink[5] = m_enabled; g_eccClob(); }
+// 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
+void CSfxPlayer::PlaySelect() { g_eccSink[5] = m_enabled; g_eccClob(); }
 // 0xEDD80 / 0xF0910 / 0xD5AD0 Release (called directly or through the vtable): this=ECX.
 void CB3TextComponent::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
 void CB3VOptionsSelectComponent::Release() { ((CEccPinned *)this)->Touch(); }
@@ -227,9 +227,9 @@ CB3OnlineGameOptionsPage g_screenECC;
 void AlignedCaller(int n)
 {
     ECC_FRAME();
-    g_screenECC.Func_99B90();
+    g_screenECC.UpdateRaceMenu();
     g_screenECC.m_mode = n;
-    g_screenECC.Func_9BBA0();
+    g_screenECC.SetupCrashOptions();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -238,7 +238,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_screenECC.m_mode = 5;
     g_screenECC.BuildOptionList();
     CScreen *s = &g_screenECC;
-    s->Slot0();
+    s->Update();
     g_pickOutB = PickRandomTrackB();
     g_pickOutB = PickRandomTrackInRegion(g_screenECC.m_mode);
     Func_9BF20(&g_screenECC, g_pickOutB);

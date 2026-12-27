@@ -73,7 +73,7 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     RawAt<CLightBlock>(view, 0) = RawAt<CLightBlock>(&g_graphicsManager, 0x660);
 
     {
-        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
+        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_entry];
         view->negSun = -dir;
     }
     SetupBlobShadow();
@@ -127,7 +127,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     RawAt<void *>(sv, 0x10) = (char *)g_worldStreams + view * 0x1CC;
     RawAt<CLightBlock>(sv, 0) = RawAt<CLightBlock>(&g_graphicsManager, 0x660);
     {
-        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
+        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_entry];
         sv->negSun = -dir;
     }
     int idx = RawAt<signed char>(&g_raceState, 0x4C + view * 0x27E0 + 0x19BC);

@@ -75,7 +75,7 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
 // Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
 // are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
 // two modes.
-void CB3MemoryManagerXBox::V00()
+void CB3MemoryManagerXBox::Construct()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
     mode = -1;
@@ -94,12 +94,12 @@ void CB3MemoryManagerXBox::V00()
     InitLockEntry(L[2], -1, 0x1000, b0 + 0x1c1800);
     InitLockEntry(L[3], -1, 0x5000, b0 + 0x1c2800);
     InitLockEntry(L[4], -1, 0x9800, b0 + 0x1c7800);
-    InitLockEntry(m_lock1E, -1, 0x801c0, b0 + 0x1d1000);
-    InitLockEntry(m_lock1F, -1, 0x20000, b0 + 0x251200);
-    InitLockEntry(m_lock20, -1, 0x102000, b0 + 0x271200);
+    InitLockEntry(m_soundVoices, -1, 0x801c0, b0 + 0x1d1000);
+    InitLockEntry(m_musicBuffer, -1, 0x20000, b0 + 0x251200);
+    InitLockEntry(m_streamPool, -1, 0x102000, b0 + 0x271200);
     InitLockEntry(L[5], -1, 0x8000, b0 + 0x373200);
     InitLockEntry(L[6], -1, 0x4000, b0 + 0x37b600);
-    InitLockEntry(m_lock1D, -1, 0x20c00, static_cast<unsigned char *>(b2));
+    InitLockEntry(m_fontTextures, -1, 0x20c00, static_cast<unsigned char *>(b2));
     InitLockEntry(L[15], -1, 0x20800, b0 + 0x3a3600);
     for (int i = 0; i < 8; i++)
         InitLockEntry(L[7 + i], -1, 0x4800, b0 + 0x37f600 + i * 0x4800);
@@ -114,7 +114,7 @@ void CB3MemoryManagerXBox::V00()
     InitLockEntry(L[149], 0, 0x400, shared + 0xcdb000);
     for (int i = 0; i < 6; i++)
         InitLockEntry(L[16 + i], 1, 0x9d800, one + i * 0x9d800);
-    InitLockEntry(m_lock4[0], 1, 0x80000, one + 0x3b1000);
+    InitLockEntry(m_environment[0], 1, 0x80000, one + 0x3b1000);
     InitLockEntry(L[23], 1, 0xd00000, one + 0x431000);
     for (int i = 0; i < 10; i++)
         InitLockEntry(L[24 + i], 1, 0x28000, one + 0x1131000 + i * 0x28000);
@@ -126,7 +126,7 @@ void CB3MemoryManagerXBox::V00()
         InitLockEntry(L[54 + i], 1, 0x5a000, one + 0x15ff000 + i * 0x5a000);
     for (int i = 0; i < 6; i++)
         InitLockEntry(L[66 + i], 2, 0x9d800, two + i * 0x9d800);
-    InitLockEntry(m_lock4[1], 2, 0x80000, two + 0x3b1000);
+    InitLockEntry(m_environment[1], 2, 0x80000, two + 0x3b1000);
     InitLockEntry(L[73], 2, 0xa00000, two + 0x431000);
     for (int i = 0; i < 19; i++)
         InitLockEntry(L[74 + i], 2, 0x28000, two + 0xe31000 + i * 0x28000);
@@ -139,7 +139,7 @@ void CB3MemoryManagerXBox::V00()
 }
 
 // FUNCTION: 0x000237d0
-void CB3MemoryManagerXBox::V01()
+void CB3MemoryManagerXBox::Destruct()
 {
     XPhysicalFree(m_buffers[0]);
     XPhysicalFree(m_buffers[1]);
@@ -150,70 +150,70 @@ void CB3MemoryManagerXBox::V01()
 void CB3MemoryManagerXBox::Update()
 {
     CB3MemoryManager::Update();
-    if (m_lock1D.busy > 0)
-        m_lock1D.busy--;
-    if (m_lock1E.busy > 0)
-        m_lock1E.busy--;
-    if (m_lock1F.busy > 0)
-        m_lock1F.busy--;
-    if (m_lock20.busy > 0)
-        m_lock20.busy--;
-    if (m_lock4[0].busy > 0)
-        m_lock4[0].busy--;
-    if (m_lock4[1].busy > 0)
-        m_lock4[1].busy--;
+    if (m_fontTextures.busy > 0)
+        m_fontTextures.busy--;
+    if (m_soundVoices.busy > 0)
+        m_soundVoices.busy--;
+    if (m_musicBuffer.busy > 0)
+        m_musicBuffer.busy--;
+    if (m_streamPool.busy > 0)
+        m_streamPool.busy--;
+    if (m_environment[0].busy > 0)
+        m_environment[0].busy--;
+    if (m_environment[1].busy > 0)
+        m_environment[1].busy--;
 }
 
 // FUNCTION: 0x00023870
-int CB3MemoryManagerXBox::TryLock(int type, int index)
+int CB3MemoryManagerXBox::AcquireBlock(int type, int index)
 {
     switch (type) {
     case 0x1D:
-        return TryAcquireInline(m_lock1D, mode);
+        return TryAcquireInline(m_fontTextures, mode);
     case 0x1E:
-        return TryAcquireInline(m_lock1E, mode);
+        return TryAcquireInline(m_soundVoices, mode);
     case 0x1F:
-        return TryAcquireInline(m_lock1F, mode);
+        return TryAcquireInline(m_musicBuffer, mode);
     case 0x20:
-        return TryAcquireInline(m_lock20, mode);
+        return TryAcquireInline(m_streamPool, mode);
     case 4:
         if (mode == 0)
-            return m_rec924.TryAcquire(mode);
+            return m_menuEnvironment.TryAcquire(mode);
         else if (mode == 2)
-            return m_lock4[1].TryAcquire(mode);
+            return m_environment[1].TryAcquire(mode);
         else
-            return m_lock4[0].TryAcquire(mode);
+            return m_environment[0].TryAcquire(mode);
     default:
-        return CB3MemoryManager::TryLock(type, index);
+        return CB3MemoryManager::AcquireBlock(type, index);
     }
 }
 
 // FUNCTION: 0x000239e0
-void CB3MemoryManagerXBox::SetDone(int type, int index)
+void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 {
     switch (type) {
     case 0x1D:
-        m_lock1D.busy = kStatusDone;
+        m_fontTextures.busy = kStatusDone;
         break;
     case 0x1E:
-        m_lock1E.busy = kStatusDone;
+        m_soundVoices.busy = kStatusDone;
         break;
     case 0x20:
-        m_lock20.busy = kStatusDone;
+        m_streamPool.busy = kStatusDone;
         break;
     case 0x1F:
-        m_lock1F.busy = kStatusDone;
+        m_musicBuffer.busy = kStatusDone;
         break;
     case 4:
         if (mode == 0)
-            m_rec924.busy = kStatusDone;
+            m_menuEnvironment.busy = kStatusDone;
         else if (mode == 2)
-            m_lock4[1].busy = kStatusDone;
+            m_environment[1].busy = kStatusDone;
         else
-            m_lock4[0].busy = kStatusDone;
+            m_environment[0].busy = kStatusDone;
         break;
     default:
-        CB3MemoryManager::SetDone(type, index);
+        CB3MemoryManager::ReleaseBlock(type, index);
         break;
     }
 }
@@ -228,42 +228,42 @@ int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
         return 0;
     int m = mode;
     if (mode == 2) {
-        if (m_rec814.owner < 0 || m_rec814.owner == m)
-            return m_rec814.value;
+        if (m_crashSharedCarData.owner < 0 || m_crashSharedCarData.owner == m)
+            return m_crashSharedCarData.value;
         return 0;
     }
-    if (m_rec354.owner < 0 || m_rec354.owner == m)
-        return m_rec354.value;
+    if (m_raceSharedCarData.owner < 0 || m_raceSharedCarData.owner == m)
+        return m_raceSharedCarData.value;
     return 0;
 }
 
 // FUNCTION: 0x00023b00
-int CB3MemoryManagerXBox::GetValue(int type)
+int CB3MemoryManagerXBox::GetBlockSize(int type)
 {
     switch (type) {
     case 0x1D:
-        return m_lock1D.size;
+        return m_fontTextures.size;
     case 0x1E:
-        return m_lock1E.size;
+        return m_soundVoices.size;
     case 0x1F:
-        return m_lock1F.size;
+        return m_musicBuffer.size;
     case 0x20:
-        return m_lock20.size;
+        return m_streamPool.size;
     case 4:
         if (mode == 0)
-            return m_rec924.size;
+            return m_menuEnvironment.size;
         else if (mode == 2)
-            return m_lock4[1].size;
+            return m_environment[1].size;
         else
-            return m_lock4[0].size;
+            return m_environment[0].size;
     default:
-        return CB3MemoryManager::GetValue(type);
+        return CB3MemoryManager::GetBlockSize(type);
     }
 }
 
 CB3MemoryManagerXBox g_memoryManager;                             // 0x003F9CC0
 // Its vtable 0x3AAE48. Slot 5 is GetOwnerValue 0x23AB0 (declared outside the vtable, gamemodes/memorytable.h); the base's slots 0
 // and 1 stand only in the base's own vtable, which nothing uses.
-#pragma comment(linker, "/alternatename:?V05@CB3MemoryManager@@UAEXXZ=?GetOwnerValue@CB3MemoryManagerXBox@@QAEHHH@Z")
-#pragma comment(linker, "/alternatename:?V00@CB3MemoryManager@@UAEXXZ=?V00@CB3MemoryManagerXBox@@UAEXXZ")
-#pragma comment(linker, "/alternatename:?V01@CB3MemoryManager@@UAEXXZ=?V01@CB3MemoryManagerXBox@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?QueryBlock@CB3MemoryManager@@UAEXXZ=?GetOwnerValue@CB3MemoryManagerXBox@@QAEHHH@Z")
+#pragma comment(linker, "/alternatename:?Construct@CB3MemoryManager@@UAEXXZ=?Construct@CB3MemoryManagerXBox@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?Destruct@CB3MemoryManager@@UAEXXZ=?Destruct@CB3MemoryManagerXBox@@UAEXXZ")

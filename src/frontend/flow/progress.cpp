@@ -31,11 +31,11 @@ void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:
-        g_screenMgr.m_s1004.m_selection = 0;
+        g_screenMgr.m_myBurnoutProgress.m_selection = 0;
         break;
 
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s1004.Show();
+        g_screenMgr.m_myBurnoutProgress.Show();
         break;
 
     case FLOW_MSG_RESULT:

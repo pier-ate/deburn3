@@ -121,11 +121,11 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
         msg = 0;
     } else {
         CFxSlot *owner = (CFxSlot *)ctx->owner;
-        owner->m_22c = (short)((owner->m_108 + 15) % 16);
-        owner->m_22e = true;
+        owner->m_readIndex = (short)((owner->m_tail + 15) % 16);
+        owner->m_readBackwards = true;
         msg = owner->NextEntry();
     }
-    int idx = ((CFxSlot *)ctx->owner)->m_100 - 1;
+    int idx = ((CFxSlot *)ctx->owner)->m_count - 1;
     UTF16 buf[0x40];
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);

@@ -116,8 +116,8 @@ void CB3TextComponent::Release() { ((CTcPinned *)this)->Touch(); }
 void CB3PageTextComponent::PlaceCursor() { g_tcSink[1] = (int)this; g_tcLib(8); }
 // 0xCAD90 CB3HelpBarComponent::Release (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CTcPinned *)this)->Touch(); }
-void CB3HelpBarComponent::Slot0(int arg) { g_tcSink[2] = arg; }
-void CB3TextComponent::Slot0(int arg) { g_tcSink[2] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_tcSink[2] = arg; }
+void CB3TextComponent::UpdateFrame(int arg) { g_tcSink[2] = arg; }
 
 #include "frontend/online/onlinescreens.h"
 // 0xD0150 CB3PageTextComponent::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.

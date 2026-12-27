@@ -27,7 +27,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
         g_sink = 1;
     car->StepCorrection();
     g_sink = CPlayerCar::PrepareCorrection(car, out);
-    g_sink = CPlayerCar::FUN_10F200(car, n, out);
+    g_sink = CPlayerCar::PredictCorrection(car, n, out);
     car->StopPhysics();
     car->StartPhysics();
 }

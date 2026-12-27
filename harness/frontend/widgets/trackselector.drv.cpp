@@ -30,7 +30,7 @@ __forceinline void CFeTexDict::Free(int layer, void *mem)
 typedef void (CFeTexDict::*PFN_FeFree)(int, void *);
 PFN_FeFree volatile g_keepFeFree = &CFeTexDict::Free;
 
-void CB3HSelectComponent::Slot0(int arg) {}
+void CB3HSelectComponent::UpdateFrame(int arg) {}
 CB3HSelectComponent g_w568;
 
 CVec2 g_carArrowLeftUV1;  // g_carArrowLeftUV0: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowRightUV0: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowRightUV1: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowSize: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)

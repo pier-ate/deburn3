@@ -39,9 +39,9 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_openSink[g_openSink[4]];
     g_openClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_openClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0x63670 CFeFade::Reset: this=EAX.

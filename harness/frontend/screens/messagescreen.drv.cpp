@@ -85,13 +85,13 @@ static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob()
 PIN_FUNC(MenuSink);
 bool CInput::MenuBack(char player) { ALIGN_NEED(); g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
 
-void CB3ConfirmPage::Slot1() { g_ssClob(); }
+void CB3ConfirmPage::Release() { g_ssClob(); }
 CB3ConfirmPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABEDC()
 {
-    // esc394: a real virtual call (the game reaches Slot0 only through the vtable), so Slot0 is not
+    // esc394: a real virtual call (the game reaches Update only through the vtable), so Update is not
     // entered aligned from HarnessEntry_C_vt_003ABEDC and keeps its own `and esp,-8` frame for SetHelp (R7).
     CScreen *volatile s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

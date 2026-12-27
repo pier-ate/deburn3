@@ -46,7 +46,7 @@ bool CInput::MenuUp(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMe
 bool CInput::MenuDown(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
 bool CInput::MenuPressed10(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
 
-void CB3OnlineLobbySelectPage::Slot1() {}
+void CB3OnlineLobbySelectPage::Release() {}
 CB3OnlineLobbySelectPage g_screenAC08C;
 
 CB3OnlineLobbySelectPage *volatile g_scrPtr = &g_screenAC08C;
@@ -62,5 +62,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ALIGN_TAKE(g_alignTaken = (void *)&OnlineListEntryCb);   // R7c: the game takes it in aligned mode (pad)
     g_screenAC08C.RefreshCounts();      // this in ESI: called from 0xA4CB0 and the callback
     CScreen *s = &g_screenAC08C;
-    s->Slot0();                         // 0xA4CB0: virtual
+    s->Update();                         // 0xA4CB0: virtual
 }

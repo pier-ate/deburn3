@@ -58,7 +58,7 @@ void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         *(CgsID *)m_data = ((CState *)b)->m_id;
         g_musicPlayer.SetMode(0);
-        g_screenMgr.m_s37F8.Show(0xF90, 0, true, 1000.0f);
+        g_screenMgr.m_playVideo.Show(0xF90, 0, true, 1000.0f);
         return;
     }
 }

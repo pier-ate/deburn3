@@ -106,13 +106,13 @@ void Stop(RwaVoiceHandle *h)
 //             of the voice's output path; plus the path's effect-send bins at their own levels (the engine
 //             layers' DSP-filter send). The mixer adds each bin's 6 dB headroom.
 // An FX-in voice (CEngineDsp's two engine-filter voices: the player car's engine and the other sounds of its
-// vehicle sound bank, whose channels CVehicleSoundBank::Play 0x149510 mutes on the speakers and sends only into the
+// vehicle sound bank, whose channels CVehicleSoundBank::LoadSet 0x149510 mutes on the speakers and sends only into the
 // filters) as the original plays it. RW's per-frame update (0x20D130) only applies a path's levels / mix bins to a
 // voice with a wave (+0xA4), so the FX-in voice keeps the bins it was created with (0x20CA50: the 2D list at
 // 0x3C36A8 = FL, FR, C, LFE, BL, BR (+ FX send 0 with I3DL2 on), 0 mB each) and its path (RW bin 0x15 = the LFE
 // send) is never used. Its creation flags' low bits (7) make it positional (+0x28 bit 0x20): RW computes the
 // distance gain itself (0x1F7BC0 bit 0: 1 inside min, (max - d) / ((d - min) rolloff + max - min) up to max, 0
-// beyond; CEngineDsp sets 10 / 50 and Func_152720 places it at the car every frame) and the speaker volumes
+// beyond; CEngineDsp sets 10 / 50 and Update places it at the car every frame) and the speaker volumes
 // (0x20B8F0; stereo: a constant-power FL / FR pan from the angle, C / LFE / rear 0; mono: FL = FR = 1). Volume =
 // gain (the car's m_mix) x the distance gain x the 602 mB own headroom.
 void ApplyFxIn(RwaVoiceHandle *h, paudio::Voice *out)

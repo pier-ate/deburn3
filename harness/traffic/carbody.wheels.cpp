@@ -31,7 +31,7 @@ extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) 
     CVec4 pos = m_matrix->row[3];
     CVec4 out;
     CVec4 tmp0;
-    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
-    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
+    tmp0 = Vec4Cross(m_angVelocity, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_velocityX);
     return out;
 }

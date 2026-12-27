@@ -334,7 +334,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 }
 
 // ---- 0x4E2F0 slot 2 (empty, ret 0xC)
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) {}
 #endif
 
 #ifndef HUD_OWN_LAPDISTANCE     // the unit's harness has its own LapDistance (hud/escapedistance)

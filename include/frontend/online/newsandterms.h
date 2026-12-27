@@ -9,8 +9,8 @@
 class CB3OnlineNewsMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xA6820
-    void Slot1();                       // 0xA6DF0 (release the downloaded text and the transfer)
+    void Update();                       // 0xA6820
+    void Release();                       // 0xA6DF0 (release the downloaded text and the transfer)
     bool Activate();                    // 0xA66A0 (this on the stack)
 
     CMenuItem  m_items[2];              // +0x04

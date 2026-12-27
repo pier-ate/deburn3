@@ -22,7 +22,7 @@ void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_noFron
 #endif
 
 #ifndef HAVE_V02_FCE80
-void CNetSession::Func_FCE80(bool flag)
+void CNetSession::UpdateHostKeepAlive(bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -37,7 +37,7 @@ void CMusicPlayer::SetModeOol(int mode)             // mode=EAX, this=ECX
     g_fp();
 }
 #ifndef HAVE_V02_REAL013
-bool CModeCOnline::Func_2A060(bool a, bool b)       // this=ESI, a=AL (kept in BL), b on the stack, ret 4
+bool CModeCOnline::UpdateLaunch(bool a, bool b)       // this=ESI, a=AL (kept in BL), b on the stack, ret 4
 {
     CONV_STACK(b);
     g_v02s = a;
@@ -45,28 +45,28 @@ bool CModeCOnline::Func_2A060(bool a, bool b)       // this=ESI, a=AL (kept in B
     *((bool *)this + 0x5E) = a;
     g_fp();
     a = a || g_v02s;
-    g_v02s += (int)b + m_50 + m_51 + m_5c;
-    m_5d = a;
-    m_50 = a;
+    g_v02s += (int)b + m_loadingTrack + m_helloSent + m_statusArrived;
+    m_quitRequested = a;
+    m_loadingTrack = a;
     __asm xor ebx, ebx
     return g_v02s != 0;
 }
 // esc330: the `+ k` / `!= k` constants keep these bodies distinct: identical ones were folded by the linker into
-// one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. Func_2A160 = Start = Func_FE410).
-bool CModeCOnline::Func_2A140() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
-void CModeCOnline::Func_2A160() { g_v02s = (int)this + 2; g_fp(); }
+// one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. BeginCountdownSync = Start = ResetNetworkTime).
+bool CModeCOnline::UpdateStartWait() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
+void CModeCOnline::BeginCountdownSync() { g_v02s = (int)this + 2; g_fp(); }
 bool __stdcall Func_2A440(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
-bool CModeCOnline::Func_2A580()                     // this=ESI
+bool CModeCOnline::UpdateWaitCountdown()                     // this=ESI
 {
     g_fp();
-    g_v02s += m_5c;
+    g_v02s += m_statusArrived;
     g_fp();
-    m_58 = (float)g_v02s;
+    m_raceStartTime = (float)g_v02s;
     return false;
 }
 bool Func_2A5D0() { g_fp(); return g_v02s != 5; }   // esc359: the audit's ECX is the game's `push ecx` frame reserve; ALIGN_NEED + opening FCE80 call neutral (009/011/013), not kept
 void ReturnToFrontEndIfNeeded() { g_fp(); }
-bool CModeCOnline::Func_2B2B0() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
+bool CModeCOnline::QuitIfRequested() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
 bool Func_2AB80() { g_fp(); return g_v02s != 6; }
 #endif
 #ifndef HAVE_V02_2A180
@@ -95,7 +95,7 @@ void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: 
     flags |= NETMSG_PENDING;
 }
 // esc359: the game shape (this=EAX, kept in ESI for the IsGameOwner(ESI) calls, flag store at the end)
-bool CNetSession::Func_FCB90()
+bool CNetSession::PrepareSyncTime()
 {
     if (IsGameOwner()) { g_v02s = (int)this + 0x30D90; g_fp(); } else { g_v02s = (int)this + 0x30D10; g_fp(); }
     if (IsGameOwner()) { g_v02s = (int)this + 0x30D90; g_fp(); } else { g_v02s = (int)this + 0x30D10; g_fp(); }
@@ -105,8 +105,8 @@ bool CNetSession::Func_FCB90()
 #ifndef HAVE_V02_CLOSESCREEN
 bool CFeFade::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s != 0; }
 #endif
-void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
-// esc359: the game shape (this=EAX kept in EDI, player loop calling Func_1002F0(ESI), bool on the stack)
+void CNetSession::ResetNetworkTime() { g_v02s = (int)this + 12; g_fp(); }
+// esc359: the game shape (this=EAX kept in EDI, player loop calling ClearPendingMessages(ESI), bool on the stack)
 // esc603: still regs[-] stack[+4,+8] ret 8 here (game this=EAX, full on the stack, ret 4). Tried with no
 // change (0x2B690 39): the game's two tails as noinline helpers (leaf 0x1B8750 this=EAX, 0xFE520 this=EDI:
 // our body then equals the game's except `this` loaded from [esp+8]), and two extra driver call sites
@@ -114,7 +114,7 @@ void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
 // esc606: the cause was the loop body keeping `this` in EBP (the walk took EBX, the counter EDI), and LTCG
 // never passes a parameter in EBP, so it fell back to the stack. A minimal opaque body (this read before the
 // first call, CONV_STACK(full)) gives the game's this=EAX, full on the stack, ret 4 (conv SAME; 0x2B690 39 -> 36).
-void CNetSession::Func_FE4D0(bool full)
+void CNetSession::ClearPendingMessages(bool full)
 {
     CONV_STACK(full);
     g_v02s = (int)this;
@@ -142,9 +142,9 @@ void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack,
 bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)                // mode=EBX
 {
     g_fp();
-    g_v02s += mode->m_11c;
+    g_v02s += mode->m_clearUpRequested;
     g_fp();
-    mode->m_11d = g_v02s != 0;
+    mode->m_hudWasHidden = g_v02s != 0;
     return g_v02s != 0;
 }
 #endif

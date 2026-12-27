@@ -40,7 +40,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 // 0x18E050 CRacer::Retire: this=EAX, reason on the stack (ret 4).
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_joinSink = (int)this; g_joinFp(); g_joinSink = reason; }
 // 0x198250: this=EDI, force/racer on the stack (ret 8).
-bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
+bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
 {
     CONV_STACK(force);
     CONV_STACK(racer);
@@ -52,13 +52,13 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
     CRacerEndBlock *other = (CRacerEndBlock *)(g_joinSink2 + *(char *)((char *)racer + 0x19bc));
     g_joinFp();
     if (g_joinSink != 4 || force) {
-        if (other->f08 && (f95 || other->f95)) {
-            int t = f84;
-            f84 = other->f84;
-            other->f84 = t;
-            t = f98;
-            f98 = other->f98;
-            other->f98 = t;
+        if (other->finishReason && (scoreStolen || other->scoreStolen)) {
+            int t = crashDamage;
+            crashDamage = other->crashDamage;
+            other->crashDamage = t;
+            t = crashTotal;
+            crashTotal = other->crashTotal;
+            other->crashTotal = t;
             return true;
         }
     }
@@ -75,7 +75,7 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
-    if (state->m_4fa) {
+    if (state->m_cooperative) {
         if (b & 1)
             return 4;
         if ((a & 4) && (b & 4))

@@ -51,47 +51,47 @@ static inline unsigned short *&TextSlice(CB3AutoSavePage *s) { return *(unsigned
 // Back to the autosave question (the load-confirm prompt with the 0x8BC text): Screen_EnterState707E0(6)'s body, inline.
 __forceinline void AutosaveBackToAsk()
 {
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    if (g_widgetMgr.m_w0D08.m_active)
-        g_widgetMgr.m_w0D08.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    if (g_widgetMgr.m_helpBar.m_active)
+        g_widgetMgr.m_helpBar.Release();
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = kFeBlankText;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x108, 3);
 }
 
 #include "frontend/fescreen.h"          // BeginScreenExit
 #include "game/input.h"                 // g_timeStep
 
 // FUNCTION: 0x0006fcf0
-// Opens the screen: heading, a slice of the text heap, and the first step (Func_709E0). SetText must be called in each
+// Opens the screen: heading, a slice of the text heap, and the first step (Restart). SetText must be called in each
 // arm.
 bool CB3AutoSavePage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_background.Open(0);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x19C]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x19C]);
     else
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x193]);
+    g_widgetMgr.m_promptBar.Refresh();
     unsigned short *slice = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     TextSlice(this) = slice;
-    Func_709E0();
+    Restart();
     return true;
 }
 // This screen's own exit: the same stores as BeginScreenExit, but the pad index must be written last.
@@ -111,21 +111,21 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 {
     *(int *)((char *)s + 4) = 0;
     *(float *)((char *)s + 8) = 0.0f;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    if (g_widgetMgr.m_w0D08.m_active)
-        g_widgetMgr.m_w0D08.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    if (g_widgetMgr.m_helpBar.m_active)
+        g_widgetMgr.m_helpBar.Release();
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = kFeBlankText;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x108, 3);
 }
 
-// FUNCTION: 0x0006fda0 ?Slot0@CB3AutoSavePage@@
+// FUNCTION: 0x0006fda0 ?Update@CB3AutoSavePage@@
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run. The body is at the
@@ -153,18 +153,18 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             return;
         case 0x34:
             *step = 9;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_fe_46889C.text = kFeBlankText;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x108, 3);
             return;
         }
         return;
@@ -172,20 +172,20 @@ void CB3AutoSavePage::OnSaveEvent(int key)
         if (key == 0x38) {
             *step = 6;
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_fe_46889C.text = kFeBlankText;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
-            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
         }
         return;
     case 2:
@@ -197,37 +197,37 @@ void CB3AutoSavePage::OnSaveEvent(int key)
                 return;
             }
             *step = 3;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_fe_46889C.text = kFeBlankText;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x108, 3);
             g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
             g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
             return;
         }
         case 0x38:
             *step = 6;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_fe_46889C.text = kFeBlankText;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
-            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
             *(float *)((char *)this + 8) = 0.0f;
             return;
@@ -243,99 +243,99 @@ void Screen_EnterState707E0(int state);
 // widget at +0xD80, then rebuilds them for that state.
 void Screen_EnterState707E0(int subState)
 {
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    if (g_widgetMgr.m_w0D08.m_active)
-        g_widgetMgr.m_w0D08.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    if (g_widgetMgr.m_helpBar.m_active)
+        g_widgetMgr.m_helpBar.Release();
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = kFeBlankText;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     switch (subState) {
     case 0:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
         break;
     case 5:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        if (g_widgetMgr.m_w0D08.m_active)
-            g_widgetMgr.m_w0D08.Release();
-        g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        if (g_widgetMgr.m_helpBar.m_active)
+            g_widgetMgr.m_helpBar.Release();
+        g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
         break;
     case 7:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x10, 3);
         break;
     case 8:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 6:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 1:
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 2:
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     }
 }
 
-// FUNCTION: 0x000709e0 ?Func_709E0@CB3AutoSavePage@@
+// FUNCTION: 0x000709e0 ?Restart@CB3AutoSavePage@@
 // Resets the load prompt to its first state: with autosave on, shows the "loading" message box (state 2) and starts the load;
 // otherwise shows the autosave question (state 0) with its confirm widget.
-void CB3AutoSavePage::Func_709E0()
+void CB3AutoSavePage::Restart()
 {
     const int kStateAsk = 0, kStateLoading = 2;
     *(float *)((char *)this + 8) = 0.0f;     // state timer
     if (g_options.autosave) {
         *(int *)((char *)this + 4) = kStateLoading;  // state
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        if (g_widgetMgr.m_w0D08.m_active)
-            g_widgetMgr.m_w0D08.Release();
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        if (g_widgetMgr.m_helpBar.m_active)
+            g_widgetMgr.m_helpBar.Release();
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
         g_fe_46889C.text = kFeBlankText;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
         StartPreSaveCheck();
     } else {
         *(int *)((char *)this + 4) = kStateAsk;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        if (g_widgetMgr.m_w0D08.m_active)
-            g_widgetMgr.m_w0D08.Release();
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        if (g_widgetMgr.m_helpBar.m_active)
+            g_widgetMgr.m_helpBar.Release();
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
         g_fe_46889C.text = kFeBlankText;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
     }
 }
 
-void CB3AutoSavePage::Slot0()
+void CB3AutoSavePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -346,22 +346,22 @@ void CB3AutoSavePage::Slot0()
         if (device != 0 && device != 0xd)
             return;
         *step = 3;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        if (g_widgetMgr.m_w0D08.m_active)
-            g_widgetMgr.m_w0D08.Release();
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        if (g_widgetMgr.m_helpBar.m_active)
+            g_widgetMgr.m_helpBar.Release();
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
         g_fe_46889C.text = kFeBlankText;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x108, 3);
         g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
         g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
         return;
     }
-    switch (g_widgetMgr.m_w68F0.GetAnswer(0, true)) {
+    switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
     case 0:
         switch (*step) {
         case 0:
@@ -393,7 +393,7 @@ void CB3AutoSavePage::Slot0()
         break;
     case 3:
         if (*step == 9)
-            Func_709E0();
+            Restart();
         break;
     case 1:
         switch (*step) {
@@ -426,18 +426,18 @@ void CB3AutoSavePage::Slot0()
         if (view->m_timer > krSavedMessageSeconds) {
             *step = 8;
             view->m_timer = 0.0f;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            if (g_widgetMgr.m_w0D08.m_active)
-                g_widgetMgr.m_w0D08.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            if (g_widgetMgr.m_helpBar.m_active)
+                g_widgetMgr.m_helpBar.Release();
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_fe_46889C.text = kFeBlankText;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x10, 3);
         }
         return;
     case 8:

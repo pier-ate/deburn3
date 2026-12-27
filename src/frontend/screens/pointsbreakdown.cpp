@@ -32,9 +32,9 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -59,24 +59,24 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
         style = 8;
         break;
     }
-    g_widgetMgr.m_w6620.PrepareSummary(mode);
-    g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[text]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_postEvent.PrepareSummary(mode);
+    g_widgetMgr.m_heading.SetText(style, g_textBank->strings[text]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00076500
 // Accept first hurries the widget to its end, and leaves the screen once it is there.
-void CB3EventPointsPage::Slot0()
+void CB3EventPointsPage::Update()
 {
-    bool b = g_widgetMgr.m_w6620.m_active && !g_widgetMgr.m_w6620.m_1c8[0x3C];
-    g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = b;
+    bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_1c8[0x3C];
+    g_widgetMgr.m_prompts.Raw<bool>(0xAC) = b;
     if (g_feFade.m_phase == 5) {
         if (b) {
             if (g_game.input.MenuAccept(0))
-                *(float *)&g_widgetMgr.m_w6620.m_13c = krPopupWidth;
+                *(float *)&g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
         } else if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         }

@@ -131,24 +131,24 @@ int CNetSession::GetHostId()
 
 // FUNCTION: 0x00029b40
 // Clears the state of an online mode: no times, no lobby slots, the players in their own order without points. Every concrete
-// mode's V00 and V51 call it.
-void CModeCOnline::V00()
+// mode's Construct and V51 call it.
+void CModeCOnline::Construct()
 {
-    m_54 = -1.0f;
-    m_58 = -1.0f;
-    m_04 = false;
-    m_50 = false;
-    m_51 = false;
-    m_slot[0] = -1;
+    m_waitStartTime = -1.0f;
+    m_raceStartTime = -1.0f;
+    m_finished = false;
+    m_loadingTrack = false;
+    m_helloSent = false;
+    m_replayPlayers[0] = -1;
     for (int i = 0; i < 8; i++) {
-        m_slot[i + 1] = -1;
+        m_replayPlayers[i + 1] = -1;
         g_playerOrder[i] = (unsigned char)i;
         g_playerScore[i] = 0;
     }
-    m_48 = false;
-    m_49 = false;
-    m_4a = false;
-    m_05 = false;
+    m_replayReceived = false;
+    m_firstContinuePressed = false;
+    m_secondContinuePressed = false;
+    m_worldPrepared = false;
 }
 
 extern float g_takedownBoost;           // 0x003F73FC (720.0)
@@ -182,21 +182,21 @@ void CModeCOnline::OnQuit()
     if (netClock == 0xFFFF)
         netClock = 0;
     g_netClockBase = netClock;
-    g_netSession.Func_FD400();
+    g_netSession.ResetNumFramesDropped();
     g_40FC80 = false;
 }
 
 // FUNCTION: 0x00029d10
-void CB3StageLogic::V19(CCarEntity *car)
+void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
 {
     void *effect = RacerEffect(car->m_racer);
     if (effect)
         UpdateComboCollidingPairs(effect);
 }
 
-// FUNCTION: 0x00029d30 ?V20@CModeCOnline@@UAEXPAUCCarEntity@@@Z
+// FUNCTION: 0x00029d30 ?OnPostCrashReset@CModeCOnline@@UAEXPAUCCarEntity@@@Z
 // A player's car loses one level of its boost bar. A racer driven by a player also gets two timers of 4 seconds.
-void CModeCOnline::V20(CCarEntity *car)
+void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == 0) {
         int idx = car->m_racer->progress.playerIndex;
@@ -218,11 +218,11 @@ void CModeCOnline::V20(CCarEntity *car)
     HandleCrashReset(&car->m_racer->progress);
 }
 
-// FUNCTION: 0x00029df0 ?V23@CModeCOnline@@UAEXPAUCRacer@@0@Z
+// FUNCTION: 0x00029df0 ?OnTakedown@CModeCOnline@@UAEXPAUCRacer@@0@Z
 // Slot 23 of the group C modes: the race-event bookkeeping, then the boost bar steps up a level
 // (at the top level it is filled and an award is posted instead) and earns boost for the event.
 // CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
-void CModeCOnline::V23(CRacer *a, CRacer *b)
+void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.boostBar.m_30 < 3) {
@@ -253,11 +253,11 @@ void CModeCOnline::V23(CRacer *a, CRacer *b)
     }
 }
 
-// FUNCTION: 0x00029f30 ?V25@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00029f30 ?OnRaceCarCollision@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z
 // Online mode's reaction to a car-vs-car event (virtual slot 25): the event kind picks one score
 // callee (1 = mutual "met" marks, 2 = racer check, 3/4 and 5/6 = trade/slam variants); false for an
 // unknown kind. GAME BUG (0x29F30, kept for matching): kind 1 returns `result` without setting it.
-bool CModeCOnline::V25(int eventKind, CCarEntity *carA, CCarEntity *carB, int extra)
+bool CModeCOnline::OnRaceCarCollision(int eventKind, CCarEntity *carA, CCarEntity *carB, int extra)
 {
     bool result;
     switch (eventKind) {
@@ -282,13 +282,13 @@ bool CModeCOnline::V25(int eventKind, CCarEntity *carA, CCarEntity *carB, int ex
 }
 
 // FUNCTION: 0x0002a040
-void CModeCOnline::V28()
+void CModeCOnline::UpdateLoading()
 {
-    g_netSession.Func_FCE80(1);
+    g_netSession.UpdateHostKeepAlive(1);
 }
 
 // FUNCTION: 0x0002a050
-void CModeCStated::V51()
+void CModeCStated::LeaveLobby()
 {
     ResetState();
 }
@@ -297,13 +297,13 @@ void CModeCStated::V51()
 inline bool &RaceFlag2E1EC() { return *((bool *)&g_game + 0x2E1EC); }
 
 // FUNCTION: 0x0002a060
-// Drives the online flow's "leave" handshake: m_50 requests it, and once the race flag is
+// Drives the online flow's "leave" handshake: m_loadingTrack requests it, and once the race flag is
 // down (RaceFlag2E1EC()) the flow returns to the front end (when `finish`).
-bool CModeCOnline::Func_2A060(bool request, bool finish)
+bool CModeCOnline::UpdateLaunch(bool request, bool finish)
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     *((bool *)this + 0x5E) = request;
-    if (m_50) {
+    if (m_loadingTrack) {
         if (RaceFlag2E1EC()) {
             if (finish) {
                 g_752D30 = true;
@@ -315,31 +315,31 @@ bool CModeCOnline::Func_2A060(bool request, bool finish)
                 if (!CanRestart())
                     g_40FC80 = true;
             }
-            m_50 = false;
+            m_loadingTrack = false;
             return true;
         }
     } else if (!request || *(short *)((char *)&g_game.input.pads[0] + 0x40 + g_game.input.padOfPlayer[0] * 0x188) != 0
                || (!g_race_4D0767 && !g_race_4D13B7)) {
         g_game.state = 4;
         g_752D80 = RaceFlag2E1EC() = false;
-        m_50 = true;
+        m_loadingTrack = true;
     }
     return false;
 }
 
 // FUNCTION: 0x0002a140
-bool CModeCOnline::Func_2A140()
+bool CModeCOnline::UpdateStartWait()
 {
-    m_54 = g_timeNow;
-    g_netSession.Func_FCE80(1);
+    m_waitStartTime = g_timeNow;
+    g_netSession.UpdateHostKeepAlive(1);
     return true;
 }
 
 // FUNCTION: 0x0002a160
-void CModeCOnline::Func_2A160()
+void CModeCOnline::BeginCountdownSync()
 {
-    m_51 = false;
-    g_netSession.Func_FCE80(1);
+    m_helloSent = false;
+    g_netSession.UpdateHostKeepAlive(1);
 }
 
 // FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z
@@ -361,13 +361,13 @@ bool __stdcall Func_2A180(CModeCOnline *mode)
         }
         ((CNetClockSync *)((char *) & g_netSession + 0x30D10))->Update(&g_5A3718, clock);
     }
-    g_netSession.Func_FCE80(1);
+    g_netSession.UpdateHostKeepAlive(1);
     int numPlayers = g_netSession.m_numPlayers;
     CONV_EXPOSE(numPlayers);            // ONLY-MATCHING
     int self = g_netSession.m_localPlayerId;
     if (g_5A376C) {
         int leader = g_5A3768;
-        mode->m_58 = g_5A3764;
+        mode->m_raceStartTime = g_5A3764;
         for (int i = 0; i < NET_MAX_PLAYERS; ++i) {
             if (g_netSession.m_rankOrder[i] == leader) {
                 goto waiting;
@@ -378,13 +378,13 @@ bool __stdcall Func_2A180(CModeCOnline *mode)
         }
         return true;
     } else {
-        mode->m_58 = -1.0f;
+        mode->m_raceStartTime = -1.0f;
     }
 waiting :
     float timeout;
     if (((char *) mode)[0x5E]) {
         timeout = 45.0f;
-    } else if (mode->V38()) {
+    } else if (mode->IsTurnBased()) {
         timeout = krLoadTimeout;
     } else {
         timeout = krVoteTimeout;
@@ -397,14 +397,14 @@ waiting :
         }
     }
     if (g_netSession.m_numHello != present) {
-        if (!(timeout < g_audioTime - mode->m_54)) {
+        if (!(timeout < g_audioTime - mode->m_waitStartTime)) {
             return false;
         }
     }
-    if (mode->Slot44())
-        mode->m_58 = g_5A3718 + krVoteTime;
+    if (mode->IsRoadRage())
+        mode->m_raceStartTime = g_5A3718 + krVoteTime;
     else
-        mode->m_58 = g_5A3718 + krShortVoteTime;
+        mode->m_raceStartTime = g_5A3718 + krShortVoteTime;
     SPeerList start;                    // an empty id list: filled once here, copied member by member per player
     int *slot = start.ids;
     for (int k = 8; k != 0; k--)
@@ -416,7 +416,7 @@ waiting :
         }
         SPeerList *peers = &player->m_peers;
         start.id = self;
-        start.time = mode->m_58;
+        start.time = mode->m_raceStartTime;
         peers->id = start.id;
         peers->time = start.time;
         // Must stay two loops of four.
@@ -437,7 +437,7 @@ waiting :
         msg->flags |= NETMSG_PENDING;
         msg->reliable = 1;
     }
-    float when = mode->m_58;
+    float when = mode->m_raceStartTime;
     g_5A3768 = self;
     g_5A3764 = when;
     g_5A376C = true;
@@ -445,13 +445,13 @@ waiting :
 }
 
 // FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z
-// Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_51) the host side
+// Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_helloSent) the host side
 // answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
 // is stable and nothing has been heard for a second, the host is pinged once. Returns whether
-// the front end's flag is up and keeps m_58 in step with it.
+// the front end's flag is up and keeps m_raceStartTime in step with it.
 bool __stdcall Func_2A440(CModeCOnline *mode)
 {
-    if (!mode->m_51) {
+    if (!mode->m_helloSent) {
         if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
             unsigned int clock = g_netClock;
             if ((unsigned short)clock == 0xFFFF) {
@@ -466,33 +466,33 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
             ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
         }
     }
-    g_netSession.Func_FCE80(1);
+    g_netSession.UpdateHostKeepAlive(1);
     if (g_netSession.IsClockStable()) {
-        if (const_cast<float &>(g_timeNow) - mode->m_54 > krResendTime) {
-            if (!mode->m_51) {
+        if (const_cast<float &>(g_timeNow) - mode->m_waitStartTime > krResendTime) {
+            if (!mode->m_helloSent) {
                 if (!g_netSession.IsGameOwner()) {
                     PostMsg0A((CNetMsgHeader *)((char *)g_netSession.FindPlayer(g_netSession.GetHostId()) + 0xBC0));
-                    mode->m_51 = true;
+                    mode->m_helloSent = true;
                 }
             }
         }
     }
     if (g_5A376C) {
-        mode->m_58 = g_5A3764;
+        mode->m_raceStartTime = g_5A3764;
         return true;
     }
-    mode->m_58 = -1.0f;
+    mode->m_raceStartTime = -1.0f;
     return false;
 }
 
 // FUNCTION: 0x0002a580
-bool CModeCOnline::Func_2A580()
+bool CModeCOnline::UpdateWaitCountdown()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     float t = g_5A376C ? g_5A3764 : -1.0f;
-    if (t != m_58)
-        m_58 = t;
-    if (m_58 <= g_5A3718)
+    if (t != m_raceStartTime)
+        m_raceStartTime = t;
+    if (m_raceStartTime <= g_5A3718)
         FeExitScreenWhenIdle();
     return false;
 }
@@ -525,7 +525,7 @@ struct SOnlineInputView
 bool Func_2A5D0()
 {
     CONV_ALIGN_NEED();
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     SOnlineInputView *input = (SOnlineInputView *)&g_onlinePlayers[g_onlineActivePlayer];
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
@@ -573,20 +573,20 @@ struct SLocalPeerRef { char pad[8]; int id; };
 class CGmLinkView
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
-    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
-    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
-    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
-    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
-    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
-    virtual void V35(); virtual void V36();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
+    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
+    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
     virtual int  Kind();                                // slot 37 (+0x94)
-    virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
-    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
-    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
-    virtual void V55(); virtual void V56();
+    virtual void IsTurnBased(); virtual void IsCooperative();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage();
+    virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
+    virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera();
     virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4)
     virtual int  Key();                                 // slot 58 (+0xE8)
     virtual void AddScore(int v);                       // slot 59 (+0xEC)
@@ -621,7 +621,7 @@ static __forceinline int GmBreakerKind(unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
-    if (g_breakerState.m_4fa) {
+    if (g_breakerState.m_cooperative) {
         if (b & 1)
             return 4;
         if ((a & 4) && (b & 4))
@@ -660,7 +660,7 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 // slot (kind -> scale -> score deltas sent through the link), then applies the pending profile. Always returns true.
 bool UpdateOnlineCrashResults()
 {
-    g_netSession.Func_FCE80(false);
+    g_netSession.UpdateHostKeepAlive(false);
     CGmLinkView *link = GmLink();
     int n = g_netSession.m_numPlayers;
     SPeerBuf msg;
@@ -690,47 +690,47 @@ bool UpdateOnlineCrashResults()
         }
     }
     CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
-    if (eb->Func_198250(true, &g_raceState.racerPool[0])) {
+    if (eb->SwapStolenScores(true, &g_raceState.racerPool[0])) {
         // Must stay: the peer id read before the racer index, and the session read in place.
         int id = g_localPeerRef->id;
         int other = POOL0(unsigned char, 0x19bc) == 0;
         // ONLY-MATCHING: `other ? other : other`
         CRacerEndBlock *prog = (CRacerEndBlock *)((char *)g_raceState.racers[other ? other : other] + 0x16d0);
         SNetSlot *slot = FindPeerSlot(id);
-        int score[2] = { g_73B938, prog->f98 };     // the first racer's and the other one's
-        slot->m_44 += score[1] - score[0];
+        int score[2] = { g_73B938, prog->crashTotal };     // the first racer's and the other one's
+        slot->scoreChange += score[1] - score[0];
         int old = g_73B938;
-        (*(CGmLinkView **)((char *)g_session + 0x1b8))->AddScore(-prog->f98);
+        (*(CGmLinkView **)((char *)g_session + 0x1b8))->AddScore(-prog->crashTotal);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
     }
     if (GmLink()->Kind() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            int kind = GmBreakerKind(POOL0(unsigned char, 0x1764), slot->m_3C);
+            int kind = GmBreakerKind(POOL0(unsigned char, 0x1764), slot->crashPickups);
             int m;
             switch (kind) {
             case 4:
                 m = -2;
-                slot->m_34 = m;
+                slot->crashMultiplier = m;
                 break;
             case 5:
                 m = 2;
-                slot->m_34 = m;
+                slot->crashMultiplier = m;
                 break;
             case 6:
                 m = 4;
-                slot->m_34 = m;
+                slot->crashMultiplier = m;
                 break;
             default:
                 m = 1;
-                slot->m_34 = m;
+                slot->crashMultiplier = m;
                 break;
             }
             POOL0(int, 0x175c) = m;
             g_73B938 = GmBreakerScale(POOL0(int, 0x1754), m, POOL0(int, 0x1760));
-            slot->m_40 = GmBreakerScale(slot->m_38, slot->m_34, slot->m_2C);
-            GmLink()->AddScore(slot->m_40);
+            slot->crashTotal = GmBreakerScale(slot->cashBonus, slot->crashMultiplier, slot->crashDamage);
+            GmLink()->AddScore(slot->crashTotal);
             GmLink()->AddScore(g_73B938);
         }
     }
@@ -741,7 +741,7 @@ bool UpdateOnlineCrashResults()
             int a = *(int *)((char *)g_session + 8);
             int b = *(int *)((char *)g_session + 0xc);
             (void)m;
-            int v = GmLink()->Kind() == 5 ? slot->m_40 + g_73B938 : g_73B938;
+            int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_73B938 : g_73B938;
             if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
                 g_frontEndRequest.m_dirty = false;
@@ -768,7 +768,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 // True once every player seen in the last minute has a lobby slot; then the pending block is kept.
 bool Func_2AB80()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     bool ok = true;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
@@ -788,26 +788,26 @@ bool Func_2AB80()
 // FUNCTION: 0x0002ac30
 // Clears the lobby slots and picks as slot 0 the connected player with the best value (ties:
 // lowest id), starting from the local player.
-void CModeCOnline::PickFirstPlayer()
+void CModeCOnline::PrepareToSyncReplay()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     for (int i = 1; i < 9; i++)
-        m_slot[i] = -1;
-    m_48 = false;
-    m_slot[0] = g_netSession.m_localPlayerId;
+        m_replayPlayers[i] = -1;
+    m_replayReceived = false;
+    m_replayPlayers[0] = g_netSession.m_localPlayerId;
     int best = g_73B938;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
             int id = p->id;
             SNetSlot *slot = FindSlotInline(id);
-            if (slot->m_4C) {
-                if (slot->m_40 > best) {
-                    m_slot[0] = id;
-                    best = slot->m_40;
-                } else if (slot->m_40 == best && id < m_slot[0]) {
-                    m_slot[0] = id;
-                    best = slot->m_40;
+            if (slot->hasResult) {
+                if (slot->crashTotal > best) {
+                    m_replayPlayers[0] = id;
+                    best = slot->crashTotal;
+                } else if (slot->crashTotal == best && id < m_replayPlayers[0]) {
+                    m_replayPlayers[0] = id;
+                    best = slot->crashTotal;
                 }
             }
         }
@@ -828,7 +828,7 @@ void CModeCOnline::PickFirstPlayer()
 bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)
 {
     char *m = (char *)mode;
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     int hostId = *(int *)(m + 0x20);
     if (hostId != g_netSession.m_localPlayerId) {
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -842,7 +842,7 @@ bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)
                     if (*((char *)p + 0x4F8) == 0)
                         ok = false;
                     else
-                        ok = p->m_4FC + 1000 >= (int)g_snapshotIn.header->size;
+                        ok = p->m_snapshotOffset + 1000 >= (int)g_snapshotIn.header->size;
                     *(bool *)(m + 0x48) = ok;
                     return false;
                 }
@@ -912,7 +912,7 @@ void ReceiveSnapshot()
 struct CSessionSnapView
 {
     char       pad00[8];
-    int        f08, f0c;                // +0x08 the snapshot's f18/f1c
+    int        f08, f0c;                // +0x08 the snapshot's trackLo/f1c
     CSnapRacer racers[kMaxRacers];      // +0x10
     char       pad40[0x78 - 0x40];
     int        flags[kMaxRacers];       // +0x78 per-racer flag (sign-extended)
@@ -922,7 +922,7 @@ struct CSessionSnapView
     int        fB0;                     // +0xB0
 };
 
-// The 8-byte ids of the snapshot header and the session mirror (f18/f1c, f08/f0c, a racer's a/b pair) are
+// The 8-byte ids of the snapshot header and the session mirror (trackLo/f1c, f08/f0c, a racer's a/b pair) are
 // compared and copied as 64-bit integers, which must stay.
 #define SNAPID(p) (*(__int64 *)(p))
 // FUNCTION: 0x0002af10 SyncSnapshotToSession
@@ -930,7 +930,7 @@ struct CSessionSnapView
 // (10 = changed, 12 = unchanged). The race clock is restarted on the way out.
 void SyncSnapshotToSession()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     CSessionSnapView *s = (CSessionSnapView *) g_session;
     int numLocal = g_snapshot.hdr.numLocal;
     int numRemote = g_snapshot.hdr.numRemote;
@@ -941,9 +941,9 @@ void SyncSnapshotToSession()
         s->numRemote = numRemote;
         s->fB0 = 0;
     }
-    if (SNAPID(&s->f08) != SNAPID(&g_snapshot.hdr.f18)) {
+    if (SNAPID(&s->f08) != SNAPID(&g_snapshot.hdr.trackLo)) {
         changed = true;
-        SNAPID(&s->f08) = SNAPID(&g_snapshot.hdr.f18);
+        SNAPID(&s->f08) = SNAPID(&g_snapshot.hdr.trackLo);
     }
     for (int i = 0; i < numLocal; i++) {
         if (SNAPID(&s->racers[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
@@ -970,32 +970,32 @@ void SyncSnapshotToSession()
 // switched to its state (SetState inlined).
 void ReturnToFrontEndIfNeeded()
 {
-    if (ModeIface(g_game.current->mode).Slot37())
+    if (ModeIface(g_game.current->mode).GetOnlineGameModeType())
         OnRaceFinished(&g_frontEndRequest);
     ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
 
 // FUNCTION: 0x0002b0c0
 // Default of slot 33 (shared by six modes): accept.
-bool CB3StageLogic::V33(int)
+bool CB3StageLogic::ClearUpCrash(int)
 {
     return true;
 }
 
 // FUNCTION: 0x0002b0d0
-void CModeCStated::V50(int selected, unsigned char flags)
+void CModeCStated::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
 {
     if (flags & 1) {
-        m_selected = selected;
-        m_5c = true;
+        m_statusPlayer = selected;
+        m_statusArrived = true;
     }
     if (flags & 2) {
-        m_selected = -1;
-        m_5d = true;
+        m_statusPlayer = -1;
+        m_quitRequested = true;
     }
     if (flags & 4) {
-        m_selected = -1;
-        m_5c = false;
+        m_statusPlayer = -1;
+        m_statusArrived = false;
     }
 }
 
@@ -1038,17 +1038,17 @@ void MarkPlayersPending4()
 }
 
 // FUNCTION: 0x0002b2b0
-// Once the mode has been told to quit (m_5d), return to the front end.
-bool CModeCOnline::Func_2B2B0()
+// Once the mode has been told to quit (m_quitRequested), return to the front end.
+bool CModeCOnline::QuitIfRequested()
 {
-    if (m_5d) {
+    if (m_quitRequested) {
         if (g_73B8A8 == 0) {
             g_raceState.racerPool[0].Retire(2);
             OnRaceFinished(&g_frontEndRequest);
         }
         if (g_feFade.m_screen)
             g_feFade.Reset();
-        g_menuFlow.m_state630.m_82 = true;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
@@ -1089,7 +1089,7 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
 
 static __forceinline int CallSlot58(CB3StageLogic *mode)
 {
-    return mode->V58();
+    return mode->GetTotalScore();
 }
 
 // FUNCTION: 0x0002b3b0
@@ -1108,7 +1108,7 @@ int __stdcall PlaceByScore(int score, int playerId)
             if (!slot) {
                 entries[count].m_key = g_playerScore[i];
             } else {
-                entries[count].m_key = slot->m_44;
+                entries[count].m_key = slot->scoreChange;
                 if (entries[count].m_key < 0) {
                     entries[count].m_key = g_playerScore[i];
                 }
@@ -1144,7 +1144,7 @@ int __stdcall PlaceByScoreF(float score, int playerId)
             int id = player->id;
             SNetSlot *slot = FindSlotInline(id);
             if (slot) {
-                entries[count].m_key = slot->m_1C;
+                entries[count].m_key = slot->time;
                 entries[count].m_tie = player->id;
                 count++;
             }

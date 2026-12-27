@@ -36,7 +36,7 @@ void CVoicePool::Release(CStreamVoice *voice)
 }
 
 // 0x1CB900 and 0x1CBA60: this=ESI (used twice after calls, never written).
-bool CStreamVoice::Func_1CB900b()
+bool CStreamVoice::Close()
 {
     g_cs2 = (int)pad000[0];
     g_fp();
@@ -45,7 +45,7 @@ bool CStreamVoice::Func_1CB900b()
     g_cs2 = m_196 + m_195;
     return true;
 }
-void CStreamVoice::Func_1CBA60()
+void CStreamVoice::ApplyVolume()
 {
     g_cs3 = (int)pad000[1];
     g_fp();
@@ -54,7 +54,7 @@ void CStreamVoice::Func_1CBA60()
     g_cs3 = m_196 - m_195;
 }
 // 0x1CBCA0: this=EDI, a=ECX (a shift count here), four stack floats, ret 0x10.
-void CStreamVoice::Func_1CBCA0(int a, float b, float c, float d, float e)
+void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
 {
     CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e);
     int n = g_cs4 << a;
@@ -148,7 +148,7 @@ void CLayeredLoop::Update(bool up)
 // 0x14F690 is defined in src/audio/trackaudio.cpp.
 // 0x14F3E0 is defined in src/audio/trackaudio.cpp.
 
-// p157_aud: callees of CTrackCar::Func_14D0F0.
+// p157_aud: callees of CTrackCar::PlayWorldContact.
 // 0x14F130 is defined in src/audio/trackaudio.cpp.
 volatile int g_cs16, g_cs17;
 // 0x14EEA0 is defined in src/audio/trackaudio.cpp.

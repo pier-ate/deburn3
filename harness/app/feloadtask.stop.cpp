@@ -24,7 +24,7 @@ CEnvironment g_environment;             // 0x0060E040
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];  // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-void *volatile harness_escape_stop[] = { &g_memoryManager.m_rec944, &g_memoryManager.m_rec964, &g_memoryManager.m_rec974, &g_rsCount,
+void *volatile harness_escape_stop[] = { &g_memoryManager.m_frontEndTextures, &g_memoryManager.m_moviePackets, &g_memoryManager.m_stageHeaders, &g_rsCount,
                                          g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
                                          &g_memoryManager.m_modeHold, &g_environment, g_netSessionStorage };
 

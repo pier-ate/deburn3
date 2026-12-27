@@ -23,7 +23,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void CB3OnlineRecordsDisplayMenuPage::Slot1() {}
+void CB3OnlineRecordsDisplayMenuPage::Release() {}
 // The buddy client object (0x57C1CC): raw storage, as in the other online drivers.
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
@@ -33,12 +33,12 @@ char g_buddyClientStorage[0x124];
 static volatile float g_onlF;
 static __declspec(noinline) void OnlIntBusy() { g_onlSink[7]++; }
 float g_fe_56F484; float g_fe_56F474; float g_fe_56F42C; float g_fe_56F41C; float g_fe_56F404; 
-void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56F484,
+void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_tableSelect.m_active, &g_widgetMgr.m_tableSelect.m_layer, &g_widgetMgr.m_tableSelect.Raw<void *>(0x14), &g_fe_56F484,
                                    &g_fe_56F42C, &g_fe_56F41C, &g_fe_56F404, &g_fe_56F474 };
 // 0xED140 CB3TableComponent::DoRelease: this=ECX; calls out.
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
-// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ONL_ALIGNED_FRAME();
@@ -89,7 +89,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_screen.ShowResultPrompt(0);
     g_screen.ShowResultPrompt(1);
     CScreen *vs = &g_screen;
-    vs->Slot0();
+    vs->Update();
     g_screen.PollBack();
     g_screen.RequestOwnRank();
     g_screen.OpenMenu();

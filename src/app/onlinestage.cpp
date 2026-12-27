@@ -92,8 +92,8 @@ bool CB3OnlineStage::Start()
     switch (step) {
     case 1:
     case 24: {
-        g_menuFlow.m_state630.m_81 = true;
-        g_menuFlow.m_state630.m_82 = true;
+        g_menuFlow.m_onlineLoginToLobby.m_uploadResults = true;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         g_initialMenuState = 0x94413E09C8514CA1ui64;
         g_fe_5A3759 = true;
         g_fe_5A375A = false;
@@ -127,7 +127,7 @@ bool CB3OnlineStage::Start()
     case 6:
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
-                g_netSession.m_players[i]->m_5D4 = 1;
+                g_netSession.m_players[i]->m_inGame = 1;
         }
         if (g_buddyClient.m_state != BUDDYSTATE_6) {
             g_buddyClient.m_state = (EBuddyState)5;
@@ -142,7 +142,7 @@ bool CB3OnlineStage::Start()
         goto dflt;
     default:
     dflt:
-        g_netSession.Func_FCB90();
+        g_netSession.PrepareSyncTime();
         g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
         g_raceViewReset = true;
         g_raceStartTime = g_audioTime;
@@ -172,7 +172,7 @@ void CB3OnlineStage::Update()
         if (mode)
             mode->Update();
         if (owner)
-            owner->Slot4();
+            owner->Update();
         if (mode->WantsExit() && g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
@@ -225,16 +225,16 @@ void CB3OnlineStage::Stop()
 {
     reset = true;
     if (owner)
-        owner->Slot2();
+        owner->Release();
     if (mode)
         mode->Stop();
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
     SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
         pairTable->UnregisterAll();
     else
-        pair->Func_1B88F0();
+        pair->Unregister();
     float now = g_audioTime;
     g_fe_5A3759 = false;
     g_fe_5A375A = true;
@@ -251,7 +251,7 @@ void CB3OnlineStage::Stop()
 }
 
 // FUNCTION: 0x0001af20
-void CB3OnlineStage::Slot7()
+void CB3OnlineStage::StartReplay()
 {
     step = 0x19;
 }

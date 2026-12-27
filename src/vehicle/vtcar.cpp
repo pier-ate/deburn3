@@ -105,7 +105,7 @@ void CB3CollidingBody::CollectSurfaces()
     CMatrix *mat = m_matrix;
     char stream = m_stream;
     CVec4 p;
-    BeginSurfaceProbe(&p, mat, m_1CC);
+    BeginSurfaceProbe(&p, mat, m_boundRadius);
     const CVec4 *pos = &mat->row[3];
     m_section = WorldSectionAt(&g_worldStreams[stream], pos);
     if (m_section == -1 && m_control != 1 && (void *)g_session == (void *)&g_game.crashSetup2P) {
@@ -125,7 +125,7 @@ void CB3CollidingBody::Arm(char value, int)
     if (!m_armed) {
         m_armValue = value;
         m_armed = true;
-        m_20E = false;
+        m_atRest = false;
     }
 }
 
@@ -134,14 +134,14 @@ void CB3CollidingBody::Arm(char value, int)
 void CB3CollidingBody::Reset()
 {
     m_armed = false;
-    m_20E = false;
+    m_atRest = false;
     m_armValue = -1;
-    memset(&m_160, 0, 0x60);
-    m_160.v = _mm_setzero_ps();
-    m_170.v = _mm_setzero_ps();
-    m_190 = 0;
-    m_194 = 0.0f;
-    m_198 = 0;
+    memset(&m_contactPoint, 0, 0x60);
+    m_contactPoint.v = _mm_setzero_ps();
+    m_contactNormal.v = _mm_setzero_ps();
+    m_contactSurface = 0;
+    m_hitStrength = 0.0f;
+    m_contactKind = 0;
     m_150.v = _mm_setzero_ps();
 }
 
@@ -149,8 +149,8 @@ void CB3CollidingBody::Reset()
 void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
-    car->m_70 = *m;
-    NormaliseLook(&car->m_70);
+    car->m_invMatrix = *m;
+    NormaliseLook(&car->m_invMatrix);
 }
 
 // What 0x10A490 reads of the first car: its box (+0x1D0/+0x1E0), the world-space inverse inertia rows at +0x40, the mass
@@ -160,9 +160,9 @@ struct CHitBoxCar
     char     pad00[0x40];
     CMat3    m_invInertia;              // +0x40
     char     pad70[0x1D0 - 0x70];
-    float    m_1d0, m_1d4, m_1d8;       // +0x1D0 positive half extents
+    float    m_boxMaxX, m_boxMaxY, m_boxMaxZ;       // +0x1D0 positive half extents
     char     pad1DC[0x1E0 - 0x1DC];
-    float    m_1e0, m_1e4, m_1e8;       // +0x1E0 negative half extents
+    float    m_boxMinX, m_boxMinY, m_boxMinZ;       // +0x1E0 negative half extents
     char     pad1EC[0x1F0 - 0x1EC];
     float    m_mass;                    // +0x1F0
     char     pad1F4[0x204 - 0x1F4];
@@ -197,9 +197,9 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 {
     CHitBoxCar *a = (CHitBoxCar *)carA;
     CHitMassCar *b = (CHitMassCar *)carB;
-    float x = MaxF(a->m_1d0, 0.0f - a->m_1e0);
-    float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
-    float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
+    float x = MaxF(a->m_boxMaxX, 0.0f - a->m_boxMinX);
+    float y = MaxF(a->m_boxMaxY, 0.0f - a->m_boxMinY);
+    float z = MaxF(a->m_boxMaxZ, 0.0f - a->m_boxMinZ);
     CMatrix *m = a->m_matrix;
     CMat3 r, rt;
     float vn;
@@ -267,14 +267,14 @@ bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 // Stops the car: no speed, spin or forces; it faces where its matrix does.
 void StopImmediately(CPlayerCar *car)
 {
-    car->m_D0 = CVec4(_mm_setzero_ps());
-    car->m_E0 = CVec4(_mm_setzero_ps());
-    car->m_B4 = car->m_B0 = 0.0f;
+    car->m_angVelocity = CVec4(_mm_setzero_ps());
+    car->m_angMomentum = CVec4(_mm_setzero_ps());
+    car->m_velocityY = car->m_velocityX = 0.0f;
     CPlayerCar *tmp0 = car;
-    car->m_B8 = 0.0f;
+    car->m_velocityZ = 0.0f;
     CPlayerCar *tmp1 = tmp0;
     tmp1->m_BC = 0.0f;
-    car->m_C0 = car->m_matrix->row[2];
+    car->m_direction = car->m_matrix->row[2];
     car->ZeroForces();
 }
 #include "vehicle/contactstore.h"

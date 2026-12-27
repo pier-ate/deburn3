@@ -27,9 +27,9 @@ PIN_FUNC(AudioMixerReset);
 PIN_FUNC(AudioLoadDspImage);
 PIN_FUNC(XGetAudioFlags);
 
-void CSoundMgr::Slot0() { g_sink = 0; }
-void CSoundMgr::Slot1() { g_sink = 1; }
-bool CSoundMgr::Slot2() { g_sink = 2; return false; }
+void CSoundMgr::PauseAll() { g_sink = 0; }
+void CSoundMgr::UnpauseAll() { g_sink = 1; }
+bool CSoundMgr::IsPaused() { g_sink = 2; return false; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 void CSoundMgr::UpdateEngine(float, float, float, float) { g_hook(); }
 

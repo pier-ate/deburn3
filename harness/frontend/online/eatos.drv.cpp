@@ -36,7 +36,7 @@ PIN_FUNC(EaUtf8Sink);
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
-void *volatile g_eaEsc[] = { (void *)krItemTextCentreX, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_w0F40.Raw<bool>(0x1C) };
+void *volatile g_eaEsc[] = { (void *)krItemTextCentreX, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the only out-of-line form;
@@ -90,7 +90,7 @@ extern "C" char *__cdecl strchr(const char *s, int c)
 PIN_FUNC(strchr);
 extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_onlEsc3[1] = (void *)a; g_onlEsc3[2] = (void *)b; g_onlClob(); return *a - *b; }
 PIN_FUNC(_stricmp);
-void CB3CreateAccount1MenuPage::Slot1() {}
+void CB3CreateAccount1MenuPage::Release() {}
 CB3CreateAccount1MenuPage g_screenForm;
 CB3CreateAccount2MenuPage g_screenDob;
 SEaEntry g_entries[4];
@@ -106,7 +106,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0B9C.SetItemEnabled(n, n > 2);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(n, n > 2);
     g_screenDob.FinishEmail();
     g_screenDob.CheckEmail();
 }
@@ -123,7 +123,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 extern "C" __declspec(dllexport) void HarnessEntry2(int n)
 {
     CScreen *vs = &g_screenDob;
-    vs->Slot0();                        // virtual: keeps the declared thiscall
+    vs->Update();                        // virtual: keeps the declared thiscall
     g_screenForm.CheckForm();
     g_screenForm.FinishForm();
     g_screenDob.ClampMonth();           // this in ECX

@@ -20,20 +20,20 @@ struct CFlowCarV
     char  pad208[0x215 - 0x208];
     char          m_kind;               // +0x215
     char  pad216[0x2428 - 0x216];
-    bool  m_2428;                       // +0x2428
+    bool  m_isTrailer;                       // +0x2428
 };
 struct CFlowEntryV
 {
     char       pad00[0x40];
     CFlowCarV *m_car;                   // +0x40
     char       pad44[0x50 - 0x44];
-    float      m_50;                    // +0x50
-    float      m_54;                    // +0x54
-    float      m_58;                    // +0x58
-    float      m_5C;                    // +0x5C
+    float      m_closeness;                    // +0x50
+    float      m_passTime;                    // +0x54
+    float      m_pathAlong;                    // +0x58
+    float      m_pathDist;                    // +0x5C
     char       pad60[9];
-    bool       m_69;                    // +0x69
-    bool       m_6A;                    // +0x6A
+    bool       m_dead;                    // +0x69
+    bool       m_awarded;                    // +0x6A
     char       pad6B[5];
 };
 struct CFlowRecordV
@@ -44,7 +44,7 @@ struct CFlowRecordV
     float        m_weights[10];         // +0x1008
     int          m_numEntries;          // +0x1030
     char         pad1034[0x1040 - 0x1034];
-    float        m_1040;                // +0x1040
+    float        m_sinceAward;                // +0x1040
 };
 struct CFlowPathNodeV
 {
@@ -70,7 +70,7 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
     float maxAlong = 0.0f;
     for (int i = 0; i < rec->m_numEntries; i++) {
         CFlowEntryV *e = &rec->m_entries[i];
-        if (e->m_69)
+        if (e->m_dead)
             continue;
         CVec4 p;
         p.v = e->m_car->m_xf->m_pos.v;
@@ -94,8 +94,8 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
             }
             run += seg->m_len;
         }
-        e->m_5C = bestDist;
-        e->m_58 = bestAlong;
+        e->m_pathDist = bestDist;
+        e->m_pathAlong = bestAlong;
         if (bestAlong < minAlong)
             minAlong = bestAlong;
         if (maxAlong < bestAlong)

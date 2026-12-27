@@ -31,7 +31,7 @@ __declspec(noinline) int BreakerKind(const CBreakerState *state, unsigned char a
 {
     if (a & 1)
         return 4;
-    if (state->m_4fa) {
+    if (state->m_cooperative) {
         if (b & 1)
             return 4;
         if ((a & 4) && (b & 4))

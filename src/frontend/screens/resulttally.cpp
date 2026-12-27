@@ -51,22 +51,22 @@ inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 // Slot 38 of the session's mode object (g_session + 0x1B8) read as a bool; the 38 dummies place it.
 struct CModeBoolView38
 {
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
-    virtual bool Slot38();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
+    virtual bool IsTurnBased();
 };
 
-// Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_w0000, not
+// Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_background, not
 // through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    int layer = g_widgetMgr.m_background.m_layer;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
-    w->m_64 = g_feFade.m_19fd;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
@@ -82,9 +82,9 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 bool __stdcall PrepareCrashAftermathPage(void *screen)
 {
     char *screenBytes = (char *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -92,30 +92,30 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_feFade.m_phase = 2;
     screenBytes[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
 
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int layer = FeFaderBegin(&fader, 8);
     (void)layer;
-    if (fader.m_64) {
+    if (fader.m_loadingShown) {
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0D80.Prepare(0x10, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_promptBar.Refresh();
 
     int textOffset;
     CModeBoolView38 *mode;
     bool hasMode = false;
     if (g_session && (mode = *(CModeBoolView38 **)((char *)g_session + 0x1B8)) != 0)
-        hasMode = mode->Slot38();
+        hasMode = mode->IsTurnBased();
     if (hasMode)
         textOffset = *(unsigned char *)((char *)&g_game + 0x2E181);
     else
         textOffset = 0;
     if (screenBytes[0x178]) {
         textOffset *= 2;
-        g_widgetMgr.m_w0D08.Func_CA3A0(g_textBank->strings[0x2F4 + textOffset], g_textBank->strings[0x2F5 + textOffset]);
+        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], g_textBank->strings[0x2F5 + textOffset]);
     } else
-        g_widgetMgr.m_w0D08.Func_CA3A0(g_textBank->strings[0x2F4 + textOffset], 0);
+        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], 0);
 
     *(float *)(screenBytes + 0x170) = -1.0f;
     screenBytes[0x176] = 0;
@@ -172,24 +172,24 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 struct SModeTimer { float value; float limit; int state; };
 #define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
-// FUNCTION: 0x00072cc0 ?Slot0@CB3CrashAftermathPage@@UAEXXZ
+// FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
 // starts the row play-out, then steps the tally rows until they are done.
-void CB3CrashAftermathPage::Slot0()
+void CB3CrashAftermathPage::Update()
 {
     CRowQueue *rows = Q(this);
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (rows->phase == 1 && *(short *)((char *)player + 0x40) != 0 && rows->next < rows->count - 2) {
         rows->next = rows->count - 2;
-        g_widgetMgr.m_w6468.ResetTally();
-        g_widgetMgr.m_w6468.FreeRows();
+        g_widgetMgr.m_aftermath.ResetTally();
+        g_widgetMgr.m_aftermath.FreeRows();
         int firstRow = g_73B938;
         rows->pos[0] = 0;
-        g_widgetMgr.m_w0D08.SetAmount(firstRow, false);
+        g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
         if (rows->splitScreen) {
             int secondRow = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
             rows->pos[1] = 0;
-            g_widgetMgr.m_w0D08.SetAmount(secondRow, true);
+            g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
         }
     }
     switch (rows->phase) {
@@ -225,13 +225,13 @@ void CB3CrashAftermathPage::Slot0()
         }
         int firstRow = *(int *)((char *)&g_raceState.racerPool[firstRacer] + 0x1754);
         rows->pos[0] = 0;
-        g_widgetMgr.m_w0D08.SetAmount(firstRow, false);
+        g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
         if (rows->splitScreen) {
             int secondRow = *(int *)((char *)&g_raceState.racerPool[secondRacer] + 0x1754);
             rows->pos[1] = 0;
-            g_widgetMgr.m_w0D08.SetAmount(secondRow, true);
+            g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
         }
-        g_widgetMgr.m_w6468.Open();
+        g_widgetMgr.m_aftermath.Open();
         QueueRows();
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0x19, 0);
@@ -250,7 +250,7 @@ void CB3CrashAftermathPage::Slot0()
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
-            g_widgetMgr.m_w6468.ResetTally();
+            g_widgetMgr.m_aftermath.ResetTally();
             rows->started = true;
         }
         break;
@@ -272,7 +272,7 @@ void CB3CrashAftermathPage::Slot2()
             q->pos[i] = cur + n;
             if (q->pos[i] > limit)
                 q->pos[i] = limit;
-            g_widgetMgr.m_w0D08.SetAmount(q->pos[i], i == 1);
+            g_widgetMgr.m_helpBar.SetAmount(q->pos[i], i == 1);
         }
     }
 }
@@ -284,15 +284,15 @@ bool CB3CrashAftermathPage::StartNextRow()
     CRowQueue *q = Q(this);
     if (q->count) {
         // The order of the two terms must stay.
-        float t = *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD4) + *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD8);
+        float t = *(float *)((char *)&g_widgetMgr.m_aftermath + 0xD4) + *(float *)((char *)&g_widgetMgr.m_aftermath + 0xD8);
         if (g_audioTime > t) {
             unsigned char i = q->next;
             if (i >= q->count) {
-                g_widgetMgr.m_w6468.ResetTally();
-                g_widgetMgr.m_w6468.Release();
+                g_widgetMgr.m_aftermath.ResetTally();
+                g_widgetMgr.m_aftermath.Release();
                 return true;
             }
-            TallyStartRow(Kind(this)[i], &g_widgetMgr.m_w6468, Arg(this)[i], Value(this)[i]);
+            TallyStartRow(Kind(this)[i], &g_widgetMgr.m_aftermath, Arg(this)[i], Value(this)[i]);
             q->next++;
         }
         return false;
@@ -311,7 +311,7 @@ void CB3CrashAftermathPage::QueueRows()
     int numPlayers = (queue->splitScreen != 0) + 1;
     unsigned char totalAwards = 0;
     for (int i = 0; i < numPlayers; i++)
-        totalAwards += g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
+        totalAwards += g_breakerState.m_numCashBonuses[g_raceState.racerPool[i].progress.slot];
     if (totalAwards > 0) {
         Kind(this)[queue->count] = 0;
         Arg(this)[queue->count] = 0;
@@ -358,7 +358,7 @@ void CB3CrashAftermathPage::QueueRows()
     }
     CLink *session = (CLink *)g_session;
     if (queue->splitScreen) {
-        if (session->mode->V40()) {
+        if (session->mode->IsCrashBattle()) {
             QueueTwoPlayerRows(anyFlag8);
         } else {
             Kind(this)[queue->count] = 0x14;
@@ -391,7 +391,7 @@ void CB3CrashAftermathPage::QueueCrashBreakerRows()
     unsigned char headerStart = queue->count;
     unsigned char maxAwards = 0;
     for (int player = 0; player < numPlayers; player++) {
-        unsigned char awardCount = g_breakerState.m_numAwards[g_raceState.racerPool[player].progress.slot];
+        unsigned char awardCount = g_breakerState.m_numCashBonuses[g_raceState.racerPool[player].progress.slot];
         if (awardCount > maxAwards) {
             maxAwards = awardCount;
         }
@@ -415,9 +415,9 @@ void CB3CrashAftermathPage::QueueCrashBreakerRows()
         int column = player * 29;
         bool shownBonus = false;
         for (int award = 0; award < maxAwards; award++) {
-            switch (g_breakerState.m_awards[slot][award]) {
+            switch (g_breakerState.m_cashBonuses[slot][award]) {
             case 1 :
-                if (!shownBonus && g_breakerState.m_numAwards[slot + 4]) {
+                if (!shownBonus && g_breakerState.m_numCashBonuses[slot + 4]) {
                     Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 4;
                     shownBonus = true;
                 } else {
@@ -568,7 +568,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         flagsB = (&g_73B934)[idxB * 0x27e0];
     else
         flagsB = 0;
-    bool m = g_breakerState.m_4fa;
+    bool m = g_breakerState.m_cooperative;
     int ra =RowArg(PickRow(flagsA, flagsB, m));
     int rb;
     if (!q->splitScreen) {
@@ -585,7 +585,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
     }
     CB3StageLogic *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
-    if (q->splitScreen && mode->V39()) {
+    if (q->splitScreen && mode->IsCooperative()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
             unsigned char f0 = (&g_73B934)[0];

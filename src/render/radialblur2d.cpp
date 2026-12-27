@@ -30,7 +30,7 @@ CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 // FUNCTION: 0x000fac70
 // Closes the view that is open: draws what is still waiting, hands over the view's bounds, lets the view go and shows the
 // picture. (This function's code also depends on FeEndViewQuad in frontend/widgets/satnav.cpp, which takes its
-// address for Func_DDCF0.)
+// address for OpenIntro.)
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;

@@ -108,7 +108,7 @@ extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
-                                    &g_memoryManager.m_rec924.busy, &g_memoryManager.m_lock4[1].busy, &g_memoryManager.m_lock4[0].busy };
+                                    &g_memoryManager.m_menuEnvironment.busy, &g_memoryManager.m_environment[1].busy, &g_memoryManager.m_environment[0].busy };
 
 // 0x157630: this unused (ret 8), the id on the stack.
 int CIdList::GetRegion(CgsID id)
@@ -239,7 +239,7 @@ void CIdList::GetTrackPath(char *out, CgsID id)
     g_fp();
 }
 // 0x23870 / 0x23B00: this=ECX, args on the stack (ret 8 / ret 4).
-int CB3MemoryManagerXBox::TryLock(int type, int index)
+int CB3MemoryManagerXBox::AcquireBlock(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -247,7 +247,7 @@ int CB3MemoryManagerXBox::TryLock(int type, int index)
     g_fp();
     return type + index;
 }
-int CB3MemoryManagerXBox::GetValue(int type)
+int CB3MemoryManagerXBox::GetBlockSize(int type)
 {
     CONV_STACK(type);
     g_sink = (int)this;

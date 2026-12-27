@@ -84,7 +84,7 @@ bool CB3Game::SetHeadBank(void *data)
 bool CB3LanguageSelectPage::Activate()
 {
     SetCurrentScreen(this);
-    g_frontEnd.Func_154A0();
+    g_frontEnd.CloseMovie();
     WStrCpy(m_title, g_textBank->strings[TEXT_LANGUAGE_PROMPT]);
 
     g_language = GetGameLanguage();
@@ -107,9 +107,9 @@ bool CB3LanguageSelectPage::Activate()
         break;
     }
 
-    OpenBackground(&g_widgetMgr.m_w0000, 3);
-    g_widgetMgr.m_w0E70.SetPrompt(8, m_title, initial, false);
-    g_widgetMgr.m_w0D80.Prepare(4, 15);
+    OpenBackground(&g_widgetMgr.m_background, 3);
+    g_widgetMgr.m_messageBox.SetPrompt(8, m_title, initial, false);
+    g_widgetMgr.m_prompts.Prepare(4, 15);
     m_chosen = false;
     m_state = 1;
     m_globalBuf = g_textBankBuffer;
@@ -120,7 +120,7 @@ bool CB3LanguageSelectPage::Activate()
 // FUNCTION: 0x000776d0
 // Waits for the choice, loads the language's two files into the buffers that are there already and leaves when both
 // have been read. `m_chosen = true` must stand in each of the three arms.
-void CB3LanguageSelectPage::Slot0()
+void CB3LanguageSelectPage::Update()
 {
     const char *globalName;
     const char *headName;
@@ -129,7 +129,7 @@ void CB3LanguageSelectPage::Slot0()
         return;
 
     if (!m_chosen) {
-        switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+        switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 6:
             globalName = "Data/GlobalEn.bin";
             headName = "Data/HeadEn.bin";
@@ -152,16 +152,16 @@ void CB3LanguageSelectPage::Slot0()
             return;
         }
         UpdateNumberSeparators();
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
     }
 
     switch (m_state) {
     case 1:
     case 0x18:
         if (m_globalBuf) {
-            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_memoryManager.m_rec014.size);
-            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_memoryManager.m_rec024.size);
+            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_memoryManager.m_globalText.size);
+            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_memoryManager.m_headText.size);
             m_state = 2;
         }
         break;
@@ -183,7 +183,7 @@ void CB3LanguageSelectPage::Slot0()
 }
 
 // FUNCTION: 0x000778c0
-void CB3LanguageSelectPage::Slot1()
+void CB3LanguageSelectPage::Release()
 {
     m_state = 0x18;
 }

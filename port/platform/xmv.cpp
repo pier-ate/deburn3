@@ -19,7 +19,7 @@
 // that many GetNextFrame calls; scripted runs ($B3_INPUT set) default to 90, so input scripts written against the
 // placeholder keep their timing (set B3_XMV_FRAMES=0 to see whole movies in a scripted run). A movie must not end at once in that case: the front end's background movie
 // (g_frontEndMovie 0x4D41D8) reports m_finished (+0x61) and FeCameraSetup then reads a null viewport.
-// XMVDecoder_TerminateImmediately ends a movie at the next call (CB3FrontEnd::Func_154A0 0x154A0 loops on it).
+// XMVDecoder_TerminateImmediately ends a movie at the next call (CB3FrontEnd::CloseMovie 0x154A0 loops on it).
 #include <xmv.h>
 
 #include <stdio.h>

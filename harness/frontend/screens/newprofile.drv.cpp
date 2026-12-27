@@ -69,10 +69,10 @@ void CB3ProfileMessageBoxComponent::Release()
     g_ssClob();
     m_active = false;
 }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
-void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) {}
+void CB3PromptsComponent::UpdateFrame(int arg) {}
+// 0xD0890 CB3ProfileMessageBoxComponent::Open: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -96,7 +96,7 @@ bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned 
 CB3MyBurnoutProfileCreateNewPage g_s1810keep;
 CB3ProfileMessageBoxComponent g_w538keep;
 CB3PromptsComponent g_w5D0keep;
-void CB3OnScreenKeyboardComponent::Slot0(int arg) {}
+void CB3OnScreenKeyboardComponent::UpdateFrame(int arg) {}
 void CB3OnScreenKeyboardComponent::Release() {}
 
 // 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (realigns).
@@ -112,7 +112,7 @@ bool CB3BackgroundComponent::Open(int mode)
 // 0x18790 StartLoad: no arguments, calls out.
 void StartLoad() { g_ssSink[26]++; g_ssClob(); }
 
-// ---- m19: CB3MyBurnoutProfileLoadPage::Slot0 0x7E230 ----
+// ---- m19: CB3MyBurnoutProfileLoadPage::Update 0x7E230 ----
 CSaveJob g_saveJob;
 // 0xD1660 CB3ProfileMessageBoxComponent::GetAnswer: this=EDI, two stack arguments, ret 8, result in EAX.
 int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
@@ -130,8 +130,8 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
     g_ssSink[23] = w + 2;
     return g_ssSink[18] + b;
 }
-// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { ALIGN_NEED(); g_ssSink[13] = m_enabled; g_ssClob(); }
+// 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
+void CSfxPlayer::PlaySelect() { ALIGN_NEED(); g_ssSink[13] = m_enabled; g_ssClob(); }
 // 0x18910 LoadGame: slot=ESI, loaded on the stack, ret 4.
 void __stdcall LoadGame(int slot, int *loaded)
 {
@@ -146,25 +146,25 @@ void __stdcall LoadGame(int slot, int *loaded)
 #include "common/pin.h"
 #include "frontend/openprofile.h"
 typedef void (CB3MyBurnoutProfileLoadPage::*TSlot0_0B0)();
-PIN_METHOD(CB3MyBurnoutProfileLoadPage, Slot0, TSlot0_0B0);
+PIN_METHOD(CB3MyBurnoutProfileLoadPage, Update, TSlot0_0B0);
 
 static __declspec(noinline) bool DeleteStart()
 {
     ALIGN_PROVIDER();
-    return PrepareProfileLoadPage(&g_screenMgr.m_s17D8);       // mov esi,0x55AB68
+    return PrepareProfileLoadPage(&g_screenMgr.m_myBurnoutProfileLoad);       // mov esi,0x55AB68
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreen *s = &g_screenMgr.m_s1810;
-    s->Slot1();
-    g_screenMgr.m_s17D8.Slot0();                    // 0x7E230 (vtable slot 0; address pinned below)
-    FeProfileNameEntered(&g_screenMgr.m_s1810);     // mov esi,0x55ABA0
-    FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
+    CScreen *s = &g_screenMgr.m_myBurnoutProfileCreateNew;
+    s->Release();
+    g_screenMgr.m_myBurnoutProfileLoad.Update();                    // 0x7E230 (vtable slot 0; address pinned below)
+    FeProfileNameEntered(&g_screenMgr.m_myBurnoutProfileCreateNew);     // mov esi,0x55ABA0
+    FeProfileNameConfirm(&g_screenMgr.m_myBurnoutProfileCreateNew);     // mov eax,0x55ABA0
     DeleteStart();
-    FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_s1810);    // mov edi,mode; mov esi,0x55ABA0
+    FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_myBurnoutProfileCreateNew);    // mov edi,mode; mov esi,0x55ABA0
     // CB3MyBurnoutProfileCreateNewState::OnMessage's 14 call sites, each with a constant key (mov eax,key; mov ecx,0x55ABA0).
-    CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_s1810;
+    CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_myBurnoutProfileCreateNew;
     switch (g_ssSink[31]) {
     case 0x30: FeProfileMenuKey(screen, 0x30); return;
     case 0x2E: FeProfileMenuKey(screen, 0x2E); return;
@@ -208,7 +208,7 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)th
 extern "C" __declspec(dllexport) bool HarnessEntry_screens_016()
 {
     ALIGN_PROVIDER();
-    CScreen *s = &g_screenMgr.m_s1810;
-    s->Slot1();
-    return FeProfileScreenStart(&g_screenMgr.m_s1810);      // mov esi,0x55ABA0
+    CScreen *s = &g_screenMgr.m_myBurnoutProfileCreateNew;
+    s->Release();
+    return FeProfileScreenStart(&g_screenMgr.m_myBurnoutProfileCreateNew);      // mov esi,0x55ABA0
 }

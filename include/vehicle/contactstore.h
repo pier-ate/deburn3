@@ -7,9 +7,9 @@
 
 struct CRumbleHead
 {
-    int   m_0;                          // +0x0000 number of contacts
-    char *m_4;                          // +0x0004 = m_tris
-    char *m_8;                          // +0x0008 = m_ids
+    int   m_count;                          // +0x0000 number of contacts
+    char *m_triList;                          // +0x0004 = m_tris
+    char *m_idList;                          // +0x0008 = m_ids
     CVec4 m_tris[64][6];                // +0x0010 (0x60 bytes each)
     short m_ids[0x60];                  // +0x1810
 };

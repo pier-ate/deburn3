@@ -74,9 +74,9 @@ static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 // The loop counters must be char.
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -89,7 +89,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
         if (players[i])
             *(float *)((char *)players[i] + 0x184) = g_audioTime;
     }
-    CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
+    CB3HeadingComponent &w = g_widgetMgr.m_heading;
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
@@ -99,29 +99,29 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     w.Raw<float>(0x1C) = -1.0f;
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
-    w.m_0c = 0;
-    w.m_10 = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
+    w.m_text = 0;
+    w.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
-    SplashSetupFullW(w.m_10, &anchor, &pivot);
-    SplashRealignW(&g_widgetMgr.m_w4AD0);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0D08.Func_C9F50();
-    g_widgetMgr.m_w0A7C.Refresh();
+    SplashSetupFullW(w.m_backdrop, &anchor, &pivot);
+    SplashRealignW(&g_widgetMgr.m_titleScreen);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_helpBar.Prepare();
+    g_widgetMgr.m_promptBar.Refresh();
     g_musicPlayer.SetModeForwarded(0);
     *(int *)((char *)screen + 0x14) = 0;
     *(float *)((char *)screen + 0x18) = g_audioTime;
     return true;
 }
 
-// FUNCTION: 0x0008da30 ?Slot0@CB3TitleScreenPage@@
+// FUNCTION: 0x0008da30 ?Update@CB3TitleScreenPage@@
 // The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
-void CB3TitleScreenPage::Slot0()
+void CB3TitleScreenPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -163,7 +163,7 @@ void CB3TitleScreenPage::Slot0()
                 button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0xF, false);
             *state = 1;
             return;
         }

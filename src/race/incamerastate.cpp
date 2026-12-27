@@ -16,9 +16,9 @@
 void Flow_PickSubState(CB3PlayerCameraManager *flow)
 {
     if (*(int *)((char *)flow + 0xC3C) == 2)
-        flow->Func_167CE0(2);
+        flow->SetActiveBehaviour(2);
     else
-        flow->Func_167CE0(5);
+        flow->SetActiveBehaviour(5);
 }
 
 // The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
@@ -50,27 +50,27 @@ static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseS
 // (sub-state 10) in place of sub-state i170.
 static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170, float f168, int mode)
 {
-    t->i170 = i170;
-    t->i174 = i174;
-    t->i180 = i180;
+    t->fromState = i170;
+    t->toState = i174;
+    t->curve = i180;
     t->mode = mode;
-    t->f168 = f168;
+    t->duration = f168;
     switch (mode) {
     case 0:
-        t->f164 = *(float *)(t->owner + 0xC28);
+        t->startTime = *(float *)(t->owner + 0xC28);
         break;
     case 1:
-        t->f164 = *(float *)(t->owner + 0xC2C);
+        t->startTime = *(float *)(t->owner + 0xC2C);
         break;
     case 2:
-        t->f164 = 0.0f;
-        t->f16C = 0.0f;
+        t->startTime = 0.0f;
+        t->ownTime = 0.0f;
         break;
     }
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)t->owner;
     flow->m_flags &= ~(1ui64 << i170);
     flow = (CB3PlayerCameraManager *)t->owner;
-    if (flow->m_c44)
+    if (flow->m_live)
         flow->m_states[10]->Enter(flow->m_context);
     flow->m_flags |= PLAYERFLOW_FLAG_400;
 }
@@ -130,7 +130,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
                 MvpChase(flow)->Setup(m_slot, 0);
-                flow->Func_167CE0(1);
+                flow->SetActiveBehaviour(1);
                 BeginStartView(flow);
             }
         }
@@ -146,7 +146,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotObjs64B38C + flow->m_racer * 0x30));
             return;
         case 7:
-        if (g_feFade.m_19fe)
+        if (g_feFade.m_inGameMenu)
             return;
         if (flow->TestFlag(2)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 5;
@@ -160,7 +160,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         return;
     case 8:
         if (!flow->TestFlag(4))
-            flow->Func_167CE0(4);
+            flow->SetActiveBehaviour(4);
         m_lookBack = true;
         return;
         case 9:

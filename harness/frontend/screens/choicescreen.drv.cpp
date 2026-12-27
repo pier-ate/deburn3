@@ -24,25 +24,25 @@ extern const float g_k395D54;
 #include "core/textbank.h"
 #include "vehicle/netsnapshot.h"
 
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_phase,
-                                 &g_feFade.m_timer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, &g_feFade.m_19fd };
+                                 &g_feFade.m_timer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, &g_feFade.m_loading };
 
 // 0xF1DB0 CB3VSelectComponent::Release (this=ECX): called out of line from 0x89C70.
 void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }
 
-void CB3ReplayPage::Slot1() {}
-void CB3RecordsSelectPage::Slot1() {}
+void CB3ReplayPage::Release() {}
+void CB3RecordsSelectPage::Release() {}
 CB3ReplayPage g_screen;
 CB3RecordsSelectPage g_screenBF7C;
 
 extern "C" __declspec(dllexport) void HarnessEntry(bool flag, int mode)
 {
-    ChoiceViewShow((CChoiceView *)&g_screenMgr.m_s3294, mode);   // 0x6929C (esi=0x55C624)
-    g_screenMgr.m_s0D1C.Prepare(flag);        // 0x6ADBF / 0x6C1FA
+    ChoiceViewShow((CChoiceView *)&g_screenMgr.m_recordsSelect, mode);   // 0x6929C (esi=0x55C624)
+    g_screenMgr.m_replay.Prepare(flag);        // 0x6ADBF / 0x6C1FA
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
     CScreen *c = &g_screenBF7C;
-    c->Slot0();
+    c->Update();
 }

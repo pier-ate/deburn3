@@ -77,13 +77,13 @@ int FindCarIndex(CgsID id);
 extern const int g_vehicleCategory[8];
 void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclemodel.cpp)
 {
-    m_1970 = (int)id;
-    m_1974 = (int)(id >> 32);
+    m_carIdLo = (int)id;
+    m_carIdHi = (int)(id >> 32);
     int index = FindCarIndex(id);
     if (index == -1)
-        m_1980 = 0;
+        m_carCategory = 0;
     else
-        m_1980 = g_vehicleCategory[index];
+        m_carCategory = g_vehicleCategory[index];
 }
 void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
 // Game: a leaf (MMX select + idiv), this=ECX, slot=EAX, caller-pop; `this` as a shift count keeps ECX.
@@ -151,7 +151,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     VecWork(t);
     EmitLerp();
     CFeWidget *w = &g_w4E8;
-    w->Slot0(a);                            // vtable slot 0
+    w->UpdateFrame(a);                            // vtable slot 0
     CallOpen(flag);
     w->Release();                           // 0x71F15: this=ECX                   // 0xC0597
 }
@@ -179,7 +179,7 @@ int FindCarIndex(CgsID id)
     return r;
 }
 // 0x154A0: this=EDI (kept), calls out.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     char *p = (char *)g_bfSink[3];
     g_feClob();

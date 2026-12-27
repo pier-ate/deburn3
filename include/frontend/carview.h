@@ -32,7 +32,7 @@ struct CFeShowCarIface
 class CB3CarViewComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);
+    void UpdateFrame(int arg);
     void Release();                     // 0xC1530 (this=ECX)
 
     void Init();                        // 0xBFC40 (this=ESI)
@@ -52,33 +52,33 @@ public:
     float          m_phys[2][2];        // +0x10 per-slot mass and boost speed (bound to the value registry)
     C_vt_003A9AEC  m_component;         // +0x20 (0x50 bytes)
     char           m_70[0x80 - 0x70];
-    float          m_80;                // +0x80
-    float          m_84;                // +0x84
-    float          m_88;                // +0x88
-    float          m_8c;                // +0x8C
-    char           m_90;                // +0x90
+    float          m_cameraHeight;                // +0x80
+    float          m_cameraDistance;                // +0x84
+    float          m_cameraAngle;                // +0x88
+    float          m_zoom;                // +0x8C
+    char           m_carAside;                // +0x90
     char           m_91[0x98 - 0x91];
     CgsID          m_vehicle;           // +0x98 (the id of the car shown)
-    char           m_a0;                // +0xA0
+    char           m_colour;                // +0xA0
     char           m_a1[3];
-    int            m_a4;                // +0xA4
-    int            m_a8;                // +0xA8
-    char           m_ac;                // +0xAC
+    int            m_loadStep;                // +0xA4
+    int            m_noiseState;                // +0xA8
+    char           m_shownSlot;                // +0xAC
     signed char    m_slotA;             // +0xAD (index into g_feShowCars, -1 = none)
     signed char    m_slotB;             // +0xAE
     char           m_af;
     CFeSprite     *m_fade;              // +0xB0
-    float          m_b4;                // +0xB4
+    float          m_time;                // +0xB4
     char           m_b8[0xC0 - 0xB8];
-    float          m_c0;                // +0xC0 fade level of the image sprite (0..1)
+    float          m_noiseAlpha;                // +0xC0 fade level of the image sprite (0..1)
     char           m_c4[4];
-    float          m_c8;                // +0xC8 time of the next texture step
-    int            m_cc;                // +0xCC index into m_d0
-    int            m_d0[5];             // +0xD0 texture ids to step through (0 = none)
-    char           m_e4;                // +0xE4
+    float          m_nextNoiseTime;                // +0xC8 time of the next texture step
+    int            m_noiseIndex;                // +0xCC index into m_noiseTextures
+    int            m_noiseTextures[5];             // +0xD0 texture ids to step through (0 = none)
+    char           m_unlockCamera;                // +0xE4
     char           m_e5[3];
-    int            m_e8;                // +0xE8
-    float          m_ec;                // +0xEC
+    int            m_shot;                // +0xE8
+    float          m_shotTime;                // +0xEC
     CFeSprite     *m_flash;             // +0xF0
     float          m_flashTime;         // +0xF4
     float          m_flashLength;       // +0xF8

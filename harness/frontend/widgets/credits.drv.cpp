@@ -50,7 +50,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int arg, CGt2dFrame *a, CGt2dF
     // 0xC3D00 keeps its stdcall stack parameter in the game (0xC36F0 pushes w) and is entered aligned, so its
     // calls to 0xC3E90 (this=EBX) are aligned: its address is taken from an aligned helper (R7c), not in data.
     ALIGN_TAKE(g_alignTaken = (void *)&AddNextCreditsLine);
-    w->Slot0(arg);
+    w->UpdateFrame(arg);
     w->Release();
     g_w518.NextSprite();
     FeCentreNodes(a, b);

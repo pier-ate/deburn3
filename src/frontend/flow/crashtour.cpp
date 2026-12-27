@@ -47,8 +47,8 @@ struct CTourSetupView
     void *vtbl;                         // +0x00
     int   m_04;                         // +0x04
     int   m_08;                         // +0x08
-    unsigned char m_0c;                 // +0x0C
-    unsigned char m_0d;                 // +0x0D the number of rounds
+    unsigned char m_carsPerRound;                 // +0x0C
+    unsigned char m_rounds;                 // +0x0D the number of rounds
     bool  m_random;                     // +0x0E the crash events are drawn at random
 };
 
@@ -56,7 +56,7 @@ struct CTourSetupView
 static __forceinline void ShowTourRound(int index)
 {
     const unsigned *id = (const unsigned *)&g_tourSetup.tracks[index];
-    g_screenMgr.m_s3304.Start(false, index, id[0], id[1]);
+    g_screenMgr.m_crashJunctionSelect.Start(false, index, id[0], id[1]);
 }
 
 // FUNCTION: 0x0006b380 ?OnMessage@CB3PartyCrashSetupState@@UAEXHHHH@Z
@@ -64,7 +64,7 @@ static __forceinline void ShowTourRound(int index)
 // message 3 with c = 3 (back from the car select) returns to the last round's choice.
 void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
 {
-    CTourSetupView *setup = (CTourSetupView *)&g_screenMgr.m_s0B40;
+    CTourSetupView *setup = (CTourSetupView *)&g_screenMgr.m_partyCrashSetup;
     switch (msg) {
     case 3:
         if (c == 3 && !setup->m_random) {
@@ -72,7 +72,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
             ShowTourRound(m_index);
             return;
         }
-        g_screenMgr.m_s0B40.Activate();
+        g_screenMgr.m_partyCrashSetup.Activate();
         m_picking = false;
         break;
     case 5:
@@ -80,7 +80,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
         case 0:
         case 1: {
             if (m_picking) {
-                g_tourSetup.tracks[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_s3304);
+                g_tourSetup.tracks[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                 m_index++;
                 if (m_index < g_tourSetup.rounds) {
                     ShowTourRound(m_index);
@@ -89,8 +89,8 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
-            g_tourSetup.cars = setup->m_0c;
-            g_tourSetup.rounds = setup->m_0d;
+            g_tourSetup.cars = setup->m_carsPerRound;
+            g_tourSetup.rounds = setup->m_rounds;
             g_fe_463C63 = setup->m_08 == 0;
             g_tourPairs = setup->m_04 != 0;
             for (int i = 0; i < g_tourSetup.cars; i++)
@@ -103,7 +103,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
             }
             for (int i = 0; i < g_tourSetup.rounds; i++)
                 g_tourSetup.tracks[m_index] = 0;
-            g_screenMgr.m_s3304.Start(false, 0, 0, 0);
+            g_screenMgr.m_crashJunctionSelect.Start(false, 0, 0, 0);
             m_picking = true;
             m_index = 0;
             break;
@@ -111,7 +111,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
         case 3:
             if (m_picking) {
                 if (m_index == 0) {
-                    g_screenMgr.m_s0B40.Activate();
+                    g_screenMgr.m_partyCrashSetup.Activate();
                     m_picking = false;
                     break;
                 }

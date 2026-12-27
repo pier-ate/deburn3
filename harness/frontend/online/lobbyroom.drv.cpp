@@ -54,10 +54,10 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPin
 bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
 // and the sound cues (this=EAX).
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_onlSink[24] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_onlSink[25] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_onlSink[28] = (int)this; g_onlClob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_onlSink[29] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_onlSink[25] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_onlSink[28] = (int)this; g_onlClob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_onlSink[29] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_onlSink[0] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_onlSink[1] = (int)this; g_onlClob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_onlSink[2] = (int)this; g_onlClob(); }
@@ -72,17 +72,17 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
 void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
-void CB3OnlineOpenLobbyPage::Slot1() {}    // 0x20CD0, the shared empty function
+void CB3OnlineOpenLobbyPage::Release() {}    // 0x20CD0, the shared empty function
 CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
-void *volatile g_onlEscape4[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
+void *volatile g_onlEscape4[] = { &g_widgetMgr.m_tableSelect.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.
 // 0xA71E0, 0xA8F80: this=EAX, calls out (0xA7A00 and 0xA76D0 are real now).
 // 0xA7410: this on the stack (ret 4).
 // 0x1BD5F0 CLobbyClient::MoveToLobby: this=ESI (kept), calls out.
 int CLobbyClient::MoveToLobby() { g_onlClob(); g_onlSink[13] = m_error; return m_busy; }
-// 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body.
-void CSfxPlayer::Func_141440()
+// 0x141440 CSfxPlayer::PlaySelect (this=EAX): the real body.
+void CSfxPlayer::PlaySelect()
 {
     if (!m_started) {
         m_started = true;
@@ -108,7 +108,7 @@ void AlignedCaller(int n)
     ONL_ALIGNED_FRAME();
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     menu->PollLeavePrompt();
-    menu->PollPrompt6();
+    menu->PollMailSentPrompt();
     menu->LeaveState();
     menu->PollLobbyRequest();
 }
@@ -116,10 +116,10 @@ void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
-    g_widgetMgr.m_w0D80.Prepare((unsigned)n, 3);
+    g_widgetMgr.m_prompts.Prepare((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollLeavePrompt();
-    menu->PollPrompt6();
+    menu->PollMailSentPrompt();
     menu->LeaveState();
     menu->PollLobbyRequest();
 }
@@ -131,13 +131,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     AlignedCaller2(n);
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     CScreen *s = menu;
-    s->Slot0();
+    s->Update();
     menu->ResetMenu();
     menu->RestoreState();
     menu->OnKeyboardDone();
     menu->UpdateMenu();
-    menu->Func_A84A0();
-    menu->UpdateSendingMail();         // 0xA718D (Slot0 state 5)
+    menu->ShowPlayerMenu();
+    menu->UpdateSendingMail();         // 0xA718D (Update state 5)
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
 }

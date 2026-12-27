@@ -8,8 +8,8 @@
 class CB3OnlineDupNameMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x919F0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x919F0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(bool a, bool b);      // 0x90FC0 (a, b in the low bytes of the stack arguments)
     void CloseCursor();                 // 0x92140 (this EAX): leaves the entry state
     void ConfirmName();                 // 0x91F10 (this EBX): checks the typed name and registers the account

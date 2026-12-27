@@ -271,20 +271,20 @@ void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 struct SMenuSelectTail
 {
     char pad[0x6B4];
-    int  m_6B4;
-    int  m_6B8;
+    int  m_loadStep;
+    int  m_pictureStep;
     int  m_a[8];                        // +0x6BC
     int  m_b[8];                        // +0x6DC
-    int  m_6FC;
-    int  m_700;
-    int  m_704;
-    bool m_708;
-    unsigned char m_709;
+    int  m_table;
+    int  m_image;
+    int  m_file;
+    bool m_numEntries;
+    unsigned char m_cur;
 };
 
 // FUNCTION: 0x00062b40
 // Resets the state of the slots. The parameter's type is wrong: it is the car slots block (g_carSlots; +0x6B4 is the step
-// of Func_62BD0, +0x6B8 that of Func_62EE0).
+// of LoadDirectory, +0x6B8 that of UpdateLoadPicture).
 void ResetCarSlots(CFrontEndRequest *req)
 {
     SMenuSelectTail *t = (SMenuSelectTail *)req;
@@ -292,12 +292,12 @@ void ResetCarSlots(CFrontEndRequest *req)
         t->m_a[i] = 0;
         t->m_b[i] = 0;
     }
-    t->m_708 = false;
-    t->m_6FC = 0;
-    t->m_704 = 0;
-    t->m_6B4 = 1;
-    t->m_6B8 = 0;
-    t->m_709 = 0xFF;
+    t->m_numEntries = false;
+    t->m_table = 0;
+    t->m_file = 0;
+    t->m_loadStep = 1;
+    t->m_pictureStep = 0;
+    t->m_cur = 0xFF;
 }
 
 extern const char kLoadScreenFile[] = "Data\\LoadScrn.bin";     // 0x0038A26C (must be an array)
@@ -317,7 +317,7 @@ struct SLoadScrnEntry
 // Steps the load of the LoadScrn.bin directory and the slot buffers: grab the table
 // buffer, open the file, read its header, copy the directory into the slots block, then grab a
 // buffer for each slot texture. Returns true once everything is held.
-bool CCarSlots::Func_62BD0()
+bool CCarSlots::LoadDirectory()
 {
     SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
     if (m_file) {
@@ -328,7 +328,7 @@ bool CCarSlots::Func_62BD0()
         }
     }
     if (!m_table) {
-        m_table = (CPackedTable *)g_memoryManager.m_rec074[8].TryAcquire(g_memoryManager.mode);
+        m_table = (CPackedTable *)g_memoryManager.m_loadingScreen[8].TryAcquire(g_memoryManager.mode);
         if (!m_table)
             return false;
     }
@@ -351,14 +351,14 @@ bool CCarSlots::Func_62BD0()
             entries[entry] = directory[entry];
         m_file->Close();
         m_file = 0;
-        g_memoryManager.m_rec074[8].busy = 2;
+        g_memoryManager.m_loadingScreen[8].busy = 2;
         *(int *)((char *)this + 0x6B4) = 5;
     }
     // fall through
     case 5:
         for (int slot = 0; slot < 8; slot++) {
             if (!m_tex[slot]) {
-                m_tex[slot] = (CPackedTexture *)g_memoryManager.m_rec074[slot].TryAcquire(g_memoryManager.mode);
+                m_tex[slot] = (CPackedTexture *)g_memoryManager.m_loadingScreen[slot].TryAcquire(g_memoryManager.mode);
                 if (!m_tex[slot])
                     break;
             }
@@ -411,7 +411,7 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
 // FUNCTION: 0x00062ee0
 // Steps the background load of the next LoadScrn.bin image: open, seek to a random
 // entry, read it, then fix up the table. Returns true once the image is ready.
-bool CCarSlots::Func_62EE0()
+bool CCarSlots::UpdateLoadPicture()
 {
     SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
     if (m_file) {

@@ -84,20 +84,20 @@ struct CNetPlayerNameView
 class CModeObj
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
-    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
-    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
-    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
-    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
-    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
-    virtual void V35(); virtual void V36();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
+    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
+    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
     virtual int  Kind();                                    // slot 37 (+0x94)
-    virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
-    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
-    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
-    virtual void V55(); virtual void V56(); virtual void V57(); virtual void V58();
+    virtual void IsTurnBased(); virtual void IsCooperative();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage();
+    virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
+    virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore();
     virtual void AddScore(int v);                           // slot 59 (+0xEC)
 
     char   pad04[4];
@@ -154,21 +154,21 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
     CNetPlayer *p = session->FindPlayer(id);
     strncpy((char *)&ns->m_04, ((CNetPlayerNameView *)p)->GetName(), 0x10);
     ns->id = id;
-    ns->m_4C = 1;
+    ns->hasResult = 1;
     if (RACER()) {
         UnpackPeer((const SPeerMsg *)&ns->m_14, (SPeerRec *)((char *)RACER() + 0x10d0));
-        RACER()->Retire(ns->m_18);
-        if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->Func_198250(false, RACER())) {
+        RACER()->Retire(ns->finishReason);
+        if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->SwapStolenScores(false, RACER())) {
             CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
-            ns->m_44 += e->f98 - g_73B938;
-            ModeMoveScore(e->f98, g_73B938);
+            ns->scoreChange += e->crashTotal - g_73B938;
+            ModeMoveScore(e->crashTotal, g_73B938);
         }
         PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)((char *)RACER() + 0x16d0));
     }
     if (ModeKind(Mode()) == 5 && Mode()->m_72) {
         if (g_73B8A8) {
             int v;
-            switch (BreakerKind(&g_breakerState, g_73B934, ns->m_3C)) {
+            switch (BreakerKind(&g_breakerState, g_73B934, ns->crashPickups)) {
             case 4:
                 v = -2;
                 break;
@@ -177,19 +177,19 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
                 break;
             case 6:
                 g_73B92C = 4;
-                ns->m_34 = 4;
+                ns->crashMultiplier = 4;
                 goto scaled;
             default:
                 v = 1;
                 break;
             }
             g_73B92C = v;
-            ns->m_34 = v;
+            ns->crashMultiplier = v;
         scaled:
             g_73B938 = BreakerScale(g_73B924, g_73B930, g_73B92C);
-            ns->m_40 = BreakerScale(ns->m_2C, ns->m_38, ns->m_34);
+            ns->crashTotal = BreakerScale(ns->crashDamage, ns->cashBonus, ns->crashMultiplier);
         }
-        ModeAddScore(Mode(), ns->m_40);
+        ModeAddScore(Mode(), ns->crashTotal);
         ModeAddScore(Mode(), g_73B938);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
@@ -198,7 +198,7 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
             int a = Sess()->m_08, b = Sess()->m_0c;
             int delta;
             if (ModeKind(Mode()) == 5)
-                delta = ns->m_40 + g_73B938;
+                delta = ns->crashTotal + g_73B938;
             else
                 delta = g_73B938;
             // must be one call after the if
@@ -219,7 +219,7 @@ struct CNetMsgPeers : CNetMsgHeader
 void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
     // MATCH_VOLATILE: only form found for the unfolded compare (forms tried listed above the function).
-    if (session->m_30DEC && session->m_30D98 >= *(const MATCH_VOLATILE float *)&session->m_30DE4)
+    if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)
         return;
     int from = msg->seq;
     struct { int id; float time; } list;
@@ -231,26 +231,26 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
             ids[i] = msg->list.ids[i];
         msg->flags &= ~NETMSG_PENDING;
     }
-    if (session->m_30DEC) {
+    if (session->m_startReceived) {
         for (int i = 0; i < 8; i++) {
             if (session->m_rankOrder[i] == list.id)
                 return;
-            if (session->m_rankOrder[i] == session->m_30DE8)
+            if (session->m_rankOrder[i] == session->m_startOwner)
                 break;
         }
     }
-    if (list.time < session->m_30D98) {
+    if (list.time < session->m_sessionClock) {
         if (g_feFade.m_screen)
             g_feFade.Reset();
         *((char *)&g_menuFlow + 0x6B1) = 0;
-        g_menuFlow.m_state630.m_82 = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_initialMenuState = 0x94414018F8506BD2ui64;
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
         }
-        g_menuFlow.m_state630.m_82 = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
     }
     int n = 0;
     do {
@@ -282,14 +282,14 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
                 clock = 0;
             if (p->m_bd0 & 2)
                 p->m_bd0 &= ~2;
-            p->m_bdc = (unsigned short)clock;
+            p->m_startMsgClock = (unsigned short)clock;
             p->m_bd3 = 0xB;
             p->m_bd2 = 1;
             p->m_bd0 |= 1;
         }
     next:;
     }
-    session->m_30DE8 = list.id;
-    session->m_30DE4 = list.time;
-    session->m_30DEC = true;
+    session->m_startOwner = list.id;
+    session->m_startTime = list.time;
+    session->m_startReceived = true;
 }

@@ -1,4 +1,4 @@
-// Stand-ins and data for src/frontend/widgets/satnav.cpp 0xD8530 (Prepare) and 0xDB4E0 (Func_DB4E0)
+// Stand-ins and data for src/frontend/widgets/satnav.cpp 0xD8530 (Prepare) and 0xDB4E0 (UpdateEntryView)
 // (p539_fe): the CVec2 Lerp (0x485F0), GetCourse (0x157A60), the profile checks (0x1E050 / 0x1E1A0 / 0x1E2B0), the const tables and the dynamic-initialiser
 // constants of the two functions. Everything else they call is real (src) or already stood in by the sibling files.
 #include "frontend/satnav.h"
@@ -16,7 +16,7 @@ static volatile int g_dbSink[16];
 static volatile float g_dbFSink[4];
 
 // 0x485F0 Lerp (CVec2): a = ECX, b = EDX, result slot + t on the stack. The real body. i5w: a COMDAT here (`extern
-// inline`), because Func_DB4E0 keeps no XMM register across its calls in the game (568 -> 527).
+// inline`), because UpdateEntryView keeps no XMM register across its calls in the game (568 -> 527).
 extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 {
     return a + (b - a) * t;

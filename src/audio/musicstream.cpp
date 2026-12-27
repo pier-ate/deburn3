@@ -34,7 +34,7 @@ static inline LONG GainToMillibels(float gain)
 }
 
 // Only for the linker, which drops the array: the compiler must see that the addresses of these globals are taken.
-__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_memoryManager.m_lock1F.busy };
+__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_memoryManager.m_musicBuffer.busy };
 
 // FUNCTION: 0x00155720
 // Creates the 44.1kHz stereo DirectSound stream, sets up its mix bins, claims the shared music buffer if available, counts the user's soundtracks and resets playback state.
@@ -69,16 +69,16 @@ void CMusicStream::Init()
     m_stream->SetHeadroom(0);
 
     BYTE *musicBuffer;
-    if (g_memoryManager.m_lock1F.owner >= 0 && g_memoryManager.m_lock1F.owner != g_memoryManager.mode) {
+    if (g_memoryManager.m_musicBuffer.owner >= 0 && g_memoryManager.m_musicBuffer.owner != g_memoryManager.mode) {
         musicBuffer = 0;
-    } else if (g_memoryManager.m_lock1F.busy) {
+    } else if (g_memoryManager.m_musicBuffer.busy) {
         musicBuffer = 0;
     } else {
-        musicBuffer = ((BYTE *)g_memoryManager.m_lock1F.value);
-        g_memoryManager.m_lock1F.busy = -1;
+        musicBuffer = ((BYTE *)g_memoryManager.m_musicBuffer.value);
+        g_memoryManager.m_musicBuffer.busy = -1;
     }
     m_buffer = musicBuffer;
-    m_bc = g_memoryManager.m_lock1F.size;
+    m_bufferSize = g_memoryManager.m_musicBuffer.size;
 
     HANDLE findHandle = XFindFirstSoundtrack(&data);
     if (findHandle != INVALID_HANDLE_VALUE) {
@@ -93,7 +93,7 @@ void CMusicStream::Init()
     m_soundtrack = 0;
     m_song = 0;
     m_flags = 0;
-    m_00 = 0;
+    m_packetsDone = 0;
     m_file = 0;
     m_fileHandle = INVALID_HANDLE_VALUE;
     m_state = MUSIC_IDLE;
@@ -212,7 +212,7 @@ void CMusicStream::Update()
         m_decoder = 0;
         m_file->Close();
         m_file = 0;
-        m_00 = 0;
+        m_packetsDone = 0;
         m_fileHandle = INVALID_HANDLE_VALUE;
         m_state = MUSIC_IDLE;
         m_flags &= ~(MUSICF_STOPPED | 0x10);
@@ -278,8 +278,8 @@ void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *preset)
     out->m_id = data.uSoundtrackId;
     out->m_songCount = data.uSongCount;
     out->m_length = data.uSoundtrackLength;
-    out->m_4c = 0;
-    out->m_54 = false;
+    out->m_entries = 0;
+    out->m_isBuiltIn = false;
     memcpy(out->m_name, data.szName, sizeof(out->m_name));
 }
 
@@ -290,7 +290,7 @@ bool CMusicStream::Play(const CMusicSongId *id, int song, int mode)
         return false;
     m_mode = mode;
     m_soundtrack = id->m_soundtrack;
-    m_ac = id->m_b0;
+    m_songCount = id->m_songCount;
     OpenSong(song);
     return true;
 }

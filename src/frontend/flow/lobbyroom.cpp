@@ -120,12 +120,12 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
         break;
     case 42:
         self->m_mode = 1;
-        reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_s6BE0)
+        reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
             ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), 2);
         break;
     case 44:
         self->m_mode = 2;
-        OnlineListOpenOn(&g_screenMgr.m_sBDA0, g_screenBDF4.m_name);
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
         break;
     }
 }

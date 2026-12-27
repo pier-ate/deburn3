@@ -21,19 +21,19 @@ struct CTrafficRoute
     char          m_pad00[0x28];
     float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
     float         m_speed;              // +0x2C
-    float         m_30;                 // +0x30 path parameter
+    float         m_pathParam;                 // +0x30 path parameter
     char          m_pad34[0x40 - 0x34];
     unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
     unsigned char m_path;               // +0x41
     char          m_pad42[0x45 - 0x42];
-    unsigned char m_45;                 // +0x45 next car on the lane, 0xFF = none
+    unsigned char m_ahead;                 // +0x45 next car on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
     unsigned char m_48;                 // +0x48 countdown
-    unsigned char m_49;                 // +0x49 index of this car (g_trafficFrames)
+    unsigned char m_index;                 // +0x49 index of this car (g_trafficFrames)
     char          m_pad4A;
     unsigned char m_flags;              // +0x4B (bit 2: pending link)
-    unsigned char m_4c;                 // +0x4C
+    unsigned char m_exitSide;                 // +0x4C
 
     // 0x1A0750: this in EAX, five stack arguments, ret 0x14.
     bool FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep);
@@ -56,11 +56,11 @@ inline CTrafficRoute *TrafficRoute(unsigned char i)
     return (CTrafficRoute *)&g_trafficCars[i];
 }
 
-// 0x00642C10: one frame per traffic car (indexed by CTrafficRoute::m_49), 0x50 bytes.
+// 0x00642C10: one frame per traffic car (indexed by CTrafficRoute::m_index), 0x50 bytes.
 struct __declspec(align(16)) CTrafficFrame
 {
     CMatrix m;                          // +0x00 right, up, at, pos
-    CVec4   m_40;                       // +0x40
+    CVec4   lanePos;                       // +0x40
 };
 #define g_trafficFrames IN_OBJECT(g_world, 0x34210, CTrafficFrame (*)[])  // 0x00642C10
 
@@ -70,10 +70,10 @@ struct __declspec(align(16)) CTrafficRacer
     char          m_pad00[0x30];
     CVec4         pos;                  // +0x30
     CVec4         dir;                  // +0x40
-    CVec4         m_50;                 // +0x50
+    CVec4         velocity;                 // +0x50
     char          m_pad60[0x68 - 0x60];
     unsigned char active;               // +0x68
-    unsigned char m_69;                 // +0x69
+    unsigned char hornOn;                 // +0x69
     char          m_pad6A[0x70 - 0x6A];
 };
 
@@ -115,7 +115,7 @@ extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; 
 struct __declspec(align(16)) CB3TrafficVehicle
 {
     char           m_pad000[0x60];
-    CVec4          m_60;                // +0x060
+    CVec4          m_lanePos;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
     struct CTrafficBody *m_body;        // +0x0B0 collision body (box at +0xE80; 0x2C140)
     float          m_b4;                // +0x0B4
@@ -128,28 +128,28 @@ struct __declspec(align(16)) CB3TrafficVehicle
     char           m_pad0CA[0xCC - 0xCA];
     float          m_cc[9];             // +0x0CC set to constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
-    int            m_108;               // +0x108
-    int            m_10c;               // +0x10C
+    int            m_next;               // +0x108
+    int            m_leader;               // +0x10C
     CB3TrafficVehicle *m_trailer;          // +0x110 towed vehicle (removed with this one)
     CTrafficRoute *m_route;             // +0x114
     CTrafficPath  *m_link;              // +0x118 the path being joined
     float          m_linkDist;          // +0x11C
-    float          m_120;               // +0x120
+    float          m_wheelRadius;               // +0x120
     float          m_dodgeTime;         // +0x124
-    float          m_128;               // +0x128
+    float          m_wheelAngle;               // +0x128
     float          m_12c;               // +0x12C
     float          m_130;               // +0x130
-    float          m_134;               // +0x134
-    float          m_138;               // +0x138
+    float          m_rearHitch;               // +0x134
+    float          m_frontHitch;               // +0x138
     float          m_13c;               // +0x13C
     float          m_blinkTime;         // +0x140 (-1 = off)
     float          m_hornTime;          // +0x144 (-1 = off)
     float          m_brakeTime;         // +0x148 (-1 = off)
-    float          m_14c;               // +0x14C
-    float          m_150;               // +0x150
-    float          m_154;               // +0x154
-    float          m_158;               // +0x158
-    float          m_15c;               // +0x15C
+    float          m_rearAxle;               // +0x14C
+    float          m_frontAxle;               // +0x150
+    float          m_rollGain;               // +0x154
+    float          m_pitchGain;               // +0x158
+    float          m_maxLean;               // +0x15C
     float          m_pos;               // +0x160
     float          m_nextScan;          // +0x164 g_worldTime of the next racer scan
     float          m_168;               // +0x168
@@ -158,14 +158,14 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_171;               // +0x171
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
     signed char    m_type;              // +0x173
-    unsigned char  m_174;               // +0x174 flags (2: trailer, 4: scripted)
+    unsigned char  m_flags;               // +0x174 flags (2: trailer, 4: scripted)
     unsigned char  m_blink;             // +0x175 indicator flags (1 right, 4 left)
-    unsigned char  m_176;               // +0x176
+    unsigned char  m_modelIndex;               // +0x176
     unsigned char  m_index;             // +0x177 index into g_trafficRacerDist rows
     unsigned char  m_hornCycle;         // +0x178
     unsigned char  m_hornStep;          // +0x179
     unsigned char  m_17a;               // +0x17A flags (1: removed / needs placing)
-    unsigned char  m_17b;               // +0x17B one bit per racer in range
+    unsigned char  m_racersInRange;               // +0x17B one bit per racer in range
 
     void Reset();                       // 0x1A8C90 (traffic_004; this=EDX)
     void TryLink();                     // 0x1A8E80 (traffic_004; this=EAX)

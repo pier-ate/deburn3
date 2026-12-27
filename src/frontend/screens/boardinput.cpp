@@ -153,7 +153,7 @@ void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
         return;
     }
     CHudSprite sprite;
-    sprite.SetPromptText(box->font, &pos, &pivot, &box->colour, box->m_30, box->m_2c, 0, box->height, text, 0, 3.4028235e38f);
+    sprite.SetPromptText(box->font, &pos, &pivot, &box->colour, box->m_30, box->m_style, 0, box->height, text, 0, 3.4028235e38f);
     *out = sprite.size;
 }
 
@@ -239,22 +239,22 @@ void CB3OnlineCrashResultsPage::PollPrompts()
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
         BoardShow2();
-    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 5) {
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         return;
     }
-    answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 4) {
         g_feFade.m_result = 0x42;
         g_feFade.m_startFlag = false;
@@ -274,29 +274,29 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
         BoardShow2();
     if (AllPlayersReady())
         BoardShow2();
-    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 5) {
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         return;
     }
-    answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 4) {
         RawAt<int>(this, 0x24) = 3;
         RawAt<float>(this, 0x2C) = g_k3A7950;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         int number = (int)RawAt<float>(this, 0x2C) + 1;
         FormatInt(&number, RawAt<UTF16 *>(this, 0x30), g_textBank->strings[0x126]);
-        g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
+        g_widgetMgr.m_messageBox.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
         MarkPlayersPending();
     }
 }
@@ -308,17 +308,17 @@ void BoardShow2();
 // formatted into the prompt.
 void CB3OnlineCrashResultsPage::PollCountdown()
 {
-    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 1) {
         unsigned saved = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
         MarkPlayersPending4();
@@ -331,13 +331,13 @@ void CB3OnlineCrashResultsPage::PollCountdown()
         return;
     }
     FormatTextNumber(RawAt<UTF16 *>(this, 0x30), 0x126, left);
-    if (!RawAt<char>(&g_widgetMgr.m_w0E70, 0xA)) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        g_widgetMgr.m_w49D0.DoRelease();
-        g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
+    if (!RawAt<char>(&g_widgetMgr.m_messageBox, 0xA)) {
+        g_widgetMgr.m_messageBox.DoRelease();
+        g_widgetMgr.m_table.DoRelease();
+        g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_messageBox.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
     } else {
-        g_widgetMgr.m_w0E70.SetText(RawAt<UTF16 *>(this, 0x30));
+        g_widgetMgr.m_messageBox.SetText(RawAt<UTF16 *>(this, 0x30));
     }
 }
 
@@ -350,7 +350,7 @@ static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int bu
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].first]];
     if (g_promptButtons[buttons].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, button1, button2, style, true);
+    g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, style, true);
 }
 void BoardShow2();
 
@@ -373,16 +373,16 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
     if (RawAt<bool>(this, 0x20) && RawAt<short>((void *)player, 0x58) != 0) {
         if (askBack) {
             RawAt<int>(this, 0x24) = 1;
-            g_widgetMgr.m_w49D0.DoRelease();
-            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_table.DoRelease();
+            g_widgetMgr.m_prompts.Release();
             ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
         } else if (askStart) {
             if (AllPlayersReady()) {
                 BoardShow2();
             } else {
                 RawAt<int>(this, 0x24) = 2;
-                g_widgetMgr.m_w49D0.DoRelease();
-                g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_table.DoRelease();
+                g_widgetMgr.m_prompts.Release();
                 ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
             }
         } else {
@@ -399,14 +399,14 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
                     return;
                 }
                 RawAt<int>(this, 0x24) = 2;
-                g_widgetMgr.m_w49D0.DoRelease();
-                g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_table.DoRelease();
+                g_widgetMgr.m_prompts.Release();
                 ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
                 return;
             }
             RawAt<int>(this, 0x24) = 4;
-            g_widgetMgr.m_w49D0.DoRelease();
-            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_table.DoRelease();
+            g_widgetMgr.m_prompts.Release();
             ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
             return;
         }
@@ -426,7 +426,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
 void BoardShow2()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;
@@ -467,12 +467,12 @@ void CB3OnlineCrashResultsPage::ResetDetail(const COnlinePlayerInput *player)
         unsigned mask = RawAt<unsigned>(this, 0x38);
         RawAt<int>(this, 0x38) = 0;
         RawAt<int>(this, 0x3C) = 0;
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;
     }

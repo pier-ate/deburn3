@@ -11,7 +11,7 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
 // 0x11A8F0: this=ECX, one stack argument, ret 4.
-bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
+bool CCarSlot9Base::PrepareCar(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
 {
     CONV_STACK(in);
     g_clob((int)in);
@@ -19,7 +19,7 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual sl
 }
 
 // 0x11ECF0: this=ECX (the car base's own virtual slot 9, esc680).
-void CCarSlot9Base::Slot9()
+void CCarSlot9Base::GetDrivingControls()
 {
     g_s <<= (int)this;
     g_clob(1);
@@ -79,7 +79,7 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 #include "worldsection_real.h"      // h18v: the real body (the old stand-in tested one block only)
 
 // 0x11C490: this=EDI (a local with more uses takes ESI), two stack arguments, ret 8.
-void CPlayerCar::Func_11C490(int a, int b)
+void CPlayerCar::AdvanceSteps(int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     int x = g_s;

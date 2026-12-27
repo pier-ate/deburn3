@@ -40,18 +40,18 @@ struct CStreakView
     CVec4            one;               // +0x70
     CVec4            zero;              // +0x80
     float            dir[3];            // +0x90
-    float            f9C;               // +0x9C
-    float            fA0;               // +0xA0
-    float            fA4;               // +0xA4
-    float            fA8;               // +0xA8
-    float            fAC;               // +0xAC
+    float            minHalf;               // +0x9C
+    float            accelX;               // +0xA0
+    float            accelY;               // +0xA4
+    float            accelZ;               // +0xA8
+    float            accelW;               // +0xAC
     int              mode;              // +0xB0
-    float            fB4;               // +0xB4
-    float            fB8;               // +0xB8
+    float            life;               // +0xB4
+    float            peakFrac;               // +0xB8
     float            time;              // +0xBC
-    float            fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC;   // +0xC0..+0xDC
-    float            fE0, fE4;          // +0xE0, +0xE4
-    float            fE8;               // +0xE8
+    float            nearFadeRange, farFadeRange, nearFadeStart, farLimit, maxPixelSize, startSize, peakSize, endSize;   // +0xC0..+0xDC
+    float            cornerNormalZ, cornerNormalXY;          // +0xE0, +0xE4
+    float            dirY;               // +0xE8
     char             _padEC[0xF0 - 0xEC];
     float            fF0;               // +0xF0
     float            fF4;               // +0xF4
@@ -113,9 +113,9 @@ struct CStreakDrawView                  // the CStreak (this)
     float  life;                        // +0xB4
     float  peakFrac;                    // +0xB8 fraction of the life where the colour reaches key 1
     float  time;                        // +0xBC
-    float  fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC, fE0, fE4, fE8;   // +0xC0..+0xE8
+    float  nearFadeRange, farFadeRange, nearFadeStart, farLimit, maxPixelSize, startSize, peakSize, endSize, cornerNormalZ, cornerNormalXY, dirY;   // +0xC0..+0xE8
 };
-typedef char CheckOfs_CStreakDrawView[(offsetof(CStreakDrawView, one) == 0x70 && offsetof(CStreakDrawView, accel) == 0xA0 && offsetof(CStreakDrawView, life) == 0xB4 && offsetof(CStreakDrawView, fE8) == 0xE8) ? 1 : -1];
+typedef char CheckOfs_CStreakDrawView[(offsetof(CStreakDrawView, one) == 0x70 && offsetof(CStreakDrawView, accel) == 0xA0 && offsetof(CStreakDrawView, life) == 0xB4 && offsetof(CStreakDrawView, dirY) == 0xE8) ? 1 : -1];
 
 struct CStreakRwCameraView              // RwCamera fields read here
 {
@@ -255,15 +255,15 @@ void CStreak::DrawList(CStreakList *list)
     CVec2 g = *(const CVec2 *)&STREAK_GM(float, 0x9A0);
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
     float invX = inv2.x;
-    float zmin = MaxF(view->nearClip, s->fC8 * invX * 1.25f);
-    float zmax = MinF(((CStreakViewCameraView *)g_graphicsManager.m_currentView)->farClip, s->fCC * invX);
-    float nearRange = 1.0f / (s->fC0 * invX);
-    float farRange = 1.0f / (s->fC4 * invX);
+    float zmin = MaxF(view->nearClip, s->nearFadeStart * invX * 1.25f);
+    float zmax = MinF(((CStreakViewCameraView *)g_graphicsManager.m_currentView)->farClip, s->farLimit * invX);
+    float nearRange = 1.0f / (s->nearFadeRange * invX);
+    float farRange = 1.0f / (s->farFadeRange * invX);
     float W = (float)STREAK_GM(int, 0x998);
     float H = (float)STREAK_GM(int, 0x99C);
     float gx = g.x;
     float gy = g.y;
-    float half = s->fD0 * 0.5f;
+    float half = s->maxPixelSize * 0.5f;
     float halfX = half / (gx * W);
     float halfY = half / (gy * H);
     CVec4 sizeScale;
@@ -300,24 +300,24 @@ void CStreak::DrawList(CStreakList *list)
             CVec4 segColour;
             if (peak > age)
             {
-                float k0 = s->fD4;
+                float k0 = s->startSize;
                 t = age / peak;
-                float k1 = s->fD8;
+                float k1 = s->peakSize;
                 size = StreakLerp(k0, k1, t) * seg->u * 0.9f;
                 segColour = LerpCall(s->colour[0], s->colour[1], t);
             }
             else
             {
                 t = (age - peak) / (s->life - peak);
-                float k0 = s->fD8;
-                float k1 = s->fDC;
+                float k0 = s->peakSize;
+                float k1 = s->endSize;
                 size = StreakLerp(k0, k1, t) * seg->u * 0.9f;
                 segColour = LerpCall(s->colour[1], s->colour[2], t);
             }
 
             float inv = 1.0f / pos.z;
             CVec4 sz = sizeScale * (inv * size);
-            float maxHalf = s->fD0 * 0.435f;
+            float maxHalf = s->maxPixelSize * 0.435f;
             if (sz.x > maxHalf)
             {
                 sz.x = maxHalf;
@@ -409,7 +409,7 @@ void CStreak::DrawList(CStreakList *list)
                 q.Normalise();
                 q = -q;
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->fE8 * v.y;
+                v.y = s->dirY * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
                 colour *= LerpCall(s->one, s->zero, t);
@@ -438,7 +438,7 @@ void CStreak::DrawList(CStreakList *list)
                 q.Normalise();
                 q = -q;
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->fE8 * v.y;
+                v.y = s->dirY * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
                 colour *= LerpCall(s->one, s->zero, t);
@@ -448,7 +448,7 @@ void CStreak::DrawList(CStreakList *list)
             case 4:
             {
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->fE8 * v.y;
+                v.y = s->dirY * v.y;
                 v.Normalise();
                 a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
@@ -479,9 +479,9 @@ void CStreak::DrawList(CStreakList *list)
                 off[2] = -off[0];
                 off[3] = -off[1];
                 CVec4 sv;
-                sv.x = s->fE4;
-                sv.y = s->fE4;
-                sv.z = s->fE0;
+                sv.x = s->cornerNormalXY;
+                sv.y = s->cornerNormalXY;
+                sv.z = s->cornerNormalZ;
                 for (int k = 0; k < 4; k++)
                 {
                     CVec4 tv = r[k] * sv;
@@ -519,7 +519,7 @@ void CStreak::DrawList(CStreakList *list)
 
 // FUNCTION: 0x00035740
 // Sets up a streak (trail) effect from the definition table entry `defIndex`: allocates its two segment
-// lists, copies the colours (dimmed by 0.5, or 0.25 for dim definitions) and the shape parameters, and
+// lists, copies the colours (dimmed by 0.5, or 0.25 for brighter definitions) and the shape parameters, and
 // picks the render mode from the definition's mode and second-list flag.
 void CStreak::Init(int defIndex)
 {
@@ -546,7 +546,7 @@ void CStreak::Init(int defIndex)
     SetVec4(streak->colour[1], streak->def->colour[1][0], streak->def->colour[1][1], streak->def->colour[1][2], streak->def->colour[1][3]);
     SetVec4(streak->colour[2], streak->def->colour[2][0], streak->def->colour[2][1], streak->def->colour[2][2], streak->def->colour[2][3]);
     float shade = 0.5f;
-    if (streak->def->dim == 0)
+    if (streak->def->brighter == 0)
         shade = 0.25f;
     CVec4 scale;
     scale.x = scale.y = scale.z = shade;
@@ -557,32 +557,32 @@ void CStreak::Init(int defIndex)
     SetVec4(streak->zero, 0.0f, 0.0f, 0.0f, 0.0f);
     SetVec4(streak->one, 1.0f, 1.0f, 1.0f, 1.0f);
     SetVec3(streak->dir, 0.0f, 0.0f, 0.0f);
-    streak->f9C = streak->def->f70;
-    SetVec3(&streak->fA0, 0.0f, streak->def->f44, 0.0f);
-    streak->fAC = streak->def->f74;
+    streak->minHalf = streak->def->minHalf;
+    SetVec3(&streak->accelX, 0.0f, streak->def->accelY, 0.0f);
+    streak->accelW = streak->def->f74;
     streak->time = 0.0f;
-    streak->fB4 = streak->def->f10;
-    streak->fB8 = streak->def->f14;
-    streak->fC8 = streak->def->f34;
-    streak->fCC = streak->def->f38;
-    streak->fC0 = streak->def->f3C;
-    streak->fC4 = streak->def->f40;
-    streak->fD4 = streak->def->f28;
-    streak->fD8 = streak->def->f2C;
-    streak->fDC = streak->def->f30;
-    streak->fE8 = streak->def->f58;
-    streak->fE0 = streak->def->f4C;
-    streak->fE4 = Sqrt(1.0f - streak->def->f4C * streak->def->f4C);
-    streak->fD0 = streak->def->f6C;
-    streak->fF4 = streak->fB4;
-    streak->fF0 = streak->def->f78 * streak->fB4;
+    streak->life = streak->def->life;
+    streak->peakFrac = streak->def->peakFrac;
+    streak->nearFadeStart = streak->def->nearFadeStart;
+    streak->farLimit = streak->def->farLimit;
+    streak->nearFadeRange = streak->def->nearFadeRange;
+    streak->farFadeRange = streak->def->farFadeRange;
+    streak->startSize = streak->def->startSize;
+    streak->peakSize = streak->def->peakSize;
+    streak->endSize = streak->def->endSize;
+    streak->dirY = streak->def->dirY;
+    streak->cornerNormalZ = streak->def->cornerNormalZ;
+    streak->cornerNormalXY = Sqrt(1.0f - streak->def->cornerNormalZ * streak->def->cornerNormalZ);
+    streak->maxPixelSize = streak->def->maxPixelSize;
+    streak->fF4 = streak->life;
+    streak->fF0 = streak->def->f78 * streak->life;
     streak->blend = streak->def->blend;
     switch (streak->def->mode) {
     case 0:
-        streak->mode = streak->def->hasList1 != 0;
+        streak->mode = streak->def->spins != 0;
         break;
     case 1:
-        streak->mode = (streak->def->hasList1 != 0) + 2;
+        streak->mode = (streak->def->spins != 0) + 2;
         break;
     case 2:
         streak->mode = 4;

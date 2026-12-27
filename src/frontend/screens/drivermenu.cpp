@@ -115,24 +115,24 @@ bool CB3MyBurnoutPage::Activate()
     seventh->enabled = false;
     seventh->highlight = false;
     m_808 = -1;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
-    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xC9]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xC9]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0xD8];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-    Func_7CB90(m_selection);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    ShowPanel(m_selection);
     return true;
 }
 
 // FUNCTION: 0x0007c060
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
 // selection and rebuild the panel beside the menu.
-void CB3MyBurnoutPage::Slot0()
+void CB3MyBurnoutPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -157,7 +157,7 @@ void CB3MyBurnoutPage::Slot0()
         if ((P23Raw<short>(player, 0x28) && ListPrev(l = EntryList(this))) ||
             (P23Raw<short>(player, 0x34) && (l = EntryList(this))->Next())) {
             m_selection = l->pos;
-            Func_7CB90(m_selection);
+            ShowPanel(m_selection);
         }
     }
 }
@@ -172,14 +172,14 @@ struct SStatsIcon                                                    // 0x40: th
     CTexture *tex;                      // +0x30
     char      pad[0xC];
 };
-struct SStatsList                                                    // 0x134, the list state Func_ECB60 reads
+struct SStatsList                                                    // 0x134, the list state PrepareRowBackgrounds reads
 {
     float       posX, posY;             // +0x00
     int         rows, cols;             // +0x08
     SStatsItem *items;                  // +0x10
     SStatsItem *colItems;               // +0x14
     SStatsCall *callArr;                // +0x18
-    int         m_1c;                   // +0x1C
+    int         workText;                   // +0x1C
     SStatsItem  itemArr[5];             // +0x20
     SStatsItem  colArr[3];              // +0x5C
     SStatsCall  calls[15];              // +0x80 (row * 3 + column, as SStatsView::cells)
@@ -192,7 +192,7 @@ struct SStatsView                                                    // the scre
     UTF16        text[5][16];           // +0x1C
     char         pad[4];
     CListCell    cells[15];             // +0xC0 (row * 3 + column)
-    int          m_570;                 // +0x570
+    int          workText;                 // +0x570
     char         pad574[0x580 - 0x574];
     SStatsIcon   icons[5];              // +0x580
     SStatsList   list;                  // +0x6C0
@@ -233,7 +233,7 @@ static __forceinline void InitStatsList(SStatsView *v)
     v->list.rows = 5;
     v->list.cols = 3;
     v->list.callArr = v->list.calls;
-    v->list.m_1c = v->m_570;
+    v->list.workText = v->workText;
     *(CVec2 *)&v->list.posX = CVec2(-1.0f, -1.0f);
     v->list.colArr[0].x = 40.0f;
     v->list.colArr[0].y = 176.0f;
@@ -258,7 +258,7 @@ static __forceinline void ShowStatsList(SStatsView *v)
 {
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(288.0f, 112.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &g_fe_403698, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &g_fe_403698, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
 }
 
 // 0x7C210 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters elsewhere.
@@ -278,12 +278,12 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
     StatsIntToWStr(dst, value, 1, separator);
 }
 
-// FUNCTION: 0x0007c210 ?Func_7C210@CB3MyBurnoutPage@@QAEXH@Z
+// FUNCTION: 0x0007c210 ?ShowStats@CB3MyBurnoutPage@@QAEXH@Z
 // Fills the five label/value rows of the stats list for entry `sel`: 0 is the
 // profile summary (percent complete, events, score, takedowns, money), 1 what has been collected (cars, signature
 // takedowns, headlines ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
 // Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
-void CB3MyBurnoutPage::Func_7C210(int sel)
+void CB3MyBurnoutPage::ShowStats(int sel)
 {
 #define v ((SStatsView *)this)          // must not be a local variable
     SProfileRecord *rec = g_profile;
@@ -396,36 +396,36 @@ void CB3MyBurnoutPage::Func_7C210(int sel)
 // FUNCTION: 0x0007cb90
 // Rebuilds the panel beside the menu for entry `sel` (0..7): closes the two widgets and, for the entries
 // that show a picture (2..5), sets that up; 0, 1 and 7 go to the stats list (0x7C210).
-void CB3MyBurnoutPage::Func_7CB90(int sel)
+void CB3MyBurnoutPage::ShowPanel(int sel)
 {
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
-    if (g_widgetMgr.m_w6ED0.m_active)
-        g_widgetMgr.m_w6ED0.Release();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
+    if (g_widgetMgr.m_imageRow.m_active)
+        g_widgetMgr.m_imageRow.Release();
     switch (sel) {
     case 0:
     case 1:
     case 7:
-        Func_7C210(sel);
+        ShowStats(sel);
         return;
     case 3: {
         int id = 0x84;
-        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 4: {
         int id = 0x85;
-        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 5: {
         int id = 0x86;
-        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     case 2: {
         int id = 0x88;
-        g_widgetMgr.m_w6ED0.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
         break;
     }
     }

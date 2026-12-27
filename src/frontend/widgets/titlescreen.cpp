@@ -151,15 +151,15 @@ bool CB3TitleScreenComponent::Prepare()
     FeResetRect(m_root1);
     m_root1->pos = ((const CVec2 *)&g_fe_4088D0)[0];
     m_root1->size = ((const CVec2 *)&g_fe_4088D0)[1];
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root1;
-    m_14 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_18 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_1c = g_feFade.m_texDict.Alloc((int)m_root0, m_layer + 1);
-    m_20 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_24 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_28 = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root1;
+    m_criterionText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_eaText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_promptText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer + 1);
+    m_bottomTextLeft = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_bottomTextRight = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    m_logo = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     float titleX = krMenuPageCentreX;
-    if (m_14) {
+    if (m_criterionText) {
         CVec4 grey;
         grey.x = 0.9f;
         grey.y = 0.9f;
@@ -167,17 +167,17 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, krTitleY);
-        m_14->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_criterionText->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
-    if (m_18) {
+    if (m_eaText) {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, krSubtitleY);
-        m_18->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 anchor(krNamePositionX, krCameraNameY);
-        m_1c->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = krSubtitlePivotX;
     {
@@ -188,7 +188,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_20->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -198,10 +198,10 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_24->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
-    CVec2 size20 = m_20->size;
-    CVec2 size24 = m_24->size;
+    CVec2 size20 = m_bottomTextLeft->size;
+    CVec2 size24 = m_bottomTextRight->size;
     float leftX = (krMenuInnerMaxX - (size24.x + size20.x)) * 0.5f + 30.0f;
     {
         CVec4 grey;
@@ -211,7 +211,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftX, krPromptsY);
-        m_20->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -221,7 +221,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(size20.x + leftX, krPromptsY);
-        m_24->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 logoSize(krLogoWidth, krLogoHeight);
@@ -234,17 +234,17 @@ bool CB3TitleScreenComponent::Prepare()
         white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         logoPos.y = krCreditsGameLogoCentrePosY;
-        ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_iconRects[11].uv0,
+        ((CFeSprite *)m_logo)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_iconRects[11].uv0,
                                       &g_iconRects[11].uv1, 0);
     }
-    *(float *)&m_2c = g_audioTime;
+    *(float *)&m_openTime = g_audioTime;
     return true;
 }
 
 // FUNCTION: 0x000eed30
 // Slot 0: fades everything with the screen while it opens or closes, and slides the text near the bottom in or out. When the
 // screen is open that text blinks once a second, beginning 2 s after the screen was opened.
-void CB3TitleScreenComponent::Slot0(int arg)
+void CB3TitleScreenComponent::UpdateFrame(int arg)
 {
     CVec4 cam = g_feFade.m_white;
     switch (g_feFade.m_phase) {
@@ -270,12 +270,12 @@ void CB3TitleScreenComponent::Slot0(int arg)
         white.z = 1.0f;
         float now = g_audioTime;
         float w;
-        if (now - *(float *)&m_2c > 2.0f)
+        if (now - *(float *)&m_openTime > 2.0f)
             w = Sin((now - (float)(int)now) * g_k39BF24) + 0.5f;
         else
             w = 0.0f;
         white.w = w;
-        m_1c->colour = white;
+        m_promptText->colour = white;
         break;
     }
     }
@@ -286,22 +286,22 @@ void CB3TitleScreenComponent::Slot0(int arg)
 void CB3TitleScreenComponent::Release()
 {
     m_active = false;
-    if (m_14) {
-        g_feFade.m_texDict.Free(m_layer, m_14);
-        m_14 = 0;
+    if (m_criterionText) {
+        g_feFade.m_texDict.Free(m_layer, m_criterionText);
+        m_criterionText = 0;
     }
-    if (m_18) {
-        g_feFade.m_texDict.Free(m_layer, m_18);
-        m_18 = 0;
+    if (m_eaText) {
+        g_feFade.m_texDict.Free(m_layer, m_eaText);
+        m_eaText = 0;
     }
-    g_feFade.m_texDict.Free(m_layer + 1, m_1c);
-    g_feFade.m_texDict.Free(m_layer, m_20);
-    g_feFade.m_texDict.Free(m_layer, m_24);
-    g_feFade.m_texDict.Free(m_layer, m_28);
-    m_1c = 0;
-    m_20 = 0;
-    m_24 = 0;
-    m_28 = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, m_promptText);
+    g_feFade.m_texDict.Free(m_layer, m_bottomTextLeft);
+    g_feFade.m_texDict.Free(m_layer, m_bottomTextRight);
+    g_feFade.m_texDict.Free(m_layer, m_logo);
+    m_promptText = 0;
+    m_bottomTextLeft = 0;
+    m_bottomTextRight = 0;
+    m_logo = 0;
     FeFreeRootSprite(m_root1);
     m_root1 = 0;
     FeFreeRootSprite(m_root0);
@@ -312,7 +312,7 @@ void CB3TitleScreenComponent::Release()
 // Places the blinking text: `t` 0 = its place, 1 = below the edge of its node, where it is not seen.
 void CB3TitleScreenComponent::PlacePrompt(float t)
 {
-    CFeSpriteDef *s = m_1c;
+    CFeSpriteDef *s = m_promptText;
     CVec2 a;
     a.y = g_fe_4088D0.w * t + krCameraNameY;        // 0x4088DC, the height of the inner node
     CVec2 half(s->size.x * 0.5f, s->size.y);

@@ -147,7 +147,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         }
         if (flags->show) {
             g_musicPlayer.SetMode(3);
-            g_screenMgr.m_s37F8.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
+            g_screenMgr.m_playVideo.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
             return;
         }
         g_eventRequest.Start();

@@ -47,7 +47,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 }
 
 // 0xFC9F0: this=EDI (kept), calls out.
-void CNetSession::Func_FC9F0()
+void CNetSession::Release()
 {
     char *p = (char *)this;
     g_clob();

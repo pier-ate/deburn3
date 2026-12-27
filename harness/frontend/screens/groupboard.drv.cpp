@@ -97,8 +97,8 @@ void FormatTime(UTF16 *out, float seconds)
 }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_panel; g_ssClob(); }
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first, the aligned local comes after the call: its address in EAX at entry swaps the registers of a and b
@@ -111,8 +111,8 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-void CB3RoadRageResultsPage::Slot0() {}
-void CB3RoadRageResultsPage::Slot1() {}
+void CB3RoadRageResultsPage::Update() {}
+void CB3RoadRageResultsPage::Release() {}
 static CB3RoadRageResultsPage g_screen;
 
 // 0x1C1930 Draw2DSprite (the draw callback SetImage stores), 0x1C19A0 SetImage (the real body).
@@ -266,20 +266,20 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *volatile pos, const CVe
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 extern CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
-void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
+void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
                               g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_w49D0.DoRelease(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardShow2();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w49D0.DoRelease(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
+    g_widgetMgr.m_table.DoRelease(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
     g_ssSink[13] = n;
 }
 __declspec(noinline) void CallBoardOpen(CB3RoadRageResultsPage *s, int n)
@@ -293,8 +293,8 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     AlignedCallerA(&g_screen, n);
     AlignedCallerB(&g_screen, n);
     CScreenItemI14 *item = &g_screen;
-    item->Slot2(n);
-    item->Slot3((int)row);
+    item->AddRow(n);
+    item->ReplaceRow((int)row);
     s->ApplyDecrease((int)row);
     s->Open(n);
     s->PollPrompts();

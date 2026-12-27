@@ -34,7 +34,7 @@ const CgsID g_crashEventIds[kNumCrashEventIds] = { 2 };
 
 extern "C" __declspec(dllexport) int HarnessEntry_widgets_004()
 {
-    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
+    CB3SatNavComponent *w = &g_widgetMgr.m_satNav;
     if (w->PrevEntry())             // 0x7525F: push 0x54FFA0; call; test al,al
         g_feClob();
     return 0;

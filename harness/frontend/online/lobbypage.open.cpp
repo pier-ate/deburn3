@@ -53,16 +53,16 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_opSink[g_opSink[4]];
     g_opClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_opClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xC9F50: this=ECX, realigns.
-bool CB3HelpBarComponent::Func_C9F50() { ALIGN_NEED(); g_opSink[5] <<= (int)this; g_opClob(); return true; }
+bool CB3HelpBarComponent::Prepare() { ALIGN_NEED(); g_opSink[5] <<= (int)this; g_opClob(); return true; }
 // 0xCD7F0: this=ECX (kept), calls out (EBP frame, 8-aligned).
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((COpPinned *)this)->Touch(); g_opSink[6] = 1; return true; }
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void CB3ChatDisplayComponent::Prepare(int mode) { CONV_STACK(mode); ALIGN_NEED(); g_opSink[7] = m_layer + mode; g_opClob(); }
-// 0xA1AC0 Func_A1AC0: now real source in src/frontend/online/lobbypage.cpp (p522_mix).
+// 0xA1AC0 LayoutScreen: now real source in src/frontend/online/lobbypage.cpp (p522_mix).
 // 0xA30D0 UpdateHints: now real source in src/frontend/online/lobbypage.cpp (p455_mix).

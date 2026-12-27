@@ -1,5 +1,5 @@
 // Stand-ins for the music player / soundtrack callees of 0x84A80 and 0x84B10 (screen CB3MyBurnoutSettingsEATraxPage).
-// CMusicPlayer::Func_153230 and the g_musicPreset storage come from soundtrack.music.cpp.
+// CMusicPlayer::PrepareSong and the g_musicPreset storage come from soundtrack.music.cpp.
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/musicplayerdata.h"
@@ -22,16 +22,16 @@ void CMusicPlayer::Stop()
 }
 
 // 0x1537C0: this=EDI, song=EAX.
-void CMusicPlayerImpl::Func_1537C0(int song)
+void CMusicPlayerImpl::OpenSong(int song)
 {
     int t = g_plA;
     g_plSink = song;
     g_plFp();
-    g_plSink = m_4bc + t;
+    g_plSink = m_songOrderPos + t;
     g_plFp();
-    g_plSink = m_4c0 + t;
+    g_plSink = m_songOrderCount + t;
     g_plFp();
-    g_plSink = m_4bc + t;
+    g_plSink = m_songOrderPos + t;
 }
 
 // 0x1538F0: this=EAX, index=ECX, out=ESI, name and chars on the stack (ret 8).
@@ -50,7 +50,7 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
 static void __fastcall PlSink(int a, const void *p) { g_plSink = a + (int)p; }
 void (__fastcall *volatile g_plPin)(int, const void *) = PlSink;
 // 0x1535C0: this=EAX, preset=EDX, song and mode on the stack (ret 8).
-bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
+bool CMusicPlayerImpl::SetSoundtrack(const CMusicPreset *preset, int song, int mode)
 {
     CONV_STACK(song);
     CONV_STACK(mode);
@@ -72,9 +72,9 @@ void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *out)
 void CMusicStream::Resume() { g_plSink = m_state; g_plFp(); }
 
 // 0x1539B0: this=EAX, song=ESI (callee-saved: used twice after an opaque call, load/store only).
-void CMusicPlayerImpl::Func_1539B0(int song)
+void CMusicPlayerImpl::SetNextSong(int song)
 {
-    g_plSink = m_4bc;
+    g_plSink = m_songOrderPos;
     g_plFp();
     g_plSink = song;
     g_plFp();

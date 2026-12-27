@@ -181,7 +181,7 @@ void CGraphicsManager::Construct()
     OpenRenderWare(videoFlags, widescreen == XC_VIDEO_FLAGS_WIDESCREEN);
     CreateBlurTargets(this);
 
-    char *block = (char *)TryAcquireInline(g_memoryManager.m_lock1D, g_memoryManager.mode);
+    char *block = (char *)TryAcquireInline(g_memoryManager.m_fontTextures, g_memoryManager.mode);
     CopyFirstResourceImage(g_fontGlobal.dict, g_fontGlobal.size, block);
     CopyResourceImage(g_fontHead.dict, g_fontHead.size, block);
     CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);

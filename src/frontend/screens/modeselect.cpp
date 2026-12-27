@@ -55,19 +55,19 @@ bool CB3GenericVSelectPage::Activate()
     CFeListPos *list = &m_list;
     list->pos = cursor;
     list->count = itemCount;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[m_titleId]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
-// FUNCTION: 0x00076740 ?Slot0@CB3GenericVSelectPage@@UAEXXZ
-// The per-frame update (as CB3MultiplayerModeSelectPage::Slot1 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
+// FUNCTION: 0x00076740 ?Update@CB3GenericVSelectPage@@UAEXXZ
+// The per-frame update (as CB3MultiplayerModeSelectPage::Release 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
 // when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item; `enabled` is
 // really a disabled flag), back and up/down.
-void CB3GenericVSelectPage::Slot0()
+void CB3GenericVSelectPage::Update()
 {
     char active = 0;
     CPad *pad = g_game.input.pads;
@@ -81,8 +81,8 @@ void CB3GenericVSelectPage::Slot0()
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
                 char en = (m_singlePad || m_alwaysEnabled[i]) ? true : false;
-                g_widgetMgr.m_w0AC4.Items()[i].enabled = en != 0;
-                g_widgetMgr.m_w0AC4.RefreshItem(i, g_widgetMgr.m_w0AC4.Selected() == i, g_widgetMgr.m_w0AC4.Width());
+                g_widgetMgr.m_vSelect.Items()[i].enabled = en != 0;
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
             }
         }
     }
@@ -125,6 +125,6 @@ void CB3GenericVSelectPage::Slot0()
 }
 
 // Slot 1 is NullFunction (0x20CD0) in the vtable.
-void CB3GenericVSelectPage::Slot1()
+void CB3GenericVSelectPage::Release()
 {
 }

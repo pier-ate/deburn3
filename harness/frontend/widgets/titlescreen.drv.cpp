@@ -79,5 +79,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CFeWidget *w = &g_widget;
     w->Release();
     g_widget.PlacePrompt(g_fe_571F2C);
-    w->Slot0(0);
+    w->UpdateFrame(0);
 }

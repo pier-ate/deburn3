@@ -58,9 +58,9 @@ void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
     char *buf = g_snapshotIn.data;
     if (buf && player) {
         int off = msg->offset;
-        if (off > player->m_4FC) {
+        if (off > player->m_snapshotOffset) {
             msg->Receive(buf + off);
-            player->m_4FC = off;
+            player->m_snapshotOffset = off;
         }
     }
 }
@@ -101,11 +101,11 @@ void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
             }
             CNetPlayer *player = session->m_players[i];
             if (player) {
-                unsigned short last = player->m_4F6;
+                unsigned short last = player->m_newestStamp;
                 if (last == 0xFFFF
                     || (msg->stamp < 0x5555 && last > 0xAAAA)
                     || ((last >= 0x5555 || msg->stamp <= 0xAAAA) && msg->stamp > last))
-                    player->m_4F6 = msg->stamp;
+                    player->m_newestStamp = msg->stamp;
             }
         }
     }

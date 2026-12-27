@@ -18,7 +18,7 @@ volatile int g_sink;
 
 CB3Game g_game;
 
-// esc690 (tools/escadd.py --each): escapes as in the whole-program link (V04 0x15C130 889 -> 838, nothing else moves).
+// esc690 (tools/escadd.py --each): escapes as in the whole-program link (Update 0x15C130 889 -> 838, nothing else moves).
 void *volatile g_escPlayers690[] = { &g_audioTime };
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // changed no score (0x15C130 992): kept opaque. esc564: a CMatrix member.
@@ -84,7 +84,7 @@ static __declspec(noinline) void CallCopies(int a, int b)
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b, CCamOut *out)
 {
     g_cam.Init(a, b);                    // 0x1676DF: this=EAX, a=ECX, arg pushed
-    g_cam.V04(out, 0.0f);                // Retarget's one game call site is in V04 (0x15C17F; esc265, from ddc)
+    g_cam.Update(out, 0.0f);                // Retarget's one game call site is in Update (0x15C17F; esc265, from ddc)
     CallBegin(&g_cam, out);
     // Other callers of the out-of-line header copies (core/vec4 driver): GetQuat matrix=EAX, quat=ECX.
     CallCopies(a, b);

@@ -18,7 +18,7 @@ static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_w478.Setup(g_
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
-    w->Slot0(dt);
+    w->UpdateFrame(dt);
     g_w478.Init();
     CallSetup();
 }

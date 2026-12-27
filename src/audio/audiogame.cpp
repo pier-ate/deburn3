@@ -108,15 +108,15 @@ SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
 class CGameModeTypes
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
-    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
+    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
     virtual int  GetType();             // slot 36 (+0x90)
     virtual int  GetSubType();          // slot 37 (+0x94)
 };
@@ -140,19 +140,19 @@ void CAudioGame::Init()
 {
     Vehicles()->Init();
     m_banks.Init();
-    m_1150.Init();
-    m_1a90.Init();
+    m_trackAudio.Init();
+    m_ambientAudio.Init();
     m_sfx.Init();
     m_music.Init();
-    m_34c0 = 0.0f;
-    m_34c4 = 0.0f;
+    m_lastProximityTime = 0.0f;
+    m_nextProximityTime = 0.0f;
     if (g_audio3EC970 == -1)
         g_audio3EC970 = 0;
-    m_08 = 1;
-    m_04 = 1;
-    m_3d28 = 0;
-    m_3d2c = 0;
-    m_3d34 = 0;
+    m_numListeners = 1;
+    m_prepareStage = 1;
+    m_trackBank = 0;
+    m_gameBank = 0;
+    m_takeVoice = 0;
     if (g_audio3EC24C == -1)
         g_audio3EC24C = 0;
 }
@@ -169,7 +169,7 @@ struct CAmbientSlots
 const char *GetGameBankName();
 extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
 
-// CMusicPlayer::SetMode as Func_13EA20 below needs it: the test against `mode` must read m_mode again, unlike the
+// CMusicPlayer::SetMode as PrepareStep below needs it: the test against `mode` must read m_mode again, unlike the
 // shared copy in the header.
 static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 {
@@ -202,16 +202,16 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
     case 5:
         if (mp->m_state != 1 || mode == 4) {
             if (stopA)
-                mp->Func_155330();
+                mp->StopAll();
             if (mp->m_mode != 3 && stopB) {
                 if (mp->IsIdle() || !mp->IsReady()) {
                     mp->Restart();
                     restarted = true;
                 }
-                if (mp->m_d0)
+                if (mp->m_noSongForMode)
                     mp->m_state = 11;
                 else {
-                    mp->Func_153230();
+                    mp->PrepareSong();
                     mp->m_state = 0;
                 }
             }
@@ -219,8 +219,8 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
         break;
     }
     if (mp->m_mode == 4) {
-        mp->Func_1552E0();
-        if (!restarted && (!mp->m_538 || mp->m_566 || !mp->IsReady()))
+        mp->StopDjStream();
+        if (!restarted && (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady()))
             mp->Restart();
         mp->m_state = 0;
     }
@@ -228,9 +228,9 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 
 // FUNCTION: 0x0013ea20
 // The staged audio prepare step (called by CB3World::Prepare): switches the music
-// player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_04), returning true when
+// player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_prepareStage), returning true when
 // the last stage is done and false whenever a stage is still busy or failed.
-bool CAudioGame::Func_13EA20()
+bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
     bool run;
@@ -250,28 +250,28 @@ bool CAudioGame::Func_13EA20()
     m_duckTime = 0.0f;
     *((unsigned char *)this + 0x3D3D) = 0;
     g_reverbRoomApplied = -10001;
-    switch (m_04) {
+    switch (m_prepareStage) {
     case 23:
     case 24:
     case 1:
-        if (run && *(int *)((char *)&m_music + 0x5F0) != 23 && !m_music.Func_153BE0(5))
+        if (run && *(int *)((char *)&m_music + 0x5F0) != 23 && !m_music.PrepareStep(5))
             return false;
-        m_04 = 2;
+        m_prepareStage = 2;
     case 2:
-        if (!((CMusicPlayerImpl *)&m_music)->Func_154460()) {
-            ((CMusicPlayerImpl *)&m_music)->Func_1543B0();
+        if (!((CMusicPlayerImpl *)&m_music)->UnloadIdentBank()) {
+            ((CMusicPlayerImpl *)&m_music)->LoadIdentBank();
             return false;
         }
-        ((CTrackAudio *)&m_1150)->Func_14CDF0();
+        ((CTrackAudio *)&m_trackAudio)->ReleaseCrashStreams();
         if (g_game.IsCrashMode() && !g_752D80)
-            m_music.Func_155330();
-        m_04 = 3;
+            m_music.StopAll();
+        m_prepareStage = 3;
     case 3:
         if (run && !m_sfx.LoadBanks(true))
             return false;
-        m_04 = 4;
+        m_prepareStage = 4;
     case 4:
-        if (!m_3d28 && run) {
+        if (!m_trackBank && run) {
             char dir[0x34];     // the sizes are the game's
             char name[0x10];
             char path[0x40];
@@ -284,47 +284,47 @@ bool CAudioGame::Func_13EA20()
             strncat(dir, "v1", 2);
             strcat(dir, "\\");
             sprintf(path, "%ssound.awd", dir);
-            m_3d28 = (int)g_soundMgr.m_banks.Load(path, 1, 0x1000);
-            if (!m_3d28)
+            m_trackBank = (int)g_soundMgr.m_banks.Load(path, 1, 0x1000);
+            if (!m_trackBank)
                 return false;
         }
-        if (run && !m_3d2c) {
-            m_3d2c = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
-            if (!m_3d2c)
+        if (run && !m_gameBank) {
+            m_gameBank = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
+            if (!m_gameBank)
                 return false;
         }
-        m_04 = 5;
+        m_prepareStage = 5;
     case 5:
         if (run)
             g_soundMgr.StopAll();
         *(int *)((char *)this + 0x3D38) = 0;
-        ((CListenerSet *)((char *)&g_soundMgr.m_banks + 0x3C))->SetCount(m_08);
-        m_04 = 6;
+        ((CListenerSet *)((char *)&g_soundMgr.m_banks + 0x3C))->SetCount(m_numListeners);
+        m_prepareStage = 6;
     case 6:
-        m_04 = 7;
+        m_prepareStage = 7;
     case 7:
-        m_04 = 8;
+        m_prepareStage = 8;
     case 8:
         if (run) {
-            m_34c0 = 0.0f;
-            m_34c4 = 0.0f;
+            m_lastProximityTime = 0.0f;
+            m_nextProximityTime = 0.0f;
         }
-        m_04 = 9;
+        m_prepareStage = 9;
         return false;
     case 9:
-        if (run && !m_1150.Func_14B600())
+        if (run && !m_trackAudio.Prepare())
             return false;
-        m_04 = 10;
+        m_prepareStage = 10;
     case 10:
-        if (run && !((CAmbientSlots *)&m_1a90)->Reset())
+        if (run && !((CAmbientSlots *)&m_ambientAudio)->Reset())
             return false;
-        m_04 = 11;
+        m_prepareStage = 11;
     case 11:
-        *(float *)&m_3d30 = 0.0f;   // a float: the take loop's timer
+        *(float *)&m_takeTime = 0.0f;   // a float: the take loop's timer
         g_audio3EBFD0 = 1.0f;
         if (run)
             g_game.IsCrashMode();
-        m_04 = 23;
+        m_prepareStage = 23;
         return true;
     }
     return false;
@@ -364,7 +364,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 // FUNCTION: 0x0013ef40
 // Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume
 // fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
-void CVehicleAudioMgr::Func_13EF40()
+void CVehicleAudioMgr::UpdateGameAudio()
 {
     CAudioGame *audio = (CAudioGame *)this;
     SI3DL2Listener reverb = {-1000, -1000, 0.0f, 10.05f, 0.23f, -602, 0.02f, 198, 0.03f, 100.0f, 100.0f, 5000.0f};
@@ -374,12 +374,12 @@ void CVehicleAudioMgr::Func_13EF40()
     bool inSession = false;
     CONV_EXPOSE_BYTE(inSession);
     CONV_EXPOSE(reverb.lRoom);
-    audio->m_sfx.Func_1401F0();
+    audio->m_sfx.Update();
     if (g_4D538C && session) {
         inSession = true;
         UpdateStreamGroupMask(audio);
     }
-    if (g_game.feLocalPlayer != -1)
+    if (g_game.pausedBy != -1)
         return;
     audio->m_music.Update();
     if (!inSession)
@@ -404,14 +404,14 @@ void CVehicleAudioMgr::Func_13EF40()
             UpdateStreamGroupMask(audio);
         else
             UpdateStreamGroupMask(audio);
-        audio->m_1a90.Func_145F60();
+        audio->m_ambientAudio.Update();
         UpdateRacerSounds(audio->Vehicles());
-        ((CTrackAudio *)&audio->m_1150)->Update();
+        ((CTrackAudio *)&audio->m_trackAudio)->Update();
         ((CProximityAudio *)((char *)audio + 0x34C0))->Update();
         char *dsp = (char *)audio + 0x3B00;
         *(int *)(dsp + 0x1A4) = g_raceState.racerPool[0].progress.slot;
         *dsp = 1;
-        ((CEngineDsp *)dsp)->Func_152720();
+        ((CEngineDsp *)dsp)->Update();
         for (int i = 0; i < g_raceState.numLocal; i++) {
             char *car = *(char **)((char *)&g_raceState + 0x248C + i * 0x27E0);
             if (car && (*(unsigned short *)(car + 0x1160) & 0x200)) {
@@ -452,16 +452,16 @@ void CAudioGame::Release()
     g_soundMgr.m_voicePool.StopAll();
     g_audioStreamPool.StopAll();
     AudioEndFrame();
-    if (m_3d28) {
-        g_soundMgr.m_banks.Unload((void *)m_3d28);
-        m_3d28 = 0;
+    if (m_trackBank) {
+        g_soundMgr.m_banks.Unload((void *)m_trackBank);
+        m_trackBank = 0;
     }
-    if (m_3d2c) {
-        g_soundMgr.m_banks.Unload((void *)m_3d2c);
-        m_3d2c = 0;
+    if (m_gameBank) {
+        g_soundMgr.m_banks.Unload((void *)m_gameBank);
+        m_gameBank = 0;
     }
-    m_1150.Release();
-    ((CAmbientSlots *)&m_1a90)->ReleaseAll();
+    m_trackAudio.Release();
+    ((CAmbientSlots *)&m_ambientAudio)->ReleaseAll();
     if (m_sfx.m_channelA) {
         g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelA);
         m_sfx.m_channelA = 0;
@@ -470,9 +470,9 @@ void CAudioGame::Release()
         g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelB);
         m_sfx.m_channelB = 0;
     }
-    m_music.Func_153F80();
+    m_music.Release();
     *(int *)&g_soundMgr.m_banks.m_pad[0x44] = 0;   // TODO(header): a CSoundBankList field
-    m_04 = 0x18;
+    m_prepareStage = 0x18;
     *((char *)this + 0x3D3D) = 0;                  // TODO(header): CAudioGame::m_3d3d
 }
 
@@ -489,13 +489,13 @@ void CAudioGame::StartTakeLoop()
     params.m_pan = 0.0f;
     params.m_2c = 0.0f;
     params.m_30 = 0.5f;
-    if (m_3d34) {
-        ((CSoundHandle *)m_3d34)->Stop();
-        m_3d34 = 0;
+    if (m_takeVoice) {
+        ((CSoundHandle *)m_takeVoice)->Stop();
+        m_takeVoice = 0;
     }
     params.m_priority = 1;
-    m_3d34 = (int)g_soundMgr.m_player.PlayLooped(&params);
-    *(float *)&m_3d30 = krTakeLoopSeconds;
+    m_takeVoice = (int)g_soundMgr.m_player.PlayLooped(&params);
+    *(float *)&m_takeTime = krTakeLoopSeconds;
 }
 
 // FUNCTION: 0x0013f3f0
@@ -504,9 +504,9 @@ void CAudioGame::StartTakeLoop()
 // timer down and stops the handle once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
-    float *timer = (float *)&m_3d30;
+    float *timer = (float *)&m_takeTime;
     if (*timer > 0.0f) {
-        if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive()) {
+        if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive()) {
             CgsSoundParams params;
             if (*timer >= krTakeFade) {
                 params.m_volume = 1.0f - TakeFadeOut(*timer);
@@ -524,7 +524,7 @@ void CAudioGame::UpdateTakeLoop()
             params.m_pan = 0.0f;
             params.m_2c = 0.0f;
             params.m_30 = 0.5f;
-            PlaceVoice((SVoice *)m_3d34, (const SEmitterPlace *)&params);
+            PlaceVoice((SVoice *)m_takeVoice, (const SEmitterPlace *)&params);
         }
         float v;
         if (*timer >= krTakeFade)
@@ -541,9 +541,9 @@ void CAudioGame::UpdateTakeLoop()
         g_audio3EBFD0 = LerpF(1.0f, krTakeDuckLevel, smooth);
         *timer = *timer - (float)g_audio4D53AC * g_timeStep;
     }
-    if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive() && *timer <= 0.0f) {
-        ((CSoundHandle *)m_3d34)->Stop();
-        m_3d34 = 0;
+    if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive() && *timer <= 0.0f) {
+        ((CSoundHandle *)m_takeVoice)->Stop();
+        m_takeVoice = 0;
     }
 }
 

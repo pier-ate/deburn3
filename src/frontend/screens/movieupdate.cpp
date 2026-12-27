@@ -4,7 +4,7 @@
 #include "frontend/fecommon.h"
 #include "audio/musicplayer.h"
 
-// Slot0 must make these three calls through the helpers: called directly, functions further down (CMovieFrame::Create
+// Update must make these three calls through the helpers: called directly, functions further down (CMovieFrame::Create
 // 0x1C9200, FindSound 0x1C9E50, ButtonAPressed 0x179D0) take their parameters in other registers.
 static __forceinline bool MovieStreamReady()
 {
@@ -13,7 +13,7 @@ static __forceinline bool MovieStreamReady()
 
 static __forceinline void MovieSkipSound()
 {
-    g_sfx.Func_141440();
+    g_sfx.PlaySelect();
 }
 
 static __forceinline bool MovieAccept()
@@ -21,20 +21,20 @@ static __forceinline bool MovieAccept()
     return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
 }
 
-// ONLY-MATCHING: gives Slot0 its 16-byte aligned stack frame.
+// ONLY-MATCHING: gives Update its 16-byte aligned stack frame.
 static __forceinline void MovieFaderFrame()
 {
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x000787c0 ?Slot0@CB3MoviePage@@UAEXXZ
+// FUNCTION: 0x000787c0 ?Update@CB3MoviePage@@UAEXXZ
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
-void CB3MoviePage::Slot0()
+void CB3MoviePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
 
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     switch (m_phase) {
     case 0:
         if (!m_keepMusic)
@@ -51,10 +51,10 @@ void CB3MoviePage::Slot0()
         fader.m_active = false;
         fader.Close();
         int texture = g_feFade.m_texDict.m_textureId;
-        int layer = g_widgetMgr.m_w0000.m_layer;
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFade.m_19fd;
+        int layer = g_widgetMgr.m_background.m_layer;
+        int lo = g_widgetMgr.m_background.m_layer + 1;
+        int hi = g_widgetMgr.m_background.m_layer + 2;
+        fader.m_loadingShown = g_feFade.m_loading;
         fader.m_fadeTime = -1.0f;
         fader.m_active = true;
         fader.m_0B = false;
@@ -62,8 +62,8 @@ void CB3MoviePage::Slot0()
         fader.m_68 = false;
         g_feFade.m_texDict.m_layers[hi].mode = 0x10;
         g_feFade.m_texDict.m_layers[lo].mode = 8;
-        fader.m_67 = true;
-        fader.m_66 = true;
+        fader.m_movieStarted = true;
+        fader.m_movieLoaded = true;
         fader.m_fade = 0.0f;
         fader.m_handle = (int)g_feFade.m_texDict.Alloc(texture, layer);
         MovieFaderFrame();
@@ -87,7 +87,7 @@ void CB3MoviePage::Slot0()
             }
             if (!m_keepMusic)
                 return;
-            if (!g_widgetMgr.m_w7580.IsDone())
+            if (!g_widgetMgr.m_credits.IsDone())
                 return;
         }
         m_phase = 3;
@@ -97,12 +97,12 @@ void CB3MoviePage::Slot0()
     case 4: {
         fader.m_active = false;
         fader.Close();
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
         g_musicPlayer.SetMode(1);
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFade.m_19fd;
+        int lo = g_widgetMgr.m_background.m_layer + 1;
+        int hi = g_widgetMgr.m_background.m_layer + 2;
+        fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 4;

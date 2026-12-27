@@ -15,7 +15,7 @@ CB3EventFinishedComponent g_w4B0;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
-    w->Slot0(dt);
+    w->UpdateFrame(dt);
     w->Release();
 }
 

@@ -76,11 +76,11 @@ static __forceinline void CopyName(UTF16 *dst, const UTF16 *src, int size)
 void COption::InitAction(int textId, char b, int c)
 {
     label = g_textBank->strings[textId];
-    m_08 = 0;
+    m_choices = 0;
     count = 0;
     kind = OPTION_ACTION;
-    m_0e = b;
-    m_10 = c;
+    m_disabled = b;
+    m_choiceDisabled = c;
     m_04 = 0;
 }
 
@@ -92,8 +92,8 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->items = items;
     body->style = style;
     body->kind = kind;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 }
 
@@ -103,9 +103,9 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
 bool __stdcall NameEntryActivate(void *screen)
 {
     CNameEntryView *view = (CNameEntryView *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -119,10 +119,10 @@ bool __stdcall NameEntryActivate(void *screen)
     g_feFade.m_strings.m_next += 9;
     view->name[1] = text;
     *text = 0;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[419]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[419]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
     SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
@@ -131,9 +131,9 @@ bool __stdcall NameEntryActivate(void *screen)
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
-    g_widgetMgr.m_w0B9C.OpenList(&view->header, 240.0f, &view->body[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList(&view->header, 240.0f, &view->body[0]);
     view->m_4c = 0;
-    g_widgetMgr.m_w0F40.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     return true;
 }
 
@@ -146,12 +146,12 @@ enum { NAME_CAPACITY = 9 };
 // else the two name fields: up/down choose the field, accept starts editing it (or, on the last
 // one, copies the names into the view slots and the profile and leaves), back leaves.
 // `fieldMoved` must stay.
-void CB3MultiplayerNamesPage::Slot0()
+void CB3MultiplayerNamesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
         return;
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_keyboard) {
     case 1: {
         if (g_game.input.MenuLeft(0)) {
@@ -180,13 +180,13 @@ void CB3MultiplayerNamesPage::Slot0()
             return;
         }
         if (g_game.input.MenuPressed12(0)) {
-            w.Func_CDF80();
+            w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectPage2();
+            w.SelectCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -198,7 +198,7 @@ void CB3MultiplayerNamesPage::Slot0()
                 pressed = p->menu.rep[14].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage3();
+                w.SelectSymbols();
                 return;
             }
         }
@@ -210,7 +210,7 @@ void CB3MultiplayerNamesPage::Slot0()
                 pressed = p->menu.rep[15].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage4();
+                w.SelectAccents();
                 return;
             }
         }
@@ -229,11 +229,11 @@ void CB3MultiplayerNamesPage::Slot0()
             fieldMoved = true;
         }
         if (fieldMoved) {
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            g_sfx.Func_141440();
+            g_sfx.PlaySelect();
             switch (m_field) {
             case 2: {
                 g_viewSlots[0].SetName(m_name0);
@@ -255,8 +255,8 @@ void CB3MultiplayerNamesPage::Slot0()
             }
             case 1:
                 m_keyboard = 1;
-                if (g_widgetMgr.m_w0AC4.m_active)
-                    g_widgetMgr.m_w0AC4.Release();
+                if (g_widgetMgr.m_vSelect.m_active)
+                    g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
                 w.SetText(m_name1, true);
@@ -264,8 +264,8 @@ void CB3MultiplayerNamesPage::Slot0()
                 break;
             case 0:
                 m_keyboard = 1;
-                if (g_widgetMgr.m_w0AC4.m_active)
-                    g_widgetMgr.m_w0AC4.Release();
+                if (g_widgetMgr.m_vSelect.m_active)
+                    g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
                 w.SetText(m_name0, true);
@@ -295,26 +295,26 @@ void CB3MultiplayerNamesPage::StoreName()
     switch (m_field) {
     case 0: {
         int length = 0;
-        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name0, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
-        g_widgetMgr.m_w0B9C.SetItemOn(0, false);
+        WStrNCpy(m_name0, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;
     }
     case 1: {
         int length = 0;
-        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name1, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
-        g_widgetMgr.m_w0B9C.SetItemOn(1, false);
+        WStrNCpy(m_name1, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(1, false);
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;
     }
     default:
@@ -327,6 +327,6 @@ void CB3MultiplayerNamesPage::HideKeyboard()
 {
     if (m_keyboard == 1) {
         m_keyboard = 0;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     }
 }

@@ -14,10 +14,10 @@ volatile int g_coreSink;
 #endif
 void *volatile harness_escape_soundmgr = &g_soundMgr;
 #ifndef SOUNDCORE_OWN_VSLOTS
-void CSoundMgr::Slot0() { g_coreSink = 1; }
-void CSoundMgr::Slot1() { g_coreSink = 2; }
+void CSoundMgr::PauseAll() { g_coreSink = 1; }
+void CSoundMgr::UnpauseAll() { g_coreSink = 2; }
 #endif
-bool CSoundMgr::Slot2() { g_coreSink = 3; return false; }
+bool CSoundMgr::IsPaused() { g_coreSink = 3; return false; }
 void CSoundMgr::LoadEffects() { g_coreSink = 4; }
 #ifndef SOUNDCORE_OWN_DISABLEFX
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
@@ -177,7 +177,7 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // g_sfxGainCScale (0x3EC424, .data 0.3) is not escaped: the game never writes it or takes its address,
 // so VC may hoist its load above member stores; escaped, it re-homed 0x135740's XMM registers (esc38).
 void *volatile harness_escape_mgrglobals[] = {&g_sfxVolumeScale, &g_audio3EBFD0, &g_audioTime,
-    &g_timeStep, &g_audio4A1EF0, &g_audio4D53AC, &g_memoryManager.m_rec044.busy};
+    &g_timeStep, &g_audio4A1EF0, &g_audio4D53AC, &g_memoryManager.m_soundBanks.busy};
 
 // RW audio side: cdecl, outside LTCG.
 extern "C" void AudioBeginFrame() { g_coreFp(); }
@@ -260,9 +260,9 @@ void CSoundBankList::Unload(void *bank)
 bool CSoundMgr::IsIdle()
 {
     g_coreFp();
-    g_coreSink = m_6b54;
+    g_coreSink = m_bankMemory;
     g_coreFp();
-    return m_6b58 != 0 && m_6b5c != 0;
+    return m_voiceMemory != 0 && m_6b5c != 0;
 }
 
 // 0x1CA680 / 0x1CA710: this=ECX (preserved... clobbers scratch).

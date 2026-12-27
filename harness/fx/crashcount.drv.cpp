@@ -74,8 +74,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     g_envChannel.Setup(g_envRec);
     g_envChannel.Update(&g_envA, &g_envB, i);
     // 0x11214B: mov ecx,car; mov eax,&g_breakerState; push other; push b; push a; call
-    g_breakerState.Func_17DD20(g_car + i, g_envA, g_envB, g_player);
-    g_sink += g_vtp->Init();    // vtable slot 1 (this=ECX)
+    g_breakerState.ShareContact(g_car + i, g_envA, g_envB, g_player);
+    g_sink += g_vtp->Prepare();    // vtable slot 1 (this=ECX)
     NetPlayersFlag4D9A(&g_netSession);
     g_opaque();
     NetPlayersFlag4D9B(&g_netSession);

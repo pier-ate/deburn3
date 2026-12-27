@@ -35,7 +35,7 @@ void *volatile harness_escape2[] = {&g_trackAudio};
 SFxSurfaceKind g_fxSurfaceKinds[27];          // 0x003A3BF8 (.rdata table)
 void *volatile harness_escape379[] = {g_fxSurfaceKinds};
 // 0x14E510: pos=EAX, idx=ECX, this and two more dwords on the stack, ret 0xC.
-void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
+void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool one, float f)
 {
     CONV_STACK_THIS(); CONV_STACK(one); CONV_STACK(f);
     g_s2 = (int)pos->x << idx;
@@ -138,12 +138,12 @@ __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, flo
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    // esc248: the game's body (m_B0 + m_D0 x (p - position), as decompdecomp's import has it).
+    // esc248: the game's body (m_velocityX + m_angVelocity x (p - position), as decompdecomp's import has it).
     CVec4 pos = m_matrix->row[3];
     CVec4 out;
     CVec4 tmp0;
-    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
-    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
+    tmp0 = Vec4Cross(m_angVelocity, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_velocityX);
     return out;
 }
 // _ftol2 (0x244DF0): corona.ftol2.nogl.cpp (library code outside LTCG).
@@ -173,14 +173,14 @@ typedef void (SFxCrashCarEx::*PFN_181780)(CB3EffectsManager *, float);
 PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
 extern SFxFireSys g_fxFireSys;
 void *volatile harness_escape_fire[] = {&g_fxFireSys};
-// h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::Func18A170 (0x18A170) are the real bodies (corona.fire.cpp)
+// h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::StartExplosionFire (0x18A170) are the real bodies (corona.fire.cpp)
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
 typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
-PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
+PIN_METHOD(SFxCrashCarEx, DoBurningSparks, PFN_184BE0);   // 0x184BE0: this=ECX
 // SFxFireSys::SpawnFireBurst (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
 // SpawnParticlesAlongLine (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
-void CTrackAudio::Func_14D2C0(CCarEntity *car)
+void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 {
     // esc219: this as a shift count = ECX (was on the stack); car as a dividend = EAX (was EDX; ddc).
     g_s2 = (int)car / g_s1 + (g_s4 << (int)this);
@@ -189,7 +189,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     g_s1 = 0;                                   // the game's returns with ret, not a tail jump
 }
 // 0x14D580: this=ECX, car=ESI.
-void CTrackAudio::Func_14D580(CCarEntity *car)
+void CTrackAudio::PlayGlassSideOrWindscreen(CCarEntity *car)
 {
     // esc219: this only before the first call, as a shift count (ECX); car twice after calls (ESI).
     // It was this=ESI/car=EDI: 0x181900 25 -> MATCH, 0x180520 50 -> 13, 0x1803C0 27 -> 15.

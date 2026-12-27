@@ -21,11 +21,11 @@ public:
 // A pickup on the road in crash mode: Update tests whether a car drives through it and gives the award.
 struct CEnvSlot                         // 0x10 bytes
 {
-    int  m_00;
-    int  m_04;
-    char m_08;
+    int  m_rec;
+    int  m_takenTime;
+    char m_taken;
     char m_09;
-    char m_0A;                          // reset to -1
+    char m_takenBy;                          // reset to -1
     char m_0B[5];
 
     void Update(float time);            // 0x0017C170 (this and time on the stack, ret 8)
@@ -35,8 +35,8 @@ struct CEnvSlot                         // 0x10 bytes
 // racer's car (src/fx/roadboxes.cpp).
 struct CEnvChannel                      // 0x70 bytes
 {
-    char m_00[0x60];
-    int  m_60;
+    char m_points[0x60];
+    int  m_rec;
     char m_64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
@@ -52,24 +52,24 @@ struct CEnvData
 
 struct CEnvTimer                        // 0x10 bytes
 {
-    int  m_00;
-    int  m_04;
-    int  m_08;
-    bool m_0C;
+    int  m_rec;
+    int  m_texture;
+    int  m_texture2;
+    bool m_isFinish;
 
     void Reset()
     {
-        m_08 = 0;
-        m_0C = false;
-        m_04 = 0;
-        m_00 = 0;
+        m_texture2 = 0;
+        m_isFinish = false;
+        m_texture = 0;
+        m_rec = 0;
     }
 };
 
 struct CEnvPair
 {
-    int m_00;
-    int m_04;
+    int m_rec;
+    int m_texture;
 };
 
 // What CEnvChannel::Update (0x17D0F0) uses.
@@ -91,20 +91,20 @@ public:
 
     CEnvSlot    m_slots[20];            // +0x000
     CEnvChannel m_channels[5];          // +0x140
-    int         m_370[6];               // +0x370
+    int         m_gridRecs[6];               // +0x370
     CEnvTimer   m_timers[4];            // +0x388
     CEnvPair    m_pairs[12];            // +0x3C8
     char        m_428[0x560 - 0x428];
-    int         m_560;                  // +0x560
+    int         m_lock;                  // +0x560
     char        m_564[0x578 - 0x564];
     CEnvFile   *m_file;                 // +0x578 (slot 7 = Poll, 1 when idle)
     int         m_kind;                 // +0x57C 0..5 (see Configure)
-    int         m_580;                  // +0x580
+    int         m_value;                  // +0x580
     int         m_mode;                 // +0x584 (1..0x18; see 0x18B250)
     bool        m_588;
     bool        m_589;
     bool        m_58A;
-    bool        m_58B;
+    bool        m_sharedTraffic;
 
     void Shutdown();                    // 0x0018BD60 (this EAX; pickups.cpp)
     void Configure(int kind, int value, bool flag);     // 0x0018BED0 (this EAX, kind ECX, value EDX)

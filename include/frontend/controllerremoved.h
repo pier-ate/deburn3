@@ -10,7 +10,7 @@
 class CB3ControllerRemovedComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xC2DF0 (this=ECX, ret 4)
+    void UpdateFrame(int arg);                // 0xC2DF0 (this=ECX, ret 4)
     void Release();                     // 0x20CD0 (the shared empty slot)
 
     void Init();                        // 0xC2D90 (this=EAX): registers the widget (2 layers), clears the badge slots

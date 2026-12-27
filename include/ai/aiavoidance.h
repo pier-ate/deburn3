@@ -27,18 +27,18 @@ struct __declspec(align(16)) CAIAvoidRacer
     char           m_pad54[0x10DC - 0x54];
     float          m_time;              // +0x10DC race time
     char           m_pad10E0[0x1198 - 0x10E0];
-    CAIRacerBack  *m_1198;              // +0x1198 (progress.racer)
+    CAIRacerBack  *m_self;              // +0x1198 (progress.racer)
     char           m_pad119C[0x134C - 0x119C];
     int            m_state;             // +0x134C 0 = not racing
     char           m_pad1350[0x15DC - 0x1350];
-    CAIAvoidRacer *m_15dc;              // +0x15DC
+    CAIAvoidRacer *m_lastHitBy;              // +0x15DC
     char           m_pad15E0[0x1654 - 0x15E0];
-    float          m_1654;              // +0x1654
+    float          m_lastRubTime;              // +0x1654
     char           m_pad1658[0x18C4 - 0x1658];
     CAISegHolder  *m_lane;              // +0x18C4
     unsigned short m_seg;               // +0x18C8
     char           m_pad18CA[0x18FA - 0x18CA];
-    bool           m_18fa;              // +0x18FA
+    bool           m_crashing;              // +0x18FA
     char           m_pad18FB[0x1920 - 0x18FB];
     int            m_kind;              // +0x1920 0 = human player
     char           m_pad1924[0x19BC - 0x1924];
@@ -47,11 +47,11 @@ struct __declspec(align(16)) CAIAvoidRacer
     CVec4          m_1af0;              // +0x1AF0
     CVec4          m_1b00;              // +0x1B00
     char           m_pad1B10[0x1BB8 - 0x1B10];
-    CAIAvoidRacer *m_1bb8;              // +0x1BB8
+    CAIAvoidRacer *m_chasedRacer;              // +0x1BB8
     char           m_pad1BBC[0x2440 - 0x1BBC];
     CCarEntity    *m_car;               // +0x2440
-    float          m_2444;              // +0x2444
-    float          m_2448;              // +0x2448
+    float          m_carWidth;              // +0x2444
+    float          m_carLength;              // +0x2448
     char           m_pad244C[0x27D8 - 0x244C];
     bool           m_out;               // +0x27D8
     char           m_pad27D9[0x27E0 - 0x27D9];
@@ -96,18 +96,18 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
 // The channels ahead of the car with the risk, the car or thing in the way, and the free space of each.
 struct __declspec(align(16)) CB3AIAvoidanceMap
 {
-    CVec4          m_00;                // +0x00
-    CVec4          m_10;                // +0x10
-    CVec4          m_20;                // +0x20
-    CVec4          m_30;                // +0x30
+    CVec4          m_edgeLeft;                // +0x00
+    CVec4          m_edgeRight;                // +0x10
+    CVec4          m_carPos;                // +0x20
+    CVec4          m_acrossDir;                // +0x30
     signed char    m_a[256];            // +0x40 risk by channel
     unsigned char  m_b[256];            // +0x140 (0xFF = unused)
     short          m_c[256];            // +0x240
-    unsigned char  m_440;               // +0x440
-    unsigned char  m_441;               // +0x441
-    unsigned char  m_442;               // +0x442
+    unsigned char  m_carChannels;               // +0x440
+    unsigned char  m_carHighChannel;               // +0x441
+    unsigned char  m_carLowChannel;               // +0x442
     char           m_pad443;
-    float          m_444;               // +0x444
+    float          m_roadWidth;               // +0x444
     float          m_448;               // +0x448
     float          m_44c;               // +0x44C
     float          m_450;               // +0x450
@@ -140,20 +140,20 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map);
 // Picks the direction that avoids what is in the way, from the map.
 struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 {
-    CVec4          m_460;               // +0x460
-    CVec4          m_470;               // +0x470
+    CVec4          m_target;               // +0x460
+    CVec4          m_targetDir;               // +0x470
     float          m_480;               // +0x480
-    float          m_484;               // +0x484
-    float          m_488;               // +0x488
+    float          m_timeToTarget;               // +0x484
+    float          m_targetSpeed;               // +0x488
     float          m_48c;               // +0x48C
-    float          m_490;               // +0x490
-    float          m_494;               // +0x494
-    float          m_498;               // +0x498
-    float          m_49c;               // +0x49C
+    float          m_leftRisk;               // +0x490
+    float          m_rightRisk;               // +0x494
+    float          m_leftRiskSum;               // +0x498
+    float          m_rightRiskSum;               // +0x49C
     char           m_pad4a0[0x4A4 - 0x4A0];
     CAIAvoidRacer *m_owner;             // +0x4A4
     char           m_pad4a8[0x4AC - 0x4A8];
-    unsigned char  m_4ac;               // +0x4AC
+    unsigned char  m_side;               // +0x4AC
     bool           m_4ad;               // +0x4AD
     bool           m_4ae;               // +0x4AE
     unsigned char  m_tick;              // +0x4AF

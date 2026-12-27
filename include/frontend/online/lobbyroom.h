@@ -10,47 +10,47 @@
 class CB3OnlineOpenLobbyPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xA7130 (this ECX, a vtable slot): the state dispatcher
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xA7130 (this ECX, a vtable slot): the state dispatcher
+    void Release();                       // 0x20CD0 (the shared empty function)
     enum EState { STATE_MENU = 0, STATE_1 = 1, STATE_PLAYERLIST = 2, STATE_3 = 3, STATE_4 = 4,
                   STATE_5 = 5, STATE_6 = 6, STATE_7 = 7, STATE_LEAVEPROMPT = 8, STATE_WAITING = 9 };
 
     void ResetMenu();                   // 0xA7FF0 (this EDI)
     bool Open();                        // 0xA6EE0 (this EAX; returns true): opens the screen
-    void Func_A86D0();                  // 0xA86D0 (this EAX)
+    void LayoutPlayerTable();                  // 0xA86D0 (this EAX)
     void PollLeavePrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
-    void PollPrompt6();                 // 0xA93B0 (this on the stack, ret 4): state 6
+    void PollMailSentPrompt();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)
     void RestoreState();                // 0xA7F50 (this EAX)
     void OnKeyboardDone();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void UpdateChat();                  // 0xA7410 (this on the stack, ret 4)
-    void Func_A76D0();                  // 0xA76D0 (this EBX)
-    void Func_A7A00();                  // 0xA7A00 (this EAX; 0xA7A00-0xA7D33)
+    void UpdateViewPlayers();                  // 0xA76D0 (this EBX)
+    void UpdatePlayerSelected();                  // 0xA7A00 (this EAX; 0xA7A00-0xA7D33)
     void UpdateSendingMail();                  // 0xA9120 (this on the stack, ret 4)
-    void Func_A8F80();                  // 0xA8F80 (this EAX)
+    void PollMutePrompt();                  // 0xA8F80 (this EAX)
     void PollLobbyRequest();                  // 0xA8EA0 (no register arguments)
-    void Func_A80F0();                  // 0xA80F0 (this EAX)
-    void Func_A8330();                  // 0xA8330 (this EDI)
-    void Func_A84A0();                  // 0xA84A0 (this EDI)
+    void OpenChatKeyboard();                  // 0xA80F0 (this EAX)
+    void ShowPlayerList();                  // 0xA8330 (this EDI)
+    void ShowPlayerMenu();                  // 0xA84A0 (this EDI)
 
     char       m_name[0x20];            // +0x04 name picked by NameCallback
-    unsigned short m_24;                // +0x24
-    short      m_26;                    // +0x26
+    unsigned short m_viewPos;                // +0x24
+    short      m_viewCount;                    // +0x26
     CFeListPos m_gameList;              // +0x28
     CFeListPos m_list;                  // +0x2C
     CMenuItem  m_items[5];              // +0x30 (the fifth is used by 0xA84A0 only)
     char       m_pad58[0x180 - 0x58];
     char       m_styles[0x430 - 0x180]; // +0x180 nine 0x50-byte row records, the first 16 bytes a colour
     unsigned short *m_rows[9];          // +0x430
-    unsigned short *m_454;              // +0x454
-    unsigned short *m_458;              // +0x458
-    char       m_45c;                   // +0x45C
+    unsigned short *m_rowText;              // +0x454
+    unsigned short *m_titleText;              // +0x458
+    char       m_returnState;                   // +0x45C
     char       m_state;                 // +0x45D
     char       m_pad45e[2];
     int        m_scroll;                // +0x460
-    int        m_464;                   // +0x464
-    int        m_468;                   // +0x468
+    int        m_ownRow;                   // +0x464
+    int        m_numListed;                   // +0x468
     int        m_46c;                   // +0x46C (up to the next screen of g_screenMgr)
     CVec4 &Style(int row) { return *(CVec4 *)(m_styles + row * 0x50); }
 };

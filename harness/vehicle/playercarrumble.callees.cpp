@@ -13,7 +13,7 @@
 #include "common/align.h"
 #include "common/leafclob.h"
 #include "physics/partfx.h"
-#include "gamemodes/carparts.h"         // SCarPartModel (Func_12E450)
+#include "gamemodes/carparts.h"         // SCarPartModel (IsRoofHit)
 
 static void (*volatile g_pcrCalleeClob)();
 static const void *volatile g_pcrCalleeSink[12];
@@ -47,8 +47,8 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
     {
         int i;
         {
-            if (m_212) {
-                tmp2 = m_190;
+            if (m_touching) {
+                tmp2 = m_contactSurface;
                 int v = 0xFF & (unsigned) tmp2;
                 if (v >= 0) {
                     if (v <= 0x20)
@@ -62,7 +62,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
                     do {
                         i--;
                         if (m_wheels[i].m_63) {
-                            if (m_damage->m_4AC[i] != 3) {
+                            if (m_damage->m_wheelState[i] != 3) {
                                 char tmp9 = m_wheels[i].m_60;
                                 unsigned long tmp8 = tmp9;
                                 w = tmp8 & 0xFF;
@@ -121,7 +121,7 @@ void CPartDyn::WearByHit(float a)
 // c1x: the real body, over a read-only stand-in of its one callee 0x129770 (the game's writes nothing outside its frame either). The
 // old opaque body made 0x123FD0 reload after the call: 332 with it, 475 with the real one and 479 in the whole-program link, the same
 // instructions but one. Including all of partdamage.cpp gives 475 too, but costs 0x109EA0, 0x11A330 and 0x11A490 their MATCH.
-__declspec(noinline) bool CPartDyn::Func_129770()
+__declspec(noinline) bool CPartDyn::IsRoofDown()
 {
     CLOB_EDX();                         // m43x: the real one writes EDX, so 0x12E450 keeps `this` in ESI (0x123FD0 82 -> 31)
     CMatrix pose = *(const CMatrix *)((char *)m_pose + 64 * 35);
@@ -131,17 +131,17 @@ __declspec(noinline) bool CPartDyn::Func_129770()
         return false;
     return true;
 }
-bool CPartDyn::Func_12E450()
+bool CPartDyn::IsRoofHit()
 {
-    if (Func_129770())
+    if (IsRoofDown())
         return false;
-    else if (m_150[1] >= -0.5f)
+    else if (m_hitDir[1] >= -0.5f)
         return false;
     const SCarPartModel *model = (const SCarPartModel *)m_model;
     float quarter = model->anchors[1].b.z * 0.25f;
-    if (m_140.z > model->anchors[4].b.z * 0.75f + quarter)
+    if (m_hitPos.z > model->anchors[4].b.z * 0.75f + quarter)
         return false;
-    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z)
+    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_hitPos.z)
         return false;
     return true;
 }
@@ -159,7 +159,7 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 // 0x12F8E0: type=EAX, this=ECX, aligned. m2v: the real body (src/physics/partdamage.cpp); it keeps ECX, so 0x123FD0 does not
 // load `this` again for its second call (345 -> 338). The slot table is a stand-in for 0x003EBFAC.
 extern "C" __declspec(selectany) int g_partSlots12F8E0[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-bool CPartDyn::Func_12F8E0(int type)
+bool CPartDyn::ClearOpposedHit(int type)
 {
     if (type == 0 || type == 1 || type == 4 || type == 5) {
         int off = g_partSlots12F8E0[type] << 6;
@@ -170,10 +170,10 @@ bool CPartDyn::Func_12F8E0(int type)
         s.f = d;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         float sd = s.f;
-        s.f = m_150[0];
+        s.f = m_hitDir[0];
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         if (!(sd == s.f)) {
-            ((CVec4 *)m_150)->v = _mm_setzero_ps();
+            ((CVec4 *)m_hitDir)->v = _mm_setzero_ps();
             return true;
         }
     }
@@ -196,7 +196,7 @@ void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float 
 #include "render/water.h"
 #include "../render/normaliselook_real.h"      // h18v: the real body (the stand-in stored m)
 // 0x12E4D0: this=EAX, no stack arguments, aligned.
-void CPartDyn::Func_12E4D0()
+void CPartDyn::WorkInHit()
 {
     ALIGN_NEED();
     g_pcrCalleeInt = (int)this;

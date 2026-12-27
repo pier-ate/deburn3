@@ -26,11 +26,11 @@ extern int g_fe_3EAFE4[];
 extern int g_fe_3EAFEC[];
 // esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textBank, &g_feFade.m_screen,
-                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd,
+                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_loading,
                                  &g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage, &g_hudShowIcon };
 
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
@@ -39,14 +39,14 @@ void CStateMachine::Update() {}
 void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
 
-void CB3MyBurnoutSettingsGameplayPage::Slot1() {}
+void CB3MyBurnoutSettingsGameplayPage::Release() {}
 CB3MyBurnoutSettingsGameplayPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();
-    g_screenMgr.m_s18B4.Prepare();      // 0x695E3
+    g_screenMgr.m_myBurnoutSettingsGameplay.Prepare();      // 0x695E3
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
 }

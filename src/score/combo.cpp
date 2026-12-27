@@ -58,7 +58,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "score/boostbar.h"
 #include "camera/cameratuning.h"
 #include "world/worldenv.h"
-#include "vehicle/vehiclesim.h"     // CVehicle::Func_1204C0 0x1204C0, Func_119C90 0x119C90
+#include "vehicle/vehiclesim.h"     // CVehicle::SetForwardSpeed 0x1204C0, ActivateCrashBreaker 0x119C90
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
@@ -97,19 +97,19 @@ extern int   g_takedownDeniedPoints;             // 0x003F748C (10)
 class ISessionScoring
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual int CountsScore();
-    virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20();
-    virtual void V21(); virtual void V22();
+    virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset();
+    virtual void OnNonFatalCollision(); virtual void OnPropHit();
     virtual void Hit(CRacer *victim, CRacer *attacker);     // slot 23 (0x5C)
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
-    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
+    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
     virtual float ScoreScale();                             // slot 43 (0xAC)
 };
 
@@ -163,7 +163,7 @@ static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer
 {
     combo->Post(msg, value, 1, false);
     char *stats = (char *)racer + 0x10D0;
-    if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1) {
+    if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->GetScoreModeFlags() & 1) {
         int n = (int)(float)value;
         RawAt<int>(stats, 0x4C) += n;
         RawAt<int>(stats, 0xB0) += n;
@@ -261,12 +261,12 @@ static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool
     if (g_game.IsCrashMode())
         return;
     if (combo->m_award > msg) {
-        if (g_game.current->mode->ScoreFlags() & 3)
+        if (g_game.current->mode->GetScoreModeFlags() & 3)
             combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
         combo->m_11 = force;
         if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
-            if (!(g_game.current->mode->ScoreFlags() & 3))
+            if (!(g_game.current->mode->GetScoreModeFlags() & 3))
                 points = 0;
             combo->m_award = msg;
             combo->m_awardValue = Max(points, combo->m_awardValue);
@@ -318,7 +318,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     int points = g_tailgatePoints[step];
     combo->Post(g_comboEventMsg[2 * 3 + step], points, 1, false);       // 0x003A4B0A = the entries of kind 2
     CRaceProgress *progress = &combo->m_racer->progress;
-    if (g_game.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int n = (int)(float)points;
         ProgressPointsA(progress) += n;
         RawAt<int>(progress, 0xB0) += n;
@@ -461,7 +461,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         }
     }
     CRaceProgress *p = (CRaceProgress *)((char *)combo->m_racer + 0x10D0);
-    if (g_game.current->mode->ScoreFlags() & 3) {
+    if (g_game.current->mode->GetScoreModeFlags() & 3) {
         int v = (int)(float)points;
         int *takedownTotal = &RAWF(int, p, 0xAC);
         RAWF(int, p, 0x4C) += v;
@@ -549,7 +549,7 @@ void CScoreCombo::ScoreEvent(int event)
     }
     Post(msg, points, 1, false);
     CRaceProgress *progress = &m_racer->progress;
-    if (g_game.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int n = (int)(float)points;
         ProgressPointsA(progress) += n;
         ProgressPointsB(progress) += n;

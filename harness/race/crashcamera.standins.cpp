@@ -73,7 +73,7 @@ void FlowSnapCopyUse(CB3ClusterRig *a, CB3ClusterRig *b)
 }
 
 // 0x167CE0: this in ESI, what on the stack, ret 4.
-void CB3PlayerCameraManager::Func_167CE0(int what)
+void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 {
     CONV_STACK(what);
     g_fp();

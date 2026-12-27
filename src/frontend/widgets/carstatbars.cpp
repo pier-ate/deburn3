@@ -29,7 +29,7 @@
 #include "cg1/fenode.h"                // CGt2dFrame (FreeRootInline)
 #include "frontend/carstatbars.h"
 #include "frontend/felobby.h"
-#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0 (the 3D view of the car)
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView (the 3D view of the car)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
@@ -98,12 +98,12 @@ void CB3CarStatsComponent::Init()
     m_target[0] = g_k3A69C4;
     m_cur[1] = g_k3A69C4;
     m_target[1] = g_k3A69C4;
-    m_a[0] = 0;
+    m_darkArrows[0] = 0;
     m_sprites[0] = 0;
-    m_b[0] = 0;
-    m_a[1] = 0;
+    m_labels[0] = 0;
+    m_darkArrows[1] = 0;
     m_sprites[1] = 0;
-    m_b[1] = 0;
+    m_labels[1] = 0;
     g_carCursorPos[0].x = 0.481f;
     g_carCursorPos[0].y = 0.0f;
     g_carCursorPos[1].x = 0.789f;
@@ -246,46 +246,46 @@ bool CB3CarStatsComponent::Open(bool b)
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_rootPos);
-    m_3e = b;
+    m_hidden = b;
     for (int i = 0; i < 2; i++) {
-        m_b[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer);
-        m_a[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 1);
+        m_labels[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer);
+        m_darkArrows[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 1);
         m_sprites[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 2);
     }
     m_root = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_root);
     m_root->pos = kCursorRootPosition;
     m_root->size = kCursorRootSize;
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = (int)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = (int)m_root;
     // ONLY-MATCHING: never runs. The compiler orders the operands of an inline expression differently the first time it
     // meets it; the game's code is that of the later times throughout. Both the text and the picture are needed here.
     if (0) {
-        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * kCursorScale + kCursorTextOffset,
+        CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * kCursorScale + kCursorTextOffset,
                           &kCursorTextPivot, &kCursorArrowColourA, g_textBank->strings[0x16E],
                           (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
         CVec2 size = kCursorArrowSize * kCursorScale;
         CVec2 anchor = g_carCursorPos[0] * kCursorScale + kCursorArrowOffset;
-        CursorSetImage(m_a[0], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, 0,
+        CursorSetImage(m_darkArrows[0], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, 0,
                        &kCursorArrowUV0, &kCursorArrowUV1);
     }
     CVec4 colour(g_feFade.colour.v);
     {
         const unsigned short *text = g_textBank->strings[0x16E];
-        CursorSetupTextAt(m_b[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * kCursorScale, kCursorTextOffset),
+        CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * kCursorScale, kCursorTextOffset),
                           &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
     {
         const unsigned short *text = g_textBank->strings[0x170];
-        CursorSetupTextAt2(m_b[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * kCursorScale + kCursorTextOffset,
+        CursorSetupTextAt2(m_labels[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * kCursorScale + kCursorTextOffset,
                           &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
     for (int i = 0; i < 2; i++) {
         CTexture *tex = CursorFindTexture(g_feTextures, "CarArrow");
         CVec2 size = kCursorArrowSize * kCursorScale;
         CVec2 anchor = g_carCursorPos[i] * kCursorScale + kCursorArrowOffset;
-        CursorSetImage(m_a[i], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, tex,
+        CursorSetImage(m_darkArrows[i], &anchor, &kCursorArrowPivot, &size, &kCursorArrowColourA, tex,
                        &kCursorArrowUV0, &kCursorArrowUV1);
         tex = CursorFindTexture(g_feTextures, "CarArrow");
         CVec2 sizeB = kCursorArrowSize * kCursorScale;
@@ -303,16 +303,16 @@ bool CB3CarStatsComponent::Open(bool b)
 // for an entry whose flag is 0 (probably a car the player owns).
 void CB3CarStatsComponent::RefreshTargets()
 {
-    int cur = g_widgetMgr.m_w60C0.m_slotB;
+    int cur = g_widgetMgr.m_carView.m_slotB;
     unsigned char flag;
     if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         flag = g_carousel.m_entries[g_carousel.m_selected + 20].flag;
     else
         flag = g_carousel.m_entries[g_carousel.m_selected].flag;
     m_want = (flag == 0);
-    if (cur > -1 && g_widgetMgr.m_w60C0.m_a4 != 1) {
-        m_target[0] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
-        m_target[1] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
+    if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != 1) {
+        m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
     } else {
         m_target[0] = g_k3A69C4;
         m_target[1] = g_k3A69C4;
@@ -355,7 +355,7 @@ void CB3CarStatsComponent::Update(float dt)
     }
     if (g_carousel.m_state == 0 && m_want != m_shown) {
         bool hide;
-        if (!m_want || m_3e)
+        if (!m_want || m_hidden)
             hide = true;
         else
             hide = false;
@@ -367,12 +367,12 @@ void CB3CarStatsComponent::Update(float dt)
     }
 }
 
-// ONLY-MATCHING: nothing reads this array, and the linker drops it, but it keeps the order of the loads in Slot0.
+// ONLY-MATCHING: nothing reads this array, and the linker drops it, but it keeps the order of the loads in UpdateFrame.
 __declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
 
 // FUNCTION: 0x000bf7f0
 // Slot 0: the bars rise into their strip while the menu opens (2) and sink while it closes (3). `arg` holds a float.
-void CB3CarStatsComponent::Slot0(int arg)
+void CB3CarStatsComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
         CVec2 p(kCursorRootPosition.x, (1.0f - g_feFade.m_progress) * kCursorRootSize.y);
@@ -388,22 +388,22 @@ void CB3CarStatsComponent::Release()
 {
     m_active = false;
     for (int i = 0; i < 2; i++) {
-        if (m_b[i]) {
-            g_feFade.m_texDict.FreeInline(m_b[i], m_layer);
-            m_b[i] = 0;
+        if (m_labels[i]) {
+            g_feFade.m_texDict.FreeInline(m_labels[i], m_layer);
+            m_labels[i] = 0;
         }
-        if (m_a[i]) {
-            g_feFade.m_texDict.FreeInline(m_a[i], m_layer + 1);
-            m_a[i] = 0;
+        if (m_darkArrows[i]) {
+            g_feFade.m_texDict.FreeInline(m_darkArrows[i], m_layer + 1);
+            m_darkArrows[i] = 0;
         }
         if (m_sprites[i]) {
             g_feFade.m_texDict.FreeInline(m_sprites[i], m_layer + 2);
             m_sprites[i] = 0;
         }
     }
-    g_feFade.m_texDict.m_layers[m_layer].m_0C = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = 0;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_0C = 0;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = 0;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = 0;
     FreeRootInline(m_root);
     m_root = 0;
     FreeRootInline(m_rootPos);

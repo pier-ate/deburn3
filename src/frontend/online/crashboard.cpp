@@ -92,10 +92,10 @@ struct CModeTitle
 static inline void SetTitleText(const unsigned short *title)
 {
     CONV_ALIGN_OBJ();
-    g_widgetMgr.m_w0D08.SetText(title, 1, 0, 140.0f);   // the title's width (0x395D54, carstatbars.cpp's constant)
+    g_widgetMgr.m_helpBar.SetText(title, 1, 0, 140.0f);   // the title's width (0x395D54, carstatbars.cpp's constant)
 }
 
-// Slot0 must call UpdateOnlineScreen through this helper: called directly, functions further down take their
+// Update must call UpdateOnlineScreen through this helper: called directly, functions further down take their
 // parameters in other registers.
 static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
@@ -105,7 +105,7 @@ static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, COnline
 // FUNCTION: 0x00096a90
 // The screen's update: updates the table, then re-sets the title text when the game mode's title (mode slot 17)
 // changes.
-void CB3OnlineCrashResultsPage::Slot0()
+void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
     if (g_feFade.m_phase == 5) {
@@ -123,18 +123,18 @@ void CB3OnlineCrashResultsPage::Slot0()
     }
 }
 
-// FUNCTION: 0x00096b00 ?Slot2@CB3OnlineCrashResultsPage@@
-void CB3OnlineCrashResultsPage::Slot2(int arg)
+// FUNCTION: 0x00096b00 ?AddRow@CB3OnlineCrashResultsPage@@
+void CB3OnlineCrashResultsPage::AddRow(int arg)
 {
     ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
 
-// FUNCTION: 0x00096b30 ?Slot3@CB3OnlineCrashResultsPage@@
-void CB3OnlineCrashResultsPage::Slot3(int arg)
+// FUNCTION: 0x00096b30 ?ReplaceRow@CB3OnlineCrashResultsPage@@
+void CB3OnlineCrashResultsPage::ReplaceRow(int arg)
 {
-    ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::Slot3(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
+    ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::ReplaceRow(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
@@ -192,7 +192,7 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
     // Both layouts must be written out in full, their equal stores included.
     CVec4 colour;
     bool flag;
-    if (screen->m_49) {
+    if (screen->m_twoPlayers) {
         g_fe_467980[9].b = krStatNameWidth;
         g_fe_467980[9].a = krFirstColumnIndent;
         g_fe_467980[10].b = krStatValueWidth;
@@ -218,13 +218,13 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         rec.m_00 = tmpl.m_00;
         *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
         *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
-        rec.m_20 = tmpl.m_20;
-        *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
-        *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
-        *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-        rec.m_44 = tmpl.m_44;
+        rec.m_colour = tmpl.m_colour;
+        *(CVec2 *)&rec.m_pivotX = *(const CVec2 *)&tmpl.m_pivotX;
+        *(CVec2 *)&rec.m_scaleX = *(const CVec2 *)&tmpl.m_scaleX;
+        *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
+        rec.m_font = tmpl.m_font;
         rec.m_text = tmpl.m_text;
-        rec.m_4c = tmpl.m_4c;
+        rec.m_style = tmpl.m_style;
         bool draw = true;
         switch (i) {
         case 0:
@@ -247,7 +247,7 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
             g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[0x2df];
             break;
         case 6:
-            if (screen->m_48) {
+            if (screen->m_showTotal) {
                 g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[0x2ef];
             } else {
                 g_fe_56C850[i][0].m_text = 0;
@@ -257,10 +257,10 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         }
         if (draw) {
             CVec2 centre(0.0f, 0.5f);
-            *(int *)&g_fe_56C850[i][0].m_30 = *(const int *)&centre.x;
-            *(int *)&g_fe_56C850[i][0].m_34 = *(const int *)&centre.y;
-            g_fe_56C850[i][0].m_20 = colour;
-            *(float *)&g_fe_56C850[i][0].m_40 = 20.0f;
+            *(int *)&g_fe_56C850[i][0].m_pivotX = *(const int *)&centre.x;
+            *(int *)&g_fe_56C850[i][0].m_pivotY = *(const int *)&centre.y;
+            g_fe_56C850[i][0].m_colour = colour;
+            *(float *)&g_fe_56C850[i][0].m_height = 20.0f;
             g_fe_467760[i][0].a = (int)DrawFeCellFitA;
             g_fe_467760[i][0].b = (int)FeDrawCellTextA;
             g_fe_467760[i][0].c = (int)&rec;
@@ -270,7 +270,7 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
             g_fe_467760[i][0].c = 0;
         }
     }
-    if (screen->m_49) {
+    if (screen->m_twoPlayers) {
         float v1 = krBoardX, v2 = krBoardStartY, v3 = krRankPanelSizeXInPixels, v4 = krPlayerTableRise;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
@@ -278,8 +278,8 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
     } else {
         float v1 = krRankStatsX, v2 = krStatsTopY, v3 = krTotalsPanelWidthInPixels, v4 = krStatsHeight;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
@@ -288,8 +288,8 @@ void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
         CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.FitToText();
     }
 }
 
@@ -304,12 +304,12 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
 {
     s.colour = t.colour;
-    *(int *)&s.m_10 = *(const int *)&t.m_10;        // these must be copied as ints, m_20 as a float
-    *(int *)&s.m_14 = *(const int *)&t.m_14;
-    *(int *)&s.m_18 = *(const int *)&t.m_18;
-    *(int *)&s.m_1c = *(const int *)&t.m_1c;
-    s.m_20 = t.m_20;
-    *(int *)&s.m_24 = *(const int *)&t.m_24;
+    *(int *)&s.m_pivotX = *(const int *)&t.m_pivotX;        // these must be copied as ints, m_height as a float
+    *(int *)&s.m_pivotY = *(const int *)&t.m_pivotY;
+    *(int *)&s.m_scaleX = *(const int *)&t.m_scaleX;
+    *(int *)&s.m_scaleY = *(const int *)&t.m_scaleY;
+    s.m_height = t.m_height;
+    *(int *)&s.m_font = *(const int *)&t.m_font;
     s.text = t.text;
     *(int *)&s.m_2c = *(const int *)&t.m_2c;
     *(int *)&s.m_30 = *(const int *)&t.m_30;
@@ -321,9 +321,9 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
 {
     CopyBoardStyle(g_fe_56D6B0[column], *(const SBoardStyle *)&g_fe_56D660);
     CVec2 centre(1.0f, 0.5f);
-    *(int *)&g_fe_56D6B0[column].m_10 = *(const int *)&centre.x;
-    *(int *)&g_fe_56D6B0[column].m_14 = *(const int *)&centre.y;
-    g_fe_56D6B0[column].m_20 = size;
+    *(int *)&g_fe_56D6B0[column].m_pivotX = *(const int *)&centre.x;
+    *(int *)&g_fe_56D6B0[column].m_pivotY = *(const int *)&centre.y;
+    g_fe_56D6B0[column].m_height = size;
     g_fe_56D6B0[column].text = text;
 }
 
@@ -334,15 +334,15 @@ static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecor
     *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
     *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
     *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
-    rec.m_20 = tmpl.m_20;
-    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
-    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
-    rec.m_38 = tmpl.m_38;
-    rec.m_3c = tmpl.m_3c;
-    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-    rec.m_44 = tmpl.m_44;
+    rec.m_colour = tmpl.m_colour;
+    *(int *)&rec.m_pivotX = *(const int *)&tmpl.m_pivotX;
+    *(int *)&rec.m_pivotY = *(const int *)&tmpl.m_pivotY;
+    rec.m_scaleX = tmpl.m_scaleX;
+    rec.m_scaleY = tmpl.m_scaleY;
+    *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
+    rec.m_font = tmpl.m_font;
     rec.m_text = tmpl.m_text;
-    rec.m_4c = tmpl.m_4c;
+    rec.m_style = tmpl.m_style;
 }
 
 // Copies at most n - 1 characters and terminates.
@@ -435,10 +435,10 @@ void __stdcall Func_96FE0(int row, int column)
             } else if (show) {
                 g_fe_56C850[j][column] = g_fe_56D850;
                 g_fe_56C850[j][column].m_text = (const char *)g_fe_467A28[j][column];
-                g_fe_56C850[j][column].m_20 = g_feFade.m_caption;
+                g_fe_56C850[j][column].m_colour = g_feFade.m_caption;
                 CVec2 centre(1.0f, 0.5f);
-                *(int *)&g_fe_56C850[j][column].m_30 = *(const int *)&centre.x;
-                *(int *)&g_fe_56C850[j][column].m_34 = *(const int *)&centre.y;
+                *(int *)&g_fe_56C850[j][column].m_pivotX = *(const int *)&centre.x;
+                *(int *)&g_fe_56C850[j][column].m_pivotY = *(const int *)&centre.y;
                 g_fe_467760[j][column].a = (int)DrawFeCellFitA;
                 g_fe_467760[j][column].b = (int)FeDrawCellTextA;
                 g_fe_467760[j][column].c = (int)&g_fe_56C850[j][column];
@@ -475,12 +475,12 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
 // caption gets the sum of the first two scores, otherwise the first two players' names.
 void CB3OnlineCrashResultsPage::Refresh()
 {
-    if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.DoRelease();
+    if (g_widgetMgr.m_table.m_active) {
+        g_widgetMgr.m_table.DoRelease();
         Func_96BA0(this);
     }
     int me;
-    if (m_49) {
+    if (m_twoPlayers) {
         me = 0;
     } else {
         me = 0;
@@ -493,10 +493,10 @@ void CB3OnlineCrashResultsPage::Refresh()
         }
     }
     Func_96FE0(me, 1);
-    if (!m_49)
+    if (!m_twoPlayers)
         goto done;
     Func_96FE0(1, 3);
-    if (m_48) {
+    if (m_showTotal) {
         int total = 0;
         for (const SOnlineBoardRow *r = g_onlineBoard; (int)&r->m_score < (int)&g_onlineBoard[2].m_score; r++) {
             if (r->m_used)
@@ -514,19 +514,19 @@ void CB3OnlineCrashResultsPage::Refresh()
         // The order and the types of the copies must stay.
         rec.m_00 = tmpl.m_00;
         *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
-        *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+        *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
         *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
         *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
         *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
         CVec2 centre(0.0f, 0.5f);
-        rec.m_38 = tmpl.m_38;
-        rec.m_3c = tmpl.m_3c;
-        rec.m_44 = tmpl.m_44;
-        rec.m_4c = tmpl.m_4c;
+        rec.m_scaleX = tmpl.m_scaleX;
+        rec.m_scaleY = tmpl.m_scaleY;
+        rec.m_font = tmpl.m_font;
+        rec.m_style = tmpl.m_style;
         rec.m_text = (const char *)g_fe_4682E8;
-        *(int *)&rec.m_30 = *(const int *)&centre.x;
-        *(int *)&rec.m_34 = *(const int *)&centre.y;
-        rec.m_20 = g_feFade.m_caption;
+        *(int *)&rec.m_pivotX = *(const int *)&centre.x;
+        *(int *)&rec.m_pivotY = *(const int *)&centre.y;
+        rec.m_colour = g_feFade.m_caption;
         g_fe_4678E0.draw = (void *)DrawFeCellTextXformA;
         g_fe_4678E0.record = &rec;
         g_fe_4678E0.xform = (void *)FeDrawCellTextA;
@@ -542,11 +542,11 @@ void CB3OnlineCrashResultsPage::Refresh()
             // The two blocks must stay. With these flags BuildText makes a prompt text and does not use a8 and a9.
             CVec2 pivot(0.5f, 0.5f);
             CVec2 pos(320.0f, krFooterTextTop);
-            g_widgetMgr.m_w4A30.BuildText(false, &pos, &pivot, text, krStatsTextHeight, 0.0f, 0, 1);
+            g_widgetMgr.m_text.BuildText(false, &pos, &pivot, text, krStatsTextHeight, 0.0f, 0, 1);
         }
     }
 done:
-    g_widgetMgr.m_w49D0.FitToText();
+    g_widgetMgr.m_table.FitToText();
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

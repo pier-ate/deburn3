@@ -40,7 +40,7 @@ struct CCarEntity
     char     pad14A8[0x14C8 - 0x14A8];
     int      m_gear;            // +0x14C8
     char     pad14CC[0x1550 - 0x14CC];
-    bool     m_1550;            // +0x1550 (read by CAIDriver::IsCarFlag1550)
+    bool     m_fullPhysics;            // +0x1550 (read by CAIDriver::IsCarFlag1550)
     char     pad1551[0x18E0 - 0x1551];
     CVec4    m_velocity;        // +0x18E0 (player-car class, 0x4AD0 bytes)
 

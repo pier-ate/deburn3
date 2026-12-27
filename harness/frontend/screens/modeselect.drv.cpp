@@ -18,14 +18,14 @@
 
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens/titledpage's driver).
-void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_19fd, &g_textBank };
+void *volatile g_drvEscape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_loading, &g_textBank };
 
 // Callers like 0x6A0A0: set the cursor, then tail-jump with this in EAX.
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ALIGN_PROVIDER();
-    g_screenMgr.m_s0214.m_cursor = n;
-    g_drvSink = g_screenMgr.m_s0214.Activate();
+    g_screenMgr.m_genericVSelect.m_cursor = n;
+    g_drvSink = g_screenMgr.m_genericVSelect.Activate();
 }
 
 // ---- the driver of cheats.cpp until q2x (tools/filemerge.py) ----
@@ -33,5 +33,5 @@ CB3GenericVSelectPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry_cheats()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

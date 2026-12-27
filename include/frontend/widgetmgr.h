@@ -32,9 +32,9 @@
 #include "frontend/medalprogress.h"
 #include "frontend/scrollbar.h"
 
-// Every widget has two virtual functions: Slot0, called each frame, and Release, which frees its sprites. The larger
+// Every widget has two virtual functions: UpdateFrame, called each frame, and Release, which frees its sprites. The larger
 // widgets have their own headers (included above).
-#define DECLARE_WIDGET_METHODS public:     void Slot0(int arg);     void Release();
+#define DECLARE_WIDGET_METHODS public:     void UpdateFrame(int arg);     void Release();
 
 // The title at the top of a screen.
 class CB3HeadingComponent : public CFeWidget       // size <= 0x2c
@@ -44,10 +44,10 @@ public:
     bool SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX; returns true)
     void ShowMedal(int dir, int value);                     // 0xC8BF0 (this=EBX, ret 8)
 
-    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
-    struct CFeSpriteDef *m_10;          // +0x10
-    struct CFeSpriteDef *m_14;          // +0x14 (layer + 2)
-    struct CFeSpriteDef *m_18;          // +0x18 root node
+    struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_backdrop;          // +0x10
+    struct CFeSpriteDef *m_icon;          // +0x14 (layer + 2)
+    struct CFeSpriteDef *m_textNode;          // +0x18 root node
 private:
     char m_data[0x10];
 };
@@ -62,10 +62,10 @@ class CB3PromptBarComponent : public CFeWidget       // size <= 0x1c
 public:
     bool Refresh();                                         // 0xD3AF0 (this EDI; returns true)
 
-    struct CFeSpriteDef *m_0c;          // +0x0C
-    struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
-    struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
-    struct CFeSpriteDef *m_18;          // +0x18 root node
+    struct CFeSpriteDef *m_upperPanel;          // +0x0C
+    struct CFeSpriteDef *m_upperPanelCopy;          // +0x10 (layer + 1)
+    struct CFeSpriteDef *m_lowerPanel;          // +0x14 (layer + 1)
+    struct CFeSpriteDef *m_root;          // +0x18 root node
 };
 
 // A text box with a pair of highlightable arrow sprites (g_widgetMgr+0x49D0 = 0x554900). Its
@@ -74,26 +74,26 @@ class CB3TableComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    bool Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14)
+    bool PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14)
     // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18): c = position, b = size (ECX),
     // a = arrows wanted (EAX), d = pivot. The parameters must stay in this order.
-    bool Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f);   // returns true
+    bool PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f);   // returns true
     void FitToText();                  // 0xED6C0 (this on the stack, ret 4)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.
     void SetArrows(int which);
     void DoRelease();                  // 0xED140 (this ECX)
     // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): text box over a string list
-    bool Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
+    bool OpenHeadingAndBars(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
     // 0xED090 (this=EDI, arrowsA=CL, five on the stack, ret 0x14)
-    bool Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox);
+    bool Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox);
 
-    void                *m_0c;          // +0x0C the 2D text object
-    int                  m_10;          // +0x10
+    void                *m_text;          // +0x0C the 2D text object
+    int                  m_panel;          // +0x10
     char                 m_14[0x18 - 0x14];
-    struct CFeSpriteDef **m_18;         // +0x18
+    struct CFeSpriteDef **m_bars;         // +0x18
     char                 m_1c[0x20 - 0x1C];
-    void                *m_20;          // +0x20 (+8: count)
+    void                *m_table;          // +0x20 (+8: count)
     char                 m_24[0x30 - 0x24];
     unsigned int         m_flags;       // +0x30
     struct CFeSpriteDef *m_arrow0;      // +0x34
@@ -129,7 +129,7 @@ public:
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
     void Start(int mode);                                   // 0xB9C30 (this ESI)
     void Update();                                          // 0xBA100 (this ESI)
-    void Func_BA1C0(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4)
+    void FadePatternTo(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4)
 
     // The screens read and write these directly.
     char   m_0c[0x20 - 0x0c];
@@ -137,10 +137,10 @@ public:
     char   m_24[0x5c - 0x24];
     float  m_fade;                      // +0x5C
     float  m_fadeTime;                  // +0x60
-    bool   m_64;                        // +0x64
-    bool   m_65;                        // +0x65
-    bool   m_66;                        // +0x66
-    bool   m_67;                        // +0x67
+    bool   m_loadingShown;                        // +0x64
+    bool   m_movieBoxPending;                        // +0x65
+    bool   m_movieLoaded;                        // +0x66
+    bool   m_movieStarted;                        // +0x67
     bool   m_68;                        // +0x68
     char   m_style;                     // +0x69
     char   m_6a[6];
@@ -188,13 +188,13 @@ public:
     bool Prepare();                  // 0xEE710 (this=EBX; returns true)
     struct CFeSpriteDef *m_root0;       // +0x0C root nodes
     struct CFeSpriteDef *m_root1;       // +0x10
-    struct CFeSpriteDef *m_14;          // +0x14
-    struct CFeSpriteDef *m_18;          // +0x18
-    struct CFeSpriteDef *m_1c;          // +0x1C (layer + 1)
-    struct CFeSpriteDef *m_20;          // +0x20
-    struct CFeSpriteDef *m_24;          // +0x24
-    struct CFeSpriteDef *m_28;          // +0x28
-    int                  m_2c;
+    struct CFeSpriteDef *m_criterionText;          // +0x14
+    struct CFeSpriteDef *m_eaText;          // +0x18
+    struct CFeSpriteDef *m_promptText;          // +0x1C (layer + 1)
+    struct CFeSpriteDef *m_bottomTextLeft;          // +0x20
+    struct CFeSpriteDef *m_bottomTextRight;          // +0x24
+    struct CFeSpriteDef *m_logo;          // +0x28
+    int                  m_openTime;
 };
 
 class CB3CreditsComponent : public CFeWidget       // size <= 0xb4
@@ -238,7 +238,7 @@ public:
     bool Show();                        // 0xC6690 (this ESI)
     bool Prepare(int sel);            // 0xC5B20 (this EBX, sel on the stack, ret 4; returns true)
     // 0xC7C20 (this=ECX, target=EDX): starts a
-    // transition from m_58 to `target`, the direction/step code goes to m_54.
+    // transition from m_region to `target`, the direction/step code goes to m_state.
     void __fastcall TurnTo(int target);
 private:
     char m_pad0C[0x20 - 0x0C];
@@ -248,11 +248,11 @@ private:
     char m_pad24[0x30 - 0x24];
 public:
     void *m_blk[9];                     // +0x30..+0x50 (sprite blocks freed by Release 0xC7AF0)
-    int   m_54;
-    int   m_58;
-    int   m_5c;
-    float m_60;
-    float m_64;
+    int   m_state;
+    int   m_region;
+    int   m_targetRegion;
+    float m_stateTime;
+    float m_spinAngle;
 private:
     char m_pad68[0xc0 - 0x68];
 };
@@ -263,21 +263,21 @@ class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
     DECLARE_WIDGET_METHODS
 public:
     // 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays out a text message box; returns true.
-    bool Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c);
+    bool Open(bool flag, int a, const unsigned short *text, int b, bool c);
     // 0xD1660 (this=EDI, two stack arguments, ret 8): polls the message box; returns the choice.
     int  GetAnswer(int a, bool b);
     void ShowSaveSlot(int pos);                               // 0xD2020 (this=ECX, pos=EAX): the message / statistics box of save slot `pos`
-    // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Func_D0890 with a text-bank string.
-    void Func_D0860(int textId, int a, int b, bool flag, bool c);
+    // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Open with a text-bank string.
+    void OpenTextId(int textId, int a, int b, bool flag, bool c);
     // 0xD1830 (this=EAX, flag=DL, index=EDI, x on the stack, ret 4): lays out the label of item `index`.
-    void Func_D1830(bool flag, int index, float x);
+    void LayoutLabel(bool flag, int index, float x);
     // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
     void MoveBar(float t);
     // 0xD19F0 (this on the stack, sel=EAX, ret 4): fills the item table for the box mode; returns the item count.
     int  FillItems(unsigned sel);
     // 0xD1E10 (this=EDI, text=ECX, hidden CVec2 return slot and n on the stack, ret 8):
     // sets up the box text sprite for the current mode and returns the (x, y) below the n-th row.
-    CVec2 Func_D1E10(const unsigned short *text, int n);
+    CVec2 PanelSize(const unsigned short *text, int n);
 private:
     char m_data[0x5d4];
 };
@@ -353,8 +353,8 @@ class CB3RewardImageComponent : public CFeWidget       // size <= 0x40
 public:
     bool ShowReward(int a, int index, int c, int mode);   // 0xD6320 (this=EAX, a/index/c on the stack, mode=EBX, ret 0xC)
     void BuildMilestoneTexts();                           // 0xD6250 (this=ECX): formats the ten milestone texts once
-    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
-    struct CFeSpriteDef *m_10;          // +0x10
+    struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_image;          // +0x10
 private:
     char m_data[0x2c];
 };
@@ -433,17 +433,17 @@ class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
     DECLARE_WIDGET_METHODS
 public:
     bool Prepare(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; returns true)
-    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
-    struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
-    struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
-    struct CFeSpriteDef *m_18;          // +0x18
-    struct CFeSpriteDef *m_1c;          // +0x1C
-    struct CFeSpriteDef *m_20;          // +0x20
+    struct CFeSpriteDef *m_label;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_picture;          // +0x10 (layer + 1)
+    struct CFeSpriteDef *m_mirrorPicture;          // +0x14 (layer + 1)
+    struct CFeSpriteDef *m_topLine;          // +0x18
+    struct CFeSpriteDef *m_bottomLine;          // +0x1C
+    struct CFeSpriteDef *m_panel;          // +0x20
     struct CFeSpriteDef *m_root;        // +0x24
-    float                m_28;          // +0x28 (0 at show)
-    float                m_2c;          // +0x2C (0.4 at show)
-    char                 m_30;          // +0x30 (signed: Slot0 switches on it with movsx)
-    char                 m_31;          // +0x31 (3 at show; signed: Slot0 tests it < 0)
+    float                m_holdTime;          // +0x28 (0 at show)
+    float                m_fadeTimer;          // +0x2C (0.4 at show)
+    char                 m_step;          // +0x30 (signed: UpdateFrame switches on it with movsx)
+    char                 m_place;          // +0x31 (3 at show; signed: UpdateFrame tests it < 0)
     char                 m_32[0x38 - 0x32];
 };
 
@@ -461,7 +461,7 @@ public:
     // Helpers of Prepare.
     void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
     void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)
-    void Func_D45E0(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
+    void AddFlagBoxHint(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
     void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
 private:
@@ -495,51 +495,51 @@ class CWidgetMgr
 public:
     CWidgetMgr();
 
-    CB3BackgroundComponent  m_w0000;
-    CB3SatNavComponent  m_w0070;
-    CB3EventFinishedComponent  m_w0A60;
-    CB3PromptBarComponent  m_w0A7C;
-    CB3HeadingComponent  m_w0A98;
-    CB3VSelectComponent  m_w0AC4;
-    CB3VOptionsSelectComponent  m_w0B9C;
-    CB3ScrollVSelectComponent  m_w0C8C;
-    CB3ItemNameComponent  m_w0CE8;
-    CB3HelpBarComponent  m_w0D08;
-    CB3PromptsComponent  m_w0D80;
-    CB3VListComponent  m_w0E38;
-    CB3MessageBoxComponent  m_w0E70;
-    CB3LoadingBarComponent  m_w0F08;
-    CB3OnScreenKeyboardComponent  m_w0F40;
-    CB3ChatDisplayComponent  m_w4160;
-    CB3TableComponent  m_w49D0;
-    CB3TableSelectComponent  m_w4A10;
-    CB3TextComponent  m_w4A30;
-    CB3PageTextComponent  m_w4A70;
-    CB3TipComponent  m_w4AA0;
-    CB3TitleScreenComponent  m_w4AD0;
-    CB3ConnectionAnimationComponent  m_w4B00;
-    CB3BuddyDisplayComponent  m_w4BF0;
-    CB3BuddyReadMailComponent  m_w5A80;
-    CB3EventSummaryComponent  m_w5AD0;
-    CB3ReplaySymbolComponent  m_w5B3C;
-    CB3TabbedDisplayComponent  m_w5B58;
-    CB3RewardImageComponent  m_w5D20;
-    CB3GlobeComponent  m_w5D60;
-    CB3ControllerRemovedComponent  m_w5E20;
-    CB3ScrollBarComponent  m_w6078;
-    CB3CarViewComponent  m_w60C0;
-    CB3CarouselComponent  m_w61C0;
-    CB3CarStatsComponent  m_w6428;
-    CB3AftermathComponent  m_w6468;
-    CB3ProgressComponent  m_w6548;
-    CB3PostEventComponent  m_w6620;
-    CB3MultiplayerWinsComponent  m_w6828;
-    CB3AwardTextComponent  m_w6868;
-    CB3ProfileMessageBoxComponent  m_w68F0;
-    CB3ImageRowComponent  m_w6ED0;
-    CB3HSelectComponent  m_w6EF0;
-    CB3CreditsComponent  m_w7580;
-    CB3PassCodeComponent  m_w7634;
+    CB3BackgroundComponent  m_background;
+    CB3SatNavComponent  m_satNav;
+    CB3EventFinishedComponent  m_eventFinished;
+    CB3PromptBarComponent  m_promptBar;
+    CB3HeadingComponent  m_heading;
+    CB3VSelectComponent  m_vSelect;
+    CB3VOptionsSelectComponent  m_vOptionsSelect;
+    CB3ScrollVSelectComponent  m_scrollVSelect;
+    CB3ItemNameComponent  m_itemName;
+    CB3HelpBarComponent  m_helpBar;
+    CB3PromptsComponent  m_prompts;
+    CB3VListComponent  m_vList;
+    CB3MessageBoxComponent  m_messageBox;
+    CB3LoadingBarComponent  m_loadingBar;
+    CB3OnScreenKeyboardComponent  m_onScreenKeyboard;
+    CB3ChatDisplayComponent  m_chatDisplay;
+    CB3TableComponent  m_table;
+    CB3TableSelectComponent  m_tableSelect;
+    CB3TextComponent  m_text;
+    CB3PageTextComponent  m_pageText;
+    CB3TipComponent  m_tip;
+    CB3TitleScreenComponent  m_titleScreen;
+    CB3ConnectionAnimationComponent  m_connectionAnimation;
+    CB3BuddyDisplayComponent  m_buddyDisplay;
+    CB3BuddyReadMailComponent  m_buddyReadMail;
+    CB3EventSummaryComponent  m_eventSummary;
+    CB3ReplaySymbolComponent  m_replaySymbol;
+    CB3TabbedDisplayComponent  m_tabbedDisplay;
+    CB3RewardImageComponent  m_rewardImage;
+    CB3GlobeComponent  m_globe;
+    CB3ControllerRemovedComponent  m_controllerRemoved;
+    CB3ScrollBarComponent  m_scrollBar;
+    CB3CarViewComponent  m_carView;
+    CB3CarouselComponent  m_carousel;
+    CB3CarStatsComponent  m_carStats;
+    CB3AftermathComponent  m_aftermath;
+    CB3ProgressComponent  m_progress;
+    CB3PostEventComponent  m_postEvent;
+    CB3MultiplayerWinsComponent  m_multiplayerWins;
+    CB3AwardTextComponent  m_awardText;
+    CB3ProfileMessageBoxComponent  m_profileMessageBox;
+    CB3ImageRowComponent  m_imageRow;
+    CB3HSelectComponent  m_hSelect;
+    CB3CreditsComponent  m_credits;
+    CB3PassCodeComponent  m_passCode;
 };
 
 extern CWidgetMgr g_widgetMgr;          // 0x0054FF30

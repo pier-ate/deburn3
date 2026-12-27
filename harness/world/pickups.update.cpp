@@ -17,7 +17,7 @@ void CEnvSlot::Update(float time)
     CONV_STACK(time);
     g_upF = time;
     g_upFp();
-    g_upSink = m_00;
+    g_upSink = m_rec;
 }
 
 // 0x17D0F0: this=EAX, a/b/numRacers on the stack, ret 0xC.
@@ -27,7 +27,7 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
     CONV_STACK(a);
     CONV_STACK(b);
     CONV_STACK(numRacers);
-    g_upSink = m_60;
+    g_upSink = m_rec;
     g_upFp();
     g_upP = a;
     g_upP = b;

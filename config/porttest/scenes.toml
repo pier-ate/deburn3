@@ -280,7 +280,7 @@ pin 0x559584 0
 # (agent 51) Eliminator's first elimination forced early: AI racer 1 (racers[1] = 0x73F190, its CRaceProgress at
 # +0x10D0 = 0x740260 with the player's layout) gets the everywhere-gate as its lap gate (+0x294 0x7404F4, split
 # counters +0x2DC / +0x2E0 = 0x74053C / 0x740540 at 0) for a few Swaps after GO: it laps at once, the mode's lap end
-# (CB3OfflineLapEliminatorLogic::V26 0x24E30) removes the unique last by lap, the player held at lap -5 (eliminated). The card then
+# (CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap 0x24E30) removes the unique last by lap, the player held at lap -5 (eliminated). The card then
 # comes ~8 s into the race instead of ~100 s, inside the window where both builds still drive the same race.
 el_lap = """
 pin 0x7404F4 0x559580
@@ -321,7 +321,7 @@ frames 150
 """
 
 # Eliminator: racer 0's lap (progress +0x14, 0x73B2B4) held at -5, so the player is the field's unique last when the
-# first lap ends and the mode eliminates it (CB3OfflineLapEliminatorLogic::V26 0x24E30, src/gamemodes/crashmode.cpp)
+# first lap ends and the mode eliminates it (CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap 0x24E30, src/gamemodes/crashmode.cpp)
 eliminated = """
 pin 0x73B2B4 0xFFFFFFFB
 """
@@ -437,7 +437,7 @@ frames 120
 
 # (wb10) the race progress of the player and the five AI drivers: racer 0's split (g_raceState.racerPool[0] +0x18D0),
 # then per AI driver (g_raceState.aiDrivers 0x73F190, stride 0x2470) its split (+0x18D0) and its gap to racer 0
-# (+0x18A4: racer 0's race distance minus its own, UpdateRacerGaps 0x18E0E0; CB3OfflineRoadRageLogic::V67 0x25500 re-places
+# (+0x18A4: racer 0's race distance minus its own, UpdateRacerGaps 0x18E0E0; CB3OfflineRoadRageLogic::UpdatePlayingState 0x25500 re-places
 # an AI driver whose gap passes 140)
 far_ai_peeks = """
 peek 0x4D4788
@@ -459,7 +459,7 @@ peek 0x74159C
 peek 0x741554
 peek 0x74156C
 """
-# the five AI drivers' m_18fa (+0x18FA): CB3AICar::Slot1 0x170820 skips the planner and the off-screen mover while it
+# the five AI drivers' m_18fa (+0x18FA): CB3AICar::Update 0x170820 skips the planner and the off-screen mover while it
 # is set, so they stay on the grid while the player drives away; the game never clears it itself (far_ai_release)
 far_ai_hold = """
 pin 0x740A8A/1 1

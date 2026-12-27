@@ -44,26 +44,26 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 bool CB3MyBurnoutAutoSavePage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x196]);
-    g_widgetMgr.m_w0A7C.Refresh();
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x196]);
+    g_widgetMgr.m_promptBar.Refresh();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x109, 3);
     return true;
 }
 
 // FUNCTION: 0x0007ad30
 // Per-frame update: leaves the screen when the message box has been answered; answer 0 switches autosave off.
 // Each arm must keep its own way out.
-void CB3MyBurnoutAutoSavePage::Slot0()
+void CB3MyBurnoutAutoSavePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    switch (g_widgetMgr.m_w68F0.GetAnswer(0, 1)) {
+    switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1)) {
     case 0: {
         int cursor = g_game.input.m_b38;
         g_options.autosave = 0;

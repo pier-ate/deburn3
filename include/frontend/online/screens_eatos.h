@@ -41,8 +41,8 @@ struct SEaEntry
 class CB3CreateAccount2MenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x8F580
-    void Slot1();                       // 0x90A80: frees the download's buffers
+    void Update();                       // 0x8F580
+    void Release();                       // 0x90A80: frees the download's buffers
     void ClampMonth();                  // 0x90B80 (this ECX)
     void ClampDay();                    // 0x90AD0 (this EAX)
     bool IsEmailValid();                // 0x90F20 (this EAX)
@@ -78,8 +78,8 @@ struct SEaAccount
 class CB3CreateAccount1MenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x8E0C0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x8E0C0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool IsFormValid();                 // 0x8EF30 (this EBX)
     void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
     void FinishForm();                  // 0x8EEC0 (this EAX)

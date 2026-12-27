@@ -9,7 +9,7 @@
 class CB3ReplaySymbolComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xD6070 (update)
+    void UpdateFrame(int arg);                // 0xD6070 (update)
     void Release();                     // 0xD60F0
     void SlideBars(float phase);        // 0xD5F30 (this=ECX, phase=XMM4)
     bool Prepare();                  // 0xD5DD0 (this=EBX)

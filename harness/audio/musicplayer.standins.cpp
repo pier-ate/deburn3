@@ -191,7 +191,7 @@ static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; 
 PIN_FUNC(StartSink);
 bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0; }
 
-// p129_hot: globals read by CMusicPlayerImpl::Func_1530D0 (0x1530D0).
+// p129_hot: globals read by CMusicPlayerImpl::UpdateSongText (0x1530D0).
 #include "core/textbank.h"
 #include "render/eatrax.h"
 CB3EATraxDisplay g_eaTraxDisplay;
@@ -201,7 +201,7 @@ void *volatile harness_escape_ea2[] = { &g_textBank, &g_eaTraxDisplay };
 char *strstr(const char *a, const char *b) { g_mpEscape = (void *)a; g_mpEscape = (void *)b; g_mpFp(); return (char *)a + b[0]; }
 PIN_FUNC(strstr);
 
-// p157_aud: callees of CMusicPlayerImpl::Func_152F30.
+// p157_aud: callees of CMusicPlayerImpl::UpdateStream.
 // 0x1CE140: this=ESI. esc292: the game's leaf body (src/cg1/audio/audiostream.cpp, MATCH) instead of an
 // opaque g_mpFp() call: the callers' scratch registers follow the leaf's clobbers.
 CAudioStream *CAudioStreamPool::Allocate()
@@ -238,9 +238,9 @@ void CAudioStream::Resume() { g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; 
 void CMusicStream::Update() { g_mpSink = m_state; g_mpFp(); }
 typedef void (CMusicStream::*PFN_MsUpdate)();
 PIN_METHOD(CMusicStream, Update, PFN_MsUpdate);
-#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x73A1C0 (read by Func_152F30)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x73A1C0 (read by UpdateStream)
 
-// p237_aud: globals and callees of CMusicPlayerImpl::Func_154800 (0x154800).
+// p237_aud: globals and callees of CMusicPlayerImpl::UpdatePreRaceMusic (0x154800).
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x5A3759
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x463AF4
 // esc312: re-escaped g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -282,7 +282,7 @@ bool CAudioStream::IsNotPlaying()
         return true;
     return false;
 }
-// r93: callees and globals of CMusicPlayerImpl::Func_154A70 (0x154A70).
+// r93: callees and globals of CMusicPlayerImpl::UpdateRaceMusic (0x154A70).
 // 0x1CED70: this=EAX, returns AL.
 bool CAudioStream::IsLoading()
 {

@@ -67,7 +67,7 @@ int GetCourseStatus(int region, int course, SProfileRecord *profile)
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx);
 void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
-// --- 0xD9730 Slot0 (in src): its callees and globals ---
+// --- 0xD9730 UpdateFrame (in src): its callees and globals ---
 static void *volatile g_psink0[4];
 // 0xDE220 UpdateIntro is the real body in src now (p542_fe).
 // esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
@@ -91,13 +91,13 @@ extern CB3SatNavComponent g_picker;
 static __declspec(noinline) void CallDAED0()
 {
     ALIGN_PROVIDER();
-    g_picker.Func_DAED0();
+    g_picker.OpenEntryView();
 }
 // 0xDB4E0 and 0xD8530 are the real bodies in src now (p539_fe).
 static __declspec(noinline) void CallDB4E0()
 {
     ALIGN_PROVIDER();
-    g_picker.Func_DB4E0();
+    g_picker.UpdateEntryView();
 }
 static __declspec(noinline) void CallD8530(int i)
 {
@@ -112,7 +112,7 @@ extern void *g_fe4A1D58;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D58
 void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_feFade.m_progress, &g_feFade.m_phase, &g_feFade.m_texDict };
 // 0x154A0: this=EDI (kept), calls out.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     char *p = (char *)g_sink[6];
     g_feClob();
@@ -187,15 +187,15 @@ static __declspec(noinline) void CallE1CA0(float t)
     CVec4 al;
     al.x = t;
     g_psink[3] = &al;
-    g_picker.Func_E1CA0(t);
+    g_picker.UpdateTrackOutline(t);
 }
 static __declspec(noinline) void CallDAC70()
 {
-    g_picker.Func_DAC70();
+    g_picker.UpdateTrackIcons();
 }
 static __declspec(noinline) void CallDD850(float t)
 {
-    g_picker.Func_DD850(t);
+    g_picker.UpdateListCursor(t);
 }
 static __declspec(noinline) void CallBars(float t)
 {
@@ -221,7 +221,7 @@ extern bool g_fe4A1D54;
 static __declspec(noinline) void CallE0740()
 {
     ALIGN_PROVIDER();
-    g_picker.Func_E0740();
+    g_picker.BuildEventSlots();
 }
 static __declspec(noinline) void CallE0E80()
 {
@@ -233,7 +233,7 @@ static __declspec(noinline) void CallE0080(float t)
 {
     CVec2 al(t, t);
     g_psink[3] = &al;
-    g_picker.Func_E0080(t);
+    g_picker.UpdateLocationSlots(t);
 }
 
 // Const tables of the game, as raw storage so LTCG does not fold the lookups (0xE0250, 0xE0CA0).
@@ -262,19 +262,19 @@ static __declspec(noinline) void CallE0250(float t)
 {
     CVec2 al(t, t);
     g_psink[3] = &al;
-    g_picker.Func_E0250(t);
+    g_picker.UpdateEventSlots(t);
 }
 static __declspec(noinline) void CallDF6E0()
 {
     CVec2 al(1.0f, 2.0f);
     g_psink[3] = &al;
-    g_picker.Func_DF6E0();
+    g_picker.EndIntro();
 }
 static __declspec(noinline) void CallDDCF0()
 {
     CVec2 al(3.0f, 4.0f);
     g_psink[3] = &al;
-    g_picker.Func_DDCF0();
+    g_picker.OpenIntro();
 }
 static __declspec(noinline) void CallE0CA0()
 {
@@ -302,11 +302,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     r += (int)FeBlend(t, i);
     g_picker.PlaceBar(t);
     g_picker.UpdateBars(t);
-    g_picker.CB3SatNavComponent::Slot0(i);
+    g_picker.CB3SatNavComponent::UpdateFrame(i);
     CallDD850(t);
     CallDAC70();
     CallE1CA0(t);
-    p->Func_E1AF0(t);
+    p->MoveCursorLines(t);
     p->Init();
     CallE0080(t);
     CallE0CA0();
@@ -337,7 +337,7 @@ PIN_FUNC(GetEventTrack);
 
 extern "C" __declspec(dllexport) int HarnessEntry_widgets_006()
 {
-    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
+    CB3SatNavComponent *w = &g_widgetMgr.m_satNav;
     CgsID a = w->CurrentTrack();
     CgsID b = w->SelectedId();
     g_feSink[5] = (int)(a + b);

@@ -30,7 +30,7 @@ struct CSlotRacer
     char         pad000[0x16C];
     CEntitySlot *m_slot;                // +0x16C
     char         pad170[0x218 - 0x170];
-    signed char  m_218;                 // +0x218
+    signed char  m_racerIndex;                 // +0x218
 };
 // The entity table's pool count (+0xE6C8C) and the per-car pair record array at 0x0064AF64 (12 bytes each).
 struct CSlotPair
@@ -42,7 +42,7 @@ struct CSlotPair
     char    pad07[5];
 };
 #define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
-struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_2428; };   // +0x116B, +0x2428
+struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_isTrailer; };   // +0x116B, +0x2428
 struct CFlowCar;                        // race/flowrecord.h
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90 (seen through CPairFlowCar here)
 
@@ -61,7 +61,7 @@ struct CSlotContact
     bool          hit;                  // +0x2C
     char          pad2D[3];
     // 0x00114F30 (this=EAX, two stack pointers, ret 8): bounces each car's contact velocity off its surface normal.
-    void Func_114F30(CVec4 *va, CVec4 *vb);
+    void RemoveSurfacePart(CVec4 *va, CVec4 *vb);
     // 0x00111CD0 (this=EAX, world on the stack, ret 4): classifies the pair, runs the matching contact handler, then
     // spawns the debris/breaker effects for two touching cars.
     void CollideAndRespond(void *world);
@@ -121,10 +121,10 @@ struct CCrashObj
     virtual void v0();
     virtual void Release();             // slot 1 (+4)
     char          pad04[0x210 - 0x04];
-    char          m_210;                // +0x210 nonzero = not stealable
+    char          m_crashed;                // +0x210 nonzero = not stealable
     char          pad211[0x220 - 0x211];
-    unsigned     *m_220;                // +0x220 the cue handle it owns
-    float         m_224;                // +0x224 age (smaller = steal first)
+    unsigned     *m_cueFlags;                // +0x220 the cue handle it owns
+    float         m_endTime;                // +0x224 age (smaller = steal first)
     char          pad228[0x780 - 0x228];
     // 0x0011A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4).
     bool Init(const CMatrix *model, const float *vec, unsigned *cue);   // returns true

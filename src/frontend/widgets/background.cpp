@@ -93,7 +93,7 @@ static __forceinline void CopyTint(CVec4 &dst, const CVec4 &src)
 
 // FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@
 // Opens the background: `mode` 0 = the menu movie, darkened, 1 = the same movie clear, 2 = a movie over the full screen,
-// 3 / 6 = black, 4 = the pattern alone, 5 = a still picture, 7 = nothing, 8 = as 4 while g_feFade.m_19fd is set, 9 = bars and
+// 3 / 6 = black, 4 = the pattern alone, 5 = a still picture, 7 = nothing, 8 = as 4 while g_feFade.m_loading is set, 9 = bars and
 // a dark middle, 10 = the running movie until it darkens at m_fadeTime, 11 = the bars only (the car is drawn between
 // them). Each case must build its own vectors. g_fe_4D4244 == 0x17 means that the movie is running.
 bool CB3BackgroundComponent::Open(int mode)
@@ -107,7 +107,7 @@ bool CB3BackgroundComponent::Open(int mode)
     m_0B = false;
     int texId = g_feFade.m_texDict.m_textureId;
     m_style = (char)mode;
-    m_64 = g_feFade.m_19fd;
+    m_loadingShown = g_feFade.m_loading;
     m_fade = -1.0f;
     m_fadeTime = -1.0f;
     m_68 = false;
@@ -133,9 +133,9 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
         } else {
-            m_67 = false;
-            m_66 = false;
-            m_65 = true;
+            m_movieStarted = false;
+            m_movieLoaded = false;
+            m_movieBoxPending = true;
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -148,7 +148,7 @@ bool CB3BackgroundComponent::Open(int mode)
     case 0: {
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         if (g_fe_4D4248 != 0x1A) {
-            g_frontEnd.Func_154A0();
+            g_frontEnd.CloseMovie();
             g_fe_4D4248 = 0x1A;
         }
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
@@ -158,9 +158,9 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
         } else {
-            m_67 = false;
-            m_66 = false;
-            m_65 = true;
+            m_movieStarted = false;
+            m_movieLoaded = false;
+            m_movieBoxPending = true;
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -171,8 +171,8 @@ bool CB3BackgroundComponent::Open(int mode)
         return true;
     }
     case 10: {
-        m_67 = true;
-        m_66 = true;
+        m_movieStarted = true;
+        m_movieLoaded = true;
         m_fade = 0.0f;
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krBoxHeight);
@@ -218,7 +218,7 @@ bool CB3BackgroundComponent::Open(int mode)
         break;
     }
     case 8:
-        if (!m_64)
+        if (!m_loadingShown)
             return true;
         // fall through
     case 4:
@@ -229,7 +229,7 @@ bool CB3BackgroundComponent::Open(int mode)
     case 7:
         return true;
     case 9:
-        if (m_64) {
+        if (m_loadingShown) {
             FadeTo(1.0f);
             Update();
             return true;
@@ -243,7 +243,7 @@ bool CB3BackgroundComponent::Open(int mode)
         break;
     }
     FadeTo(-1.0f);
-    Func_BA1C0(-1.0f);
+    FadePatternTo(-1.0f);
     return true;
 }
 
@@ -421,10 +421,10 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
     s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)DrawFeQuadIcon92);
 }
 
-// FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z
+// FUNCTION: 0x000ba1c0 ?FadePatternTo@CB3BackgroundComponent@@QAEXM@Z
 // The same for the fine pattern as FadeTo for the picture: on the bars (+0x38, +0x44), on their soft edges (+0x3C, +0x40)
 // and, with t >= 0, between them with alpha t (+0x48). All callers pass -1, among them OpenCarShow (0x717B0).
-void CB3BackgroundComponent::Func_BA1C0(float t)
+void CB3BackgroundComponent::FadePatternTo(float t)
 {
     int layer = m_layer + 2;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -460,7 +460,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
                flag, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
 }
 
-// True once the movie has started. Must stay a wrapper: a direct call to StreamReady (0x151D0) from Slot0 changes the
+// True once the movie has started. Must stay a wrapper: a direct call to StreamReady (0x151D0) from UpdateFrame changes the
 // registers of CMovieFrame::Create (0x1C9200).
 static __forceinline bool IconStreamReady()
 {
@@ -482,11 +482,11 @@ static __forceinline float MovieFadeClock()
     return (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
 }
 
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@
+// FUNCTION: 0x000ba6a0 ?UpdateFrame@CB3BackgroundComponent@@
 // Slot 0: starts the movie of the menus when it is not running yet, shows it once it is, and then fades the picture over
 // it from full to `limit` (0.8, or 0 in mode 1) within 0.4 s. Mode 10 darkens the movie from m_fadeTime on. `arg` holds the
 // frame time as a float.
-void CB3BackgroundComponent::Slot0(int arg)
+void CB3BackgroundComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     float limit = 0.8f;
@@ -513,20 +513,20 @@ void CB3BackgroundComponent::Slot0(int arg)
     case 0:
         break;
     case 8:
-        if (g_feFade.m_19fd != m_64) {
-            if (g_feFade.m_19fd) {
+        if (g_feFade.m_loading != m_loadingShown) {
+            if (g_feFade.m_loading) {
                 Start(0);
                 Update();
             } else {
                 Close();
             }
-            m_64 = g_feFade.m_19fd;
+            m_loadingShown = g_feFade.m_loading;
         }
         return;
     case 9: {
-        bool flag = g_feFade.m_19fd;
-        if (flag != m_64) {
-            m_64 = flag;
+        bool flag = g_feFade.m_loading;
+        if (flag != m_loadingShown) {
+            m_loadingShown = flag;
             if (flag)
                 FadeTo(1.0f);
             else
@@ -538,11 +538,11 @@ void CB3BackgroundComponent::Slot0(int arg)
         return;
     }
 
-    if (!m_66) {
-        m_66 = g_frontEnd.LoadMovie();
+    if (!m_movieLoaded) {
+        m_movieLoaded = g_frontEnd.LoadMovie();
         m_fade = 0.0f;
-    } else if (!m_67) {
-        m_67 = IconStreamReady();
+    } else if (!m_movieStarted) {
+        m_movieStarted = IconStreamReady();
         m_fade = 0.0f;
     }
     if (m_fade >= 0.0f) {
@@ -557,9 +557,9 @@ void CB3BackgroundComponent::Slot0(int arg)
         f += dt;
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
-    if (m_65 && m_67 && m_66 && g_fe_4D4244 == 0x17) {
+    if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_fe_4D4244 == 0x17) {
         SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
-        m_65 = false;
+        m_movieBoxPending = false;
     }
 }
 
@@ -572,7 +572,7 @@ void CB3BackgroundComponent::Release()
 
 // FUNCTION: 0x000ba990
 // Takes the background off the screen: frees the movie or picture (+0x20), four single sprites, and the five sprites each
-// of FadeTo (+0x24) and of Func_BA1C0 (+0x38).
+// of FadeTo (+0x24) and of FadePatternTo (+0x38).
 void CB3BackgroundComponent::Close()
 {
     int layer = m_layer;
@@ -581,9 +581,9 @@ void CB3BackgroundComponent::Close()
     int layerPlus5 = layer + 5;
     int layerPlus4 = layer + 4;
     int layerPlus3 = layer + 3;
-    m_65 = false;
-    m_67 = true;
-    m_66 = true;
+    m_movieBoxPending = false;
+    m_movieStarted = true;
+    m_movieLoaded = true;
     char *self = (char *)this;
     if (m_handle) { g_feFade.m_texDict.Free(layer, (void *)m_handle); m_handle = 0; }
     void *&buf4c = *(void **)(self + 0x4C);

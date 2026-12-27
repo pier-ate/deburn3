@@ -8,21 +8,21 @@
 // 0x17AE50: this=ECX, leaf.
 void *CFxSlot::NextEntry()
 {
-    if (!m_100)
+    if (!m_count)
         return 0;
-    int cur = m_22c;
+    int cur = m_readIndex;
     char *entry = (char *)this + cur * 16;
     int next;
-    if (m_22e) {
-        if (cur == (m_104 + 15) % 16)
+    if (m_readBackwards) {
+        if (cur == (m_head + 15) % 16)
             return 0;
         next = cur + 15;
     } else {
-        if (cur == m_108)
+        if (cur == m_tail)
             return 0;
         next = cur + 1;
     }
-    m_22c = (short)(next % 16);
+    m_readIndex = (short)(next % 16);
     return entry;
 }
 

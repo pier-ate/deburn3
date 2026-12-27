@@ -1,4 +1,4 @@
-// Stand-ins for CB3OnlineDupNameMenuPage::Slot0 (0x919F0): the CInput menu queries, the keyboard widget's page
+// Stand-ins for CB3OnlineDupNameMenuPage::Update (0x919F0): the CInput menu queries, the keyboard widget's page
 // selectors and cursor moves, and the keyboard sound cues.
 #include "frontend/online/nameentry.h"
 #include "frontend/onscreenkeyboard.h"
@@ -45,10 +45,10 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 
 // The keyboard widget (this=EAX, call out).
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[3] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[4] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[5] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[6] = (int)this; g_s0Clob(); }

@@ -93,7 +93,7 @@ bool CB3PromptBarComponent::Refresh()
     int keep = g_feSink[5];
     g_feSink[6] = (int)this;            // esc359: this live across the call (was on the stack, ret 4; game EDI)
     g_clob();
-    g_feSink[7] = (int)m_0c + keep;
+    g_feSink[7] = (int)m_upperPanel + keep;
     g_feSink[5] = keep;
     return true;
 }

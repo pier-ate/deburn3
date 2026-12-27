@@ -41,9 +41,9 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_opSink[g_opSink[6]];
     g_opClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_opClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xD4700 CB3PromptsComponent::Prepare: this, a, b on the stack, c in EDX, ret 0xC.

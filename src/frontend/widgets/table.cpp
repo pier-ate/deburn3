@@ -85,10 +85,10 @@ inline float UnplacedConstants320(float r) { return r * krTextLineCount + r * kr
         (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feFade.m_texDict.Alloc(root, w->m_layer);
 #undef FLU_ALLOC
 
-// FUNCTION: 0x000eca20 ?Func_ECA20@CB3TableComponent@@QAE_NPBX000@Z
+// FUNCTION: 0x000eca20 ?PrepareSplitBackground@CB3TableComponent@@QAE_NPBX000@Z
 // Opens the table with a panel behind the lines from 1 on and a strip behind line 0 (the headings).
 // a = anchor, b = pivot, c = size, d = the text.
-bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
 {
     const CVec2 *anchor = (const CVec2 *)a;
     const CVec2 *size = (const CVec2 *)c;
@@ -98,26 +98,26 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     m_flags = 5;
     Raw<int>(0x1C) = 0;
     int layer = m_layer + 1;
-    m_0c = g_feFade.m_texDict.Alloc(root, layer);
-    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feFade.m_black, (const CVec2 *)b, size);
+    m_text = g_feFade.m_texDict.Alloc(root, layer);
+    ((CFeSpriteDef *)m_text)->SetupAnchoredRect(d, anchor, &g_feFade.m_black, (const CVec2 *)b, size);
     CVec2 cs;
     CVec2 back;
     {
         CVec2 head;
         head.x = anchor->x;
         CVec2 pos;
-        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, 1)->y;
+        head.y = FeTextCharPos((CFeSpriteDef *)m_text, &pos, 1)->y;
         back = *size;
         back.y = back.y - (head.y - anchor->y);
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-        m_10 = (int)panel;
+        m_panel = (int)panel;
         pos.x = 0.0f;
         pos.y = 0.0f;
         panel->SetupPanelEx(&head, &pos, &back, 0x1E, 0);
     }
     {
         back = *size;
-        CVec2 *r = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0);
+        CVec2 *r = FeTextCharSize((CFeSpriteDef *)m_text, &cs, 0);
         back.y = r->y;
         CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         Raw<CFeSpriteSetup *>(0x14) = strip;
@@ -132,13 +132,13 @@ extern float g_hudGridTop;             // 0x0054F394
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 
-extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
+extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last PrepareRowBackgrounds: arrows wanted)
 
-// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NPAX0H0_NPBX2@Z
+// FUNCTION: 0x000ecb60 ?PrepareRowBackgrounds@CB3TableComponent@@QAE_NPAX0H0_NPBX2@Z
 // Opens the table with one bar per line, from line 1 when `flag` is clear, and with `a` two arrows at its right, at the
 // top and at the bottom, which say that the list can be scrolled. c = anchor, b = size, d = pivot, e = the text,
 // f = room for the bars' sprites. The locals of the loop and the two blocks must stay.
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS();
     CONV_STACK(c);
@@ -161,12 +161,12 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     }
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_0c = text;
+    m_text = text;
     text->SetupAnchoredRect(e, anchor, &g_feFade.m_black, pivot, size);
-    m_18 = (CFeSpriteDef **)f;
+    m_bars = (CFeSpriteDef **)f;
     int i = first;
-    m_20 = (void *)e;
-    if (i < *(int *)((char *)m_20 + 8)) {
+    m_table = (void *)e;
+    if (i < *(int *)((char *)m_table + 8)) {
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
@@ -178,13 +178,13 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
             CVec2 head;
             head.x = anchor->x;
             CVec2 pos;
-            head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
+            head.y = FeTextCharPos((CFeSpriteDef *)m_text, &pos, i)->y;
             CVec2 sz = *size;
             CVec2 cs;
-            sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+            sz.y = FeTextCharSize((CFeSpriteDef *)m_text, &cs, i)->y;
             CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
-            m_18[i] = s;
-            s = m_18[i];
+            m_bars[i] = s;
+            s = m_bars[i];
             float inv = 1.0f / sz.x;
             float ky = k * 19.0f;           // must stand in the loop
             CVec2 *invSize = &s->invSize;   // must be a pointer
@@ -196,7 +196,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
             s->colour = white;
             s->draw = (PFN_FeSpriteDraw)DrawSplitBar;
             i++;
-        } while (i < *(int *)((char *)m_20 + 8));
+        } while (i < *(int *)((char *)m_table + 8));
     }
     if (g_feArrowsEnabled) {
         CTexture *arrow = g_feTextures->Find("CarArrow");
@@ -206,15 +206,15 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
         m_arrow1 = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         {
             CVec2 at;
-            at.x = m_18[0]->size.x + m_18[0]->pos.x + krArrowGap;
-            at.y = ((CFeSpriteDef *)m_0c)->pos.y;
+            at.x = m_bars[0]->size.x + m_bars[0]->pos.x + krArrowGap;
+            at.y = ((CFeSpriteDef *)m_text)->pos.y;
             ((CFeSprite *)m_arrow0)->SetImage(&at, &kUpArrowPivot, &kArrowSize, &g_feFade.m_white,
                                               arrow, &kUpArrowUV0, &kUpArrowUV1, 0);
         }
         {
             CVec2 at;
-            const CFeSpriteDef *label = (CFeSpriteDef *)m_0c;
-            at.x = m_18[0]->size.x + m_18[0]->pos.x + krArrowGap;
+            const CFeSpriteDef *label = (CFeSpriteDef *)m_text;
+            at.x = m_bars[0]->size.x + m_bars[0]->pos.x + krArrowGap;
             at.y = label->size.y + label->pos.y;
             ((CFeSprite *)m_arrow1)->SetImage(&at, &kDownArrowPivot, &kArrowSize, &g_feFade.m_white,
                                               arrow, &kDownArrowUV0, &kDownArrowUV1, 0);
@@ -223,29 +223,29 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     return true;
 }
 
-// FUNCTION: 0x000ece60 ?Func_ECE60@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z
+// FUNCTION: 0x000ece60 ?OpenHeadingAndBars@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z
 // Opens the table with a panel behind line 0 (the headings) and one bar behind each line after it, each as high as the
 // laid-out text. `list` = the text, `sprites` = room for the bars' sprites. ky and kx must stay locals.
-bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
 {
     m_active = true;
     m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
     m_flags = 0x19;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_0c = text;
+    m_text = text;
     text->SetupAnchoredRect(list, anchor, &g_feFade.m_black, pivot, size);
-    m_18 = sprites;
+    m_bars = sprites;
     Raw<int>(0x1C) = rows;
-    m_20 = (void *)list;
-    for (int i = 0; i < *(int *)((char *)m_20 + 8); i++) {
+    m_table = (void *)list;
+    for (int i = 0; i < *(int *)((char *)m_table + 8); i++) {
         CVec2 head;
         head.x = anchor->x;
         CVec2 pos;
-        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
+        head.y = FeTextCharPos((CFeSpriteDef *)m_text, &pos, i)->y;
         CVec2 sz = *size;
         CVec2 cs;
-        sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+        sz.y = FeTextCharSize((CFeSpriteDef *)m_text, &cs, i)->y;
         if (i == 0) {
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
             Raw<CFeSpriteSetup *>(0x1C) = panel;
@@ -253,8 +253,8 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
             panel->SetupPanelEx(&head, &zero, &sz, 0x1B, 0);    // anchor, pivot, size
         } else {
             CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
-            m_18[i - 1] = s;
-            s = m_18[i - 1];
+            m_bars[i - 1] = s;
+            s = m_bars[i - 1];
             float k = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
             float inv = 1.0f / sz.x;
             float ky = k * 19.0f;
@@ -277,10 +277,10 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
     return true;
 }
 
-// FUNCTION: 0x000ed090 ?Func_ED090@CB3TableComponent@@QAE_N_NPBUCVec2@@11PBX0@Z
+// FUNCTION: 0x000ed090 ?Prepare@CB3TableComponent@@QAE_N_NPBUCVec2@@11PBX0@Z
 // Opens the table as a plain text, and with `panel` with one panel behind all of it (the size of the text sprite
 // when `panelBox`, else `size`).
-bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
+bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
@@ -298,13 +298,13 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-    m_0c = text;
+    m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-        m_10 = (int)back;
+        m_panel = (int)back;
         if (m_flags & 2)
-            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
+            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_text)->size, 0x1F, 0);
         else
             back->SetupPanelEx(anchor, pivot, size, 0x1F, 0);
     }
@@ -317,11 +317,11 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
 void CB3TableComponent::DoRelease()
 {
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, m_0c);
-    m_0c = 0;
-    if (m_10)
-        g_feFade.m_texDict.Free(m_layer, (void *)m_10);
-    m_10 = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, m_text);
+    m_text = 0;
+    if (m_panel)
+        g_feFade.m_texDict.Free(m_layer, (void *)m_panel);
+    m_panel = 0;
     if (m_flags & 4) {
         if (Raw<void *>(0x14))
             g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x14));
@@ -331,10 +331,10 @@ void CB3TableComponent::DoRelease()
     if (flags & 8) {
         if (Raw<void *>(0x1C)) {
             g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x1C));
-            for (int i = 0; i < ((int *)m_20)[2] - 1; i++) {
-                if (m_18[i])
-                    g_feFade.m_texDict.Free(m_layer, m_18[i]);
-                m_18[i] = 0;
+            for (int i = 0; i < ((int *)m_table)[2] - 1; i++) {
+                if (m_bars[i])
+                    g_feFade.m_texDict.Free(m_layer, m_bars[i]);
+                m_bars[i] = 0;
             }
         } else {
             // must be an if / else
@@ -343,10 +343,10 @@ void CB3TableComponent::DoRelease()
                 first = 0;
             else
                 first = 1;
-            for (int i = first; i < ((int *)m_20)[2]; i++) {
-                if (m_18[i])
-                    g_feFade.m_texDict.Free(m_layer, m_18[i]);
-                m_18[i] = 0;
+            for (int i = first; i < ((int *)m_table)[2]; i++) {
+                if (m_bars[i])
+                    g_feFade.m_texDict.Free(m_layer, m_bars[i]);
+                m_bars[i] = 0;
             }
         }
     }
@@ -487,13 +487,13 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
-    FeSpriteFunc_1C4A60((CFeSpriteDef *)m_0c);
+    FeSpriteFunc_1C4A60((CFeSpriteDef *)m_text);
     unsigned flags = m_flags;
     if (flags & 1) {
         if (flags & 2) {
-            CFeSpriteDef *text = (CFeSpriteDef *)m_0c;
+            CFeSpriteDef *text = (CFeSpriteDef *)m_text;
             CVec2 zero(0.0f, 0.0f);
-            ((CFeSpriteSetup *)m_10)->SetupPanelEx(&text->pos, &zero, &text->size, 0x1F, 0);
+            ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&text->pos, &zero, &text->size, 0x1F, 0);
             return;
         }
         if (flags & 8) {
@@ -502,7 +502,7 @@ void CB3TableComponent::FitToText()
                 i = 0;
             else
                 i = 1;
-            if (i < ((int *)m_20)[2]) {
+            if (i < ((int *)m_table)[2]) {
                 CVec2 pv(0.0f, 0.0f);
                 CVec4 white;
                 white.x = 1.0f;
@@ -513,13 +513,13 @@ void CB3TableComponent::FitToText()
                 float kx = k * 38.0f;
                 do {
                     float one = 1.0f;
-                    float x = m_18[i]->pos.x;
+                    float x = m_bars[i]->pos.x;
                     CVec2 at;
-                    float y = FeTextCharPos((CFeSpriteDef *)m_0c, &at, i)->y;
-                    CVec2 sz = m_18[i]->size;
+                    float y = FeTextCharPos((CFeSpriteDef *)m_text, &at, i)->y;
+                    CVec2 sz = m_bars[i]->size;
                     CVec2 cs;
-                    float h = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
-                    CFeSpriteDef *spr = m_18[i];
+                    float h = FeTextCharSize((CFeSpriteDef *)m_text, &cs, i)->y;
+                    CFeSpriteDef *spr = m_bars[i];
                     sz.y = h;
                     CVec2 anchor(x, y);
                     float inv = one / sz.x;
@@ -529,7 +529,7 @@ void CB3TableComponent::FitToText()
                     invSize->y = h * inv * (k * 19.0f);
                     ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)DrawSplitBar);
                     i++;
-                } while (i < ((int *)m_20)[2]);
+                } while (i < ((int *)m_table)[2]);
             }
         }
     }

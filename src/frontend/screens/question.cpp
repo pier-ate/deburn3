@@ -60,30 +60,30 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(8, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[titleId]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(8, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[titleId]);
     if (prompt == PROMPT_CUSTOM)
-        g_widgetMgr.m_w0E70.SetPromptTexts(prompt, g_textBank->strings[messageId],
+        g_widgetMgr.m_messageBox.SetPromptTexts(prompt, g_textBank->strings[messageId],
                                             g_textBank->strings[TEXT_PROMPT_BUTTON1],
                                             g_textBank->strings[TEXT_PROMPT_BUTTON2], 0xE, false);
     else
-        g_widgetMgr.m_w0E70.SetPrompt(prompt, g_textBank->strings[messageId], 0xF, false);
+        g_widgetMgr.m_messageBox.SetPrompt(prompt, g_textBank->strings[messageId], 0xF, false);
     return true;
 }
 
 // FUNCTION: 0x00075ea0
 // A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).
-void CB3ErrorPage::Slot0()
+void CB3ErrorPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+        switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 0:
         case 3:
         case 4:
         case 13:
-            g_sfx.Func_141440();
+            g_sfx.PlaySelect();
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -96,7 +96,7 @@ void CB3ErrorPage::Slot0()
         case 2:
         case 5:
         case 14:
-            g_sfx.Func_141480();
+            g_sfx.PlayBack();
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

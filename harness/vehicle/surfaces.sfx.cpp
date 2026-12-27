@@ -1,5 +1,5 @@
 // esc350: callees of 0x1121F0 that were unresolved in surfaces' link (tools/unresaudit.py MISSING): g_sfx and
-// CSfxPlayer::Func_141700 (src/audio/sfxplayer.cpp). Stand-in as score.p131.cpp's.
+// CSfxPlayer::PlayShuntAtCar (src/audio/sfxplayer.cpp). Stand-in as score.p131.cpp's.
 #include "common/conv.h"
 #include "audio/sfxplayer.h"
 
@@ -12,7 +12,7 @@ static void __fastcall FSinkSfx350(int a, int b) { g_sSfx350a = a; g_sSfx350b = 
 #include "common/pin.h"
 PIN_FUNC(FSinkSfx350);
 // t10: PIN_FUNC(FSinkSfx350) + a direct call gives car=EDX (conv SAME); w48a: re-measured
-void CSfxPlayer::Func_141700(CCarEntity *other, CCarEntity *car)
+void CSfxPlayer::PlayShuntAtCar(CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS(); CONV_STACK(other);
     FSinkSfx350(0, (int)car);

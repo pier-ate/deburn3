@@ -11,7 +11,7 @@ volatile int g_vaSink;
 void *volatile harness_escape_trackaudio = &g_trackAudio;
 
 // 0x1512C0: this on the stack, ret 4; reads only its argument.
-void CTrackAudio::Func_1512C0()
+void CTrackAudio::StartHeartbeat()
 {
     CONV_STACK_THIS();
     g_vaSink = (int)this;

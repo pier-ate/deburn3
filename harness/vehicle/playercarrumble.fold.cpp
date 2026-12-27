@@ -14,7 +14,7 @@
 static void (*volatile g_pfOp)();
 static volatile int g_pfSink[8];
 
-void CCarView::Func_106F20() { g_pfSink[0] = (int)this; g_pfOp(); }                         // 0x106F20 (EAX)
+void CCarView::StartLoosePart() { g_pfSink[0] = (int)this; g_pfOp(); }                         // 0x106F20 (EAX)
 CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b)                   // 0x111340 (4 stack, ret 0x10)
 {
     CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);   // esc356: game all on the stack

@@ -67,14 +67,14 @@ void CFlowCamera::Start()
         if (self->flow->m_flags & PLAYERFLOW_FLAG_2000)
             self->flow->LeaveSubState(0xD);
         self->flow->m_c19 = true;
-        self->flow->Func_167CE0(0xD);
+        self->flow->SetActiveBehaviour(0xD);
         return;
     }
     if (active) {
         if (mode == 0)
             self->now = self->flow->ProgressPercent();
         else
-            self->now = self->flow->m_c28;
+            self->now = self->flow->m_time;
         int i = 0;
         if (0 < time) {
             CCamKey *k = self->Keys();
@@ -106,12 +106,12 @@ void CFlowCamera::Update()
     else if (mode == 0)
         track->now = track->flow->ProgressPercent();
     else
-        track->now = track->flow->m_c28;
+        track->now = track->flow->m_time;
     CCamKey *keys = track->Keys();
     if ((keys[nxt].flags & 0x80000000) == 0x80000000 && track->now >= keys[nxt].time) {
         if (track->pending || (keys[cur].flags & 0xF0) == 0) {
-            track->flow->m_ab8 = &keys[nxt];
-            track->flow->Func_167CE0(0xB);
+            track->flow->m_curKey = &keys[nxt];
+            track->flow->SetActiveBehaviour(0xB);
             track->pending = false;
         }
         track->index++;

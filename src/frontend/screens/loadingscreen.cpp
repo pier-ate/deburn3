@@ -57,14 +57,14 @@ static __forceinline void FeAlign16Frame()
 // Shows the full-screen fader in its loading style; `backdrop` keeps the picture behind it.
 static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backdrop)
 {
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    int layer = g_widgetMgr.m_background.m_layer;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
     int texId = g_feFade.m_texDict.m_textureId;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = 6;
-    w->m_64 = backdrop;
+    w->m_loadingShown = backdrop;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
@@ -86,9 +86,9 @@ bool CB3LoadingScreenPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     void *current = g_feFade.m_screen;
-    if (current == &g_screenMgr.m_s0BFC) {
+    if (current == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     int mode = g_fe_463AF0;
@@ -96,21 +96,21 @@ bool CB3LoadingScreenPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     FeAlign16Frame();
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (mode) {
     case 0:
         g_initialMenuState = 0x94413FA75E03E9D1ui64;
         break;
     case 1:
     case 3:
-        g_feFade.m_19fd = true;
+        g_feFade.m_loading = true;
         ShowLoadBackdrop(w, true);
-        g_widgetMgr.m_w0F08.Prepare(0);
+        g_widgetMgr.m_loadingBar.Prepare(0);
         break;
     case 2:
         g_feFade.m_carSlotsWait = true;
-        ShowLoadBackdrop(w, g_feFade.m_19fd);
-        g_widgetMgr.m_w0F08.Prepare(1);
+        ShowLoadBackdrop(w, g_feFade.m_loading);
+        g_widgetMgr.m_loadingBar.Prepare(1);
         break;
     }
     return true;
@@ -118,11 +118,11 @@ bool CB3LoadingScreenPage::Activate()
 
 // FUNCTION: 0x00077b20
 // Per-frame update: shows the picture once it has been read, draws the loading frame, frees the entry widget.
-void CB3LoadingScreenPage::Slot0()
+void CB3LoadingScreenPage::Update()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     if (g_feFade.m_carSlotsWait) {
-        if (g_carSlots.Func_62EE0()) {
+        if (g_carSlots.UpdateLoadPicture()) {
             g_feFade.m_carSlotsWait = false;
             Func_77BC0();
         }
@@ -136,8 +136,8 @@ void CB3LoadingScreenPage::Slot0()
             f = 1.0f;
         RenderLoadingFrame(f);
     }
-    if (g_widgetMgr.m_w5E20.m_active)
-        g_widgetMgr.m_w5E20.Reset();
+    if (g_widgetMgr.m_controllerRemoved.m_active)
+        g_widgetMgr.m_controllerRemoved.Reset();
 }
 
 // 0xEDDC0: sets the widget's detail text from (kind, textId).
@@ -152,18 +152,18 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 // FUNCTION: 0x00077bc0
 // Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
 // begins with GNRL (general), CARS or another kind and a number. m_textureId must be read before the layers,
-// these from g_widgetMgr.m_w0000 and not through `w`, and m_handle set before `pos`.
+// these from g_widgetMgr.m_background and not through `w`, and m_handle set before `pos`.
 void Func_77BC0()
 {
     int kind = 0;
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     w->m_active = false;
     w->Close();
     int root = g_feFade.m_texDict.m_textureId;
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFade.m_19fd;
+    int layer = g_widgetMgr.m_background.m_layer;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = 5;
@@ -182,7 +182,7 @@ void Func_77BC0()
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, (CTexture *)g_carSlots.m_image,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
-    w->Func_BA1C0(-1.0f);
+    w->FadePatternTo(-1.0f);
     const char *name = (const char *)g_carSlots.m_image + 0x48;
     int textId, arg;
     if (strncmp(name, "GNRL", 4) == 0) {
@@ -203,6 +203,6 @@ void Func_77BC0()
             kind = 2;
         }
     }
-    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
-    ShowHintPanel(&g_widgetMgr.m_w4AA0, kind, arg);
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[textId]);
+    ShowHintPanel(&g_widgetMgr.m_tip, kind, arg);
 }

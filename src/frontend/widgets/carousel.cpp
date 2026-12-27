@@ -180,7 +180,7 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
 
 // FUNCTION: 0x000bd0d0
 // Shows the name of the car at the cursor (only in the car list, +0x230 = 0).
-void CB3CarouselComponent::Func_BD0D0()
+void CB3CarouselComponent::ShowCarName()
 {
     if (Raw<int>(0x230) == 0) {
         unsigned __int64 car = ((CCarouselView *)this)->SlotCar(m_pos);
@@ -254,11 +254,11 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
-// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z
+// FUNCTION: 0x000bd180 ?Prepare@CB3CarouselComponent@@QAE_NHHH_N@Z
 // Opens the list at entry `a`: the panel and the bar behind the selected row (when `c`), the arrows, the node the rows
 // hang on (+0x214), and in the car list the names of the class and of the car. `sel` (+0x230): 0 = the car list, 1 = the
 // narrower list of the other kinds. `mode` (+0x234) = what is listed, see FillCarouselEntries.
-bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
+bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
 {
     m_pos = a;
     m_prevPos = a;
@@ -266,7 +266,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     m_0B = false;
     m_state = 0;
     m_stateTime = 0.0f;
-    m_234 = mode;
+    m_kind = mode;
     Raw<int>(0x230) = sel;
     int texture = g_feFade.m_texDict.m_textureId;
     float x, w, y, h;
@@ -316,7 +316,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     ResetSpriteDef(Raw<CFeSpriteDef *>(0x214));
     Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, krPanelY);
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)Raw<CFeSpriteDef *>(0x214);
     if (c) {
         CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
@@ -332,9 +332,9 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
             Func_BCF50(this);
         }
         Raw<CFeSpriteDef *>(0x21C) = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
-        Func_BD0D0();
+        ShowCarName();
     }
-    Func_BD730();
+    UpdateArrowColours();
     return true;
 }
 #endif
@@ -401,14 +401,14 @@ void CB3CarouselComponent::PrepareCarSelect(int cls, int mode, int sel, int n, b
     m_prevPos = pos;
     Raw<bool>(0x265) = f265;
     Raw<int>(0x250) = extra;
-    Func_BD180(pos, 0, 4, 0);
+    Prepare(pos, 0, 4, 0);
 }
 
 // FUNCTION: 0x000bd730
 // Greys out the four arrow sprites (step back/forward, page back/forward) that cannot be used right
 // now: full colour when the move is possible, dimmed (alpha 0.3) otherwise. Only when the mode
 // at +0x230 is not 1 and +0x260 is -1 (the sprites are fetched from the widget).
-void CB3CarouselComponent::Func_BD730()
+void CB3CarouselComponent::UpdateArrowColours()
 {
     CVec4 on, off;
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
@@ -451,23 +451,23 @@ void CB3CarouselComponent::Update(int dt)
         else
             m_stateTime = ft * g_k3A7F34 + m_stateTime;
         if (1.0f > m_stateTime) {
-            Func_BD9C0();
+            FreeRowSprites();
             Func_BCBA0(this);
         } else {
             m_prevPos = m_pos;
             m_stateTime = 0.0f;
             m_state = 0;
-            Func_BD9C0();
+            FreeRowSprites();
             Func_BCBA0(this);
-            Func_BD0D0();
-            Func_BD730();
+            ShowCarName();
+            UpdateArrowColours();
         }
         break;
     case 3:
     case 4:
         m_stateTime = ft * 5.0f + m_stateTime;
         if (1.0f > m_stateTime) {
-            Func_BD9C0();
+            FreeRowSprites();
             Func_BCBA0(this);
         } else {
             Raw<int>(0x254) = m_page;
@@ -475,14 +475,14 @@ void CB3CarouselComponent::Update(int dt)
             m_prevPos = 0;
             m_stateTime = 0.0f;
             m_state = 0;
-            Func_BD9C0();
+            FreeRowSprites();
             FillEntries(this);
             for (int i = 0; i < 2; i++)
                 Raw<unsigned char>(0x14 + i * 12) = 0;
             Func_BCBA0(this);
             Func_BCF50(this);
-            Func_BD0D0();
-            Func_BD730();
+            ShowCarName();
+            UpdateArrowColours();
         }
         break;
     }
@@ -490,7 +490,7 @@ void CB3CarouselComponent::Update(int dt)
 
 // FUNCTION: 0x000bd9a0
 // Slot 0: update only while the screen is idle.
-void CB3CarouselComponent::Slot0(int arg)
+void CB3CarouselComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == 5)
         Update(arg);
@@ -498,7 +498,7 @@ void CB3CarouselComponent::Slot0(int arg)
 
 // FUNCTION: 0x000bd9c0
 // Frees the sprites of the four visible rows: the picture (+0x1EC) and the "?" (+0x1FC) of each.
-void CB3CarouselComponent::Func_BD9C0()
+void CB3CarouselComponent::FreeRowSprites()
 {
     void **p = (void **)((char *)this + 0x1FC);
     for (int i = 4; i != 0; i--) {
@@ -542,7 +542,7 @@ void CB3CarouselComponent::Release()
         g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x20C));
         Raw<void *>(0x20C) = 0;
     }
-    Func_BD9C0();
+    FreeRowSprites();
     if (Raw<void *>(0x220)) {
         FreeBlockLocal(Raw<void *>(0x220), m_layer + 3);
         Raw<void *>(0x220) = 0;
@@ -596,7 +596,7 @@ void CB3CarouselComponent::Release()
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
-CVec2 CB3CarouselComponent::Func_BDD90(int index)
+CVec2 CB3CarouselComponent::GetEntryPosition(int index)
 {
     int mode = Raw<int>(0x230);
     float baseY = krFirstRowY;
@@ -608,7 +608,7 @@ CVec2 CB3CarouselComponent::Func_BDD90(int index)
         step = krMedalRowPitch;
         slide = krItemMove;                 // 0x56FFCC
     }
-    if (Raw<int>(0x230) == 1 && m_234 == 2) // must be read again, not `mode`
+    if (Raw<int>(0x230) == 1 && m_kind == 2) // must be read again, not `mode`
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0
     float x = 100.0f;
     if (mode != 0)
@@ -710,11 +710,11 @@ void CB3CarouselComponent::BeginStepBack()
 
 // FUNCTION: 0x000beae0
 // Is the entry unlocked? While the class changes the new class is in the second list.
-unsigned char CB3CarouselComponent::EntryFlag(int index)
+unsigned char CB3CarouselComponent::IsUnlocked(int index)
 {
-    if (m_234 == 4 && (m_state == 3 || m_state == 4))
-        return m_entriesB[index].flag;
-    return m_entriesA[index].flag;
+    if (m_kind == 4 && (m_state == 3 || m_state == 4))
+        return m_entriesB[index].unlocked;
+    return m_entriesA[index].unlocked;
 }
 
 // The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
@@ -728,7 +728,7 @@ static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
 // True when a car is shown and it has more than one colour (at most 6 count).
 bool CarouselCarHasColours()
 {
-    int cursor = g_widgetMgr.m_w60C0.m_slotB;
+    int cursor = g_widgetMgr.m_carView.m_slotB;
     if (cursor == -1)
         return false;
     int count = FeCursorPlayer(cursor)->count;
@@ -747,7 +747,7 @@ void CB3CarouselComponent::BeginPageForward()
         m_prevPos = m_pos;
         m_pos = 0;
         FillEntries(this);
-        Func_BD9C0();
+        FreeRowSprites();
         Func_BCBA0(this);
         m_state = 3;
         m_stateTime = 0.0f;
@@ -764,7 +764,7 @@ void CB3CarouselComponent::BeginPageBack()
         m_prevPos = m_pos;
         m_pos = 0;
         FillEntries(this);
-        Func_BD9C0();
+        FreeRowSprites();
         Func_BCBA0(this);
         m_state = 4;
         m_stateTime = 0.0f;
@@ -775,7 +775,7 @@ void CB3CarouselComponent::BeginPageBack()
 // Gives the selected car its next colour, after the last one the first again.
 void CCarouselView::NextColour()
 {
-    int count = FeCursorPlayer(g_widgetMgr.m_w60C0.m_slotB)->count;
+    int count = FeCursorPlayer(g_widgetMgr.m_carView.m_slotB)->count;
     SetColour((m_entries[m_selected].index + 1) % Min(count, 6));
 }
 
@@ -890,13 +890,13 @@ static __forceinline C2DTexture *FeCarThumbInline(int cls, int n)
 }
 
 // One 12-byte list entry at this+0x0C+12*i (+0 thumbnail, +4 index in class, +5 class, +6/+7 flags).
-struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char f6, f7; int m_08; };
+struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char drawUnlocked, unlocked; int colour; };
 struct SFeCarList { char pad00[0x0C]; SFeCarEntry e[40]; };     // the widget's entry table as a member array
 static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
                                            int &countA, int &countB);
 
 // FUNCTION: 0x000be250 FillCarouselEntries
-// Fills the list's entries. Kinds 0/1/2 (m_234) are 10/10/20 fixed pictures with flags from the profile (1 = the special
+// Fills the list's entries. Kinds 0/1/2 (m_kind) are 10/10/20 fixed pictures with flags from the profile (1 = the special
 // events won with gold, 2 = the 20 goals that are done); kind 4 is the car list: mode 9 lists the cars of the two classes
 // at +0x254/+0x258 (into the lists A and B), otherwise the class m_mode, or only car m_260 of it.
 // The order of the declarations, the tests and the stores must stay.
@@ -907,34 +907,34 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
     SFeCarEntry *b = (SFeCarEntry *)(p + 0xFC);
     unsigned char *prof = (unsigned char *)g_profile;
     for (int i = 0; i < 20; i++) {
-        a[i].f6 = 0;
-        a[i].f7 = 0;
-        a[i + 20].f6 = 0;
-        a[i + 20].f7 = 0;
+        a[i].drawUnlocked = 0;
+        a[i].unlocked = 0;
+        a[i + 20].drawUnlocked = 0;
+        a[i + 20].unlocked = 0;
     }
     int countB = 0, countA = 0;
-    switch (w->m_234) {
+    switch (w->m_kind) {
     case 0:
         for (int i = 0; i < 10; i++) {
             unsigned char f = prof[0x447 + i];
-            a[i].f6 = f;
-            a[i].f7 = f;
+            a[i].drawUnlocked = f;
+            a[i].unlocked = f;
         }
         countA = 10;
         break;
     case 1:
         for (int i = 0; i < 10; i++) {
-            a[i].f6 = g_calculatedData.m_specialGold[i];
-            a[i].f7 = g_calculatedData.m_specialGold[i];
+            a[i].drawUnlocked = g_calculatedData.m_specialGold[i];
+            a[i].unlocked = g_calculatedData.m_specialGold[i];
         }
         countA = 10;
         break;
     case 2:
         for (countA = 0; countA < 20; countA++)     // must count in countA itself
-            a[countA].f7 = a[countA].f6 = prof[0x433 + countA];
+            a[countA].unlocked = a[countA].drawUnlocked = prof[0x433 + countA];
         break;
     }
-    if (w->m_234 == 4) {
+    if (w->m_kind == 4) {
         FeFillCarEntries(w, a, b, countA, countB);
         w->m_count = countA;
         *(int *)(p + 0x24C) = countB;
@@ -946,7 +946,7 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
         for (int i = 0; i < w->m_count; i++) {
             a[i].idx = -1;
             a[i].cls = 9;
-            a[i].tex = GetFeIcon(i, w->m_234);
+            a[i].tex = GetFeIcon(i, w->m_kind);
         }
     }
 }
@@ -970,7 +970,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
                 flag = 0;
             else
                 flag = FeCarUnlockedFlag(id);
-            a[countA].f7 = a[countA].f6 = flag;
+            a[countA].unlocked = a[countA].drawUnlocked = flag;
             a[countA].idx = (signed char)n;
             a[countA].cls = *(signed char *)(p + 0x254);
             a[countA].tex = FeCarThumbInline(*(int *)(p + 0x254), n);
@@ -987,7 +987,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
                 flag = 0;
             else
                 flag = FeCarUnlockedFlag(id);
-            b[countB].f7 = b[countB].f6 = flag;
+            b[countB].unlocked = b[countB].drawUnlocked = flag;
             b[countB].idx = (signed char)n;
             b[countB].cls = *(signed char *)(p + 0x258);
             b[countB].tex = FeCarThumbInline(*(int *)(p + 0x258), n);
@@ -1005,7 +1005,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
                 flag = 0;
             else
                 flag = FeCarUnlockedFlag(id);
-            a[countA].f7 = a[countA].f6 = flag;
+            a[countA].unlocked = a[countA].drawUnlocked = flag;
             a[countA].idx = (signed char)n;
             a[countA].cls = (signed char)w->m_mode;
             a[countA].tex = FeCarThumbInline(w->m_mode, n);
@@ -1015,13 +1015,13 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
         CgsID id = g_vehicleList.GetNthOfClass(w->m_mode, *(int *)(p + 0x260));
         // must use the entries as a member array
         SFeCarList *list = (SFeCarList *)w;
-        list->e[countA].f6 = 1;
+        list->e[countA].drawUnlocked = 1;
         unsigned char flag;
         if (!g_vehicleList.Contains(id))
             flag = 0;
         else
             flag = FeCarUnlockedFlag(id);
-        list->e[countA].f7 = flag;
+        list->e[countA].unlocked = flag;
         list->e[countA].idx = *(signed char *)(p + 0x260);
         list->e[countA].cls = (signed char)w->m_mode;
         list->e[countA].tex = FeCarThumb(w->m_mode, *(int *)(p + 0x260));
@@ -1038,16 +1038,16 @@ extern SVec4Init g_fe_406970Data;  // 0x00406970 the lock glyph's colour
 #define g_fe_406970 ((const CVec4 &)g_fe_406970Data)
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
-// EntryPos and SetVehicleIcon must stay wrappers: direct calls from Func_BCBA0 change the registers of Func_BDD90 and
+// EntryPos and SetVehicleIcon must stay wrappers: direct calls from Func_BCBA0 change the registers of GetEntryPosition and
 // SetupVehicleIcon.
 static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 {
-    return w->Func_BDD90(index);
+    return w->GetEntryPosition(index);
 }
 // The position must be computed inside the argument list (0xBCE71), not through EntryPos.
 static __forceinline void SetIcon(CFeSpriteDef *spr, CB3CarouselComponent *w, int index, const CVec2 &size, int kind, const CVec4 &colour)
 {
-    spr->SetupIcon(&(const CVec2 &)w->Func_BDD90(index), &g_fe_406900, &size, kind, index, &colour, false);
+    spr->SetupIcon(&(const CVec2 &)w->GetEntryPosition(index), &g_fe_406900, &size, kind, index, &colour, false);
 }
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)
@@ -1062,7 +1062,7 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
 void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
-    if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
+    if (w->m_kind == 4 && *(int *)(p + 0x260) != -1)
         return;
     int texture = g_feFade.m_texDict.m_textureId;
     int idx = w->m_prevPos - 1;
@@ -1075,27 +1075,27 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
             continue;
         SFeCarEntry *it = &items[idx];
         CFeSpriteDef **lock = &((CFeSpriteDef **)(p + 0x1FC))[used];
-        if (!it->f6 && w->m_234 == 4)
+        if (!it->drawUnlocked && w->m_kind == 4)
             *lock = g_feFade.m_texDict.Alloc(texture, w->m_layer + 1);
         else
             *lock = 0;
         CFeSpriteDef *s = g_feFade.m_texDict.Alloc(texture, w->m_layer + 1);
         lock[-4] = s;                   // +0x1EC; must be reached through `lock`
-        int kind = w->m_234;
+        int kind = w->m_kind;
         if (kind == 4) {
             int id = it->idx;
             float h = krIconRowHeight;           // 120 x 60, the selected one 150 x 75
             float glyph = 60.0f;
-            if (w->m_state == 0 && w->m_pos == idx && it->f6) {
+            if (w->m_state == 0 && w->m_pos == idx && it->drawUnlocked) {
                 h = 150.0f;
                 glyph = 75.0f;
             }
-            int pal = (signed char)it->m_08 % Min(((unsigned char *)it->tex)[0x69], 6);
+            int pal = (signed char)it->colour % Min(((unsigned char *)it->tex)[0x69], 6);
             CVec2 pos = EntryPos(w, idx);
-            if (!it->f6)
+            if (!it->drawUnlocked)
                 ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406900, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
             CVec4 colour;
-            if (!it->f6)
+            if (!it->drawUnlocked)
                 memcpy(&colour, &g_fe_406960, sizeof colour);   // must be memcpy
             else
                 colour = ((const CVec4 *)&g_feFade)[0x11];
@@ -1105,7 +1105,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         } else {
             CVec4 colour;
             float ar;
-            if (it->f6) {
+            if (it->drawUnlocked) {
                 C2DTexture *tex = GetFeIcon(idx, kind);
                 ar = (float)((int *)tex)[0x3C / 4] * 60.0f / (float)((int *)tex)[0x38 / 4];
                 colour = ((const CVec4 *)&g_feFade)[0x11];

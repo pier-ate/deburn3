@@ -103,27 +103,27 @@ static __forceinline int GmMin(int a, int b) { return Min(a, b); }
 static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
 
-// The start value of V67's statics (their guard bits are at 0x754B84). Must stay a function, so that they are not constants.
+// The start value of UpdatePlayingState's statics (their guard bits are at 0x754B84). Must stay a function, so that they are not constants.
 static inline float StaticIdentity(float v) { return v; }
 int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
 
-// FUNCTION: 0x00025040 ?V01@CB3OfflineRoadRageLogic@@UAE_NXZ
-bool CB3OfflineRoadRageLogic::V01()
+// FUNCTION: 0x00025040 ?Prepare@CB3OfflineRoadRageLogic@@UAE_NXZ
+bool CB3OfflineRoadRageLogic::Prepare()
 {
-    m_4c = true;
+    m_playerCanBeWrecked = true;
     m_4d = true;
-    return CModeRaceSlots::V01();
+    return CModeRaceSlots::Prepare();
 }
 
-// FUNCTION: 0x00025050 ?V02@CB3OfflineRoadRageLogic@@UAEXXZ
+// FUNCTION: 0x00025050 ?Update@CB3OfflineRoadRageLogic@@UAEXXZ
 // Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
 // music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
 // ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
 // end after a delay. Both end by running the per-racer score update and releasing the show cars.
-void CB3OfflineRoadRageLogic::V02()
+void CB3OfflineRoadRageLogic::Update()
 {
-    Func_27700();
-    switch (m_40) {
+    UpdateSlots();
+    switch (m_state) {
     case 2: {
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
@@ -147,7 +147,7 @@ void CB3OfflineRoadRageLogic::V02()
             case 5:
                 if (g_musicPlayer.m_state != 1) {
                     if (canStopMusic) {
-                        g_musicPlayer.Func_155330();
+                        g_musicPlayer.StopAll();
                         if (g_musicPlayer.m_mode == 3)
                             goto stopped;
                     }
@@ -156,17 +156,17 @@ void CB3OfflineRoadRageLogic::V02()
                             g_musicPlayer.Restart();
                             restarted = true;
                         }
-                        if (g_musicPlayer.m_d0)
+                        if (g_musicPlayer.m_noSongForMode)
                             g_musicPlayer.m_state = 11;
                         else {
-                            g_musicPlayer.Func_153230();
+                            g_musicPlayer.PrepareSong();
                             g_musicPlayer.m_state = 0;
                         }
                     }
                 stopped:
                     if (g_musicPlayer.m_mode == 4) {
-                        g_musicPlayer.Func_1552E0();
-                        if (!restarted && (!g_musicPlayer.m_538 || g_musicPlayer.m_566 || !g_musicPlayer.IsReady()))
+                        g_musicPlayer.StopDjStream();
+                        if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_isIdle || !g_musicPlayer.IsReady()))
                             g_musicPlayer.Restart();
                         g_musicPlayer.m_state = 0;
                     }
@@ -189,16 +189,16 @@ void CB3OfflineRoadRageLogic::V02()
             }
         }
         if (allFinished) {
-            m_40 = 3;
+            m_state = 3;
             if (!g_noFrontEndReturn) {
-                g_game.current->owner->Slot7();
+                g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_463C78);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
         } else {
             UpdateCarDamage();
-            V67();
-            if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
+            UpdatePlayingState();
+            if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
                 for (char pad = 0; pad < 2; pad++) {
                     if ((&g_raceViewReset)[pad * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, pad))
@@ -212,7 +212,7 @@ void CB3OfflineRoadRageLogic::V02()
     case 1:
         g_musicPlayer.SetModeOol(4);
         {
-            bool armed = m_05;
+            bool armed = m_worldPrepared;
             m_48 = -1.0f;
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
@@ -221,14 +221,14 @@ void CB3OfflineRoadRageLogic::V02()
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
                 }
-                m_05 = false;
+                m_worldPrepared = false;
                 if (CanRestart()) {
                     OnQuit();
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (CanRestart()) {
                 if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
-                    m_40 = 2;
+                    m_state = 2;
             }
         }
         break;
@@ -245,11 +245,11 @@ void CB3OfflineRoadRageLogic::V02()
     }
 }
 
-// FUNCTION: 0x00025500 ?V67@CB3OfflineRoadRageLogic@@UAEXXZ
+// FUNCTION: 0x00025500 ?UpdatePlayingState@CB3OfflineRoadRageLogic@@UAEXXZ
 // Slot 67, per frame, the rivals (AI racers) that are not out: a rival that has fallen too far behind or got too far ahead of
 // its target player is put 30 track points in front of or behind that player with a whole car and some speed (at most every 4
 // seconds, timers at this+0x50); one that has not started yet is put in front of the player once its staggered start time passes.
-void CB3OfflineRoadRageLogic::V67()
+void CB3OfflineRoadRageLogic::UpdatePlayingState()
 {
     for (int i = 0; i < g_raceState.numRemote; i++) {
         CRacer *racer = (CRacer *)&g_raceState.aiDrivers[i];
@@ -265,7 +265,7 @@ void CB3OfflineRoadRageLogic::V67()
                                 ResetCarInSlice(RawField < int > (target, 0x18D0) + 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
                                 ResetCarDamage(racer);
                                 static float s0 = StaticIdentity(13.4112f);
-                                ((CVehicle *) *pcar)->Func_1204C0(s0);
+                                ((CVehicle *) *pcar)->SetForwardSpeed(s0);
                                 RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                             }
                         } else if ((!*pcar || !RawField < char > (*pcar, 0x1550)) && RawField < int > (*pcar, 0x1558) == 2 && gap < -krGapAheadWarning) {
@@ -273,7 +273,7 @@ void CB3OfflineRoadRageLogic::V67()
                                 ResetCarInSlice(RawField < int > (target, 0x18D0) - 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
                                 ResetCarDamage(racer);
                                 static float s1 = StaticIdentity(44.704f);
-                                ((CVehicle *) *pcar)->Func_1204C0(s1);
+                                ((CVehicle *) *pcar)->SetForwardSpeed(s1);
                                 RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                             }
                         }
@@ -302,7 +302,7 @@ void CB3OfflineRoadRageLogic::V67()
                                 ((CRacerVtView *) racer)->Slot8(true);
                             }
                             static float s2 = StaticIdentity(13.4112f);
-                            ((CVehicle *) *pcar)->Func_1204C0(s2);
+                            ((CVehicle *) *pcar)->SetForwardSpeed(s2);
                             RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                         }
                     }
@@ -312,9 +312,9 @@ void CB3OfflineRoadRageLogic::V67()
     }
 }
 
-// FUNCTION: 0x00025850 ?V19@CB3OfflineRoadRageLogic@@UAEXPAUCCarEntity@@@Z
+// FUNCTION: 0x00025850 ?OnPreCrashReset@CB3OfflineRoadRageLogic@@UAEXPAUCCarEntity@@@Z
 // Slot 19 (shared by 0x3A9B18): a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out.
-void CB3OfflineRoadRageLogic::V19(CCarEntity *car)
+void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (RawField<bool>(racer, 0x15D6) && RawField<int>(racer, 0x15DC))
@@ -322,7 +322,7 @@ void CB3OfflineRoadRageLogic::V19(CCarEntity *car)
     else
         DamageRaceCar(racer, 0, 8);
     if (RawField<int>(racer, 0x16C8) && racer->progress.boost == 0.0f && racer->progress.kind == 0)
-        Func_25CC0(racer, 0);
+        OnCarWrecked(racer, 0);
     if (RacerEffect(car->m_racer))
         UpdateComboCollidingPairs(RacerEffect(car->m_racer));
     if (racer->progress.kind == 0) {
@@ -336,7 +336,7 @@ void CB3OfflineRoadRageLogic::V19(CCarEntity *car)
 }
 
 // FUNCTION: 0x00025930
-int CB3OfflineRoadRageLogic::Slot13()
+int CB3OfflineRoadRageLogic::GetTitleType()
 {
     CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
     if (owner) {
@@ -350,13 +350,13 @@ int CB3OfflineRoadRageLogic::Slot13()
     return 9;
 }
 
-// FUNCTION: 0x00025970 ?V25@CB3OfflineRoadRageLogic@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00025970 ?OnRaceCarCollision@CB3OfflineRoadRageLogic@@UAE_NHPAUCCarEntity@@0H@Z
 // Slot 25: racer A has hit racer B in the way `kind`; B's car takes the damage for it, and hard hits also knock a part off.
-bool CB3OfflineRoadRageLogic::V25(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
+bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
 {
     CRacer *a = (CRacer *)racerA;           // slot 25 hands the offline modes racers
     CRacer *b = (CRacer *)racerB;
-    bool ok = CModeRaceSlots::V25(kind, racerA, racerB, c);
+    bool ok = CModeRaceSlots::OnRaceCarCollision(kind, racerA, racerB, c);
     if (ok) {
         switch (kind) {
         case 1:
@@ -384,24 +384,24 @@ bool CB3OfflineRoadRageLogic::V25(int kind, CCarEntity *racerA, CCarEntity *race
     return ok;
 }
 
-// FUNCTION: 0x00025a30 ?V23@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@0@Z
-void CB3OfflineRoadRageLogic::V23(CRacer *a, CRacer *b)
+// FUNCTION: 0x00025a30 ?OnTakedown@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@0@Z
+void CB3OfflineRoadRageLogic::OnTakedown(CRacer *a, CRacer *b)
 {
-    CModeSlots::V23(a, b);
+    CModeSlots::OnTakedown(a, b);
     if (RawField<bool>(b, 0x11F1) && b->progress.kind == 0)
         RawField<char>(this, 0x68 + b->progress.playerIndex) = 1;
     if (a->progress.kind == 1 && b->progress.kind == 0)
-        Func_25CC0(a, b);
+        OnCarWrecked(a, b);
     if (a->progress.kind == 0 && 0.3f > a->progress.boost)
-        Func_25CC0(a, b);
+        OnCarWrecked(a, b);
 }
 
-// FUNCTION: 0x00025ab0 ?ResetForRace@CB3OfflineRoadRageLogic@@UAEXXZ
+// FUNCTION: 0x00025ab0 ?OnWorldPrepared@CB3OfflineRoadRageLogic@@UAEXXZ
 // Race-start reset (shared with 0x3A9B18): every car is whole (a player's less the damage carried over), the rivals wait, a
 // single player gets the medal targets and 180 seconds, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
-void CB3OfflineRoadRageLogic::ResetForRace()
+void CB3OfflineRoadRageLogic::OnWorldPrepared()
 {
-    CB3StageLogic::ResetForRace();
+    CB3StageLogic::OnWorldPrepared();
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
         bool wasInactive = (RawField < int > (racer, 0x16C8)) == 0;
@@ -453,20 +453,20 @@ void CB3OfflineRoadRageLogic::ResetForRace()
     }
 }
 
-// FUNCTION: 0x00025c50 ?V29@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@@Z
-void CB3OfflineRoadRageLogic::V29(CRacer *racer)
+// FUNCTION: 0x00025c50 ?OnPlayerCarDeath@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@@Z
+void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
 {
-    Func_25CC0(racer, 0);
+    OnCarWrecked(racer, 0);
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     StartCrashOfRaceCar(&g_64ACE8, car, slot, 0, 0);
     car->FireAirRamWithDirection(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
     RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
 }
-// FUNCTION: 0x00025cc0 ?Func_25CC0@CB3OfflineRoadRageLogic@@QAEXPAUCRacer@@0@Z
+// FUNCTION: 0x00025cc0 ?OnCarWrecked@CB3OfflineRoadRageLogic@@QAEXPAUCRacer@@0@Z
 // A racer's car is wrecked: it is counted out of the active racers; a player retires (which ends the mode), and the opponent's
 // counter +0x113C goes up. A player who is that opponent then collects the points for the medal they are working towards.
-void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
+void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
 {
     int active = (*(int *)((char *)(racer) + (0x16C8)));
     if (active != -1) {
@@ -486,7 +486,7 @@ void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
         return;
     }
     if (racer->progress.kind == 0) {
-        if (!m_4c) {
+        if (!m_playerCanBeWrecked) {
             return;
         }
         if ((*(int *)((char *)(racer) + (0x10D8))) == 0) {
@@ -530,7 +530,7 @@ void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
             }
             CB3StageLogic *mode = (CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8);
             amount = g_roadRageTakedownPoints[step];
-            if (mode->ScoreFlags() & 2) {
+            if (mode->GetScoreModeFlags() & 2) {
                 int d = (int)(float) amount;
                 (*(int *)((char *)r + 0x111C)) += d;
                 *points += d;
@@ -548,7 +548,7 @@ void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
             continue;
         }
         if ((*(int *)((char *)r + 0x1324)) > 0x85) {
-            if (((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2) {
+            if (((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->GetScoreModeFlags() & 2) {
                 (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
             }
         } else {
@@ -558,7 +558,7 @@ void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
                     continue;
                 }
             }
-            if (!(((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2)) {
+            if (!(((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->GetScoreModeFlags() & 2)) {
                 amount = 0;
             }
             (*(int *)((char *)r + 0x1324)) = 0x85;
@@ -569,10 +569,10 @@ void CB3OfflineRoadRageLogic::Func_25CC0(CRacer *racer, CRacer *other)
     }
 }
 
-// FUNCTION: 0x00025f40 ?V33@CB3OfflineRoadRageLogic@@UAE_NH@Z
-bool CB3OfflineRoadRageLogic::V33(int id)
+// FUNCTION: 0x00025f40 ?ClearUpCrash@CB3OfflineRoadRageLogic@@UAE_NH@Z
+bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
 {
-    if (m_4c) {
+    if (m_playerCanBeWrecked) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
             if (racer && RawField<signed char>(RawField<void *>(racer, 0x2440), 0x218) == id) {
@@ -584,8 +584,8 @@ bool CB3OfflineRoadRageLogic::V33(int id)
     return true;
 }
 
-// FUNCTION: 0x00025fb0 ?GetQueryValue@CB3OfflineRoadRageLogic@@UAEXHPBUCModeQuery@@PAH@Z
-void CB3OfflineRoadRageLogic::GetQueryValue(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00025fb0 ?GetGameModeScore@CB3OfflineRoadRageLogic@@UAEXHPBUCModeQuery@@PAH@Z
+void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
 {
     *out = *(const int *)((const char *)query + 0x68);
 }

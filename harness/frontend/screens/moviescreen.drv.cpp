@@ -61,7 +61,7 @@ bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)thi
 static volatile int g_plSink[32];
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc359: the game's shape (state test at entry, movie block pointer across the calls) still gave this=ESI
 // (same caller cause as Refresh below); measured with it reverted.
 // esc522: the real body's register shape (src/app/feloadtask.cpp, MATCH): the movie block pointer is passed in
@@ -73,7 +73,7 @@ static __declspec(noinline) void PlMovieCall(char *movie)
     g_plSink[2] = (int)movie;
     movie[0x61] = 0;
 }
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     char *p = (char *)this;
     if (*(int *)(p + 0x23C) != 0x18) {
@@ -147,7 +147,7 @@ bool CB3PromptBarComponent::Refresh()
     return true;
 }
 // 0xCA200: this=ESI, text on the stack (ret 4).
-bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
+bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -205,13 +205,13 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
-void CB3MainMenuPage::Slot1() {}
+void CB3MainMenuPage::Release() {}
 CB3MainMenuPage g_screen;
 volatile int g_playMovie, g_playMode, g_playNoButton;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
-    ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(g_playMovie, g_playMode, g_playNoButton != 0);
+    s->Update();
+    s->Release();
+    ((CMovieScreen *)&g_screenMgr.m_movie)->Play(g_playMovie, g_playMode, g_playNoButton != 0);
 }

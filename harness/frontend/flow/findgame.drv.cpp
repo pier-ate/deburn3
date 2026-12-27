@@ -41,8 +41,8 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_clob();
     return true;
 }
-void CB3OnlineOptimatchOptionsPage::Slot0() { g_clob(); }
-void CB3OnlineOptimatchOptionsPage::Slot1() {}
+void CB3OnlineOptimatchOptionsPage::Update() { g_clob(); }
+void CB3OnlineOptimatchOptionsPage::Release() {}
 CB3OnlineOptimatchOptionsPage g_dummy0B8;
 
 CB3OnlineOptimatchState g_state808;

@@ -25,28 +25,28 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CFrontEndRequest g_frontEndRequest;
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_block73B8A0,
-                                  &g_fe_5A3759, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_19fd };
+                                  &g_fe_5A3759, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_loading };
 
-void CB3EventFinishedPage::Slot1() {}
+void CB3EventFinishedPage::Release() {}
 CB3EventFinishedPage g_screen;
 
 // The mode object at g_session+0x1B8: only slot 37 (+0x94) is called here.
-#define MODE_SLOT(n) void CModeIface::Slot##n() { g_ssClob(); }
-MODE_SLOT(00) MODE_SLOT(01) MODE_SLOT(02) MODE_SLOT(03) MODE_SLOT(04) MODE_SLOT(05) MODE_SLOT(06)
-MODE_SLOT(07) MODE_SLOT(08) MODE_SLOT(09) MODE_SLOT(10) MODE_SLOT(11) MODE_SLOT(12) MODE_SLOT(13)
-MODE_SLOT(14) MODE_SLOT(15) MODE_SLOT(16) MODE_SLOT(17) MODE_SLOT(18) MODE_SLOT(19) MODE_SLOT(20)
-MODE_SLOT(21) MODE_SLOT(22) MODE_SLOT(23) MODE_SLOT(24) MODE_SLOT(25) MODE_SLOT(26) MODE_SLOT(27)
-MODE_SLOT(28) MODE_SLOT(30) MODE_SLOT(31) MODE_SLOT(32) MODE_SLOT(33) MODE_SLOT(34) MODE_SLOT(35)
-MODE_SLOT(36)
+#define MODE_SLOT(name) void CModeIface::name() { g_ssClob(); }
+MODE_SLOT(Construct) MODE_SLOT(Prepare) MODE_SLOT(Update) MODE_SLOT(UpdateCameras) MODE_SLOT(Release) MODE_SLOT(Destruct) MODE_SLOT(StartLoadingTrack)
+MODE_SLOT(Slot07) MODE_SLOT(HasStageFinished) MODE_SLOT(StartReplay) MODE_SLOT(GetHUDType) MODE_SLOT(GetRacePositionType) MODE_SLOT(GetResultsPageType) MODE_SLOT(GetTitleType)
+MODE_SLOT(GetAIMode) MODE_SLOT(GetCheckpointMarkerFlags) MODE_SLOT(GetScoreModeFlags) MODE_SLOT(GetResultsPageString) MODE_SLOT(OnCrashStart) MODE_SLOT(OnPreCrashReset) MODE_SLOT(OnPostCrashReset)
+MODE_SLOT(OnNonFatalCollision) MODE_SLOT(OnPropHit) MODE_SLOT(OnTakedown) MODE_SLOT(OnBoostStart) MODE_SLOT(OnRaceCarCollision) MODE_SLOT(OnRaceCarStartNewLap) MODE_SLOT(OnWorldPrepared)
+MODE_SLOT(UpdateLoading) MODE_SLOT(OnNetworkCarDeath) MODE_SLOT(OnRaceCarFinished) MODE_SLOT(OnGameOwnerChanged) MODE_SLOT(ClearUpCrash) MODE_SLOT(PlayerCarShouldResetAtFrontOfPack) MODE_SLOT(CarsBecomeFragileAfterBeingSlammed)
+MODE_SLOT(GetOfflineGameModeType)
 void CModeIface::OnSlot29(CRacer *) { g_ssClob(); }
-int CModeIface::Slot37() { g_ssClob(); return g_ssSink[0]; }
+int CModeIface::GetOnlineGameModeType() { g_ssClob(); return g_ssSink[0]; }
 // Slots 38+ were added to CModeIface by p43_hot (2ab2942); this driver instantiates the vtable, so define them.
-MODE_SLOT(38) MODE_SLOT(39) MODE_SLOT(40) MODE_SLOT(41) MODE_SLOT(42) MODE_SLOT(43) MODE_SLOT(44)
-MODE_SLOT(45) MODE_SLOT(46) MODE_SLOT(47) MODE_SLOT(48) MODE_SLOT(49) MODE_SLOT(50b) MODE_SLOT(51b)
-MODE_SLOT(52) MODE_SLOT(53) MODE_SLOT(54) MODE_SLOT(55) MODE_SLOT(56) MODE_SLOT(57) MODE_SLOT(58)
-void CModeIface::Slot59(int) { g_ssClob(); }
+MODE_SLOT(IsTurnBased) MODE_SLOT(IsCooperative) MODE_SLOT(IsCrashBattle) MODE_SLOT(IsCrashIntroPlaying) MODE_SLOT(UseCrashBattleScoring) MODE_SLOT(Slot43) MODE_SLOT(IsRoadRage)
+MODE_SLOT(IsCrashType) MODE_SLOT(Slot46) MODE_SLOT(DisplayDollarValuesAboveTraffic) MODE_SLOT(DoAfterTouchNotSlowMo) MODE_SLOT(SetGameModeStatusMessageDelivered) MODE_SLOT(Slot50b) MODE_SLOT(Slot51b)
+MODE_SLOT(AllowRestartButton) MODE_SLOT(CanEndEarly) MODE_SLOT(SetFirstResultsPageContinuePressed) MODE_SLOT(SetSecondResultsPageContinuePressed) MODE_SLOT(IsUsingTakedownCamera) MODE_SLOT(GetGameModeScore) MODE_SLOT(GetTotalScore)
+void CModeIface::IncrementTotalScore(int) { g_ssClob(); }
 static CModeIface g_modeObj;
 static char g_sessionStorage[0x200];
 
@@ -93,22 +93,22 @@ bool CB3EventFinishedComponent::Prepare()
 static __declspec(noinline) void ProviderActivate()
 {
     ALIGN_PROVIDER();
-    g_screenMgr.m_s0D10.Activate();         // 0x6731E / 0x6AB1F (mov esi,0x55A0A0)
+    g_screenMgr.m_eventFinished.Activate();         // 0x6731E / 0x6AB1F (mov esi,0x55A0A0)
 }
 // h17d: LTCG's alignment walk goes from the roots in link order and the first visitor of a provider-capable function
 // decides its frame (ltcg-matching.md "esc698"). In the game that is OnMessage 0x672C0, a root that is not aligned:
-// Func_76110 is reached unaligned and realigns (`and esp,-16`), Activate still gets its aligned entry from the
+// ShowResult is reached unaligned and realigns (`and esp,-16`), Activate still gets its aligned entry from the
 // second caller. Hence this root before HarnessEntry, and the driver linked first.
 extern "C" __declspec(dllexport) void OnMessageActivate()
 {
-    g_ssSink[9] = g_screenMgr.m_s0D10.Activate();
+    g_ssSink[9] = g_screenMgr.m_eventFinished.Activate();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_session = (CSnapSession *)g_sessionStorage;
     *(CModeIface **)(g_sessionStorage + 0x1B8) = &g_modeObj;
     ProviderActivate();
-    ALIGN_UNTRUSTED_CALL(((CScreen *)&g_screen)->Slot0());
+    ALIGN_UNTRUSTED_CALL(((CScreen *)&g_screen)->Update());
 }
 
 // 0xB9C30 (this=ESI, mode on the stack, ret 4) and 0xBA100 (this=ESI): Start holds a 16-aligned object.

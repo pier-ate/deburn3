@@ -8,14 +8,14 @@
 class CB3BehaviourTrackSide
 {
 public:
-    virtual void V00() {}                       // 0x20CD0 (NullFunction)
-    virtual void V01() {}                       // 0x20CD0
-    // slot 2, 0x15F5E0 (thiscall, ret 4; called by CB3PlayerCameraManager::Func_167CE0 with flow+0x250 when the flow
+    virtual void Construct() {}                       // 0x20CD0 (NullFunction)
+    virtual void Destruct() {}                       // 0x20CD0
+    // slot 2, 0x15F5E0 (thiscall, ret 4; called by CB3PlayerCameraManager::SetActiveBehaviour with flow+0x250 when the flow
     // switches to this camera, e.g. mode 8 at the race finish): places the shot on the road near the racer
     // and stores its pose and fov in *out; returns true.
-    virtual bool V02(CCamOut *out);
-    virtual void V03(int) {}                    // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x160080 (callee-pop 8)
+    virtual bool Prepare(CCamOut *out);
+    virtual void Release(int) {}                    // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x160080 (callee-pop 8)
 
     char    m_pad04[0x08 - 4];
     struct CRoadSeg *m_08;      // +0x08 road segment of the shot (from racer +0x18C4)
@@ -26,7 +26,7 @@ public:
     char    m_pad1A[0x1C - 0x1A];
     int     m_1C;               // +0x1C lane side (0/1) the shot stands on
     int     m_20;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
-                                //       aiming in V04), other: nothing
+                                //       aiming in Update), other: nothing
 };
 typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(CB3BehaviourTrackSide, m_20) == 0x20 ? 1 : -1];
 

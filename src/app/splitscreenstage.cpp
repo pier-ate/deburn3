@@ -115,7 +115,7 @@ void CB3TwoPlayerSplitScreenStage::Update()
         if (mode)
             mode->Update();
         if (owner)
-            owner->Slot4();
+            owner->Update();
         g_hudManager.Update(g_timeStep);
         if (mode->WantsExit())
             g_game.state = 12;
@@ -160,7 +160,7 @@ void CB3TwoPlayerSplitScreenStage::Stop()
 {
     reset = true;
     if (owner)
-        owner->Slot2();
+        owner->Release();
     if (mode)
         mode->Stop();
     float now = g_timeNow;

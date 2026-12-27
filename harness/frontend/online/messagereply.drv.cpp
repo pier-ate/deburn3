@@ -13,7 +13,7 @@
 #define ONL_PROMPTTEXTS
 #define ONL_ALIGNED_CALLEE
 // esc96: CCC90 not W, SetPromptTexts W (the game's alignment classes). State3 0xB03B0 then saves EDI around Poll
-// only and does not pad; Slot0 0xAF960 still counts 4 NEED callees (State0/State1/State4/PollPrompt) and realigns.
+// only and does not pad; Update 0xAF960 still counts 4 NEED callees (State0/State1/State4/PollPrompt) and realigns.
 #define ONL_FAITHFUL_W
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
@@ -76,7 +76,7 @@ bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
 }
 
 // 0xB03B0 State3 is a real function now (src). Its old pad (push ecx) came from a W CCC90 stand-in (esc96).
-void CB3OnlineReadMailMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+void CB3OnlineReadMailMenuPage::Release() {}    // 0x20CD0, the shared empty function
 CB3OnlineReadMailMenuPage g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
 void (*volatile g_onlPinCb2)(bool, int, int, void *);       // address taken by 0xB0270
@@ -102,7 +102,7 @@ static __declspec(noinline) void AlignedEntry(int n)
 {
     ONL_ALIGNED_FRAME();
     CScreen *s = &g_screen6DF4;
-    s->Slot0();
+    s->Update();
     if (n == 1)
         AlignedCaller1();
     else

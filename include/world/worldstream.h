@@ -46,7 +46,7 @@ struct SStreamBlock
     int   section;                      // +0x04 track section index
     char  pad08[0x50 - 0x08];
     char  geometry[0x14];               // +0x50 (fixed up by 0x19B440)
-    int   m_64;                         // +0x64 1 = relocated
+    int   relocated;                         // +0x64 1 = relocated
     char  pad68[0xA0 - 0x68];
     int   m_A0;                         // +0xA0 offset, then pointer
     int   m_A4;                         // +0xA4 offset, then pointer
@@ -172,16 +172,16 @@ public:
     bool          m_doneA;              // +0x045
     bool          m_doneB;              // +0x046
     bool          m_locked;             // +0x047
-    int           m_48;                 // +0x048
-    int           m_4C;                 // +0x04C
+    int           m_geometrySlot;                 // +0x048
+    int           m_lightSection;                 // +0x04C
     int           m_nextA;              // +0x050
     int           m_nextB;              // +0x054
     float         m_light[9];           // +0x058
     SStreamBlock *m_near[3][18];        // +0x07C
     SStreamBlock *m_blocksA[10];        // +0x154
     SStreamBlock *m_blocksB[18];        // +0x17C
-    int           m_1C4;                // +0x1C4
-    int           m_1C8;                // +0x1C8
+    int           m_curGeometry;                // +0x1C4
+    int           m_wantedGeometry;                // +0x1C8
 };
 typedef char CheckSize_CWorldStream[sizeof(CWorldStream) == 0x1CC ? 1 : -1];
 

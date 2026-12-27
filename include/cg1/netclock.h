@@ -29,7 +29,7 @@ struct SNetMsgPair
     CNetSession *m_session;         // +0x40
     char        m_pad44[0x0C];
 
-    void Func_1B88F0();                 // 0x1B88F0 (this=EAX): drops the host-id player's slot-1 message
+    void Unregister();                 // 0x1B88F0 (this=EAX): drops the host-id player's slot-1 message
 
     void Init(CNetSession *session)
     {
@@ -57,7 +57,7 @@ class CNetClockSync
 {
 public:
     void Update(float *clock, unsigned short now);      // 0x1B8960 (this=EAX, clock=EDI, now on the stack; ret 4)
-    void Func_1B8820();                                 // 0x1B8820 (this=EDI): restart the sync, registers the request/reply pair as slot 1 of the host's player
+    void Start();                                 // 0x1B8820 (this=EDI): restart the sync, registers the request/reply pair as slot 1 of the host's player
 
     SNetTimeMsg   m_request;            // +0x00
     SNetTimeMsg   m_reply;              // +0x20

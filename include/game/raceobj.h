@@ -127,9 +127,9 @@ struct CB3Game
     CB3FrontEnd  *thing;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
     bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
     char        pad5[0x2e1dc - 0x2e1d9];
-    int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none)
-    int         fe2E1E0;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::V02 0x27700 after 300 s idle)
-    int         fe2E1E4;               // 0x2e1e4 (0x004D5384)
+    int         pausedBy;          // 0x2e1dc (0x004D537C; -1 = none)
+    int         pauseRequest;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::Update 0x27700 after 300 s idle)
+    int         resumeRequest;               // 0x2e1e4 (0x004D5384)
     // Start-up loading and the screen saver. Must be members: accesses through a cast compile differently (0x16D00).
     int         loadStep;               // 0x2e1e8 (0x004D5388) LoadStep 0x15F10 state
     bool        loading;                // 0x2e1ec (0x004D538C) entity load in progress
@@ -150,9 +150,9 @@ struct CB3Game
     float       frameDt;                // 0x2e210 (0x004D53B0) g_raceFrameTime
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
-    bool        flag;                   // 0x2e21c
-    bool        b2E21D;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
-    bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers)
+    bool        worldRunning;                   // 0x2e21c
+    bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
+    bool        runWorldRequest;                 // 0x2e21e (0x004D53BE; set by flow handlers)
 
     int  Check2d0();
     void Set2f0(CB3FrontEnd *t);

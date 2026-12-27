@@ -18,7 +18,7 @@ struct CCarSpinView
     char  pad000[0xD0];
     CVec4 m_d0;                         // +0xD0
     char  pad0E0[0x1524 - 0xE0];
-    int   m_1524;                       // +0x1524 state (1 and 2 take the plain path)
+    int   m_powerslide;                       // +0x1524 state (1 and 2 take the plain path)
 };
 
 #pragma inline_depth(0)
@@ -28,7 +28,7 @@ extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CV
     CVec4 d = v->m_d0;
     CVec4 t;
     TorqueAt(t, point, impulse);
-    bool plain = v->m_1524 == 2 || v->m_1524 == 1;
+    bool plain = v->m_powerslide == 2 || v->m_powerslide == 1;
     if (!plain) {
         float spin = d.y;
         __asm fld spin

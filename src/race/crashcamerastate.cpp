@@ -37,7 +37,7 @@ void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *
 
 // FUNCTION: 0x00168FC0
 // Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
-// update it steps the partner flow through its two-stage restart (0x12 then 0x13) once the delay m_1c runs out.
+// update it steps the partner flow through its two-stage restart (0x12 then 0x13) once the delay m_restartDelay runs out.
 // The two Update transitions must each keep their own copy of the partner-flow restart.
 void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notification, int param)
 {
@@ -46,7 +46,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
     {
     case STATEMSG_INIT:
         FlowByte(flow, 0x408) = 12;
-        m_1c = -1.0f;
+        m_restartDelay = -1.0f;
         return;
     case STATEMSG_ENTER:
         EnterCrash(flow, this);
@@ -68,7 +68,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
                 FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
                 partner->m_flags &= ~(unsigned __int64)4;
                 partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-                if (partner->m_c44)
+                if (partner->m_live)
                     partner->m_states[10]->Enter(partner->m_context);
                 partner->m_flags |= PLAYERFLOW_FLAG_400;
             }
@@ -93,19 +93,19 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
         }
         return;
     case STATEMSG_UPDATE:
-        if ((flow->m_flags & 0x400) == 0 && FlowInt(flow, 0xA94) == 0x12 && m_1c == -1.0f)
+        if ((flow->m_flags & 0x400) == 0 && FlowInt(flow, 0xA94) == 0x12 && m_restartDelay == -1.0f)
         {
-            m_1c = 0.1f;
+            m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_1c == -1.0f)
+        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_restartDelay == -1.0f)
         {
-            m_1c = 0.1f;
+            m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x12 && m_1c <= 0.0f)
+        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x12 && m_restartDelay <= 0.0f)
         {
-            flow->Func_167CE0(0x12);
+            flow->SetActiveBehaviour(0x12);
             CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             FlowInt(flow, 0xA90) = 0x12;
             FlowInt(flow, 0xA94) = 0x13;
@@ -115,13 +115,13 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
             FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
             partner->m_flags &= ~(unsigned __int64)0x40000;
             partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-            if (partner->m_c44)
+            if (partner->m_live)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
-            m_1c = -1.0f;
+            m_restartDelay = -1.0f;
             return;
         }
-        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_1c <= 0.0f)
+        if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_restartDelay <= 0.0f)
         {
             CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             FlowInt(flow, 0xA90) = 0x13;
@@ -132,14 +132,14 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
             FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
             partner->m_flags &= ~(unsigned __int64)0x80000;
             partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-            if (partner->m_c44)
+            if (partner->m_live)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
-            m_1c = -1.0f;
+            m_restartDelay = -1.0f;
             return;
         }
-        if (m_1c > 0.0f)
-            m_1c -= g_raceFrameTime;
+        if (m_restartDelay > 0.0f)
+            m_restartDelay -= g_raceFrameTime;
         return;
     }
 }
@@ -159,7 +159,7 @@ void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *
     FlowByte(flow, 0x408) = cameraVariant;
     FlowByte(flow, 0x448) = cameraVariant;
     FlowByte(flow, 0x488) = cameraVariant;
-    flow->Func_167CE0(0x11);
+    flow->SetActiveBehaviour(0x11);
     CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
     FlowInt(flow, 0xA90) = 0x11;
     FlowInt(flow, 0xA94) = 0x12;
@@ -169,7 +169,7 @@ void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *
     FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
     partner->m_flags &= ~(unsigned __int64)0x20000;
     partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
-    if (partner->m_c44)
+    if (partner->m_live)
         partner->m_states[10]->Enter(partner->m_context);
     partner->m_flags |= PLAYERFLOW_FLAG_400;
 }

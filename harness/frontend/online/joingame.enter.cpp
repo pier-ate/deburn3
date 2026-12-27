@@ -75,9 +75,9 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_e7Sink[g_e7Sink[6]];
     g_e7Clob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_e7Clob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xCD7F0: this=ECX (kept), calls out (EBP frame, 8-aligned).
@@ -177,8 +177,8 @@ int CLobbyClient::SelectRoom(int id)
     g_e7Clob();
     return g_e7Sink[23];
 }
-// 0x1BB040 ListGamesRange: this=ECX, five stack arguments, ret 0x14 (a direct call in the game).
-int CLobbyClient::ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
+// 0x1BB040 ForAllGames: this=ECX, five stack arguments, ret 0x14 (a direct call in the game).
+int CLobbyClient::ForAllGames(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
 {
     CONV_STACK(first); CONV_STACK(count); CONV_STACK(unused); CONV_STACK(cb); CONV_STACK(ctx);
     g_e7Esc[0] = (void *)cb;

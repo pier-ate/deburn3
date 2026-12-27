@@ -1,4 +1,4 @@
-// p318: callee and global stand-ins for CB3OfflineSingleCrashLogic::V02 (0x26050).
+// p318: callee and global stand-ins for CB3OfflineSingleCrashLogic::Update (0x26050).
 #define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/conv.h"
@@ -45,7 +45,7 @@ void BreakerRefresh(CBreakerState *state)
 {
     for (int i = 0; i < 0x42; i++) {
         if (state->m_cars[i])
-            state->m_ids[i] = BreakerId(state, state->m_cars[i]);
+            state->m_carValues[i] = BreakerId(state, state->m_cars[i]);
     }
     state->m_4a8 = false;
 }

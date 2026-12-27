@@ -57,9 +57,9 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     this->draw = draw;
     __asm xorps xmm3, xmm3
 }
-// w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
+// w48k: 0x141400 CSfxPlayer::PlayVertical (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
-void CSfxPlayer::Func_141400() { g_sink[13] = (int)this; g_clob(); }
+void CSfxPlayer::PlayVertical() { g_sink[13] = (int)this; g_clob(); }
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }

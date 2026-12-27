@@ -30,11 +30,11 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:
-        g_screenMgr.m_s02F0.m_selection = 0;
+        g_screenMgr.m_myBurnout.m_selection = 0;
         break;
 
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s02F0.Activate();
+        g_screenMgr.m_myBurnout.Activate();
         if (c != 0)
             m_mode = c;
         break;
@@ -42,7 +42,7 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            switch (g_screenMgr.m_s02F0.m_selection) {
+            switch (g_screenMgr.m_myBurnout.m_selection) {
             case 0: g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0); return;
             case 1: g_menuFlow.SetState(kMenuStateMyBurnoutRewards, 0); return;
             case 2: g_menuFlow.SetState(kMenuStateMyBurnoutRecords, 0); return;

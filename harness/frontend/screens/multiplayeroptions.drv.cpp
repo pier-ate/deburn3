@@ -85,9 +85,9 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void CB3PartyCrashSetupPage::Slot1() { g_ssClob(); }
-void CB3MyBurnoutTrainingPage::Slot1() { g_ssClob2(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CB3PartyCrashSetupPage::Release() { g_ssClob(); }
+void CB3MyBurnoutTrainingPage::Release() { g_ssClob2(); }
 
 CB3PartyCrashSetupPage g_s0E0;
 CB3MyBurnoutTrainingPage g_sFE4;
@@ -104,7 +104,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
     CScreen *s = &g_s0E0;
     CScreen *t = &g_sFE4;
     if (n == 0) {
-        s->Slot0();
+        s->Update();
         return false;
     }
     if (n == 1)
@@ -117,6 +117,6 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
         g_s0E0.UpdateScroll();
         return false;
     }
-    t->Slot0();
+    t->Update();
     return false;
 }

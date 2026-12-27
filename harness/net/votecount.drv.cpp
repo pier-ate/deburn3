@@ -12,13 +12,13 @@ bool FewerThanHalfFlagged(void *ctx, int id);
 // 0x1BB6B0: standard thiscall (ret 0x18); pinned, clobbers through a call.
 static void (*volatile g_fp)();
 volatile int g_lobbySink;
-void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
+void CLobbyClient::ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
 {
     g_fp();
     g_lobbySink = cb(ctx, a, id, b, max, 0);
 }
 typedef void (CLobbyClient::*PFN_Query)(int, int, int, int, CLobbyClient::PlayerCallback, void *);
-PIN_METHOD(CLobbyClient, QueryPlayers, PFN_Query);
+PIN_METHOD(CLobbyClient, ForAllPlayers, PFN_Query);
 
 #include "lobby_vstubs.h"
 int  CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 0; }

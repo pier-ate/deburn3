@@ -38,5 +38,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
         t->Update();
     t->Render();
     t->Stop();
-    t->Slot7();
+    t->StartReplay();
 }

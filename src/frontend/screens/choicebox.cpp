@@ -99,53 +99,53 @@ void SaveMenuKey(SScreenState *s, int key)
             s->state = 4;
             return;
         case 0x3A:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x88], 1, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x109, 3);
             s->state = 8;
             return;
         case 0x36:
             if (g_saveDevice.m_error != 1) {
-                if (g_widgetMgr.m_w68F0.m_active)
-                    g_widgetMgr.m_w68F0.Release();
-                g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x87], 1, 0);
-                if (g_widgetMgr.m_w0D80.m_active)
-                    g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+                if (g_widgetMgr.m_profileMessageBox.m_active)
+                    g_widgetMgr.m_profileMessageBox.Release();
+                g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x87], 1, 0);
+                if (g_widgetMgr.m_prompts.m_active)
+                    g_widgetMgr.m_prompts.Release();
+                g_widgetMgr.m_prompts.Prepare(0x109, 3);
                 s->state = 8;
                 return;
             }
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x11, 3);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x11, 3);
             s->state = 2;
             return;
         case 0x33:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
             s->state = 8;
             return;
         case 0x31:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x11, 3);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x11, 3);
             s->state = 2;
             return;
         }
@@ -153,20 +153,20 @@ void SaveMenuKey(SScreenState *s, int key)
     case 2:
         switch (key) {
         case 0x30:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
             s->state = 1;
             StartLoad();
             return;
         case 0x32:
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
             s->state = 1;
             StartLoad();
             return;
@@ -175,16 +175,16 @@ void SaveMenuKey(SScreenState *s, int key)
     case 4:
     case 8:
         if (key == 0x31) {
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_profileMessageBox.m_active)
+                g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x11, 3);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_prompts.m_active)
+                g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x11, 3);
             s->state = 2;
         }
         return;
@@ -195,12 +195,12 @@ void SaveMenuKey(SScreenState *s, int key)
 // Replaces the message box with the choice of the save slots and sets the button prompts that belong to it.
 void ShowPrompt6On()
 {
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(true, 6, 0, 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    g_widgetMgr.m_profileMessageBox.Open(true, 6, 0, 0, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
 }
 
 // FUNCTION: 0x0007e900
@@ -220,21 +220,21 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
 bool CB3MyBurnoutProfilePage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w68F0.Func_D0890(false, 5, 0, 0, 0);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B0]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_profileMessageBox.Open(false, 5, 0, 0, 0);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B0]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x0007ea20
 // Per-frame: polls the message box; a choice other than 0xC/0xD leaves the screen with that choice,
 // 0xC leaves it with the back cue.
-void CB3MyBurnoutProfilePage::Slot0()
+void CB3MyBurnoutProfilePage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        int r = g_widgetMgr.m_w68F0.GetAnswer(0, 1);
+        int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
         switch (r) {
         default:
             m_selection = r;

@@ -28,6 +28,6 @@
 // Waits until 0x4D537C is set while 0x4D5384 is still clear (-1), then moves to the pause menu's state at +0x90.
 void CB3EventState::OnMessage(int msg, int a, int b, int c)
 {
-    if (msg == STATEMSG_UPDATE && g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
+    if (msg == STATEMSG_UPDATE && g_game.pausedBy != -1 && g_game.resumeRequest == -1)
         g_menuFlow.SetState(kMenuStatePause, 0);
 }

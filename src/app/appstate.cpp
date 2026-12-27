@@ -46,8 +46,8 @@ void CAppState::Init()
     g_420C60 = 0;
     g_420C5C = 0x40;
     ResetDebugDisplay(&debug);
-    m_25f0 = false;
-    m_25f1 = false;
+    showNearTrafficBounds = false;
+    showRoadDebug = false;
     m_25f2 = false;
     m_25f3 = false;
     m_25f4 = true;
@@ -115,9 +115,9 @@ void CAppState::DrawDebug()
     if (d->showHulls)
         d->DrawHulls();
     if (g_trafficSystem.m_data) {
-        if (m_25f0)
+        if (showNearTrafficBounds)
             DrawNearTrafficBounds();
-        if (m_25f1)
+        if (showRoadDebug)
             DrawRoadDebug();
     }
     if (g_420C60 % 2 > 0)

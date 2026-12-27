@@ -26,7 +26,7 @@
 // FUNCTION: 0x00027cc0
 // The opponent gets the result; whichever of the first two racers isn't the opponent has its
 // result cleared.
-void CB3Offline2PCrashPartyLogic::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CB3Offline2PCrashPartyLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
     if (g_raceState.racers[0] == racer->progress.opponent)

@@ -3,7 +3,7 @@
 #include "frontend/vlist.h"
 #include "frontend/voptionsselect.h"
 
-void CB3VListComponent::Slot0(int arg) {}
+void CB3VListComponent::UpdateFrame(int arg) {}
 
 CB3VListComponent g_w528;
 

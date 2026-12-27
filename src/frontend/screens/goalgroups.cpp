@@ -67,11 +67,11 @@ static __forceinline bool GroupGoalsMet(int group)
     return true;
 }
 
-// FUNCTION: 0x000826f0 ?Slot0@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
+// FUNCTION: 0x000826f0 ?Update@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
 // Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
 // changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
 // The local `zero` must stay.
-void CB3MyBurnoutRewardsTrophiesPage::Slot0()
+void CB3MyBurnoutRewardsTrophiesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
@@ -83,7 +83,7 @@ void CB3MyBurnoutRewardsTrophiesPage::Slot0()
         if (g_game.input.MenuBack(0)) {
             if (screen->m_allMet) {
                 screen->m_phase = zero;
-                g_widgetMgr.m_w5D20.Release();
+                g_widgetMgr.m_rewardImage.Release();
             } else {
                 screen->m_phase = zero;
             }
@@ -102,23 +102,23 @@ void CB3MyBurnoutRewardsTrophiesPage::Slot0()
             g_feFade.m_phase = 3;
         } else {
             if (g_game.input.MenuUp(0)) {
-                g_widgetMgr.m_w5B58.SelectPrev();
+                g_widgetMgr.m_tabbedDisplay.SelectPrev();
                 if (--screen->m_group < 0)
                     screen->m_group = zero;
                 else
-                    g_sfx.Func_141400();
+                    g_sfx.PlayVertical();
             } else if (g_game.input.MenuDown(0)) {
-                g_widgetMgr.m_w5B58.SelectNext();
+                g_widgetMgr.m_tabbedDisplay.SelectNext();
                 if (++screen->m_group > 3)
                     screen->m_group = 3;
                 else
-                    g_sfx.Func_141400();
+                    g_sfx.PlayVertical();
             }
             screen->m_allMet = AllGoalsMet();
             int promptIcon = 0x101;
             if (AllGoalsMet())
                 promptIcon = 0x111;
-            g_widgetMgr.m_w0D80.SetPrompts(PromptMask(promptIcon, 0), 3);
+            g_widgetMgr.m_prompts.SetPrompts(PromptMask(promptIcon, 0), 3);
             return;
         }
         g_feFade.m_startFlag = false;

@@ -1,4 +1,4 @@
-// Stand-ins for CB3CreateAccount1MenuPage::Slot0 (0x8E0C0): the CInput menu queries, the keyboard widget's page
+// Stand-ins for CB3CreateAccount1MenuPage::Update (0x8E0C0): the CInput menu queries, the keyboard widget's page
 // selectors and cursor moves, the sound cues, the list cursor and the separator toggle.
 #include "frontend/online/screens_eatos.h"
 #include "frontend/onscreenkeyboard.h"
@@ -73,10 +73,10 @@ bool CFeListPos::Next()
 }
 
 // The keyboard widget (this=EAX, call out).
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[3] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[4] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[5] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[6] = (int)this; g_s0Clob(); }
@@ -122,16 +122,16 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_s0Sink[14] = ((volatile int *)this)[1];
     g_s0Sink[15] = ((volatile int *)this)[2];
 }
-// 0x1B99D0 CLobbyClient::GetRequestStatus: virtual, standard thiscall (pinned).
-int CLobbyClient::GetRequestStatus() { g_s0Clob(); return m_error; }
+// 0x1B99D0 CLobbyClient::GetLobbyStatus: virtual, standard thiscall (pinned).
+int CLobbyClient::GetLobbyStatus() { g_s0Clob(); return m_error; }
 typedef int (CLobbyClient::*PFN_S0GetRequestStatus)();
-PFN_S0GetRequestStatus volatile g_s0PinGRS = &CLobbyClient::GetRequestStatus;
+PFN_S0GetRequestStatus volatile g_s0PinGRS = &CLobbyClient::GetLobbyStatus;
 // The sound cues (this=EAX).
 void CSfxPlayer::PlayKbMove() { g_s0Sink[33] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbSelect() { g_s0Sink[26] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbDelete() { g_s0Sink[27] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141400() { g_s0Sink[34] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141440() { g_s0Sink[35] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayVertical() { g_s0Sink[34] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[35] = (int)this; g_s0Clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {

@@ -29,7 +29,7 @@ struct SDspFilterSlot
 struct CEngineDsp
 {
     void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters
-    void Func_152720();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position
+    void Update();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position
     char           pad00[0xB8];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
 };

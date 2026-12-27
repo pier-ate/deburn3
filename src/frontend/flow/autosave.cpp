@@ -58,7 +58,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 extern const unsigned short kFeBlankText[];             // 0x0038E8A8 (screens/autosave.cpp)
 static const CgsID kFlowMasterIdle   = 0x93CB4D00AA95607Fui64;    // g_memCardMaster
 static const CgsID kFlowSlaveIdle = 0x93D12267889D607Fui64;    // g_memCardSlave
-#define g_flowSaveScr g_screenMgr.m_s3174
+#define g_flowSaveScr g_screenMgr.m_autoSave
 #define g_flowSaveScrState (*(int *)((char *)&g_flowSaveScr + 4))   // 0x0055C508
 
 // An empty helper called from the inner switches' empty cases 3 and 4 (probably a trace call that the retail build leaves
@@ -71,17 +71,17 @@ static void FlowSaveNop()
 static __forceinline void OpenSaveFlows()
 {
     g_flowSaveScrState = 3;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    if (g_widgetMgr.m_w0D08.m_active)
-        g_widgetMgr.m_w0D08.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    if (g_widgetMgr.m_helpBar.m_active)
+        g_widgetMgr.m_helpBar.Release();
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = kFeBlankText;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x108, 3);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x108, 3);
     g_memCardMaster.SetState(kFlowMasterIdle, 0);
     g_memCardSlave.SetState(kFlowSlaveIdle, 0);
 }

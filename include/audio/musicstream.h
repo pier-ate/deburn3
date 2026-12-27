@@ -38,11 +38,11 @@ struct CSoundtrackInfo
     UINT    m_songCount;                // +0x04
     UINT    m_length;                   // +0x08
     WCHAR   m_name[MAX_SOUNDTRACK_NAME];// +0x0C
-    int     m_4c;                       // +0x4C
+    int     m_entries;                       // +0x4C
     char    pad50[4];
-    bool    m_54;                       // +0x54
+    bool    m_isBuiltIn;                       // +0x54
 
-    // 0x001538F0 (this=EAX, index=ECX, out=ESI, ret 8): song `index`'s entry (m_4c = the entries
+    // 0x001538F0 (this=EAX, index=ECX, out=ESI, ret 8): song `index`'s entry (m_entries = the entries
     // of a built-in soundtrack), or the user soundtrack's info (title/artist/album = 0xF90).
     void GetSong(int index, struct CMusicEntry *out, WCHAR *name, UINT nameChars);
 };
@@ -51,7 +51,7 @@ struct CSoundtrackInfo
 struct CMusicSongId
 {
     DWORD   m_soundtrack;               // +0x00 -> m_soundtrack
-    DWORD   m_b0;                       // +0x04 -> m_ac
+    DWORD   m_songCount;                       // +0x04 -> m_songCount
 };
 
 // The stream: reads a WMA file, decodes it into 16 packets and hands them to DirectSound.
@@ -70,7 +70,7 @@ public:
 
     static void __stdcall PacketDone(LPVOID context, LPVOID packetContext, DWORD status); // 0x00155CA0
 
-    int                 m_00;                       // +0x00
+    int                 m_packetsDone;                       // +0x00
     float               m_volume;                   // +0x04
     DSMIXBINVOLUMEPAIR  m_mixPairs[6];              // +0x08
     char                pad38[0x48 - 0x38];
@@ -83,11 +83,11 @@ public:
     BYTE               *m_buffer;                   // +0xA0 MUSIC_PACKETS x MUSIC_PACKET_SIZE
     DWORD               m_decoded;                  // +0xA4
     int                 m_mode;                     // +0xA8 3 = loop
-    DWORD               m_ac;                       // +0xAC
+    DWORD               m_songCount;                       // +0xAC
     DWORD               m_soundtrack;               // +0xB0
     int                 m_song;                     // +0xB4
     int                 m_numSoundtracks;           // +0xB8
-    int                 m_bc;                       // +0xBC
+    int                 m_bufferSize;                       // +0xBC
     int                 m_state;                    // +0xC0 EMusicStreamState
     DWORD               m_flags;                    // +0xC4 MUSICF_*
 };

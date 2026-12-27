@@ -43,12 +43,12 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 {
     CLink *link = g_game.current;
-    int mode = link->mode->Slot13();
+    int mode = link->mode->GetTitleType();
     SetCurrentScreen(this);
-    m_04 = b;
-    m_05 = canRestart;
+    m_waitForAccept = b;
+    m_canRestart = canRestart;
     if (canRestart)
-        m_04 = false;
+        m_waitForAccept = false;
 
     int text;
     switch (mode) {
@@ -92,19 +92,19 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
         text = 0x14A;
         break;
     }
-    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
-    if (m_04)
-        g_widgetMgr.m_w0D80.Prepare(PromptMask(0x10, 0), 3);
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
+    if (m_waitForAccept)
+        g_widgetMgr.m_prompts.Prepare(PromptMask(0x10, 0), 3);
     else
-        g_widgetMgr.m_w0D80.Prepare(PromptMask(0, 0), 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w5AD0.Show(mode);
+        g_widgetMgr.m_prompts.Prepare(PromptMask(0, 0), 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_eventSummary.Show(mode);
     if (g_fe_5A3759) {
         const unsigned short *help = g_textBank->strings[0x546];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
     }
     return true;
 }
@@ -118,14 +118,14 @@ void FeExitScreenWhenIdle()
 }
 
 // FUNCTION: 0x00072500
-// While idle: with m_05 the front-end is reset after three seconds in the flow's state; with m_04 pad 0's
+// While idle: with m_canRestart the front-end is reset after three seconds in the flow's state; with m_waitForAccept pad 0's
 // confirm closes the screen, or pad 1's while g_special is running.
-void CB3ChallengeInfoPage::Slot0()
+void CB3ChallengeInfoPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        if (m_05 && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
+        if (m_canRestart && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
             g_feFade.Reset();
-        if (m_04 && (g_game.input.MenuAccept(0) ||
+        if (m_waitForAccept && (g_game.input.MenuAccept(0) ||
                      (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
             BeginScreenExit(true);
     }

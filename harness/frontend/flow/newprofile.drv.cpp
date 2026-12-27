@@ -73,7 +73,7 @@ void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
 }
 // 0xD1440 Release (slot 1, called directly: this=ECX).
 void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) { g_sink[16] = arg; }
 
 CB3MyBurnoutProfileCreateNewState g_state398;
 

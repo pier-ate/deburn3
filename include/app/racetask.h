@@ -20,29 +20,29 @@
 class CTaskMode
 {
 public:
-    virtual void V00(); virtual void V01();
+    virtual void Construct(); virtual void Prepare();
     virtual void Update();                              // slot 2 (+0x08)
     virtual void Render();                              // slot 3 (+0x0C)
     virtual void Stop();                                // slot 4 (+0x10)
-    virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
     virtual bool WantsExit();                           // slot 8 (+0x20)
     virtual bool IsFinished();                          // slot 9 (+0x24)
     virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::m_174
-    virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
-    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18();
-    virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22();
-    virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26();
-    virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30();
-    virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
-    virtual void V35(); virtual void V36();
+    virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart();
+    virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit();
+    virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap();
+    virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath();
+    virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
     virtual int  ReplayType();                          // slot 37 (+0x94; 3 = no ghost link)
-    virtual void V38(); virtual void V39(); virtual void V40();
+    virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle();
     virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4)
-    virtual void V42(); virtual void V43(); virtual void V44(); virtual void V45();
+    virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage(); virtual void IsCrashType();
     virtual bool CanRestart();                          // slot 46 (+0xB8)
-    virtual void V47(); virtual void V48(); virtual void V49(); virtual void V50();
-    virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
-    virtual void V55();
+    virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
+    virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
+    virtual void SetSecondResultsPageContinuePressed();
     virtual bool IsPaused(int player);                  // slot 56 (+0xE0)
 };
 
@@ -55,7 +55,7 @@ public:
     virtual bool Start();
     virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base)
     virtual int  GetLapCount();                         // slot 6, 0x0001A8D0 (base)
-    virtual void Slot7() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
+    virtual void StartReplay() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
 };
 
 // 0x3A9ACC: the single-player race.
@@ -67,7 +67,7 @@ public:
     virtual void Update();                              // 0x0001A130
     virtual void Render();                              // 0x0001A6A0
     virtual void Stop();                                // 0x0001A830
-    virtual void Slot7() {}                             // NullFunction (0x20CD0)
+    virtual void StartReplay() {}                             // NullFunction (0x20CD0)
 };
 
 // 0x3A9E5C: the online race (net session 0x572980).
@@ -80,7 +80,7 @@ public:
     virtual void Render();                              // 0x0001AD00
     virtual void Stop();                                // 0x0001ADF0
     virtual int  GetLapCount();                         // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
-    virtual void Slot7();                               // 0x0001AF20
+    virtual void StartReplay();                               // 0x0001AF20
 
     char  pad1c4[0x1CC - 0x1C4];
     int   m_lapCount;                                   // +0x1CC
@@ -96,7 +96,7 @@ public:
     virtual void Update();                              // 0x00020AC0
     virtual void Render();                              // 0x00020B30
     virtual void Stop();                                // 0x00020C70
-    virtual void Slot7() {}                             // NullFunction (0x20CD0)
+    virtual void StartReplay() {}                             // NullFunction (0x20CD0)
 
     char  pad1c4[0x1C8 - 0x1C4];
     int   m_1c8;                                        // +0x1C8

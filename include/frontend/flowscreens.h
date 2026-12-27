@@ -13,10 +13,10 @@ struct CUnlockMenuView
 {
     void *vptr;
     int   choice;                       // +0x04 2 / 3 = the two award views
-    int   m_08;
-    int   m_0C;
+    int   m_goal;
+    int   m_modeGoal;
 };
-inline CUnlockMenuView &UnlockMenu() { return *(CUnlockMenuView *)&g_screenMgr.m_s0F14; }
+inline CUnlockMenuView &UnlockMenu() { return *(CUnlockMenuView *)&g_screenMgr.m_myBurnoutDevelopment; }
 
 
 // The event request (g_eventRequest, 0x463AF0; game/eventrequest.h) as the flow states read and
@@ -48,7 +48,7 @@ struct CCarShowView
     int   m_phase;                      // +0x18 0 or 1 (which side of a pair the slot is on)
     char  pad1C[0x38 - 0x1C];
 };
-inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_s02B8; }
+inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_carSelect; }
 // 0x717B0 (as CB3CarSelectPage::Show): shade of the slot, the owner id (0 = none) and whether it is a
 // team event, a flag, a constant 1, then the car and its colour. Returns true; both callers
 // ignore it.
@@ -75,7 +75,7 @@ struct CChoiceView
     int   m_choiceB;                    // +0x08
     void  Show(int mode);               // 0x00089950
 };
-inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294; }
+inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_recordsSelect; }
 // 0x89950 is defined as ChoiceViewShow (choicescreen.cpp, stdcall free function); Show forwards to it.
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
@@ -87,7 +87,7 @@ struct CDetailView
     void *vptr;                         // +0x00
     char  pad04[8];
 };
-inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_s0FF8; }
+inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_myBurnoutRecords; }
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true)
 
 
@@ -100,12 +100,12 @@ struct CExtrasList
     char  pad08[0x30];
     void  Close();                      // 0x000813B0 (this on the stack, ret 4)
 };
-inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; }
+inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_myBurnoutRewards; }
 // 0x813B0 opens the list: the name "Close" is wrong.
 bool __stdcall PrepareExtrasPage(CExtrasList *list);
 inline void CExtrasList::Close() { PrepareExtrasPage(this); }
 
-// CB3MyBurnoutRewardsTrophiesPage (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
+// CB3MyBurnoutRewardsTrophiesPage (+0x1068, 0x55A3F8): m_phase (0x55A3FC) is a movie id.
 struct CExtrasSlide
 {
     void *vptr;                         // +0x00
@@ -114,7 +114,7 @@ struct CExtrasSlide
     char  pad0C[4];
     bool  Show();                       // 0x00082350 (this=EAX; returns true)
 };
-inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }
+inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_myBurnoutRewardsTrophies; }
 
 // CB3MyBurnoutRewardsCarPage (+0x1078, 0x55A408).
 struct CRewardsCarView
@@ -123,7 +123,7 @@ struct CRewardsCarView
     char  pad04[0x14];
     bool __stdcall Show();              // 0x00080BD0 (this on the stack, ret 4; returns true)
 };
-inline CRewardsCarView &RewardsCarPage() { return *(CRewardsCarView *)&g_screenMgr.m_s1078; }
+inline CRewardsCarView &RewardsCarPage() { return *(CRewardsCarView *)&g_screenMgr.m_myBurnoutRewardsCar; }
 
 // CB3MyBurnoutRewardsHeadlinesPage (+0x1090, 0x55A420).
 struct CExtrasMode
@@ -133,22 +133,22 @@ struct CExtrasMode
     // 0x00081090 (this and mode on the stack, ret 8): CB3MyBurnoutRewardsHeadlinesPage::Show (screenmgr.h).
     void  Show(int mode) { ((CB3MyBurnoutRewardsHeadlinesPage *)this)->Show(mode); }
 };
-inline CExtrasMode &ExtrasMode() { return *(CExtrasMode *)&g_screenMgr.m_s1090; }
+inline CExtrasMode &ExtrasMode() { return *(CExtrasMode *)&g_screenMgr.m_myBurnoutRewardsHeadlines; }
 
 // CB3MoviePage (+0x37E4, 0x55CB74), the movie screen: 0x782F0 starts a movie (this and two flags
 // on the stack, movie id in EAX, ret 0xC).
 struct CMovieScreen
 {
     char  pad00[4];
-    int   m_04;
+    int   m_phase;
     float m_fade;                       // +0x08 the fade time of the kind
-    bool  m_0c;
-    bool  m_0d;
-    bool  m_0e;
-    bool  m_0f;
+    bool  m_streamReady;
+    bool  m_movieReady;
+    bool  m_skippable;
+    bool  m_keepMusic;
     bool  Play(int movie, int a, bool b);
 };
-inline CMovieScreen &MovieScreen() { return *(CMovieScreen *)&g_screenMgr.m_s37E4; }
+inline CMovieScreen &MovieScreen() { return *(CMovieScreen *)&g_screenMgr.m_movie; }
 
 
 // The popup screen at g_screenMgr+0x3184 (CB3BootMemoryCardPage, 0x55C514): the memory-card / save prompt.
@@ -162,6 +162,6 @@ struct CPopupView
     void  Notify(int id);               // 0x00070E60 (this=ECX, id on the stack, ret 4)
     void  Start();                      // 0x00070ED0 (this on the stack, ret 4)
 };
-inline CPopupView &PopupScreen() { return *(CPopupView *)&g_screenMgr.m_s3184; }
+inline CPopupView &PopupScreen() { return *(CPopupView *)&g_screenMgr.m_bootMemoryCard; }
 
 #endif

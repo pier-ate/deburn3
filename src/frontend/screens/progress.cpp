@@ -73,7 +73,7 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
     v->items[3].text = g_textBank->strings[0x1B5];
     v->items[3].enabled = false;
     v->items[3].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
 }
 
 // FUNCTION: 0x00080290
@@ -83,55 +83,55 @@ bool CB3MyBurnoutProgressPage::Show()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     SScreenBF44View *v = (SScreenBF44View *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {   // the loading screen (0x559F8C), not this one (0x55A394)
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {   // the loading screen (0x559F8C), not this one (0x55A394)
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     ShowBuildMenu(this);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1AF]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1AF]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0x6EF];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-    g_widgetMgr.m_w6548.Open(1);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_progress.Open(1);
     int sel = v->selection;
     switch (sel) {
     case 0:
-        g_widgetMgr.m_w6548.FreeSprites();
-        g_widgetMgr.m_w6548.m_current = 1;
-        g_widgetMgr.m_w6548.Layout();
-        Func_806D0();
+        g_widgetMgr.m_progress.FreeSprites();
+        g_widgetMgr.m_progress.m_current = 1;
+        g_widgetMgr.m_progress.Layout();
+        RefreshPrompts();
         return true;
     case 1:
-        g_widgetMgr.m_w6548.FreeSprites();
-        g_widgetMgr.m_w6548.m_current = 2;
-        g_widgetMgr.m_w6548.Layout();
-        Func_806D0();
+        g_widgetMgr.m_progress.FreeSprites();
+        g_widgetMgr.m_progress.m_current = 2;
+        g_widgetMgr.m_progress.Layout();
+        RefreshPrompts();
         return true;
     case 2:
-        g_widgetMgr.m_w6548.FreeSprites();
-        g_widgetMgr.m_w6548.m_current = 0;
-        g_widgetMgr.m_w6548.Layout();
-        Func_806D0();
+        g_widgetMgr.m_progress.FreeSprites();
+        g_widgetMgr.m_progress.m_current = 0;
+        g_widgetMgr.m_progress.Layout();
+        RefreshPrompts();
         return true;
     case 3:
-        g_widgetMgr.m_w6548.FreeSprites();
+        g_widgetMgr.m_progress.FreeSprites();
         break;
     }
-    Func_806D0();
+    RefreshPrompts();
     return true;
 }
 
-// The online player record's input words read by Slot0 (placeholder names).
+// The online player record's input words read by Update (placeholder names).
 static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(unsigned short *)((char *)p + off); }
 
-// FUNCTION: 0x000804d0 ?Slot0@CB3MyBurnoutProgressPage@@UAEXXZ
+// FUNCTION: 0x000804d0 ?Update@CB3MyBurnoutProgressPage@@UAEXXZ
 // Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
 // panel), accept on the last entry continues (phase 3).
-void CB3MyBurnoutProgressPage::Slot0()
+void CB3MyBurnoutProgressPage::Update()
 {
     SScreenBF44View *v = (SScreenBF44View *)this;
     if (g_feFade.m_phase != 5)
@@ -176,36 +176,36 @@ void CB3MyBurnoutProgressPage::Slot0()
     v->selection = selected;
     switch (selected) {
     case 0:
-        g_widgetMgr.m_w6548.SetValue(1);
+        g_widgetMgr.m_progress.SetValue(1);
         break;
     case 1:
-        g_widgetMgr.m_w6548.SetValue(2);
+        g_widgetMgr.m_progress.SetValue(2);
         break;
     case 2:
-        g_widgetMgr.m_w6548.SetValue(0);
+        g_widgetMgr.m_progress.SetValue(0);
         break;
     case 3:
-        g_widgetMgr.m_w6548.FreeSprites();
+        g_widgetMgr.m_progress.FreeSprites();
         break;
     }
-    Func_806D0();
+    RefreshPrompts();
 }
 
-// FUNCTION: 0x000806d0 ?Func_806D0@CB3MyBurnoutProgressPage@@
+// FUNCTION: 0x000806d0 ?RefreshPrompts@CB3MyBurnoutProgressPage@@
 // Closes the prompt widget (g_widgetMgr+0xD80) if it is open, then reopens it for the cursor item
 // (a word at +8): items 0..2 show it with 0x101, item 3 with 0x105.
-void CB3MyBurnoutProgressPage::Func_806D0()
+void CB3MyBurnoutProgressPage::RefreshPrompts()
 {
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
     int item = *(unsigned short *)((char *)this + 8);
     if (item < 0)
         return;
     if (item > 2) {
         if (item != 3)
             return;
-        g_widgetMgr.m_w0D80.Prepare(0x105, item);
+        g_widgetMgr.m_prompts.Prepare(0x105, item);
         return;
     }
-    g_widgetMgr.m_w0D80.Prepare(0x101, 3);
+    g_widgetMgr.m_prompts.Prepare(0x101, 3);
 }

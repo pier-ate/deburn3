@@ -10,21 +10,21 @@
 class COnlineScreenSelection : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Prepare();                  // 0xB2520 (this ESI, no stack arguments; returns true)
 
-    int    m_04;                        // +0x04 1: the first vehicle is the host's
-    CgsID  m_08;                        // +0x08 vehicle shown for the first choice
-    CgsID  m_10;                        // +0x10 vehicle shown for the second choice
+    int    m_kind;                        // +0x04 1: the first vehicle is the host's
+    CgsID  m_track;                        // +0x08 vehicle shown for the first choice
+    CgsID  m_crashEvent;                        // +0x10 vehicle shown for the second choice
 };
 
 // g_screenMgr+0x6E20 (0xB4650, a sibling of CB3OnlineCrashRecordsMenuPage::Activate): same shape, this in EAX.
 class CB3OnlineTrackRecordsMenuPage : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Update();
+    void Release();
     bool Open(CgsID vehicle);           // 0xB4650 (this EAX, vehicle on the stack, ret 8; returns true)
 };
 

@@ -13,7 +13,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_vz = 0.0f;
     m_sound = 0;
     m_volume = -1.0f;
-    m_20 = -1.0f;
+    m_pitch = -1.0f;
     m_frequency = -1.0f;
     m_pan = 1.175494351e-38f;
     m_34 = 0.0f;
@@ -22,7 +22,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_voice = -1;
     m_priority = 0;
     m_looped = false;
-    m_46 = false;
+    m_ignoreVolumeOption = false;
 }
 
 #endif

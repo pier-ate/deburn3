@@ -26,8 +26,8 @@ struct CChoiceViewFull
     int   m_choiceA;                    // +0x04
     int   m_choiceB;                    // +0x08
     char  pad0c[0x64 - 0x0c];
-    int   m_64;                         // +0x64 the mode CChoiceView::Show was called with
-    int   m_68;                         // +0x68 cleared when the mode is 0
+    int   m_page;                         // +0x64 the mode CChoiceView::Show was called with
+    int   m_openRow;                         // +0x68 cleared when the mode is 0
     char  pad6c[4];
 };
 // 0x89950 (this=ESI, mode on the stack, ret 4; returns true): CChoiceView::Show, which flowscreens.h
@@ -43,8 +43,8 @@ void Func_89C70(CChoiceView *self);
 struct CScreenView0C
 {
     void                 *vptr;         // +0x00
-    const unsigned short *m_04;         // +0x04 the text shown last (set to 0 by FeScreenRefresh)
-    bool                  m_08;         // +0x08 flag: show the session text line
+    const unsigned short *m_shownText;         // +0x04 the text shown last (set to 0 by FeScreenRefresh)
+    bool                  m_showText;         // +0x08 flag: show the session text line
     char                  pad09[3];
 };
 

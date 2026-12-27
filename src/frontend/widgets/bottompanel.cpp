@@ -94,8 +94,8 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000d3af0
-// Opens the panels: m_0c is the upper one, m_14 the lower one. Outside the menus (g_session is not g_frontEnd) a copy of the
-// upper one (m_10) lies on the layer above. In phase 0 everything starts below the screen.
+// Opens the panels: m_upperPanel is the upper one, m_lowerPanel the lower one. Outside the menus (g_session is not g_frontEnd) a copy of the
+// upper one (m_upperPanelCopy) lies on the layer above. In phase 0 everything starts below the screen.
 bool CB3PromptBarComponent::Refresh()
 {
     int panelLayer = m_layer;
@@ -103,27 +103,27 @@ bool CB3PromptBarComponent::Refresh()
     m_0B = false;
     CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     int textLayer = panelLayer + 1;
-    m_18 = (CFeSpriteDef *)FeAddChildInline(rootFrame);
-    FeResetRect(m_18);
+    m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);
+    FeResetRect(m_root);
     if (g_feFade.m_phase == 0)
-        FeSetPos(m_18, 0.0f, krPromptBarSlideOverhang);
-    m_0c = g_feFade.m_texDict.Alloc((int)m_18, panelLayer);
-    m_14 = g_feFade.m_texDict.Alloc((int)m_18, textLayer);
+        FeSetPos(m_root, 0.0f, krPromptBarSlideOverhang);
+    m_upperPanel = g_feFade.m_texDict.Alloc((int)m_root, panelLayer);
+    m_lowerPanel = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     {
         CVec2 panelSize(krMenuTotalWidth, krPromptsHomeX);
         CVec2 panelPivot(0.0f, 1.0f);
         CVec2 panelAnchor(0.0f, krPromptY);
-        ((CFeSpriteSetup *)m_0c)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+        ((CFeSpriteSetup *)m_upperPanel)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
     }
     {
         CVec2 textSize(krMenuTotalWidth, krPromptBarHeight);
         CVec2 textPivot(0.0f, 1.0f);
         CVec2 textAnchor(0.0f, krLayoutSizeY);
-        ((CFeSpriteSetup *)m_14)->SetupPanel(&textAnchor, &textPivot, &textSize);
+        ((CFeSpriteSetup *)m_lowerPanel)->SetupPanel(&textAnchor, &textPivot, &textSize);
     }
     if ((void *)g_session != (void *)&g_frontEnd) {
-        m_10 = g_feFade.m_texDict.Alloc((int)m_18, textLayer);
-        FeCopySprite(m_0c, m_10);
+        m_upperPanelCopy = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+        FeCopySprite(m_upperPanel, m_upperPanelCopy);
     }
     return true;
 }
@@ -144,37 +144,37 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
         d[i] = s[i];
 }
 
-// FUNCTION: 0x000d3d00 ?Slot0@CB3PromptBarComponent@@
+// FUNCTION: 0x000d3d00 ?UpdateFrame@CB3PromptBarComponent@@
 // Slot 0: while the help bar is shown, raises the upper panel over the lower one (it slides while the screen opens or
 // closes, 2 to 4), else keeps both in one place. In the other phases it slides everything in from below.
-void CB3PromptBarComponent::Slot0(int arg)
+void CB3PromptBarComponent::UpdateFrame(int arg)
 {
     switch (g_feFade.m_phase) {
     case 2:
     case 3:
     case 4:
-        if (g_widgetMgr.m_w0D08.m_active) {
+        if (g_widgetMgr.m_helpBar.m_active) {
             float off = g_feFade.m_progress * krPromptRaise;
-            CVec2 p = m_14->pos;
+            CVec2 p = m_lowerPanel->pos;
             p -= CVec2(0.0f, off);      // must be -= with a vector
-            m_0c->pos = p;
+            m_upperPanel->pos = p;
         }
         break;
     case 5:
-        if (g_widgetMgr.m_w0D08.m_active)
-            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y - krPromptRaise);
-        else if (m_0c->pos.y != m_14->pos.y)
-            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y);
+        if (g_widgetMgr.m_helpBar.m_active)
+            FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y - krPromptRaise);
+        else if (m_upperPanel->pos.y != m_lowerPanel->pos.y)
+            FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y);
         // fall through
     case 0:
     case 1: {
         float off = g_feFade.m_progress * krSlideFromLeft;
-        FeSetPos(m_18, 0.0f, off + krPromptBarSlideOverhang);
+        FeSetPos(m_root, 0.0f, off + krPromptBarSlideOverhang);
         break;
     }
     }
-    if (m_10)
-        FeCopySprite(m_0c, m_10);
+    if (m_upperPanelCopy)
+        FeCopySprite(m_upperPanel, m_upperPanelCopy);
 }
 
 // FUNCTION: 0x000d3e40
@@ -183,14 +183,14 @@ void CB3PromptBarComponent::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     m_active = false;
-    g_feFade.m_texDict.Free(layer, m_0c);
-    m_0c = 0;
-    g_feFade.m_texDict.Free(textLayer, m_14);
-    m_14 = 0;
-    if (m_10) {
-        g_feFade.m_texDict.Free(textLayer, m_10);
-        m_10 = 0;
+    g_feFade.m_texDict.Free(layer, m_upperPanel);
+    m_upperPanel = 0;
+    g_feFade.m_texDict.Free(textLayer, m_lowerPanel);
+    m_lowerPanel = 0;
+    if (m_upperPanelCopy) {
+        g_feFade.m_texDict.Free(textLayer, m_upperPanelCopy);
+        m_upperPanelCopy = 0;
     }
-    FeFreeRootSprite(m_18);
-    m_18 = 0;
+    FeFreeRootSprite(m_root);
+    m_root = 0;
 }

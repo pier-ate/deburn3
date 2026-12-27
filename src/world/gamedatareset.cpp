@@ -7,26 +7,26 @@ void CB3GameData::Reset()
     m_588 = false;
     m_589 = false;
     m_58A = false;
-    m_58B = false;
+    m_sharedTraffic = false;
     m_mode = 1;
-    m_370[0] = 0;
-    m_370[1] = 0;
-    m_370[2] = 0;
-    m_370[3] = 0;
-    m_370[4] = 0;
-    m_370[5] = 0;
+    m_gridRecs[0] = 0;
+    m_gridRecs[1] = 0;
+    m_gridRecs[2] = 0;
+    m_gridRecs[3] = 0;
+    m_gridRecs[4] = 0;
+    m_gridRecs[5] = 0;
     for (int i = 0; i < 4; i++)
         m_timers[i].Reset();
     for (int i = 0; i < 12; i++) {
-        m_pairs[i].m_04 = 0;
-        m_pairs[i].m_00 = 0;
+        m_pairs[i].m_texture = 0;
+        m_pairs[i].m_rec = 0;
     }
     for (int i = 0; i < 20; i++) {
-        m_slots[i].m_00 = 0;
-        m_slots[i].m_08 = 0;
+        m_slots[i].m_rec = 0;
+        m_slots[i].m_taken = 0;
         m_slots[i].m_09 = 0;
-        m_slots[i].m_0A = -1;
+        m_slots[i].m_takenBy = -1;
     }
     for (int i = 0; i < 5; i++)
-        m_channels[i].m_60 = 0;
+        m_channels[i].m_rec = 0;
 }

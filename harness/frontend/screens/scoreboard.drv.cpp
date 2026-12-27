@@ -22,16 +22,16 @@ PIN_FUNC(qsort);
 #include "frontend/fetextrecord.h"
 #include "frontend/online/boardinput.h"
 #include "frontend/online/lobbypage.h"
-// Slot2 (0x755E0) callees and data.
+// AddRow (0x755E0) callees and data.
 SOnlineBoardRow g_onlineBoard[8];
 SFeGrid g_feBoardGrid;
-// f40b: Slot2 indexes the real 9-row grids g_fe_467760 (cells, defined further down) / g_fe_467A28 (texts) by
+// f40b: AddRow indexes the real 9-row grids g_fe_467760 (cells, defined further down) / g_fe_467A28 (texts) by
 // `[n]`; the row-1 views g_fe_46779C / g_fe_467B86 are gone.
 UTF16 g_fe_467A28[9][5][35];
 CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 UTF16 g_thousandSep;
-void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
+void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
@@ -71,10 +71,10 @@ void CopyTextRecords()
     g_textRecords[g_textIndex] = g_textTemplate;
 }
 volatile int g_drvSink;
-// esc251: Slot2 is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
+// esc251: AddRow is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
 // without the pin LTCG gave the direct call this-on-stack / arg=EAX.
 typedef void (CB3CrashResultsPage::*PFN_Slot2)(int);
-PIN_METHOD(CB3CrashResultsPage, Slot2, PFN_Slot2);
+PIN_METHOD(CB3CrashResultsPage, AddRow, PFN_Slot2);
 
 #include "common/align.h"
 // Show's callers in the game (the flow states' OnMessage) reach it with an aligned stack: it keeps
@@ -85,16 +85,16 @@ static __declspec(noinline) void CallShow(int n)
     ALIGN_PROVIDER();
     // Callers like 0x6D537: prompt=EAX, messageId=EBX, title and this pushed.
     if (n == 1)
-        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+        g_drvSink = g_screenMgr.m_error.Show(0x81, 0x44F, 2);
     else
-        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x63, 9);
+        g_drvSink = g_screenMgr.m_error.Show(0x81, 0x63, 9);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // 0x755E0: qsort(g_results, 8, 0x38, CompareResultEntries)
     qsort(g_results, 8, 0x38, CompareResultEntries);
-    g_screenMgr.m_s0C58.Slot2(n);
+    g_screenMgr.m_crashResults.AddRow(n);
     CopyTextRecords();
     CallShow(n);
 }

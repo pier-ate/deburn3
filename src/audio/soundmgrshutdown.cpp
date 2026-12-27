@@ -24,8 +24,8 @@ bool CSoundMgr::Shutdown()
         Service();
     if (!IsIdle())
         return false;
-    g_memoryManager.m_rec044.busy = 2;
-    m_6b54 = 0;
-    m_2e00 = 0x18;
+    g_memoryManager.m_soundBanks.busy = 2;
+    m_bankMemory = 0;
+    m_openState = 0x18;
     return true;
 }

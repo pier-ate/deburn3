@@ -181,9 +181,9 @@ bool CB3PromptBarComponent::Refresh()
     SS_NEED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
     g_ssClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_ssClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 #endif

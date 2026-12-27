@@ -48,7 +48,7 @@
 #include "camera/tracktables.h"             // GetTrackRegion
 #include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
-static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&g_screenMgr.m_s3810; }
+static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&g_screenMgr.m_onlineLobby; }
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -138,14 +138,14 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             g_sfx.Play(g_sfx.m_channelB, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
             st->m_done = 3;
             if (c == 0) {
-                g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+                g_screenMgr.m_error.Show(0x81, 0x44F, 2);
             } else if (c == 1) {
-                g_screenMgr.m_s0F0C.Show(0x81, 0x63, 2);
+                g_screenMgr.m_error.Show(0x81, 0x63, 2);
             } else if (c == 2) {
-                g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+                g_screenMgr.m_error.Show(0x81, 0x44F, 2);
                 return;
             } else if (c == 3) {
-                g_screenMgr.m_s0F0C.Show(0x81, 0x3AD, 2);
+                g_screenMgr.m_error.Show(0x81, 0x3AD, 2);
             }
             return;
         }
@@ -178,7 +178,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 // 0x463B70 / 74, must go through g_lobbyRace here and below
                 g_lobbyRace.m_ids[0][0] = 0;
                 g_lobbyRace.m_ids[0][1] = 0;
-                g_netSession.Func_1B7CC0();
+                g_netSession.ClearAllPlayers();
                 g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 return;
             }
@@ -235,7 +235,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
             g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
             FeBuddyLogin(&g_buddyClient);
-            g_netSession.Func_FE410();
+            g_netSession.ResetNetworkTime();
         }
         break;
 
@@ -273,7 +273,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
             }
         } else {
             m_done = 1;
-            void *staged = &g_screenMgr.m_s02B8;
+            void *staged = &g_screenMgr.m_carSelect;
             g_fe_463B70 = FieldAt<int>(staged, 8);
             g_fe_463B74 = FieldAt<int>(staged, 0xC);
             g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
@@ -303,7 +303,7 @@ void CLobbyFlowState::HandleResult(int result)
     case 29:
         g_lobbyRace.m_ids[0][0] = 0;
         g_lobbyRace.m_ids[0][1] = 0;
-        g_netSession.Func_1B7CC0();
+        g_netSession.ClearAllPlayers();
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
         break;
     case 0:
@@ -339,9 +339,9 @@ void CLobbyFlowState::HandleResult(int result)
         LobbyApiLogout(g_netSession.m_lobby.m_lobby, 0);
         CLobbyClient *lobby = &g_netSession.m_lobby;
         lobby->m_loggedIn = false;
-        lobby->GetRequestStatus();
+        lobby->GetLobbyStatus();
         g_fe_463C67 = true;
-        g_netSession.Func_FE4D0(true);
+        g_netSession.ClearPendingMessages(true);
         ((CEventRequest *)&g_fe_463AF0)->Start();
         break;
     }
@@ -367,11 +367,11 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 42:
         m_done = 4;
-        ((CB3OnlineFeedbackPage *)&g_screenMgr.m_s6BE0)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
+        ((CB3OnlineFeedbackPage *)&g_screenMgr.m_onlineFeedback)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
         break;
     case 44:
         m_done = 4;
-        OnlineListOpenOn(&g_screenMgr.m_sBDA0, &LobbyScreen()->At<char>(0x50));
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, &LobbyScreen()->At<char>(0x50));
         break;
     }
 }
@@ -459,7 +459,7 @@ void CLobbyFlowState::ShowLobbyCar()
     g_tourSetup.cls[g_tourSetup.index] = g_fe_38DF64[cls];
     CgsID owner;
     bool isTeam;
-    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
         goto none;
     if (cls != 7) {
         for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)

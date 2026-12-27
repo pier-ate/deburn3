@@ -227,10 +227,10 @@ static __forceinline void FeFadeEnterMenu(CgsID menu)
     ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
 }
 
-// The same for the prompt widget's tick (CB3ControllerRemovedComponent::Slot0 0xC2DF0, which calls FreeEntry 0xC3260).
+// The same for the prompt widget's tick (CB3ControllerRemovedComponent::UpdateFrame 0xC2DF0, which calls FreeEntry 0xC3260).
 static __forceinline void FeTickPrompt(int dt)
 {
-    g_widgetMgr.m_w5E20.Slot0(dt);
+    g_widgetMgr.m_controllerRemoved.UpdateFrame(dt);
 }
 
 // Whether an online player record (its address) has something at +0x11C (-1 = nothing).
@@ -335,26 +335,26 @@ void CFeFade::Update()
             screen->Tick();
             for (CFeWidget *w = *(CFeWidget **)(c + 0x1D8); w; w = w->m_next) {
                 if (w->m_active)
-                    w->Slot0(*(int *)&dt);
+                    w->UpdateFrame(*(int *)&dt);
             }
-        } else if (g_widgetMgr.m_w5E20.m_active) {
+        } else if (g_widgetMgr.m_controllerRemoved.m_active) {
             FeTickPrompt(*(int *)&dt);
         }
         if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_game.state != 4) {
             if (!g_fe_5A3759) {
-                if (!g_widgetMgr.m_w5E20.m_active) {
-                    g_widgetMgr.m_w5E20.m_active = true;
-                    g_widgetMgr.m_w5E20.m_0B = false;
+                if (!g_widgetMgr.m_controllerRemoved.m_active) {
+                    g_widgetMgr.m_controllerRemoved.m_active = true;
+                    g_widgetMgr.m_controllerRemoved.m_0B = false;
                 }
                 if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
                     // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
-                    g_game.fe2E1E0 = OnlinePlayerHasSlot(id);
+                    g_game.pauseRequest = OnlinePlayerHasSlot(id);
                 }
             } else {
-                if (!g_widgetMgr.m_w5E20.m_active) {
-                    g_widgetMgr.m_w5E20.m_active = true;
-                    g_widgetMgr.m_w5E20.m_0B = false;
+                if (!g_widgetMgr.m_controllerRemoved.m_active) {
+                    g_widgetMgr.m_controllerRemoved.m_active = true;
+                    g_widgetMgr.m_controllerRemoved.m_0B = false;
                 }
             }
         }

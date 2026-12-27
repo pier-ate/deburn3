@@ -56,9 +56,9 @@ struct CTrackAudio
     int           m_randA;                  // +0x520 alarm sound picker (additive generator)
     int           m_randB;                  // +0x524
     char          pad528[0x84C - 0x528];
-    CSound       *m_alarmSoundB;            // +0x84C the second car alarm
+    CSound       *m_hornSound;            // +0x84C the second car alarm
     char          pad850[0x864 - 0x850];
-    CVoice       *m_voice864;               // +0x864
+    CVoice       *m_glassDebrisVoice;               // +0x864
     char          pad868[0x880 - 0x868];
     void         *m_bank;                   // +0x880 per-track bank
     char          pad884[0x8EC - 0x884];
@@ -69,56 +69,56 @@ struct CTrackAudio
     unsigned char m_numAlarms;              // +0x93D
 
     float Jitter(float amount);             // 0x0014A6B0 (this=EAX, amount on the stack, ret 4)
-    void StopVoice864();                    // 0x00150620 (this=EDI)
+    void StopGlassDebris();                    // 0x00150620 (this=EDI)
     void AddCarAlarm(CCarEntity *car);      // 0x00151EC0 (this and car on the stack, ret 8)
     void UpdateCarAlarms();                 // 0x001520D0 (this=ESI)
 
     // trackaudio.cpp; `pos` is a car's world position (&car->m_matrix->row[3]).
-    void Func_14D580(CCarEntity *car);                          // this=ECX, car=ESI
-    void Func_14EAC0(const CVec4 *pos, float t);                // this=ESI, pos=EDI, ret 4
-    void Func_14E780(char flag, int type, const CVec4 *pos, float t);   // this on the stack, flag=ECX, type=EDX, ret 0xC
+    void PlayGlassSideOrWindscreen(CCarEntity *car);                          // this=ECX, car=ESI
+    void PlayBodyDeform(const CVec4 *pos, float t);                // this=ESI, pos=EDI, ret 4
+    void PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t);   // this on the stack, flag=ECX, type=EDX, ret 0xC
     void Update();                                              // 0x0014C880 (this=EBX): per-frame update
-    void Func_151990();                                         // this=ESI
-    void Func_150670();                                         // this on the stack, ret 4
-    void Func_14C4E0();                                         // this=EBX: sets the set index at +0x8C1 from the race id
-    void Func_151B70();                                         // this=ESI
-    void Func_151D30();                                         // this=ESI
-    void Func_150B90();                                         // this on the stack, ret 4
-    void Func_150E80(bool active);                              // this and active on the stack, ret 8
-    void Func_150D40(const CVec4 *pos);                         // this=EBX, pos=EAX
-    void Func_14CDF0();                                         // this=EDI: releases the two crash streams
-    void Func_1513E0(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
-    void Func_151490(const CVec3f *pos, float t, bool flag);    // 0x151490 pos=EAX, flag=CL, this and t on the stack, ret 8
-    void Func_1512C0();                                         // this on the stack, ret 4
-    void Func_1516C0(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8: replay count cue
-    bool Func_1518F0(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
-    void Func_1509F0(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
+    void UpdateHornLoop();                                         // this=ESI
+    void UpdateGlassDebris();                                         // this on the stack, ret 4
+    void SelectTrackIndex();                                         // this=EBX: sets the set index at +0x8C1 from the race id
+    void UpdateRadiatorSteam();                                         // this=ESI
+    void UpdateFireLoop();                                         // this=ESI
+    void PlayKerbBounces();                                         // this on the stack, ret 4
+    void UpdateCrashStreams(bool active);                              // this and active on the stack, ret 8
+    void StartCrashStream(const CVec4 *pos);                         // this=EBX, pos=EAX
+    void ReleaseCrashStreams();                                         // this=EDI: releases the two crash streams
+    void GetTrackSoundDir(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
+    void PlayAirRam(const CVec3f *pos, float t, bool flag);    // 0x151490 pos=EAX, flag=CL, this and t on the stack, ret 8
+    void StartHeartbeat();                                         // this on the stack, ret 4
+    void PlayExplosion(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8: replay count cue
+    bool IsInListenerCone(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
+    void StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                      CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
-    void Func_14FC30(int type, const CVec4 *pos, float t);      // this=EAX, type=ECX, ret 8
+    void PlayPartRemove(int type, const CVec4 *pos, float t);      // this=EAX, type=ECX, ret 8
     // A field by its offset, for those that have no name above.
     template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
-    void Func_14D5F0(const CVec4 *pos, float t, bool zero);      // this=EAX, ret 0xC
-    void Func_14DB50(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
-    void Func_14D8A0(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
-    void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
+    void PlayGlassFront(const CVec4 *pos, float t, bool zero);      // this=EAX, ret 0xC
+    void PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
+    void PlayGlassSides(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
+    void PlayLargePartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
     // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
-    void Func_14E960(const CTrackCue *cue);
+    void PlayCue(const CTrackCue *cue);
     // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI).
-    void Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t);
+    void PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t);
     // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4). Must keep flag first: the callers push it last.
-    void Func_150480(bool flag, const CVec4 *pos, float t);
-    void Func_14F690(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8
-    void Func_14F3E0(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0
-    void Func_14E510(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
-    void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics/partdamage callers)
-    void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
-    void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
-    void Func_150040(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
-    void Func_150260(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
-    void Func_14F130(const CVec4 *pos, float t, bool zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
-    void Func_14EEA0(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
-    void Func_14DDF0(CCarEntity *car, float t);                  // 0x14DDF0 this=EAX, car on the stack, t=XMM0, ret 4
-    void Func_14D2C0(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX: one-shot crash cue at the car
+    void PlayWheelHit(bool flag, const CVec4 *pos, float t);
+    void PlayCarCrash(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8
+    void PlayCarNudge(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0
+    void PlayPropHit(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
+    void PlaySmallPartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics/partdamage callers)
+    void PlayLargePartRemove(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
+    void PlaySmallPartRemove(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
+    void PlayLargeBodyPartHit(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    void PlaySmallBodyPartHit(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    void PlayWorldCrash(const CVec4 *pos, float t, bool zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
+    void PlayWorldNudge(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
+    void PlayPayloadHit(CCarEntity *car, float t);                  // 0x14DDF0 this=EAX, car on the stack, t=XMM0, ret 4
+    void PlayTrafficWorldHit(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX: one-shot crash cue at the car
 };
 
 #define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
@@ -131,20 +131,20 @@ struct CStreamVoice
     int           handle;               // +0x16C RenderWare audio stream handle
     int           state;                // +0x170 4 and 5 = stopping, 6 = faded out
     char          pad174[0x18C - 0x174];
-    unsigned char m_18C;                // +0x18C
+    unsigned char m_streamGroup;                // +0x18C
     unsigned char flags18D;             // +0x18D bit 4
     char          pad18E[0x195 - 0x18E];
     char          m_195;                // +0x195
     char          m_196;                // +0x196
-    bool Func_1CB900b();                // 0x1CB900 (this=ESI) returns true
-    void Func_1CB7E0();                 // 0x1CB7E0 (this=EAX): per-frame update of one voice
-    void Func_1CB970();                 // 0x1CB970 (this=EDI): releases the stream
-    bool Func_1CBB50(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info
-    void Func_1CBA60();                 // this=ESI
-    void Func_1CBBC0(unsigned remaining, int value);   // 0x1CBBC0 (this=ESI, remaining=EAX, value on the stack, ret 4)
-    void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
-    void Func_1CBD50(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
-    bool Func_1CB5B0(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file
+    bool Close();                // 0x1CB900 (this=ESI) returns true
+    void Update();                 // 0x1CB7E0 (this=EAX): per-frame update of one voice
+    void Release();                 // 0x1CB970 (this=EDI): releases the stream
+    bool GetPlayingInfo(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info
+    void ApplyVolume();                 // this=ESI
+    void RequestData(unsigned remaining, int value);   // 0x1CBBC0 (this=ESI, remaining=EAX, value on the stack, ret 4)
+    void SetMixLevels(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
+    void AttachVoices(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
+    bool OpenFile(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file
 };
 
 // The car record as 0x14D0F0 reads it (the same object as CCarEntity/CVehicle), and its racer.
@@ -153,20 +153,20 @@ struct CTrackCar
     char     pad000[0xBC];
     float    m_speed;                   // +0x0BC
     char     pad0C0[0x1F0 - 0xC0];
-    float    m_1F0;                     // +0x1F0 divisor of the frame time
+    float    m_mass;                     // +0x1F0 divisor of the frame time
     char     pad1F4[0x204 - 0x1F4];
     CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
     char     pad208[0x210 - 0x208];
-    bool     m_210;                     // +0x210
+    bool     m_crashed;                     // +0x210
     char     pad211;
-    bool     m_212;                     // +0x212
+    bool     m_touching;                     // +0x212
     char     pad213[0x13F4 - 0x213];
     struct CTrackCarRacer *m_racer;     // +0x13F4
     char     pad13F8[0x1540 - 0x13F8];
     bool     m_1540;                    // +0x1540
     // 0x0014D0F0 (this=ESI, `ta` and `t` on the stack, ret 8): feeds the car's
     // position to the track audio (loop slot of the opponent's racer, one-shots, fades).
-    void Func_14D0F0(CTrackAudio *ta, float t);
+    void PlayWorldContact(CTrackAudio *ta, float t);
 };
 struct CTrackCarRacer
 {

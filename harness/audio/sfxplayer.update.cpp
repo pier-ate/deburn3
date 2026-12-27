@@ -1,4 +1,4 @@
-// p247: stand-ins for the callees of CVehicleAudioMgr::Func_13EF40 (0x13EF40).
+// p247: stand-ins for the callees of CVehicleAudioMgr::UpdateGameAudio (0x13EF40).
 #include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -22,7 +22,7 @@ void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_4D538C };   // esc33
 // 0x153E50: this=EAX.
 void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }
 // 0x145F60: this on the stack, ret 4.
-void CAudioGame1A90::Func_145F60() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
+void CAudioGame1A90::Update() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
 // 0x13B270: set on the stack, ret 4.
 // esc357: CONV_STACK(set) (ASM_OPAQUE alone left set in EAX).
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set) { CONV_STACK(set); ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_ufSink = (int)set; g_ufFp(); }
@@ -38,7 +38,7 @@ void CTrackAudio::Update()
 // 0x155FD0: this on the stack, ret 4.
 void CProximityAudio::Update() { CONV_STACK_THIS(); g_ufSink = (int)m_lastTime; g_ufFp(); }
 // 0x152720: this=ESI (used twice after a call).
-void CEngineDsp::Func_152720() { g_ufFp(); g_ufSink = ((int *)this)[0]; g_ufFp(); g_ufSink = ((int *)this)[1]; }
+void CEngineDsp::Update() { g_ufFp(); g_ufSink = ((int *)this)[0]; g_ufFp(); g_ufSink = ((int *)this)[1]; }
 // 0x20A200 (XDK, cdecl, outside LTCG).
 struct SI3DL2Listener;
 extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params)

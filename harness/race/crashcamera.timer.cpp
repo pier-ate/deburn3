@@ -19,16 +19,16 @@ static volatile int g_tmSink[4];
 static volatile float g_tmF;
 
 // 0x15D730 CFlowTimer::Progress: this=ECX, result in XMM0; a leaf. esc469: the real body (camera/blendcamera.cpp,
-// switch on mode with the owner clock read inline); the old `(g_tmF - f164) / f168` form took this in EAX.
+// switch on mode with the owner clock read inline); the old `(g_tmF - startTime) / duration` form took this in EAX.
 float CFlowTimer::Progress()
 {
     float t;
     switch (mode) {
     case 0:  t = *(float *)(owner + 0xC28); break;
     case 1:  t = *(float *)(owner + 0xC2C); break;
-    case 2:  t = f16C; break;
+    case 2:  t = ownTime; break;
     }
-    return (t - f164) / f168;
+    return (t - startTime) / duration;
 }
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns the section).

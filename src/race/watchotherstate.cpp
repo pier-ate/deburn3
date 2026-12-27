@@ -60,7 +60,7 @@ void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
         unsigned *p = racerSlot;
         flow->m_b70 = p[0];
     }
-    flow->Func_167CE0(8);
+    flow->SetActiveBehaviour(8);
 }
 
 // FUNCTION: 0x00168e50

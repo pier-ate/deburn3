@@ -175,16 +175,16 @@ bool CB3GlobeComponent::Prepare(int sel)
     m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
-            g_memoryManager.m_rec904.busy = 2;
+            g_memoryManager.m_globeData.busy = 2;
             g_globeMesh = 0;
         }
         g_feFade.m_texDict.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
-    m_58 = sel;
-    m_5c = sel;
-    m_54 = 0;
-    m_60 = 0.0f;
+    m_region = sel;
+    m_targetRegion = sel;
+    m_state = 0;
+    m_stateTime = 0.0f;
     profile = g_profile;
     *((char *)&g_game + 0x2d09a) = 0;
 
@@ -313,17 +313,17 @@ bool CB3GlobeComponent::Show()
     m_sprite = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
-            g_memoryManager.m_rec904.busy = 2;
+            g_memoryManager.m_globeData.busy = 2;
             g_globeMesh = 0;
         }
         g_feFade.m_texDict.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
-    m_58 = 3;
-    m_5c = 3;
-    m_54 = 8;
-    m_60 = 0.0f;
-    m_64 = 0.0f;
+    m_region = 3;
+    m_targetRegion = 3;
+    m_state = 8;
+    m_stateTime = 0.0f;
+    m_spinAngle = 0.0f;
     return true;
 }
 
@@ -334,13 +334,13 @@ struct SGlobeData                       // the record at sprite + 0x20, which th
 {
     SGlobeVec3 pos;                     // +0x00 (sprite +0x20)
     char       pad0C[0x16 - 0x0C];
-    unsigned char b36;                  // +0x16 (sprite +0x36)
-    char b37;                           // +0x17
+    unsigned char highlight;                  // +0x16 (sprite +0x36)
+    char highlightRegion;                           // +0x17
 };
 struct SGlobeSprite
 {
     char       pad00[0x34];             // position, angles and scale words (CSprite::SetAngles / SetScale)
-    unsigned char b34, b35;             // +0x34
+    unsigned char globeAlpha, reveal;             // +0x34
     CSprite *Sp() { return (CSprite *)this; }
 };
 typedef char CheckSize_SGlobeData[sizeof(SGlobeData) == 0x18 ? 1 : -1];
@@ -370,7 +370,7 @@ static __forceinline void SetStripColours9(void *const *blk, const CVec4 &white,
     ((CFeSpriteDef *)blk[8])->colour = tint;
 }
 
-// The sound when the globe arrives. Must stay a wrapper: a direct call from Slot0 changes the registers of FindSound
+// The sound when the globe arrives. Must stay a wrapper: a direct call from UpdateFrame changes the registers of FindSound
 // (0x1C9E50).
 static __forceinline void GlobeMoveCue()
 {
@@ -385,18 +385,18 @@ static __forceinline void GlobeMoveCue()
 #pragma inline_depth(0)
 static inline void SetCamPos(CB3GlobeComponent *g, const CVec4 &v) { TGPOS(g) = v; }
 #pragma inline_depth()
-// The turn is done: snap to the new region (m_60 is cleared right after this in state 3, after the strip in state 4).
+// The turn is done: snap to the new region (m_stateTime is cleared right after this in state 3, after the strip in state 4).
 static __forceinline void TurnDoneSnap(CB3GlobeComponent *g, float &pitch, float &yaw)
 {
-    g->m_58 = g->m_5c;
+    g->m_region = g->m_targetRegion;
     SetCamPos(g, kGlobeCamA);
-    pitch = kGlobePitch[g->m_58];
-    yaw = kGlobeYaw[g->m_58];
+    pitch = kGlobePitch[g->m_region];
+    yaw = kGlobeYaw[g->m_region];
     { SGlobeData *d_ = TGD(g); const CVec4 &p_ = TGPOS(g); d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
     TG(g)->Sp()->SetAngles(pitch, yaw);
-    TG(g)->b34 = 0xff;
-    TG(g)->b35 = 0xff;
-    { SGlobeData *d_ = TGD(g); d_->b37 = 0xff; d_->b36 = 0; }
+    TG(g)->globeAlpha = 0xff;
+    TG(g)->reveal = 0xff;
+    { SGlobeData *d_ = TGD(g); d_->highlightRegion = 0xff; d_->highlight = 0; }
     TG(g)->Sp()->SetScale(1.0f, 0.0f);
 }
 
@@ -407,7 +407,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
         if (g->m_blk[1]) {
             CVec4 white;
             CVec2 uv1, uv0;
-            switch (g->m_58) {
+            switch (g->m_region) {
             case 0: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
             case 1: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
             case 2: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
@@ -431,7 +431,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
         }
         if (g->m_blk[3]) {
             char text[6];               // enough: the count is at most 173
-            sprintf(text, "%d/",*(int *)((char *)g + 0x70 + g->m_58 * 4));
+            sprintf(text, "%d/",*(int *)((char *)g + 0x70 + g->m_region * 4));
             unsigned short *dst = (unsigned short *)((char *)g + 0x90);
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.8f);
@@ -439,7 +439,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
         }
         if (g->m_blk[4]) {
             char text[6];
-            sprintf(text, "%d",*(int *)((char *)g + 0x7c + g->m_58 * 4));
+            sprintf(text, "%d",*(int *)((char *)g + 0x7c + g->m_region * 4));
             unsigned short *dst = (unsigned short *)((char *)g + 0x9c);
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.5f);
@@ -457,26 +457,26 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
 static __forceinline void TurnDoneEnd(CB3GlobeComponent *g)
 {
     *(float *)((char *)g + 0x6c) = 0.0f;
-    g->m_54 = 2;
+    g->m_state = 2;
     GlobeMoveCue();
 }
 
 // Turning: blend the pitch and yaw between the old and the new region, the shorter way round (`back`: state 4).
 static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitch, float &yaw)
 {
-    float angle = g->m_60 * 720.0f;
+    float angle = g->m_stateTime * 720.0f;
     angle *= g_k3A1248;                 // must be a statement of its own
     float b = (Cos(angle) + 1.0f) * 0.5f;
     float inv = 1.0f - b;
     float one = 1.0f;                   // ONLY-MATCHING: `* one` changes nothing
     if (!back) {
-        int to = g->m_5c;
-        const float &newPitch = kGlobePitch[g->m_5c];   // must be a reference, and first
-        float oldShare = kGlobePitch[g->m_58];
+        int to = g->m_targetRegion;
+        const float &newPitch = kGlobePitch[g->m_targetRegion];   // must be a reference, and first
+        float oldShare = kGlobePitch[g->m_region];
         float newShare = (int)g > 0 ? newPitch : newPitch;  // ONLY-MATCHING: equal arms
         pitch = newShare * inv + oldShare * b;
-        b = (b * one) * kGlobeYaw[g->m_58];
-        if (kGlobeYaw[to] > kGlobeYaw[g->m_58]) {
+        b = (b * one) * kGlobeYaw[g->m_region];
+        if (kGlobeYaw[to] > kGlobeYaw[g->m_region]) {
             if ((int)g > to * 4)        // ONLY-MATCHING: equal arms
                 inv = kGlobeYaw[to] * (inv * one);
             else
@@ -487,21 +487,21 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitc
             yaw = (kGlobeYaw[to] + 360.0f) * inv + b;
         }
     } else {
-        pitch = kGlobePitch[g->m_5c] * inv + kGlobePitch[g->m_58] * b;
-        inv = (inv * one) * kGlobeYaw[g->m_5c];     // must stand before the test
-        if (kGlobeYaw[g->m_58] > kGlobeYaw[g->m_5c])
-            yaw = kGlobeYaw[g->m_58] * b + inv;
+        pitch = kGlobePitch[g->m_targetRegion] * inv + kGlobePitch[g->m_region] * b;
+        inv = (inv * one) * kGlobeYaw[g->m_targetRegion];     // must stand before the test
+        if (kGlobeYaw[g->m_region] > kGlobeYaw[g->m_targetRegion])
+            yaw = kGlobeYaw[g->m_region] * b + inv;
         else
-            yaw = (kGlobeYaw[g->m_58] + 360.0f) * b + inv;
+            yaw = (kGlobeYaw[g->m_region] + 360.0f) * b + inv;
     }
     SetCamPos(g, kGlobeCamA);
     { SGlobeData *d_ = TGD(g); const CVec4 &p_ = TGPOS(g); d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
     TG(g)->Sp()->SetAngles(pitch, yaw);
-    TG(g)->b34 = 0xff;
-    TG(g)->b35 = 0xff;
-    { SGlobeData *d_ = TGD(g); d_->b37 = 0xff; d_->b36 = 0; }
+    TG(g)->globeAlpha = 0xff;
+    TG(g)->reveal = 0xff;
+    { SGlobeData *d_ = TGD(g); d_->highlightRegion = 0xff; d_->highlight = 0; }
     TG(g)->Sp()->SetScale(1.0f, 0.0f);
-    float c = ClampF(g->m_60 * 4.0f, 0.0f, 1.0f);
+    float c = ClampF(g->m_stateTime * 4.0f, 0.0f, 1.0f);
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -523,10 +523,10 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 }
 
 // FUNCTION: 0x000c6720
-// Slot 0, the per-frame update. m_54 is the state: 8 = spins, no strip, 0 = appears, 1 = strip appears, 2 = at rest with
-// the chosen region pulsing, 3 / 4 = turns to region m_5c (the two directions), 5 / 6 = flies out, 7 = gone.
+// Slot 0, the per-frame update. m_state is the state: 8 = spins, no strip, 0 = appears, 1 = strip appears, 2 = at rest with
+// the chosen region pulsing, 3 / 4 = turns to region m_targetRegion (the two directions), 5 / 6 = flies out, 7 = gone.
 // The split sums and products, and the ways the position and the colours are copied in each state, must stay.
-void CB3GlobeComponent::Slot0(int arg)
+void CB3GlobeComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     int parent = g_feFade.m_texDict.m_textureId;
@@ -534,7 +534,7 @@ void CB3GlobeComponent::Slot0(int arg)
         m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
         if (!InitGlobeSprite(m_sprite)) {
             if (g_globeMesh) {
-                g_memoryManager.m_rec904.busy = 2;
+                g_memoryManager.m_globeData.busy = 2;
                 g_globeMesh = 0;
             }
             g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -546,35 +546,35 @@ void CB3GlobeComponent::Slot0(int arg)
 #define POS FLD(CVec4, 0x10)                // where the globe stands
 #define GD ((SGlobeData *)((char *)m_sprite + 0x20))
 #define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&POS; }
-#define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->b37 = (a); d_->b36 = (b); }
-#define SPRITE_FLAGS() { GS->b34 = 0xff; GS->b35 = 0xff; SET_B3637(0xff, 0); }
+#define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->highlightRegion = (a); d_->highlight = (b); }
+#define SPRITE_FLAGS() { GS->globeAlpha = 0xff; GS->reveal = 0xff; SET_B3637(0xff, 0); }
     float pitch, yaw;                   // the globe's angles, one pair for every state
-    switch (m_54) {
+    switch (m_state) {
     case 8:
-        m_60 = 0.0f;
+        m_stateTime = 0.0f;
         SetGlobePos(POS, -100.0f, 0.0f, 1000.0f);
-        m_64 = dt * krSpinSpeed + m_64;
-        if (m_64 > 360.0f)
-            m_64 = m_64 - 360.0f;
+        m_spinAngle = dt * krSpinSpeed + m_spinAngle;
+        if (m_spinAngle > 360.0f)
+            m_spinAngle = m_spinAngle - 360.0f;
         COPY_POS();
-        GS->Sp()->SetAngles(10.0f, m_64);
-        GS->b34 = 0xff;
-        GS->b35 = 0xff;
+        GS->Sp()->SetAngles(10.0f, m_spinAngle);
+        GS->globeAlpha = 0xff;
+        GS->reveal = 0xff;
         SET_B3637(0xff, 0xff);
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
     case 0: {
-        m_60 = m_60 + dt;
+        m_stateTime = m_stateTime + dt;
         POS = kGlobeCamA;
-        pitch = kGlobePitch[m_58];
-        yaw = kGlobeYaw[m_58];
-        if (m_60 > krArriveTime) {
+        pitch = kGlobePitch[m_region];
+        yaw = kGlobeYaw[m_region];
+        if (m_stateTime > krArriveTime) {
             GlobeMoveCue();
             CFeSpriteDef *sprite = m_sprite;
             // ONLY-MATCHING: the two borders make no code; they keep the stores where they are
             BLOCK_BORDER(globe_c6720_load)
-            m_60 = 0.0f;
-            m_54 = 1;
+            m_stateTime = 0.0f;
+            m_state = 1;
             BLOCK_BORDER(globe_c6720_copy)
             ((SGlobeData *)((char *)sprite + 0x20))->pos = *(SGlobeVec3 *)&POS;
             GS->Sp()->SetAngles(pitch, yaw);
@@ -582,13 +582,13 @@ void CB3GlobeComponent::Slot0(int arg)
             GS->Sp()->SetScale(1.0f, 0.0f);
             return;
         }
-        float deg = m_60 * g_k386EF4[0] * 180.0f;
+        float deg = m_stateTime * g_k386EF4[0] * 180.0f;
         float rad = (deg + 180.0f) * g_k3A1248;
         float stripAlpha = (Cos(rad) + 1.0f) * 0.5f;
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
-        GS->b34 = 0xff;
-        GS->b35 = (unsigned char)(stripAlpha * 255.0f);
+        GS->globeAlpha = 0xff;
+        GS->reveal = (unsigned char)(stripAlpha * 255.0f);
         SET_B3637(0xff, 0);
         GS->Sp()->SetScale(1.0f, 0.0f);
         CVec4 white;
@@ -610,13 +610,13 @@ void CB3GlobeComponent::Slot0(int arg)
         white.w = 1.0f;
         SetStripColours9(m_blk, white, tint);
         FLD(float, 0x6c) = 1.25f;
-        m_54 = 2;
+        m_state = 2;
         return;
     }
     case 2: {
         float v;
-        if (m_60 > 0.6f) {
-            float x = (m_60 - 0.6f) * 1.6666666f;
+        if (m_stateTime > 0.6f) {
+            float x = (m_stateTime - 0.6f) * 1.6666666f;
             x -= (float)(int)FloorF(x);
             float deg = x * 360.0f;     // must be a local
             v = Cos(deg * g_k3A1248);
@@ -625,7 +625,7 @@ void CB3GlobeComponent::Slot0(int arg)
             v *= -0.25f;                    // must be a statement of its own (0xC6B29)
             v += 0.5f;
         } else {
-            float x = m_60 * 1.6666666f;
+            float x = m_stateTime * 1.6666666f;
             if (x > 0.0f) {
                 x *= 180.0f;
                 x += 180.0f;
@@ -658,23 +658,23 @@ void CB3GlobeComponent::Slot0(int arg)
             SetStripColours4(m_blk, white, tint);
         }
         FLD(float, 0x6c) = FLD(float, 0x6c) + dt;
-        m_60 = m_60 + dt;
+        m_stateTime = m_stateTime + dt;
         POS = kGlobeCamA;
-        pitch = kGlobePitch[m_58];
-        yaw = kGlobeYaw[m_58];
+        pitch = kGlobePitch[m_region];
+        yaw = kGlobeYaw[m_region];
         { SGlobeData *d_ = GD; d_->pos.x = POS.x; d_->pos.y = POS.y; d_->pos.z = POS.z; }
         GS->Sp()->SetAngles(pitch, yaw);
-        GS->b34 = 0xff;
-        GS->b35 = 0xff;
-        SET_B3637((unsigned char)m_58, (unsigned char)(v * 255.0f));
+        GS->globeAlpha = 0xff;
+        GS->reveal = 0xff;
+        SET_B3637((unsigned char)m_region, (unsigned char)(v * 255.0f));
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
     }
     case 3:
-        m_60 = m_60 + dt;
-        if (m_60 > 0.25f) {
+        m_stateTime = m_stateTime + dt;
+        if (m_stateTime > 0.25f) {
             TurnDoneSnap(this, pitch, yaw);
-            m_60 = 0.0f;
+            m_stateTime = 0.0f;
             TurnDoneStrip(this);
             TurnDoneEnd(this);
             return;
@@ -682,11 +682,11 @@ void CB3GlobeComponent::Slot0(int arg)
         TurnBlend(this, false, pitch, yaw);
         return;
     case 4:
-        m_60 = m_60 + dt;
-        if (m_60 > 0.25f) {
+        m_stateTime = m_stateTime + dt;
+        if (m_stateTime > 0.25f) {
             TurnDoneSnap(this, pitch, yaw);
             TurnDoneStrip(this);
-            m_60 = 0.0f;
+            m_stateTime = 0.0f;
             TurnDoneEnd(this);
             return;
         }
@@ -694,44 +694,44 @@ void CB3GlobeComponent::Slot0(int arg)
         return;
     case 5:
     case 6: {
-        m_60 = m_60 + dt;
-        GS->Sp()->SetAngles(kGlobePitch[m_58], kGlobeYaw[m_58]);
-        GS->b35 = 0xff;
+        m_stateTime = m_stateTime + dt;
+        GS->Sp()->SetAngles(kGlobePitch[m_region], kGlobeYaw[m_region]);
+        GS->reveal = 0xff;
         SET_B3637(0xff, 0);
-        if (m_60 > 0.15f && m_54 == 5)
-            m_54 = 6;
-        if (m_60 > 0.25f) {
-            m_60 = 0.0f;
-            m_54 = 7;
+        if (m_stateTime > 0.15f && m_state == 5)
+            m_state = 6;
+        if (m_stateTime > 0.25f) {
+            m_stateTime = 0.0f;
+            m_state = 7;
             POS = kGlobeCamB;
             { SGlobeData *d_ = GD; const CVec4 &p_ = POS; d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
-            GS->b34 = 0;
+            GS->globeAlpha = 0;
             // (0, 1) here and in state 7, (1, 0) everywhere else (0xC7828)
             GS->Sp()->SetScale(0.0f, 1.0f);
             return;
         }
         float a = 1.0f;
-        if (m_60 > 0.25f)
+        if (m_stateTime > 0.25f)
             a = 0.0f;
-        else if (m_60 > 0.0f)
-            a = 1.0f - m_60 * 4.0f;
+        else if (m_stateTime > 0.0f)
+            a = 1.0f - m_stateTime * 4.0f;
         float bb = 1.0f;
-        if (m_60 > 0.25f)
+        if (m_stateTime > 0.25f)
             bb = 0.0f;
-        else if (m_60 > 0.15f)
-            bb = 1.0f - (m_60 - 0.15f) * 10.000001f;
+        else if (m_stateTime > 0.15f)
+            bb = 1.0f - (m_stateTime - 0.15f) * 10.000001f;
         float cc = 0.0f;
-        if (m_60 > 0.25f)
+        if (m_stateTime > 0.25f)
             cc = 1.0f;
-        else if (m_60 > 0.0f)
-            cc = m_60 * 4.0f;
+        else if (m_stateTime > 0.0f)
+            cc = m_stateTime * 4.0f;
         float deg = a * 180.0f;
         float cs = Cos((deg + 180.0f) * g_k3A1248);
         POS = LerpCall(kGlobeCamA, kGlobeCamB, cc * cc);    // the result must not get a name
         COPY_POS();
-        GS->b34 = (unsigned char)(bb * 255.0f);
+        GS->globeAlpha = (unsigned char)(bb * 255.0f);
         GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);
-        float stripAlpha = 1.0f - m_60 * 3.3333333f;
+        float stripAlpha = 1.0f - m_stateTime * 3.3333333f;
         CVec4 tint = g_feFade.colour;
         CVec4 white;
         white.x = 1.0f;
@@ -744,23 +744,23 @@ void CB3GlobeComponent::Slot0(int arg)
     }
     case 7:
         POS = kGlobeCamB;
-        pitch = kGlobePitch[m_58];
-        yaw = kGlobeYaw[m_58];
+        pitch = kGlobePitch[m_region];
+        yaw = kGlobeYaw[m_region];
         {
-            float *timer = &m_60;           // must go through a pointer
+            float *timer = &m_stateTime;           // must go through a pointer
             CFeSpriteDef *sprite = m_sprite;    // must be read before the store
             *timer = 0.0f;
             SGlobeData *data = (SGlobeData *)((char *)sprite + 0x20);
             data->pos = *(SGlobeVec3 *)&POS;
         }
         GS->Sp()->SetAngles(pitch, yaw);
-        GS->b34 = 0;
-        GS->b35 = 0xff;
+        GS->globeAlpha = 0;
+        GS->reveal = 0xff;
         SET_B3637(0xff, 0);
         GS->Sp()->SetScale(0.0f, 1.0f);   // 0xC7AA2
         return;
     default:
-        m_60 = 0.0f;
+        m_stateTime = 0.0f;
         return;
     }
 #undef GS
@@ -778,7 +778,7 @@ void CB3GlobeComponent::Release()
     CGlobeMesh *mesh = g_globeMesh;
     m_active = false;
     if (mesh) {
-        g_memoryManager.m_rec904.busy = 2;
+        g_memoryManager.m_globeData.busy = 2;
         g_globeMesh = 0;
     }
     g_feFade.m_texDict.Free(m_layer, m_sprite);
@@ -822,14 +822,14 @@ void CB3GlobeComponent::Release()
 }
 
 // FUNCTION: 0x000c7c20
-// Starts the turn from region m_58 to `target`, in the direction (state 3 or 4) that is shorter with three regions.
+// Starts the turn from region m_region to `target`, in the direction (state 3 or 4) that is shorter with three regions.
 void __fastcall CB3GlobeComponent::TurnTo(int target)
 {
-    int cur = m_58;
-    m_60 = 0.0f;
+    int cur = m_region;
+    m_stateTime = 0.0f;
     if (target > cur)
-        m_54 = (target - cur == 1) ? 3 : 4;
+        m_state = (target - cur == 1) ? 3 : 4;
     else
-        m_54 = (cur - target == 1) ? 4 : 3;
-    m_5c = target;
+        m_state = (cur - target == 1) ? 4 : 3;
+    m_targetRegion = target;
 }

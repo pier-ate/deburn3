@@ -21,7 +21,7 @@ static volatile float g_onlF[16];
 static volatile int g_xblA, g_xblB, g_xblC;
 static void *volatile g_xblEsc4[4];
 
-void CB3OnlineConnectingPage::Slot1() {}
+void CB3OnlineConnectingPage::Release() {}
 // w56b: 0x96520 PollAuth is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
 // EDI); the old this=EBX stand-in is gone.
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -63,8 +63,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_xblEscape2[] = { &g_fe_46889C };
-// 0x1BA970 CLobbyClient::OpenSession: this=ECX, two stack arguments, ret 8; calls out.
-int CLobbyClient::OpenSession(const char *name, int port)
+// 0x1BA970 CLobbyClient::ConnectToServer: this=ECX, two stack arguments, ret 8; calls out.
+int CLobbyClient::ConnectToServer(const char *name, int port)
 {
     CONV_STACK(name);
     CONV_STACK(port);
@@ -99,8 +99,8 @@ char g_xnetLinkStorage[0x100];
 void *volatile g_xblEscape[] = { &g_fe_5A3749 };
 extern "C" void NetConnIdle() { g_onlClob(); }
 PIN_FUNC(NetConnIdle);
-// 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
-bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
+// 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.
+bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
 {
     CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB);
@@ -111,8 +111,8 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     g_onlClob();
     return g_onlSink[1] != 0;
 }
-// 0xFC5D0 CNetSession::Func_FC5D0: this=EAX, a on the stack, ret 4; returns AL.
-bool CNetSession::Func_FC5D0(int a)
+// 0xFC5D0 CNetSession::Prepare: this=EAX, a on the stack, ret 4; returns AL.
+bool CNetSession::Prepare(int a)
 {
     CONV_STACK(a);
     bool r = m_active && a == m_numPlayers;     // this read before the call: this=EAX as the game's
@@ -126,9 +126,9 @@ static __declspec(noinline) void XblSessionKeep(CNetSession *s)
     g_onlSink[7] = s->m_numPlayers;
     g_onlSink[8] = s->m_active;
 }
-// 0x1B7A40 CNetSession::Func_1B7A40: this=EAX, a=ECX, link=EDI, b and time on the stack, ret 8.
+// 0x1B7A40 CNetSession::PrepareManager: this=EAX, a=ECX, link=EDI, b and time on the stack, ret 8.
 // f38y: declared (link, a, b, time): the caller then loads ECX before EDI as the game does (right to left).
-bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
+bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
 {
     CONV_STACK(b);
     CONV_STACK(time);
@@ -160,6 +160,6 @@ static __declspec(noinline) void ActivateCaller()
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen6840;
-    s->Slot0();
+    s->Update();
     ActivateCaller();
 }

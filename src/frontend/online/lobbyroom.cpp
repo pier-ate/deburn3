@@ -61,8 +61,8 @@ inline float UnplacedConstants263(float r) { return r * krPopupWidth; }
 // Sets the lobby's name callback. ONLY-MATCHING: must be a helper of its own, or OnPlayerName 0x9F790 changes.
 static __forceinline void SetNameCallback(void *screen)
 {
-    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
-    g_netSession.m_lobby.m_buddyCb[1] = (int)screen;
+    g_netSession.m_lobby.m_chatCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_chatCb[1] = (int)screen;
 }
 #include "core/vec2init.h"
 
@@ -72,9 +72,9 @@ static __forceinline void SetNameCallback(void *screen)
 // under the lobby name.
 bool CB3OnlineOpenLobbyPage::Open()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -91,20 +91,20 @@ bool CB3OnlineOpenLobbyPage::Open()
     } while (n != 0);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_454 = text;
+    m_rowText = text;
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_458 = text;
-    Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_458, 0x20);
-    g_widgetMgr.m_w0A98.SetText(14, m_458);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4160.Prepare(1);
+    m_titleText = text;
+    Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_titleText, 0x20);
+    g_widgetMgr.m_heading.SetText(14, m_titleText);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_chatDisplay.Prepare(1);
     SetNameCallback(this);
-    g_widgetMgr.m_w0F40.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     ResetMenu();
-    Func_A86D0();
+    LayoutPlayerTable();
 
     const unsigned short *format = g_textBank->strings[0xBF1];
     struct { unsigned short text[30]; const unsigned short *override; } lobbyName;
@@ -131,9 +131,9 @@ bool CB3OnlineOpenLobbyPage::Open()
     return true;
 }
 
-// FUNCTION: 0x000a7130 ?Slot0@CB3OnlineOpenLobbyPage@@
+// FUNCTION: 0x000a7130 ?Update@CB3OnlineOpenLobbyPage@@
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
-void CB3OnlineOpenLobbyPage::Slot0()
+void CB3OnlineOpenLobbyPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -146,10 +146,10 @@ void CB3OnlineOpenLobbyPage::Slot0()
         UpdateChat();
         return;
     case STATE_PLAYERLIST:
-        Func_A76D0();
+        UpdateViewPlayers();
         return;
     case STATE_3:
-        Func_A7A00();
+        UpdatePlayerSelected();
         return;
     case STATE_4:
         PollLeavePrompt();
@@ -158,10 +158,10 @@ void CB3OnlineOpenLobbyPage::Slot0()
         UpdateSendingMail();
         return;
     case STATE_6:
-        PollPrompt6();
+        PollMailSentPrompt();
         return;
     case STATE_7:
-        Func_A8F80();
+        PollMutePrompt();
         return;
     case STATE_LEAVEPROMPT:
         PollLobbyRequest();
@@ -177,7 +177,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
     if (m_state == STATE_WAITING) {
         // Called through a pointer: the game's call is virtual.
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        if (lobby->GetRequestStatus() == LOBBYREQ_PENDING)
+        if (lobby->GetLobbyStatus() == LOBBYREQ_PENDING)
             return;
         m_state = STATE_MENU;
     }
@@ -201,13 +201,13 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
             return;
         case 2:
             CloseMenuWidget();
-            Func_A80F0();
-            g_sfx.Func_141440();
+            OpenChatKeyboard();
+            g_sfx.PlaySelect();
             return;
         case 3:
             CloseMenuWidget();
-            Func_A8330();
-            g_sfx.Func_141440();
+            ShowPlayerList();
+            g_sfx.PlaySelect();
             return;
         }
     } else if (g_game.input.MenuBack(0)) {
@@ -232,7 +232,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
 void CB3OnlineOpenLobbyPage::UpdateChat()
 {
     CONV_STACK_THIS();
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
@@ -268,12 +268,12 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
         return;
     }
     if (g_game.input.MenuPressed12(0)) {
-        w.Func_CDF80();
+        w.SelectShift();
         g_sfx.PlayKbSelect();
         return;
     }
     if (g_game.input.MenuPressed13(0)) {
-        w.SelectPage2();
+        w.SelectCapsLock();
         g_sfx.PlayKbSelect();
         return;
     }
@@ -284,7 +284,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
         if (p)
             pressed = p->menu.rep[14].pressed != 0;
         if (pressed) {
-            w.SelectPage3();
+            w.SelectSymbols();
             g_sfx.PlayKbSelect();
             return;
         }
@@ -297,7 +297,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
             pressed = p->menu.rep[15].pressed != 0;
         if (pressed) {
             g_sfx.PlayKbSelect();
-            w.SelectPage4();
+            w.SelectAccents();
             return;
         }
     }
@@ -339,37 +339,37 @@ static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
     return p;
 }
 
-// Func_A76D0 must play its sound through this helper: called directly, functions further down (FindSound 0x1C9E50) take
+// UpdateViewPlayers must play its sound through this helper: called directly, functions further down (FindSound 0x1C9E50) take
 // their parameters in other registers.
 static __forceinline void LobbyBackSound(bool loud)
 {
     g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, loud, 0.0f);
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a76d0 ?UpdateViewPlayers@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 2 (the list of players): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
-void CB3OnlineOpenLobbyPage::Func_A76D0()
+void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
 {
     CPad *pads[kNumPads];
-    LobbyListUpdate(g_netSession.m_lobby.m_3f0);
-    int total = LobbyListCount(g_netSession.m_lobby.m_3f0);
+    LobbyListUpdate(g_netSession.m_lobby.m_playerList);
+    int total = LobbyListCount(g_netSession.m_lobby.m_playerList);
     if (m_scroll >= total)
         m_scroll = total - 1;
-    m_468 = 0;
-    m_464 = -1;
-    g_netSession.m_lobby.ListPlayers(m_scroll, m_scroll + 8, (LobbyPlayerListCb)OnlineMenuRowCallback, this);
-    for (int i = m_468; i < 9; i++)
+    m_numListed = 0;
+    m_ownRow = -1;
+    g_netSession.m_lobby.ForAllPlayersInLobby(m_scroll, m_scroll + 8, (LobbyPlayerListCb)OnlineMenuRowCallback, this);
+    for (int i = m_numListed; i < 9; i++)
         *m_rows[i] = 0;
     int shown = total - m_scroll;
     if (shown >= 9)
         shown = 9;
     unsigned short cur = ListSetCountInline(&m_gameList, shown);
-    CFeListPos *view = (CFeListPos *)&m_24;     // m_24/m_26 = the scrolled view (pos, count)
+    CFeListPos *view = (CFeListPos *)&m_viewPos;     // m_viewPos/m_26 = the scrolled view (pos, count)
     unsigned short top = (unsigned short)(m_gameList.pos + m_scroll);
     view->count = (unsigned short)total;
     view->pos = top;
-    CB3PromptsComponent *pr = &g_widgetMgr.m_w0D80;
+    CB3PromptsComponent *pr = &g_widgetMgr.m_prompts;
     // ONLY-MATCHING: all arms are equal, the tests mean nothing.
     unsigned __int64 flags = cur > (unsigned short)shown
         ? (cur ? pr->Raw<unsigned __int64>(0x10) | 4 : pr->Raw<unsigned __int64>(0x10) | 4)
@@ -410,10 +410,10 @@ void CB3OnlineOpenLobbyPage::Func_A76D0()
     }
     if (g_game.input.MenuAccept(0)) {
         m_name[0] = 0;
-        g_netSession.m_lobby.Vfn17(m_gameList.pos + m_scroll, (PlayerListCb)OnlineMenuNameCallback, this);
+        g_netSession.m_lobby.GetPlayerInLobby(m_gameList.pos + m_scroll, (PlayerListCb)OnlineMenuNameCallback, this);
         if (m_name[0]) {
             CloseEntryWidgets();
-            Func_A84A0();
+            ShowPlayerMenu();
         }
     } else if (g_game.input.MenuBack(0)) {
         CloseEntryWidgets();
@@ -438,22 +438,22 @@ done:
     Style(m_gameList.pos) = g_feFade.m_selected;
 }
 
-// FUNCTION: 0x000a7a00 ?Func_A7A00@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a7a00 ?UpdatePlayerSelected@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 3 (the menu of the picked player): greys the accept hint for a disabled item, and on accept runs it (ask as a
 // friend, write a message, mute, ...; the player's own row has another first item); back returns to the list of players.
-void CB3OnlineOpenLobbyPage::Func_A7A00()
+void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
 {
-    unsigned __int64 hintFlags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
+    unsigned __int64 hintFlags = g_widgetMgr.m_prompts.Raw<unsigned __int64>(0x10);
     if (m_items[m_list.pos].enabled)
         hintFlags &= ~4ULL;
     else
         hintFlags |= 4;
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(hintFlags, 3);
+    g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(hintFlags, 3);
     if (g_game.input.MenuAccept(0) && !m_items[m_list.pos].enabled) {
         switch (m_list.pos) {
         case 0:
-            if (m_464 == m_gameList.pos) {
+            if (m_ownRow == m_gameList.pos) {
                 g_feFade.m_result = 0x2C;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -464,19 +464,19 @@ void CB3OnlineOpenLobbyPage::Func_A7A00()
             m_state = STATE_4;
             if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)OnlinePromptCallbackA, this) == 0) {
                 FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
-                g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_prompts.Release();
             } else {
                 FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
-                g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Prepare(4, 3);
+                g_widgetMgr.m_prompts.Release();
+                g_widgetMgr.m_prompts.Prepare(4, 3);
             }
             return;
         case 1:
             m_state = STATE_5;
-            g_widgetMgr.m_w0F40.Show(true, 0);
-            g_widgetMgr.m_w0F40.SetAllowableCharacters(0x27E);
-            g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x105, 0xF);
+            g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
+            g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
+            g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
             return;
         case 2:
             g_feFade.m_result = 0x2C;
@@ -488,8 +488,8 @@ void CB3OnlineOpenLobbyPage::Func_A7A00()
         case 3:
             m_state = STATE_7;
             FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
-            g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(0x104, 0xC);
+            g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(0x104, 0xC);
             return;
         case 4:
             g_feFade.m_result = 0x2A;
@@ -500,9 +500,9 @@ void CB3OnlineOpenLobbyPage::Func_A7A00()
             return;
         }
     } else if (g_game.input.MenuBack(0)) {
-        if (g_widgetMgr.m_w0AC4.m_active)
-            g_widgetMgr.m_w0AC4.Release();
-        Func_A8330();
+        if (g_widgetMgr.m_vSelect.m_active)
+            g_widgetMgr.m_vSelect.Release();
+        ShowPlayerList();
     } else if (g_game.input.MenuUp(0) && m_list.pos != 0) {
         m_list.pos--;
     } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
@@ -525,7 +525,7 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
     char chat[0x80];
     char text[200];
     if (m_state == STATE_1) {
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, chat, 0x80);
             g_netSession.m_lobby.SendChat(chat);
@@ -533,8 +533,8 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
             RestoreState();
         }
     } else if (m_state == STATE_5) {
-        g_widgetMgr.m_w0F40.Show(false, 0);
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, text, 200);
             m_state = STATE_6;
@@ -543,13 +543,13 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
             int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
                                                              BuddyErrorCallback, &g_buddyClient));
             if (error == 0) {
-                g_widgetMgr.m_w4BF0.GetSelectedName(text);
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
             } else {
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
             }
         } else {
@@ -559,23 +559,23 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
 }
 
 // FUNCTION: 0x000a7f50 ?RestoreState@CB3OnlineOpenLobbyPage@@
-// Leaves a pop-up state (1 or 5) for the state saved in m_45c and sets that state up again.
+// Leaves a pop-up state (1 or 5) for the state saved in m_returnState and sets that state up again.
 void CB3OnlineOpenLobbyPage::RestoreState()
 {
     if (m_state == STATE_1 || m_state == STATE_5) {
-        m_state = m_45c;
+        m_state = m_returnState;
         ::Func_A8BA0();
         if (m_state == STATE_MENU)
             ResetMenu();
         else if (m_state == STATE_PLAYERLIST)
-            Func_A8330();
+            ShowPlayerList();
         else if (m_state == STATE_3)
-            Func_A84A0();
+            ShowPlayerMenu();
     }
 }
 
 // FUNCTION: 0x000a7fa0 ?LeaveState@CB3OnlineOpenLobbyPage@@
-// Closes what the current state shows and opens the chat keyboard (Func_A80F0).
+// Closes what the current state shows and opens the chat keyboard (OpenChatKeyboard).
 void CB3OnlineOpenLobbyPage::LeaveState()
 {
     char s = m_state;
@@ -584,7 +584,7 @@ void CB3OnlineOpenLobbyPage::LeaveState()
     if (s != STATE_MENU) {
         if (s == STATE_PLAYERLIST) {
             CloseEntryWidgets();
-            Func_A80F0();
+            OpenChatKeyboard();
             return;
         }
         if (s != STATE_3)
@@ -592,7 +592,7 @@ void CB3OnlineOpenLobbyPage::LeaveState()
     }
     CloseMenuWidget();
 done:
-    Func_A80F0();
+    OpenChatKeyboard();
 }
 
 static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
@@ -616,12 +616,12 @@ void CB3OnlineOpenLobbyPage::ResetMenu()
     menuList->pos = 0;
     menuList->count = 4;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, menuList, m_items, false, krItemExtentX, false);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
+    g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, menuList, m_items, false, krItemExtentX, false);
+    g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
     if (g_fe_57BD1C) {
         m_state = STATE_WAITING;
-        g_netSession.Func_1B7CC0();
+        g_netSession.ClearAllPlayers();
         g_netSession.m_lobby.LeaveGame();
     }
 }
@@ -631,21 +631,21 @@ extern const CVec2 kHelpBoxPivot;  // 0x00406C68
 extern const CVec2 kHelpBoxSize;  // 0x00406C70
 extern const CVec2 kHelpTextSize;  // 0x00406C78
 
-// FUNCTION: 0x000a80f0 ?Func_A80F0@CB3OnlineOpenLobbyPage@@QAEXXZ
-// Enters state 1, typing a chat line (the old state is kept in m_45c): closes the menu, opens the keyboard and moves
+// FUNCTION: 0x000a80f0 ?OpenChatKeyboard@CB3OnlineOpenLobbyPage@@QAEXXZ
+// Enters state 1, typing a chat line (the old state is kept in m_returnState): closes the menu, opens the keyboard and moves
 // the chat box to its place above it. Func_A8BA0 undoes this.
-void CB3OnlineOpenLobbyPage::Func_A80F0()
+void CB3OnlineOpenLobbyPage::OpenChatKeyboard()
 {
-    m_45c = m_state;
+    m_returnState = m_state;
     m_state = STATE_1;
     CloseMenuWidget();
-    g_widgetMgr.m_w0F40.Show(true, 0);
-    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.SetupKeys(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // m_19 must stand first
-                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x40000144, 0xF);
-    CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
+    g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
+    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = 0x27E;
+    g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,    // m_capsLock must stand first
+                                    g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
+    g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x40000144, 0xF);
+    CB3ChatDisplayComponent &w = g_widgetMgr.m_chatDisplay;
     w.Raw<CVec2>(0x840) = kHelpBoxPosition;
     w.Raw<CVec2>(0x848) = kHelpBoxPivot;
     w.Raw<CVec2>(0x850) = kHelpBoxSize;
@@ -654,58 +654,58 @@ void CB3OnlineOpenLobbyPage::Func_A80F0()
     w.Raw<float>(0xA8) = 16.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
+        w.m_tableSprite->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
     off.y += 2.0f;
     w.m_root->pos = off;
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
+    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
                                               &w.Raw<CVec2>(0x850), 0x1D, 0);
     w.CheckTextLengths(9);
 }
 
-// FUNCTION: 0x000a8330 ?Func_A8330@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a8330 ?ShowPlayerList@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Opens the list of players (state 2): a framed table with a background panel, the scroll bar and
 // the button hints, and sets the nine row styles to the normal colour. The layout is at 0x405870..0x405880.
-void CB3OnlineOpenLobbyPage::Func_A8330()
+void CB3OnlineOpenLobbyPage::ShowPlayerList()
 {
     CVec2 zero(0.0f, 0.0f);
     m_state = STATE_PLAYERLIST;
     m_scroll = 0;
-    CB3TableComponent &box = g_widgetMgr.m_w49D0;
+    CB3TableComponent &box = g_widgetMgr.m_table;
     int root = g_feFade.m_texDict.m_textureId;
     box.m_active = true;
     box.m_0B = false;
     box.m_flags = 1;
     box.Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, box.m_layer + 1);
-    box.m_0c = text;
+    box.m_text = text;
     text->SetupAnchoredRect(m_pad58, &kListAnchor, &g_feFade.m_black, &zero, &kListSize);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, box.m_layer);
-        box.m_10 = (int)back;
+        box.m_panel = (int)back;
         if (box.m_flags & 2)
-            back->SetupPanelEx(&kListAnchor, &zero, &((CFeSpriteDef *)box.m_0c)->size, 0x1F, 0);
+            back->SetupPanelEx(&kListAnchor, &zero, &((CFeSpriteDef *)box.m_text)->size, 0x1F, 0);
         else
             back->SetupPanelEx(&kListAnchor, &zero, &kListSize, 0x1F, 0);
     }
     m_gameList.pos = 0;
     CFeListPos *gameList = &m_gameList;
     gameList->count = 9;
-    CB3TableSelectComponent &bar = g_widgetMgr.m_w4A10;
+    CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     bar.Raw<CFeListPos *>(0x0C) = gameList;
     bar.m_active = true;
     bar.m_0B = false;
     bar.Raw<int>(0x18) = -1;
     bar.Raw<int>(0x1C) = 0;
-    bar.Raw<void *>(0x10) = box.m_0c;
-    CFeListPos *scrollList = (CFeListPos *)&m_24;
+    bar.Raw<void *>(0x10) = box.m_text;
+    CFeListPos *scrollList = (CFeListPos *)&m_viewPos;
     scrollList->pos = 0;
     scrollList->count = 9;
-    g_widgetMgr.m_w6078.Init(&kScrollBarAnchorValue, &kListPivot, scrollList, krScrollBoxHeight);
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
+    g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchorValue, &kListPivot, scrollList, krScrollBoxHeight);
+    g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
     CVec4 *style = &Style(0);
     int n = 9;
     do {
@@ -714,10 +714,10 @@ void CB3OnlineOpenLobbyPage::Func_A8330()
     } while (--n);
 }
 
-// FUNCTION: 0x000a84a0 ?Func_A84A0@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a84a0 ?ShowPlayerMenu@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 3: builds the menu for the picked player. The buddy list tells which of the five rows are greyed out
 // (`pending` = is a friend, `online` = is muted, `invited` = asked us, `blocked` = was asked by us).
-void CB3OnlineOpenLobbyPage::Func_A84A0()
+void CB3OnlineOpenLobbyPage::ShowPlayerMenu()
 {
     CONV_ALIGN_NEED();
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
@@ -746,7 +746,7 @@ void CB3OnlineOpenLobbyPage::Func_A84A0()
         blocked = BuddyRosterIsAsked(entry) == 1;
     bool plain = !pending && !invited && !blocked;
     CFeListPos *menuList;
-    if (m_464 == m_gameList.pos) {
+    if (m_ownRow == m_gameList.pos) {
         menuList = &m_list;
         SetMenuItem(&m_items[0], g_textBank->strings[0x4f], false);
         menuList->count = 1;
@@ -761,10 +761,10 @@ void CB3OnlineOpenLobbyPage::Func_A84A0()
     }
     menuList->pos = 0;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, krItemExtentX, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, krItemExtentX, false);
     m_state = STATE_3;
-    g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
+    g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
 }
 
 // The menu's row table: 9 cell styles of 0x50 bytes from +0x160 (colour at +0x20), a table of 9
@@ -783,19 +783,19 @@ struct SMenuStyle                                           // 0x50
     float           size;                                   // +0x40
     CFont          *font;                                   // +0x44
     unsigned short *text;                                   // +0x48
-    int             m_4c;
+    int             style;
 };
 
-// FUNCTION: 0x000a86d0 ?Func_A86D0@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a86d0 ?LayoutPlayerTable@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Sets up the table of the player list: every row gets the normal colour, the small font and its text slot; the
 // rows are 26 high, the one column is 216 wide.
 // Every table must be addressed from `this`, no pointer locals.
-void CB3OnlineOpenLobbyPage::Func_A86D0()
+void CB3OnlineOpenLobbyPage::LayoutPlayerTable()
 {
     RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
     RawAt<int>(this, 0x60) = 9;
     RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
-    RawAt<unsigned short *>(this, 0x74) = m_454;
+    RawAt<unsigned short *>(this, 0x74) = m_rowText;
     RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
     RawAt<int>(this, 0x64) = 1;
     RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
@@ -815,7 +815,7 @@ void CB3OnlineOpenLobbyPage::Func_A86D0()
         (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;
         (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;
         (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_graphicsManager.m_fontSmall;
-        (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].style = 0;
         (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];
         (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);
         (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;
@@ -829,8 +829,8 @@ void CB3OnlineOpenLobbyPage::Func_A86D0()
 // out-of-line copy (a tail jump to the widget's Release).
 inline void CloseMenuWidget()
 {
-    if (g_widgetMgr.m_w0AC4.m_active)
-        g_widgetMgr.m_w0AC4.Release();
+    if (g_widgetMgr.m_vSelect.m_active)
+        g_widgetMgr.m_vSelect.Release();
 }
 
 // Where the chat box stands without the keyboard (0x406C80, 0x406C88, 0x4A3270).
@@ -842,8 +842,8 @@ extern const CVec2 kPromptBoxPivot;
 // Closes the keyboard and puts the chat box back in its normal place, with its frame (called from RestoreState).
 void Func_A8BA0()
 {
-    g_widgetMgr.m_w0F40.Show(false, 0);
-    CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
+    CB3ChatDisplayComponent &w = g_widgetMgr.m_chatDisplay;
     w.Raw<CVec2>(0x840) = kPromptBoxPosition;
     w.Raw<CVec2>(0x848) = kPromptBoxPivot;
     w.Raw<CVec2>(0x858) = w.Raw<CVec2>(0x850) = kPromptBoxSize;
@@ -851,42 +851,42 @@ void Func_A8BA0()
     w.Raw<float>(0xA8) = 9.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
+        w.m_tableSprite->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
     CVec2 spritePos = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
     spritePos.y += 2.0f;
     CFeSpriteDef *root = w.m_root;
     root->pos = spritePos;
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x850), 0x1E, 0);
+    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x850), 0x1E, 0);
     w.CheckTextLengths(9);
 }
 
 // FUNCTION: 0x000a8d70 ?CloseEntryWidgets@@YAXXZ
 void CloseEntryWidgets()
 {
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Release();
-    if (g_widgetMgr.m_w4A10.m_active) {
-        g_widgetMgr.m_w4A10.m_active = false;
-        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
-            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.Release();
+    if (g_widgetMgr.m_tableSelect.m_active) {
+        g_widgetMgr.m_tableSelect.m_active = false;
+        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
+            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Release();
+    if (g_widgetMgr.m_scrollBar.m_active)
+        g_widgetMgr.m_scrollBar.Release();
 }
 
 // FUNCTION: 0x000a8dd0 ?OnlineMenuRowCallback@@
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
                            int a7, CB3OnlineOpenLobbyPage *menu)
 {
-    Utf8ToUnicode(name, menu->m_rows[menu->m_468], 0x20);
+    Utf8ToUnicode(name, menu->m_rows[menu->m_numListed], 0x20);
     if (first)
-        menu->m_464 = menu->m_468;
-    menu->Style(menu->m_468) = g_feFade.colour;
-    menu->m_468++;
+        menu->m_ownRow = menu->m_numListed;
+    menu->Style(menu->m_numListed) = g_feFade.colour;
+    menu->m_numListed++;
     return true;
 }
 
@@ -902,8 +902,8 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
 // FUNCTION: 0x000a8e60 ?PollLeavePrompt@CB3OnlineOpenLobbyPage@@
 void CB3OnlineOpenLobbyPage::PollLeavePrompt()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+        g_widgetMgr.m_messageBox.DoRelease();
         CloseMenuWidget();
         ResetMenu();
     }
@@ -915,7 +915,7 @@ void CB3OnlineOpenLobbyPage::PollLeavePrompt()
 void CB3OnlineOpenLobbyPage::PollLobbyRequest()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    switch (lobby->GetRequestStatus()) {
+    switch (lobby->GetLobbyStatus()) {
     case LOBBYREQ_DONE:
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
@@ -951,12 +951,12 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
 }
 void OnlinePromptCallbackB(char flag, void *user);
 
-// FUNCTION: 0x000a8f80 ?Func_A8F80@CB3OnlineOpenLobbyPage@@QAEXXZ
+// FUNCTION: 0x000a8f80 ?PollMutePrompt@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 7: the "mute this player?" prompt. Accept (4) sends the request for the picked name
 // and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
-void CB3OnlineOpenLobbyPage::Func_A8F80()
+void CB3OnlineOpenLobbyPage::PollMutePrompt()
 {
-    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 4) {
         g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
         g_buddyClient.m_F0User = this;
@@ -966,7 +966,7 @@ void CB3OnlineOpenLobbyPage::Func_A8F80()
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
                 BuddyRosterSetMark(entry, error);
-            g_widgetMgr.m_w0E70.DoRelease();
+            g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];
             const unsigned short *button1 = 0;
@@ -975,10 +975,10 @@ void CB3OnlineOpenLobbyPage::Func_A8F80()
                 button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
             if (g_promptButtons[0].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_prompts.Release();
         } else {
-            g_widgetMgr.m_w0E70.DoRelease();
+            g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x4A];
             const unsigned short *button1 = 0;
@@ -987,15 +987,15 @@ void CB3OnlineOpenLobbyPage::Func_A8F80()
                 button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-            g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Prepare(4, 3);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_prompts.Release();
+            g_widgetMgr.m_prompts.Prepare(4, 3);
         }
     } else if (answer == 5) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         m_state = STATE_3;
     } else if (answer == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         CloseMenuWidget();
         ResetMenu();
     }
@@ -1007,7 +1007,7 @@ void CB3OnlineOpenLobbyPage::Func_A8F80()
 void CB3OnlineOpenLobbyPage::UpdateSendingMail()
 {
     CONV_STACK_THIS();
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
@@ -1016,7 +1016,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
             g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
             w.Show(false, 0);
             CloseMenuWidget();
-            Func_A84A0();
+            ShowPlayerMenu();
             return;
         }
     }
@@ -1036,10 +1036,10 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
-        w.Func_CDF80();
+        w.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed13(0)) {
-        w.SelectPage2();
+        w.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -1049,7 +1049,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
             if (p)
                 pressed = p->menu.rep[14].pressed != 0;
             if (pressed) {
-                w.SelectPage3();
+                w.SelectSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -1062,19 +1062,19 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
                 pressed = p->menu.rep[15].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage4();
+                w.SelectAccents();
                 return;
             }
         }
     }
 }
 
-// FUNCTION: 0x000a93b0 ?PollPrompt6@CB3OnlineOpenLobbyPage@@
-void CB3OnlineOpenLobbyPage::PollPrompt6()
+// FUNCTION: 0x000a93b0 ?PollMailSentPrompt@CB3OnlineOpenLobbyPage@@
+void CB3OnlineOpenLobbyPage::PollMailSentPrompt()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        Func_A84A0();
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+        g_widgetMgr.m_messageBox.DoRelease();
+        ShowPlayerMenu();
         PlayFeStartSound();
     }
 }
@@ -1083,26 +1083,26 @@ void CB3OnlineOpenLobbyPage::PollPrompt6()
 void OnlinePromptCallbackA(char flag, void *user)
 {
     if (flag) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
     }
-    g_widgetMgr.m_w0D80.Prepare(4, 3);
+    g_widgetMgr.m_prompts.Prepare(4, 3);
 }
 
 // FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z
 void OnlinePromptCallbackB(char flag, void *user)
 {
     if (flag) {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
     } else {
-        g_widgetMgr.m_w0E70.DoRelease();
+        g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
     }
-    g_widgetMgr.m_w0D80.Prepare(4, 3);
+    g_widgetMgr.m_prompts.Prepare(4, 3);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

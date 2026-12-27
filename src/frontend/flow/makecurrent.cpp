@@ -26,9 +26,9 @@
 // Restarts the fade for this screen; `instant` starts it in phase 0. Called at 0x85F86 and 0x8790F.
 bool CScreen::MakeCurrent(bool instant)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;

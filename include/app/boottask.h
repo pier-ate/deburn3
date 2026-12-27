@@ -21,7 +21,7 @@ public:
     virtual void Render();
     virtual void Stop();                // 0x00013AD0
 
-    void UpdateFade(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
+    void UpdateMovingParts(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
     CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera

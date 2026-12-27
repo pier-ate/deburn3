@@ -20,19 +20,19 @@ class CTrafficJunction
 {
 public:
     CJunctionLaneSet *m_lanes;            // +0x00
-    float          m_04;                // +0x04 time lane 2 started waiting
-    float          m_08;                // +0x08 time lane 3 started waiting
-    float          m_0C;                // +0x0C time of the last state change
+    float          m_lane2WaitStart;                // +0x04 time lane 2 started waiting
+    float          m_lane3WaitStart;                // +0x08 time lane 3 started waiting
+    float          m_lastReleaseTime;                // +0x0C time of the last state change
     unsigned char  m_queued[4];         // +0x10 per lane: car held at the line, 0xFF = none
     unsigned char  m_state;             // +0x14
-    unsigned char  m_15;                // +0x15 lane 2 candidate car
-    unsigned char  m_16;                // +0x16 lane 3 candidate car
-    unsigned char  m_17;                // +0x17
-    unsigned char  m_18;                // +0x18
-    unsigned char  m_19;                // +0x19 lane 2 waiting
-    unsigned char  m_1A;                // +0x1A lane 3 waiting
-    unsigned char  m_1B;                // +0x1B
-    bool           m_1C;                // +0x1C
+    unsigned char  m_lane2Car;                // +0x15 lane 2 candidate car
+    unsigned char  m_lane3Car;                // +0x16 lane 3 candidate car
+    unsigned char  m_crossingCar;                // +0x17
+    unsigned char  m_secondCrossingCar;                // +0x18
+    unsigned char  m_lane2Waiting;                // +0x19 lane 2 waiting
+    unsigned char  m_lane3Waiting;                // +0x1A lane 3 waiting
+    unsigned char  m_crossing;                // +0x1B
+    bool           m_hasSecondEntry;                // +0x1C
 
     void Update(bool flag, float now);                  // 0x0019B890 (this=EDI, flag and now on the stack, ret 8)
     void StepLane(int lane);                            // 0x0019BF30 (this and lane on the stack, ret 8)

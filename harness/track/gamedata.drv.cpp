@@ -7,12 +7,12 @@
 
 CB3ChampionshipChallenge g_series;
 volatile int g_sink;
-// CB3ChampionshipChallenge::Abort is CRaceTaskBase::Slot6, a virtual (thiscall without a pin; esc227).
+// CB3ChampionshipChallenge::Abort is CRaceTaskBase::OnChallengeRestart, a virtual (thiscall without a pin; esc227).
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3ChampionshipChallenge *s, int stage, bool undo)
 {
-    s->Slot7();
+    s->OnChallengeFinishDriving();
     s->Restart(undo);                   // 0x6b9bb: mov al,..; mov edx,..
     s->LoadStage(stage);                // 0x6b634
-    s->Slot5();
+    s->OnEndOfChallenge();
 }

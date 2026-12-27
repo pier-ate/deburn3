@@ -10,7 +10,7 @@
 struct CDistanceEntry
 {
     float distance;                     // +0 cumulative distance at parameter (index + 1)
-    float m_04;                         // +4 unknown
+    float width;                         // +4 unknown
 };
 
 struct CVec4;
@@ -28,7 +28,7 @@ struct CDistanceTable
 {
     CPathEdge      *edges;              // +0x00 one per point
     CDistanceEntry *entries;            // +0x04
-    int             m_08;
+    int             lanePoints;
     CVec4          *points;             // +0x0C lane-edge vertices
     int             count;              // +0x10
 };

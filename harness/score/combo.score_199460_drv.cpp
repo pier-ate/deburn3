@@ -27,7 +27,7 @@ char g_netSessionStorage[0x31000];
 
 static void (*volatile g_fp)();
 volatile int g_sinkS;
-void *volatile harness_escape_score[] = { &g_snapshot, &g_memoryManager.m_rec064, &g_memoryManager.mode, g_slotCars };
+void *volatile harness_escape_score[] = { &g_snapshot, &g_memoryManager.m_snapshotBuffer, &g_memoryManager.mode, g_slotCars };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)
@@ -326,7 +326,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 82) { SMeetArg m = { slot }; r += CarsMeeting((CCarEntity *)b, (CCarEntity *)a, m); }
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
-    if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }
+    if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->SwapStolenScores(true, &g_raceState.racerPool[0])) r += 12; }
     if (k == 86) ProgressReplayHook(&a->progress);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;

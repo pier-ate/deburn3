@@ -19,8 +19,8 @@ static CVec4 *volatile g_rowsAligned16;
 extern CVec2 g_fe_4A2FD0;
 
 
-// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ROWS_ALIGNED_FRAME();
@@ -29,7 +29,7 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     return true;
 }
 // 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out; realigns the frame.
-void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ROWS_ALIGNED_FRAME(); g_rowsSink[1] = m_10; g_rowsClob(); }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ROWS_ALIGNED_FRAME(); g_rowsSink[1] = m_panel; g_rowsClob(); }
 // 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns to 16.
 bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {

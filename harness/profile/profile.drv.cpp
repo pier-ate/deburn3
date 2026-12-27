@@ -213,8 +213,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     AddClamped(g_goalSetRec, g_s4);
     UpdateCupFlags();
     g_sink = AllGoalsDoneFor(g_s5);
-    g_goalSetRec->RecordBestA(*(volatile float *)&g_s4, g_out, g_out);
-    g_goalSetRec->RecordBestB(*(volatile float *)&g_s5, g_out, g_out);
+    g_goalSetRec->UpdateLongestOncoming(*(volatile float *)&g_s4, g_out, g_out);
+    g_goalSetRec->UpdateLongestDrift(*(volatile float *)&g_s5, g_out, g_out);
     g_goalSetRec->Stamp();
     g_sink = Func_1E5C0(g_goalSetRec, g_skip);
     g_sink = Func_1E1A0(g_s4, g_goalSetRec, g_s5);

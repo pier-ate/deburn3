@@ -22,7 +22,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
-void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_memoryManager.m_rec014.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};
+void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_memoryManager.m_globalText.busy, &g_graphicsManager.m_feClearedFlag, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
 extern "C" unsigned int __cdecl _controlfp(unsigned int v, unsigned int mask) { g_entrySink = v + mask; g_entryFp(); return v; }
@@ -45,16 +45,16 @@ void CB3Game::Update() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySi
 // this=EDI (used twice after a call, never written).
 volatile int g_entryLoop;
 void CB3Game::ShutdownRace() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
-void CNetSession::Func_FC9F0() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[0] + n; g_entryFp(); g_entrySink = ((int *)this)[1] + n; }
+void CNetSession::Release() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[0] + n; g_entryFp(); g_entrySink = ((int *)this)[1] + n; }
 
 // 0x135500: this=EAX, returns AL.
 volatile bool g_entryRet;
-bool CSoundMgr::Shutdown() { g_entrySink = m_2e00 + m_surround; g_entryFp(); return g_entryRet; }
+bool CSoundMgr::Shutdown() { g_entrySink = m_openState + m_surround; g_entryFp(); return g_entryRet; }
 
 // The CSoundMgr virtual slots (other TUs).
-void CSoundMgr::Slot0() { g_entrySink = 1; }
-void CSoundMgr::Slot1() { g_entrySink = 2; }
-bool CSoundMgr::Slot2() { g_entrySink = 3; return false; }
+void CSoundMgr::PauseAll() { g_entrySink = 1; }
+void CSoundMgr::UnpauseAll() { g_entrySink = 2; }
+bool CSoundMgr::IsPaused() { g_entrySink = 3; return false; }
 void CSoundMgr::LoadEffects() { g_entrySink = 4; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 

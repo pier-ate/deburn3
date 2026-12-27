@@ -55,11 +55,11 @@ void StartLoad() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
 
 // 0xD1440 / 0xD5AD0 Release (slot 1, called directly: this=ECX).
 void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_sink[7] = arg; }
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) { g_sink[7] = arg; }
 void CB3PromptsComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
-void CB3PromptsComponent::Slot0(int arg) { g_sink[9] = arg; }
-// 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+void CB3PromptsComponent::UpdateFrame(int arg) { g_sink[9] = arg; }
+// 0xD0890 Open: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);

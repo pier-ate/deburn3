@@ -53,7 +53,7 @@ void CB3AftermathComponent::FreeRows()
 }
 // 0xB5AE0 (slot 1, called directly): this=ECX.
 void CB3AftermathComponent::Release() { ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); }
-void CB3AftermathComponent::Slot0(int arg) { g_sink[2] = arg; }
+void CB3AftermathComponent::UpdateFrame(int arg) { g_sink[2] = arg; }
 // 0xB5D80: type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4). Declared (type, tally, arg, extra) as in
 // widgets/crashtallysprites: the pinned __fastcall sink takes arg in ECX and tally in EDX (recipe 16), type stays EAX.
 static __declspec(noinline) void __fastcall TallyStartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
@@ -77,7 +77,7 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     g_clob();
     g_sink[8] = last;
 }
-void CB3HelpBarComponent::Slot0(int arg) { g_sink[9] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_sink[9] = arg; }
 void CB3HelpBarComponent::Release() { g_clob(); }
 
 // 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_game.series.
@@ -119,14 +119,14 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_feFadeDuration, &g_feFade.m_startFlag, g_playerFlowsStorage };
 extern CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/resulttally.cpp).
-void CB3CrashAftermathPage::Slot1() {}
+void CB3CrashAftermathPage::Release() {}
 CB3CrashAftermathPage g_screen;
 CB3AftermathComponent g_dummyTally;             // keeps the vtables (and so the declared convention of Release) alive
 CB3HelpBarComponent g_dummyHelp;
 
 static __declspec(noinline) void CallSlot0(CB3CrashAftermathPage *s)
 {
-    s->CB3CrashAftermathPage::Slot0();          // 0x72CC0: no direct callers (virtual)
+    s->CB3CrashAftermathPage::Update();          // 0x72CC0: no direct callers (virtual)
 }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, bool flag, int sel)
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
 // ---- the driver of screens_005.cpp until q2x (tools/filemerge.py) ----
 bool __stdcall PrepareCrashAftermathPage(void *screen);
 
-void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_19fd };   // the flag is written by other screens too
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFade.m_loading };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
@@ -172,8 +172,8 @@ void CB3BackgroundComponent::Update()
     m_fade += m_fadeTime;
     m_fadeTime = 2.0f;
 }
-// 0xCA3A0 CB3HelpBarComponent::Func_CA3A0: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
-bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+// 0xCA3A0 CB3HelpBarComponent::CrashScorePrepare: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
+bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const unsigned short *text2)
 {
     CONV_STACK(text);
     CONV_STACK(text2);
@@ -191,6 +191,6 @@ char g_screenObj[0x180];
 
 extern "C" __declspec(dllexport) bool HarnessEntry_screens_005()
 {
-    // 0x26050+0x71C (CB3OfflineSingleCrashLogic::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
-    return PrepareCrashAftermathPage(&g_screenMgr.m_s0D90);
+    // 0x26050+0x71C (CB3OfflineSingleCrashLogic::Update): push 0x55A120 (g_screenMgr.m_crashAftermath) -> call
+    return PrepareCrashAftermathPage(&g_screenMgr.m_crashAftermath);
 }

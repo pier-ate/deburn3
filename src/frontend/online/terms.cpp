@@ -60,9 +60,9 @@ char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesi
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
 bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     unsigned short *text = g_feFade.m_strings.m_next;
@@ -71,39 +71,39 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     ((CB3OnlineLoginToLobbyPage *)screen)->m_04 = text;
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x62]);
-    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x62]);
+    g_widgetMgr.m_background.Open(0);
     const unsigned short *help = g_textBank->strings[0xA2];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
-    g_widgetMgr.m_w0D80.Prepare(0, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                       (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     CB3OnlineLoginToLobbyPage *s = (CB3OnlineLoginToLobbyPage *)screen;
     s->m_flag = flag;
     s->m_name = name;
     s->m_state = 0;
     s->m_tag = tag;
-    g_netSession.m_lobby.Login(name, tag, 0);
+    g_netSession.m_lobby.LogInToServer(name, tag, 0);
     s->m_text = 0;
     s->m_download = 0;
     return true;
 }
 
-// FUNCTION: 0x000a5500 ?Slot0@CB3OnlineLoginToLobbyPage@@
+// FUNCTION: 0x000a5500 ?Update@CB3OnlineLoginToLobbyPage@@
 // Per-frame update of the terms-of-service screen: runs the state machine in m_state (lobby
 // connect, download, text, accept prompt) while the screen is showing (phase 5).
-void CB3OnlineLoginToLobbyPage::Slot0()
+void CB3OnlineLoginToLobbyPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     switch (m_state) {
     case 0: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 1: {
@@ -113,7 +113,7 @@ void CB3OnlineLoginToLobbyPage::Slot0()
             lobby->m_aborted = true;
             if (error != 0) {
                 m_state = 7;
-                g_widgetMgr.m_w4A30.Release();
+                g_widgetMgr.m_text.Release();
                 FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0, false);
             }
             break;
@@ -142,7 +142,7 @@ void CB3OnlineLoginToLobbyPage::Slot0()
         break;
     case 8: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 1: {
@@ -152,7 +152,7 @@ void CB3OnlineLoginToLobbyPage::Slot0()
             lobby->m_aborted = true;
             if (error != 0) {
                 m_state = 7;
-                g_widgetMgr.m_w4A30.Release();
+                g_widgetMgr.m_text.Release();
                 FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0xf, false);
             }
             break;
@@ -168,7 +168,7 @@ void CB3OnlineLoginToLobbyPage::Slot0()
         break;
     }
     case 7:
-        if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
             g_feFade.m_result = 0x17;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -225,7 +225,7 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
         return;
     if (length < 0) {
         m_state = 7;
-        g_widgetMgr.m_w4A30.Release();
+        g_widgetMgr.m_text.Release();
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(LobbyTranslateError('down'))], 0xf, false);
     } else {
         m_download = g_fe_57C1C4;
@@ -249,19 +249,19 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
 void CB3OnlineLoginToLobbyPage::ShowTermsText()
 {
-    g_widgetMgr.m_w4A30.ReleaseInline();
-    g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,(const unsigned short *)m_text, 0x65);
-    short rows = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    g_widgetMgr.m_text.ReleaseInline();
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,(const unsigned short *)m_text, 0x65);
+    short rows = (short)ceil(g_widgetMgr.m_pageText.m_text->size.y * (1.0f / 27.0f));
     CFeListPos *list = &m_list;
     list->pos = 0;
     list->count = rows;
-    CFeWidget *prompt = &g_widgetMgr.m_w0D80;
-    if (g_widgetMgr.m_w0D80.m_active)
+    CFeWidget *prompt = &g_widgetMgr.m_prompts;
+    if (g_widgetMgr.m_prompts.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Prepare(9, 3);
-    g_widgetMgr.m_w6078.Init(&kScrollStart, &kScrollBarPivot, list, krPageScrollHeightInPixels);
-    g_widgetMgr.m_w4A70.PlaceCursor();
-    g_widgetMgr.m_w0D08.Release();
+    g_widgetMgr.m_prompts.Prepare(9, 3);
+    g_widgetMgr.m_scrollBar.Init(&kScrollStart, &kScrollBarPivot, list, krPageScrollHeightInPixels);
+    g_widgetMgr.m_pageText.PlaceCursor();
+    g_widgetMgr.m_helpBar.Release();
 }
 
 // FUNCTION: 0x000a5aa0 ?PollTermsText@CB3OnlineLoginToLobbyPage@@
@@ -271,9 +271,9 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
 {
     if (g_game.input.MenuAccept(0)) {
         m_state = 0;
-        g_widgetMgr.m_w4A70.Release();
-        g_widgetMgr.m_w6078.Release();
-        g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+        g_widgetMgr.m_pageText.Release();
+        g_widgetMgr.m_scrollBar.Release();
+        g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                           (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
         int id = LobbySessionGetState(g_netSession.m_lobby.m_session);
         g_lobbyRecord[0] = 0;
@@ -282,23 +282,23 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
                          &g_netSession.m_lobby);
         g_netSession.m_lobby.m_busy = true;
         g_netSession.m_lobby.m_aborted = false;
-        if (g_widgetMgr.m_w0D80.m_active)
-            ((CFeWidget *)&g_widgetMgr.m_w0D80)->Release();
-        g_widgetMgr.m_w0D80.Prepare(0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            ((CFeWidget *)&g_widgetMgr.m_prompts)->Release();
+        g_widgetMgr.m_prompts.Prepare(0, 0);
     } else if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 0x17;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
-    } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+    } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
         int row = m_list.pos;
-        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
         m_list.pos = row - 1;
         m_list.count = rowCount;
-    } else if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
+    } else if (g_game.input.MenuDown(0) && g_widgetMgr.m_pageText.ScrollDown()) {
         int row = m_list.pos;
-        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
+        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
         m_list.pos = row + 1;
         m_list.count = rowCount;
     }
@@ -309,7 +309,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
 void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
 {
     m_state = 0xb;
-    g_widgetMgr.m_w4A30.ReleaseInline();
+    g_widgetMgr.m_text.ReleaseInline();
     FeSetPrompt(7, g_textBank->strings[0xB2], 5, false);
 }
 
@@ -318,7 +318,7 @@ void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
 // probably about advertising mail.
 void CB3OnlineLoginToLobbyPage::PollAccept()
 {
-    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
         m_agreed = 1;
         ShowDeclinePrompt();
@@ -335,8 +335,8 @@ void CB3OnlineLoginToLobbyPage::PollAccept()
 void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
 {
     m_state = 0xc;
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
 }
 
@@ -345,7 +345,7 @@ void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
 void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
         m_accepted = 1;
         break;
@@ -357,8 +357,8 @@ void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
     }
     g_netSession.m_lobby.SendSpam(m_agreed, m_accepted);
     m_state = 0;
-    g_widgetMgr.m_w0E70.DoRelease();
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+    g_widgetMgr.m_messageBox.DoRelease();
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                       (int)g_textBank->strings[0xB4], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }
 
@@ -373,7 +373,7 @@ void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
         if (!g_buddyClient.m_connected)
-            g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, "", (int)host, port);
+            g_buddyClient.Connect(g_netSession.m_lobby.m_sessionKey, "", (int)host, port);
         break;
     }
     case 1:
@@ -390,7 +390,7 @@ void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 void CB3OnlineLoginToLobbyPage::PollDone()
 {
     // Must stay two equal cases.
-    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
         g_feFade.m_result = 0x13;
         g_feFade.m_startFlag = false;

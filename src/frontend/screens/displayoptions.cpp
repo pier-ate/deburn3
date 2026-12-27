@@ -71,33 +71,33 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     body->items = g_fe_3EAFE4;
     body->style = 2;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
     v->m_body1.title = g_textBank->strings[2431];   // +0x25FC
     v->m_body1.items = g_fe_3EAFEC;
     v->m_body1.style = 2;
     v->m_body1.kind = 4;
-    v->m_body1.m_0e = 0;
-    v->m_body1.m_10 = 0;
+    v->m_body1.m_disabled = 0;
+    v->m_body1.m_choiceDisabled = 0;
     v->m_body1.m_04 = 0;
-    g_widgetMgr.m_w0B9C.OpenList(&v->m_header, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(&v->m_header, 240.0f, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x10a, 0xf);
-    g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x10a, 0xf);
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x00084f90
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
-void CB3MyBurnoutSettingsGameplayPage::Slot0()
+void CB3MyBurnoutSettingsGameplayPage::Update()
 {
     if (g_feFade.m_phase != 5) {
         return;
@@ -152,15 +152,15 @@ void CB3MyBurnoutSettingsGameplayPage::Slot0()
         {
             char &flag = ((char *) & g_options)[0x3B];
             flag = (1 != flag);
-            g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, (int)flag);
+            g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)flag);
             break;
         }
     case 1 :
         g_hudShowIcon = !g_hudShowIcon;
-        g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, (int)(*(char *)&g_hudShowIcon != 0));
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_hudShowIcon != 0));
         break;
     }
-    g_sfx.Func_141400();
+    g_sfx.PlayVertical();
     CState *cur = g_menuFlow.m_current;
     if (cur) {
         cur->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);

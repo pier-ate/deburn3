@@ -23,9 +23,9 @@ void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec
     g_feSink[14] = *(const int *)&anchor->y + (int)colour + (int)this;
 }
 
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI, calls out. esc77 (as flow/awards's stand-in): a later-created
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI, calls out. esc77 (as flow/awards's stand-in): a later-created
 // callee-saved local takes ESI, so `this` keeps EDI.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     int v = g_feSink[15];
     g_feClob();

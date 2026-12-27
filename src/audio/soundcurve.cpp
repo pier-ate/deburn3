@@ -63,22 +63,22 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 // fades with the distance in its own way. The steps must stay statements of their own.
 float CSoundCurve::Eval(float a, float b)
 {
-    float x = a > m_0c ? 0.0f : 1.0f - a / m_0c;
+    float x = a > m_maxDistance ? 0.0f : 1.0f - a / m_maxDistance;
     float p1 = x;
-    for (int i = 0; i < m_24; i++)
+    for (int i = 0; i < m_midSquarings; i++)
         p1 = p1 * p1;
     float p2 = x;
-    for (int i = 0; i < m_28; i++)
+    for (int i = 0; i < m_nearSquarings; i++)
         p2 = p2 * p2;
-    float t = b / m_10;
-    float hi = m_08;
+    float t = b / m_maxSpeed;
+    float hi = m_level;
     hi = hi * p2;
-    hi = hi * m_20;
+    hi = hi * m_nearGain;
     hi = hi * t;
-    float mid = m_18 * x;
+    float mid = m_idleGain * x;
     float u = 1.0f - t;
     mid = mid * u;
-    float lo = m_1c * p1;
+    float lo = m_midGain * p1;
     lo = lo * t;
     return hi + mid + lo;
 }
@@ -93,16 +93,16 @@ extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
 float CSoundCurve::EvalPitch(float a, float b)
 {
     float x = a < 0.0f ? -b : b;
-    float t = a / m_14;
+    float t = a / m_pitchMaxSpeed;
     float s = (krSkidMaxRpm - a) * 0.000735294132f;
     if (x >= g_pitchCurveSpeed[0])
     {
-        float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
         return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, g_k3A7ED8, 2.0f);
     }
     if (g_pitchCurveSpeed[3] >= x)
     {
-        float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
         return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, g_k3A7ED8, 2.0f);
     }
     int k, i;
@@ -115,7 +115,7 @@ float CSoundCurve::EvalPitch(float a, float b)
     }
     float d = g_pitchCurveSpeed[k] - g_pitchCurveSpeed[i];
     float f = (d - (x - g_pitchCurveSpeed[i])) / d;
-    float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+    float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
     float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
             + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
     return ClampF(r, g_k3A7ED8, 2.0f);

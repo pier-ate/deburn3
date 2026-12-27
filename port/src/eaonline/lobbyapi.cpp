@@ -3,7 +3,7 @@
 //
 // on1: the lobby protocol's version tag (docs/research/pc-port-online.md "Version tag"), so deburn3 never meets
 // a lobby server or client of another port of this game (no cross-play with takedawn, user decision 2026-11-28):
-// - LobbyApiCreate adds `DEBURN=<protocol>` to the title's VERS record (CLobbyClient::Func_1B9480 0x1B9480 builds
+// - LobbyApiCreate adds `DEBURN=<protocol>` to the title's VERS record (CLobbyClient::Prepare 0x1B9480 builds
 //   VERS SKU SLUS LANG FROM MID). The SDK sends that record as the '@dir' request to the redirector and as part of
 //   every 'auth' / 'acct' / 'pass' request, so the server sees the tag in the client's first record.
 // - The redirector's '@dir' reply must carry the same field: one without it is replaced, as LobbyApiUpdate reads it

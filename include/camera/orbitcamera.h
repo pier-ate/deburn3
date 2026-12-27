@@ -33,8 +33,8 @@ struct CFollowDrv
 class CB3BehaviourRotate : public CCameraBase
 {
 public:
-    virtual bool V02(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane
-    virtual void V03(int) {}                            // 0x249B0
+    virtual bool Prepare(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane
+    virtual void Release(int) {}                            // 0x249B0
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 
     char    m_pad04[0x10 - 0x04];

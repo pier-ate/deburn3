@@ -90,11 +90,11 @@ __declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.SetAmount(v, la
 
 // 0xC9F50 has `and esp,-8` in the game (its callers don't align for it): reach it from a function that
 // only a data pointer references, so the address of the helper is taken in non-aligned code.
-static __declspec(noinline) void NoAlignCaller() { ALIGN_UNTRUSTED_CALL(g_w4C0.Func_C9F50()); }
+static __declspec(noinline) void NoAlignCaller() { ALIGN_UNTRUSTED_CALL(g_w4C0.Prepare()); }
 static void (*volatile g_noAlign)() = &NoAlignCaller;
 
 static const unsigned short *volatile g_ca3a0Text;
-static __declspec(noinline) void CallCA3A0() { g_w4C0.Func_CA3A0(g_ca3a0Text, g_ca3a0Text + 1); }   // 0x72BA3: this=EBX
+static __declspec(noinline) void CallCA3A0() { g_w4C0.CrashScorePrepare(g_ca3a0Text, g_ca3a0Text + 1); }   // 0x72BA3: this=EBX
 static void (*volatile g_callCA3A0)() = &CallCA3A0;
 
 static CFeSpriteDef g_helpSpr;
@@ -105,7 +105,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, b
     ALIGN_PROVIDER();
     g_w4C0.SetHelpOne(text, b ? 1 : 0, w);
     g_w4C0.SwapAmounts();
-    g_w4C0.Func_CA200(text);
+    g_w4C0.AwardPrepare(text);
     g_noAlign();
     g_callCA3A0();
     g_w4C0.SetText(text, a, b, w);

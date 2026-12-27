@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3OnlineJoinGamePage::Slot0 (0x9D580), p526_fe: the CInput menu queries
+// Stand-ins for the callees of CB3OnlineJoinGamePage::Update (0x9D580), p526_fe: the CInput menu queries
 // (real bodies), the 0xF40 dialog's page selectors, the sound cues, the lobby/session leaves.
 #include "frontend/online/joingame.h"
 #include "frontend/felist.h"
@@ -35,9 +35,9 @@ bool CFeListPos::Next()
 }
 
 // 0x141400 / 0x141440 / 0x141480 / 0x141640 / 0x1413A0 / 0x1413D0: this=EAX; call out.
-void CSfxPlayer::Func_141400() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141440() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141480() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayVertical() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayBack() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayJoinedGame() { g_s0Sink[3] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbMove() { g_s0Sink[4] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbSelect() { g_s0Sink[5] = (int)this; g_s0Clob(); }
@@ -74,7 +74,7 @@ int CNetSession::FindFreeSlot()
 extern int LobbyRequestGetId(void *request);
 int CLobbyClient::CancelRequest()
 {
-    void *req = m_request;              // first use of this: EAX, dead afterwards
+    void *req = m_searchList;              // first use of this: EAX, dead afterwards
     g_s0Clob();                         // the game's tail-calls the getter: callers keep values in EDI, not ECX
     if (req)
         return LobbyRequestGetId(req);
@@ -93,10 +93,10 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
     g_s0Sink[17] = flag + (int)this;
 }
 // The dialog's page selectors (this=EAX, call out) and CF2E0 (type and index on the stack, ret 8).
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[18] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[19] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[20] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[21] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[18] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[19] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[20] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[21] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[22] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[23] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[24] = (int)this; g_s0Clob(); }

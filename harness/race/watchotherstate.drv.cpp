@@ -19,7 +19,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x167CE0: this in ESI (arrives directly), what on the stack, ret 4.
-void CB3PlayerCameraManager::Func_167CE0(int what)
+void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 {
     CONV_STACK(what);
     g_fp();

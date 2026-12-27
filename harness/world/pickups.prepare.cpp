@@ -21,7 +21,7 @@ volatile int g_pfSink;
 class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
 CB3World g_world;                       // 0x0060EA00
 // esc312: re-escaped g_memoryManager.mode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_prepare[] = { &g_memoryManager.m_rec804, &g_memoryManager.m_rec344, &g_fileDevice, &g_hudTextures,
+void *volatile harness_escape_prepare[] = { &g_memoryManager.m_crashPickups, &g_memoryManager.m_racePickups, &g_fileDevice, &g_hudTextures,
     &g_session, &g_trafficSystem, g_trafficPaths, &g_world, &g_memoryManager.mode };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
@@ -95,7 +95,7 @@ CTexture *CTexDict::Find(const char *name)
 bool CEnvChannel::Setup(const char *rec)
 {
     ALIGN_NEED();
-    *(const char *volatile *)&m_00[0x60] = rec;
+    *(const char *volatile *)&m_points[0x60] = rec;
     g_pfp();
     return true;
 }

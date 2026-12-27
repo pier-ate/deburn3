@@ -210,7 +210,7 @@ paudio::Voice *RwaWavePlay(const unsigned char *w, unsigned startFrame, bool loo
     paudio::Voice *v = paudio::VoiceCreate(channels, rate ? rate : 22050);
     // The volume dial (pc-port.md "Separate volumes"): every wave is GAME AUDIO except the Crash FM station idents,
     // sound\Ident0..9.awd (one wave each, named "ident"), which the music player plays between songs on a pool voice
-    // at its music level (CMusicPlayerImpl::Func_1543B0 0x1543B0 loads the bank, Func_154270 0x154270 plays it): the
+    // at its music level (CMusicPlayerImpl::LoadIdentBank 0x1543B0 loads the bank, PlayIdent 0x154270 plays it): the
     // ANNOUNCER dial, with the DJ.
     const char *name = (const char *)(size_t)U32(w, 0x04);
     if (name && !_stricmp(name, "ident"))

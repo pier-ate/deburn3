@@ -22,7 +22,7 @@ static volatile int g_adSink[32];
 static CVec4 *volatile g_adAligned;
 
 
-void *volatile g_adEscape[] = { &g_feFade.m_screen, &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_feFade.m_timer,
+void *volatile g_adEscape[] = { &g_feFade.m_screen, &g_feFade.m_loading, &g_feFade.m_startFlag, &g_feFade.m_timer,
                                 &g_feFade.m_phase, &g_textBank, &g_feFade.m_strings.m_next };
 
 // 0x63670: this=EAX, calls out.
@@ -67,9 +67,9 @@ bool CB3PromptBarComponent::Refresh()
     ALIGN_NEED();
     volatile int *p = &g_adSink[g_adSink[6]];
     g_adClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_adClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.

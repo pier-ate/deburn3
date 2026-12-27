@@ -28,7 +28,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     w->m_0B = false;
     int texId = g_feFade.m_texDict.m_textureId;
     w->m_style = (char)mode;
-    w->m_64 = g_feFade.m_19fd;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
@@ -54,9 +54,9 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, &tint, &pivot, &size, &g_feCamera);
         } else {
-            w->m_67 = false;
-            w->m_66 = false;
-            w->m_65 = true;
+            w->m_movieStarted = false;
+            w->m_movieLoaded = false;
+            w->m_movieBoxPending = true;
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -69,7 +69,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     case 0: {
         w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         if (g_fe_4D4248 != 0x1A) {
-            g_frontEnd.Func_154A0();
+            g_frontEnd.CloseMovie();
             g_fe_4D4248 = 0x1A;
         }
         tint = g_feFade.m_white;
@@ -79,9 +79,9 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, &tint, &pivot, &size, &g_feCamera);
         } else {
-            w->m_67 = false;
-            w->m_66 = false;
-            w->m_65 = true;
+            w->m_movieStarted = false;
+            w->m_movieLoaded = false;
+            w->m_movieBoxPending = true;
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -92,8 +92,8 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         return true;
     }
     case 10: {
-        w->m_67 = true;
-        w->m_66 = true;
+        w->m_movieStarted = true;
+        w->m_movieLoaded = true;
         w->m_fade = 0.0f;
         w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, 352.0f);
@@ -140,7 +140,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         break;
     }
     case 8:
-        if (!w->m_64)
+        if (!w->m_loadingShown)
             return true;
         // fall through
     case 4:
@@ -151,7 +151,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     case 7:
         return true;
     case 9:
-        if (w->m_64) {
+        if (w->m_loadingShown) {
             w->FadeTo(1.0f);
             w->Update();
             return true;
@@ -165,7 +165,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         break;
     }
     w->FadeTo(-1.0f);
-    w->Func_BA1C0(-1.0f);
+    w->FadePatternTo(-1.0f);
     return true;
 }
 

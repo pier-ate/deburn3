@@ -16,7 +16,7 @@ extern volatile int g_sink, g_sink2;
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
 {
     CONV_STACK(link); CONV_STACK(dist); CONV_STACK(pos); CONV_STACK(lane); CONV_STACK(keep);
-    g_sink = m_45 + m_48;
+    g_sink = m_ahead + m_48;
     g_fp();
     *link = 0;
     *dist = *pos + lane;
@@ -29,7 +29,7 @@ bool CTrafficRoute::Place(CTrafficPath *path, float param, float offset, int mod
     CONV_STACK(path); CONV_STACK(param); CONV_STACK(offset);
     g_sink = mode;
     g_fp();
-    m_30 = param;
+    m_pathParam = param;
     m_lateral = offset;
     g_sink = (int)path;
     return true;
@@ -42,7 +42,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
     int a = g_sink, b = g_sink2;        // two long-lived locals take ESI/EDI, leaving EBX for this
     g_fp();
     g_sink = a; g_sink2 = b; g_sink = a + b;
-    m_45 = (unsigned char)flags;
+    m_ahead = (unsigned char)flags;
     m_48 = (unsigned char)scripted;
     g_sink = (int)path;
 }

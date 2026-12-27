@@ -29,7 +29,7 @@ struct CFeHeapLayer                     // 0x10 bytes
 {
     int          mode;                  // +0x00
     CFeBlockList blocks;                // +0x04
-    int          m_0C;
+    int          m_clipNode;
 };
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d/batch2d). Its +0x2C is the heap layer
@@ -120,8 +120,8 @@ struct CFeFade
     int            m_1f4;               // +0x1F4
     CFeStringPool  m_strings;           // +0x1F8
     bool           m_carSlotsWait;      // +0x19FC set while the car slots wait to be applied
-    bool           m_19fd;              // +0x19FD
-    bool           m_19fe;              // +0x19FE
+    bool           m_loading;              // +0x19FD
+    bool           m_inGameMenu;              // +0x19FE
     bool           m_startFlag;         // +0x19FF the `flag` of FeStartScreenForward / Back
 
     void Reset();                       // 0x63670 (this=EAX)

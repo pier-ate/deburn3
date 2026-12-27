@@ -9,30 +9,30 @@
 class CB3BehaviourFlyAround
 {
 public:
-    virtual void V00() {}               // +0x00 NullFunction 0x20CD0
-    virtual void V01() {}               // +0x04 NullFunction
+    virtual void Construct() {}               // +0x00 NullFunction 0x20CD0
+    virtual void Destruct() {}               // +0x04 NullFunction
     virtual bool Begin(CCamOut *out);   // +0x08 0x15C070
-    virtual void V03(int) {}            // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x15C130 (callee-pop 8)
+    virtual void Release(int) {}            // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x15C130 (callee-pop 8)
 
     bool   m_04;                        // +0x04
     char   pad05[0x10 - 0x05];
     char   m_10[0x40];                  // +0x10 the slot car's matrix at Begin (a CMatrix member would
                                         //       align the class to 16 and move the fields)
-    float  m_50;                        // +0x50 distance to the followed car (Setup)
-    float  m_54;                        // +0x54 yaw to it, degrees
-    float  m_58;                        // +0x58
-    float  m_5c;                        // +0x5C pitch to it, degrees
+    float  m_distance;                        // +0x50 distance to the followed car (Setup)
+    float  m_yaw;                        // +0x54 yaw to it, degrees
+    float  m_orbitAngle;                        // +0x58
+    float  m_pitch;                        // +0x5C pitch to it, degrees
     int    m_60;                        // +0x60
     int    m_player;                    // +0x64 local player index
-    int    m_68;                        // +0x68 racer slot being followed
-    int    m_6c;                        // +0x6C previous slot
-    int    m_70;                        // +0x70
-    int    m_74;                        // +0x74
+    int    m_racerSlot;                        // +0x68 racer slot being followed
+    int    m_prevRacerSlot;                        // +0x6C previous slot
+    int    m_startStill;                        // +0x70
+    int    m_moveMode;                        // +0x74
     char   m_name[9];                   // +0x78 "Player 1" / "Player 2"
     char   pad81[0x88 - 0x81];
-    bool   m_88;                        // +0x88
-    bool   m_89;                        // +0x89
+    bool   m_invertPitch;                        // +0x88
+    bool   m_autoOrbit;                        // +0x89
 
     CMatrix &Mat() { return *(CMatrix *)m_10; }
 

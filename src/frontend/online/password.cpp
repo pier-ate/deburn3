@@ -88,7 +88,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
 #define params ((SLobbyCreateParams *)request)
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
@@ -97,9 +97,9 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     RawAt<unsigned short *>(screen, 4) = text;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x105C / 4]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x105C / 4]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_promptBar.Refresh();
 
     struct { UTF16 buf[0x40]; UTF16 empty[0x1E]; UTF16 *name; } s;
     Utf8ToUnicode(params->m_name, s.buf, 0x40);
@@ -109,7 +109,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     s.name = s.buf;
     WStrFormat(dst, fmt, s.name ? s.name : s.empty, 0, 0, 0);
 
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feOpenPivot,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feOpenPivot,
                                       &kPanelSize, (int)RawAt<unsigned short *>(screen, 4), krMessageTextHeight, true,
                                       krBoxPixelWidth, 0x67, 0);
 
@@ -117,13 +117,13 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 
     RawAt<char>(screen, 0x2C) = 0;
-    g_netSession.Func_1B81B0();
+    g_netSession.ClearBufferedMessages();
     g_titleKeySet = false;
-    g_netSession.Func_FDAC0();
-    g_netSession.Func_1B7CC0();
+    g_netSession.ResetNATStatusData();
+    g_netSession.ClearAllPlayers();
 
     SLobbyCreateParams *p = params;
     if (g_graphicsManager.m_pal50) {
@@ -150,18 +150,18 @@ CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
 // ==== end of data ====
 
 // FUNCTION: 0x00099130 ?ShowLobbyError@CB3OnlineGameCreatePage@@
-// Closes the text box and its panel and shows the lobby error `code` as a prompt. Called from Slot0 (0x991F0) after the
+// Closes the text box and its panel and shows the lobby error `code` as a prompt. Called from Update (0x991F0) after the
 // lobby client reports a failure.
 void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
     m_state = 2;
-    g_widgetMgr.m_w4A30.m_active = false;
-    g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-    if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_active = false;
+    g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
+    if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
+        g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
     }
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+    g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
@@ -180,10 +180,10 @@ static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
     FeBuddyLogin(&g_buddyClient);
 }
 
-// FUNCTION: 0x000991f0 ?Slot0@CB3OnlineGameCreatePage@@
+// FUNCTION: 0x000991f0 ?Update@CB3OnlineGameCreatePage@@
 // 0 waits until the lobby has made the game, then joins it; 1 waits until we are in it and leaves; 2 waits for the
 // error prompt.
-void CB3OnlineGameCreatePage::Slot0()
+void CB3OnlineGameCreatePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -191,7 +191,7 @@ void CB3OnlineGameCreatePage::Slot0()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
     case 0:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_FAILED:
@@ -219,7 +219,7 @@ void CB3OnlineGameCreatePage::Slot0()
         }
         return;
     case 1:
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_FAILED:
@@ -244,7 +244,7 @@ void CB3OnlineGameCreatePage::Slot0()
         }
         return;
     case 2:
-        if (g_widgetMgr.m_w0E70.Poll(0, true) == 0)
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0)
             OnlineScreenBack(3);
         return;
     }

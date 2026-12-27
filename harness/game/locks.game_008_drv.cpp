@@ -14,7 +14,7 @@ struct CModeStatus : CB3MemoryManager
     char m_pad4[0x9c4 - 0x9b8];
     int  m_9c4, m_9c8[3], m_9d4, m_9d8[3], m_9e4;
 
-    virtual int GetValue(int type)
+    virtual int GetBlockSize(int type)
     {
         switch (type) {
         case 4:  return m_994;
@@ -28,12 +28,12 @@ struct CModeStatus : CB3MemoryManager
                 return m_9b4;
             return m_9a4;
         }
-        return CB3MemoryManager::GetValue(type);
+        return CB3MemoryManager::GetBlockSize(type);
     }
 };
 extern CModeStatus g_status;
 
 extern "C" __declspec(dllexport) int HarnessEntry_game_008(CB3MemoryManager *t, int type)
 {
-    return t->GetValue(type);
+    return t->GetBlockSize(type);
 }

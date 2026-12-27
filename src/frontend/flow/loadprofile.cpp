@@ -1,4 +1,4 @@
-// Menu-flow state of loading a profile (CB3MyBurnoutProfileLoadState, g_menuFlow+0x350; screen CB3MyBurnoutProfileLoadPage, g_screenMgr.m_s17D8). The
+// Menu-flow state of loading a profile (CB3MyBurnoutProfileLoadState, g_menuFlow+0x350; screen CB3MyBurnoutProfileLoadPage, g_screenMgr.m_myBurnoutProfileLoad). The
 // names with "delete" are probably wrong.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -44,7 +44,7 @@ void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/choicebox.cp
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {
-    SScreenState *screen = (SScreenState *)&g_screenMgr.m_s17D8;
+    SScreenState *screen = (SScreenState *)&g_screenMgr.m_myBurnoutProfileLoad;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -62,16 +62,16 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
             break;
         case 0x30:
             // only state 2 acts (the game's tables 0x68C44 and 0x68C38)
-            switch (*(int *)((char *)&g_screenMgr.m_s17D8 + 4)) {
+            switch (*(int *)((char *)&g_screenMgr.m_myBurnoutProfileLoad + 4)) {
             case 1: case 4: case 5: case 8:
                 return;
             case 2: {
-                if (g_widgetMgr.m_w68F0.m_active)
-                    g_widgetMgr.m_w68F0.Release();
-                g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
-                if (*((char *)&g_widgetMgr.m_w0D80 + 0xA))
-                    g_widgetMgr.m_w0D80.Release();
-                *(int *)((char *)&g_screenMgr.m_s17D8 + 4) = 1;
+                if (g_widgetMgr.m_profileMessageBox.m_active)
+                    g_widgetMgr.m_profileMessageBox.Release();
+                g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
+                if (*((char *)&g_widgetMgr.m_prompts + 0xA))
+                    g_widgetMgr.m_prompts.Release();
+                *(int *)((char *)&g_screenMgr.m_myBurnoutProfileLoad + 4) = 1;
                 StartLoad();
                 break;
             }
@@ -94,7 +94,7 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
         UpdateStateMachine(&g_memCardMaster);
         break;
     case FLOW_MSG_ENTER:
-        PrepareProfileLoadPage(&g_screenMgr.m_s17D8);
+        PrepareProfileLoadPage(&g_screenMgr.m_myBurnoutProfileLoad);
         break;
     }
 }

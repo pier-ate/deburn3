@@ -1,5 +1,5 @@
 // The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the burst of fire and sparks
-// from a crashing one (SFxCarRows::Func18A170).
+// from a crashing one (SFxCarRows::StartExplosionFire).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"
@@ -140,7 +140,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     }
 }
 
-// One burst kind of Func18A170 (0x38 bytes, five of them at 0x0041A5C0, .data): segments of one streak of the
+// One burst kind of StartExplosionFire (0x38 bytes, five of them at 0x0041A5C0, .data): segments of one streak of the
 // effects object placed on a spherical shell around the car's box, plus its speed/time ramps.
 struct SFxCarFireRec
 {
@@ -214,12 +214,12 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
     return r;
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z
+// FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z
 // The burst of fire when a vehicle crashes, called by CB3EffectsManager::UpdateCrashingVehicleEffectsPoints 0x181900. `this` holds
 // two corners of the car's box, `vecs` its axes and position, `v` its velocity. Builds the box in the world, fills five streaks
 // with segments on a shell inside it, puts 1-4 sparks into the fire object's five slots and tells the track audio.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
-void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
+void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
     CONV_STACK(vecs);           // ONLY-MATCHING: keeps vecs on the stack
     static SFxCarFireRec g_fxCarFireRecs[5] =   // 0x0041A5C0 (.data)
@@ -374,7 +374,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
         pick->life = 1.0f;
         pick->dead = false;
     }
-    g_trackAudio.Func_1516C0(&m->pos);
+    g_trackAudio.PlayExplosion(&m->pos);
 }
 
 SFxFireSys g_fxFireSys;                                  // 0x0060E200

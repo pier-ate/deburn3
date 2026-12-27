@@ -82,10 +82,10 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 // 0xD5AD0 CB3PromptsComponent::Release (this=ECX).
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
-void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+void CB3ProfileMessageBoxComponent::UpdateFrame(int arg) {}
+void CB3PromptsComponent::UpdateFrame(int arg) {}
+// 0xD0890 CB3ProfileMessageBoxComponent::Open: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -108,8 +108,8 @@ bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned 
 
 CPopupView *volatile g_otherPopup;
 
-void CB3BootMemoryCardPage::Slot1() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
-static CB3BootMemoryCardPage s_ac0e8;           // emits the vtable (Slot0 reached only through it)
+void CB3BootMemoryCardPage::Release() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
+static CB3BootMemoryCardPage s_ac0e8;           // emits the vtable (Update reached only through it)
 CB3BootMemoryCardPage *volatile g_ac0e8 = &s_ac0e8;
 extern "C" __declspec(dllexport) void HarnessEntry(int id)
 {
@@ -119,6 +119,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int id)
     p->Start();
     // esc36: reached through the vtable in the game; an indirect call keeps this=ECX (a direct call
     // re-homes it in ESI), from a non-aligned context so the target realigns itself.
-    g_ac0e8->Slot0();
+    g_ac0e8->Update();
     ((CSfxPlayer *)g_escapeP[0])->Play(1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/channels exist (keeps channel=EAX)
 }

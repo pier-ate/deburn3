@@ -19,8 +19,8 @@ bool CFeListPos::Next()
     return true;
 }
 
-// 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
-void CSfxPlayer::Func_141400() { g_b60Sink[0] = (int)this; g_b60Clob(); }
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX, calls out.
+void CSfxPlayer::PlayVertical() { g_b60Sink[0] = (int)this; g_b60Clob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
 void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)

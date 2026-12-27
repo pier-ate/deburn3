@@ -75,23 +75,23 @@ static inline T &RawField(void *base, int off)
 }
 float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
 
-// FUNCTION: 0x00024750 ?V00@CB3OfflineBurningLapLogic@@UAEXXZ
-void CB3OfflineBurningLapLogic::V00()
+// FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
+void CB3OfflineBurningLapLogic::Construct()
 {
-    m_slots[0].player = 0;
-    m_slots[1].player = 1;
-    m_05 = false;
-    m_04 = false;
-    m_40 = 0;
+    m_takedownCameras[0].player = 0;
+    m_takedownCameras[1].player = 1;
+    m_worldPrepared = false;
+    m_finished = false;
+    m_state = 0;
 }
 
 // FUNCTION: 0x00024770
-bool CB3OfflineBurningLapLogic::V01()
+bool CB3OfflineBurningLapLogic::Prepare()
 {
     if (!ResetSlotsAndFlag())
         return false;
-    m_04 = false;
-    m_40 = 1;
+    m_finished = false;
+    m_state = 1;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0xf, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
@@ -100,11 +100,11 @@ bool CB3OfflineBurningLapLogic::V01()
     return true;
 }
 
-// FUNCTION: 0x000247c0 ?V04@CModeSlots@@UAEXXZ
-void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x000247c0 ?Release@CModeSlots@@UAEXXZ
+void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = false; }
 
 // FUNCTION: 0x000247d0
-int CB3OfflineBurningLapLogic::Slot13()
+int CB3OfflineBurningLapLogic::GetTitleType()
 {
     CTaskView *owner = (CTaskView *)g_game.current->owner;
     if (owner) {
@@ -133,7 +133,7 @@ void CModeSlots::OnQuit()
         flow0->Notify(0x11, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
         flow1->Notify(0x11, 0);
-        m_40 = 2;
+        m_state = 2;
     }
     g_752D30 = false;
     if (!g_752D31 && !g_raceClock.m_running) {
@@ -143,11 +143,11 @@ void CModeSlots::OnQuit()
 }
 
 // FUNCTION: 0x000248f0
-bool CB3OfflineBurningLapLogic::V09()
+bool CB3OfflineBurningLapLogic::StartReplay()
 {
     ResetSlots();
-    m_04 = false;
-    m_40 = 1;
+    m_finished = false;
+    m_state = 1;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0x14, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
@@ -157,19 +157,19 @@ bool CB3OfflineBurningLapLogic::V09()
 }
 
 // FUNCTION: 0x00024940
-void CB3OfflineBurningLapLogic::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CB3OfflineBurningLapLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
 }
 
 // Slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
-void CModeCStated::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CModeCStated::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
 }
 
 // FUNCTION: 0x00024960
-void CModeSlots::V20(CCarEntity *car)
+void CModeSlots::OnPostCrashReset(CCarEntity *car)
 {
     CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {
@@ -182,15 +182,15 @@ void CModeSlots::V20(CCarEntity *car)
 
 // Small functions shared by several modes (classes: gamemodes/gamemode.h, offlinemodes.h)
 
-// FUNCTION: 0x000249b0 ?V22@CB3StageLogic@@UAEXH@Z
-void CB3StageLogic::V22(int) {}
+// FUNCTION: 0x000249b0 ?OnPropHit@CB3StageLogic@@UAEXH@Z
+void CB3StageLogic::OnPropHit(int) {}
 
-// FUNCTION: 0x000249c0 ?V25@CB3OfflineBurningLapLogic@@UAE_NHPAUCCarEntity@@0H@Z
-bool CB3OfflineBurningLapLogic::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
+// FUNCTION: 0x000249c0 ?OnRaceCarCollision@CB3OfflineBurningLapLogic@@UAE_NHPAUCCarEntity@@0H@Z
+bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
 
-// FUNCTION: 0x000249d0 ?V26@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@@Z
+// FUNCTION: 0x000249d0 ?OnRaceCarStartNewLap@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@@Z
 // Outside a series, the drive ends after 1500 seconds.
-void CB3OfflineBurningLapLogic::V26(CRacer *)
+void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
     if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
         return;
@@ -203,12 +203,12 @@ void CB3OfflineBurningLapLogic::V26(CRacer *)
     }
 }
 
-// FUNCTION: 0x00024a40 ?ResetForRace@CB3OfflineBurningLapLogic@@UAEXXZ
+// FUNCTION: 0x00024a40 ?OnWorldPrepared@CB3OfflineBurningLapLogic@@UAEXXZ
 // Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer.
 // The tables must stay indexed through bar.m_30, not the number 3.
-void CB3OfflineBurningLapLogic::ResetForRace()
+void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
-    CB3StageLogic::ResetForRace();
+    CB3StageLogic::OnWorldPrepared();
     g_3C84A8[0] = RawField<float>(g_735524, 0x3A8);
     g_3C84A8[1] = RawField<float>(g_735524, 0x3A4);
     g_3C84A8[2] = RawField<float>(g_735524, 0x3A0);
@@ -232,7 +232,7 @@ void CB3OfflineBurningLapLogic::ResetForRace()
 }
 
 // FUNCTION: 0x00024b20
-bool CB3OfflineBurningLapLogic::V53()
+bool CB3OfflineBurningLapLogic::CanEndEarly()
 {
     if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
         return false;
@@ -243,18 +243,18 @@ bool CB3OfflineBurningLapLogic::V53()
 float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return krBoostEarnScale; }
 
 // FUNCTION: 0x00024b60
-int CB3OfflineBurningLapLogic::V10()
+int CB3OfflineBurningLapLogic::GetHUDType()
 {
     if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
         return 4;
     return 5;
 }
 
-// FUNCTION: 0x00024b80 ?V10@CB3Offline2PCrashPartyLogic@@UAEHXZ
-int CB3Offline2PCrashPartyLogic::V10() { return 14; }
+// FUNCTION: 0x00024b80 ?GetHUDType@CB3Offline2PCrashPartyLogic@@UAEHXZ
+int CB3Offline2PCrashPartyLogic::GetHUDType() { return 14; }
 
-// FUNCTION: 0x00024b90 ?V14@CB3StageLogic@@UAEHXZ
-int CB3StageLogic::V14() { return 0; }
+// FUNCTION: 0x00024b90 ?GetAIMode@CB3StageLogic@@UAEHXZ
+int CB3StageLogic::GetAIMode() { return 0; }
 
-// FUNCTION: 0x00024ba0 ?V31@CB3StageLogic@@UAEXPAUCRacer@@H@Z
-void CB3StageLogic::V31(CRacer *, int) {}
+// FUNCTION: 0x00024ba0 ?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z
+void CB3StageLogic::OnRaceCarFinished(CRacer *, int) {}

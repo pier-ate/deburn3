@@ -87,7 +87,7 @@ int CLobbyClient::UnlockGame()
     m_resultReady = false;
     m_resultCount = 0;
     m_busy = true;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd8f0
@@ -103,17 +103,17 @@ int CLobbyClient::LockGame()
     m_resultReady = false;
     m_resultCount = 0;
     m_busy = true;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd970
-// Looks an id up in the list at m_3f0 (entries start with the id) and returns the entry's
+// Looks an id up in the list at m_playerList (entries start with the id) and returns the entry's
 // record at +0x198, or 0.
 void *CLobbyClient::FindListEntry(int id)
 {
-    LobbyListUpdate(m_3f0);
-    for (int i = 0; i < LobbyListCount(m_3f0); i++) {
-        int *entry = (int *)LobbyListGet(m_3f0, i);
+    LobbyListUpdate(m_playerList);
+    for (int i = 0; i < LobbyListCount(m_playerList); i++) {
+        int *entry = (int *)LobbyListGet(m_playerList, i);
         if (entry && *entry == id)
             return (char *)entry + 0x198;
     }

@@ -73,8 +73,8 @@ void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
     out->m_eventLo = p[10];
     out->m_eventHi = p[11];
     out->m_mode = p[12];
-    out->m_ranked = p[13];
-    out->m_1f = p[14];
+    out->m_redTeamInfiniteBoost = p[13];
+    out->m_numLaps = p[14];
     g_f34Clob();
 }
 typedef void (CLobbyClient::*PFN_F34Info)(SLobbyGameInfo *);
@@ -108,7 +108,7 @@ void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
 // 0xF1DB0 CB3VSelectComponent::Func_F1DB0 and 0xE2CE0 CB3ScrollBarComponent::Release: this=ECX.
 void CB3VSelectComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
 void CB3ScrollBarComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
-void CB3ScrollBarComponent::Slot0(int arg) {}
+void CB3ScrollBarComponent::UpdateFrame(int arg) {}
 // 0xED140 CB3TableComponent::DoRelease.
 void CB3TableComponent::DoRelease() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
 
@@ -119,6 +119,6 @@ void *volatile g_f34KeyEsc = &g_localPlayerKey;
 
 #include "audio/sfxplayer.h"
 #include "frontend/online/onlinefe.h"
-// 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
-void CSfxPlayer::Func_141400() { g_f34Sink[14] = (int)this; g_f34Clob(); }
-void *volatile g_f34Esc55494A = &g_widgetMgr.m_w4A10.m_active;
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX, calls out.
+void CSfxPlayer::PlayVertical() { g_f34Sink[14] = (int)this; g_f34Clob(); }
+void *volatile g_f34Esc55494A = &g_widgetMgr.m_tableSelect.m_active;

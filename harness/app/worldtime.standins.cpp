@@ -223,7 +223,7 @@ static void *volatile g_wtEsc[8];
 // 0x1B8D70: this on the stack, ret 4.
 void CNetMsgPairTable::UnregisterAll() { CONV_STACK_THIS(); g_wtEsc[0] = this; g_op(); }
 // 0x1B88F0: this=EAX.
-void SNetMsgPair::Func_1B88F0() { g_wtEsc[1] = this; g_op(); }
+void SNetMsgPair::Unregister() { g_wtEsc[1] = this; g_op(); }
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
 extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_wtEsc[2] = ref; g_wtEsc[3] = (void *)password; g_wtEsc[4] = (void *)locale; g_op(); }
@@ -241,5 +241,5 @@ void CNetSession::SortPlayerIds()
     g_op();
     g_sink += m_localPlayerId;
 }
-// 0xFCB90 CNetSession::Func_FCB90: this=EAX.
-bool CNetSession::Func_FCB90() { g_wtEsc[6] = this; g_sink = m_numPlayers; g_op(); return true; }
+// 0xFCB90 CNetSession::PrepareSyncTime: this=EAX.
+bool CNetSession::PrepareSyncTime() { g_wtEsc[6] = this; g_sink = m_numPlayers; g_op(); return true; }

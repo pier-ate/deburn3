@@ -76,8 +76,8 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool b)
 void CB3OnlinePlayersMenuPage::OnKeyboardDone() { g_sink[6] = (int)this; g_clob(); }
 void CB3OnlinePlayersMenuPage::ResumeFromState3() { g_sink[7] = (int)this; g_clob(); }
 
-void CB3OnlineMenuPage::Slot0() {}
-void CB3OnlineMenuPage::Slot1() {}
+void CB3OnlineMenuPage::Update() {}
+void CB3OnlineMenuPage::Release() {}
 
 // p346: OnMessage (0x6E730) callees.
 int g_language;
@@ -122,12 +122,12 @@ static __declspec(noinline) void ExtraCallerA(int b)
     g_sink[10] = b;
     OnlineFriendsActivate((void *)&g_sink[b]);
     g_sink[11] = b + 1;
-    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_s4BC0)->Activate();
+    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     g_sink[12] = b;
-    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_s4BC0)->Activate();
+    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
     OnlineFriendsActivate((void *)&g_sink[b + 1]);
     g_sink[13] = b;
 }

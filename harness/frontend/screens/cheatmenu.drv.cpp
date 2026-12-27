@@ -12,12 +12,12 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 extern bool g_debugSwitch_4A1D49;  extern bool g_debugSwitch_4A1D48;  extern bool g_debugSwitch_4A1D47;
 
 // The shared empty slot (0x20CD0) for the entries' unused slots.
-void CB3CheatFunctionItem::Slot0() {}
-void CB3CheatFunctionItem::Slot1() {}
-void CB3CheatIntItem::Slot2() {}
-void CB3CheatBoolItem::Slot2() {}
-void CB3CheatTimeItem::Slot2() {}
-void CB3InGameCheatPage::Slot1() { g_feClob1(); }
+void CB3CheatFunctionItem::Decrease() {}
+void CB3CheatFunctionItem::Increase() {}
+void CB3CheatIntItem::Activate() {}
+void CB3CheatBoolItem::Activate() {}
+void CB3CheatTimeItem::Activate() {}
+void CB3InGameCheatPage::Release() { g_feClob1(); }
 
 // ---- CRT _snprintf (0x243816, outside LTCG): cdecl, lets its pointers escape and writes the buffer.
 //      esc690: the body is in cheatmenu.snprintf.nogl.cpp (a /GL leaf is transparent to LTCG, esc689 rule 1).
@@ -46,15 +46,15 @@ CB3CheatTimeItem g_e4;
 extern "C" __declspec(dllexport) void HarnessEntry(UTF16 *buf)
 {
     CScreen *s = &g_debugMenu;
-    s->Slot0();
+    s->Update();
     g_debugMenu.Activate();
     g_debugMenu.BuildList();
     g_debugMenu.RefreshTexts();
     CScreenItemI15 *items[4] = { &g_e1, &g_e2, &g_e3, &g_e4 };
     for (int i = 0; i < 4; i++) {
-        items[i]->Slot0();
-        items[i]->Slot1();
-        items[i]->Slot2();
-        items[i]->Slot3((int)buf);
+        items[i]->Decrease();
+        items[i]->Increase();
+        items[i]->Activate();
+        items[i]->FormatText((int)buf);
     }
 }

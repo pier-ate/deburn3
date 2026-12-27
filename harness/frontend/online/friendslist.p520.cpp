@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::Func_932B0 (0x932B0, the accept action); conventions
+// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::RunMenuEntry (0x932B0, the accept action); conventions
 // from convprobe on the original.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
@@ -19,9 +19,9 @@ static void (*volatile g_p5Clob)();
 static volatile int g_p5Sink[16];
 static const void *volatile g_p5Esc[4];
 
-// 0x1BBD20 CLobbyClient::QueryOnline (virtual slot 36, called directly): this=ECX, three stack args, ret 0xC.
+// 0x1BBD20 CLobbyClient::GetRoomUserIn (virtual slot 36, called directly): this=ECX, three stack args, ret 0xC.
 // esc357: this used (the real body tests m_lobby first and stores fields after the send); it was unused.
-void CLobbyClient::QueryOnline(const char *persona, int a, int b)
+void CLobbyClient::GetRoomUserIn(const char *persona, int a, int b)
 {
     if (((int *)this)[1]) {
         g_p5Sink[0] = *persona + a + b;

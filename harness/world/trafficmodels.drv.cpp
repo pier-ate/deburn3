@@ -105,7 +105,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     {
         // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
         CTrafficRoute *rt = (CTrafficRoute *)c;
-        g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_4c, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
+        g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_exitSide, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
     }
     UpdateTrafficSections((CTrafficWorldView *)&g_trafficSystem, side, idx);
     UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficSystem, (float)side, side);   // 0x1A26EC
@@ -119,7 +119,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     CSpawnWeights *sw = (CSpawnWeights *)c;
     g_sink += sw->Pick();
     node->Clear();
-    node->m_00[0] = node->GetTypeInfo() != 0;
+    node->m_speeds[0] = node->GetTypeInfo() != 0;
     g_sink += node->PickSlot(side, (float)idx);
     g_sink += (int)node->RandomTime(side, idx, (float)side);
     g_sink += node->CanUse(side, idx, side + 3);

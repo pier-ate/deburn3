@@ -34,11 +34,11 @@ inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
 bool CB3OnlineRankingsMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x283]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w5D60.Show();
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x283]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_globe.Show();
     m_list.pos = 0;
     m_list.count = 6;
     m_items[0].text = g_textBank->strings[0x287];
@@ -54,12 +54,12 @@ bool CB3OnlineRankingsMenuPage::Activate()
     m_items[4].enabled = false;
     m_items[5].text = g_textBank->strings[0x28F];
     m_items[5].enabled = false;
-    g_widgetMgr.m_w0C8C.Setup(&m_list, m_items);
+    g_widgetMgr.m_scrollVSelect.Setup(&m_list, m_items);
     return true;
 }
 
-// FUNCTION: 0x000af610 ?Slot0@CB3OnlineRankingsMenuPage@@
-void CB3OnlineRankingsMenuPage::Slot0()
+// FUNCTION: 0x000af610 ?Update@CB3OnlineRankingsMenuPage@@
+void CB3OnlineRankingsMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {

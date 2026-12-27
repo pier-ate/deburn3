@@ -23,7 +23,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void CB3OnlineDupNameMenuPage::Slot1() {}
+void CB3OnlineDupNameMenuPage::Release() {}
 CB3OnlineDupNameMenuPage g_screenA, g_screenB;
 // g_menuFlow is a member of a bigger object in the game: raw storage.
 extern "C" char g_menuFlowStorage[0x970];
@@ -41,7 +41,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Show(true, n);
+    g_widgetMgr.m_onScreenKeyboard.Show(true, n);
     g_screenB.CloseCursor();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
@@ -51,5 +51,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     g_screenB.ConfirmName();
     g_screenA.Activate(n != 0, n > 3);
     CScreen *s = &g_screenA;
-    s->Slot0();
+    s->Update();
 }

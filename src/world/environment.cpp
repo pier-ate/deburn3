@@ -37,7 +37,7 @@
 #include "cg1/cgsid.h"
 #include <string.h>
 
-// The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
+// The block at m_sunTexA is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
 #include "game/raceobj.h"               // g_race.trackList
 #include "gamemodes/memorytable.h"
@@ -109,21 +109,21 @@ void CScreenFade::Update()
 // FUNCTION: 0x00188880
 void CEnvironment::FixupPointers()
 {
-    if (m_98 != 0) {
-        m_98 = m_98 + (int)this;
-        ((CPackedTexture *)m_98)->Fixup();
+    if (m_sunTexA != 0) {
+        m_sunTexA = m_sunTexA + (int)this;
+        ((CPackedTexture *)m_sunTexA)->Fixup();
     }
-    if (m_9C != 0) {
-        m_9C = m_9C + (int)this;
-        ((CPackedTexture *)m_9C)->Fixup();
+    if (m_sunTexB != 0) {
+        m_sunTexB = m_sunTexB + (int)this;
+        ((CPackedTexture *)m_sunTexB)->Fixup();
     }
-    if (m_A0 != 0) {
-        m_A0 = m_A0 + (int)this;
-        ((CPackedTexture *)m_A0)->Fixup();
+    if (m_sunTexC != 0) {
+        m_sunTexC = m_sunTexC + (int)this;
+        ((CPackedTexture *)m_sunTexC)->Fixup();
     }
-    if (m_A4 != 0) {
-        m_A4 = m_A4 + (int)this;
-        ((CPackedTexture *)m_A4)->Fixup();
+    if (m_flareTex != 0) {
+        m_flareTex = m_flareTex + (int)this;
+        ((CPackedTexture *)m_flareTex)->Fixup();
     }
 }
 
@@ -147,7 +147,7 @@ extern const float g_envSunKeys[9][3] = {
     { 8.9f, 20.0f, 0.8f },
 };
 
-// g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its TryLock 0x23870 / GetValue
+// g_memoryManager (0x3F9CC0) must stay declared as the derived status table: LoadStep then calls its AcquireBlock 0x23870 / GetBlockSize
 // 0x23B00 directly. Those of the base class (0x19110 / 0x196F0) have no type-4 lock, and enviro.dat would never load.
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
@@ -156,21 +156,21 @@ extern int g_sunTexA;                                               // 0x0045BC1
 // Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
 // Returns true when the state is settled.
-// Must stay: the track id through a reference, `else if (m_A4 == 0)` as an arm of its own, and the order of the stores.
+// Must stay: the track id through a reference, `else if (m_flareTex == 0)` as an arm of its own, and the order of the stores.
 // FUNCTION: 0x001888f0 ?LoadStep@CEnvironment@@QAE_NXZ
 bool CEnvironment::LoadStep()
 {
     switch ((*(int *)((char *)this + 0x140))) {
     case 1:
     case 0x18:
-        if ((*(unsigned *)((char *)this + 0x144)) > 0 || m_14C == true)
+        if ((*(unsigned *)((char *)this + 0x144)) > 0 || m_loaded == true)
             return true;
-        m_14C = false;
+        m_loaded = false;
         (*(int *)((char *)this + 0x140)) = 2;
         return false;
     case 2: {
         char path[0x100];
-        int buffer = g_memoryManager.TryLock(4, 0);
+        int buffer = g_memoryManager.AcquireBlock(4, 0);
         (*(int *)((char *)this + 0x148)) = buffer;
         if (!buffer)
             return false;
@@ -179,12 +179,12 @@ bool CEnvironment::LoadStep()
         else
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "enviro.dat");
-        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_memoryManager.GetValue(4));
+        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_loaded, (void *)(*(int *)((char *)this + 0x148)), g_memoryManager.GetBlockSize(4));
         (*(int *)((char *)this + 0x140)) = 3;
     }
     // fall through
     case 3: {
-        if (!m_14C)
+        if (!m_loaded)
             return false;
         (*(int *)((char *)this + 0x144)) = 0;
         ((CEnvironment *)(*(int *)((char *)this + 0x148)))->FixupPointers();
@@ -198,26 +198,26 @@ bool CEnvironment::LoadStep()
     // fall through
     case 0x16:
         {
-            int texB = m_9C;    // must stay read here, before the stores
-            g_sunTexA = m_98;
-            g_sunTexC = m_A0;
+            int texB = m_sunTexB;    // must stay read here, before the stores
+            g_sunTexA = m_sunTexA;
+            g_sunTexC = m_sunTexC;
             g_sunTexB = texB;
             const CgsID &track = *(CgsID *)&g_raceState.f0c;
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
                 track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64) {
-                m_13C = false;
-            } else if (m_A4 == 0) {
-                m_13C = false;
+                m_hasFlare = false;
+            } else if (m_flareTex == 0) {
+                m_hasFlare = false;
             } else {
-                SetFlareTextures(g_hudTextures->Find("sunblob"), m_A4, (void *)texB);
-                m_13C = true;
+                SetFlareTextures(g_hudTextures->Find("sunblob"), m_flareTex, (void *)texB);
+                m_hasFlare = true;
             }
         }
         (*(float *)((char *)this + 0x134)) = 0.0f;
-        m_98 = 0;
-        m_9C = 0;
-        m_A0 = 0;
-        m_A4 = 0;
+        m_sunTexA = 0;
+        m_sunTexB = 0;
+        m_sunTexC = 0;
+        m_flareTex = 0;
         (*(float *)((char *)this + 0x138)) = 0.00208333344f;   // 1/480 (0x3B2034)
         // Must stay: the two vectors indexed on the member array, the ints through an entry pointer. SEntryView stands in
         // for the CEnvEntry fields include/world/environment.h does not name yet (v10 at +0x10, vals at +0x20).
@@ -259,13 +259,13 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
     f5C = o.f5C;
     v60 = o.v60;
     v70 = o.v70;
-    v80 = o.v80;
-    f90 = o.f90;
+    sunDir = o.sunDir;
+    flareSize = o.flareSize;
     f94 = o.f94;
-    f98 = o.f98;
-    f9C = o.f9C;
-    fA0 = o.fA0;
-    fA4 = o.fA4;
+    sunTexA = o.sunTexA;
+    sunTexB = o.sunTexB;
+    sunTexC = o.sunTexC;
+    flareTex = o.flareTex;
     fA8 = o.fA8;
     fAC = o.fAC;
     return *this;
@@ -278,14 +278,14 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 void CEnvironment::ResetLighting()
 {
     if (g_memoryManager.mode == 0)
-        g_memoryManager.m_rec924.busy = 2;
+        g_memoryManager.m_menuEnvironment.busy = 2;
     else if (g_memoryManager.mode == 2)
-        g_memoryManager.m_lock4[1].busy = 2;
+        g_memoryManager.m_environment[1].busy = 2;
     else
-        g_memoryManager.m_lock4[0].busy = 2;
+        g_memoryManager.m_environment[0].busy = 2;
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING
-    m_14C = false;
-    m_13C = false;
+    m_loaded = false;
+    m_hasFlare = false;
     CVec4 *dir = (CVec4 *)((char *)this + 0x80);
     dir->x = 1.0f;
     dir->y = 1.0f;
@@ -317,9 +317,9 @@ void CEnvironment::Update(float dt)
 // Draws the sky (two strips) for the current view. Two of the player flow's flags shift the animation by a quarter.
 void CEnvironment::DrawEffect()
 {
-    if (m_14C) {
+    if (m_loaded) {
         float t = EnvField<float>(this, 0x134);
-        unsigned __int64 flags = g_playerFlows[m_130].m_flags;
+        unsigned __int64 flags = g_playerFlows[m_entry].m_flags;
         if ((flags & 0x10) || (flags & 8)) {
             if (t >= 0.75f)
                 t -= 0.75f;
@@ -342,14 +342,14 @@ void CEnvironment::DrawEffect()
 // FUNCTION: 0x00188ee0
 void CEnvironment::SpawnFlareA()
 {
-    if (m_14C && m_13C) {
+    if (m_loaded && m_hasFlare) {
         CVec4 pos;
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_sunDir;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_90);
+        pos.w = m_entries[m_entry].m_30;
+        CVec4 colour = m_entries[m_entry].m_sunDir;
+        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
         FlushFlareA();
     }
 }
@@ -357,16 +357,16 @@ void CEnvironment::SpawnFlareA()
 // FUNCTION: 0x00188f80
 void CEnvironment::SpawnFlareB()
 {
-    if (m_14C && m_13C) {
+    if (m_loaded && m_hasFlare) {
         CVec4 pos;
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_sunDir;
+        pos.w = m_entries[m_entry].m_30;
+        CVec4 colour = m_entries[m_entry].m_sunDir;
         static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
         colour.y = g_flareGreenLift + colour.y;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_90);
+        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
         FlushFlareB();
     }
 }
@@ -385,7 +385,7 @@ static __forceinline void DrawEffectStripPass(int mode)
 // FUNCTION: 0x00189040
 void CEnvironment::DrawEffectsAndFlare()
 {
-    if (m_14C) {
+    if (m_loaded) {
         {
             CVec4 c;
             c.x = 0.5f;
@@ -395,32 +395,32 @@ void CEnvironment::DrawEffectsAndFlare()
             D3DDevice_SetVertexShaderConstant1(0x60, &c);
             DrawEffectStripPass(6);
         }
-        if (m_13C) {
+        if (m_hasFlare) {
             CVec4 pos;
             pos.x = m_sunColour[0];
             pos.y = m_sunColour[1];
             pos.z = m_sunColour[2];
-            pos.w = m_entries[m_130].m_30;
-            CVec4 colour = m_entries[m_130].m_sunDir;
-            SetupFlareA(&colour, &pos, krSunFlareSize, m_90);
+            pos.w = m_entries[m_entry].m_30;
+            CVec4 colour = m_entries[m_entry].m_sunDir;
+            SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
             FlushFlareB();
         }
         DrawEffectStripPass(5);
     }
 }
 
-// In this function and the three above that set up the flare, m_entries[m_130] must stay indexed directly.
+// In this function and the three above that set up the flare, m_entries[m_entry] must stay indexed directly.
 // FUNCTION: 0x00189150
 void CEnvironment::SpawnSunFlare()
 {
-    if (m_14C && m_13C) {
+    if (m_loaded && m_hasFlare) {
         CVec4 pos;
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_sunDir;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_90);
+        pos.w = m_entries[m_entry].m_30;
+        CVec4 colour = m_entries[m_entry].m_sunDir;
+        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
     }
 }
 // From the Direct3D library: D3DDevice_SetRenderTarget 0x0034CBF0, D3DResource_Release 0x0034C8A0.
@@ -442,9 +442,9 @@ void CEnvironment::RenderBackdropTexture()
     CVec2 origin;
     origin.x = 0.0f;
     origin.y = 0.0f;
-    if (!m_14C)
+    if (!m_loaded)
         return;
-    CVec4 sunDir = *(CVec4 *)&m_entries[m_130];
+    CVec4 sunDir = *(CVec4 *)&m_entries[m_entry];
     PushEffectTarget();
     C2DTexture *tex = (C2DTexture *)g_sunTexA;
     if (tex) {

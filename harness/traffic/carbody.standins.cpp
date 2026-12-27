@@ -39,7 +39,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b)
 }
 
 // 0x106F20: this=EAX.
-void CCarView::Func_106F20() { g_s = (int)this; g_clob(1); }
+void CCarView::StartLoosePart() { g_s = (int)this; g_clob(1); }
 
 // 0x125100 CSlotCar::FireAirRamWithDirection is the real body (src, m15); its callees:
 // 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4.
@@ -52,7 +52,7 @@ __declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4
     g_clob(1);      // esc186: kept: the game's leaf writes this->m_force/m_torque; LEAF_CLOBBER (no store) cost 0x125100 13->118, 0x125380 MATCH
 }
 // 0x151490: pos=EAX, flag=CL, this and t on the stack, ret 8.
-__declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
+__declspec(noinline) void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
 {
     CONV_STACK_THIS(); CONV_STACK(t);
     g_s = (int)pos;
@@ -63,7 +63,7 @@ __declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, float t, b
 }
 
 // 0x14FC30: this=EAX, type=ECX, two stack arguments, ret 8.
-void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
+void CTrackAudio::PlayPartRemove(int type, const CVec4 *pos, float t)
 {
     CONV_STACK(pos); CONV_STACK(t);
     g_s = (int)this << type;
@@ -209,9 +209,9 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// esc465: 0x14FC80 CTrackAudio::Func_14FC80 (this=EAX, pos=EBX, t=XMM0). Undefined before.
+// esc465: 0x14FC80 CTrackAudio::PlayLargePartRemove (this=EAX, pos=EBX, t=XMM0). Undefined before.
 static const CVec4 *volatile g_cuePos;
-void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
+void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float t)
 {
     // pos is EBX in the game; reading it after the call (callee-saved) sent it to the stack instead (591 vs 592)
     g_angSink = t;

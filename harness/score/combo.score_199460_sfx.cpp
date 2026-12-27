@@ -1,8 +1,8 @@
-// w49aj: the REAL audio/sfxplayer.cpp bodies (CSfxPlayer::Func_140480 / Func_140610 match there), so SlamImpl
+// w49aj: the REAL audio/sfxplayer.cpp bodies (CSfxPlayer::PlayShunt / PlaySlam match there), so SlamImpl
 // sees their real convention (pos=EAX car=EDX, this and other on the stack) and register clobbers.
 // The audio core stand-ins (FindBankSound id=EAX, Play this=ESI params=EDI) come from soundcore.standins.h as in
 // the audio harness: with opaque cdecl callees the cue bodies took pos in ESI.
-// Func_141700 keeps its stand-in in score.p131.cpp (the real one is renamed out of the way here).
+// PlayShuntAtCar keeps its stand-in in score.p131.cpp (the real one is renamed out of the way here).
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
 #include "audio/ambientaudio.h"

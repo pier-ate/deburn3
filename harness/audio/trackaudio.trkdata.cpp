@@ -1,4 +1,4 @@
-// Data and a callee of CAudioGame1150::Func_14B600 (0x14B600), with their real types.
+// Data and a callee of CAudioGame1150::Prepare (0x14B600), with their real types.
 #include "core/inobject.h"
 #include "audio/ambientaudio.h"
 #include "common/conv.h"

@@ -41,7 +41,7 @@ inline float UnplacedConstants300(float r) { return r * krEntryTop + r * krShado
 
 // FUNCTION: 0x000cb380
 // Slot 0: shows the name of the chosen entry, centred at (320, 120), whenever the choice has changed.
-void CB3ItemNameComponent::Slot0(int arg)
+void CB3ItemNameComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == 5) {
         int pos = m_list->pos;

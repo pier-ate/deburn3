@@ -8,12 +8,12 @@
 class CB3CarouselComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xBD9A0
+    void UpdateFrame(int arg);                // 0xBD9A0
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
-    // 0xBD5E0 (this=ESI=&g_carousel, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
+    // 0xBD5E0 (this=ESI=&g_carousel, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Prepare
     void PrepareCarSelect(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
-    bool Func_BD180(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
+    bool Prepare(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
     bool CanStepForward();              // 0xBDED0 (this=EAX)
     bool CanStepBack();                 // 0xBDEF0 (this=EAX)
@@ -21,21 +21,21 @@ public:
     void BeginStepBack();               // 0xBE030 (this=EAX)
     void BeginPageForward();            // 0xBE070 (this=EAX)
     void BeginPageBack();               // 0xBE0D0 (this=EAX)
-    void Func_BD9C0();                  // 0xBD9C0 (this=EBX)
-    void Func_BD0D0();                  // 0xBD0D0 (this=ESI)
+    void FreeRowSprites();                  // 0xBD9C0 (this=EBX)
+    void ShowCarName();                  // 0xBD0D0 (this=ESI)
     void BeginStepForward();            // 0xBDFF0 (this=EAX): the forward counterpart of BeginStepBack
     bool CanPageForward();              // 0xBDF10 (this=EAX)
-    unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
-    void Func_BD730();                  // 0xBD730 (this=EDX): dims the unusable arrow sprites
-    CVec2 Func_BDD90(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX): position of list row `index`
+    unsigned char IsUnlocked(int index); // 0xBEAE0 (this=EAX, index=EDX)
+    void UpdateArrowColours();                  // 0xBD730 (this=EDX): dims the unusable arrow sprites
+    CVec2 GetEntryPosition(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX): position of list row `index`
     void Init();                        // 0xBCB10 (this=EAX)
 
-    struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes
+    struct Entry { char pad[3]; unsigned char unlocked; char pad2[8]; };    // 12 bytes
     char  m_0C[0x10 - 0x0C];
     Entry m_entriesA[20];               // +0x10
     Entry m_entriesB[20];               // +0x100
     char  m_1F0[0x234 - 0x1F0];
-    int   m_234;                        // +0x234 (4: use m_entriesB while m_state is 3 or 4)
+    int   m_kind;                        // +0x234 (4: use m_entriesB while m_state is 3 or 4)
     int   m_state;                      // +0x238 (0 = idle)
     float m_stateTime;                  // +0x23C
     int   m_prevPos;                    // +0x240

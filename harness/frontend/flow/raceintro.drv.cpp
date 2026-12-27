@@ -27,8 +27,8 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     CB3ChallengeInfoPage *screen = this;
     CONV_STACK(b);
     g_clob722C0();
-    screen->m_04 = b;
-    screen->m_05 = canRestart;
+    screen->m_waitForAccept = b;
+    screen->m_canRestart = canRestart;
     g_sink722C0[1] = (int)screen;
     g_clob722C0();
     if (canRestart)

@@ -12,7 +12,7 @@
 class CB3HSelectComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
+    void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCAEF0
 
     enum { kMaxTracks = 36, kMaxVehicles = 100 };

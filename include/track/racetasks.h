@@ -9,16 +9,16 @@
 class CB3SingleChallenge
 {
 public:
-    virtual void Slot0();               // 0x0002D780 reset
-    virtual bool Slot1() { return true; }   // start (0x00029800)
-    virtual void Slot2();
+    virtual void Construct();               // 0x0002D780 reset
+    virtual bool Prepare() { return true; }   // start (0x00029800)
+    virtual void Release();
     virtual void Slot3();
     virtual void Slot4();
-    virtual void Slot5();               // 0x0002D790 next
-    virtual void Slot6();               // 0x0002D7A0 restart
-    virtual void Slot7();
+    virtual void OnEndOfChallenge();               // 0x0002D790 next
+    virtual void OnChallengeRestart();               // 0x0002D7A0 restart
+    virtual void OnChallengeFinishDriving();
 
-    int m_04;
+    int m_type;
 };
 
 enum { kTourRounds = 5, kTourRaces = 8 };
@@ -28,25 +28,25 @@ enum { kTourRounds = 5, kTourRaces = 8 };
 class CTaskBase
 {
 public:
-    virtual void Slot0() = 0;
+    virtual void Construct() = 0;
 };
 
 class CB3TurnBasedCrashChallenge : public CTaskBase
 {
 public:
-    virtual void Slot0();               // 0x0002D7B0 reset (also slot 2)
-    virtual bool Slot1();               // 0x0002D880 start
-    virtual void Slot2();
+    virtual void Construct();               // 0x0002D7B0 reset (also slot 2)
+    virtual bool Prepare();               // 0x0002D880 start
+    virtual void Release();
     virtual void Slot3();               // NullFunction
     virtual void Slot4();               // NullFunction
-    virtual void Slot5();               // 0x0002D9F0 next race
-    virtual void Slot6();               // 0x0002DAB0 restart
-    virtual void Slot7();               // 0x0002D8F0 race finished
+    virtual void OnEndOfChallenge();               // 0x0002D9F0 next race
+    virtual void OnChallengeRestart();               // 0x0002DAB0 restart
+    virtual void OnChallengeFinishDriving();               // 0x0002D8F0 race finished
 
     void Clear();                       // slots 0 and 2 (inline)
     void LoadRace();                    // 0x0002DB60 (this on the stack, ret 4)
 
-    int   m_04;                         // +0x04
+    int   m_type;                         // +0x04
     CgsID m_events[kTourRounds];        // +0x08
     CgsID m_tracks[kTourRounds];        // +0x30
     int   m_score[kTourRaces];          // +0x58 this race's score, by race

@@ -45,7 +45,7 @@ int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
 void *volatile g_promptEsc[] = { g_promptButtons };
 void *volatile g_fe572104Esc = (void *)krItemTextCentreX;
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
@@ -59,12 +59,12 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_ssSink[6] = item + on;
     g_ssClob();
 }
-void CB3OnlineGameCreateOptionsPage::Slot1() {}
+void CB3OnlineGameCreateOptionsPage::Release() {}
 // Activate (0x98050) callees.
 extern "C" char g_netSessionStorageBE54[0x30E00];
 char g_netSessionStorageBE54[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorageBE54")
-void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE54, &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_19fd, &g_textBank };
+void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE54, &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_loading, &g_textBank };
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
@@ -88,14 +88,14 @@ void AlignedCaller(int n)
 {
     SS_ALIGNED_FRAME();
     if (n == 0)
-        g_screenKeyboard.PollConfirm();     // called from Slot0's state handler (0x983BA)
+        g_screenKeyboard.PollConfirm();     // called from Update's state handler (0x983BA)
     else
         g_screenKeyboard.ClearResult();     // called by the online flow (0x6D2AA, this in EAX)
 }
 void AlignedCaller2(int n)
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w0F40.Show(true, n);       // another of CDDD0's many callers
+    g_widgetMgr.m_onScreenKeyboard.Show(true, n);       // another of CDDD0's many callers
     g_screenKeyboard.ClearResult();
     g_screenKeyboard.PollConfirm();
 }
@@ -105,7 +105,7 @@ static __declspec(noinline) void HarnessAligned(int n)
     AlignedCaller(n);
     AlignedCaller2(n);
     CScreen *s = &g_screenKeyboard;
-    s->Slot0();
+    s->Update();
 }
 static __declspec(noinline) void Call989F0()
 {

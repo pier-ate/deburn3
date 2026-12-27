@@ -84,13 +84,13 @@ void CB3HUD::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-bool CB3AICar::Slot0() { g_fp(); return g_sink != 0; }
-void CB3AICar::Slot1() { g_fp(); g_sink = 1; }   // esc357 tried `g_sink = (int)this` first (game ECX): neutral (0x18C510 15)
-void CB3AICar::Slot2() { g_fp(); g_sink = 2; }
-void CB3AICar::Slot4() { g_fp(); g_sink = 4; }
-bool CB3AICar::Slot7() { g_fp(); g_sink = 7; return true; }
-void CPlannedCar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
-void CPlannedCar::Slot9() { g_fp(); g_sink = 9; }
+bool CB3AICar::Prepare() { g_fp(); return g_sink != 0; }
+void CB3AICar::Update() { g_fp(); g_sink = 1; }   // esc357 tried `g_sink = (int)this` first (game ECX): neutral (0x18C510 15)
+void CB3AICar::Release() { g_fp(); g_sink = 2; }
+void CB3AICar::StopCrashing() { g_fp(); g_sink = 4; }
+bool CB3AICar::PrepareSound() { g_fp(); g_sink = 7; return true; }
+void CPlannedCar::OnSetActive(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+void CPlannedCar::UpdateOutOfRange() { g_fp(); g_sink = 9; }
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
@@ -101,7 +101,7 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape3[] = { g_loadQueueStorage, g_memoryManager.m_rec8e4, g_memoryManager.m_rec424, g_memoryManager.m_rec104, g_roadSegs };
+void *volatile harness_escape3[] = { g_loadQueueStorage, g_memoryManager.m_menuCarModels, g_memoryManager.m_crashCarModels, g_memoryManager.m_raceCarModels, g_roadSegs };
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
 {
@@ -119,11 +119,11 @@ void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
     g_sink = (int)this;
     g_fp();
 }
-// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CB3RaceCar::Slot0: virtual, no pin (esc680).
+// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CB3RaceCar::Prepare: virtual, no pin (esc680).
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
 void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
-// 0x18DD20 needs no pin: it is CB3RaceCar::Slot2, virtual (esc56).
+// 0x18DD20 needs no pin: it is CB3RaceCar::Release, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
@@ -141,18 +141,18 @@ char g_soundMgrStorage[0x6B70];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
 // 0x179760 (CAIPlanner::Reset, this=EAX)
-void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
+void CAIPlanner::Reset() { g_sink = m_behaviourState; g_fp(); }
 // 0x17A8B0 (fx=EAX)
 struct CModelFx;
 void ResetCrashCombo(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
-// 0x1706A0 (this=ECX, flag in AL): CB3AICar::Slot0 stand-in above.
+// 0x1706A0 (this=ECX, flag in AL): CB3AICar::Prepare stand-in above.
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void StopImmediately(CPlayerCar *car)
 {
-    car->m_D0 = CVec4(_mm_setzero_ps());
-    car->m_E0 = CVec4(_mm_setzero_ps());
-    car->m_B0 = 0.0f;
-    car->m_C0 = *(CVec4 *)((char *)car->m_matrix + 0x20);
+    car->m_angVelocity = CVec4(_mm_setzero_ps());
+    car->m_angMomentum = CVec4(_mm_setzero_ps());
+    car->m_velocityX = 0.0f;
+    car->m_direction = *(CVec4 *)((char *)car->m_matrix + 0x20);
 }
 // 0x104840 (car=EDX): the real header inline (vehicle/playercar.h), an out-of-line COMDAT (esc227).
 // 0x1986A0 (this=ESI, reason on the stack, ret 4)
@@ -212,9 +212,9 @@ static int g_ints[4];
 void __stdcall RepositionCarInLane(CB3PlayerCar *self);   // 0x18E3E0 (ret 4)
 static __declspec(noinline) void Slot5Calls(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    g_out = a->Slot5();
-    g_sink = a->Slot6();
-    g_out = b->Slot5();
+    g_out = a->GetPosition();
+    g_sink = a->GetSlice();
+    g_out = b->GetPosition();
     r->Retire(id);
 }
 // esc407: the game calls FindFreeRoadNode from 3 sites (0x1709F0 twice, 0x18C940); a single harness call site
@@ -230,21 +230,21 @@ extern "C" __declspec(dllexport) void HarnessEntry_vehiclemodel_18C2C0(CB3Player
     g_session = sess;
     g_64B30C = flag;
     g_localCountA = id;
-    a->Slot2();
-    a->Slot3(0);
+    a->Release();
+    a->StartCrashing(0);
     Slot5Calls(a, b, r, id);
-    b->Slot3(0);
+    b->StartCrashing(0);
     g_sink = IsRoadPlaceFree(r, id, stamp);
     a->SetCar(cid);
-    a->Slot0();
+    a->Prepare();
     SetAIControlled(b, flag);
     ResetModelState(b);
     g_sink = RacerSection(r);
-    g_sink = c->Slot7();
-    c->CB3NetworkCar::Slot8(flag);
-    a->Slot1();
-    c->Slot0();
-    c->Slot1();
+    g_sink = c->PrepareSound();
+    c->CB3NetworkCar::OnSetActive(flag);
+    a->Update();
+    c->Prepare();
+    c->Update();
     RepositionCarInLane(a);
     UpdateWobble(r);
     CRoadSeg *os;

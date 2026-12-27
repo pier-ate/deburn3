@@ -63,9 +63,9 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
-// w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
+// w48k: 0x141400 CSfxPlayer::PlayVertical (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
-void CSfxPlayer::Func_141400() { g_sink[10] = (int)this; g_clob(); }
+void CSfxPlayer::PlayVertical() { g_sink[10] = (int)this; g_clob(); }
 void *volatile g_esc558b[] = { &g_graphicsManager.m_font, &g_feFade, &g_textBank };
 // 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)

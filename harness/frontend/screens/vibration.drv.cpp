@@ -34,7 +34,7 @@ void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 // 0x141400 (this=EAX)
-void CSfxPlayer::Func_141400() { m_enabled = false; g_feClob1(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_feClob1(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
@@ -59,8 +59,8 @@ CB3MyBurnoutSettingsControllerPage g_padOptions;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_padOptions;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
 }
 
 // ---- the driver of screens_022.cpp until q2x (tools/filemerge.py) ----

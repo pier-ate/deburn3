@@ -58,4 +58,4 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // run-list stores instead of re-reading the global (ours rematerialised it from 0x7397B4 when unescaped).
 // esc653: g_memoryManager.mode escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
 // unescaped one is CSE'd into EBX for the whole function (199 -> 280 without it).
-void *volatile harness_escape289[] = { &g_memoryManager.m_rec814, &g_memoryManager.m_rec354, &g_streamIndex, &g_memoryManager.mode };
+void *volatile harness_escape289[] = { &g_memoryManager.m_crashSharedCarData, &g_memoryManager.m_raceSharedCarData, &g_streamIndex, &g_memoryManager.mode };

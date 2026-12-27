@@ -725,7 +725,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
     SetupOnlineRaceMode(data, request);
     if (request->m_177) {
         request->m_177 = false;
-        g_onlineSetup.m_mode->V51();
+        g_onlineSetup.m_mode->LeaveLobby();
     }
     g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);

@@ -1,5 +1,5 @@
 // Menu-flow state of looking for an online game (CB3OnlineOptimatchState, g_menuFlow+0x808): the screen with the wishes for the
-// game (g_screenMgr.m_sAEA0), then the list of games found (g_screenMgr.m_s9550). In mode 1 the wishes are skipped.
+// game (g_screenMgr.m_onlineOptimatchOptions), then the list of games found (g_screenMgr.m_onlineOptimatchMenu). In mode 1 the wishes are skipped.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,15 +32,15 @@
 #include "cg1/statemachine.h"
 #include "core/conv.h"
 
-static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_s9550; }
+static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_onlineOptimatchMenu; }
 
 // The state's data: the sub-state (0 = the list of games is up, 1 = the filter screen), the mode it was entered with
 // and the filter record the filter screen edits.
 struct SFlowState180 : CState
 {
-    int          m_18;                  // +0x18
-    int          m_1c;                  // +0x1C
-    SLobbyFilter m_20;                  // +0x20
+    int          m_screen;                  // +0x18
+    int          m_searchMode;                  // +0x1C
+    SLobbyFilter m_filter;                  // +0x20
 };
 
 // FUNCTION: 0x0006f0e0 ?OnMessage@CB3OnlineOptimatchState@@UAEXHHHH@Z
@@ -54,40 +54,40 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
     case 5:
         switch (a) {
         case 1:
-            switch (self->m_18) {
+            switch (self->m_screen) {
             case 1:
-                self->m_18 = 0;
-                Lobby().Activate(self->m_1c, &self->m_20);
+                self->m_screen = 0;
+                Lobby().Activate(self->m_searchMode, &self->m_filter);
                 return;
             case 0:
-                g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_s9550 + 8);
-                g_fe_463B00 = *(int *)((char *)&g_screenMgr.m_s9550 + 0x14);
+                g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 8);
+                g_fe_463B00 = *(int *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 0x14);
                 g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
                 return;
             }
             return;
         case 3:
-            switch (self->m_18) {
+            switch (self->m_screen) {
             case 1:
                 g_menuFlow.SetState(0x94414018F8512871ui64, 0);
                 return;
             case 0:
-                if (self->m_1c == 1) {
+                if (self->m_searchMode == 1) {
                     g_menuFlow.SetState(0x94414018F8512871ui64, 0);
                     return;
                 }
-                g_screenMgr.m_sAEA0.Prepare(&self->m_20);
-                self->m_18 = 1;
+                g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
+                self->m_screen = 1;
                 return;
             }
             return;
         case 0x18:
-            if (self->m_1c == 1) {
+            if (self->m_searchMode == 1) {
                 g_menuFlow.SetState(0x94414018F8512871ui64, 0);
                 return;
             }
-            g_screenMgr.m_sAEA0.Prepare(&self->m_20);
-            self->m_18 = 1;
+            g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
+            self->m_screen = 1;
             return;
         case 0x2D:
             g_menuFlow.SetState(0x94414018F84B7CB7ui64, 0);
@@ -99,29 +99,29 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
         return;
     case 3:
         if (((int *)a)[2] == (int)0x8A91F137 && ((int *)a)[3] == 0x94413E2F) {
-            if (self->m_18 != 0) {
-                g_screenMgr.m_sAEA0.Prepare(&self->m_20);
+            if (self->m_screen != 0) {
+                g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
                 return;
             }
-            Lobby().Activate(self->m_1c, &self->m_20);
+            Lobby().Activate(self->m_searchMode, &self->m_filter);
             return;
         }
-        self->m_1c = b;
+        self->m_searchMode = b;
         g_fe_463B70 = 0;
         g_fe_463B74 = 0;
-        if (self->m_1c == 1) {
-            Lobby().Activate(1, &self->m_20);
-            self->m_18 = 0;
+        if (self->m_searchMode == 1) {
+            Lobby().Activate(1, &self->m_filter);
+            self->m_screen = 0;
             return;
         }
-        self->m_20.a = 0;
-        self->m_20.kind = 0;
-        self->m_20.b = 5;
-        g_screenMgr.m_sAEA0.Prepare(&self->m_20);
-        self->m_18 = 1;
+        self->m_filter.a = 0;
+        self->m_filter.kind = 0;
+        self->m_filter.b = 5;
+        g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
+        self->m_screen = 1;
         return;
     case 0:
-        self->m_18 = 1;
+        self->m_screen = 1;
         return;
     }
 }

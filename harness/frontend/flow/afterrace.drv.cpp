@@ -85,9 +85,9 @@ void ShowWinnerCaption(int value, CB3HeadingComponent *w)
 // 0x87830: the real body (src/frontend/screens/posteventpage.cpp).
 void Func_87830()
 {
-    Func_E9C50(&g_widgetMgr.m_w6620);
+    Func_E9C50(&g_widgetMgr.m_postEvent);
     Func_61F20(g_463C78);
-    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
+    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
@@ -104,7 +104,7 @@ bool CB3EventFinishedPage::Activate()
     return true;
 }
 // 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
+bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[1] = 1;
@@ -141,43 +141,43 @@ bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
 // caller's dead msg and removes the calls and the msg stores from 0x6A130 (175); the game keeps them (8).
 struct SPeerMsg
 {
-    unsigned char m_tag, m_a0, m_a1, m_a2;                      // +0x00
-    int           m_04, m_08, m_0C, m_10, m_14, m_18, m_1c, m_20, m_24;
-    unsigned char m_28, m_29, pad2a[2];                         // +0x28
-    int           m_2c;                                         // +0x2C
+    unsigned char m_tag, finished, retired, playerFinished;                      // +0x00
+    int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, m_1c, crashMultiplier, cashBonus;
+    unsigned char crashPickups, scoreStolen, pad2a[2];                         // +0x28
+    int           crashTotal;                                         // +0x2C
 };
 struct SPeerRec
 {
-    int           m_00, m_04, m_08, m_0C;
+    int           m_00, m_04, finishReason, time;
     char          pad10[0x3c - 0x10];
-    int           m_3c;                                         // +0x3C
+    int           bestLapTime;                                         // +0x3C
     char          pad40[0x68 - 0x40];
-    int           m_68;                                         // +0x68
+    int           takedowns;                                         // +0x68
     char          pad6c[0x84 - 0x6c];
-    int           m_84, m_88, m_8c, m_90;                       // +0x84
-    unsigned char m_94, m_95, pad96[2];                         // +0x94
-    int           m_98;                                         // +0x98
+    int           crashDamage, m_88, crashMultiplier, cashBonus;                       // +0x84
+    unsigned char crashPickups, scoreStolen, pad96[2];                         // +0x94
+    int           crashTotal;                                         // +0x98
     char          pad9c[4];
-    unsigned char m_a0, m_a1, m_a2;                             // +0xA0
+    unsigned char finished, retired, playerFinished;                             // +0xA0
 };
 void PackPeer(SPeerMsg *m, const SPeerRec *r)
 {
     SPeerMsg *d = m;
     d->m_tag = 1;
-    d->m_a0 = r->m_a0;
-    d->m_a1 = r->m_a1;
-    d->m_a2 = r->m_a2;
-    d->m_04 = r->m_08;
-    d->m_08 = r->m_0C;
-    d->m_0C = r->m_3c;
-    d->m_10 = r->m_68;
+    d->finished = r->finished;
+    d->retired = r->retired;
+    d->playerFinished = r->playerFinished;
+    d->finishReason = r->finishReason;
+    d->time = r->time;
+    d->bestLapTime = r->bestLapTime;
+    d->takedowns = r->takedowns;
     d->m_1c = r->m_88;
-    d->m_18 = r->m_84;
-    d->m_20 = r->m_8c;
-    d->m_24 = r->m_90;
-    d->m_28 = r->m_94;
-    d->m_29 = r->m_95;
-    d->m_2c = r->m_98;
+    d->crashDamage = r->crashDamage;
+    d->crashMultiplier = r->crashMultiplier;
+    d->cashBonus = r->cashBonus;
+    d->crashPickups = r->crashPickups;
+    d->scoreStolen = r->scoreStolen;
+    d->crashTotal = r->crashTotal;
 }
 extern const char g_cpuNames[][10];
 const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C
@@ -214,7 +214,7 @@ bool CMaskScreenView::PromptSelect()
     return g_onlSink[31] != 0;
 }
 // 0x87AD0: this=EAX, list=ECX, a on the stack (ret 4).
-bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
+bool CMaskScreenView::OpenResults(const unsigned short *list, bool a)
 {
     CONV_STACK(a);
     ((char *)this)[0] = 1;
@@ -226,7 +226,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
     return g_onlSink[14] != 0;
 }
 // 0x87D30: this=EAX, changes EBP.
-bool CMaskScreenView::Func_87D30()
+bool CMaskScreenView::PromptCountdownStart()
 {
     g_onlSink[26] = (int)this;
     W4A_NEEDS_ALIGNED();
@@ -254,21 +254,21 @@ void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
     W4A_NEEDS_ALIGNED();
     if (n)
         s->AdvanceMode();
-    ScreenSetMask(&g_screenMgr.m_s0D28, FlowLobbyMask());
+    ScreenSetMask(&g_screenMgr.m_postEvent, FlowLobbyMask());
 }
 void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    ScreenSetMask(&g_screenMgr.m_s0D28, s->StatusMaskA(mode));
-    ScreenSetMask(&g_screenMgr.m_s0D28, s->StatusMaskB(mode));
+    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
+    ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
     if (n)
         s->AdvanceMode();
 }
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
 static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)
 {
-    s->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, n);
+    s->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, n);
 }
 
 // 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).

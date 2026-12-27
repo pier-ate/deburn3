@@ -737,7 +737,7 @@ static unsigned short OffsetPort(unsigned short netPort, int sign)
 }
 
 // ---- peer ports (on3, on5): every other player's wire address and port, as the lobby server hands them out
-// (port/include/port/online.h). The game keys its players by IPv4 alone (CNetSession::Func_1B7EF0 compares the
+// (port/include/port/online.h). The game keys its players by IPv4 alone (CNetSession::ReceiveMessages compares the
 // sender's address), so since on5 the server gives every player a virtual address of its own (127.219.x.y from its
 // user ident) in every record the game reads, with the real address and port beside it (DBADDRn / DBUDPn): the map
 // sends a datagram for <virtual>:1000 to <real>:<port> and reports a datagram from <real>:<port> as coming from
@@ -789,9 +789,9 @@ static void NetWatch();
 // The lost player list (pc-port-online.md "The lost player list (on3, cause found by on4)"). SendPlayerList 0x102610
 // posts a player's type 9 message (his link table, +0xC80) only when the table differs from the copy it last posted
 // (+0x540). Whenever a player's OPPARAM (his car pick, 'gset' USERPARAMS) or the player count changes in the game
-// record, CLobbyClient::PlayersChanged 0x1B98A0 fires the session's callback A (Func_FD710 -> Func_FD6B0 0xFD6B0):
+// record, CLobbyClient::PlayersChanged 0x1B98A0 fires the session's callback A (Func_FD710 -> RebuildPlayerList 0xFD6B0):
 // CNetSession::ResetMessages resets every player's message headers, and the players are listed again, the same
-// records reused by Func_1B7D80 0x1B7D80 with their link state (3) and posted copy intact. A list posted before such
+// records reused by RegisterPlayer 0x1B7D80 with their link state (3) and posted copy intact. A list posted before such
 // a reset and not yet sent is lost, and the table no longer changes, so it is never posted again. That is the
 // original's own behaviour (all of the chain matches); on Xbox Live a joiner's links (XNet lookup, key exchange) came
 // up after its car pick, so its first post came after the reset. On the PC the links are up within frames of
@@ -921,7 +921,7 @@ static void NetWatch()
             memcpy(last[i], now, sizeof now);
         }
     }
-    // CNetSession::Func_FE410's marks (src/net/sessionslots.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
+    // CNetSession::ResetNetworkTime's marks (src/net/sessionslots.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
     // menu flow's state, to tell its resets of the players' messages from others
     static unsigned lastFe[5];
     unsigned fe[5] = {*(const unsigned *)(ns + 0x30DE4), *(const unsigned *)(ns + 0x30DE8),
@@ -1021,7 +1021,7 @@ static void NetLog(int dir, const char *buf, int len)
     }
     fprintf(stderr, "%s\n", line);
     // the reliable out queue (32 entries of 0x14 bytes at +0xA0: key, size, last send stamp, message, done;
-    // CNetSession::Func_1B80C0 takes an entry only when done and the message's flag bit 0 is clear)
+    // CNetSession::AddBufferedReliableMessage takes an entry only when done and the message's flag bit 0 is clear)
     int nfree = 0, ndone1 = 0;
     n = snprintf(line, sizeof line, "deburn3: online: session out queue (clock %u):", *(const unsigned short *)(ns + 0x88));
     for (int i = 0; i < 32; i++) {

@@ -668,7 +668,7 @@ void StateLog()
     static int s_slot = -1;
     if (s_every <= 0)
         return;
-    if (FrontEnd() || g_game.feLocalPlayer != -1) {   // the menus, and the in-race pause menu (world time stops)
+    if (FrontEnd() || g_game.pausedBy != -1) {   // the menus, and the in-race pause menu (world time stops)
         StateLogFrontEnd(s_every);
         return;
     }
@@ -758,10 +758,10 @@ bool SplitScreen() { return (char *)g_game.current == (char *)&g_game + 0x2D5F8;
 bool RaceEligible()
 {
     // (CB3Game::loading is set while a race runs: EntityMgr_LoadStep's "loaded" result, despite the name)
-    // The in-race pause menu (feLocalPlayer = the pausing player, agent 34): the steps run the menu and freeze the
+    // The in-race pause menu (pausedBy = the pausing player, agent 34): the steps run the menu and freeze the
     // world, the render draws the frozen race and the menu's sprites; $B3_INTERPPAUSE=0 keeps it at 59.94 Hz
     static int s_pause = getenv("B3_INTERPPAUSE") ? atoi(getenv("B3_INTERPPAUSE")) : 1;
-    if (g_game.mode != 5 || (g_game.feLocalPlayer != -1 && !s_pause))
+    if (g_game.mode != 5 || (g_game.pausedBy != -1 && !s_pause))
         return false;
     if (SplitScreen()) {
         static int s_split = getenv("B3_INTERPSPLIT") ? atoi(getenv("B3_INTERPSPLIT")) : 1;   // 0: as agent 28
@@ -779,7 +779,7 @@ bool RaceEligible()
 // (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass EntityMgrSetLobbyCursor
 // 0x1AE6F0) and the tail (the front-end sprites, the EA Trax panel, the Swap). So the timer hook sits between the
 // menus' update and their draw, and PortRenderOnlyFrame is their render half. (Agent 32's "mode 4" was the loading
-// arm; the menus run in mode 5.) Not while a local pause request is pending (feLocalPlayer: the in-race pause).
+// arm; the menus run in mode 5.) Not while a local pause request is pending (pausedBy: the in-race pause).
 bool FrontEnd()
 {
     return g_game.mode == 5 && (char *)g_game.current == (char *)&g_game + 0x2CE68;
@@ -787,7 +787,7 @@ bool FrontEnd()
 bool FrontEndEligible()
 {
     static int s_fe = getenv("B3_INTERPFE") ? atoi(getenv("B3_INTERPFE")) : 1;   // 0: the front end at 59.94 Hz
-    return s_fe && FrontEnd() && g_game.feLocalPlayer == -1;
+    return s_fe && FrontEnd() && g_game.pausedBy == -1;
 }
 
 void Capture(State &s)
@@ -1846,7 +1846,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (s_debug && PortFrameNumber() % 300 == 0)
         fprintf(stderr, "deburn3: interp check frame %lu rate %.1f mode %d state %d loading %d local %d current +0x%X "
                 "target %p\n", (unsigned long)PortFrameNumber(), PortInterpRateHz(), g_game.mode, g_game.state,
-                (int)g_game.loading, g_game.feLocalPlayer, (unsigned)((char *)g_game.current - (char *)&g_game),
+                (int)g_game.loading, g_game.pausedBy, (unsigned)((char *)g_game.current - (char *)&g_game),
                 (void *)g_viewCamera.m_target);
     static bool s_wasOn;
     if (on != s_wasOn) {

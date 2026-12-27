@@ -60,8 +60,8 @@ void Complete(Stream *s, const XMEDIAPACKET &p, DWORD status)
 
 // The game's CAudioStream (include/cg1/audiostream.h): its streams are created with this callback and the
 // CAudioStream as the context; m_group (+0x2E) picks the engine's group volume (g_streamGroupVolumes 0x4A1BEC):
-// 13 = the EA Trax music (CMusicPlayerImpl::Func_152F30 0x152F30), 14 = the Crash FM DJ's lines (the second stream,
-// m_streamObj2: Func_1544C0 0x1544C0 in the menus, Func_154800 0x154800 / Func_154A70 0x154A70 in races), 0 = the
+// 13 = the EA Trax music (CMusicPlayerImpl::UpdateStream 0x152F30), 14 = the Crash FM DJ's lines (the second stream,
+// m_streamObj2: UpdateMenuMusic 0x1544C0 in the menus, UpdatePreRaceMusic 0x154800 / UpdateRaceMusic 0x154A70 in races), 0 = the
 // front end's movie soundtracks (CFeLoadTask, ovid\movie.xwb).
 void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status);   // 0x1CE260
 

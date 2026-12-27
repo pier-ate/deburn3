@@ -122,7 +122,7 @@ void CFePinned::Touch() { g_feSink[24] = (int)this; g_feClob(); }
 typedef void (CFePinned::*PFN_FeTouch)();
 PFN_FeTouch volatile g_fePinTouch = &CFePinned::Touch;
 void CB3PromptsComponent::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
-void CB3PromptsComponent::Slot0(int arg) { g_feSink[26] = arg; }
+void CB3PromptsComponent::UpdateFrame(int arg) { g_feSink[26] = arg; }
 CVec2 *volatile g_scaleArg;
 // 0x1C4510 DrawFeIconAnchored: icon=EAX, xf=ECX, pos and size on the stack, caller-pop; realigns to 16.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size)
@@ -163,9 +163,9 @@ CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
     m_00 = o.m_00;
     m_10 = o.m_10; m_14 = o.m_14; m_18 = o.m_18; m_1c = o.m_1c;
-    m_20 = o.m_20;
-    m_30 = o.m_30; m_34 = o.m_34; m_38 = o.m_38; m_3c = o.m_3c;
-    m_40 = o.m_40; m_44 = o.m_44; m_text = o.m_text; m_4c = o.m_4c;
+    m_colour = o.m_colour;
+    m_pivotX = o.m_pivotX; m_pivotY = o.m_pivotY; m_scaleX = o.m_scaleX; m_scaleY = o.m_scaleY;
+    m_height = o.m_height; m_font = o.m_font; m_text = o.m_text; m_style = o.m_style;
     return *this;
 }
 // The key cells' callbacks are reached only through the grid's cell table.
@@ -206,20 +206,20 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     CB3OnScreenKeyboardComponent *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;
     g_feSink[1] = FeVec4Equal(pv[1], pv[0]);
-    x->Func_CDF80();
+    x->SelectShift();
     x->SelectNextUp();
     x->SelectNextDown();
-    x->SelectPage2();
-    x->SelectPage3();
-    x->SelectPage4();
+    x->SelectCapsLock();
+    x->SelectSymbols();
+    x->SelectAccents();
     x->SetAllowableCharacters(v);
     x->SetTextUtf8(text, v != 0);
     x->SelectNextLeft();
     x->SelectNextRight();
-    x->Func_CFCC0();
-    x->Func_CFDE0();
+    x->MoveCursorLeft();
+    x->MoveCursorRight();
     x->AddCharToString((unsigned short)v);
-    ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
+    ALIGN_UNTRUSTED_CALL(g_w5A8.UpdateFrame(g_feSink[0]));
     { CFeIdPair q, r; q.type = v; q.index = v + 1; r.type = v; r.index = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
     ProviderCDDD0(v);
     ProviderCD7F0();

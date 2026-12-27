@@ -59,13 +59,13 @@
 // Boost tables by their original addresses (the game's references name them so).
 
 // FUNCTION: 0x000243d0
-bool CB3Offline2PRoadRageLogic::V01()
+bool CB3Offline2PRoadRageLogic::Prepare()
 {
-    m_4c = true;
+    m_playerCanBeWrecked = true;
     m_4d = true;
-    if (!CModeRaceSlots::V01())
+    if (!CModeRaceSlots::Prepare())
         return false;
-    m_4c = true;
+    m_playerCanBeWrecked = true;
     m_4d = false;
     return true;
 }
@@ -86,7 +86,7 @@ void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 // progress as finished (state 3) and, outside replays, copy the progress block to +0x16D0.
 static __forceinline void FinishLocalRacer(CRacer *r, int kind)
 {
-    ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->V31(r, kind);
+    ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->OnRaceCarFinished(r, kind);
     RawField<int>(r, 0x18F0) = RawField<int>(r, 0x18D0);
     RawField<int>(r, 0x18F4) = RawField<signed char>(g_slotCars[r->progress.slot].car, 0x216);
     CRaceProgress *p = &r->progress;
@@ -112,16 +112,16 @@ static __forceinline void FinishLocalRacer(CRacer *r, int kind)
         memcpy(&RawField<char>(r, 0x16D0), p, 200);
 }
 
-// FUNCTION: 0x00024400 ?V67@CB3Offline2PRoadRageLogic@@UAEXXZ
+// FUNCTION: 0x00024400 ?UpdatePlayingState@CB3Offline2PRoadRageLogic@@UAEXXZ
 // Slot 67: the rules of 0x3A99A8, then: when a player's car is wrecked, the other player has won (result 5). When a player has
 // reached the count at 0x463C60 (racer +0x1138, `laps` here), that player has won and the other has lost (4).
 // `laps` must stay an array like the other three.
-void CB3Offline2PRoadRageLogic::V67()
+void CB3Offline2PRoadRageLogic::UpdatePlayingState()
 {
     bool anyReached = false;
     bool anyAbsent = false;
     int missing = 0;
-    CB3OfflineRoadRageLogic::V67();
+    CB3OfflineRoadRageLogic::UpdatePlayingState();
     CRacer *racers[2];
     bool reached[2];
     bool absent[2];

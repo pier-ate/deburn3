@@ -123,20 +123,20 @@ bool COnlineScreenSelection::Prepare()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[7] = m_04;
+    g_sink[7] = m_kind;
     g_clob();
-    g_sink[8] = m_04 + 1;
+    g_sink[8] = m_kind + 1;
     return true;
 }
 
-void COnlineScreenSelection::Slot0() {}
-void COnlineScreenSelection::Slot1() {}
-void CB3OnlineTrackRecordsMenuPage::Slot0() {}
-void CB3OnlineTrackRecordsMenuPage::Slot1() {}
-void CB3OnlineCrashRecordsMenuPage::Slot0() {}
-void CB3OnlineCrashRecordsMenuPage::Slot1() {}
-void CB3OnlineRankingsMenuPage::Slot0() {}
-void CB3OnlineRankingsMenuPage::Slot1() {}
+void COnlineScreenSelection::Update() {}
+void COnlineScreenSelection::Release() {}
+void CB3OnlineTrackRecordsMenuPage::Update() {}
+void CB3OnlineTrackRecordsMenuPage::Release() {}
+void CB3OnlineCrashRecordsMenuPage::Update() {}
+void CB3OnlineCrashRecordsMenuPage::Release() {}
+void CB3OnlineRankingsMenuPage::Update() {}
+void CB3OnlineRankingsMenuPage::Release() {}
 
 CB3OnlineRankingsState g_state6D8;
 
@@ -154,20 +154,20 @@ static __declspec(noinline) void ExtraCallerA(int b)
 {
     CgsID v = g_sink[b];
     OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
-    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
-    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v);
-    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 1);
-    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, b, v + 2);
-    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Prepare();
+    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(v);
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(v + 1);
+    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, b, v + 2);
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack)->Prepare();
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     CgsID v = g_sink[b + 2];
-    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Prepare();
-    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, b + 1, v);
-    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 3);
-    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v + 4);
-    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack)->Prepare();
+    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, b + 1, v);
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(v + 3);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(v + 4);
+    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
     OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
 }
 

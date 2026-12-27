@@ -31,17 +31,17 @@ void CVehicleAudioAI::Stop() {}
 void CVehicleAudioAI::Load(CgsID) {}
 void CVehicleAudioAI::Release() {}
 void CVehicleAudioAI::Pause() {}
-bool CVehicleSoundSet::Play(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (trafficaudio.cpp)
-bool CVehicleSoundBank::Play(char, CgsID, int) { return false; }
-void CVehicleSoundBank::Set(CEngineAudioSource *, float, float, float) {}
-void CVehicleSoundBank::Update() {}
+bool CVehicleSoundSet::LoadSet(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (trafficaudio.cpp)
+bool CVehicleSoundBank::LoadSet(char, CgsID, int) { return false; }
+void CVehicleSoundBank::Update(CEngineAudioSource *, float, float, float) {}
+void CVehicleSoundBank::Unload() {}
+void CVehicleSoundBank::Start() {}
 void CVehicleSoundBank::Stop() {}
-void CVehicleSoundBank::Release() {}
-bool CVehicleSoundSlot::Play(char, CgsID, int) { return false; }
-void CVehicleSoundSlot::Set(CEngineAudioSource *, float, float, float) {}
-void CVehicleSoundSlot::Update() {}
+bool CVehicleSoundSlot::LoadSet(char, CgsID, int) { return false; }
+void CVehicleSoundSlot::Update(CEngineAudioSource *, float, float, float) {}
+void CVehicleSoundSlot::Unload() {}
+void CVehicleSoundSlot::Start() {}
 void CVehicleSoundSlot::Stop() {}
-void CVehicleSoundSlot::Release() {}
 
 // The abstract bases reference _purecall (CRT); the harness links with /NODEFAULTLIB.
 extern "C" int __cdecl _purecall() { return 0; }
@@ -75,7 +75,7 @@ void CB3SoundListener::Update() { g_smSink = m_slot; }
 bool CB3SoundListener::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
-void *volatile harness_escape_sm[] = {&g_memoryManager.m_lock1E, &g_memoryManager.m_lock20, &g_memoryManager.mode, &g_options,
+void *volatile harness_escape_sm[] = {&g_memoryManager.m_soundVoices, &g_memoryManager.m_streamPool, &g_memoryManager.mode, &g_options,
     &g_fileDevice, &g_musicPreset, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
     g_soundEngineTable2, &g_listenerCtl};
 
@@ -115,9 +115,9 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
 {
     CONV_STACK(config);
     g_smEsc = (void *)config;
-    g_coreSink = m_6b54;
+    g_coreSink = m_bankMemory;
     g_coreFp();
-    g_coreSink = m_6b58 + m_6b5c;
+    g_coreSink = m_voiceMemory + m_6b5c;
     g_coreFp();
 }
 
@@ -135,11 +135,11 @@ bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
     g_coreFp();
     g_coreSink = x + x;
     g_coreFp();
-    g_coreSink = m_6b54 + x;
+    g_coreSink = m_bankMemory + x;
     g_coreFp();
     g_smSink = x - 1;
     g_coreFp();
-    g_smSink = x - m_6b58;
+    g_smSink = x - m_voiceMemory;
     return x > 2;
 }
 

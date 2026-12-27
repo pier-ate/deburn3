@@ -34,7 +34,7 @@
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felobby.h"
-#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0.m_slotB
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"
@@ -150,10 +150,10 @@ struct CFeSubObject
 struct SFeLoaderReset
 {
     char  m_pad000[0x1B8];
-    int   m_1b8, m_1bc;
+    int   m_mode, m_owner;
     bool  m_1c0;
     char  m_pad1c1[0x1CC - 0x1C1];
-    int   m_1cc;
+    int   m_movieStream;
     char  m_pad1d0[0x1E4 - 0x1D0];
     int   m_1e4;
     char  m_pad1e8[0x204 - 0x1E8];
@@ -165,7 +165,7 @@ struct SFeLoaderReset
     char  m_pad224[0x234 - 0x224];
     bool  m_234;
     char  m_pad235[0x238 - 0x235];
-    int   m_238, m_23c, m_240;
+    int   m_step, m_movieState, m_movieIndex;
     char  m_pad244[0x248 - 0x244];
     int   m_248, m_24c, m_250, m_254, m_258;
     char  m_pad25c[0x261 - 0x25C];
@@ -188,23 +188,23 @@ void CB3FrontEnd::Reset()
     }
     g_eventRequest.Reset();
     d->m_261 = false;
-    d->m_238 = 1;
-    d->m_23c = 0x18;
+    d->m_step = 1;
+    d->m_movieState = 0x18;
     *(int *)((char *)&g_menuFlow + 0x968) = 0;   // CB3MenuFlowFSM::m_968 (private)
     d->m_248 = 0x5E03E9D1;
     d->m_24c = 0x94413FA7;
-    d->m_240 = 0;
+    d->m_movieIndex = 0;
     d->m_250 = 1;
     d->m_258 = 0;
     d->m_254 = 0;
-    d->m_1cc = 0;
+    d->m_movieStream = 0;
     d->m_262 = false;
     d->m_263 = false;
     d->m_234 = true;
     ResetFrontEndRequest(&g_frontEndRequest);
     g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014
-    d->m_1b8 = 0;
-    d->m_1bc = 0;
+    d->m_mode = 0;
+    d->m_owner = 0;
     d->m_1c0 = true;
 }
 
@@ -260,16 +260,16 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     case 5:
         if (m.m_state != 1 || mode == 4) {
             if (stopA)
-                m.Func_155330();
+                m.StopAll();
             if (cur != 3 && stopB) {
                 if (m.IsIdle() || !m.IsReady()) {
                     m.Restart();
                     restarted = true;
                 }
-                if (m.m_d0)
+                if (m.m_noSongForMode)
                     m.m_state = 11;
                 else {
-                    m.Func_153230();
+                    m.PrepareSong();
                     m.m_state = 0;
                 }
             }
@@ -277,8 +277,8 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
         break;
     }
     if (cur == 4) {
-        m.Func_1552E0();
-        if (!restarted && (!m.m_538 || m.m_566 || !m.IsReady()))
+        m.StopDjStream();
+        if (!restarted && (!m.m_isBuiltIn || m.m_isIdle || !m.IsReady()))
             m.Restart();
         m.m_state = 0;
     }
@@ -308,16 +308,16 @@ bool CB3FrontEnd::Start()
         memset(c + 8, 0, 0x6C * 4);
         state = 2;
     case 2:
-        *(int *)(c + 0x25C) = g_memoryManager.m_rec964.TryAcquire(g_memoryManager.mode);
+        *(int *)(c + 0x25C) = g_memoryManager.m_moviePackets.TryAcquire(g_memoryManager.mode);
         if (!*(int *)(c + 0x25C))
             return false;
         state = 3;
     case 3: {
-        int buf = g_memoryManager.m_rec944.TryAcquire(g_memoryManager.mode);
+        int buf = g_memoryManager.m_frontEndTextures.TryAcquire(g_memoryManager.mode);
         *(int *)(c + 0x1C8) = buf;
         if (!buf)
             return false;
-        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_memoryManager.m_rec944.size);
+        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_memoryManager.m_frontEndTextures.size);
         state = 4;
     }
     case 4:
@@ -327,12 +327,12 @@ bool CB3FrontEnd::Start()
         LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
         state = 5;
     case 5: {
-        int buf = g_memoryManager.m_rec974.TryAcquire(g_memoryManager.mode);
+        int buf = g_memoryManager.m_stageHeaders.TryAcquire(g_memoryManager.mode);
         *(int *)(c + 0x1CC) = buf;
         if (!buf)
             return false;
         c[0x262] = 0;
-        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_memoryManager.m_rec974.size);
+        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_memoryManager.m_stageHeaders.size);
         state = 6;
     }
     case 6:
@@ -351,7 +351,7 @@ bool CB3FrontEnd::Start()
         MusicSetModeFwd(g_musicPlayer, 1);
         state = 0xA;
     case 0xA:
-        if (!g_musicPlayer.Func_153BE0(1))
+        if (!g_musicPlayer.PrepareStep(1))
             return false;
         state = 0xB;
     case 0xB:
@@ -362,10 +362,10 @@ bool CB3FrontEnd::Start()
         break;
     }
     if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Func_1B9480(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
+        g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
                                          (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
     if (*(int *)&g_netSession == 0x17)
-        g_netSession.Func_1B7CC0();
+        g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
     ((CTaskLink *)this)->CTaskLink::Start();
     g_race2E1F0 = 1;
@@ -387,7 +387,7 @@ bool CB3FrontEnd::Start()
 void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
-    if (g_game.flag && g_app.paused) {
+    if (g_game.worldRunning && g_app.paused) {
         if (d->m_state == MOVIESTATE_DONE) {
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)
@@ -411,10 +411,10 @@ void CB3FrontEnd::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
-    if (g_feFade.m_screen == &g_screenMgr.m_s02B8 || g_feFade.m_screen == &g_screenMgr.m_s1078 ||
-        g_feFade.m_screen == &g_screenMgr.m_s37D0 ||
-        (g_feFade.m_screen == &g_screenMgr.m_s0D88 && g_screenMgr.m_s0D88.m_flag))
-        EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_w60C0.m_slotB);
+    if (g_feFade.m_screen == &g_screenMgr.m_carSelect || g_feFade.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
+        g_feFade.m_screen == &g_screenMgr.m_carAward ||
+        (g_feFade.m_screen == &g_screenMgr.m_awardPresentation && g_screenMgr.m_awardPresentation.m_flag))
+        EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_carView.m_slotB);
 }
 
 // FUNCTION: 0x00014d80
@@ -426,17 +426,17 @@ void CB3FrontEnd::Stop()
 {
     char *c = (char *)this;
     SFeLoaderData *d = (SFeLoaderData *)this;
-    Func_154A0();
+    CloseMovie();
     StopMovie();
-    g_memoryManager.m_rec964.busy = 2;
+    g_memoryManager.m_moviePackets.busy = 2;
     *(int *)(c + 0x25C) = 0;
     d->m_buffer.Release();
     if (((char *)&g_netSession)[0x92E8])
         g_netSession.m_lobby.Vfn05();
-    g_memoryManager.m_rec944.busy = 2;
+    g_memoryManager.m_frontEndTextures.busy = 2;
     *(int *)(c + 0x1C8) = 0;
     c[0x261] = 0;
-    g_memoryManager.m_rec974.busy = 2;
+    g_memoryManager.m_stageHeaders.busy = 2;
     *(int *)(c + 0x1CC) = 0;
     c[0x262] = 0;
     g_environment.ResetLighting();
@@ -450,7 +450,7 @@ void CB3FrontEnd::Stop()
     CTaskLink *task = (CTaskLink *)this;
     task->reset = true;
     if (task->owner)
-        task->owner->Slot2();
+        task->owner->Release();
     if (task->mode)
         task->mode->Stop();
     g_memoryManager.m_modeHold = 2;
@@ -546,14 +546,14 @@ struct SFeLoaderStream
     char  m_pad000[0x1D0];
     CXmvMovie m_movie;                  // +0x1D0
     char  m_pad234[0x23C - 0x234];
-    int   m_state;                      // +0x23C
-    int   m_240;                        // +0x240 movie index
+    int   m_movieState;                      // +0x23C
+    int   m_movieIndex;                        // +0x240 movie index
     char  m_pad244[0x25C - 0x244];
-    char *m_25c;                        // +0x25C the packet buffer
+    char *m_packets;                        // +0x25C the packet buffer
     char  m_pad260[0x264 - 0x260];
-    bool  m_264;                        // +0x264 first byte of the stream buffer (CFeStreamBuffer)
+    bool  m_bufferActive;                        // +0x264 first byte of the stream buffer (CFeStreamBuffer)
     char  m_pad265[0x26C - 0x265];
-    char *m_26c, *m_270, *m_274;        // +0x26C read, end and write pointers
+    char *m_bufferRead, *m_bufferEnd, *m_bufferWrite;        // +0x26C read, end and write pointers
 };
 
 // The packet buffer's own fields (CFeStreamBuffer, 0x14 bytes at +0x264).
@@ -579,11 +579,11 @@ static __forceinline void FeBufInit(SFeBuf *b, char *base, int size)
 bool CB3FrontEnd::StreamReady()
 {
     SFeLoaderStream *d = (SFeLoaderStream *)this;
-    switch (d->m_state) {
+    switch (d->m_movieState) {
     case 0x18: {
-        memset(d->m_25c, 0, g_memoryManager.m_rec964.size);
-        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_memoryManager.m_rec964.size);
-        d->m_state = 2;
+        memset(d->m_packets, 0, g_memoryManager.m_moviePackets.size);
+        FeBufInit((SFeBuf *)&d->m_bufferActive, d->m_packets, g_memoryManager.m_moviePackets.size);
+        d->m_movieState = 2;
     }
         // fall through
     case 2:
@@ -591,7 +591,7 @@ bool CB3FrontEnd::StreamReady()
     default:
         return true;
     }
-    int idx = d->m_240;
+    int idx = d->m_movieIndex;
     MATCH_VOLATILE int h;   // ONLY-MATCHING: volatile. The height is set and never used.
     if (idx < 0x52) {
         h = 0x280;
@@ -604,9 +604,9 @@ bool CB3FrontEnd::StreamReady()
         h = 0x90;
     }
     sprintf(g_feMovieName, g_feMovieNames[idx], 30);
-    if (!d->m_movie.Open((SMovieHeap *)&d->m_264, g_feMovieFlags[d->m_240], g_feMovieName, 1.0f / 29.97f))
+    if (!d->m_movie.Open((SMovieHeap *)&d->m_bufferActive, g_feMovieFlags[d->m_movieIndex], g_feMovieName, 1.0f / 29.97f))
         return false;
-    d->m_state = 0x17;
+    d->m_movieState = 0x17;
     return true;
 }
 
@@ -621,7 +621,7 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
             RwStreamSetState(v->handle, 1);
         }
         v->m_196 = 0;
-        slot->Func_1CB900b();
+        slot->Close();
         g_soundMgr.m_voicePool.Release(slot);
         slot = NULL;
     }
@@ -644,7 +644,7 @@ void CB3FrontEnd::StopMovie()
 }
 
 // FUNCTION: 0x000154a0
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     if (d->m_state != MOVIESTATE_CLOSED) {
@@ -661,7 +661,7 @@ void CB3FrontEnd::Func_154A0()
 
 // FUNCTION: 0x00015500
 // Puts the loader into the step 0x19; what that means is not known.
-void CB3FrontEnd::Slot7()
+void CB3FrontEnd::StartReplay()
 {
     *(int *)((char *)this + 0x238) = 0x19;
 }

@@ -46,7 +46,7 @@ CB3AftermathComponent g_w488;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
 {
-    w->Slot0(arg);
+    w->UpdateFrame(arg);
     w->Release();
     g_w488.Open();
 }

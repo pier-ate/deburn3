@@ -122,7 +122,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     return true;
 }
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_initF = t; }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) {}
 
 // 0x1C66F0 CSpriteView::Reset: this=EAX, caller-pops.
 void CSpriteView::Reset()
@@ -208,7 +208,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 }
 void CB3HUDPrimaryMessage::Update(float dt) { g_sink[6] = (int)dt + 9; }
 void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 10; }
-void CB3HUDPrimaryMessage::Slot2(bool on, int state, int prevState) { g_sink[6] = state + 11; }
+void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState) { g_sink[6] = state + 11; }
 
 // 0x4F990: this=ESI, player=EDI, flags=EAX, anchor=ECX, allRacers on the stack (ret 4).
 bool CB3HUDCrashTimer::Init(int player, int anchor, int flags, bool allRacers)
@@ -234,8 +234,8 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     g_sink[5] = anchor;
     g_sink[4] = mask;
     g_clobber();
-    m_20 = player;
-    m_24 = (int)this;
+    m_scoreLabel = player;
+    m_scoreText = (int)this;
     return true;
 }
 void CB3HUDScore::Update(float dt) { g_sink[6] = (int)dt + 20; }
@@ -297,7 +297,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     g_sink[4] = player;
     ALIGNED_FRAME();
     g_clobber();
-    m_cc = hasBar;
+    m_hasTarget = hasBar;
     m_cd = b;
     return true;
 }

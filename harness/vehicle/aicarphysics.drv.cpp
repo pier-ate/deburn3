@@ -35,7 +35,7 @@ typedef void (CAICarSlots::*PFN_104A90)(int);
 PIN_METHOD(CAICarSlots, Update, PFN_104A90);
 // 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
 typedef bool (CVehicle::*PFN_1049A0)(void *);
-PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
+PIN_METHOD(CVehicle, InitRacerSlotBase, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
 extern float g_slotValue[];             // 0x00478934
 extern CSlotRecord g_slotRec[];               // 0x00478950
@@ -56,10 +56,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Brake(v);
     // 0x8F5D5 etc: string pointer in EAX
     g_text = SkipBlockHeader(text);
-    ((CVehicle *)car)->Func_1049A0(user);
+    ((CVehicle *)car)->InitRacerSlotBase(user);
     car->EnterFullPhysics();
     car->SetSpeedAlongRoad();
-    car->Func_106370();
+    car->UpdatePlayerPlace();
     car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);
     Func_104890((CSlotEase *)&g_slotRec[(int)v]);

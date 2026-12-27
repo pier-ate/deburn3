@@ -98,25 +98,25 @@ void FormatDistanceText(UTF16 *dst, float metres)
 // Shows the goal list screen: becomes the current screen and builds the widgets.
 bool CB3MyBurnoutRewardsStatsPage::Show()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x103, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x1B5]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x103, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x1B5]);
     *(int *)&m_data[0x71C] = 0;
-    Func_82010();
+    BuildGoalList();
     return true;
 }
 
 // SetArrows(1) / SetArrows(2) of CB3TableComponent (table.cpp) written out: one of the two scroll arrows dimmed.
-// The colours must stand in these helpers, not in Slot0 itself.
+// The colours must stand in these helpers, not in Update itself.
 static __forceinline void GoalArrowsLast()
 {
     CVec4 on;
@@ -124,8 +124,8 @@ static __forceinline void GoalArrowsLast()
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
     if (g_feArrowsEnabled) {
-        g_widgetMgr.m_w49D0.m_arrow0->colour = on;
-        g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
+        g_widgetMgr.m_table.m_arrow0->colour = on;
+        g_widgetMgr.m_table.m_arrow1->colour = dim;
     }
 }
 
@@ -136,21 +136,21 @@ static __forceinline void GoalArrowsFirst()
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
     if (g_feArrowsEnabled) {
-        g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
-        g_widgetMgr.m_w49D0.m_arrow1->colour = on;
+        g_widgetMgr.m_table.m_arrow0->colour = dim;
+        g_widgetMgr.m_table.m_arrow1->colour = on;
     }
 }
 
-// Func_82010 must call RefreshGoalTexts through this helper.
+// BuildGoalList must call RefreshGoalTexts through this helper.
 static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen)
 {
     RefreshGoalTexts(screen);
 }
 
-// FUNCTION: 0x000819a0 ?Slot0@CB3MyBurnoutRewardsStatsPage@@
+// FUNCTION: 0x000819a0 ?Update@CB3MyBurnoutRewardsStatsPage@@
 // Per-frame input of the goal list screen: back leaves the screen, up/down scroll the list (first visible row
 // 0..25) and the two scroll arrows dim at either end.
-void CB3MyBurnoutRewardsStatsPage::Slot0()
+void CB3MyBurnoutRewardsStatsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -167,19 +167,19 @@ void CB3MyBurnoutRewardsStatsPage::Slot0()
         if (*firstRow > 0) {
             --*firstRow;
             RefreshGoalTexts(this);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
         }
     } else if (g_game.input.MenuDown(0)) {
         if (*firstRow < 25) {
             ++*firstRow;
             RefreshGoalTexts(this);
-            g_sfx.Func_141400();
+            g_sfx.PlayVertical();
         }
     }
     int row = *firstRow;
     if (row > 0) {
         if (row < 25) {
-            g_widgetMgr.m_w49D0.SetArrows(0);
+            g_widgetMgr.m_table.SetArrows(0);
         } else {
             GoalArrowsLast();
         }
@@ -350,7 +350,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     return true;
 }
 
-// The goal list screen's data as Func_82010 lays it out (CB3MyBurnoutRewardsStatsPage keeps it as padding):
+// The goal list screen's data as BuildGoalList lays it out (CB3MyBurnoutRewardsStatsPage keeps it as padding):
 // five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
 // column table and the list layout the 0xECB60 widget takes.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -365,7 +365,7 @@ struct SGoalCell                        // 0x30 bytes
     float          scale;               // +0x20
     CFont         *font;                // +0x24
     const UTF16   *text;                // +0x28
-    int            m_2C;                // +0x2C
+    int            style;                // +0x2C
 };
 struct SGoalRow                         // 0x50 bytes
 {
@@ -382,21 +382,21 @@ struct SGoalScreenView
     UTF16          descs[5][44];        // +0x2C0
     char           m_pad478[0x480 - 0x478];
     SGoalRow       descRows[5];         // +0x480
-    int            m_610;               // +0x610
+    int            workText;               // +0x610
     int            m_614;
-    float          m_618[2];            // +0x618 (a CVec2)
-    int            m_620;               // +0x620 rows shown
-    int            m_624;               // +0x624
-    SGoalColumn   *m_628;               // +0x628
-    float         *m_62C;               // +0x62C
-    SGoalHook     *m_630;               // +0x630
-    int            m_634;               // +0x634
+    float          gridExtent[2];            // +0x618 (a CVec2)
+    int            gridRows;               // +0x620 rows shown
+    int            gridCols;               // +0x624
+    SGoalColumn   *gridRowCells;               // +0x628
+    float         *gridColCells;               // +0x62C
+    SGoalHook     *gridHooks;               // +0x630
+    int            gridWorkText;               // +0x634
     SGoalColumn    columns[5];          // +0x638
-    float          m_674;               // +0x674
-    float          m_678;               // +0x678
+    float          col0Gap;               // +0x674
+    float          col0Size;               // +0x678
     bool           m_67C;               // +0x67C
-    float          m_680;               // +0x680
-    float          m_684;               // +0x684
+    float          col1Gap;               // +0x680
+    float          col1Size;               // +0x684
     bool           m_688;               // +0x688
     SGoalHook      hooks[5][2];         // +0x68C per row: the description's, the name's; must have two dimensions
     char           m_pad704[0x72C - 0x704];
@@ -408,26 +408,26 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
+// FUNCTION: 0x00082010 ?BuildGoalList@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
 // Builds the goal list: the column table, the name and description cells and the list widget.
 // The second loop must use full member paths, no row pointers.
-bool CB3MyBurnoutRewardsStatsPage::Func_82010()
+bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
 {
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
     colour.v = g_feFade.m_selected.v;
-    v->m_620 = 5;
-    v->m_624 = 2;
-    v->m_628 = v->columns;
-    v->m_62C = &v->m_674;
-    v->m_630 = v->hooks[0];
-    v->m_634 = v->m_610;
-    *(CVec2 *)v->m_618 = CVec2(-1.0f, -1.0f);
-    v->m_674 = 48.0f;
+    v->gridRows = 5;
+    v->gridCols = 2;
+    v->gridRowCells = v->columns;
+    v->gridColCells = &v->col0Gap;
+    v->gridHooks = v->hooks[0];
+    v->gridWorkText = v->workText;
+    *(CVec2 *)v->gridExtent = CVec2(-1.0f, -1.0f);
+    v->col0Gap = 48.0f;
     v->m_67C = false;
-    v->m_678 = 304.0f;
-    v->m_684 = 136.0f;
-    v->m_680 = 0.0f;
+    v->col0Size = 304.0f;
+    v->col1Size = 136.0f;
+    v->col1Gap = 0.0f;
     v->m_688 = false;
     for (int i = 0; i < 5; i++) {
         if (i == 0)
@@ -445,13 +445,13 @@ bool CB3MyBurnoutRewardsStatsPage::Func_82010()
         v->descRows[i].cell.text = v->descs[i];
         v->descRows[i].cell.scale = krGoalTextSize;
         v->descRows[i].cell.font = g_graphicsManager.m_fontSmall;
-        v->descRows[i].cell.m_2C = 0;
+        v->descRows[i].cell.style = 0;
         *(CVec2 *)v->nameRows[i].cell.pivot = right;
         *(CVec4 *)v->nameRows[i].cell.colour = colour;
         v->nameRows[i].cell.text = v->names[i];
         v->nameRows[i].cell.scale = krGoalTextSize;
         v->nameRows[i].cell.font = g_graphicsManager.m_fontSmall;
-        v->nameRows[i].cell.m_2C = 0;
+        v->nameRows[i].cell.style = 0;
         v->hooks[i][0].draw = (void (*)())DrawFeCellFitB;
         v->hooks[i][0].drawText = (void (*)())FeDrawCellText;
         v->hooks[i][0].row = &v->descRows[i];
@@ -462,7 +462,7 @@ bool CB3MyBurnoutRewardsStatsPage::Func_82010()
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(5.2e+02f, g_k398CC0);
     CVec2 origin(4e+01f, g_k395BE0);
-    g_widgetMgr.m_w49D0.Func_ECB60(&origin, &size, 1, &zero, true, v->m_618, &v->m_pad704[0]);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&origin, &size, 1, &zero, true, v->gridExtent, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
     return true;
 }
@@ -510,7 +510,7 @@ static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short 
     help->list.pos = 0;
     help->list.count = 1;
     help->text = text;
-    g_widgetMgr.m_w0D08.SetHelp(help, width, &help->list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(help, width, &help->list, 0);
 }
 
 // Whether every goal of goal group `group` (five per group) has been met.
@@ -559,18 +559,18 @@ bool CExtrasSlide::Show()
     uvs[4] = 0.25f; uvs[5] = 0.5f; uvs[6] = 0.25f; uvs[7] = 0.5f;
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_background.Open(0);
     m_movie = 0;
-    g_widgetMgr.m_w0D80.Prepare(0, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B2]);
-    g_widgetMgr.m_w5B58.Setup(3, 0, 0, -1, 1, 1);
+    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B2]);
+    g_widgetMgr.m_tabbedDisplay.Setup(3, 0, 0, -1, 1, 1);
     m_08 = 0;
     for (int i = 0; i < 4; i++) {
         m_movie = i;
@@ -583,7 +583,7 @@ bool CExtrasSlide::Show()
         }
     }
     m_movie = 0;
-    g_widgetMgr.m_w6ED0.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
+    g_widgetMgr.m_imageRow.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
     ExtrasSetHelp(&g_fe_46889C, g_textBank->strings[0xC29], 80.0f);
     return true;
 }

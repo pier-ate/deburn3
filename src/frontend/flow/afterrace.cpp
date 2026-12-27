@@ -68,18 +68,18 @@ typedef int  (__fastcall *PFN_SessionKey)(void *self, int unused);              
 class CSessionLinkView
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
-    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
-    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
-    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
-    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
-    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
-    virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
-    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
-    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
-    virtual void V55(); virtual void V56();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
+    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
+    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
+    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
+    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage();
+    virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
+    virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera();
     virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4)
     virtual int  Key();                                         // slot 58 (+0xE8)
 };
@@ -101,9 +101,9 @@ struct SPeerMsgWords
 // The body of Func_87830 (reset of the results widgets). Must stay a copy here.
 static __forceinline void ResetResultWidgets()
 {
-    Func_E9C50(&g_widgetMgr.m_w6620);
+    Func_E9C50(&g_widgetMgr.m_postEvent);
     Func_61F20(g_463C78);
-    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
+    ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 
 // The session slot that belongs to a player, 0 if it has none. Must stay this helper, with its own `id` local.
@@ -130,11 +130,11 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
         if (pl == 0)                                                                            \
             continue;                                                                           \
         SNetSlot *slot = FindSlotOf(pl);                                                        \
-        if (slot && slot->m_4C && !slot->m_4D) {                                                \
+        if (slot && slot->hasResult && !slot->resultShown) {                                                \
             int out2;                                                                           \
             net->Send(slot->id, BLK, &out2);                                                    \
             ResetResultWidgets();                                                               \
-            slot->m_4D = 1;                                                                     \
+            slot->resultShown = 1;                                                                     \
         }                                                                                       \
     }
 void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, int value)
@@ -219,12 +219,12 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
             if (pl == 0)
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
-            if (slot && slot->m_4C && !slot->m_4D) {
+            if (slot && slot->hasResult && !slot->resultShown) {
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
                 msg[13] = (int)(&slot->id + 1);
                 net->Send(slot->id, &g_block73B8A0, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
-                slot->m_4D = 1;
+                slot->resultShown = 1;
             }
         }
     } else {
@@ -261,12 +261,12 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
             if (pl == 0)
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
-            if (slot && slot->m_4C && !slot->m_4D) {
+            if (slot && slot->hasResult && !slot->resultShown) {
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
                 msg[13] = (int)(&slot->id + 1);
                 net->Send(slot->id, blk, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
-                slot->m_4D = 1;
+                slot->resultShown = 1;
             }
         }
     }
@@ -284,7 +284,7 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
         for (int k = 0; k < 8; k++)
             m_sent[k] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
-            g_netSession.m_slots[i].m_4D = 0;
+            g_netSession.m_slots[i].resultShown = 0;
         if (g_feFade.m_screen)
             g_feFade.Reset();
         m_timer = 0.0f;
@@ -299,7 +299,7 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (m_mode) {
         case 0:
-            Func_6AE80(a);
+            OnResultButton(a);
             break;
         case 1:
             OnButton(a);
@@ -315,7 +315,7 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
         if (m_mode == 0)
             UpdateSessionScreen();
         else if (m_mode == 1)
-            Func_6A970();
+            UpdateResultScreen();
         break;
     }
 }
@@ -328,12 +328,12 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     switch (mode->ReplayType()) {
     case 4:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
+        ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(mode));
         if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
-            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, mode->Slot38());
+            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 3:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
+        ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskB(mode));
         break;
     }
 }
@@ -341,49 +341,49 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
 // Slot 38 as a bool, for 0x6A480 (CFlowModeView declares it returning int). Must stay a view of its own.
 struct CFlowModeBoolView
 {
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
-    virtual bool Slot38();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
+    virtual bool IsTurnBased();
 };
 static __forceinline bool Slot38AsBool(CFlowModeView *mode)
 {
-    return ((CFlowModeBoolView *)mode)->Slot38();
+    return ((CFlowModeBoolView *)mode)->IsTurnBased();
 }
 unsigned __int64 FlowLobbyMask();
 
-// FUNCTION: 0x0006a970 ?Func_6A970@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006a970 ?UpdateResultScreen@CB3OnlineEndOfRaceState@@
 // The online step's first-form refresh (mode 1): shows the status mask the session's replay type
 // calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
 // status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
-void CB3OnlineEndOfRaceState::Func_6A970()
+void CB3OnlineEndOfRaceState::UpdateResultScreen()
 {
     CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
     switch (flowMode->ReplayType()) {
     case 0:
-        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
-        AddRaceTimes(&g_screenMgr.m_s0C18, Slot38AsBool(flowMode));
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_raceResults)->SetMask(0x220000);
+        AddRaceTimes(&g_screenMgr.m_raceResults, Slot38AsBool(flowMode));
         break;
     case 2:
-        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
-        AddRaceTimes(&g_screenMgr.m_s0CA0, (char *)flowMode == (char *)&g_game + 0x2df44);
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_roadRageResults)->SetMask(FlowLobbyMask());
+        AddRaceTimes(&g_screenMgr.m_roadRageResults, (char *)flowMode == (char *)&g_game + 0x2df44);
         break;
     case 3:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(flowMode));
-        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskB(flowMode));
+        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
     case 4:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(flowMode));
-        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(flowMode));
+        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
     case 5: {
-        bool finished = flowMode->Slot52();
+        bool finished = flowMode->AllowRestartButton();
         unsigned __int64 statusMask;
         if (finished)
             statusMask = 0x8000800000ui64;
         else
             statusMask = 0x800000;
         if (*((char *)g_game.current->mode + 0x72))
-            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, flowMode->Slot38());
-        ScreenSetMask(&g_screenMgr.m_s0D28, statusMask);
+            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
+        ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
         break;
     }
     }
@@ -398,44 +398,44 @@ void CB3OnlineEndOfRaceState::Enter0()
     for (int k = 0; k < 8; k++)
         m_sent[k] = 0;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
-        g_netSession.m_slots[i].m_4D = 0;
+        g_netSession.m_slots[i].resultShown = 0;
     switch (mode->ReplayType()) {
     case 0:                             // cases 0 and 2 must have an arm each
-        g_screenMgr.m_s0D10.Activate();
+        g_screenMgr.m_eventFinished.Activate();
         m_mode = 0;
         break;
     case 2:
-        g_screenMgr.m_s0D10.Activate();
+        g_screenMgr.m_eventFinished.Activate();
         m_mode = 0;
         break;
     case 3:
         m_mode = 0;
         StatusMaskB(mode);
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, mode->Slot38());
+        View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
+        AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 4:
         m_mode = 0;
         StatusMaskA(mode);
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
-            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, mode->Slot38());
+            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 5:
         m_mode = 1;
-        mode->Slot52();
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        mode->AllowRestartButton();
+        View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (*((char *)g_game.current->mode + 0x72))
-            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, mode->Slot38());
+            AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     }
 }
 
 static __forceinline void ShowMask(CB3OnlineEndOfRaceState *self, CFlowModeView *mode, unsigned __int64 mask)
 {
-    View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
-    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
-    self->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_s0D28, mode->Slot38());
+    View(&g_screenMgr.m_postEvent)->OpenResults(0, false);
+    ScreenSetMask(&g_screenMgr.m_postEvent, mask);
+    self->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
 }
 void Func_6B130();
 
@@ -449,20 +449,20 @@ void CB3OnlineEndOfRaceState::Enter1()
     for (int byteIdx = 0; byteIdx < 8; byteIdx++)
         m_sent[byteIdx] = 0;
     for (int slotIdx = 0; slotIdx < g_netSession.m_numSlots; slotIdx++)
-        g_netSession.m_slots[slotIdx].m_4D = 0;
+        g_netSession.m_slots[slotIdx].resultShown = 0;
     switch (mode->ReplayType()) {
     case 0:
         m_mode = 1;
-        PrepareResultsPage(0x220000, &g_screenMgr.m_s0C18);
-        AddRaceTimes(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
+        PrepareResultsPage(0x220000, &g_screenMgr.m_raceResults);
+        AddRaceTimes(&g_screenMgr.m_raceResults, Slot38AsBool(mode));
         break;
     case 2: {
         m_mode = 1;
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
+        if ((lobby->AmIInGame() || g_fe_5A3759) && g_fe_5A375A)
             lobby->IsGameOwner();
-        Func_8B210(0x220000, &g_screenMgr.m_s0CA0);
-        AddRaceTimes(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
+        Func_8B210(0x220000, &g_screenMgr.m_roadRageResults);
+        AddRaceTimes(&g_screenMgr.m_roadRageResults, (char *)mode == (char *)&g_game + 0x2df44);
         break;
     }
     case 3:
@@ -483,10 +483,10 @@ void CB3OnlineEndOfRaceState::Enter1()
 void CB3OnlineEndOfRaceState::AdvanceMode()
 {
     if (m_mode == 0) {
-        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
+        ScreenRefresh(true, &g_screenMgr.m_replay);
         m_mode = 2;
     } else {
-        ScreenRefresh(true, &g_screenMgr.m_s0D1C);
+        ScreenRefresh(true, &g_screenMgr.m_replay);
         m_mode = 3;
     }
 }
@@ -506,22 +506,22 @@ void CB3OnlineEndOfRaceState::Tick()
         if (m_timer > krPlayersReadyWaitSeconds) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
-            mode->Slot54();
+            mode->SetFirstResultsPageContinuePressed();
             Enter1();
         }
         break;
     case 1:
     case 3:
         if (m_timer > krResultsWaitSeconds)
-            mode->Slot55();
+            mode->SetSecondResultsPageContinuePressed();
         break;
     }
 }
 
-// FUNCTION: 0x0006ae80 ?Func_6AE80@CB3OnlineEndOfRaceState@@
+// FUNCTION: 0x0006ae80 ?OnResultButton@CB3OnlineEndOfRaceState@@
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
-void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
+void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
 {
     CFlowModeView *modeView = (CFlowModeView *)g_game.current->mode;
     switch (padCode) {
@@ -531,8 +531,8 @@ void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
         for (int slot = 0; slot < 8; slot++)
             m_sent[slot] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
-            g_netSession.m_slots[i].m_4D = 0;
-        modeView->Slot54();
+            g_netSession.m_slots[i].resultShown = 0;
+        modeView->SetFirstResultsPageContinuePressed();
         Enter1();
         break;
     }
@@ -540,7 +540,7 @@ void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
         AdvanceMode();
         break;
     case 0x41:
-        g_menuFlow.m_state630.m_82 = true;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
@@ -548,7 +548,7 @@ void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
     case 0x42:
-        g_menuFlow.m_state630.m_82 = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
@@ -560,23 +560,23 @@ void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
 
 // FUNCTION: 0x0006af90 ?OnButton@CB3OnlineEndOfRaceState@@
 // Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
-// front end (0x41/0x42 set the m_82 flag first); pad codes 0..3 leave the step or advance the
+// front end (0x41/0x42 set the m_returnToLobby flag first); pad codes 0..3 leave the step or advance the
 // game mode depending on its replay type.
 void CB3OnlineEndOfRaceState::OnButton(int button)
 {
     switch (button) {
     case 0x43:
-        View(&g_screenMgr.m_s0D28)->PromptConfirm();
+        View(&g_screenMgr.m_postEvent)->PromptConfirm();
         break;
     case 0x44:
-        View(&g_screenMgr.m_s0D28)->Func_87D30();
+        View(&g_screenMgr.m_postEvent)->PromptCountdownStart();
         break;
     case 0x45:
     case 0x47:
-        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         break;
     case 0x46:
-        View(&g_screenMgr.m_s0D28)->PromptSelect();
+        View(&g_screenMgr.m_postEvent)->PromptSelect();
         break;
     case 0:
     case 1:
@@ -589,7 +589,7 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         default:
-            flowMode->Slot55();
+            flowMode->SetSecondResultsPageContinuePressed();
             break;
         }
         break;
@@ -598,7 +598,7 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
         switch (((CFlowModeView *)g_game.current->mode)->ReplayType()) {
         case 0:
         case 2:
-            g_menuFlow.m_state630.m_82 = false;
+            g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
             g_game.Set2f0(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
@@ -615,12 +615,12 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
         }
         break;
     case 0x41:
-        g_menuFlow.m_state630.m_82 = true;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         g_game.Set2f0(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
     case 0x42:
-        g_menuFlow.m_state630.m_82 = false;
+        g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_game.Set2f0(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
@@ -662,10 +662,10 @@ void Func_6B130()
             SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
             slot->id = p->m_id;
             strncpy((char *)&slot->m_04, p->Name(), 0x10);
-            slot->m_4C = 1;
+            slot->hasResult = 1;
             slot->m_14 = 1;
-            slot->m_40 = -1;
-            slot->m_44 = -1;
+            slot->crashTotal = -1;
+            slot->scoreChange = -1;
         }
     }
 }
@@ -674,7 +674,7 @@ void Func_6B130()
 unsigned __int64 FlowLobbyMask()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
+    if ((lobby->AmIInGame() || g_fe_5A3759) && g_fe_5A375A)
         lobby->IsGameOwner();
     return 0x220000;
 }
@@ -692,8 +692,8 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CFlowModeView *mode)
             result = 0;
         break;
     case 1:
-        if (mode->Slot52()) {
-            if (mode->Slot62() >= g_game.current->GetLapCount())
+        if (mode->AllowRestartButton()) {
+            if (mode->GetNumRoundsPlayed() >= g_game.current->GetLapCount())
                 result = 0x200001;
             else
                 result = 0x8000000001;
@@ -714,7 +714,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
     case 0:
         if (!g_4D538C)
             result = 0;
-        else if (mode->Slot61())
+        else if (mode->AllResultsAreIn())
             result = 0x40010;
         else
             result = 0x40000;
@@ -722,8 +722,8 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
     case 1:
         if (!g_4D538C)
             result = 0;
-        else if (mode->Slot52()) {
-            if (mode->Slot62() >= g_game.current->GetLapCount())
+        else if (mode->AllowRestartButton()) {
+            if (mode->GetNumRoundsPlayed() >= g_game.current->GetLapCount())
                 result = 0x280000;
             else
                 result = 0x8000080000;

@@ -24,11 +24,11 @@ struct COption
 {
     const unsigned short *label;        // +0x00 (text bank string)
     int                   m_04;         // +0x04 (cleared)
-    const void           *m_08;         // +0x08 the choices (OPTION_CHOICE) or the bounds (OPTION_RANGE)
+    const void           *m_choices;         // +0x08 the choices (OPTION_CHOICE) or the bounds (OPTION_RANGE)
     char                  count;        // +0x0C number of values
     char                  kind;         // +0x0D EOptionKind
-    char                  m_0e;         // +0x0E
-    int                   m_10;         // +0x10
+    char                  m_disabled;         // +0x0E
+    int                   m_choiceDisabled;         // +0x10
 
     // 0x78D50 (this=EAX, the rest on the stack, ret 0x14): a list of `count` choices.
     void InitChoice(int textId, const void *choices, char count, char b, int c);

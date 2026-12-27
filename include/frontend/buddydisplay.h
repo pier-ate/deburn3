@@ -15,7 +15,7 @@ struct SBuddyRowText                    // 0x50: one coloured text line of the r
     float                 height;       // +0x20
     CFont                *font;         // +0x24
     const unsigned short *text;         // +0x28
-    int                   m_2C;         // +0x2C
+    int                   style;         // +0x2C
     char                  m_30[0x50 - 0x30];
 };
 struct SBuddyCell                       // 0xC: draw callbacks and their data
@@ -59,10 +59,10 @@ struct SBuddyTable                      // 0x20 (at +0x18 of the widget)
 class CB3BuddyDisplayComponent : public CFeWidget
 {
 public:
-    void Slot0(int arg);                // 0xBB320
+    void UpdateFrame(int arg);                // 0xBB320
     void Release();                     // 0xBBB10
     bool Prepare(int arg);           // 0xBAB00 (this ECX, arg EAX; returns true)
-    void Func_BC3E0();                  // 0xBC3E0 (this EAX)
+    void PlaceCursorBar();                  // 0xBC3E0 (this EAX)
     bool GetSelectedName(char *out);         // 0xBC490 (this=ECX, ret 4): buddy name of the selected entry
     bool UpdateCursor();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
     void RefreshPage(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)
@@ -83,14 +83,14 @@ public:
     char          m_D00[0xE20 - 0xD00];
     unsigned short *m_nameA[9];         // +0xE20 display name buffers
     unsigned short *m_nameB[9];         // +0xE44 roster name buffers
-    unsigned short *m_E68;              // +0xE68 end of the name buffers
-    CFeSpriteDef *m_E6C;               // +0xE6C on layer m_layer + 2
-    CFeSpriteDef *m_E70;                // +0xE70 on layer m_layer
+    unsigned short *m_textEnd;              // +0xE68 end of the name buffers
+    CFeSpriteDef *m_tableSprite;               // +0xE6C on layer m_layer + 2
+    CFeSpriteDef *m_panel;                // +0xE70 on layer m_layer
     CFeSpriteDef *m_root;               // +0xE74 root node
     CFeListPos    m_list;               // +0xE78 selection and entry count
-    CFeSpriteDef *m_E7C;                // +0xE7C on layer m_layer + 1
+    CFeSpriteDef *m_cursorBar;                // +0xE7C on layer m_layer + 1
     int           m_scroll;             // +0xE80 first visible roster entry
-    bool          m_E84;                // +0xE84 input enabled
+    bool          m_inputEnabled;                // +0xE84 input enabled
     char          m_E85[0xE90 - 0xE85];
 };
 

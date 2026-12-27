@@ -56,16 +56,16 @@ void __stdcall ScoreLapEvent(CRaceProgress *s);
 // with the one of the other local racer when the session links replays.
 struct CRacerEndBlock
 {
-    int  f00, f04, f08;                 // +0x00
+    int  f00, f04, finishReason;                 // +0x00
     char pad0C[0x84 - 0x0C];
-    int  f84;                           // +0x84
+    int  crashDamage;                           // +0x84
     int  pad88;
-    int  f8c, f90;                      // +0x8C
-    unsigned char f94;                  // +0x94
-    bool f95;                           // +0x95
+    int  crashMultiplier, cashBonus;                      // +0x8C
+    unsigned char crashPickups;                  // +0x94
+    bool scoreStolen;                           // +0x95
     short pad96;
-    int  f98;                           // +0x98
-    bool Func_198250(bool force, CRacer *racer);
+    int  crashTotal;                           // +0x98
+    bool SwapStolenScores(bool force, CRacer *racer);
 };
 
 #endif

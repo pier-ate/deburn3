@@ -6,19 +6,19 @@
 void CAIPlanner::Reset()
 {
     m_node = -1;
-    m_296 = true;
+    m_forceTarget = true;
     ResetLanes();
-    m_170 = 0;
+    m_behaviourState = 0;
     m_startTime = g_worldTime;
-    m_19c = -1.0f;
-    m_190 = false;
-    m_191 = false;
-    m_192 = false;
+    m_behaviourEndTime = -1.0f;
+    m_aimAtTarget = false;
+    m_attacking = false;
+    m_matchSpeed = false;
     m_state->m_1bf1 = false;
-    m_1b8 = 0;
-    m_1a8 = 0.0f;
-    m_1ac = 0.0f;
-    m_1b0 = false;
-    m_1b1 = false;
-    m_1b2 = false;
+    m_chasedRacer = 0;
+    m_sideGap = 0.0f;
+    m_aheadGap = 0.0f;
+    m_linedUp = false;
+    m_canBlock = false;
+    m_canMatchSpeed = false;
 }

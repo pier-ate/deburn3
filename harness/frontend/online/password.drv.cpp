@@ -23,14 +23,14 @@
 #include "joingame.enter.cpp"
 #include "textpanel_stubs.h"            // esc121: 0x98E80 expands the ShowTextPanel twin
 
-void CB3OnlineGameCreatePage::Slot1() {}
+void CB3OnlineGameCreatePage::Release() {}
 CB3OnlineGameCreatePage g_screen4CEC;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen4CEC;
-    s->Slot0();
-    // As the Slot0 callers do: the lobby request failed, report its error code.
+    s->Update();
+    // As the Update callers do: the lobby request failed, report its error code.
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
@@ -38,7 +38,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // ---- the driver of online_002.cpp until q2x (tools/filemerge.py) ----
-void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };
+void *volatile g_escapeText[] = { &g_widgetMgr.m_text.Raw<void *>(0x34), &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active };
 CGraphicsManager g_graphicsManager;
 bool g_titleKeySet;
 extern CVec2 g_feOpenPivot;        // q10x: the four constant vectors are the source's own (kMessagePosition ..)
@@ -58,13 +58,13 @@ int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
     g_onlClob();
     return m_error;
 }
-// 0x1B81B0 CNetSession::Func_1B81B0: this=ECX.
+// 0x1B81B0 CNetSession::ClearBufferedMessages: this=ECX.
 // esc155: a leaf like the game's body (no call): the game's caller keeps this in ECX across it (`mov edi,ecx`).
-void CNetSession::Func_1B81B0() { *(int *)((char *)this + 0x320) = 0; g_onlSink[7] = 1; }
+void CNetSession::ClearBufferedMessages() { *(int *)((char *)this + 0x320) = 0; g_onlSink[7] = 1; }
 typedef void (CNetSession::*NetSessionVoidFn)();
-PIN_METHOD(CNetSession, Func_1B81B0, NetSessionVoidFn);
-// 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
-void CNetSession::Func_FDAC0()
+PIN_METHOD(CNetSession, ClearBufferedMessages, NetSessionVoidFn);
+// 0xFDAC0 CNetSession::ResetNATStatusData: this=EDI (kept), calls out.
+void CNetSession::ResetNATStatusData()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -77,8 +77,8 @@ void CNetSession::Func_FDAC0()
 void *volatile g_pinCbs[] = { (void *)&NetSessionLobbyCallbackA, (void *)&NetSessionLobbyCallbackB };
 
 CB3OnlineJoinGamePage g_screenOpen;
-void CB3OnlineJoinGamePage::Slot0() {}
-void CB3OnlineJoinGamePage::Slot1() {}
+void CB3OnlineJoinGamePage::Update() {}
+void CB3OnlineJoinGamePage::Release() {}
 extern "C" __declspec(dllexport) int HarnessEntry_online_002()
 {
     ALIGN_PROVIDER();               // 0x6D100 realigns (and esp,-8) and pads for this callee

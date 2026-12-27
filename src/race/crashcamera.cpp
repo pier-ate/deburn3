@@ -111,20 +111,20 @@ struct CFlowCarV
     char  pad208[0x215 - 0x208];
     char          m_kind;               // +0x215 1..4 = racer kinds that count
     char  pad216[0x2428 - 0x216];
-    bool  m_2428;                       // +0x2428
+    bool  m_isTrailer;                       // +0x2428
 };
 struct CFlowEntryV
 {
     char       pad00[0x40];
     CFlowCarV *m_car;                   // +0x40
     char       pad44[0x50 - 0x44];
-    float      m_50;                    // +0x50
-    float      m_54;                    // +0x54
-    float      m_58;                    // +0x58
-    float      m_5C;                    // +0x5C
+    float      m_closeness;                    // +0x50
+    float      m_passTime;                    // +0x54
+    float      m_pathAlong;                    // +0x58
+    float      m_pathDist;                    // +0x5C
     char       pad60[9];
-    bool       m_69;                    // +0x69
-    bool       m_6A;                    // +0x6A
+    bool       m_dead;                    // +0x69
+    bool       m_awarded;                    // +0x6A
     char       pad6B[5];
 };
 struct CFlowRecordV
@@ -135,7 +135,7 @@ struct CFlowRecordV
     float        m_weights[10];         // +0x1008
     int          m_numEntries;          // +0x1030
     char         pad1034[0x1040 - 0x1034];
-    float        m_1040;                // +0x1040
+    float        m_sinceAward;                // +0x1040
 };
 
 // The car's key context holder (+0x204 -> +0x30).
@@ -184,7 +184,7 @@ struct CFlowPathV
 
 // FUNCTION: 0x00165140
 // Projects every live entry's car onto the path: the entry gets the distance along the path of the
-// nearest point (m_58) and the distance to it (m_5C, +10 when the car is more than 10 below it);
+// nearest point (m_pathAlong) and the distance to it (m_pathDist, +10 when the car is more than 10 below it);
 // *lo/*hi receive the smallest and largest distance along.
 void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi)
 {
@@ -195,7 +195,7 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
     float maxAlong = 0.0f;
     for (int i = 0; i < rec->m_numEntries; i++) {
         CFlowEntryV *e = &rec->m_entries[i];
-        if (e->m_69)
+        if (e->m_dead)
             continue;
         CVec4 p;
         p.v = e->m_car->m_xf->m_pos.v;
@@ -219,8 +219,8 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
             }
             run += seg->m_len;
         }
-        e->m_5C = bestDist;
-        e->m_58 = bestAlong;
+        e->m_pathDist = bestDist;
+        e->m_pathAlong = bestAlong;
         if (bestAlong < minAlong)
             minAlong = bestAlong;
         if (maxAlong < bestAlong)
@@ -242,16 +242,16 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
     int count = 0;
     CFlowEntryV *best = 0;
     float bestWeight = 0.0f;
-    float timer = g_raceFrameTime + r->m_1040;
-    r->m_1040 = timer;
+    float timer = g_raceFrameTime + r->m_sinceAward;
+    r->m_sinceAward = timer;
     for (int i = 0; i < r->m_numEntries; i++) {
         CFlowEntryV *e = &r->m_entries[i];
-        if (!e->m_69 && e->m_58 > t0 && t0 + dt > e->m_58) {
-            if (!e->m_6A) {
-                if (dt * 0.5f + t0 > e->m_58) {
+        if (!e->m_dead && e->m_pathAlong > t0 && t0 + dt > e->m_pathAlong) {
+            if (!e->m_awarded) {
+                if (dt * 0.5f + t0 > e->m_pathAlong) {
                     best = e;
-                } else if (e->m_5C > bestWeight) {
-                    bestWeight = e->m_5C;
+                } else if (e->m_pathDist > bestWeight) {
+                    bestWeight = e->m_pathDist;
                     best = e;
                 }
             }
@@ -260,8 +260,8 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
     }
     if (timer > 0.25f && best) {
         BreakerAddHit((CB3CrashScore *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
-        best->m_6A = true;
-        r->m_1040 = 0.0f;
+        best->m_awarded = true;
+        r->m_sinceAward = 0.0f;
     }
     return count;
 }
@@ -277,21 +277,21 @@ void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
     m_flow = flow;
     m_record = &g_flowRecords[flow->m_index];
     m_540 = (char *)flow + 0x540;
-    m_24 = 0;
-    m_28 = flow->m_index;
-    m_33 = false;
+    m_impactShot = 0;
+    m_flowIndex = flow->m_index;
+    m_active = false;
 }
 
 // FUNCTION: 0x001654c0
 bool CB3CrashCameraDirector::Start(bool b)
 {
-    m_20 = 0;
-    m_2C = 0;
-    m_30 = false;
-    m_18 = 0.0f;
-    m_1C = 0.0f;
-    m_31 = b;
-    m_33 = true;
+    m_numShots = 0;
+    m_shotState = 0;
+    m_insideVehicle = false;
+    m_elapsed = 0.0f;
+    m_timeLeft = 0.0f;
+    m_replay = b;
+    m_active = true;
     return true;
 }
 
@@ -321,14 +321,14 @@ void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3Chil
     NormaliseLook(&look);
     // part->m_context -> +0x40 -> +0x74: the aspect ratio of the player's view, passed on as its bits.
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
-    FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, krShotAEyeDistance, krShotAEyeRange, krShotAFov, krShotARoll, pc, &look, x74, part->m_28, 1, 1);
+    FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, krShotAEyeDistance, krShotAEyeRange, krShotAFov, krShotARoll, pc, &look, x74, part->m_flowIndex, 1, 1);
 }
 
 // The snapshot's fields that the shot setup reads (the shared header only declares it as raw bytes).
 struct __declspec(align(16)) CFlowSnapshotView
 {
     char         pad00[0x84];
-    CB3ChildBody  *m_84;                  // +0x84
+    CB3ChildBody  *m_target;                  // +0x84
     char         pad88[0x90 - 0x88];
     CVec4        m_pos;                 // +0x90
     char         padA0[0xB0 - 0xA0];
@@ -370,7 +370,7 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     float hi = g_k3A7964;
     float fov;
     ClampInto(fov, *(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
-    switch (m_24) {
+    switch (m_impactShot) {
     case 0:
         pos.x = 11.0f;
         pos.y = 5.2f;
@@ -396,10 +396,10 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
         fov = 45.0f;
         break;
     }
-    m_24 = (m_24 + 1) % 4;
+    m_impactShot = (m_impactShot + 1) % 4;
     CFlowKeyLive *live = (*(CFlowKeyCar **)((char *)owner + 0x40))->m_live;
-    bool ok = Func_166C90((CKeyCtx *)&live->m_ctx);
-    RigStart(rig, 4, owner, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
+    bool ok = IsAboveGround((CKeyCtx *)&live->m_ctx);
+    RigStart(rig, 4, owner, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_flowIndex, ok);
 }
 
 static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
@@ -425,10 +425,10 @@ void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
         PickShot(part, this, &ok, entry, 0, true);
     }
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
-    bool r = part->Func_166C90((CKeyCtx *)&live->m_ctx);
-    int idx = part->m_28;
+    bool r = part->IsAboveGround((CKeyCtx *)&live->m_ctx);
+    int idx = part->m_flowIndex;
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
-    FlowShotSetup(2, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
+    FlowShotSetup(2, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_target, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
                   x74, idx, r, 0);
 }
 
@@ -450,10 +450,10 @@ void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
         PickShot(part, this, &ok, entry, 0, false);
     }
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
-    bool r = part->Func_166C90((CKeyCtx *)&live->m_ctx);
-    int idx = part->m_28;
+    bool r = part->IsAboveGround((CKeyCtx *)&live->m_ctx);
+    int idx = part->m_flowIndex;
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
-    FlowShotSetup(0, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
+    FlowShotSetup(0, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_target, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
                   x74, idx, r, 0);
     snap->m_c8 = 2;
 }
@@ -463,7 +463,7 @@ void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 void CB3CrashCameraDirector::Update(float dt)
 {
     if (g_game.IsCrashMode()) {
-        if (m_31)
+        if (m_replay)
             UpdateReplay(dt);
         else
             UpdateCrashMode(dt);
@@ -476,27 +476,27 @@ void CB3CrashCameraDirector::Update(float dt)
 // camera to another.
 static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, float f168, int i174, int i180)
 {
-    t->i180 = i180;
-    t->i170 = i170;
-    t->i174 = i174;
+    t->curve = i180;
+    t->fromState = i170;
+    t->toState = i174;
     t->mode = mode;
-    t->f168 = f168;
+    t->duration = f168;
     switch (mode) {
     case 0:
-        t->f164 = *(float *)(t->owner + 0xC28);
+        t->startTime = *(float *)(t->owner + 0xC28);
         break;
     case 1:
-        t->f164 = *(float *)(t->owner + 0xC2C);
+        t->startTime = *(float *)(t->owner + 0xC2C);
         break;
     case 2:
-        t->f164 = 0.0f;
-        t->f16C = 0.0f;
+        t->startTime = 0.0f;
+        t->ownTime = 0.0f;
         break;
     }
     CB3PlayerCameraManager *o = (CB3PlayerCameraManager *)t->owner;
     o->m_flags &= ~(1ui64 << i170);
     o = (CB3PlayerCameraManager *)t->owner;
-    if (o->m_c44)
+    if (o->m_live)
         o->m_states[10]->Enter(o->m_context);
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
@@ -536,26 +536,26 @@ static __forceinline int FlowSessionInt(void *obj, int offset)
 // FlowTimerStart for a timer whose +0x170 (the sub-state being left) the caller has already set.
 static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, int i174, int i180)
 {
-    t->i180 = i180;
-    t->i174 = i174;
+    t->curve = i180;
+    t->toState = i174;
     t->mode = mode;
-    t->f168 = f168;
+    t->duration = f168;
     switch (mode) {
     case 0:
-        t->f164 = *(float *)(t->owner + 0xC28);
+        t->startTime = *(float *)(t->owner + 0xC28);
         break;
     case 1:
-        t->f164 = *(float *)(t->owner + 0xC2C);
+        t->startTime = *(float *)(t->owner + 0xC2C);
         break;
     case 2:
-        t->f164 = 0.0f;
-        t->f16C = 0.0f;
+        t->startTime = 0.0f;
+        t->ownTime = 0.0f;
         break;
     }
     CB3PlayerCameraManager *o = (CB3PlayerCameraManager *)t->owner;
-    o->m_flags &= ~(1ui64 << t->i170);
+    o->m_flags &= ~(1ui64 << t->fromState);
     o = (CB3PlayerCameraManager *)t->owner;
-    if (o->m_c44)
+    if (o->m_live)
         o->m_states[10]->Enter(o->m_context);
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
@@ -593,81 +593,81 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
         goto noted;
     }
     // The same block for both sub-states; must be written out twice.
-    if (m_2C == 3) {
+    if (m_shotState == 3) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
             if (p > g_k3A69B4 && g_k3A5600 > p)
-                g_game.b2E21D = true;
+                g_game.stopWorldRequest = true;
             else
-                g_game.b2E21E = true;
+                g_game.runWorldRequest = true;
         }
-    } else if (m_2C == 2) {
+    } else if (m_shotState == 2) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
             if (p > g_k3A69B4 && g_k3A5600 > p)
-                g_game.b2E21D = true;
+                g_game.stopWorldRequest = true;
             else
-                g_game.b2E21E = true;
+                g_game.runWorldRequest = true;
         }
     }
 noted:
-    if (!(g_game.flag && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
-        g_game.b2E21E = true;
+    if (!(g_game.worldRunning && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
+        g_game.runWorldRequest = true;
     CB3CrashAnalyser *rec = m_record;
     char *car = (char *)rec->m_entries[rec->m_cur].m_car;
     float f = 0.0f;
     bool built = false;
-    float left = m_1C;
-    m_1C = left - dt;
+    float left = m_timeLeft;
+    m_timeLeft = left - dt;
     CB3ClusterRig snap;
-    if (m_18 == 0.0f) {
+    if (m_elapsed == 0.0f) {
         FlowStartShot(this, (CMatrix *)&snap, &rec->m_entries[rec->m_cur]);
-        m_1C = 2.5f;
-        m_2C = 1;
+        m_timeLeft = 2.5f;
+        m_shotState = 1;
         f = 0.5f;
     } else if (!(*(bool *)(car + 0x4AC6) || *(float *)(car + 0x3A74) > 0.0f)) {
-        if (!(0.0f >= m_1C)) {
-            m_18 = dt + m_18;
+        if (!(0.0f >= m_timeLeft)) {
+            m_elapsed = dt + m_elapsed;
             return;
         }
         best = FlowFastestEntry(rec);
         if (best) {
             GetRigImpact((CCamRig *)&snap, (CRigOwner *)best);
             float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, 0.75f, 1.5f);
-            m_1C = c;
-            m_2C = 3;
+            m_timeLeft = c;
+            m_shotState = 3;
             float k = flag ? 1.0f : 0.3f;
             f = k;
-            m_1C = m_1C + k;
+            m_timeLeft = m_timeLeft + k;
         } else {
-            if (!(m_18 > g_k3A7F34) || m_2C == 4) {
-                m_18 = dt + m_18;
+            if (!(m_elapsed > g_k3A7F34) || m_shotState == 4) {
+                m_elapsed = dt + m_elapsed;
                 return;
             }
-            CFlowNode *n = rec->Func_164920();
+            CFlowNode *n = rec->LargestCluster();
             if (!n)
                 goto done;
             snap.Build(this, rec->BestLeaf(n));
-            m_1C = 5.0f;
+            m_timeLeft = 5.0f;
             f = 1.0f;
-            m_2C = 4;
+            m_shotState = 4;
         }
     } else {
-        if (m_2C != 2) {
-            if (m_2C != 1) {
+        if (m_shotState != 2) {
+            if (m_shotState != 1) {
                 snap.Build2(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
                 built = true;
                 f = 0.5f;
             }
-            m_1C = 0.5f;
-            m_2C = 2;
+            m_timeLeft = 0.5f;
+            m_shotState = 2;
         }
-        m_1C = 0.5f;
+        m_timeLeft = 0.5f;
         if (!built)
             goto done;
     }
     {
-        int stream = m_28;
+        int stream = m_flowIndex;
         CVec4 seg[2];
         seg[0] = *(CVec4 *)((char *)m_flow + 0x280);
         seg[1] = *(CVec4 *)(snap.data + 0x70);
@@ -677,15 +677,15 @@ noted:
         if (block) {
             ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
             if (hit) {
-                m_flow->m_c46 = true;
+                m_flow->m_cutThisFrame = true;
                 FlowSnapCopy((char *)m_540 + 0x10, &snap);
                 goto shot;
             }
         }
-        if (m_20 == 0) {
+        if (m_numShots == 0) {
             FlowSnapCopy((char *)m_540 + 0x10, &snap);
             CB3PlayerCameraManager *flow = m_flow;
-            flow->m_timer.i170 = flow->m_c40;
+            flow->m_timer.fromState = flow->m_curState;
             FlowTimerRestart(&flow->m_timer, 1, f, 6, 0);
         } else {
             FlowSnapCopy((char *)m_flow + 0x740, (CB3ClusterRig *)((char *)m_540 + 0x10));
@@ -695,9 +695,9 @@ noted:
         }
     }
 shot:
-    m_20 = m_20 + 1;
+    m_numShots = m_numShots + 1;
 done:
-    m_18 = dt + m_18;
+    m_elapsed = dt + m_elapsed;
 }
 
 // FUNCTION: 0x00165ef0
@@ -725,18 +725,18 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 void CB3CrashCameraDirector::UpdateReplay(float dt)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING: Update (0x165940) needs it
-    if (m_18 == 0.0f) {
-        CFlowNode *n = m_record->Func_164920();
+    if (m_elapsed == 0.0f) {
+        CFlowNode *n = m_record->LargestCluster();
         if (n) {
             CFlowLeaf *leaf = m_record->BestLeaf(n);
             CB3ClusterRig snap;
             CB3ClusterRig *shot = &snap;        // must go through a pointer
             shot->Build(this, leaf);
             FlowSnapCopy((char *)m_540 + 0x10, shot);
-            m_flow->Func_167CE0(6);
+            m_flow->SetActiveBehaviour(6);
         }
     }
-    m_18 = dt + m_18;
+    m_elapsed = dt + m_elapsed;
 }
 
 // FUNCTION: 0x00165fa0
@@ -747,32 +747,32 @@ void CB3CrashCameraDirector::UpdateReplay(float dt)
 // timer blend (mode 1, 1 s) from the current pose into a pose 5 units wider and enters sub-state 10.
 void CB3CrashCameraDirector::UpdateCrash(float dt)
 {
-    if (m_18 == 0.0f) {
+    if (m_elapsed == 0.0f) {
         CB3ClusterRig snap;
         int ctl;
         PickShot(this, &snap, &ctl, &m_record->m_entries[m_record->m_cur], 0, false);
         snap.FinishShot(this);
-        m_2C = 6;
-        m_1C = 0.0f;
+        m_shotState = 6;
+        m_timeLeft = 0.0f;
         FlowSnapCopy((char *)m_540 + 0x10, &snap);
-        m_flow->Func_167CE0(6);
-    } else if (m_1C <= 0.0f && FindInterpRig(m_540)) {
-        m_2C = 6;
+        m_flow->SetActiveBehaviour(6);
+    } else if (m_timeLeft <= 0.0f && FindInterpRig(m_540)) {
+        m_shotState = 6;
     }
     const CVec4 &pos = *(const CVec4 *)((char *)m_context + 0x30);
-    int slot = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
+    int slot = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_slot;
     if (IsCameraInVehicle(pos, slot))
-        m_30 = true;
-    if (m_2C != 5) {
+        m_insideVehicle = true;
+    if (m_shotState != 5) {
         if (!(m_flow->m_flags & PLAYERFLOW_FLAG_400) &&
-            (*((bool *)m_540 + 0x1E0) || !Func_166C30((CKeyCtx *)((char *)m_context + 0x30)))) {
+            (*((bool *)m_540 + 0x1E0) || !IsPlaceOnRoad((CKeyCtx *)((char *)m_context + 0x30)))) {
             *(int *)((char *)m_540 + 0xDC) = 3;
             *(int *)((char *)m_540 + 0xD8) = 1;
-            m_2C = 5;
-            m_1C = 1.5f;
+            m_shotState = 5;
+            m_timeLeft = 1.5f;
             *((bool *)this + 0x32) = false;
         }
-        if (m_2C != 5)
+        if (m_shotState != 5)
             goto done;
     }
     if (!*((bool *)this + 0x32)) {
@@ -785,13 +785,13 @@ void CB3CrashCameraDirector::UpdateCrash(float dt)
             FlowSnapCopy((char *)m_540 + 0x10, &snap);
             m_flow->m_flags = 0x80;
             FlowTimerStart(&m_flow->m_timer, 1, 7, 1.0f, 6, 0);
-            m_1C = 1.5f;
+            m_timeLeft = 1.5f;
             *((bool *)this + 0x32) = true;
         }
     }
 done:
-    m_1C = m_1C - dt;
-    m_18 = dt + m_18;
+    m_timeLeft = m_timeLeft - dt;
+    m_elapsed = dt + m_elapsed;
 }
 
 #define FLOWSNAP_F(s, off) (*(float *)((s)->data + (off)))
@@ -875,16 +875,16 @@ bool CB3CrashCameraDirector::FindInterpRig(void *p)
     bool asked = *((bool *)p + 0x1E0);
     score = weight;
     bool force = asked ||
-                 (m_2C == 6 && (!Func_166C30((CKeyCtx *)((char *)m_context + 0x30)) || Func_166D60((char *)p + 0x80)));
+                 (m_shotState == 6 && (!IsPlaceOnRoad((CKeyCtx *)((char *)m_context + 0x30)) || IsPointInsideVehicle((char *)p + 0x80)));
     if (!(score > now * krFlowBetterScore) && !force)
         return false;
     if (r == 1 && *(int *)((char *)p + 0xDC) == 0) {
         FlowSnapCopy((char *)p + 0xF0, &snap);
         *((bool *)p + 0x1E1) = true;
-        m_1C = 0.0f;
+        m_timeLeft = 0.0f;
         return true;
     }
-    m_1C = 1.5f;
+    m_timeLeft = 1.5f;
     FlowSnapCopy((char *)m_flow + 0x740, cur);
     FlowSnapCopy(cur, &snap);
     FlowTimerStart(&m_flow->m_timer, 1, 7, 0.75f, 6, 1);
@@ -895,7 +895,7 @@ bool CB3CrashCameraDirector::FindInterpRig(void *p)
 // Whether `pos` has left the key track of the record's current car. The slot must go through an int local.
 static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4 &pos)
 {
-    int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_19BC;
+    int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_slot;
     return IsCameraInVehicle(pos, slot);
 }
 
@@ -911,25 +911,25 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
     look = *(const CMatrix *)this;
     NormaliseLook(&look);
     float dist;
-    if (part->m_30 || FlowOffTrack(part, *(const CVec4 *)(data + 0x70))) {
+    if (part->m_insideVehicle || FlowOffTrack(part, *(const CVec4 *)(data + 0x70))) {
         dist = krShotCDistance;
-        part->m_30 = true;
+        part->m_insideVehicle = true;
     } else {
         dist = 1.5f;
     }
-    CFlowKeyLive *live = ((CFlowKeyCar *)snap->m_84->m_car)->m_live;
-    bool ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);
+    CFlowKeyLive *live = ((CFlowKeyCar *)snap->m_target->m_car)->m_live;
+    bool ok = part->IsAboveGround((CKeyCtx *)&live->m_ctx);
     CVec4 pos;
     pos.v = snap->m_pos.v;
-    FlowShotSetup(0, &pos, snap->m_fov, (CMatrix *)this, 3, snap->m_84, dist, FLOWSNAP_F(this, 0x9C),
+    FlowShotSetup(0, &pos, snap->m_fov, (CMatrix *)this, 3, snap->m_target, dist, FLOWSNAP_F(this, 0x9C),
                   FLOWSNAP_F(this, 0xB8), FLOWSNAP_F(this, 0xBC), (CFlowShotCtl *)this, &look,
-                  *(int *)(FLOWPART_CTX(part) + 0x74), part->m_28, ok, 0);
+                  *(int *)(FLOWPART_CTX(part) + 0x74), part->m_flowIndex, ok, 0);
     return FlowSnapWeight(part, this, true);
 }
 
 // FUNCTION: 0x001666a0
 // Picks the distance triple for the part's state (close-ups while the flow is in an early state or
-// the replay is showing, wide otherwise) and forwards to Func_166790. Must be called through PickShot.
+// the replay is showing, wide otherwise) and forwards to GetBestFitRigRotate. Must be called through PickShot.
 int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
 {
     CONV_STACK(snap);
@@ -939,7 +939,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
     CONV_STACK(b);
     float f1, f2, f3;
     int state = FLOWREC_INT(m_record, 0x1038);
-    if (m_30 || state > 5) {
+    if (m_insideVehicle || state > 5) {
         f1 = krShotCDistance;
         f2 = 14.0f;
         f3 = 45.0f;
@@ -957,7 +957,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
             f3 = 60.0f;
         }
     }
-    return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
+    return GetBestFitRigRotate(e, snap, ctl, f1, f2, f3, a, b);
 }
 
 struct CFlowKeyRow
@@ -985,7 +985,7 @@ struct CFlowKeyInfo
 // those before the first unusable one if that scores at least as well; when every candidate is usable
 // (and the mode is not a 6/3/4/5 one and +0x1048 is clear) a random one. *out = the score;
 // returns 0 (none usable), 1 or 2.
-int CB3CrashCameraDirector::Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3,
+int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3,
                                 int keep, bool b)
 {
     CONV_STACK(snap);
@@ -1019,7 +1019,7 @@ int CB3CrashCameraDirector::Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, vo
         CVec4 pos;
         pos.v = e->node.m_sphere.v;     // must copy the .v member
         FlowShotSetup(0, &pos, angle, (CMatrix *)cs, 4, e, f1, f2, f3, 0.0f, &ctl, &look,
-                      *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, 1, 1);
+                      *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_flowIndex, 1, 1);
         CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
         unsigned short idx = d->m_18C8;
         bool good = (7 & ((CFlowKeyInfo *)KeyLookup(idx, d->m_18C4, &idx, (CKeyCtx *)(cs->data + 0x70)))
@@ -1081,7 +1081,7 @@ int CB3CrashCameraDirector::Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, vo
         CLink *cur = g_game.current;
         CB3StageLogic *mode;
         if ((cur == 0 || (mode = cur->mode) == 0 ||
-             (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4 && mode->V37() != 5)) &&
+             (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4 && mode->GetOnlineGameModeType() != 5)) &&
             !FLOWREC_BYTE(m_record, 0x1048)) {
             m_magicA = (m_magicA << 16) + ((int)m_magicA >> 16);
             m_magicA += m_magicB;
@@ -1101,7 +1101,7 @@ int CB3CrashCameraDirector::Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, vo
 
 // FUNCTION: 0x00166c30
 // Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a type-5 node.
-bool CB3CrashCameraDirector::Func_166C30(CKeyCtx *ctx)
+bool CB3CrashCameraDirector::IsPlaceOnRoad(CKeyCtx *ctx)
 {
     unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C8;
     return (7 & ((CFlowKeyInfo *)KeyLookup(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
@@ -1157,7 +1157,7 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CKeyCtx *ctx, CFlowKe
 // FUNCTION: 0x00166c90
 // True while the place at `ctx` is no lower than g_k3879E4 (-3) below the second road point of the key it is on; false
 // for keys that are unused.
-bool CB3CrashCameraDirector::Func_166C90(CKeyCtx *ctx)
+bool CB3CrashCameraDirector::IsAboveGround(CKeyCtx *ctx)
 {
     CFlowDriver *d;
     d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
@@ -1173,9 +1173,9 @@ bool CB3CrashCameraDirector::Func_166C90(CKeyCtx *ctx)
 
 // FUNCTION: 0x00166d60
 // Whether the place at `p` has left the key track of the record's current car.
-bool CB3CrashCameraDirector::Func_166D60(void *p)
+bool CB3CrashCameraDirector::IsPointInsideVehicle(void *p)
 {
-    int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
+    int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_slot;
     return IsCameraInVehicle(*(const CVec4 *)p, c);
 }
 

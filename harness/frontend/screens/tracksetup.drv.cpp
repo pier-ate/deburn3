@@ -147,13 +147,13 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_ssSink[14] = p[4] + item;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 // 0x1582D0 (CgsID on the stack, cdecl): outside this TU.
 static volatile CgsID g_evTrackSink;
 CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }
 PIN_FUNC(GetEventTrack);
 
-void CB3MultiplayerGameOptionsPage::Slot1() {}
+void CB3MultiplayerGameOptionsPage::Release() {}
 CB3MultiplayerGameOptionsPage g_s0F8;
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
@@ -180,12 +180,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     g_s0F8.ShowMenuOneCol(0);
     g_pickOut = PickRandomTrackA();
     g_pickOut = PickRandomTrackAInRegion(g_s0F8.Mode());
-    g_s0F8.Slot0();
+    g_s0F8.Update();
     g_items[0].InitChoice(0x3DB, g_choices, 12, 0, 0);
     g_items[1].InitRange(&g_range, 0x3DC, 0, 0);
     g_items[2].InitChoice(0x3DE, g_choices, 2, 0, 0);
     g_items[3].InitRange(&g_range, 0x3DD, 0, 0);
     // Flow states 0x69FF0 / 0x6C720: edx = the menu screen.
-    g_screenMgr.m_s0214.Reset();
-    g_screenMgr.m_s30D0.Reset();
+    g_screenMgr.m_genericVSelect.Reset();
+    g_screenMgr.m_multiplayerModeSelect.Reset();
 }

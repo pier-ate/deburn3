@@ -23,13 +23,13 @@
 
 // FUNCTION: 0x000243a0
 // Slot 65.
-bool CB3Offline2PRoadRageLogic::BothKindZero(const CRacer *a, const CRacer *b)
+bool CB3Offline2PRoadRageLogic::UseTakedownCamera(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }
 
 // The same body once more; the linker folds the two.
-bool CB3Offline2PRaceLogic::BothKindZero(const CRacer *a, const CRacer *b)
+bool CB3Offline2PRaceLogic::UseTakedownCamera(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }

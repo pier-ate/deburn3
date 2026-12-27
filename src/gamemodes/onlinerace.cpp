@@ -59,7 +59,7 @@
 // FUNCTION: 0x000298d0
 // Shared by 0x3A9528, 0x3A9EA0 and 0x3AA240. The game may have another owner now: whoever waits as owner (state 3) or as guest
 // (state 4) changes over. A different selection clears the mark.
-void CModeCRun::V32(int, int selected)
+void CModeCRun::OnGameOwnerChanged(int, int selected)
 {
     switch (m_state) {
     case 3:
@@ -70,46 +70,46 @@ void CModeCRun::V32(int, int selected)
             m_state = 3;
         break;
     }
-    m_51 = false;
-    if (selected != m_selected)
-        m_5c = false;
+    m_helloSent = false;
+    if (selected != m_statusPlayer)
+        m_statusArrived = false;
 }
 
 // FUNCTION: 0x00029920
-bool CB3OnlineSingleRaceLogic::V01()
+bool CB3OnlineSingleRaceLogic::Prepare()
 {
     m_state = 1;
     g_race2E1F0 = 2;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_4c[0] = 0;
-    m_4c[1] = 0;
-    m_5c = false;
-    m_5d = false;
-    m_05 = true;
-    m_selected = -1;
+    m_numCrashes[0] = 0;
+    m_numCrashes[1] = 0;
+    m_statusArrived = false;
+    m_quitRequested = false;
+    m_worldPrepared = true;
+    m_statusPlayer = -1;
     return true;
 }
 
 // FUNCTION: 0x00029970
 // Per-frame state machine of the online lobby/race mode: starts music, syncs the net clock,
 // waits in the lobby, runs the race, then returns to the front end.
-void CB3OnlineSingleRaceLogic::V02()
+void CB3OnlineSingleRaceLogic::Update()
 {
-    g_netSession.Func_FCE80(0);
+    g_netSession.UpdateHostKeepAlive(0);
     switch (m_state) {
     case MODE_STATE_START:
         m_state = MODE_STATE_MUSIC_UP;
         return;
     case MODE_STATE_MUSIC_UP:
         g_musicPlayer.SetModeOol(4);
-        if (Func_2A060(false, true))
+        if (UpdateLaunch(false, true))
             m_state = MODE_STATE_NET_CLOCK;
         return;
     case MODE_STATE_NET_CLOCK:
-        m_54 = g_audioTime;
-        g_netSession.Func_FCE80(1);
-        Func_2A160();
+        m_waitStartTime = g_audioTime;
+        g_netSession.UpdateHostKeepAlive(1);
+        BeginCountdownSync();
         m_state = g_netSession.IsGameOwner() ? MODE_STATE_SYNC_OWNER : MODE_STATE_SYNC_GUEST;
         return;
     case MODE_STATE_SYNC_OWNER:
@@ -121,7 +121,7 @@ void CB3OnlineSingleRaceLogic::V02()
             m_state = MODE_STATE_LOBBY_IDLE;
         return;
     case MODE_STATE_LOBBY_IDLE:
-        Func_2A580();
+        UpdateWaitCountdown();
         return;
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(5);
@@ -132,7 +132,7 @@ void CB3OnlineSingleRaceLogic::V02()
             ReturnToFrontEndIfNeeded();
             m_state = MODE_STATE_FRONT_END_READY;
         } else {
-            Func_2B2B0();
+            QuitIfRequested();
         }
         return;
     case MODE_STATE_FRONT_END_READY:
@@ -146,7 +146,7 @@ void CB3OnlineSingleRaceLogic::V02()
 }
 
 // FUNCTION: 0x00029ae0
-void CModeCStated::V04()
+void CModeCStated::Release()
 {
     m_state = 0;
     g_race2E1F0 = 1;
@@ -155,7 +155,7 @@ void CModeCStated::V04()
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
-    V00();
+    Construct();
 }
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile

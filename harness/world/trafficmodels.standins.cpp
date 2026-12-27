@@ -23,16 +23,16 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char a2)
 {
     m_route = 0;
     m_link = 0;
-    m_10c = 0;
+    m_leader = 0;
     m_trailer = 0;
     m_type = (signed char)type;
-    m_174 = 1;
+    m_flags = 1;
     if (m_type > 5 && m_type < 11)
-        m_174 = 5;
+        m_flags = 5;
     if (a2 & 1) {
         if (g_s3)
             return false;
-        m_174 |= 8;
+        m_flags |= 8;
     }
     return true;
 }

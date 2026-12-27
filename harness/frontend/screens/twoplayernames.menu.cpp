@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x7A6C0 CB3MultiplayerNamesPage::Slot0 (the name-entry screen): the menu input
+// Stand-ins for the callees of 0x7A6C0 CB3MultiplayerNamesPage::Update (the name-entry screen): the menu input
 // queries (real bodies), the keyboard widget's page selectors and the sound cues come from
 // saveprofile.menu.cpp (the same widget, driven by 0x7EC80); the rest is here.
 #include "saveprofile.menu.cpp"
@@ -6,8 +6,8 @@
 #include "game/gameobj.h"
 
 // 0x141400 / 0x141440: this=EAX, calls out.
-void CSfxPlayer::Func_141400() { g_pgSink[13] = (int)this; g_pgClob(); }
-void CSfxPlayer::Func_141440() { g_pgSink[14] = (int)this; g_pgClob(); }
+void CSfxPlayer::PlayVertical() { g_pgSink[13] = (int)this; g_pgClob(); }
+void CSfxPlayer::PlaySelect() { g_pgSink[14] = (int)this; g_pgClob(); }
 
 // 0xCBDC0 CFeListPos::Next (this=EAX): the real body.
 bool CFeListPos::Next()

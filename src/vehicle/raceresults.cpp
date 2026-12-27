@@ -44,7 +44,7 @@ bool CRaceResults::Init()
     localSlot = g_raceState.racerPool[0].progress.slot;
     for (int i = 0; i < 6; i++)
         enabled[i] = 1;
-    modeValue = g_game.current->mode->Slot11();
+    modeValue = g_game.current->mode->GetRacePositionType();
     return true;
 }
 
@@ -113,7 +113,7 @@ void __stdcall UpdateRaceResults(CRaceResults *r)
             buf.p[i]->rank = (short)(i + 1);
         SRaceNetView *s = (SRaceNetView *)g_session;
         CB3StageLogic *gm = s ? s->peer : 0;
-        if (s && gm && gm->Slot44())
+        if (s && gm && gm->IsRoadRage())
         {
             for (int i = 0; i < n; i++)
             {

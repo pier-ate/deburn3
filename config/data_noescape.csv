@@ -24,7 +24,7 @@ address,name,evidence
 0x00557838,g_feFadeDuration,esc14: 0x7BC60 0x85590 (one of 0x557838/A68/A6C, 0x411560)
 0x00411560,g_sfx,esc14: 0x7BC60 0x85590
 0x003F7278,g_3F7278,esc14: 0x165460 CB3CrashCameraDirector::Init (escaping it moves its load below the two this-> stores)
-0x003EC930,g_sfxScaleC,esc639: 0x715F0 CB3CarAwardPage::Slot1 (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
+0x003EC930,g_sfxScaleC,esc639: 0x715F0 CB3CarAwardPage::Release (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
 0x00499D20,g_trafficHornCycle,esc639 batch: read by 0x1a8c90 0x1a9360 0x1a9600 (gained with DATADEFS_ESCAPE=all; whole batch measured together)
 0x004A1EEC,g_streamBaseVolume,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
 0x004A1EF0,g_audio4A1EF0,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620

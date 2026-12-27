@@ -167,7 +167,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 // at 0x557880 whose address escapes (CFeFade::Reset), and g_textBank's address is taken too, so
 // LTCG must assume pointer stores may change them (DECOMP_WORKFLOW recipe 7).
 void *volatile g_onlEscape[] = { &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase,
-                                 &g_feFade.m_19fd, &g_feFade.m_startFlag, &g_textBank, &g_feFadeDuration };
+                                 &g_feFade.m_loading, &g_feFade.m_startFlag, &g_textBank, &g_feFadeDuration };
 #endif
 
 
@@ -204,7 +204,7 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
 // for), and SetPromptTexts 0xCBE40 IS W. ONL_FAITHFUL_W selects that model (CCC90 without the CVec2,
 // SetPromptTexts with a deleted double). esc97: every frontend/online driver that defines ONL_ALIGNED_CALLEE with
 // ONL_CCC90 or ONL_PROMPTTEXTS now defines ONL_FAITHFUL_W (the 7 esc96 losers were fixed in the source: callers
-// that call SetPromptTexts directly, W ResetMenu/Func_A84A0, W SetText CAD00 in CB3OnlineSignInPageStorage). The old model
+// that call SetPromptTexts directly, W ResetMenu/ShowPlayerMenu, W SetText CAD00 in CB3OnlineSignInPageStorage). The old model
 // stays the default only for drivers outside frontend/online.
 void CB3MessageBoxComponent::DoRelease()
 {
@@ -258,19 +258,19 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-// 0x1B99D0 CLobbyClient::GetRequestStatus: virtual, standard thiscall (pinned).
-int CLobbyClient::GetRequestStatus() { g_onlClob(); return m_error; }
+// 0x1B99D0 CLobbyClient::GetLobbyStatus: virtual, standard thiscall (pinned).
+int CLobbyClient::GetLobbyStatus() { g_onlClob(); return m_error; }
 typedef int (CLobbyClient::*PFN_OnlGetRequestStatus)();
-PFN_OnlGetRequestStatus volatile g_onlPinGRS = &CLobbyClient::GetRequestStatus;
-// 0x1B7CC0 CNetSession::Func_1B7CC0: this=ESI (kept), calls out.
-void CNetSession::Func_1B7CC0()
+PFN_OnlGetRequestStatus volatile g_onlPinGRS = &CLobbyClient::GetLobbyStatus;
+// 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
+void CNetSession::ClearAllPlayers()
 {
     g_onlClob();
     g_onlSink[17] = m_numPlayers;
     g_onlSink[18] = m_localPlayerId;
 }
-// 0xFC9F0 CNetSession::Func_FC9F0: this=EDI (kept), calls out.
-void CNetSession::Func_FC9F0()
+// 0xFC9F0 CNetSession::Release: this=EDI (kept), calls out.
+void CNetSession::Release()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -336,7 +336,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 #endif
 // These sit inside a widget (0x554900) whose address escapes (recipe 7).
-void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
+void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34) };
 #endif
 
 #ifdef ONL_ERRORTEXT

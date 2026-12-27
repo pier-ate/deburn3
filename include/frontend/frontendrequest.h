@@ -1,6 +1,6 @@
 // What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
 // ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, Func_61BF0,
-// Func_61E40 and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
+// CacheSessionFlags and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
 // The flow states and widgets read the same bytes: never declare one of them as a global of its own.
 // Names follow the use; m_<offset> where the use does not tell.
 #ifndef FRONTEND_FRONTENDREQUEST_H
@@ -8,7 +8,7 @@
 
 struct CFrontEndRequest
 {
-    void Func_61E40();                  // 0x61E40 (this ESI: caches session-dependent flags in the block)
+    void CacheSessionFlags();                  // 0x61E40 (this ESI: caches session-dependent flags in the block)
 
     const unsigned short *m_title;      // +0x00 three lines of the results heading (0 = none)
     const unsigned short *m_heading;    // +0x04
@@ -22,8 +22,8 @@ struct CFrontEndRequest
     unsigned m_promptRows;              // +0x24 rows of the prompt list (0x87600 tests 1/2/4/8)
     int  m_totals[7];                   // +0x28 of a match of several races: [0..3] burnout points by source, [4..6] takedowns by kind
     int  m_prevTotals[7];               // +0x44 the totals before the last race
-    int  m_60;                          // +0x60 crash event: two amounts and what they are multiplied by
-    int  m_64;                          // +0x64
+    int  m_vehicleDamage;                          // +0x60 crash event: two amounts and what they are multiplied by
+    int  m_cashBonuses;                          // +0x64
     int  m_crashFactor;                 // +0x68 4 = half, 5 = twice, 6 = four times, 9 = as it is
     signed char m_totalsRound;          // +0x6C the round m_totals were last updated in
     bool m_countsForProfile;            // +0x6D the race was credited to the profile
@@ -39,18 +39,18 @@ struct CFrontEndRequest
     unsigned short m_headingText[32];   // +0x84 the heading with a name filled in
     int  m_medal;                       // +0xC4 0 gold, 1 silver, 2 bronze, 3 none
     int  m_seriesMedal;                 // +0xC8 the same for the whole series (0x87DE0 picks the arrow by it)
-    int  m_CC;                          // +0xCC copy of 0x44D670
+    int  m_recordResult;                          // +0xCC copy of 0x44D670
     bool m_inSeries;                    // +0xD0 the race belongs to g_game.series
     bool m_grandPrix;                   // +0xD1 series event of several races: show the series totals
     bool m_moreRounds;                  // +0xD2 another round follows
     bool m_onlinePending;               // +0xD3 m_online, cleared when the flow leaves the results
-    bool m_D4;                          // +0xD4
+    bool m_canReplay;                          // +0xD4
     bool m_twoPlayers;                  // +0xD5 two players' results side by side
     bool m_online;                      // +0xD6
     bool m_crashParty;                  // +0xD7 players take turns (m_round, m_player)
     bool m_crashEvent;                  // +0xD8 crash event, else a race
     bool m_teams;                       // +0xD9 two players per side
-    bool m_DA;                          // +0xDA
+    bool m_roundOver;                          // +0xDA
     signed char m_round;                // +0xDB 1..m_numRounds
     signed char m_numRounds;            // +0xDC
     signed char m_player;               // +0xDD whose turn it was
@@ -72,7 +72,7 @@ struct CFrontEndRequest
     int  m_list6[4];                    // +0x34C 8: videos
     signed char m_count[12];            // +0x35C one entry count per list
     int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
-    int  m_398;                         // +0x398 the list the menu starts on (-1 = none)
+    int  m_regionMovie;                         // +0x398 the list the menu starts on (-1 = none)
     bool m_dirty;                       // +0x39C
     bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, Func_61BF0 clears)
     char pad39E[2];

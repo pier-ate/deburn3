@@ -76,10 +76,10 @@ struct CRacerVtView
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
-// FUNCTION: 0x00024bb0 ?V02@CB3OfflineLapEliminatorLogic@@UAEXXZ
+// FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
 // Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
 // race), that racer has won (state 3, result 5), and the result is copied to +0x16D0. Then the shared 0x26D30.
-void CB3OfflineLapEliminatorLogic::V02()
+void CB3OfflineLapEliminatorLogic::Update()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *racer = g_raceState.racers[i];
@@ -94,7 +94,7 @@ void CB3OfflineLapEliminatorLogic::V02()
             CRacer *racer = g_raceState.racers[i];
             if (RawField<int>(racer, 0x134C) != 2)
                 continue;
-            ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->V31(racer, 5);
+            ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->OnRaceCarFinished(racer, 5);
             RawField<int>(racer, 0x18F0) = RawField<int>(racer, 0x18D0);
             RawField<int>(racer, 0x18F4) = RawField<signed char>(g_slotCars[racer->progress.slot].car, 0x216);
             CRaceProgress *progress = &racer->progress;
@@ -102,13 +102,13 @@ void CB3OfflineLapEliminatorLogic::V02()
             RawField<int>(progress, 0x27C) = 3;
             if (g_session) {
                 CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
-                if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
+                if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                     if (!g_64B30C)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
                     mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
-                    if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
+                    if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                         if (g_64B30C)
                             break;
                         int score = RawField<int>(progress, 0x98);
@@ -129,21 +129,21 @@ void CB3OfflineLapEliminatorLogic::V02()
             break;
         }
     }
-    CModeRaceSlots::V02();
+    CModeRaceSlots::Update();
 }
 
 // FUNCTION: 0x00024df0
-void CB3OfflineLapEliminatorLogic::ResetForRace()
+void CB3OfflineLapEliminatorLogic::OnWorldPrepared()
 {
-    CB3StageLogic::ResetForRace();
+    CB3StageLogic::OnWorldPrepared();
     m_4c = 0;
     for (int i = 0; i < g_raceState.numRacers; i++)
         *(int *)((char *)g_raceState.racers[i] + 0x1394) = g_raceState.numRacers - 1;
 }
 
-// FUNCTION: 0x00024e30 ?V26@CB3OfflineLapEliminatorLogic@@UAEXPAUCRacer@@@Z
+// FUNCTION: 0x00024e30 ?OnRaceCarStartNewLap@CB3OfflineLapEliminatorLogic@@UAEXPAUCRacer@@@Z
 // A racer has finished a lap. If exactly one racer still has fewer laps than all others, that one is out.
-void CB3OfflineLapEliminatorLogic::V26(CRacer *racer)
+void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 {
     if (RawField<int>(racer, 0x10D8) != 2) {
         int count = 0;
@@ -170,7 +170,7 @@ void CB3OfflineLapEliminatorLogic::V26(CRacer *racer)
 }
 
 // FUNCTION: 0x00024ee0
-bool CB3OfflineLapEliminatorLogic::V33(int id)
+bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int id)
 {
     // racerPool[0].progress + 8 (0x73B2A8) is not a named field yet.
     if (*(signed char *)((char *)g_playerCar + 0x218) == id

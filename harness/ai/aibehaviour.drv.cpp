@@ -54,7 +54,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIBehaviour *b, int op)
         return;
     }
     if (op == 1) {
-        b->m_20 = AIBehaviour_CanOvertake(0, b);
+        b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
         return;
     }
     if (AIBehaviour_SimilarProgress(b))
@@ -83,7 +83,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CAIBehaviour *b)
 extern "C" __declspec(dllexport) void HarnessEntry3(CAIBehaviour *b, int op)
 {
     if (op == 0) {
-        b->m_20 = false;
+        b->m_aimAtTarget = false;
         if (AIBehaviour_PickTarget(b))
             g_sink = 3;
     } else if (AIBehaviour_StartPass(b)) {

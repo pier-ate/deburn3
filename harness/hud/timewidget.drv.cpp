@@ -39,7 +39,7 @@ PIN_FUNC(_snprintf);
 
 // CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) { g_sink = state; }
 
 // Stand-ins for globals owned by other TUs (the HUD's static widgets, the views' memory).
 // (b7x) the widgets themselves (src/hud/hudmanager.cpp owns them), as plain blocks of the game's sizes

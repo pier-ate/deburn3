@@ -126,7 +126,7 @@ static __forceinline bool IsLerpState(const int &s)
     return s == 1;
 }
 
-// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z
+// FUNCTION: 0x000c24e0 ?UpdateFrame@CB3ConnectionAnimationComponent@@UAEXH@Z
 // Slot 0: every 0.2 s each block goes on by one state (0 dark, 1 to 4 lit and fading, 5 and 6 the flash of all blocks at the
 // end); in between the colours blend. A block is a pair of sprites (+0x10 on), with a second pair over it for the flash
 // (+0x30 on). The loops must stay as they are.
@@ -135,7 +135,7 @@ static __forceinline bool IsLerpState(const int &s)
 #define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
 #pragma inline_depth(0)
 #pragma inline_depth()
-void CB3ConnectionAnimationComponent::Slot0(int arg)
+void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase != 5)
         return;

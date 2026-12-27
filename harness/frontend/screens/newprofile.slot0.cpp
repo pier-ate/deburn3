@@ -1,4 +1,4 @@
-// Stand-ins for CB3MyBurnoutProfileCreateNewPage::Slot0 (0x7CF30): the CInput menu queries, the name keyboard's cursor and page
+// Stand-ins for CB3MyBurnoutProfileCreateNewPage::Update (0x7CF30): the CInput menu queries, the name keyboard's cursor and page
 // calls, the keyboard sound cues, the screen fades and the save helpers it calls (ported from ddc, esc260).
 #include "frontend/newprofile.h"
 #include "frontend/onscreenkeyboard.h"
@@ -71,10 +71,10 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 
 // The keyboard widget (this=EAX, call out).
-void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectSymbols() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectAccents() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectShift() { g_s0Sink[3] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextLeft() { g_s0Sink[4] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextRight() { g_s0Sink[5] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::SelectNextUp() { g_s0Sink[6] = (int)this; g_s0Clob(); }
@@ -107,7 +107,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 // The keyboard sound cues and 0x141480 (this=EAX).
 void CSfxPlayer::PlayKbMove() { g_s0Sink[15] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbSelect() { g_s0Sink[26] = (int)this; g_s0Clob(); }
-void CSfxPlayer::Func_141480() { g_s0Sink[29] = (int)this; g_s0Clob(); }
+void CSfxPlayer::PlayBack() { g_s0Sink[29] = (int)this; g_s0Clob(); }
 
 // 0x18AC0 CheckSaveFlow: no arguments, calls out.
 void CheckSaveFlow() { g_s0Sink[30]++; g_s0Clob(); }

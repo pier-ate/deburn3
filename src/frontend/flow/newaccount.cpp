@@ -34,22 +34,22 @@
 
 struct SFlowState154 : CState
 {
-    int           m_18;                 // +0x18 (set to 1 on entry: SEaAccount's first words)
-    int           m_1c;                 // +0x1C
-    int           m_20;                 // +0x20 0x7C8
+    int           m_month;                 // +0x18 (set to 1 on entry: SEaAccount's first words)
+    int           m_day;                 // +0x1C
+    int           m_year;                 // +0x20 0x7C8
     char          m_name[0x20];         // +0x24 account name
     char          m_password[0x20];     // +0x44
     char          m_email[0x80];        // +0x64
     char          m_country[3];         // +0xE4 e.g. "us"
     char          m_language[3];        // +0xE7 e.g. "en"
-    char          m_ea;                 // +0xEA
-    char          m_eb;                 // +0xEB
-    char          m_ec;                 // +0xEC
+    char          m_spamA;                 // +0xEA
+    char          m_spamB;                 // +0xEB
+    char          m_male;                 // +0xEC
     char          m_ed;                 // +0xED
     char          m_pad_ee[2];
-    char          m_f0;                 // +0xF0 account was created
+    char          m_created;                 // +0xF0 account was created
     char          m_pad_f1[3];
-    int           m_f4;                 // +0xF4 which of the three screens is up
+    int           m_screen;                 // +0xF4 which of the three screens is up
 };
 typedef char CheckSize_SFlowState154[sizeof(SFlowState154) == 0xF8 ? 1 : -1];
 
@@ -59,13 +59,13 @@ static inline SFlowState154 *View(CB3OnlineCreateAccountState *s)
 }
 
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the account screen views.
-#define FORMSCREEN  (reinterpret_cast<CB3CreateAccount1MenuPage *>(&g_screenMgr.m_sAEF4))    // 0x564284
-#define DOBSCREEN   (reinterpret_cast<CB3CreateAccount2MenuPage *>(&g_screenMgr.m_sAFC0))    // 0x564350
-#define NAMESCREEN  (reinterpret_cast<CB3OnlineDupNameMenuPage *>(&g_screenMgr.m_sB0A8))    // 0x564438
+#define FORMSCREEN  (reinterpret_cast<CB3CreateAccount1MenuPage *>(&g_screenMgr.m_createAccount1Menu))    // 0x564284
+#define DOBSCREEN   (reinterpret_cast<CB3CreateAccount2MenuPage *>(&g_screenMgr.m_createAccount2Menu))    // 0x564350
+#define NAMESCREEN  (reinterpret_cast<CB3OnlineDupNameMenuPage *>(&g_screenMgr.m_onlineDupNameMenu))    // 0x564438
 
 // FUNCTION: 0x0006cc60
 // msg 3 = enter (sets the country and language codes from g_language and opens the form), msg 5 = a result of the shown
-// screen (b); s->m_f4 is that screen. A finished account's name and password are copied for the sign-in.
+// screen (b); s->m_screen is that screen. A finished account's name and password are copied for the sign-in.
 void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState154 *s = View(this);
@@ -73,20 +73,20 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (b) {
         case 1:
-            switch (s->m_f4) {
+            switch (s->m_screen) {
             case 0:
-                s->m_f4 = 1;
+                s->m_screen = 1;
                 EaDobShow(DOBSCREEN);
                 break;
             case 1:
-                s->m_f4 = 3;
+                s->m_screen = 3;
                 break;
             case 2:
-                s->m_f4 = 3;
+                s->m_screen = 3;
                 break;
             case 3:
                 {
-                    s->m_f0 = 1;
+                    s->m_created = 1;
                     const char *p = s->m_name;
                     char *dst = (char *)&g_menuFlow + 0x648;
                     char ch;
@@ -111,16 +111,16 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             break;
 
         case 3:
-            switch (s->m_f4) {
+            switch (s->m_screen) {
             case 0:
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
                 break;
             case 1:
-                s->m_f4 = 0;
+                s->m_screen = 0;
                 EaFormShow(FORMSCREEN, false);
                 break;
             case 2:
-                s->m_f4 = 0;
+                s->m_screen = 0;
                 EaFormShow(FORMSCREEN, false);
                 break;
             }
@@ -130,12 +130,12 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             return;
 
         case 0x22:
-            s->m_f4 = 2;
+            s->m_screen = 2;
             NAMESCREEN->Activate(true, false);
             break;
 
         case 0x1B:
-            switch (s->m_f4) {
+            switch (s->m_screen) {
             case 2:
                 NAMESCREEN->ConfirmName();
                 break;
@@ -149,7 +149,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             break;
 
         case 0x1A:
-            switch (s->m_f4) {
+            switch (s->m_screen) {
             case 2:
                 NAMESCREEN->CloseCursor();
                 break;
@@ -165,8 +165,8 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_ENTER:
-        s->m_f4 = 0;
-        s->m_f0 = 0;
+        s->m_screen = 0;
+        s->m_created = 0;
         s->m_name[0] = 0;
         s->m_password[0] = 0;
         s->m_email[0] = 0;
@@ -216,12 +216,12 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             strcpy(s->m_language, "en");
             break;
         }
-        s->m_18 = 1;
-        s->m_1c = 1;
-        s->m_20 = 0x7C8;
-        s->m_ea = 0;
-        s->m_eb = 0;
-        s->m_ec = 1;
+        s->m_month = 1;
+        s->m_day = 1;
+        s->m_year = 0x7C8;
+        s->m_spamA = 0;
+        s->m_spamB = 0;
+        s->m_male = 1;
         s->m_ed = 0;
         EaFormShow(FORMSCREEN, false);
         break;

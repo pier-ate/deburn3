@@ -59,23 +59,23 @@ struct CPartFx
     void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
     void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
     CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
-    void  Func_12AC00(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  Func_12AC70(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  Func_12ACC0(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  Func_12AD10(int part, float a, float t);              // this=EAX, part=ECX, ret 8
+    void  SwingType5(int part, float a, float t);              // this=EAX, part=ECX, ret 8
+    void  SwingType6(int part, float a, float t);              // this=EAX, part=ECX, ret 8
+    void  SwingType3(int part, float a, float t);              // this=EAX, part=ECX, ret 8
+    void  SwingType2(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     // 0x12A8B0 (this=ESI, ret 0x14).
     void  DeformBumperLikeThing(int a, int b, int c, int d, float e);
     // 0x129D00 (this=EAX, ret 8, intensity in XMM1).
     void  DeformDoor(int type, float duration, float intensity);
     // 0x12A210 (this=EAX, ret 0xC).
-    void  Func_12A210(float intensity, float duration, int flag);
+    void  SolvePairBend(float intensity, float duration, int flag);
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
     // normalised +0x1C0.. row 0 and hands the result to 0x1293D0.
-    void  Func_12E3A0(int part);
+    void  AimAtPartner(int part);
     // 0x128A20 (this=EDI, ret 0x10): the two parts nearest pos and the position along their segment.
     void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
     // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
-    float Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut);
+    float GetPairAngle(float f, unsigned char flag, float *zOut, float *angleOut);
     // 0x1298B0 (this on the stack, t=XMM3, ret 4): opens the flap parts by t (0..1) and plays the creak.
     void DeformRoof(float t);
 };
@@ -92,10 +92,10 @@ struct CPartHull
 {
     char          pad00[4];
     SPointArray  *m_arr;                // +0x04
-    bool Func_1280C0(int c, int d, int b, int a);   // register params declared last (ECX = a, EDX = b)
+    bool IsPointInFront(int c, int d, int b, int a);   // register params declared last (ECX = a, EDX = b)
 };
 
-// 0x14ECB0 is CTrackAudio::Func_14ECB0 (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
+// 0x14ECB0 is CTrackAudio::PlaySmallPartDeform (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
 
 // 0x128FE0 (this=EDI, part=ESI, caller-pop): pose[part + 0x14] = model->mats[part] * pose[part + 0x1C].
 void PosePart(CPartFx *fx, int part);
@@ -109,9 +109,9 @@ struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
     char          pad21[0x0F];
 };
 struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; };
-struct SPartPoseDyn  { char pad00[0xF90]; float m_f90[32]; char pad1010[6]; unsigned char m_1016; };
+struct SPartPoseDyn  { char pad00[0xF90]; float m_f90[32]; char pad1010[6]; unsigned char m_pointMask; };
 struct SPartSrc      { char pad00[0x168C]; CVec4 *m_168c; char pad1690[0x16B6 - 0x1690]; unsigned char m_16b6; };
-struct SPartOwner    { char pad00[0x40]; SPartSrc *m_40; };
+struct SPartOwner    { char pad00[0x40]; SPartSrc *m_model; };
 
 struct CPartDyn
 {
@@ -121,29 +121,29 @@ struct CPartDyn
     SPartModelDyn *m_model;             // +0x18
     char           pad1C[0x80 - 0x1C];
     SPartHitSlot   m_hits[4];           // +0x80
-    CVec4          m_140;               // +0x140 (z = +0x148)
-    float          m_150[3];            // +0x150 (y = +0x154)
+    CVec4          m_hitPos;               // +0x140 (z = +0x148)
+    float          m_hitDir[3];            // +0x150 (y = +0x154)
 
-    bool          Func_129770();                                        // this=ECX
-    bool          Func_12E450();                                        // 0x12E450 (this=ESI)
-    void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
+    bool          IsRoofDown();                                        // this=ECX
+    bool          IsRoofHit();                                        // 0x12E450 (this=ESI)
+    void          LatchBrokenPoints();                                        // 0x12C5F0 (this=ESI)
     int GetClosestBitToPoint(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/partdamage.cpp)
     void          Update();                                        // 0x12F820 (this=EDI)
-    void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX)
+    void          WorkInHit();                                        // 0x12E4D0 (this=EAX)
     void          AddWear(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
-    bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
+    bool          ClearOpposedHit(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
     void          WearByHit(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
     // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): per-part sound/effect update for the two parts at +0x184/+0x185.
     void          UpdateFlyingBitsBones(float a, float b);
     // 0x12C860 (this=EAX): marks/rotates parts according to the pose state.
     void          UpdatePartStates();
     char           pad15C[0x160 - 0x15C];
-    float          m_160[6];            // +0x160
-    float          m_178;               // +0x178
-    float          m_17c;               // +0x17C
+    float          m_wearBefore[6];            // +0x160
+    float          m_nearestDist;               // +0x178
+    float          m_hitStrength;               // +0x17C
     float          m_180;               // +0x180
-    signed char    m_184;               // +0x184 (part kind of the first pair member)
-    signed char    m_185;               // +0x185
+    signed char    m_nearestPartA;               // +0x184 (part kind of the first pair member)
+    signed char    m_nearestPartB;               // +0x185
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.
@@ -179,7 +179,7 @@ struct CPartFxEnd
     // 0x12D460 (partdamage.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
     // 0x12CEF0 (this=EAX, wide on the stack, ret 4): re-aims the chain end's two link parts.
-    void Func_12CEF0(bool wide);
+    void AimLinkParts(bool wide);
 };
 
 // 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
@@ -197,7 +197,7 @@ struct SPartMesh                        // the mesh block the queries walk
     unsigned char        triCount;      // +0x19
 };
 struct SPartAnchors { char pad00[0xE80]; CVec4 a; CVec4 b; };   // +0xE80 / +0xE90: the two ends of the probe segment
-struct SPartAnchorOwner { char pad00[0x40]; SPartAnchors *m_40; };
+struct SPartAnchorOwner { char pad00[0x40]; SPartAnchors *m_model; };
 // The view for the closest-point queries.
 struct CPartProbe
 {

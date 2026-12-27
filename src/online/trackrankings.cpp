@@ -37,10 +37,10 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
 
     int index = FindTrackIndex(vehicle);
     int text = GetTrackVariantNameId(index);
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[text]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     CB3OnlineCrashRecordsMenuPage *s = (CB3OnlineCrashRecordsMenuPage *)this;
     s->m_list.pos = 0;
     s->m_list.count = 2;
@@ -51,6 +51,6 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
     s->m_items[1].text = g_textBank->strings[0x293];
     s->m_items[1].enabled = false;
     s->m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &s->m_list, s->m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &s->m_list, s->m_items, false, krScreenWidth, false);
     return true;
 }

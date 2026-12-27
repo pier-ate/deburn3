@@ -55,14 +55,14 @@ struct SLobbyGameInfo
 {
     const char *m_name;                 // +0x00
     const char *m_owner;                // +0x04
-    int         m_08;
+    int         m_maxPlayers;
     unsigned    m_trackLo;              // +0x0C
     int         m_10;
     int         m_mode;                 // +0x14
     char        m_18[2];
-    char        m_ranked;               // +0x1A
+    char        m_redTeamInfiniteBoost;               // +0x1A
     char        m_1b[4];
-    unsigned char m_1f;                 // +0x1F
+    unsigned char m_numLaps;                 // +0x1F
     unsigned    m_trackHi;              // +0x20
     unsigned    m_eventLo;              // +0x24
     unsigned    m_eventHi;              // +0x28
@@ -105,14 +105,14 @@ inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 }
 
 // The button prompt's state byte (g_widgetMgr+0xF04, 0x550E34; 2 = a prompt waits for its answer).
-inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_w0E70 + 0x94); }
+inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_messageBox + 0x94); }
 
 // Whether this console controls the session (inlined in 0xA19B0, 0xA1450, 0xA41B0): in a game its
 // owner, else the host.
 __forceinline bool OnlineIsController()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (lobby->IsConnected() || g_fe_5A3759) {
+    if (lobby->AmIInGame() || g_fe_5A3759) {
         if (g_fe_5A375A)
             return lobby->IsGameOwner();
         return g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId;
@@ -132,10 +132,10 @@ extern int g_fe_4A1D4C;                 // 0x004A1D4C (added to the session's pl
 class CB3OnlineLobbyPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x9EE60
-    void Slot1();                       // 0xA1AB0 (clears the lobby's buddy callback)
+    void Update();                       // 0x9EE60
+    void Release();                       // 0xA1AB0 (clears the lobby's buddy callback)
     bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true)
-    void Func_A1AC0();                  // 0xA1AC0 (this=ESI)
+    void LayoutScreen();                  // 0xA1AC0 (this=ESI)
     void UpdateHints();                 // 0xA30D0 (this on the stack, ret 4)
 
     // Entries of the pop-up list.
@@ -155,16 +155,16 @@ public:
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
     void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input
     void RebuildList();                 // 0xA3460 (this=EAX)
-    void Func_9FE30();                  // 0x9FE30 (this=EAX)
+    void ShowLobbyMenu();                  // 0x9FE30 (this=EAX)
     void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input
-    void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
+    void ShowPlayerMenu();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
-    void Func_A1450();                  // 0xA1450 (this=EAX)
+    void PollKickPrompt();                  // 0xA1450 (this=EAX)
     void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
     void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
     void UpdateKeyboard();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
-    void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
+    void UpdateVoIP();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
     bool CheckCarClassLimit(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
     void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
@@ -237,13 +237,13 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)((char *)p + 
 struct COnlinePlayerInput
 {
     char  m_pad00[0x28];
-    short m_28;                         // +0x28 up (0xA0BF0)
+    short m_up;                         // +0x28 up (0xA0BF0)
     char  m_pad2a[0x34 - 0x2a];
-    short m_34;                         // +0x34 down
+    short m_down;                         // +0x34 down
     char  m_pad36[0x40 - 0x36];
-    short m_40;                         // +0x40 accept (0xAE320)
+    short m_accept;                         // +0x40 accept (0xAE320)
     char  m_pad42[0x58 - 0x42];
-    short m_58;                         // +0x58 (0xA0BF0: the kick prompt request)
+    short m_back;                         // +0x58 (0xA0BF0: the kick prompt request)
     char  m_pad5a[0x72 - 0x5a];
     short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
     char  m_pad74[0x7c - 0x74];
@@ -261,7 +261,7 @@ struct COnlinePlayerInput
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
 extern CVec4F g_feRowColours[3];                // 0x004054B0
 
-// Text-size callback of an icon (stored at +0x15C of the screen's rows by Slot0): the icon's
+// Text-size callback of an icon (stored at +0x15C of the screen's rows by Update): the icon's
 // size in pixels, doubled in x plus two (0xA4790).
 void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx);
 

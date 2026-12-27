@@ -1,4 +1,4 @@
-// Stand-ins for CB3CreateAccount2MenuPage::Slot0 (0x8F580): the lobby's web text, the text box and scroll widgets,
+// Stand-ins for CB3CreateAccount2MenuPage::Update (0x8F580): the lobby's web text, the text box and scroll widgets,
 // the option records, the account request and the CRT calls. The input queries, keyboard widget, sound cues,
 // SetPrompts, SetSeparatorOn and the list cursor come from eatos.slot0.cpp.
 #include "frontend/online/screens_eatos.h"
@@ -81,7 +81,7 @@ bool CB3PageTextComponent::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this
 bool CB3PageTextComponent::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
 // 0xD06D0 NumRows (this=EAX): the real body; its call of ceil makes it opaque to memory, so callers reload.
 int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
-void *volatile g_dbPin[] = { &g_widgetMgr.m_w4A30.m_active };
+void *volatile g_dbPin[] = { &g_widgetMgr.m_text.m_active };
 // 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
 PIN_FUNC(DbSinkFast2);
@@ -119,21 +119,21 @@ void CB3TextComponent::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
     label = g_textBank->strings[textId];
-    m_08 = choices;
+    m_choices = choices;
     this->count = count;
     kind = OPTION_CHOICE;
-    m_0e = b;
-    m_10 = c;
+    m_disabled = b;
+    m_choiceDisabled = c;
     m_04 = 0;
 }
 void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 {
     label = g_textBank->strings[textId];
-    m_08 = range;
+    m_choices = range;
     count = range->max - range->min;
     kind = OPTION_RANGE;
-    m_0e = b;
-    m_10 = c;
+    m_disabled = b;
+    m_choiceDisabled = c;
     m_04 = 0;
 }
 void COption::InitAction(int textId, char b, int c)

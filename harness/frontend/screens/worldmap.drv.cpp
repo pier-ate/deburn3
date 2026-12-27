@@ -10,7 +10,7 @@
 #define SS_OPEN
 #define SS_REFRESH
 #define SS_D4700
-#define SS_F0EA0                        // Slot0's CB3VSelectComponent::Setup (this=ESI, flag=CL; esc251, as ddc)
+#define SS_F0EA0                        // Update's CB3VSelectComponent::Setup (this=ESI, flag=CL; esc251, as ddc)
 #include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/satnav.h"
@@ -70,13 +70,13 @@ CB3CrashNavPage g_screen;
 static __declspec(noinline) void CallAligned(bool state, bool title)
 {
     ALIGN_PROVIDER();
-    g_screen.Func_74750(state, title);
+    g_screen.ShowTexts(state, title);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(bool state, bool title)
 {
     CScreen *s = &g_screen;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
     CallAligned(state, title);
 }
 

@@ -1,7 +1,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/race/incamerastate.cpp.
 // p557: the OnMessage draft (0x168380) is visible; its callees (CChaseState::Setup, the blend Start, ArmTimer,
-// the audio calls, CB3PlayerCameraManager helpers other than Func_167CE0) stay unresolved.
+// the audio calls, CB3PlayerCameraManager helpers other than SetActiveBehaviour) stay unresolved.
 #include "race/playerflow.h"
 #include "race/incamerastate.h"
 #include "frontend/fefade.h"
@@ -10,7 +10,7 @@ void *volatile harness_escape_g_feFade[] = { &g_feFade };
 
 void Flow_PickSubState(CB3PlayerCameraManager *flow);
 
-// 0x167CE0 CB3PlayerCameraManager::Func_167CE0: the real body (incamerastate.race.cpp).
+// 0x167CE0 CB3PlayerCameraManager::SetActiveBehaviour: the real body (incamerastate.race.cpp).
 
 CB3PlayerCameraStateInGame g_flowState;
 

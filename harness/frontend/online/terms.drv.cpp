@@ -43,7 +43,7 @@ void CFeTexDict::Free(int layer, void *mem)
     CVec2 v(1.0f, 2.0f);
     g_onlAlignedPtr = &v;
 }
-void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
+void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34) };
 // The online library: cdecl, outside LTCG; pointers escape.
 void *(*g_onlineAlloc)(int size, int flags);
 static void *volatile g_crtEsc[8];
@@ -53,7 +53,7 @@ PIN_FUNC(ProtoHttpDestroy);
 // FreeBuffers has no direct callers (its address is taken): standard thiscall.
 typedef void (CB3OnlineLoginToLobbyPage::*PFN_FreeBuffers)();
 PFN_FreeBuffers volatile g_keepFreeBuffers = &CB3OnlineLoginToLobbyPage::FreeBuffers;
-void CB3OnlineLoginToLobbyPage::Slot1() {}
+void CB3OnlineLoginToLobbyPage::Release() {}
 CB3OnlineLoginToLobbyPage g_screenTos;
 
 // Prompt callees hold an aligned local: their callers keep the stack aligned (the dead push ecx slot);
@@ -85,13 +85,13 @@ __declspec(noinline) void InitSecondSite()
 __declspec(noinline) void TermsShowCaller()
 {
     CONV_ALIGN_NEED();
-    OnlineTermsShow(&g_screenMgr.m_s6C3C, "a", "b", false);        // 0x6E116
+    OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, "a", "b", false);        // 0x6E116
 }
 __declspec(noinline) void AlignedEntry()
 {
     ONL_ALIGNED_FRAME();
     g_screenTos.HandleLobbyStatus();
-    // PollDownload: reached through vs->Slot0() only (esc45: a direct call from this aligned entry padded
+    // PollDownload: reached through vs->Update() only (esc45: a direct call from this aligned entry padded
     // ShowTermsText 0xA59A0 and moved its this to the stack).
     g_screenTos.PollTermsPrompt();
     StartTosDownload();
@@ -99,7 +99,7 @@ __declspec(noinline) void AlignedEntry()
     AlignedCaller2();
     g_screenTos.PollDone();
     CScreen *vs = &g_screenTos;
-    vs->Slot0();                        // virtual: no direct callers
+    vs->Update();                        // virtual: no direct callers
     InitSecondSite();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
@@ -141,8 +141,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     g_onlSink[27] = x + y + (int)help;
     return true;
 }
-// 0x1BA7E0 CLobbyClient::Login: this=ECX, three stack arguments, ret 0xC.
-void CLobbyClient::Login(const char *name, const char *pass, int unused)
+// 0x1BA7E0 CLobbyClient::LogInToServer: this=ECX, three stack arguments, ret 0xC.
+void CLobbyClient::LogInToServer(const char *name, const char *pass, int unused)
 {
     CONV_STACK(name);
     CONV_STACK(pass);

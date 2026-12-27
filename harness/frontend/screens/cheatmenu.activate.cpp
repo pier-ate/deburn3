@@ -69,9 +69,9 @@ bool CB3PromptBarComponent::Refresh()
     ACT_ALIGN_NEED();
     volatile int *p = &g_actSink[g_actSink[6]];
     g_actClob();
-    p[0] = (int)m_0c;
+    p[0] = (int)m_upperPanel;
     g_actClob();
-    p[1] = (int)m_10;
+    p[1] = (int)m_upperPanelCopy;
     return true;
 }
 

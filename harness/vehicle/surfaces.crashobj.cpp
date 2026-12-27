@@ -51,8 +51,8 @@ struct CRumbleBufA
 struct CRumbleBufB
 {
     char *m_0;                          // +0x00 (+0x1C)
-    char *m_4;                          // +0x04 (+0x40)
-    char *m_8;                          // +0x08 (+0x100)
+    char *m_planes;                          // +0x04 (+0x40)
+    char *m_verts;                          // +0x08 (+0x100)
     char *m_c;                          // +0x0C (+0x180)
     char *m_10;                         // +0x10 (+0x1A4)
     char  m_data[0x210 - 20];
@@ -60,23 +60,23 @@ struct CRumbleBufB
 struct CCrashObjView
 {
     char         pad000[0x1CC];
-    float        m_1cc;                 // +0x1CC |vec[0]|
-    CVec4        m_1d0;                 // +0x1D0 vec[0]
-    CVec4        m_1e0;                 // +0x1E0 vec[1]
-    float        m_1f0;                 // +0x1F0
-    float        m_1f4;                 // +0x1F4
+    float        m_boundRadius;                 // +0x1CC |vec[0]|
+    CVec4        m_boxMax;                 // +0x1D0 vec[0]
+    CVec4        m_boxMin;                 // +0x1E0 vec[1]
+    float        m_mass;                 // +0x1F0
+    float        m_comHeight;                 // +0x1F4
     char         pad1f8[0x200 - 0x1F8];
-    CRumbleBufA *m_200;                 // +0x200
-    CMatrix     *m_204;                 // +0x204 the model matrix
-    CRumbleBufB *m_208;                 // +0x208
+    CRumbleBufA *m_contacts;                 // +0x200
+    CMatrix     *m_matrix;                 // +0x204 the model matrix
+    CRumbleBufB *m_hull;                 // +0x208
     char         pad20c;                // +0x20C (1)
     char         pad20d[0x220 - 0x20D];
-    unsigned    *m_220;                 // +0x220
-    float        m_224;                 // +0x224
+    unsigned    *m_cueFlags;                 // +0x220
+    float        m_endTime;                 // +0x224
     char         pad228[0x230 - 0x228];
-    CRumbleBufA  m_230;                 // +0x230
+    CRumbleBufA  m_contactBuffer;                 // +0x230
     char         pad560[0x570 - 0x230 - sizeof(CRumbleBufA)];
-    CRumbleBufB  m_570;                 // +0x570
+    CRumbleBufB  m_hullStorage;                 // +0x570
 };
 
 static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
@@ -93,33 +93,33 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     savedMatrix.row[1] = model->row[1];
     savedMatrix.row[2] = model->row[2];
     savedMatrix.row[3] = model->row[3];
-    obj->m_220 = cue;
-    obj->m_204 = (CMatrix *)model;
+    obj->m_cueFlags = cue;
+    obj->m_matrix = (CMatrix *)model;
     SetCarMatrix((CB3CollidingBody *)this, model);
     ((CMatrix *)model)->row[0].w = savedMatrix.row[0].w;
     ((CMatrix *)model)->row[1].w = savedMatrix.row[1].w;
     ((CMatrix *)model)->row[2].w = savedMatrix.row[2].w;
     ((CMatrix *)model)->row[3].w = savedMatrix.row[3].w;
-    CRumbleBufB *hullBuf = &obj->m_570;
-    obj->m_208 = hullBuf;
+    CRumbleBufB *hullBuf = &obj->m_hullStorage;
+    obj->m_hull = hullBuf;
     const CVec4 *box = (const CVec4 *)boxVec;
-    obj->m_1d0 = box[0];
-    obj->m_1e0 = box[1];
-    obj->m_1cc = box[0].Length();
-    hullBuf->m_4 = (char *)hullBuf + 0x40;
+    obj->m_boxMax = box[0];
+    obj->m_boxMin = box[1];
+    obj->m_boundRadius = box[0].Length();
+    hullBuf->m_planes = (char *)hullBuf + 0x40;
     hullBuf->m_0 = (char *)hullBuf + 0x1C;
-    hullBuf->m_8 = (char *)hullBuf + 0x100;
+    hullBuf->m_verts = (char *)hullBuf + 0x100;
     hullBuf->m_c = (char *)hullBuf + 0x180;
     hullBuf->m_10 = (char *)hullBuf + 0x1A4;
     obj->pad20c = 1;
     CrashMakeBox((CHull *)hullBuf, box);
-    obj->m_1f0 = MaxF((obj->m_1d0.x - obj->m_1e0.x) * (obj->m_1d0.z - obj->m_1e0.z) * 200.0f, 100.0f);
+    obj->m_mass = MaxF((obj->m_boxMax.x - obj->m_boxMin.x) * (obj->m_boxMax.z - obj->m_boxMin.z) * 200.0f, 100.0f);
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
-    obj->m_224 = g_worldTime + 10.0f;
-    CRumbleBufA *bufA = &obj->m_230;
+    obj->m_endTime = g_worldTime + 10.0f;
+    CRumbleBufA *bufA = &obj->m_contactBuffer;
     bufA->m_head = -1;
-    obj->m_200 = bufA;
-    CRumbleBufA *buf = obj->m_200;
+    obj->m_contacts = bufA;
+    CRumbleBufA *buf = obj->m_contacts;
     buf->m_head = 0;
     buf->m_lo = (char *)buf + 0x10;
     buf->m_hi = (char *)buf + 0x310;
@@ -134,7 +134,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     float speed = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
     vel *= speed;
     ((CVehicle *)this)->SetVelocity(vel);
-    float top = obj->m_1d0.y;
-    obj->m_1f4 = top - (top - obj->m_1e0.y) * 0.5f;
+    float top = obj->m_boxMax.y;
+    obj->m_comHeight = top - (top - obj->m_boxMin.y) * 0.5f;
     return true;
 }

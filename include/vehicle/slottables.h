@@ -5,9 +5,9 @@
 struct CSlotRecord                      // 0x1C bytes, array at 0x478950
 {
     char  pad00[4];
-    float m_04;                         // +0x04
+    float m_timeLeft;                         // +0x04
     char  pad08[0x18 - 0x08];
-    char  m_18;                         // +0x18
+    char  m_easingIn;                         // +0x18
     char  pad19[3];
 };
 // The per-slot tables (six racer slots). Must stay separate globals, in this order (0x104E20).

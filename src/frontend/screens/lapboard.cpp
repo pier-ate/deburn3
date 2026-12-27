@@ -92,7 +92,7 @@ struct SBoardRowReset
     int   m_10, m_14;
     int   m_18, m_1C, m_20, m_24;
     char  m_28, m_29, m_2A, m_2B;
-    int   m_score, m_30, m_34;
+    int   m_score, m_30, m_name;
 };
 
 // ONLY-MATCHING: gives 0x88890 a 16-byte aligned stack frame. The unused vector must stand in this helper, not in the
@@ -131,16 +131,16 @@ static __forceinline void CopyBoardCell(CFeTextRecord &rec, const CFeTextRecord 
     rec.m_00 = tmpl.m_00;
     *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
     *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
-    rec.m_20 = tmpl.m_20;
-    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
-    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
-    rec.m_44 = tmpl.m_44;
+    rec.m_colour = tmpl.m_colour;
+    *(CVec2 *)&rec.m_pivotX = *(const CVec2 *)&tmpl.m_pivotX;
+    *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
+    *(CVec2 *)&rec.m_scaleX = *(const CVec2 *)&tmpl.m_scaleX;
+    rec.m_font = tmpl.m_font;
     rec.m_text = tmpl.m_text;
-    rec.m_4c = tmpl.m_4c;
+    rec.m_style = tmpl.m_style;
 }
 
-// Slot2 must make these two calls through helpers: called directly, the functions take their parameters in other
+// AddRow must make these two calls through helpers: called directly, the functions take their parameters in other
 // registers.
 static __forceinline void BoardFormatTime(UTF16 *out, float seconds)
 {
@@ -166,15 +166,15 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
     *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
     *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
     *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
-    rec.m_20 = tmpl.m_20;
-    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
-    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
-    rec.m_38 = tmpl.m_38;
-    rec.m_3c = tmpl.m_3c;
-    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-    rec.m_44 = tmpl.m_44;
+    rec.m_colour = tmpl.m_colour;
+    *(int *)&rec.m_pivotX = *(const int *)&tmpl.m_pivotX;
+    *(int *)&rec.m_pivotY = *(const int *)&tmpl.m_pivotY;
+    rec.m_scaleX = tmpl.m_scaleX;
+    rec.m_scaleY = tmpl.m_scaleY;
+    *(float *)&rec.m_height = *(const float *)&tmpl.m_height;
+    rec.m_font = tmpl.m_font;
     rec.m_text = tmpl.m_text;
-    rec.m_4c = tmpl.m_4c;
+    rec.m_style = tmpl.m_style;
 }
 #include "core/startvalue.h"
 extern float g_boardCellSizes[9];
@@ -206,25 +206,25 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         r.m_29 = 0;
         r.m_score = 0;
         r.m_30 = 0;
-        r.m_34 = 0;
+        r.m_name = 0;
     }
-    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x904 / 4]);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x904 / 4]);
+    g_widgetMgr.m_promptBar.Refresh();
 
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // Two separate reads, in this order.
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
-    fader.m_64 = g_feFade.m_19fd;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 16;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    if (fader.m_64) {
+    if (fader.m_loadingShown) {
         fader.Start(0);
         fader.Update();
     }
@@ -234,22 +234,22 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 
 // FUNCTION: 0x00088cc0
 // Slot 0 of the online list screens (shared by CB3RaceResultsPage and CB3RoadRageResultsPage).
-void CB3RaceResultsPage::Slot0()
+void CB3RaceResultsPage::Update()
 {
     if (g_feFade.m_phase == 5)
         UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00088cf0 ?Slot2@CB3RaceResultsPage@@UAEXH@Z
+// FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXH@Z
 // Takes in a change of the board (ApplyDecrease), re-sorts the eight records and
 // lays the four columns of the board out: names, two times (or --) and the scores.
-void CB3RaceResultsPage::Slot2(int arg)
+void CB3RaceResultsPage::AddRow(int arg)
 {
     ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
-    if (g_widgetMgr.m_w49D0.m_active) {
-        g_widgetMgr.m_w49D0.DoRelease();
+    if (g_widgetMgr.m_table.m_active) {
+        g_widgetMgr.m_table.DoRelease();
         Func_89330(this);
         skip = false;
     } else {
@@ -265,20 +265,20 @@ void CB3RaceResultsPage::Slot2(int arg)
         UTF16 *text = g_fe_467A28[row][0];
         if (r.m_used) {
             char buf[0x23];
-            _snprintf(buf, 0x23, "%s", (const char *)r.m_34);
+            _snprintf(buf, 0x23, "%s", (const char *)r.m_name);
             Utf8ToUnicode(buf, text, 0x23);
             // ONLY-MATCHING: both arms set the same colour.
-            if (r.m_34)
-                g_fe_56D850.m_20 = g_feFade.m_selected;
+            if (r.m_name)
+                g_fe_56D850.m_colour = g_feFade.m_selected;
             else
-                g_fe_56D850.m_20 = g_feFade.m_selected;
+                g_fe_56D850.m_colour = g_feFade.m_selected;
         } else {
             CopyCellText(text, g_textBank->strings[0x256]);
-            g_fe_56D850.m_20 = g_feFade.m_selected;
+            g_fe_56D850.m_colour = g_feFade.m_selected;
         }
         g_fe_56D850.m_text = (const char *)text;
         CopyBoardCell(g_fe_56C850[j][1], g_fe_56D850);
-        *(CVec2 *)&g_fe_56C850[j][1].m_30 = CVec2(0.0f, 0.5f);
+        *(CVec2 *)&g_fe_56C850[j][1].m_pivotX = CVec2(0.0f, 0.5f);
         g_fe_467760[j][1].a = (int)DrawFeCellFitA;
         g_fe_467760[j][1].c = (int)&g_fe_56C850[j][1];
     }
@@ -291,8 +291,8 @@ void CB3RaceResultsPage::Slot2(int arg)
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
                 BoardFormatTime(text, r.m_0C);
-            g_fe_56D850.m_20 = g_feFade.m_caption;
-            *(CVec2 *)&g_fe_56D850.m_30 = CVec2(0.5f, 0.5f);
+            g_fe_56D850.m_colour = g_feFade.m_caption;
+            *(CVec2 *)&g_fe_56D850.m_pivotX = CVec2(0.5f, 0.5f);
             g_fe_56D850.m_text = (const char *)text;
             CFeTextRecord &rec = g_fe_56C850[j][2];
             CopyBoardCell(rec, g_fe_56D850);
@@ -310,7 +310,7 @@ void CB3RaceResultsPage::Slot2(int arg)
             else
                 BoardFormatTime(text, r.m_08);
             g_fe_56D850.m_text = (const char *)text;
-            g_fe_56D850.m_20 = g_feFade.m_caption;
+            g_fe_56D850.m_colour = g_feFade.m_caption;
             CFeTextRecord &rec = g_fe_56C850[j][3];
             CopyBoardCell(rec, g_fe_56D850);
             g_fe_467760[j][3].a = (int)DrawFeCellFitA;
@@ -330,7 +330,7 @@ void CB3RaceResultsPage::Slot2(int arg)
                 dst = text + 1;
             }
             BoardSignedDigits(dst, value);
-            g_fe_56D850.m_20 = g_feFade.m_caption;
+            g_fe_56D850.m_colour = g_feFade.m_caption;
             g_fe_56D850.m_text = (const char *)text;
             CFeTextRecord &rec = g_fe_56C850[j][4];
             CopyBoardCell(rec, g_fe_56D850);
@@ -339,7 +339,7 @@ void CB3RaceResultsPage::Slot2(int arg)
         }
     }
     if (!skip)
-        g_widgetMgr.m_w49D0.FitToText();
+        g_widgetMgr.m_table.FitToText();
 }
 
 // FUNCTION: 0x000892f0
@@ -359,7 +359,7 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 
 // FUNCTION: 0x00089330 ?Func_89330@@YGXPAVCB3RaceResultsPage@@@Z
 // Lays the board out: the cell sizes, the headings of the three number columns, the
-// rank labels in column 0 of the rows below and the panel (Func_ECB60 + FitToText).
+// rank labels in column 0 of the rows below and the panel (PrepareRowBackgrounds + FitToText).
 void __stdcall Func_89330(CB3RaceResultsPage *screen)
 {
     InitBoardLayout();
@@ -386,8 +386,8 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CFeTextRecord &rec = g_fe_56C850[0][1];
         CopyCellRecordNA(rec, g_fe_56D850);
         CVec2 centre(0.0f, 0.0f);
-        *(int *)&rec.m_30 = *(const int *)&centre.x;
-        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        *(int *)&rec.m_pivotX = *(const int *)&centre.x;
+        *(int *)&rec.m_pivotY = *(const int *)&centre.y;
         rec.m_text = 0;
     }
     {
@@ -395,8 +395,8 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CopyCellRecordNA(rec, g_fe_56D850);
         CVec2 centre(0.5f, 0.0f);
         rec.m_text = (const char *)g_textBank->strings[0x247];
-        *(int *)&rec.m_30 = *(const int *)&centre.x;
-        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        *(int *)&rec.m_pivotX = *(const int *)&centre.x;
+        *(int *)&rec.m_pivotY = *(const int *)&centre.y;
         if (rec.m_text) {
             g_fe_467760[0][2].a = (int)DrawFeCellFitB;
             g_fe_467760[0][2].c = (int)&rec;
@@ -408,8 +408,8 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CopyCellRecordNA(rec, g_fe_56D850);
         CVec2 centre(0.5f, 0.0f);
         rec.m_text = (const char *)g_textBank->strings[0x248];
-        *(int *)&rec.m_30 = *(const int *)&centre.x;
-        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        *(int *)&rec.m_pivotX = *(const int *)&centre.x;
+        *(int *)&rec.m_pivotY = *(const int *)&centre.y;
         if (rec.m_text) {
             g_fe_467760[0][3].a = (int)DrawFeCellFitB;
             g_fe_467760[0][3].c = (int)&rec;
@@ -421,8 +421,8 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CopyCellRecordNA(rec, g_fe_56D850);
         CVec2 centre(0.5f, 0.0f);
         rec.m_text = (const char *)g_textBank->strings[0x249];
-        *(int *)&rec.m_30 = *(const int *)&centre.x;
-        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        *(int *)&rec.m_pivotX = *(const int *)&centre.x;
+        *(int *)&rec.m_pivotY = *(const int *)&centre.y;
         if (rec.m_text) {
             g_fe_467760[0][4].a = (int)DrawFeCellFitB;
             g_fe_467760[0][4].c = (int)&rec;
@@ -433,9 +433,9 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
     for (int i = 1; i < *(int *)(g_fe_56D810 + 8); i++) {
         CopyCellRecordNA(g_fe_56C850[i][0], g_fe_56D850);
         g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[kBoardRankIds[i - 1]];
-        *(CVec2 *)&g_fe_56C850[i][0].m_30 = CVec2(0.0f, 0.0f);
-        *(float *)&g_fe_56C850[i][0].m_40 = 35.0f;
-        g_fe_56C850[i][0].m_20 = g_feFade.m_caption;
+        *(CVec2 *)&g_fe_56C850[i][0].m_pivotX = CVec2(0.0f, 0.0f);
+        *(float *)&g_fe_56C850[i][0].m_height = 35.0f;
+        g_fe_56C850[i][0].m_colour = g_feFade.m_caption;
         g_fe_467760[i][0].a = (int)DrawFeCellFitA;
         g_fe_467760[i][0].c = (int)&g_fe_56C850[i][0];
         g_fe_467760[i][0].b = (int)FeDrawCellTextA;
@@ -449,7 +449,7 @@ void __stdcall Func_89330(CB3RaceResultsPage *screen)
         CVec2 size(v3, v4);
         CVec2 zero2(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero2, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero2, false, g_fe_56D810, g_fe_467738);
     }
-    g_widgetMgr.m_w49D0.FitToText();
+    g_widgetMgr.m_table.FitToText();
 }

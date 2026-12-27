@@ -26,7 +26,7 @@ bool CInput::MenuUp(char player) { g_s560Sink[16] = player; MenuSink560(2, (int)
 bool CInput::MenuDown(char player) { g_s560Sink[16] = player; MenuSink560(3, (int)this); return g_s560Sink[19] != 0; }
 
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_s560Clob(); }
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_s560Clob(); }
 // 0xCBDC0 (this=EAX).
 bool CFeListPos::Next() { g_s560Sink[1] = pos; g_s560Clob(); return g_s560Sink[2] != 0; }
 bool CFeListPos::Prev() { g_s560Sink[3] = pos; g_s560Clob(); return g_s560Sink[4] != 0; }

@@ -911,7 +911,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         CStreak *s = (CStreak *)(f + 0x90 + i * 0x100);
         CVec4 dir;
         {
-            CVec4 env = g_environment.m_entries[g_environment.m_130].m_sunDir;
+            CVec4 env = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             dir = -env;
         }
         s->Update(*(const CVec4 *)(f + 0x64530), dir);

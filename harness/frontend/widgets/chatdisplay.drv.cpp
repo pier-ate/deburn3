@@ -4,7 +4,7 @@
 #include "frontend/widgets/widget_standins.h"
 #include "render/graphicsmgr.h"
 
-void CB3ChatDisplayComponent::Slot0(int arg) {}
+void CB3ChatDisplayComponent::UpdateFrame(int arg) {}
 CB3ChatDisplayComponent g_w540;
 
 #include "cg1/fenode.h"

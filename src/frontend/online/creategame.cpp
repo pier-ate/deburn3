@@ -61,8 +61,8 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->items = items;
     body->style = style;
     body->kind = kind;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 }
 
@@ -74,19 +74,19 @@ static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, un
     unsigned short *r = (unsigned short *)body->items;
     body->style = (unsigned char)(r[1] - r[0]);
     body->kind = kind;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
 }
 
 // FUNCTION: 0x00098050 ?Activate@CB3OnlineGameCreateOptionsPage@@
 // Makes this the current screen: text buffers, title widgets, then the four menu entries (name,
-// password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
+// password, two lists) filled from the values the caller left in the screen (m_04, m_initialPassword, m_initialNumPlayers, m_initialInvite).
 bool CB3OnlineGameCreateOptionsPage::Activate()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -95,87 +95,87 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        m_98 = text;
+        m_nameText = text;
     }
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x11;
-        m_9c = text;
+        m_passwordText = text;
     }
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        m_a0 = text;
+        m_nameItemText = text;
     }
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x11;
-        m_a4 = text;
+        m_passwordItemText = text;
     }
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x11;
-        m_9c = text;
+        m_passwordText = text;
     }
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x80;
-        m_a8 = text;
+        m_helpText = text;
     }
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0F40.Func_CD7F0();
-    m_e4 = m_20 & 0xFF;
-    m_94 = 2;
-    m_96 = 8;
-    m_e0 = 0;
-    m_e8 = m_0c;
-    if (m_04 == 0) {
-        strncpy(m_ac, 0x9704 + (const char *) & g_netSession, 0x20);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x417]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    m_invite = m_initialInvite & 0xFF;
+    m_minPlayers = 2;
+    m_maxPlayers = 8;
+    m_state = 0;
+    m_numPlayers = m_initialNumPlayers;
+    if (m_initialName == 0) {
+        strncpy(m_nameUtf8, 0x9704 + (const char *) & g_netSession, 0x20);
     } else {
-        strncpy(m_ac, m_04, 0x20);
+        strncpy(m_nameUtf8, m_initialName, 0x20);
     }
-    if (m_08) {
-        strncpy(m_cc, m_08, 0x11);
+    if (m_initialPassword) {
+        strncpy(m_passwordUtf8, m_initialPassword, 0x11);
     } else {
-        m_cc[0] = 0;
+        m_passwordUtf8[0] = 0;
     }
-    Utf8ToUnicode(m_ac, m_98, 0x20);
-    Utf8ToUnicode(m_cc, m_9c, 0x11);
-    SMenuHeader *header = (SMenuHeader *) & m_40;
+    Utf8ToUnicode(m_nameUtf8, m_nameText, 0x20);
+    Utf8ToUnicode(m_passwordUtf8, m_passwordText, 0x11);
+    SMenuHeader *header = (SMenuHeader *) & m_row;
     header->count = 0;
     header->columns = 4;
-    SetMenuBody(&m_44[0], g_textBank->strings[0x3B9], m_98, 1, 2);
-    m_44[0].m_04 = (int) m_a0;
-    SetMenuBody(&m_44[1], g_textBank->strings[0x3BA], m_9c, 1, 2);
-    m_44[1].m_04 = (int) m_a4;
-    SetMenuBody(&m_44[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // 0x393524
-    SetMenuRange(&m_44[3], g_textBank->strings[0x3BC], &m_94, 5);
-    g_widgetMgr.m_w0B9C.OpenList(header, 240.0f, &m_44[0]);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, 2);
+    m_bodies[0].m_04 = (int) m_nameItemText;
+    SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, 2);
+    m_bodies[1].m_04 = (int) m_passwordItemText;
+    SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // 0x393524
+    SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, 5);
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0) {
         if (type != 6) {
-            g_widgetMgr.m_w0B9C.SetItem(2, m_e4, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_invite, krItemTextCentreX[type]);
         }
     }
-    type = g_widgetMgr.m_w0B9C.Items()[3].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
     if (type != 0) {
         if (type != 6) {
-            g_widgetMgr.m_w0B9C.SetItem(3, m_e8, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krItemTextCentreX[type]);
         }
     }
-    Func_98BC0();
+    RefreshHelpText();
     return true;
 }
 
-// FUNCTION: 0x00098370 ?Slot0@CB3OnlineGameCreateOptionsPage@@
+// FUNCTION: 0x00098370 ?Update@CB3OnlineGameCreateOptionsPage@@
 // Each state must have its own call, also where two are the same.
-void CB3OnlineGameCreateOptionsPage::Slot0()
+void CB3OnlineGameCreateOptionsPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (m_e0) {
+        switch (m_state) {
         case 0:
             UpdateMenu();
             break;
@@ -206,17 +206,17 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 }
 
 // FUNCTION: 0x000983e0 ?UpdateMenu@CB3OnlineGameCreateOptionsPage@@
-// State 0 of Slot0: accept hands the values back and leaves, back leaves, up/down move between the entries,
+// State 0 of Update: accept hands the values back and leaves, back leaves, up/down move between the entries,
 // left/right open the keyboard for the name or the password, or change the list entries.
-// The down arm must not have a local for m_40 as the up arm has.
+// The down arm must not have a local for m_row as the up arm has.
 void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 {
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     if (g_game.input.MenuAccept(0)) {
-        m_04 = m_ac;
-        m_08 = m_cc;
-        m_0c = m_e8;
-        ClearLowByteThenOr(&m_20, m_e4);
+        m_initialName = m_nameUtf8;
+        m_initialPassword = m_passwordUtf8;
+        m_initialNumPlayers = m_numPlayers;
+        ClearLowByteThenOr(&m_initialInvite, m_invite);
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -246,33 +246,33 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        unsigned short page = m_40;
+        unsigned short page = m_row;
         if (page != 0) {
-            m_40 = page - 1;
+            m_row = page - 1;
             return;
         }
     }
     if (g_game.input.MenuDown(0)) {
-        if (m_40 + 1 < m_42) {
-            m_40++;
+        if (m_row + 1 < m_numRows) {
+            m_row++;
             return;
         }
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
-        switch (m_40) {
+        switch (m_row) {
         case 0:
-            m_e0 = 1;
+            m_state = 1;
             w.Show(true, 0);
             w.SetAllowableCharacters(0x282);
             *(int *)&w.m_320C[0] = 0x20;
-            w.SetTextUtf8(m_ac, true);
+            w.SetTextUtf8(m_nameUtf8, true);
             break;
         case 1:
-            m_e0 = 2;
+            m_state = 2;
             w.Show(true, 0);
             w.SetAllowableCharacters(0xC43);
             *(int *)&w.m_320C[0] = 0x11;
-            w.SetTextUtf8(m_cc, false);
+            w.SetTextUtf8(m_passwordUtf8, false);
             break;
         default:
             UpdateScroll();
@@ -282,19 +282,19 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 }
 
 // FUNCTION: 0x00098680 ?UpdateKeyboard@CB3OnlineGameCreateOptionsPage@@
-// The keyboard widget's navigation by the pads and the menu buttons (states 1 and 2 of Slot0).
+// The keyboard widget's navigation by the pads and the menu buttons (states 1 and 2 of Update).
 // Must stay one if / else-if chain with the sound's call written in each arm.
 void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
 {
     CONV_STACK_THIS();
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[6].pressed) {
             w.Show(false, 0);
-            m_e0 = 0;
+            m_state = 0;
             return;
         }
     }
@@ -311,10 +311,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
         w.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuPressed12(0)) {
-        w.Func_CDF80();
+        w.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed13(0)) {
-        w.SelectPage2();
+        w.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
@@ -324,7 +324,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
             if (p)
                 pressed = p->menu.rep[14].pressed != 0;
             if (pressed) {
-                w.SelectPage3();
+                w.SelectSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
@@ -337,7 +337,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
                 pressed = p->menu.rep[15].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage4();
+                w.SelectAccents();
                 return;
             }
         }
@@ -355,16 +355,16 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 {
     int *cursor;
     int lo, hi;
-    switch (m_40) {
+    switch (m_row) {
     case 2:
-        cursor = &m_e4;
+        cursor = &m_invite;
         lo = 0;
         hi = 4;
         break;
     case 3:
-        cursor = &m_e8;
-        lo = m_94;
-        hi = m_96 + 1;
+        cursor = &m_numPlayers;
+        lo = m_minPlayers;
+        hi = m_maxPlayers + 1;
         break;
     default:
         return;
@@ -381,88 +381,88 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
         if (--*cursor < lo)
             *cursor = hi - 1;
     } else if (g_game.input.MenuRight(0)) {
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         if (++*cursor >= hi)
             *cursor = lo;
     }
     if (*cursor != old) {
-        unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, krItemTextCentreX[type]);
-        Func_98BC0();
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krItemTextCentreX[type]);
+        RefreshHelpText();
     }
 }
 
-// The keyboard widget's typed text (m_w0F40 + 0x30D4 = 0x553F44). It must be read again at every use.
-#define KBD_TEXT (g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4))
+// The keyboard widget's typed text (m_onScreenKeyboard + 0x30D4 = 0x553F44). It must be read again at every use.
+#define KBD_TEXT (g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4))
 
 // FUNCTION: 0x000989f0 ?OnKeyboardDone@CB3OnlineGameCreateOptionsPage@@QAEXXZ
 // Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
 // the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
-// Each path must have its own `m_e0 = 0`.
+// Each path must have its own `m_state = 0`.
 void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 {
     char utf8[0x20];
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     int length = 0;
     while (KBD_TEXT[length] != 0)
         length++;
-    if (m_40 == 0) {
+    if (m_row == 0) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x20);
         if (length != 0) {
-            WStrNCpy(m_98, KBD_TEXT, 0x20);
-            strncpy(m_ac, utf8, 0x20);
+            WStrNCpy(m_nameText, KBD_TEXT, 0x20);
+            strncpy(m_nameUtf8, utf8, 0x20);
         }
-        m_e0 = 0;
-    } else if (m_40 == 1) {
+        m_state = 0;
+    } else if (m_row == 1) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x11);
         if ((length < 4 || length > 0x11) && length != 0) {
             FeSetPrompt(2, g_textBank->strings[0x3C5], 0, false);
-            m_e0 = 5;
+            m_state = 5;
         } else {
             if (length != 0) {
-                WStrNCpy(m_9c, KBD_TEXT, 0x11);
-                strncpy(m_cc, utf8, 0x11);
-                m_e0 = 0;
+                WStrNCpy(m_passwordText, KBD_TEXT, 0x11);
+                strncpy(m_passwordUtf8, utf8, 0x11);
+                m_state = 0;
             } else {
-                m_cc[0] = 0;
-                *m_9c = 0;
-                m_e0 = 0;
+                m_passwordUtf8[0] = 0;
+                *m_passwordText = 0;
+                m_state = 0;
             }
         }
     }
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
 void CB3OnlineGameCreateOptionsPage::ClearResult()
 {
-    m_e0 = 0;
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    m_state = 0;
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
 // FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
 void CB3OnlineGameCreateOptionsPage::PollConfirm()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
-        g_widgetMgr.m_w0E70.DoRelease();
-        m_e0 = 0;
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+        g_widgetMgr.m_messageBox.DoRelease();
+        m_state = 0;
     }
 }
 
 extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
 
-// FUNCTION: 0x00098bc0 ?Func_98BC0@CB3OnlineGameCreateOptionsPage@@
+// FUNCTION: 0x00098bc0 ?RefreshHelpText@CB3OnlineGameCreateOptionsPage@@
 // Rebuilds the help text and replaces the text box and its panel.
-void CB3OnlineGameCreateOptionsPage::Func_98BC0()
+void CB3OnlineGameCreateOptionsPage::RefreshHelpText()
 {
     BuildHelpText();
-    if (g_widgetMgr.m_w4A30.m_active)
-        g_widgetMgr.m_w4A30.ReleaseInline();
-    g_widgetMgr.m_w4A30.ShowTextPanel(3, &kHelpPosition, &kHelpPivot, &kHelpPanelAnchor, &g_fe_4A2F50, &kHelpPanelSize,
-                                      (int)m_a8, krHelpTextHeight, true, kHelpPanelSize.x - 16.0f, 3, 0);
+    if (g_widgetMgr.m_text.m_active)
+        g_widgetMgr.m_text.ReleaseInline();
+    g_widgetMgr.m_text.ShowTextPanel(3, &kHelpPosition, &kHelpPivot, &kHelpPanelAnchor, &g_fe_4A2F50, &kHelpPanelSize,
+                                      (int)m_helpText, krHelpTextHeight, true, kHelpPanelSize.x - 16.0f, 3, 0);
 }
 
 // FUNCTION: 0x00098d20 ?BuildHelpText@CB3OnlineGameCreateOptionsPage@@
@@ -470,25 +470,25 @@ void CB3OnlineGameCreateOptionsPage::Func_98BC0()
 // buffer; probably the game modes that number allows.
 __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
 {
-    *m_a8 = 0;
+    *m_helpText = 0;
     unsigned short sep[3];
     sep[0] = ',';
     sep[1] = ' ';
     sep[2] = 0;
-    WStrNCat(m_a8, 0x80, g_textBank->strings[0x3C6]);
-    if (m_e8 <= 6) {
-        WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C5]);
-        WStrNCat(m_a8, 0x80, sep);
-        WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C8]);
-        WStrNCat(m_a8, 0x80, sep);
-        if (m_e8 == 2) {
-            WStrNCat(m_a8, 0x80, g_textBank->strings[0x2CA]);
-            WStrNCat(m_a8, 0x80, sep);
-            WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C6]);
-            WStrNCat(m_a8, 0x80, sep);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x3C6]);
+    if (m_numPlayers <= 6) {
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C5]);
+        WStrNCat(m_helpText, 0x80, sep);
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C8]);
+        WStrNCat(m_helpText, 0x80, sep);
+        if (m_numPlayers == 2) {
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2CA]);
+            WStrNCat(m_helpText, 0x80, sep);
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C6]);
+            WStrNCat(m_helpText, 0x80, sep);
         }
     }
-    WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C9]);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C9]);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

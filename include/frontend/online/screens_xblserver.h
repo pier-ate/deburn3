@@ -10,13 +10,13 @@
 class CB3OnlineConnectingPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x964F0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x964F0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x95F10 (this EAX)
     bool Activate2();                   // 0x96120 (this EBX)
     bool StartConnect();                // 0x962C0 (this on the stack)
     void PollAuth();                    // 0x96520 (this EBX): m_phase 0..2
-    static void PollConnected();        // 0x966F0 (no this: tail-jumped from Slot0)
+    static void PollConnected();        // 0x966F0 (no this: tail-jumped from Update)
 
     char m_state;                       // +0x04 (0: authenticating, 1: connected)
     char m_phase;                       // +0x05

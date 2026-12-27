@@ -43,6 +43,6 @@ float CarGapAhead(const CCarEntity *a, const CCarEntity *b)
 bool CAIDriver::IsCarFlag1550()
 {
     if (m_car)
-        return m_car->m_1550;
+        return m_car->m_fullPhysics;
     return false;
 }

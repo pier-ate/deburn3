@@ -5,7 +5,7 @@
  "traps": [
   "?Prepare@CB3LoadingBarComponent@@QAEXH@Z",
   "?ShowSaveSlot@CB3ProfileMessageBoxComponent@@QAEXH@Z",
-  "?Func_FDAC0@CNetSession@@QAEXXZ",
+  "?ResetNATStatusData@CNetSession@@QAEXXZ",
   "?Init@CAudioGame1A90@@QAEXXZ",
   "?Init@CVehicleAudioSet@@QAEXXZ",
   "?NetSession_FC710_InGame@@YAXPAUCNetSession@@@Z",

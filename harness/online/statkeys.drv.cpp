@@ -63,7 +63,7 @@ void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_fe_463B70,
     &g_game, &g_raceState, &g_tourTrack, &g_profile, &g_fe_463B00, &g_tourEvent, &g_fe_463B78 };
 
 // 0xB4B10: this=EAX.
-static __declspec(noinline) void CallB4B10(CB3OnlineUploadResultsPage *s) { s->Func_B4B10(); }
+static __declspec(noinline) void CallB4B10(CB3OnlineUploadResultsPage *s) { s->SubmitRanking(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int code, CB3OnlineUploadResultsPage *s)
 {

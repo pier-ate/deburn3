@@ -105,7 +105,7 @@ static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
 // The sound of the part coming off. DetachPart must call it through this wrapper, or 0x14FE60 changes.
 static __forceinline void DetachSound(int part, CCarView *other)
 {
-    g_trackAudio.Func_14FC30(part, &other->m_matrix->row[3], 100.0f);
+    g_trackAudio.PlayPartRemove(part, &other->m_matrix->row[3], 100.0f);
 }
 
 static inline int &FlowCounter(CB3CrashAnalyser &r) { return *(int *)((char *)&r + 0x1038); }
@@ -171,7 +171,7 @@ extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (networkcar
 // UpdateHingedPart must play the sound through this wrapper, or 0x14FC80 changes.
 static __forceinline void PartBangSound(const CVec4 *pos, float volume)
 {
-    g_trackAudio.Func_14FC80(pos, volume);
+    g_trackAudio.PlayLargePartRemove(pos, volume);
 }
 #include "core/vec4init.h"
 extern float g_crashPartBounce;
@@ -240,12 +240,12 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     CarField<float>(CarField<char *>(c, 0xCC4), 0xFFC) = g_worldTime;
     bool state1 = CarField<unsigned char>(c, 0x215) == 1;
     CarField<char>(c, 0x20E) = 0;
-    g_trackAudio.Func_151490((const CVec3f *)&pt, scale, state1);
+    g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, state1);
 }
 
 // FUNCTION: 0x00125380
 // The crash kick along one of the car's own axes: right (flags 0x60), forward (0x80) or up.
-void CCarView::Func_125380(int flags, float b, int unused)
+void CCarView::FireAirRam(int flags, float b, int unused)
 {
     CONV_STACK(unused);
     char *p = (char *)m_matrix;
@@ -274,20 +274,20 @@ void CCarView::DetachAll(bool arg)
         }
         if (idx >= 0) {
             if (arg) {
-                unsigned char *st = &m_damage->m_4AC[idx + 6];
+                unsigned char *st = &m_damage->m_wheelState[idx + 6];
                 if (*st == 0 || *st == 1)
                     *st = 2;
             } else {
-                m_damage->m_F78[idx + 6] = krPartBroken;
+                m_damage->m_wheelWear[idx + 6] = krPartBroken;
             }
         }
     }
     for (int i = 0; i < m_numWheels; i++) {
-        unsigned char *st = &m_damage->m_4AC[i];
+        unsigned char *st = &m_damage->m_wheelState[i];
         if (*st == 0 || *st == 1)
             *st = 2;
         if (!arg)
-            m_damage->m_F78[i] = 2.0f;
+            m_damage->m_wheelWear[i] = 2.0f;
     }
 }
 
@@ -407,7 +407,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
             CarDamage(car)->m_partState[part] = PART_DETACHED;
             return;
         }
-        other->Func_106F20();
+        other->StartLoosePart();
         DetachSound(part, other);
     }
 }
@@ -422,7 +422,7 @@ void CCarView::ReleasePayload()
             CCarView *c = AddBodyPart(&g_carMgr, this, i, 2);
             if (!c)
                 break;
-            c->Func_106F20();
+            c->StartLoosePart();
         }
     }
 }
@@ -435,13 +435,13 @@ void CB3VehiclePhysics::Arm(char value, int)
     if (!m_armed) {
         m_armValue = value;
         m_armed = true;
-        m_20E = false;
-        if (g_flowRecords[0].m_1049 && value == g_flowRecords[0].m_slot) {
+        m_atRest = false;
+        if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
             FlowCounter(g_flowRecords[0])++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
         }
-        if (g_flowRecords[1].m_1049 && m_armValue == g_flowRecords[1].m_slot) {
+        if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
             FlowCounter(g_flowRecords[1])++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
@@ -492,8 +492,8 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
     {
         int i;
         {
-            if (m_212) {
-                tmp2 = m_190;
+            if (m_touching) {
+                tmp2 = m_contactSurface;
                 int v = 0xFF & (unsigned) tmp2;
                 if (v >= 0) {
                     if (v <= 0x20)
@@ -507,7 +507,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
                     do {
                         i--;
                         if (m_wheels[i].m_63) {
-                            if (m_damage->m_4AC[i] != 3) {
+                            if (m_damage->m_wheelState[i] != 3) {
                                 char tmp9 = m_wheels[i].m_60;
                                 unsigned long tmp8 = tmp9;
                                 w = tmp8 & 0xFF;
@@ -530,8 +530,8 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
 // `limit`.
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
 {
-    if (car->m_212 && car->m_198) {
-        if (AngleBetween(&car->m_170, &g_vecUp) < limit)
+    if (car->m_touching && car->m_contactKind) {
+        if (AngleBetween(&car->m_contactNormal, &g_vecUp) < limit)
             return true;
     }
     if (!flag)
@@ -540,7 +540,7 @@ bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
     if (i != 0) {
         do {
             i--;
-            if (car->m_wheels[i].m_63 && car->m_damage->m_4AC[i] != 3) {
+            if (car->m_wheels[i].m_63 && car->m_damage->m_wheelState[i] != 3) {
                 // the vector at wheel + 0x840 sits just before the wheel record's +0x30 block
                 if (AngleBetween((const CVec4 *)((char *)car + 0x840 + i * 0xC0), &g_vecUp) < limit)
                     return true;

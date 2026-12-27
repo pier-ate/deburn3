@@ -143,10 +143,10 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     return true;
 }
 
-void CB3OnlineBuddiesMenuPage::Slot0() {}
-void CB3OnlineBuddiesMenuPage::Slot1() {}
-void CB3OnlineReadMailMenuPage::Slot0() {}
-void CB3OnlineReadMailMenuPage::Slot1() {}
+void CB3OnlineBuddiesMenuPage::Update() {}
+void CB3OnlineBuddiesMenuPage::Release() {}
+void CB3OnlineReadMailMenuPage::Update() {}
+void CB3OnlineReadMailMenuPage::Release() {}
 
 CB3OnlineBuddiesState g_state6F8;
 

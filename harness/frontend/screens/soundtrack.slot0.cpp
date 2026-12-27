@@ -1,5 +1,5 @@
 // Stand-ins for Slot0 (0x84260): the menu input queries as the real bodies (MenuAccept this=ESI, the
-// others this=EDX, player=AL), CSfxPlayer::Func_141440 / Play and the prompt widget's SetPrompts.
+// others this=EDX, player=AL), CSfxPlayer::PlaySelect / Play and the prompt widget's SetPrompts.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "audio/sfxplayer.h"
@@ -11,7 +11,7 @@ static void (*volatile g_s0Fp)();
 static volatile int g_s0Sink[8];
 
 // 0x141440: this=EAX, calls out.
-void CSfxPlayer::Func_141440() { g_s0Sink[0] = m_enabled; g_s0Fp(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[0] = m_enabled; g_s0Fp(); }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)

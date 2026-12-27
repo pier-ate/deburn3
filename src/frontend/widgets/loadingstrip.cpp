@@ -97,41 +97,41 @@ bool CB3LoadingBarComponent::Prepare(int arg)
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    m_28 = 0.0f;
-    m_2c = krShowTime;
-    m_31 = 3;
-    m_30 = 0;
+    m_holdTime = 0.0f;
+    m_fadeTimer = krShowTime;
+    m_place = 3;
+    m_step = 0;
     int textLayer = layer + 1;
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
-    m_18 = g_feFade.m_texDict.Alloc((int)m_root, layer);
-    m_1c = g_feFade.m_texDict.Alloc((int)m_root, layer);
-    m_20 = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_topLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_bottomLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
+    m_panel = g_feFade.m_texDict.Alloc((int)m_root, layer);
     {
         CVec2 size(krMenuTotalWidth, krBorderHeight);
         CVec2 pivot(0.0f, 1.0f);
         CVec2 anchor(0.0f, krBarPosY - krPanelHeight);
-        ((CFeBarSprite *)m_18)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
     }
     {
         CVec2 size(krMenuTotalWidth, krBorderHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, krBarPosY);
-        ((CFeBarSprite *)m_1c)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feFade.m_black);
     }
     {
         CVec2 size(krMenuTotalWidth, krPanelHeight);
         CVec2 pivot(0.0f, 1.0f);
         CVec2 anchor(0.0f, krBarPosY);
-        CFeSpriteDef *sp = m_20;
+        CFeSpriteDef *sp = m_panel;
         int isText = 0;
         if (arg == 1)
             isText = 1;
         sp->SetupText(&anchor, &pivot, &size, isText, 0.0f);
     }
-    m_10 = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
-    m_14 = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
-    m_0c = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_picture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_mirrorPicture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
+    m_label = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     // The two colours and textY must be declared here; c1 is used for the pictures too.
     CVec4 c1;
     CVec4 c2;
@@ -143,7 +143,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         c2.w = 0.0f;
         textY = krPictureY;
         CVec2 textPos(320.0f, textY);
-        ((CFeSprite *)m_0c)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[0xC1], 0, FLT_MAX);
+        ((CFeSprite *)m_label)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[0xC1], 0, FLT_MAX);
     }
     {
         c1 = g_feFade.m_white;
@@ -152,7 +152,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         {
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(iconX, textY);
-            ((CFeSprite *)m_10)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
+            ((CFeSprite *)m_picture)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
                                           *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_iconRects[0].uv0,
                                           &g_iconRects[0].uv1, 0);
         }
@@ -161,7 +161,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
             CVec2 uvB(g_iconRects[0].uv1.x, g_iconRects[0].uv0.y);
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(krMenuTotalWidth - iconX, textY);
-            ((CFeSprite *)m_14)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
+            ((CFeSprite *)m_mirrorPicture)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
                                           *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
         }
     }
@@ -173,29 +173,29 @@ void CB3LoadingBarComponent::Release()
 {
     int layer = m_layer;
     int textLayer = layer + 1;
-    if (m_0c) {
-        g_feFade.m_texDict.Free(textLayer, m_0c);
-        m_0c = 0;
+    if (m_label) {
+        g_feFade.m_texDict.Free(textLayer, m_label);
+        m_label = 0;
     }
-    if (m_10) {
-        g_feFade.m_texDict.Free(textLayer, m_10);
-        m_10 = 0;
+    if (m_picture) {
+        g_feFade.m_texDict.Free(textLayer, m_picture);
+        m_picture = 0;
     }
-    if (m_14) {
-        g_feFade.m_texDict.Free(textLayer, m_14);
-        m_14 = 0;
+    if (m_mirrorPicture) {
+        g_feFade.m_texDict.Free(textLayer, m_mirrorPicture);
+        m_mirrorPicture = 0;
     }
-    if (m_18) {
-        g_feFade.m_texDict.Free(layer, m_18);
-        m_18 = 0;
+    if (m_topLine) {
+        g_feFade.m_texDict.Free(layer, m_topLine);
+        m_topLine = 0;
     }
-    if (m_1c) {
-        g_feFade.m_texDict.Free(layer, m_1c);
-        m_1c = 0;
+    if (m_bottomLine) {
+        g_feFade.m_texDict.Free(layer, m_bottomLine);
+        m_bottomLine = 0;
     }
-    if (m_20) {
-        g_feFade.m_texDict.Free(layer, m_20);
-        m_20 = 0;
+    if (m_panel) {
+        g_feFade.m_texDict.Free(layer, m_panel);
+        m_panel = 0;
     }
     if (m_root) {
         FeFreeRootSprite(m_root);
@@ -205,89 +205,89 @@ void CB3LoadingBarComponent::Release()
 }
 
 
-// FUNCTION: 0x000cba80 ?Slot0@CB3LoadingBarComponent@@UAEXH@Z
-// Slot 0: moves the pictures; `arg` holds the frame time as a float. m_30: 0 they appear, 1 stay, 2 fade, 3 go to the next
-// place. m_31 counts the places down from 3 to 0, where the one large picture is. The text appears with the first place and
+// FUNCTION: 0x000cba80 ?UpdateFrame@CB3LoadingBarComponent@@UAEXH@Z
+// Slot 0: moves the pictures; `arg` holds the frame time as a float. m_step: 0 they appear, 1 stay, 2 fade, 3 go to the next
+// place. m_place counts the places down from 3 to 0, where the one large picture is. The text appears with the first place and
 // fades with the last but one. The picture must be set in both arms of case 3.
-void CB3LoadingBarComponent::Slot0(int arg)
+void CB3LoadingBarComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     if (g_race2E1EE)
         dt *= 2.0f;
-    switch (m_30) {
+    switch (m_step) {
     case 0: {
-        m_2c -= dt;
-        if (m_2c < 0.0f) {
-            m_30 = 1;
-            m_28 = krBlinkTime;
+        m_fadeTimer -= dt;
+        if (m_fadeTimer < 0.0f) {
+            m_step = 1;
+            m_holdTime = krBlinkTime;
             return;
         }
-        float a = 1.0f - m_2c * krInvBlinkWindow;
+        float a = 1.0f - m_fadeTimer * krInvBlinkWindow;
         CVec4 c;
-        c = m_10->colour;
+        c = m_picture->colour;
         c.w = a;
-        m_10->colour = c;
-        if (m_31 == 0)
+        m_picture->colour = c;
+        if (m_place == 0)
             c.w = 0.0f;
-        m_14->colour = c;
-        if (m_31 == 3) {
-            c = m_0c->colour;
+        m_mirrorPicture->colour = c;
+        if (m_place == 3) {
+            c = m_label->colour;
             c.w = a;
-            m_0c->colour.v = c.v;
+            m_label->colour.v = c.v;
         }
         break;
     }
     case 1:
-        m_28 -= dt;
-        if (m_28 < 0.0f) {
-            m_30 = 2;
-            m_2c = krShowTime;
+        m_holdTime -= dt;
+        if (m_holdTime < 0.0f) {
+            m_step = 2;
+            m_fadeTimer = krShowTime;
         }
         break;
     case 2: {
-        m_2c -= dt;
-        if (m_2c < 0.0f) {
-            m_30 = 3;
+        m_fadeTimer -= dt;
+        if (m_fadeTimer < 0.0f) {
+            m_step = 3;
             return;
         }
-        float a = m_2c * krInvBlinkWindow;
+        float a = m_fadeTimer * krInvBlinkWindow;
         CVec4 c;
-        c = m_10->colour;
+        c = m_picture->colour;
         c.w = a;
-        m_10->colour = c;
-        if (m_31 == 0)
+        m_picture->colour = c;
+        if (m_place == 0)
             c.w = 0.0f;
-        m_14->colour = c;
-        if (m_31 == 1) {
-            c = m_0c->colour;
+        m_mirrorPicture->colour = c;
+        if (m_place == 1) {
+            c = m_label->colour;
             c.w = a;
-            m_0c->colour.v = c.v;
+            m_label->colour.v = c.v;
         }
         break;
     }
     case 3: {
-        m_30 = 0;
-        m_2c = krShowTime;
-        m_31--;
-        if (m_31 == 0) {
+        m_step = 0;
+        m_fadeTimer = krShowTime;
+        m_place--;
+        if (m_place == 0) {
             CVec2 sz(krPictureWidth, krPictureHeight);
-            CFeImageCtx *img = (CFeImageCtx *)&m_10->invSize;
+            CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
             img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A8);        // 0x4646C0
             img->palette = 0;
-            m_10->size = sz;
-        } else if (m_31 < 0) {
-            m_31 = 3;
+            m_picture->size = sz;
+        } else if (m_place < 0) {
+            m_place = 3;
             CVec2 sz(krIconWidth, krIconHeight);
-            CFeImageCtx *img = (CFeImageCtx *)&m_10->invSize;
+            CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
             img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A4);        // 0x4646BC
             img->palette = 0;
-            m_10->size = sz;
+            m_picture->size = sz;
         }
-        float x = (m_31 == 0) ? 320.0f : krTextColumnX - (float)(m_31 - 1) * krIconMiddleAxisX;
-        CFeSpriteDef *s10 = m_10;
+        float x = (m_place == 0) ? 320.0f : krTextColumnX - (float)(m_place - 1) * krIconMiddleAxisX;
+        CFeSpriteDef *s10 = m_picture;
         CVec2 a10(x, krPictureY);
         s10->pos = a10 - s10->size * kHalfPivot;
-        CFeSpriteDef *s14 = m_14;
+        CFeSpriteDef *s14 = m_mirrorPicture;
         CVec2 a14(krMenuTotalWidth - x, krPictureY);
         s14->pos = a14 - s14->size * kHalfPivot;
         break;

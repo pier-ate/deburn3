@@ -22,20 +22,20 @@ public:
     char       m_pad00[0x70];
     float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupFlareA scales it by 128)
     char       m_pad7C[0x90 - 0x7C];
-    float      m_90;                    // +0x90 the sun flare's size (SetupFlareA's last argument)
+    float      m_flareSize;                    // +0x90 the sun flare's size (SetupFlareA's last argument)
     char       m_pad94[0x98 - 0x94];
-    int        m_98;                    // +0x98 (file offsets turned into pointers by FixupPointers)
-    int        m_9C;                    // +0x9C
-    int        m_A0;                    // +0xA0
-    int        m_A4;                    // +0xA4
+    int        m_sunTexA;                    // +0x98 (file offsets turned into pointers by FixupPointers)
+    int        m_sunTexB;                    // +0x9C
+    int        m_sunTexC;                    // +0xA0
+    int        m_flareTex;                    // +0xA4
     char       m_padA8[0xB0 - 0xA8];
-    CEnvEntry  m_entries[1];            // +0xB0 (0x40 bytes each; indexed by m_130)
+    CEnvEntry  m_entries[1];            // +0xB0 (0x40 bytes each; indexed by m_entry)
     char       m_pad0F0[0x130 - 0xF0];
-    int        m_130;                   // +0x130 current entry
+    int        m_entry;                   // +0x130 current entry
     char       m_pad134[0x13C - 0x134];
-    bool       m_13C;                   // +0x13C
+    bool       m_hasFlare;                   // +0x13C
     char       m_pad13D[0x14C - 0x13D];
-    bool       m_14C;                   // +0x14C
+    bool       m_loaded;                   // +0x14C
 
     void FixupPointers();               // 0x00188880 (this=ESI)
     void SpawnSunFlare();               // 0x00189150 (this=EAX)

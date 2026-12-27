@@ -49,10 +49,10 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
         text = index + 0x549;
     else
         text = 0x47B;
-    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[text]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x145, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     m_list.pos = 0;
     m_list.count = 2;
     // The first entry must be written through a pointer.
@@ -63,13 +63,13 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
     m_items[1].text = g_textBank->strings[0x29D];
     m_items[1].enabled = false;
     m_items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     return true;
 }
 
-// FUNCTION: 0x000968f0 ?Slot0@CB3OnlineCrashRecordsMenuPage@@
+// FUNCTION: 0x000968f0 ?Update@CB3OnlineCrashRecordsMenuPage@@
 // Accept fades to the next screen; back, or the online home button (MenuPressed10), backs out.
-void CB3OnlineCrashRecordsMenuPage::Slot0()
+void CB3OnlineCrashRecordsMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {

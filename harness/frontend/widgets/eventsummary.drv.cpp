@@ -42,6 +42,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
     FeFormatByteText(&g_byte480, g_txt480, g_txt480 + 8);
     g_mgr480.w.Init();                  // 0x60A60: lea ecx,[edi+0x5AD0]; call
     g_mgr480.w.BuildRow(dt, g_txt480, g_txt480 + 8, dt != 0);   // 0xC4C22: this=EAX, 4 stack args
-    w->Slot0(dt);
+    w->UpdateFrame(dt);
     w->Release();
 }

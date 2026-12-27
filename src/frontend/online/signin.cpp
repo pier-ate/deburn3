@@ -87,15 +87,15 @@ struct CSignInScreenView
     char            m_pad05[0x36 - 0x05];
     bool            m_36;               // +0x36
     char            m_pad37[0x114 - 0x37];
-    int             m_114;              // +0x114
+    int             m_error;              // +0x114
     char            m_pad118[0x2d0 - 0x118];
     unsigned short *m_texts[0x28];      // +0x2D0 forty text buffers of 0x20 bytes
-    unsigned short *m_370;              // +0x370 the 0x400-byte text buffer
-    int             m_374;
-    int             m_378;              // +0x378
+    unsigned short *m_promptText;              // +0x370 the 0x400-byte text buffer
+    int             m_account;
+    int             m_passcodeFailures;              // +0x378
 };
 
-// The sign-in list's fields. Func_B34F0 must reach them as members.
+// The sign-in list's fields. UpdateAccountList must reach them as members.
 struct CSignInListView
 {
     void           *m_vptr;             // +0x00
@@ -140,9 +140,9 @@ int OnlineMessageGroup(unsigned kind)
 bool CB3OnlineSignInPage::Activate()
 {
     CSignInScreenView *view = (CSignInScreenView *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -155,30 +155,30 @@ bool CB3OnlineSignInPage::Activate()
     }
     unsigned short *buffer = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x200;
-    view->m_370 = buffer;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    view->m_promptText = buffer;
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0xA5];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
-    view->m_114 = -1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    view->m_error = -1;
     view->m_04 = false;
     view->m_36 = false;
-    m_390 = 0;
-    m_380 = 3;
+    m_waitFrames = 0;
+    m_exitAction = 3;
     if (*((char *)&g_netSession + 0x92e8)) {
-        Func_B3340();
-        m_110 = 1;
+        ShowAccountList();
+        m_state = 1;
     } else {
-        m_110 = 0;
-        if (g_widgetMgr.m_w0A98.m_active)
-            g_widgetMgr.m_w0A98.Release();
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+        m_state = 0;
+        if (g_widgetMgr.m_heading.m_active)
+            g_widgetMgr.m_heading.Release();
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
     }
-    view->m_378 = 0;
+    view->m_passcodeFailures = 0;
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
@@ -189,23 +189,23 @@ bool CB3OnlineSignInPage::Activate()
     return true;
 }
 
-// FUNCTION: 0x000b31d0 ?Slot0@CB3OnlineSignInPage@@UAEXXZ
+// FUNCTION: 0x000b31d0 ?Update@CB3OnlineSignInPage@@UAEXXZ
 // The screen's update, by state: 0 session starts, 1 account list, 2 waiting for the sign-in (leaves after 720
 // updates), 3 passcode, 4 a prompt that goes back to the list, 5 error message, 6 "really leave?" prompt.
-void CB3OnlineSignInPage::Slot0()
+void CB3OnlineSignInPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    switch (m_110) {
+    switch (m_state) {
     case 0:
-        Func_B44D0();
+        UpdateSessionStart();
         return;
     case 1:
-        Func_B34F0();
+        UpdateAccountList();
         return;
     case 2:
-        m_390++;
-        if (m_390 > 720) {
+        m_waitFrames++;
+        if (m_waitFrames > 720) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -222,16 +222,16 @@ void CB3OnlineSignInPage::Slot0()
         }
         return;
     case 4: {
-        int r = g_widgetMgr.m_w0E70.Poll(0, true);
+        int r = g_widgetMgr.m_messageBox.Poll(0, true);
         if (r == 0 || r == 4)
-            Func_B3340();
+            ShowAccountList();
         return;
     }
     case 5:
-        Func_B3C40();
+        PollErrorPrompt();
         return;
     case 3:
-        Func_B4350();
+        UpdatePasscode();
         return;
     case 6:
         PollExitPrompt();
@@ -239,26 +239,26 @@ void CB3OnlineSignInPage::Slot0()
     }
 }
 
-// FUNCTION: 0x000b3340 ?Func_B3340@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b3340 ?ShowAccountList@CB3OnlineSignInPage@@
 // Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
 // fetches the accounts into +0x6C and builds the menu (two fixed entries then one per account,
 // texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
 // `list` must be set in each arm.
-void CB3OnlineSignInPage::Func_B3340()
+void CB3OnlineSignInPage::ShowAccountList()
 {
-    if (g_widgetMgr.m_w0A98.m_active) {
-        g_widgetMgr.m_w0A98.Release();
+    if (g_widgetMgr.m_heading.m_active) {
+        g_widgetMgr.m_heading.Release();
     }
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
-    m_110 = 1;
-    if (g_widgetMgr.m_w0C8C.m_active) {
-        g_widgetMgr.m_w0C8C.DoRelease();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
+    m_state = 1;
+    if (g_widgetMgr.m_scrollVSelect.m_active) {
+        g_widgetMgr.m_scrollVSelect.DoRelease();
     }
-    if (g_widgetMgr.m_w0B9C.m_active) {
-        g_widgetMgr.m_w0B9C.Release();
+    if (g_widgetMgr.m_vOptionsSelect.m_active) {
+        g_widgetMgr.m_vOptionsSelect.Release();
     }
-    if (g_widgetMgr.m_w0E70.m_active) {
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.m_active) {
+        g_widgetMgr.m_messageBox.DoRelease();
     }
     XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);
     if (XlUserGetState(ref) != 3) {
@@ -288,25 +288,25 @@ void CB3OnlineSignInPage::Func_B3340()
     items->enabled = false;
     m_items[1].text = g_textBank->strings[0x8D];
     m_items[1].enabled = false;
-    g_widgetMgr.m_w0C8C.Setup(list, items);
-    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
+    g_widgetMgr.m_scrollVSelect.Setup(list, items);
+    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x76], false, false, 80.0f);
 }
 
 // 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: continues once the passcode is sent.
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
-// FUNCTION: 0x000b34f0 ?Func_B34F0@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b34f0 ?UpdateAccountList@CB3OnlineSignInPage@@
 // The sign-in list's state: rebuilds the list when the
 // accounts change, then up/down move the cursor, accept picks the entry (an account: starts signing it
 // in; the first two: the prompt before leaving for the dashboard) and back leaves the screen.
 // The names must be read through `v`, the count through `users`, and `flags` before the stores.
-void CB3OnlineSignInPage::Func_B34F0()
+void CB3OnlineSignInPage::UpdateAccountList()
 {
     CSignInListView *v = (CSignInListView *)this;
     SXlUserList *users = &v->m_users;
     if (!g_xnetLink.UpdateUsers(users)) {
-        g_widgetMgr.m_w0C8C.DoRelease();
+        g_widgetMgr.m_scrollVSelect.DoRelease();
         int n = users->m_count;
         if (n > 0) {
             v->m_list.pos = 2;
@@ -327,7 +327,7 @@ void CB3OnlineSignInPage::Func_B34F0()
         CMenuItem &signOut = v->m_items[1];
         signOut.text = g_textBank->strings[0x8D];
         signOut.enabled = false;
-        g_widgetMgr.m_w0C8C.Setup(&v->m_list, v->m_items);
+        g_widgetMgr.m_scrollVSelect.Setup(&v->m_list, v->m_items);
     }
     CFeListPos *list = &v->m_list;
     CPad *pads[kNumPads];
@@ -362,21 +362,21 @@ void CB3OnlineSignInPage::Func_B34F0()
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
         if (list->pos == 0 || list->pos == 1) {
-            m_380 = list->pos != 0;
+            m_exitAction = list->pos != 0;
             OnlineShowBackPrompt();
-            m_110 = 6;
-            m_37c = 3;
+            m_state = 6;
+            m_exitResult = 3;
         } else {
-            char *req = (char *)&g_screenMgr.m_s4BFC + 4;
+            char *req = (char *)&g_screenMgr.m_onlineGameCreateOptions + 4;
             memset(req, 0, 0x3C);
             unsigned flags = *(unsigned *)(req + 0x18);
             *(int *)(req + 8) = 6;
             *(unsigned char *)(req + 0x1F) = 3;
             *(unsigned *)(req + 0x18) = (flags & 0xFF01FFFF) | 0x10000;
             strcpy((char *)this + 4, v->m_users.m_names[list->pos - 2]);
-            g_xnetLink.Func_1B6640((const char *)this + 4);
+            g_xnetLink.SelectUser((const char *)this + 4);
             *(int *)((char *)this + 0x374) = list->pos - 2;
-            m_110 = 2;
+            m_state = 2;
             OnlineEnterWait();
         }
     }
@@ -404,7 +404,7 @@ extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
 extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
 
 // The vector must be made in this helper, not in OnlineEnterWait itself: else functions further down (AddHint 0xD3F30,
-// Func_D45E0 0xD45E0) take their parameters in other registers.
+// AddFlagBoxHint 0xD45E0) take their parameters in other registers.
 static __forceinline void WaitTextBoxOffset()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
@@ -415,22 +415,22 @@ static __forceinline void WaitTextBoxOffset()
 // box and its panel, and shows the wait text (0x12) with the title bar (0x76).
 void OnlineEnterWait()
 {
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    if (g_widgetMgr.m_w4A30.m_active) {
-        g_widgetMgr.m_w4A30.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    if (g_widgetMgr.m_text.m_active) {
+        g_widgetMgr.m_text.m_active = false;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
+        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     }
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[0x12];
     int texture = g_feFade.m_texDict.m_textureId;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
+    g_widgetMgr.m_text.m_active = true;
+    g_widgetMgr.m_text.m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
     WaitTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
@@ -439,30 +439,30 @@ void OnlineEnterWait()
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     // Must be stored and then called through the member, no local.
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
+    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
+    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_fe_4A30F8, &kPanelSize, 0x1b, 0);
-    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x12], false, false, 80.0f);
-    if (g_widgetMgr.m_w0A98.m_active)
-        g_widgetMgr.m_w0A98.Release();
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
-    if (g_widgetMgr.m_w0C8C.m_active)
-        g_widgetMgr.m_w0C8C.DoRelease();
-    if (g_widgetMgr.m_w7634.m_active) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
-        g_widgetMgr.m_w7634.m_panel = 0;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
-        g_widgetMgr.m_w7634.m_active = false;
+    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x12], false, false, 80.0f);
+    if (g_widgetMgr.m_heading.m_active)
+        g_widgetMgr.m_heading.Release();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
+    if (g_widgetMgr.m_scrollVSelect.m_active)
+        g_widgetMgr.m_scrollVSelect.DoRelease();
+    if (g_widgetMgr.m_passCode.m_active) {
+        g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);
+        g_widgetMgr.m_passCode.m_panel = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer + 1, g_widgetMgr.m_passCode.m_textSprite);
+        g_widgetMgr.m_passCode.m_active = false;
     }
-    if (g_widgetMgr.m_w0D80.m_active) {
-        CFeWidget *w = &g_widgetMgr.m_w0D80;
+    if (g_widgetMgr.m_prompts.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_prompts;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Prepare(0, 0);
+    g_widgetMgr.m_prompts.Prepare(0, 0);
 }
 
 // Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
@@ -484,49 +484,49 @@ void CB3OnlineSignInPage::PollUserState()
             OnlineScreenAccept();
             break;
         case 4:
-            Func_B3E70();
+            ShowPasscode();
             break;
         }
         return;
     case 3: {
         int kind = XlUserFn_210C40(ref, XlUserFn_210BB0(ref, state));
         int group = OnlineMessageGroup(kind);
-        m_114 = group;
+        m_error = group;
         if (group == 6) {
-            m_378++;
-            if (m_378 >= 3)
-                m_114 = 7;
+            m_passcodeFailures++;
+            if (m_passcodeFailures >= 3)
+                m_error = 7;
         }
-        const unsigned short *text = g_textBank->strings[g_onlineMessages[m_114].textId];
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
-        int prompt = g_onlineMessages[m_114].prompt;
+        const unsigned short *text = g_textBank->strings[g_onlineMessages[m_error].textId];
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
+        int prompt = g_onlineMessages[m_error].prompt;
         if (prompt == 9)
-            g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
+            g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
                                                g_textBank->strings[0x13E], 0xE, false);
         else
-            g_widgetMgr.m_w0E70.SetPrompt(prompt, text, 0xF, false);
-        m_110 = 5;
+            g_widgetMgr.m_messageBox.SetPrompt(prompt, text, 0xF, false);
+        m_state = 5;
         return;
     }
     }
 }
 
-// FUNCTION: 0x000b3c40 ?Func_B3C40@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b3c40 ?PollErrorPrompt@CB3OnlineSignInPage@@
 // The error message was answered, by the message at +0x114: accept asks whether to leave for the group's exit
 // action, or signs in again, or types the passcode again; back leaves the screen.
-void CB3OnlineSignInPage::Func_B3C40()
+void CB3OnlineSignInPage::PollErrorPrompt()
 {
-    int r = g_widgetMgr.m_w0E70.Poll(0, true);
-    switch (m_114) {
+    int r = g_widgetMgr.m_messageBox.Poll(0, true);
+    switch (m_error) {
     case 0:
     case 3:
     case 5:
         if (r == 0 || r == 4 || r == 13) {
             OnlineShowBackPrompt();
-            m_37c = 3;
-            m_380 = 3;
-            m_110 = 6;
+            m_exitResult = 3;
+            m_exitAction = 3;
+            m_state = 6;
         } else if (r == 1 || r == 5 || r == 14) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
@@ -544,18 +544,18 @@ void CB3OnlineSignInPage::Func_B3C40()
     case 4:
         if (r == 0 || r == 4) {
             OnlineShowBackPrompt();
-            m_37c = 1;
-            m_380 = 3;
-            m_110 = 6;
+            m_exitResult = 1;
+            m_exitAction = 3;
+            m_state = 6;
         } else if (r == 1 || r == 5) {
-            g_xnetLink.Func_1B6640((const char *)this + 4);
-            m_110 = 2;
+            g_xnetLink.SelectUser((const char *)this + 4);
+            m_state = 2;
             OnlineEnterWait();
         }
         return;
     case 6:
         if (r == 0)
-            Func_B3E70();
+            ShowPasscode();
         return;
     case 2:
     case 7:
@@ -567,9 +567,9 @@ void CB3OnlineSignInPage::Func_B3C40()
     case 1:
         if (r == 0 || r == 4) {
             OnlineShowBackPrompt();
-            m_37c = 3;
-            m_380 = 2;
-            m_110 = 6;
+            m_exitResult = 3;
+            m_exitAction = 2;
+            m_state = 6;
             return;
         }
         if (r != 1 && r != 5)
@@ -590,73 +590,73 @@ void CB3OnlineSignInPage::Func_B3C40()
     }
 }
 
-// The same for Func_B3E70.
+// The same for ShowPasscode.
 static __forceinline void ClearTextBoxOffset()
 {
     CVec2 offset(0.0f, 0.0f);
     g_feTextBoxParams.offset = offset;
 }
 
-// FUNCTION: 0x000b3e70 ?Func_B3E70@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b3e70 ?ShowPasscode@CB3OnlineSignInPage@@
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
 // it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
-__declspec(noinline) void CB3OnlineSignInPage::Func_B3E70()
+__declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
 {
     CONV_STACK_THIS();
     CSignInScreenView *view = (CSignInScreenView *)this;
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
-    unsigned short *buffer = view->m_370;
+    unsigned short *buffer = view->m_promptText;
     struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // must be one struct
     s.empty[0] = 0;
-    s.name = view->m_texts[view->m_374];
+    s.name = view->m_texts[view->m_account];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
-    if (g_widgetMgr.m_w0A98.m_active)
-        g_widgetMgr.m_w0A98.Release();
-    g_widgetMgr.m_w0A98.SetText(0xE, title);
-    if (g_widgetMgr.m_w4A30.m_active) {
-        g_widgetMgr.m_w4A30.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
+    if (g_widgetMgr.m_heading.m_active)
+        g_widgetMgr.m_heading.Release();
+    g_widgetMgr.m_heading.SetText(0xE, title);
+    if (g_widgetMgr.m_text.m_active) {
+        g_widgetMgr.m_text.m_active = false;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
+        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
+            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     }
-    const unsigned short *text = view->m_370;
+    const unsigned short *text = view->m_promptText;
     int texture = g_feFade.m_texDict.m_textureId;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
+    g_widgetMgr.m_text.m_active = true;
+    g_widgetMgr.m_text.m_0B = false;
     ClearTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krErrorTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
-                                                                       g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
+    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
+                                                                       g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
+    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&kErrorPanelAnchor, &g_fe_4A30F0, &kErrorPanelSize, 0x1b, 0);
-    if (g_widgetMgr.m_w7634.m_active) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
-        g_widgetMgr.m_w7634.m_panel = 0;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
-        g_widgetMgr.m_w7634.m_active = false;
+    if (g_widgetMgr.m_passCode.m_active) {
+        g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);
+        g_widgetMgr.m_passCode.m_panel = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer + 1, g_widgetMgr.m_passCode.m_textSprite);
+        g_widgetMgr.m_passCode.m_active = false;
     }
-    g_widgetMgr.m_w7634.Init();
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(1, 0);
-    g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
+    g_widgetMgr.m_passCode.Init();
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(1, 0);
+    g_widgetMgr.m_helpBar.SetText(title, true, false, 80.0f);
     strcpy(m_passcode, "0000");
-    m_38c = 0;
-    m_110 = 3;
+    m_passcodeLength = 0;
+    m_state = 3;
 }
 
 // True when any pad has the menu repeat slot `slot` pressed (0xB4100 uses it eight times).
@@ -699,28 +699,28 @@ int OnlineReadPadChar()
     return 0;
 }
 
-// FUNCTION: 0x000b4350 ?Func_B4350@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b4350 ?UpdatePasscode@CB3OnlineSignInPage@@
 // Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
 // code with A (sends it, state 2), and removes the last character / leaves with B.
-void CB3OnlineSignInPage::Func_B4350()
+void CB3OnlineSignInPage::UpdatePasscode()
 {
     int c = OnlineReadPadChar();
     int &count = *(int *)((char *)this + 0x38C);
     if (count < 4 && c != 0) {
         ((char *)this + 0x384)[count] = (char)c;
         count++;
-        if (g_widgetMgr.m_w7634.m_1C < 4) {
-            g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = '*';
-            g_widgetMgr.m_w7634.m_1C++;
+        if (g_widgetMgr.m_passCode.m_1C < 4) {
+            g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = '*';
+            g_widgetMgr.m_passCode.m_1C++;
         }
         if (count != 4)
             goto back;
-        g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x4001, 0);
+        g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x4001, 0);
     }
     if (count == 4 && g_game.input.MenuAccept(0)) {
-        g_xnetLink.Func_1B6750((char *)this + 0x384);
-        m_110 = 2;
+        g_xnetLink.SendPassCode((char *)this + 0x384);
+        m_state = 2;
         OnlineEnterWait();
         return;
     }
@@ -728,14 +728,14 @@ back:
     if (g_game.input.MenuBack(0)) {
         if (count > 0) {
             if (count == 4) {
-                g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Prepare(1, 0);
+                g_widgetMgr.m_prompts.Release();
+                g_widgetMgr.m_prompts.Prepare(1, 0);
             }
             count--;
             ((char *)this + 0x384)[count] = 0;
-            if (g_widgetMgr.m_w7634.m_1C > 0) {
-                g_widgetMgr.m_w7634.m_1C--;
-                g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = ' ';
+            if (g_widgetMgr.m_passCode.m_1C > 0) {
+                g_widgetMgr.m_passCode.m_1C--;
+                g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = ' ';
                 return;
             }
         } else {
@@ -754,15 +754,15 @@ back:
     }
 }
 
-// FUNCTION: 0x000b44d0 ?Func_B44D0@CB3OnlineSignInPage@@
+// FUNCTION: 0x000b44d0 ?UpdateSessionStart@CB3OnlineSignInPage@@
 // Starts the lobby connection once the session is up, then opens the sign-in list.
-void CB3OnlineSignInPage::Func_B44D0()
+void CB3OnlineSignInPage::UpdateSessionStart()
 {
-    if (g_netSession.Func_FC5D0(1) == 1) {
-        m_110 = 1;
-        g_netSession.m_lobby.Func_1B9480(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
+    if (g_netSession.Prepare(1) == 1) {
+        m_state = 1;
+        g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                          NetSessionLobbyCallbackB, &g_netSession, g_language);
-        Func_B3340();
+        ShowAccountList();
     }
 }
 
@@ -770,8 +770,8 @@ void CB3OnlineSignInPage::Func_B44D0()
 // Shows the prompt before leaving (accept / back), see PollExitPrompt. Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
 void OnlineShowBackPrompt()
 {
-    if (g_widgetMgr.m_w0E70.m_active)
-        g_widgetMgr.m_w0E70.DoRelease();
+    if (g_widgetMgr.m_messageBox.m_active)
+        g_widgetMgr.m_messageBox.DoRelease();
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0x86], 5, false);
 }
 
@@ -780,9 +780,9 @@ void OnlineShowBackPrompt()
 // dashboard, or fetch the title update ...), 5 leaves the screen with the stored result.
 void CB3OnlineSignInPage::PollExitPrompt()
 {
-    int r = g_widgetMgr.m_w0E70.Poll(0, true);
+    int r = g_widgetMgr.m_messageBox.Poll(0, true);
     if (r == 4) {
-        switch (m_380) {
+        switch (m_exitAction) {
         case 0: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
@@ -805,7 +805,7 @@ void CB3OnlineSignInPage::PollExitPrompt()
             break;
         }
     } else if (r == 5) {
-        FeStartScreenBack(&g_feFade, m_37c, false);
+        FeStartScreenBack(&g_feFade, m_exitResult, false);
     }
 }
 

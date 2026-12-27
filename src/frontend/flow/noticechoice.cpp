@@ -32,13 +32,13 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s2324.Activate();
+        g_screenMgr.m_myBurnoutTraining.Activate();
         return;
 
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            switch (g_screenMgr.m_s2324.m_selection) {
+            switch (g_screenMgr.m_myBurnoutTraining.m_selection) {
             case 0:
                 g_flowMessage.textId = 0x982;
                 g_flowMessage.value = krLongMovieLength;

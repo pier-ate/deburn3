@@ -47,7 +47,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[4] = arg; }
 
 // 0x17810.. (this=EDX, player=AL, returns AL): pinned __fastcall sink gives EDX.
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
@@ -65,22 +65,22 @@ void CB3CarouselComponent::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)th
 void CB3CarouselComponent::BeginStepForward() { ALIGN_NEED(); g_ssSink[2] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[4] = (int)this; g_ssClob(); }
-// 0xBEAE0 EntryFlag: this=EAX, index=EDX.
+// 0xBEAE0 IsUnlocked: this=EAX, index=EDX.
 static void __fastcall EfSink(int a, int b) { g_ssSink[29] = a + b; g_ssClob(); }
 PIN_FUNC(EfSink);
-unsigned char CB3CarouselComponent::EntryFlag(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
+unsigned char CB3CarouselComponent::IsUnlocked(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
 int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
 // 0x141400 (this=EAX).
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void CB3MyBurnoutRewardsCarPage::Slot1() {}
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CB3MyBurnoutRewardsCarPage::Release() {}
 CB3MyBurnoutRewardsCarPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x80DE0) has an `and esp,-8` frame
     CScreen *vs = &g_screen;
-    vs->Slot0();                    // virtual: no direct callers
+    vs->Update();                    // virtual: no direct callers
 }

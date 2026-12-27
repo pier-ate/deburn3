@@ -6,16 +6,16 @@
 extern "C" int __cdecl _purecall() { return 0; }
 
 // Stand-ins for the screen virtuals (each lives in its own src/frontend/ TU). The empty ones (0x20CD0) are in the source (p5x).
-#define SLOT0(C) void C::Slot0() {}
-#define SLOT1(C) void C::Slot1() {}
+#define SLOT0(C) void C::Update() {}
+#define SLOT1(C) void C::Release() {}
 #define SLOT2(C) void C::Slot2() {}
-#define SLOT2A(C) void C::Slot2(int arg) {}
-#define SLOT3A(C) void C::Slot3(int arg) {}
+#define SLOT2A(C) void C::AddRow(int arg) {}
+#define SLOT3A(C) void C::ReplaceRow(int arg) {}
 // The entries of the debug menu: their four virtuals are other functions than the screens'.
-#define ENTRY0(C) void C::Slot0() {}
-#define ENTRY1(C) void C::Slot1() {}
-#define ENTRY2(C) void C::Slot2() {}
-#define ENTRY3(C) void C::Slot3(int arg) {}
+#define ENTRY0(C) void C::Decrease() {}
+#define ENTRY1(C) void C::Increase() {}
+#define ENTRY2(C) void C::Activate() {}
+#define ENTRY3(C) void C::FormatText(int arg) {}
 
 SLOT0(CB3ErrorPage) SLOT0(CB3OnlineRankingsMenuPageStorage) SLOT0(CB3OnlineOpenLobbyPageStorage) SLOT0(CB3OnlineMenuPageStorage) SLOT0(CB3OnlineFeedbackPageStorage)
 SLOT0(CB3ReplayPage) SLOT0(CB3OnlineReadMailMenuPageStorage) SLOT0(CB3GenericVSelectPage) SLOT0(CB3NFSConfirmPage) SLOT0(CB3MultiplayerModeSelectPage)

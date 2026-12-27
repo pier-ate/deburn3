@@ -67,7 +67,7 @@ static inline T &RawField(void *base, int off)
     return *(T *)((char *)base + off);
 }
 
-// Loads the tuning of a boost level into the bar. Must stay a helper for both arms of OnRacerResult.
+// Loads the tuning of a boost level into the bar. Must stay a helper for both arms of OnCrashStart.
 static __forceinline void SetBoostBarLevel(CBoostBar *b, int level)
 {
     b->m_30 = level;
@@ -110,23 +110,23 @@ static __forceinline void ArmRacerTimers(float rCountdown)
     }
 }
 
-// FUNCTION: 0x00026ca0 ?V00@CModeRaceSlots@@UAEXXZ
-void CModeRaceSlots::V00()
+// FUNCTION: 0x00026ca0 ?Construct@CModeRaceSlots@@UAEXXZ
+void CModeRaceSlots::Construct()
 {
-    m_04 = false;
-    m_40 = 0;
-    m_slots[0].player = 0;
-    m_slots[1].player = 1;
-    m_05 = false;
+    m_finished = false;
+    m_state = 0;
+    m_takedownCameras[0].player = 0;
+    m_takedownCameras[1].player = 1;
+    m_worldPrepared = false;
 }
 
-// FUNCTION: 0x00026cc0 ?V01@CModeRaceSlots@@UAE_NXZ
-bool CModeRaceSlots::V01()
+// FUNCTION: 0x00026cc0 ?Prepare@CModeRaceSlots@@UAE_NXZ
+bool CModeRaceSlots::Prepare()
 {
     if (!ResetSlotsAndFlag())
         return false;
-    m_04 = false;
-    m_40 = 1;
+    m_finished = false;
+    m_state = 1;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0xf, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
@@ -139,18 +139,18 @@ bool CModeRaceSlots::V01()
     return true;
 }
 
-// FUNCTION: 0x00026d30 ?V02@CModeRaceSlots@@UAEXXZ
+// FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
-// sibling of CB3OfflineRoadRageLogic::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
+// sibling of CB3OfflineRoadRageLogic::Update 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
 // the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
 // g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
 // (racer+0x134C == 3) state 3 and back to the front end, else a pad A press picks the local player.
-void CModeRaceSlots::V02()
+void CModeRaceSlots::Update()
 {
     CModeSlots *self = (CModeSlots *)this;
-    self->Func_27700();
-    switch (self->m_40) {
+    self->UpdateSlots();
+    switch (self->m_state) {
     case 2: {
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
@@ -174,7 +174,7 @@ void CModeRaceSlots::V02()
             case 5:
                 if (g_musicPlayer.m_state != 1) {
                     if (canStopMusic) {
-                        g_musicPlayer.Func_155330();
+                        g_musicPlayer.StopAll();
                         if (g_musicPlayer.m_mode == 3)
                             goto stopped;
                     }
@@ -183,17 +183,17 @@ void CModeRaceSlots::V02()
                             g_musicPlayer.Restart();
                             restarted = true;
                         }
-                        if (g_musicPlayer.m_d0)
+                        if (g_musicPlayer.m_noSongForMode)
                             g_musicPlayer.m_state = 11;
                         else {
-                            g_musicPlayer.Func_153230();
+                            g_musicPlayer.PrepareSong();
                             g_musicPlayer.m_state = 0;
                         }
                     }
                 stopped:
                     if (g_musicPlayer.m_mode == 4) {
-                        g_musicPlayer.Func_1552E0();
-                        if (!restarted && (!g_musicPlayer.m_538 || g_musicPlayer.m_566 || !g_musicPlayer.IsReady()))
+                        g_musicPlayer.StopDjStream();
+                        if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_isIdle || !g_musicPlayer.IsReady()))
                             g_musicPlayer.Restart();
                         g_musicPlayer.m_state = 0;
                     }
@@ -216,13 +216,13 @@ void CModeRaceSlots::V02()
             }
         }
         if (allFinished) {
-            self->m_40 = 3;
+            self->m_state = 3;
             if (!g_noFrontEndReturn) {
-                g_game.current->owner->Slot7();
+                g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_463C78);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
-        } else if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
+        } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
                     if (g_game.input.ButtonAPressed(true, pad))
@@ -235,7 +235,7 @@ void CModeRaceSlots::V02()
     case 1:
         g_musicPlayer.SetModeOol(4);
         {
-            bool armed = self->m_05;
+            bool armed = self->m_worldPrepared;
             self->m_48 = -1.0f;
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
@@ -244,14 +244,14 @@ void CModeRaceSlots::V02()
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
                 }
-                self->m_05 = false;
+                self->m_worldPrepared = false;
                 if (self->CanRestart()) {
                     self->OnQuit();
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (self->CanRestart()) {
                 if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
-                    self->m_40 = 2;
+                    self->m_state = 2;
             }
         }
         break;
@@ -261,7 +261,7 @@ void CModeRaceSlots::V02()
 }
 
 // FUNCTION: 0x00027170
-int CB3OfflineSingleRaceLogic::Slot13()
+int CB3OfflineSingleRaceLogic::GetTitleType()
 {
     CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
     if (owner) {
@@ -277,15 +277,15 @@ int CB3OfflineSingleRaceLogic::Slot13()
     return 7;
 }
 
-// FUNCTION: 0x000271e0 ?Slot11@CB3OfflineSingleRaceLogic@@UAEHXZ
-int CB3OfflineSingleRaceLogic::Slot11() { return 2; }
+// FUNCTION: 0x000271e0 ?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ
+int CB3OfflineSingleRaceLogic::GetRacePositionType() { return 2; }
 
 // FUNCTION: 0x000271f0
-bool CModeRaceSlots::V09()
+bool CModeRaceSlots::StartReplay()
 {
     ResetSlots();
-    m_04 = false;
-    m_40 = 1;
+    m_finished = false;
+    m_state = 1;
     if (CanRestart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0x10, 0);
@@ -301,10 +301,10 @@ bool CModeRaceSlots::V09()
     return true;
 }
 
-// FUNCTION: 0x00027250 ?OnRacerResult@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
+// FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
 // Slot 18 (shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
 // resets its boost bar to level 0, or steps it down one level when both flags are set.
-void CModeRaceSlots::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
     BarSetFull(racer->progress.opponent->progress.boostBar, false);
@@ -343,17 +343,17 @@ void CModeRaceSlots::OnRacerResult(CRacer *racer, const CRaceResult *result)
 }
 
 // FUNCTION: 0x000273d0
-void CB3StageLogic::V21(CRacer *racer, int arg)
+void CB3StageLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
     Func_197920(&racer->progress.opponent->progress, arg);
 }
 
-// FUNCTION: 0x000273f0 ?V23@CModeSlots@@UAEXPAUCRacer@@0@Z
+// FUNCTION: 0x000273f0 ?OnTakedown@CModeSlots@@UAEXPAUCRacer@@0@Z
 // Race-event handler (vtable slot 23): runs the base race-event handling, steps the second racer's boost level
 // up (capped at 3) and awards boost, scaled by the game mode; no award during replays.
-void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
+void CModeSlots::OnTakedown(CRacer *racerA, CRacer *racerB)
 {
-    CModeSlotsBase::V23(racerA, racerB);
+    CModeSlotsBase::OnTakedown(racerA, racerB);
     if (racerB->progress.boostBar.m_30 < 3)
         StepBoostLevel(racerB->progress.boostBar);
     float boostEarned = g_takedownBoost;
@@ -374,11 +374,11 @@ void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00027500 ?V25@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
 // Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
 // progress as met, 2 compares them, 3/4 and 5/6 call the score tests; for 5/6 the result also counts
 // towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the opponent's combo).
-bool CModeRaceSlots::V25(int kind, CCarEntity *carA, CCarEntity *carB, int extra)
+bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *carB, int extra)
 {
     CRacer *racerA = (CRacer *)carA;        // slot 25 hands the offline modes racers
     CRacer *racerB = (CRacer *)carB;

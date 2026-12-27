@@ -59,8 +59,8 @@ void CSfxPlayer::PlayIntro()
     g_stubClob();
 }
 
-// 0x1421A0 CSfxPlayer::Func_1421A0: this=ESI; plays a cue once (the real body is in src/audio/pointsounds.cpp).
-void CSfxPlayer::Func_1421A0()
+// 0x1421A0 CSfxPlayer::PlayPointsCount: this=ESI; plays a cue once (the real body is in src/audio/pointsounds.cpp).
+void CSfxPlayer::PlayPointsCount()
 {
     if (!m_busy) {
         g_stubClob();
@@ -178,8 +178,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 
 // 0xE7EA0 SlideRowsIn is now defined in src (matched there).
-// 0x141F90 CSfxPlayer::Func_141F90: this=ESI, floats on the stack, ret 8.
-void CSfxPlayer::Func_141F90(float volume, float pitch)
+// 0x141F90 CSfxPlayer::PlayTallySwoosh: this=ESI, floats on the stack, ret 8.
+void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     CONV_STACK(volume); CONV_STACK(pitch);
     g_stubClob();
@@ -187,20 +187,20 @@ void CSfxPlayer::Func_141F90(float volume, float pitch)
     g_stubSink[12] = (int)this + (int)volume;
     g_stubSink[13] = (int)pitch;
 }
-// 0x141400 CSfxPlayer::Func_141400: this=EAX, leaf-ish.
-void CSfxPlayer::Func_141400()
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX, leaf-ish.
+void CSfxPlayer::PlayVertical()
 {
     g_stubSink[14] = (int)this;
     g_stubClob();
 }
 
 // 0xE84E0 UpdateStandings is now defined in src (p486_fe).
-// 0x141FF0 CSfxPlayer::Func_141FF0: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
-void CSfxPlayer::Func_141FF0()
+// 0x141FF0 CSfxPlayer::PlayCountLoop: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
+void CSfxPlayer::PlayCountLoop()
 {
     char *flag = (char *)this + 0x69;
     if (*flag == 0) {
-        g_stubSink[10] = 1;                 // b2x: distinct from Func_1421A0, else the linker folds the two (0xE86F2 / 0xE878D showed the other name)
+        g_stubSink[10] = 1;                 // b2x: distinct from PlayPointsCount, else the linker folds the two (0xE86F2 / 0xE878D showed the other name)
         g_stubClob();
         *flag = 2;
     }

@@ -26,7 +26,7 @@
 #include "audio/soundmgr.h"
 #include "core/vec2.h"
 #include "core/conv.h"
-#include "net/netsession_min.h"         // g_netSession, CNetSession::Func_FC9F0 (session shutdown)
+#include "net/netsession_min.h"         // g_netSession, CNetSession::Release (session shutdown)
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 
@@ -78,9 +78,9 @@ int main()
     UnregisterScoreTuning();
     UnregisterBoostBarTuning();
     UnregisterRumbleTuning();
-    g_netSession.Func_FC9F0();
+    g_netSession.Release();
     g_soundMgr.Shutdown();
-    g_memoryManager.m_rec014.busy = 2;
+    g_memoryManager.m_globalText.busy = 2;
     race->m_2E1FC = 0;
     race->m_2E200 = 0;
     race->mode = 2;

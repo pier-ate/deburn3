@@ -53,19 +53,19 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. `code` is the result of a yes.
 bool CScreenView0D78::Show(int code, int textId)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    m_04 = code;
-    m_08 = textId;
-    m_0c = false;
+    m_code = code;
+    m_textId = textId;
+    m_loadingShown = false;
 
-    CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
+    CB3HeadingComponent &w = g_widgetMgr.m_heading;
     int texId = g_feFade.m_texDict.m_textureId;    // must be read before the layer
     int layer = w.m_layer;
     w.m_active = true;
@@ -76,8 +76,8 @@ bool CScreenView0D78::Show(int code, int textId)
     w.Raw<float>(0x1C) = -1.0f;
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
-    w.m_0c = 0;
-    w.m_10 = g_feFade.m_texDict.Alloc(texId, layer);
+    w.m_text = 0;
+    w.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != 0)
         extra = krBarTitleSlidePixels;
@@ -87,15 +87,15 @@ bool CScreenView0D78::Show(int code, int textId)
     box.y = 0.0f;
     box.z = 0.0f;
     box.w = krBarTitleOutY + extra;
-    S004SetupFull(w.m_10, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    S004SetupFull(w.m_backdrop, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
 
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // the two layers, as in Open (0xB9620); must be read from the widget itself, not through `fader`
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    int lo = g_widgetMgr.m_background.m_layer + 1;
+    int hi = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
@@ -104,72 +104,72 @@ bool CScreenView0D78::Show(int code, int textId)
     fader.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 16;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    if (fader.m_64) {
+    if (fader.m_loadingShown) {
         fader.Start(0);
         fader.Update();
     }
 
     const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *text = strings[m_08];
+    const unsigned short *text = strings[m_textId];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
     if (g_promptButtons[7].first <= 9)
         button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
     if (g_promptButtons[7].second <= 9)
         button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
+    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
     return true;
 }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// Slot0 must call FeStartScreenForward (0x63A80) through this helper: called directly, that function takes its
+// Update must call FeStartScreenForward (0x63A80) through this helper: called directly, that function takes its
 // parameters in other registers.
 static __forceinline void MsgStartScreenForward(int result)
 {
     FeStartScreenForward(&g_feFade, result, false);
 }
 
-// FUNCTION: 0x00072810 ?Slot0@CB3ConfirmPage@@UAEXXZ
+// FUNCTION: 0x00072810 ?Update@CB3ConfirmPage@@UAEXXZ
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
-// stored code, 5 or a back press leaves with the back sound. m_0c and the flag must be read again at every use.
-void CB3ConfirmPage::Slot0()
+// stored code, 5 or a back press leaves with the back sound. m_loadingShown and the flag must be read again at every use.
+void CB3ConfirmPage::Update()
 {
     CScreenView0D78 *view = (CScreenView0D78 *)this;
-    g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = view->m_0c;
+    g_widgetMgr.m_prompts.Raw<bool>(0xAC) = view->m_loadingShown;
     if (g_feFade.m_phase != 5)
         return;
-    if (view->m_0c != g_feFade.m_19fd) {
-        view->m_0c = g_feFade.m_19fd;
-        if (view->m_0c) {
-            g_widgetMgr.m_w0A98.Raw<short>(0x24) = 0xC1;
+    if (view->m_loadingShown != g_feFade.m_loading) {
+        view->m_loadingShown = g_feFade.m_loading;
+        if (view->m_loadingShown) {
+            g_widgetMgr.m_heading.Raw<short>(0x24) = 0xC1;
             const unsigned short *help = g_textBank->strings[0xC1];
             g_fe_46889C.list.pos = 0;   // must be stored before the text
             g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
-            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-            g_widgetMgr.m_w0E70.DoRelease();
+            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_messageBox.DoRelease();
         } else {
             const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[view->m_08];
+            const unsigned short *text = strings[view->m_textId];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[7].first <= 9)
                 button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
             if (g_promptButtons[7].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
-            g_widgetMgr.m_w0A98.Raw<int>(0x20) = 0;
-            g_widgetMgr.m_w0D08.Release();
+            g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+            g_widgetMgr.m_heading.Raw<int>(0x20) = 0;
+            g_widgetMgr.m_helpBar.Release();
         }
     }
-    if (view->m_0c)
+    if (view->m_loadingShown)
         return;
-    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
-        MsgStartScreenForward(view->m_04);
+        MsgStartScreenForward(view->m_code);
         return;
     case 5:
         g_feFade.m_result = 3;

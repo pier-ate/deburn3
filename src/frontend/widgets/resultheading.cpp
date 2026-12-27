@@ -157,7 +157,7 @@ bool CB3EventFinishedComponent::Prepare()
 
 // FUNCTION: 0x000c43c0
 // Slot 0: moves the heading while the screen opens (2) or is open (5), and lets it fade while the screen closes (3, 4).
-void CB3EventFinishedComponent::Slot0(int arg)
+void CB3EventFinishedComponent::UpdateFrame(int arg)
 {
     switch (g_feFade.m_phase) {
     case 2:
@@ -185,7 +185,7 @@ void CB3EventFinishedComponent::Animate(int dt)
     {
         CVec4 colour = g_feFade.m_white;
         float scale = 1.0f;
-        if (g_widgetMgr.m_w6620.m_active && g_widgetMgr.m_w6620.m_1c8[0x3c])
+        if (g_widgetMgr.m_postEvent.m_active && g_widgetMgr.m_postEvent.m_1c8[0x3c])
             m_time = krBannerTime;
         else
             m_time = *(float *)&dt + m_time;

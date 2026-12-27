@@ -33,13 +33,13 @@ CTexture *g_feArrowTexture[32];
 // The callees of the cases that fold away: they only have to link.
 void (*volatile g_bgoOpaque)();
 #ifndef BGO_NO_FRONTEND
-void CB3FrontEnd::Func_154A0() { g_bgoOpaque(); }
+void CB3FrontEnd::CloseMovie() { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_WIDGET
 void CB3BackgroundComponent::FadeTo(float) { g_bgoOpaque(); }
 void CB3BackgroundComponent::Update() { g_bgoOpaque(); }
 void CB3BackgroundComponent::Start(int) { g_bgoOpaque(); }
-void CB3BackgroundComponent::Func_BA1C0(float) { g_bgoOpaque(); }
+void CB3BackgroundComponent::FadePatternTo(float) { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_CAMERASETUP
 void __stdcall FeCameraSetup(CFeSpriteDef *, const CVec2 *, const CVec4 *, const CVec2 *, const CVec2 *, const CFeCamera *)

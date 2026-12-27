@@ -71,11 +71,11 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
     if (lo != RawAt<unsigned>(this, 0x38) || hi != RawAt<unsigned>(this, 0x3C)) {
         RawAt<unsigned>(this, 0x38) = lo;
         RawAt<unsigned>(this, 0x3C) = hi;
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
         RawAt<bool>(this, 0x20) = (mask & 0x419E9003) != 0;
         RawAt<bool>(this, 0x21) = (mask & 0x000001C00020681Cui64) != 0;
-        g_widgetMgr.m_w0D80.Prepare(mask, 3);
+        g_widgetMgr.m_prompts.Prepare(mask, 3);
     }
 }
 
@@ -85,7 +85,7 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 extern char    g_fe_468678[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (boardinput.cpp)
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
-#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (must not be an object of its own)
+#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_colour)    // its style part, 0x56D870 (must not be an object of its own)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
 
 // FUNCTION: 0x0008a0e0
@@ -96,7 +96,7 @@ void InitBoardLayout()
     SFeGrid *grid = &g_feBoardGrid;
     grid->size = CVec2(-1.0f, -1.0f);
     grid->count = 5;
-    grid->m_1c = g_fe_468678;
+    grid->workText = g_fe_468678;
     for (int i = 0; i < 9; i++) {
         g_fe_467980[i].c = true;
         g_fe_467980[i].b = 0.0f;
@@ -118,8 +118,8 @@ void InitBoardLayout()
     g_fe_56D660.b = CVec2(krBoardTextScale, krBoardTextScale);
     g_fe_56D660.size = g_k3A795C;
     g_fe_56D660.font = g_graphicsManager.m_font;
-    g_fe_56D660.m_28 = 0;
-    g_fe_56D660.m_2c = 1;
+    g_fe_56D660.m_text = 0;
+    g_fe_56D660.m_style = 1;
     g_fe_56D660.m_30 = 1;
 
     g_fe_56D870.colour = g_feFade.m_selected;
@@ -127,8 +127,8 @@ void InitBoardLayout()
     g_fe_56D870.b = CVec2(krBoardTextScale, krBoardTextScale);
     g_fe_56D870.size = g_k3A795C;
     g_fe_56D870.font = g_graphicsManager.m_font;
-    g_fe_56D870.m_28 = 0;
-    g_fe_56D870.m_2c = 2;
+    g_fe_56D870.m_text = 0;
+    g_fe_56D870.m_style = 2;
 
     grid->cells = g_fe_467980;
     grid->extra = &g_fe_467980[9];

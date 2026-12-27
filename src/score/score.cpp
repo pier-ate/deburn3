@@ -348,11 +348,11 @@ bool CSnapshotBuffer::Prepare()
 {
     if (hdr.state != 1)
         return false;
-    f80 = hdr.f08;
+    packetsWritten = hdr.f08;
     if (data == 0) {
-        unsigned p = g_memoryManager.m_rec064.TryAcquire(g_memoryManager.mode);
+        unsigned p = g_memoryManager.m_snapshotBuffer.TryAcquire(g_memoryManager.mode);
         data = (void *)p;
-        int limit = g_memoryManager.m_rec064.size;
+        int limit = g_memoryManager.m_snapshotBuffer.size;
         f60 = 0;
         base = p;
         f70 = limit;
@@ -780,7 +780,7 @@ void HandlePropHit(CRaceProgress *p)
             RawAt<int>(p, 0x594) = RawAt<int>(p, 0x590);
         p->boostBar.Add(g_propHitBoost);
         int n = RawAt<int>(p, 0x590) * g_propHitPoints;
-        if (g_game.current->mode->ScoreFlags() & 1) {
+        if (g_game.current->mode->GetScoreModeFlags() & 1) {
             int pts = (int)(float)n;
             ProgressPointsA(p) += pts;
             RawAt<int>(p, 0xB8) += pts;
@@ -865,19 +865,19 @@ void ProgressStartLap(CRaceProgress *p)
 class ISessionScoring
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual int CountsScore();
-    virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20();
-    virtual void V21(); virtual void V22();
+    virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset();
+    virtual void OnNonFatalCollision(); virtual void OnPropHit();
     virtual void Hit(CRacer *victim, CRacer *attacker);     // slot 23 (0x5C)
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
-    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
+    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
     virtual float ScoreScale();                             // slot 43 (0xAC)
 };
 static inline ISessionScoring *SessionScoring() { return RawAt<ISessionScoring *>(g_session, 0x1B8); }
@@ -1241,20 +1241,20 @@ struct CB3FinishedScore
     short id;                   // +0x00
     short id2;                  // +0x02
     int   pad04;
-    int   m08;
-    float m0c, m10;
-    int   m14, m18;
+    int   finishReason;
+    float time, distanceDriven;
+    int   lap, lapsCompleted;
     float best[9];              // +0x1C..0x3C FLT_MAX
-    int   m40;
-    int   numRacers;            // +0x44
-    float m48;
-    int   m4c;
+    int   bestLap;
+    int   awardedRank;            // +0x44
+    float rankAwardTime;
+    int   points;
     float m50[6];
-    int   m68, m6c, m70, m74, m78, m7c, m80, m84, m88, m8c, m90;
-    bool  m94, m95;
+    int   takedowns, m6c, lapTimeMedal, takedownMedal, crashMedal, lapTimeTargets, takedownTargets, crashDamage, m88, crashMultiplier, cashBonus;
+    bool  crashPickups, scoreStolen;
     short pad96;
-    int   m98, m9c;
-    bool  ma0, ma1, ma2;
+    int   crashTotal, crashes;
+    bool  finished, retired, playerFinished;
     char  pada3;
     char  pada4[8];
     int   mac[7];
@@ -1267,38 +1267,38 @@ bool CB3FinishedScore::Prepare(short newId)
 {
     CONV_STACK(newId);
     id = newId;
-    m08 = 0;
-    m0c = 0.0f;
-    m10 = 0.0f;
-    m18 = 0;
+    finishReason = 0;
+    time = 0.0f;
+    distanceDriven = 0.0f;
+    lapsCompleted = 0;
     id2 = -1;
-    m14 = -1;
+    lap = -1;
     for (int i = 0; i < 9; i++)
         best[i] = FLT_MAX;
-    m40 = -1;
-    numRacers = g_raceState.numRacers;
-    m48 = -1.0f;
-    m4c = 0;
+    bestLap = -1;
+    awardedRank = g_raceState.numRacers;
+    rankAwardTime = -1.0f;
+    points = 0;
     for (int i = 0; i < 6; i++)
         m50[i] = 0.0f;
-    m68 = 0;
+    takedowns = 0;
     m6c = 0;
-    m70 = 4;
-    m74 = 4;
-    m78 = 4;
-    m7c = 0;
-    m80 = 0;
-    m84 = -1;
+    lapTimeMedal = 4;
+    takedownMedal = 4;
+    crashMedal = 4;
+    lapTimeTargets = 0;
+    takedownTargets = 0;
+    crashDamage = -1;
     m88 = -1;
-    m8c = 0;
-    m90 = 0;
-    m94 = false;
-    m95 = false;
-    m98 = 0;
-    m9c = 0;
-    ma0 = false;
-    ma1 = false;
-    ma2 = false;
+    crashMultiplier = 0;
+    cashBonus = 0;
+    crashPickups = false;
+    scoreStolen = false;
+    crashTotal = 0;
+    crashes = 0;
+    finished = false;
+    retired = false;
+    playerFinished = false;
     for (int i = 0; i < 7; i++)
         mac[i] = 0;
     return true;
@@ -1371,18 +1371,18 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int val
 class ISessionReplay
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
-    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
-    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
-    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
-    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
-    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
-    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
-    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
-    virtual void V36();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
+    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
+    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
+    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
+    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
+    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
+    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
+    virtual void GetOfflineGameModeType();
     virtual int  ReplayType();                  // slot 37 (+0x94)
-    virtual void V38();
+    virtual void IsTurnBased();
     virtual bool IsLinked();                    // slot 39 (+0x9C)
     virtual bool IsReplayLike();                // slot 40 (+0xA0)
 };
@@ -1568,7 +1568,7 @@ int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg)
         CVec4 diff;
         diff.v = _mm_sub_ps(CarMatrix(a)[3].v, CarMatrix(b)[3].v);
         if (g_k3A7964 > AngleBetween(&diff, &CarMatrix(b)[2])) {
-            g_sfx.Func_141700(a, b);
+            g_sfx.PlayShuntAtCar(a, b);
             return 1;
         }
     } else if (135.0f > ang) {
@@ -1598,34 +1598,34 @@ int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg)
     return 0;
 }
 
-// FUNCTION: 0x00198250 ?Func_198250@CRacerEndBlock@@QAE_N_NPAUCRacer@@@Z
+// FUNCTION: 0x00198250 ?SwapStolenScores@CRacerEndBlock@@QAE_N_NPAUCRacer@@@Z
 // Swaps the end-of-race block of the two racers when the session links replays.
-bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
+bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
 {
     if (!SessionReplay()->IsReplayLike())
         return false;
     CRacerEndBlock *other = (CRacerEndBlock *)((char *)g_raceState.racers[racer->progress.slot == 0] + 0x16D0);
     if (SessionReplay()->ReplayType() != 4 || force || RawAt < char > (SessionReplay(), 0x73)) {
-        if (other->f08) {
-            if (f95 || other->f95) {
-                int t = f84;
-                f84 = other->f84;
-                other->f84 = t;
-                t = f90;
-                f90 = other->f90;
-                other->f90 = t;
-                unsigned long c = f94;
-                f94 = other->f94;
-                other->f94 = c;
-                t = f8c;
-                f8c = other->f8c;
-                other->f8c = t;
-                t = f98;
-                f98 = other->f98;
-                other->f98 = t;
-                bool c2 = f95;
-                f95 = other->f95;
-                other->f95 = c2;
+        if (other->finishReason) {
+            if (scoreStolen || other->scoreStolen) {
+                int t = crashDamage;
+                crashDamage = other->crashDamage;
+                other->crashDamage = t;
+                t = cashBonus;
+                cashBonus = other->cashBonus;
+                other->cashBonus = t;
+                unsigned long c = crashPickups;
+                crashPickups = other->crashPickups;
+                other->crashPickups = c;
+                t = crashMultiplier;
+                crashMultiplier = other->crashMultiplier;
+                other->crashMultiplier = t;
+                t = crashTotal;
+                crashTotal = other->crashTotal;
+                other->crashTotal = t;
+                bool c2 = scoreStolen;
+                scoreStolen = other->scoreStolen;
+                other->scoreStolen = c2;
                 RawAt < bool > (SessionReplay(), 6) = true;
                 return true;
             }
@@ -1639,16 +1639,16 @@ static __forceinline void SetBreakerMode(CRacerEndBlock *e, int kind)
 {
     switch (kind) {
     default:
-        e->f8c = 1;
+        e->crashMultiplier = 1;
         break;
     case 6:
-        e->f8c = 4;
+        e->crashMultiplier = 4;
         break;
     case 5:
-        e->f8c = 2;
+        e->crashMultiplier = 2;
         break;
     case 4:
-        e->f8c = -2;
+        e->crashMultiplier = -2;
         break;
     }
 }
@@ -1658,7 +1658,7 @@ static __forceinline int SoloBreakerKind(unsigned char a)
 {
     if (a & 1)
         return 4;
-    if (((CB3CrashScore *)&g_breakerState)->m_4fa)
+    if (((CB3CrashScore *)&g_breakerState)->m_cooperative)
         return 9;
     if (a & 4)
         return 6;
@@ -1687,7 +1687,7 @@ static __forceinline int ScaleInline(int a, int mode, int b)
 
 // FUNCTION: 0x00198390 ?ProgressReplayHook@@YAXPAUCRaceProgress@@@Z
 // Fills the Crash Breaker part of the end-of-race block (shares, award total, flags, scale) of this
-// progress object and, in a linked session, of the other racer's, then swaps via Func_198250. The gotos must stay.
+// progress object and, in a linked session, of the other racer's, then swaps via SwapStolenScores. The gotos must stay.
 void ProgressReplayHook(CRaceProgress *p)
 {
     CRacerEndBlock *e = (CRacerEndBlock *)p;
@@ -1695,42 +1695,42 @@ void ProgressReplayHook(CRaceProgress *p)
     int slot = car->progress.slot;
     CB3CrashScore *bs = (CB3CrashScore *)&g_breakerState;
     if (car->progress.kind != 2) {
-        e->f95 = bs->m_4fb;
+        e->scoreStolen = bs->m_scoreStealer;
         CBreakerState *st = &g_breakerState;
-        e->f84 = BreakerSlotShare(st, slot);
-        e->f90 = st->AwardTotal(slot);
+        e->crashDamage = BreakerSlotShare(st, slot);
+        e->cashBonus = st->AwardTotal(slot);
         unsigned char f = 0;
-        if (bs->m_flags3[slot][0])
+        if (bs->m_multiplierPickups[slot][0])
             f = 1;
-        if (bs->m_flags3[slot][1])
+        if (bs->m_multiplierPickups[slot][1])
             f |= 2;
-        if (bs->m_flags3[slot][2])
+        if (bs->m_multiplierPickups[slot][2])
             f |= 4;
-        if (bs->m_4fb)
+        if (bs->m_scoreStealer)
             f |= 8;
-        e->f94 = f;
+        e->crashPickups = f;
     }
     if (g_session && RawAt<ISessionReplay *>(g_session, 0x1B8) && SessionReplay()->IsLinked()) {
         CRacer *oc = g_raceState.racers[slot == 0];
         CRacerEndBlock *o = (CRacerEndBlock *)((char *)oc + 0x16D0);
-        if (o->f08 != 0) {
-            SetBreakerMode(e, BreakerKind(&g_breakerState, e->f94, o->f94));
-            e->f98 = BreakerScale(e->f84, e->f90, e->f8c);
-            SetBreakerMode(o, BreakerKind(&g_breakerState, o->f94, e->f94));
-            o->f98 = BreakerScale(o->f84, o->f90, o->f8c);
+        if (o->finishReason != 0) {
+            SetBreakerMode(e, BreakerKind(&g_breakerState, e->crashPickups, o->crashPickups));
+            e->crashTotal = BreakerScale(e->crashDamage, e->cashBonus, e->crashMultiplier);
+            SetBreakerMode(o, BreakerKind(&g_breakerState, o->crashPickups, e->crashPickups));
+            o->crashTotal = BreakerScale(o->crashDamage, o->cashBonus, o->crashMultiplier);
             if (g_fe_5A3759)
                 goto done;
             goto swap;
         } else {
-            e->f8c = 0;
-            e->f98 = 0;
+            e->crashMultiplier = 0;
+            e->crashTotal = 0;
         }
     } else {
-        SetBreakerMode(e, SoloBreakerKind(e->f94));
-        e->f98 = ScaleInline(e->f90, e->f8c, e->f84);
+        SetBreakerMode(e, SoloBreakerKind(e->crashPickups));
+        e->crashTotal = ScaleInline(e->cashBonus, e->crashMultiplier, e->crashDamage);
         if (!g_fe_5A3759 && (SessionReplay()->IsLinked() || SessionReplay()->IsReplayLike())) {
         swap:
-            e->Func_198250(false, RawAt<CRacer *>(p, 0xC8));
+            e->SwapStolenScores(false, RawAt<CRacer *>(p, 0xC8));
         }
     }
 done:
@@ -2333,7 +2333,7 @@ bool CB3Score::Prepare(int slot)
 #undef S_
 
 // ---- CB3Score::Update (0x1935F0, ScoreUpdate below) and its detectors --------------------------------------------------
-#include "vehicle/vehiclesim.h"     // CVehicle::Func_1204C0 0x1204C0, Func_119C90 0x119C90
+#include "vehicle/vehiclesim.h"     // CVehicle::SetForwardSpeed 0x1204C0, ActivateCrashBreaker 0x119C90
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 
 struct CB3HUDManager;
@@ -3032,7 +3032,7 @@ static __forceinline void ScoreGateA(CRaceProgress *s)
 
 static __forceinline void ScoreCarCue(CVehicle *car)
 {
-    car->Func_119C90();
+    car->ActivateCrashBreaker();
 }
 
 #define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))
@@ -3043,12 +3043,12 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
     if (g_game.IsCrashMode())
         return;
     if (combo->m_award > msg) {
-        if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1)      // must be g_session here, not g_game.current (the same variable)
+        if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->GetScoreModeFlags() & 1)      // must be g_session here, not g_game.current (the same variable)
             combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
         combo->m_11 = force;
         if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
-            if (!(RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1))
+            if (!(RawAt<CB3StageLogic *>(g_session, 0x1B8)->GetScoreModeFlags() & 1))
                 points = 0;
             combo->m_award = msg;
             combo->m_awardValue = Max(points, combo->m_awardValue);
@@ -3088,7 +3088,7 @@ void ScoreUpdate(CRaceProgress *progress)
             || ((!kind || !p[0xA0]) && P_(float, 0x280) >= 0.0f)) {
             if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
                 char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
-                ((CVehicle *)obj)->Func_1204C0(kr50MilesPerHour);
+                ((CVehicle *)obj)->SetForwardSpeed(kr50MilesPerHour);
                 char *racer = P_(char *, 0xC8);
                 if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
                     racer[0x27D8] = 1;
@@ -3324,7 +3324,7 @@ static __forceinline void LapAward(CRaceProgress *p, float boost, const int *poi
 {
     p->boostBar.Add(boost);
     int v = *points;
-    if (g_game.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int pts = (int)(float)v;
         ProgressPointsA(p) += pts;
         RawAt<int>(p, 0xB8) += pts;
@@ -3399,9 +3399,9 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
                 racer->Retire(1);
         }
     } else if (p->rank == 1 && g_raceState.numRacers > 1 && g_game.current && g_game.current->mode
-               && !g_game.current->mode->Slot44() && !g_fe_5A3759) {
+               && !g_game.current->mode->IsRoadRage() && !g_fe_5A3759) {
         int v = g_lapLeadPoints;
-        if (g_game.current->mode->ScoreFlags()) {
+        if (g_game.current->mode->GetScoreModeFlags()) {
             int pts = (int)(float)v;
             ProgressPointsA(p) += pts;
             RawAt<int>(p, 0xB8) += pts;
@@ -3418,7 +3418,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     RawAt<bool>(p, 0x2D4) = true;
     if (RawAt<bool>(p, 0x11E))
         RawAt<bool>(p, 0x2D6) = true;
-    g_game.current->mode->V26((CRacer *)RacerOf(p));
+    g_game.current->mode->OnRaceCarStartNewLap((CRacer *)RacerOf(p));
 }
 
 // ---- Slams ----
@@ -3449,10 +3449,10 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
     if (RawAt<int>(SlotRacer(who), 0x1920) == 0) {
         if (flag) {
             FlowOf(RawAt<int>(SlotRacer(who), 0x27D0))->ShowSlam(kindFlag, 0);
-            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
+            g_sfx.PlayShunt(pos, (CCarEntity *)mine, (CCarEntity *)other);
         } else {
             FlowOf(RawAt<int>(SlotRacer(who), 0x27D0))->ShowSlam(kindSide, (char *)other + 0x153C);
-            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
+            g_sfx.PlaySlam(pos, (CCarEntity *)mine, (CCarEntity *)other);
         }
     }
 }

@@ -5,10 +5,10 @@
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
 extern const float g_k3A69C4 = 0.1f;   // .rdata object (core/rdataconst.h), read by the callees.cpp stand-in
-#include "../audio/trackaudio.callees.cpp"    // Func_14D5F0, Func_14EB00 (matching conventions)
+#include "../audio/trackaudio.callees.cpp"    // PlayGlassFront, PlayLargePartDeform (matching conventions)
 
 // 0x14D5F0 (defined in src/audio/trackaudio.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
-void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
+void CTrackAudio::PlayGlassFront(const CVec4 *pos, float t, bool zero)
 {
     CONV_STACK(pos); CONV_STACK(t); CONV_STACK(zero);
     g_cs1 = m_randA;
@@ -17,7 +17,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
 }
 
 // 0x14EB00 (defined in src/audio/trackaudio.cpp, not linked here): this=EAX, pos=EDX, t=XMM0.
-void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
+void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float t)
 {
     g_csf = t * 2.0f;
     g_cs4 = m_randA;
@@ -28,9 +28,9 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
 volatile int g_p2a, g_p2b, g_p2sh;
 volatile float g_p2f;
 
-// 0x14ECB0 CTrackAudio::Func_14ECB0: this=EAX, pos=EBX (direct, never written), t=XMM0, caller-pop.
+// 0x14ECB0 CTrackAudio::PlaySmallPartDeform: this=EAX, pos=EBX (direct, never written), t=XMM0, caller-pop.
 // pos only gets EBX if no caller up the chain has an aligned frame (see the driver's CallPartPos).
-void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
+void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float t)
 {
     g_csf = t * 5.0f;
     g_p2a = m_randA;
@@ -47,7 +47,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
 #include "common/align.h"
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
 #if 0   // p569: harness-visible draft in src/physics/partdamage.cpp
-void CPartDyn::Func_12E4D0()
+void CPartDyn::WorkInHit()
 {
     ALIGN_NEED();
     g_p2a = (int)m_owner;
@@ -115,7 +115,7 @@ CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 
 // ---- p323_phys ----
 // 0x14D8A0 (defined in src/audio/trackaudio.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
-void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
+void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *x, bool zero)
 {
     CONV_STACK(pos); CONV_STACK(x); CONV_STACK(zero);
     g_cs2 = m_randB;
@@ -125,7 +125,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
 // ---- p342_phys ----
 // 0x14DB50 (defined in src/audio/trackaudio.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
 volatile int g_cs2b;
-void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
+void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag)
 {
     CONV_STACK(pos); CONV_STACK(x); CONV_STACK(flag);
     g_cs2b = m_randA;

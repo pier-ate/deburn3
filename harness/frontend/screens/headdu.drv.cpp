@@ -32,7 +32,7 @@ CEventRequest g_eventRequest;
 void *volatile g_drvEscape[] = { &g_loadQueue, &g_eventRequest, &g_textBankBuffer, &g_headBankBuffer };
 
 // 0x154A0: this=EDI (kept), calls out.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     // A local live across the calls takes ESI, leaving EDI to `this`.
     char *p = (char *)g_ssSink[27];
@@ -70,10 +70,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // 0x6781E calls Activate with this in EBX; the slots are virtual.
     if (n == 1) {
-        g_screenMgr.m_s3200.Activate();
+        g_screenMgr.m_languageSelect.Activate();
         return;
     }
     CScreen *s = &g_langScreen;
-    s->Slot0();
-    s->Slot1();
+    s->Update();
+    s->Release();
 }

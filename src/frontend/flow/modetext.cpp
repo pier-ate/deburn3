@@ -44,10 +44,10 @@ void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ScreenRefresh(false, &g_screenMgr.m_s0D1C);
+        ScreenRefresh(false, &g_screenMgr.m_replay);
         return;
     case STATEMSG_UPDATE:
-        if (g_feFade.m_19fd) {
+        if (g_feFade.m_loading) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_fe_463AF0 = 3;

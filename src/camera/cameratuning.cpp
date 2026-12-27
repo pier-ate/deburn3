@@ -486,7 +486,7 @@ struct CBoxCar
     char          pad1F0[0x204 - 0x1F0];
     CFollowLive  *m_live;               // +0x204
     char          pad208[0x210 - 0x208];
-    bool          m_210;                // +0x210
+    bool          m_crashed;                // +0x210
     char          pad211[0x218 - 0x211];
     signed char   m_slot;               // +0x218
 };
@@ -515,7 +515,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
-    if (car->m_210) {
+    if (car->m_crashed) {
         int id = car->m_slot;
         for (int i = 0; i < g_hudCarCount; i++) {
             CBoxCar *f = (CBoxCar *)g_flowCars[i];
@@ -549,7 +549,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
                 return true;
         }
     }
-    for (int j = 0; j < g_trafficSystem.m_36350[slot]; j++) {
+    for (int j = 0; j < g_trafficSystem.m_numInRange[slot]; j++) {
         CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
         CBoxBody *body = (CBoxBody *)drv->m_body;

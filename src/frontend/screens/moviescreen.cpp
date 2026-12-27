@@ -51,7 +51,7 @@ inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
 // Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
 bool CB3MainMenuPage::PollPrompt()
 {
-    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_pad = g_game.input.m_b38;
@@ -62,10 +62,10 @@ bool CB3MainMenuPage::PollPrompt()
     return true;
 }
 
-// FUNCTION: 0x00078160 ?Func_78160@CB3MainMenuPage@@QAE_NXZ
+// FUNCTION: 0x00078160 ?UpdateMenu@CB3MainMenuPage@@QAE_NXZ
 // Phase-5 menu of the entry list at +0x14 (position) / +0x16 (count): accept picks an enabled entry,
 // up/down move the position.
-bool CB3MainMenuPage::Func_78160()
+bool CB3MainMenuPage::UpdateMenu()
 {
     char *self = (char *)this;
     if (g_game.input.MenuAccept(0)) {
@@ -86,7 +86,7 @@ bool CB3MainMenuPage::Func_78160()
                 button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2,text, button1, button2, 15, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2,text, button1, button2, 15, false);
             return true;
         }
         int player = g_game.input.m_b38;
@@ -115,7 +115,7 @@ bool CB3MainMenuPage::Func_78160()
 
 // FUNCTION: 0x000782c0
 // Per-frame update (slot 0): phase 0 polls the prompt, phase 1 runs 0x78160.
-void CB3MainMenuPage::Slot0()
+void CB3MainMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {
         switch (*(int *)&m_data[0xC]) {
@@ -123,7 +123,7 @@ void CB3MainMenuPage::Slot0()
             PollPrompt();
             return;
         case 1:
-            Func_78160();
+            UpdateMenu();
             return;
         }
     }
@@ -158,15 +158,15 @@ extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
 #define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 
-// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as notice.cpp's
-// FeFaderBegin. The two layers must be read from g_widgetMgr.m_w0000, not through `fader`.
+// Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as notice.cpp's
+// FeFaderBegin. The two layers must be read from g_widgetMgr.m_background, not through `fader`.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     CB3BackgroundComponent &fader = *w;
-    int outer = g_widgetMgr.m_w0000.m_layer + 1;
-    int inner = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFade.m_19fd;
+    int outer = g_widgetMgr.m_background.m_layer + 1;
+    int inner = g_widgetMgr.m_background.m_layer + 2;
+    fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = style;
@@ -188,9 +188,9 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     bool show = true;
     int  v;                             // the movie's number; unset for an `a` outside the cases, as in the game (0x7863B)
     SetCurrentScreen(this);
-    m_0f = false;
+    m_keepMusic = false;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     m_fade = krEventMovieSeconds;
@@ -205,13 +205,13 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     case 1:
         textId = 0x6D4;
         style = 9;
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
+        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[kPlayText1[movie]]);
         v = kPlayMovie1[movie];
         break;
     case 2:
         textId = 0x6D9;
         style = 9;
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
+        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_messageTextIds[movie]]);
         m_fade = krClassTakedownMovieTimeInSeconds;
         v = kPlayMovie2[movie];
         break;
@@ -225,7 +225,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     case 4:
         textId = 0x6D8;
         style = 6;
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_modeTextIdsOn1[movie]]);
+        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_modeTextIdsOn1[movie]]);
         v = kPlayMovie4[movie];
         break;
     case 5: {
@@ -240,7 +240,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         FormatInt(&need, dst, format);
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, name);
-        g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, krPopupTop);
+        g_widgetMgr.m_helpBar.SetHelpOne(dst, 0, krPopupTop);
         v = kPlayMovie5[movie];
         break;
     }
@@ -270,38 +270,38 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         style = 5;
         v = kPlayMovieA[movie];
         if (movie == 2) {
-            m_0f = true;
+            m_keepMusic = true;
             m_fade = -1.0f;
             show = false;
         } else if (!b) {
-            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
         }
         break;
     }
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();
     g_fe_4D4248 = v;
     if (b) {
-        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
-        m_0e = true;
+        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        m_skippable = true;
     } else {
-        g_widgetMgr.m_w0D80.Prepare(0, 3);
-        m_0e = false;
+        g_widgetMgr.m_prompts.Prepare(0, 3);
+        m_skippable = false;
         if (show)
-            g_widgetMgr.m_w6868.Setup(a, arg);
+            g_widgetMgr.m_awardText.Setup(a, arg);
     }
-    if (m_0f)
-        g_widgetMgr.m_w7580.Prepare(b);
+    if (m_keepMusic)
+        g_widgetMgr.m_credits.Prepare(b);
     if (textId == 0x547 || textId == 0xF90)
-        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
+        FeTitleSetStyle(&g_widgetMgr.m_heading, style);
     else
-        g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[textId]);
-    g_widgetMgr.m_w0A7C.Refresh();
-    m_04 = 0;
-    m_0c = false;
-    m_0d = false;
+        g_widgetMgr.m_heading.SetText(style, g_textBank->strings[textId]);
+    g_widgetMgr.m_promptBar.Refresh();
+    m_phase = 0;
+    m_streamReady = false;
+    m_movieReady = false;
     return true;
 }
 

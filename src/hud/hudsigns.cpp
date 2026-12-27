@@ -210,7 +210,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 }
 
 // FUNCTION: 0x0004e2f0
-void CB3HUDComponent::Slot2(bool on, int state, int prevState)
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState)
 {
 }
 

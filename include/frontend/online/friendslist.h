@@ -9,8 +9,8 @@
 class CB3OnlineBuddiesMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x923F0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x923F0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x921A0 (this EAX): makes this the current screen (called by the flow, not virtual)
     // 0x92160 (this EAX, textId ESI, value and enabled on the stack, ret 8): appends a menu entry.
     void AddEntry(int textId, int value, bool enabled);
@@ -29,11 +29,11 @@ public:
     void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Unmute confirm prompt
     void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
     void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
-    void Func_932B0();                  // 0x932B0 (this EAX): the accept action
+    void RunMenuEntry();                  // 0x932B0 (this EAX): the accept action
     void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
     void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
     void PollBuddyPrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
-    void Func_95510(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): rebuilds the roster action list for m_name
+    void BuildFriendMenu(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): rebuilds the roster action list for m_name
     int  &SubState() { return m_pad0f0; }
 
     struct SEntry
@@ -45,7 +45,7 @@ public:
 
     char   m_pad04[0x14 - 0x04];
     char   m_hostName[0x20];            // +0x014 (0x95190: strncpy target)
-    bool   m_34;                        // +0x034
+    bool   m_messageText;                        // +0x034
     char   m_pad35[0x54 - 0x35];
     int    m_userId;                    // +0x054
     int    m_sessionId;                 // +0x058
@@ -58,9 +58,9 @@ public:
     int    m_values[17];                // +0x0F4
     char   m_pad138[0x13c - 0x138];
     char   m_name[0x14];                // +0x13C the buddy's name (0x94690)
-    bool   m_150;                       // +0x150
+    bool   m_nameFound;                       // +0x150
     bool   m_answer;                    // +0x151 the last prompt answer
-    bool   m_152;                       // +0x152
+    bool   m_nameAnswered;                       // +0x152
     bool   m_answered;                  // +0x153
 
     int    m_numEntries;                // +0x154

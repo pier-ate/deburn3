@@ -89,9 +89,9 @@ static __forceinline int TrackIdRegion13(CgsID id)
 // chosen region, then shows the menu.
 bool COnlineScreenSelection::Prepare()
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -154,20 +154,20 @@ bool COnlineScreenSelection::Prepare()
     }
     if (s->trackPick >= s->trackCount)
         s->trackPick = 0;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x283]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x283]);
     ((CB3OnlineSelectTrackPage *)this)->ShowMenu(0);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x141, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x141, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     s->state = 0;
     return true;
 }
 
-// FUNCTION: 0x000b2820 ?Slot0@CB3OnlineSelectTrackPage@@
-void CB3OnlineSelectTrackPage::Slot0()
+// FUNCTION: 0x000b2820 ?Update@CB3OnlineSelectTrackPage@@
+void CB3OnlineSelectTrackPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (m_650) {
+        switch (m_state) {
         case 0:
             UpdateMenu();
             break;
@@ -260,7 +260,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
     return;
 moved:
     {
-        CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         if (p[0x2a + list->pos * 20] == 0 && list->pos != 0) {
             unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 4;
             w.SetPrompts(flags, 3);
@@ -268,7 +268,7 @@ moved:
             unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~4ULL;
             w.SetPrompts(flags, 3);
         }
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
     }
 }
 
@@ -322,9 +322,9 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
 moved:
     if (*cur == old)
         return;
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[*(unsigned short *)(p + 0x18)].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[*(unsigned short *)(p + 0x18)].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(*(unsigned short *)(p + 0x18), *cur, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(*(unsigned short *)(p + 0x18), *cur, krItemTextCentreX[type]);
     if (column > 0 && column <= 2)
         return;
     int region = *(int *)(p + 0x58 + *(int *)(p + 0x644) * 4);
@@ -353,14 +353,14 @@ moved:
         }
     }
     *(int *)(p + 0x648) = 0;
-    g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x170) > 0);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(2, *(int *)(p + 0x640) > 0);
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, *(int *)(p + 0x170) > 0);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(2, *(int *)(p + 0x640) > 0);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x648), krItemTextCentreX[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, *(int *)(p + 0x648), krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, *(int *)(p + 0x64c), krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, *(int *)(p + 0x64c), krItemTextCentreX[type]);
 }
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
@@ -370,8 +370,8 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
     b->items = items;
     b->style = style;
     b->kind = 4;
-    b->m_0e = m_0e;
-    b->m_10 = m_10;
+    b->m_disabled = m_0e;
+    b->m_choiceDisabled = m_10;
     b->m_04 = 0;
 }
 
@@ -399,20 +399,20 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 0, 0);
     else
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 1, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x644);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x648);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x64c);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, on, krItemTextCentreX[type]);
     }
 }

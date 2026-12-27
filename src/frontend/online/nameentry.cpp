@@ -237,9 +237,9 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
 // The do loop and `rowSprites` must stay as they are.
 bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 {
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -255,16 +255,16 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     g_feFade.m_strings.m_next += 0x20;
     m_name = p;
     if (a) {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3DA]);
         Utf8ToUnicode((const char *)&g_menuFlow + 0x854, m_name, 0x20);
     } else {
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x40B]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x40B]);
     }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 5; i++)
-        Utf8ToUnicode(g_netSession.m_lobby.m_rooms[i], m_text[i], 0x20);
+        Utf8ToUnicode(g_netSession.m_lobby.m_alternateNames[i], m_text[i], 0x20);
 
     SetListPos((CFeListPos *)&m_pos, 0, 6);
     SetItem(&m_items[0], m_text[0], false);
@@ -276,7 +276,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 
     // CB3ScrollVSelectComponent::Setup (0xE2D80, frontend/widgets/scrollvselect.cpp) written out: five rows, the third
     // selected, centred labels.
-    CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
+    CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
     int tex = g_feFade.m_texDict.m_textureId;
     WIDGET_AT(bool, 0xA) = true;
@@ -323,34 +323,34 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     SlideBarHere(w, 0.0f);
 
     if (b)
-        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
                       g_textBank->strings[0x415], krMessageTextHeight);
     else
-        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
                       g_textBank->strings[0x3FB], krMessageTextHeight);
     m_state = 0;
     m_flag = a;
-    g_widgetMgr.m_w0F40.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     return true;
 }
 
-// FUNCTION: 0x000919f0 ?Slot0@CB3OnlineDupNameMenuPage@@UAEXXZ
+// FUNCTION: 0x000919f0 ?Update@CB3OnlineDupNameMenuPage@@UAEXXZ
 // Per-frame update in phase 5. State 0: the keyboard cursor (up/down move, accept on the last entry opens
 // the keyboard, back leaves); 1: the keyboard (d-pad moves, accept selects, the shoulder buttons change
 // page, back closes it); 2: waits for the lobby request (success leaves, failure shows the error prompt);
 // 3: the error prompt.
-void CB3OnlineDupNameMenuPage::Slot0()
+void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
         return;
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_state) {
     case 3:
-        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+        if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
         m_state = 0;
         return;
     case 0:
@@ -398,13 +398,13 @@ void CB3OnlineDupNameMenuPage::Slot0()
             return;
         }
         if (g_game.input.MenuPressed12(0)) {
-            w.Func_CDF80();
+            w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
         if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
-            w.SelectPage2();
+            w.SelectCapsLock();
             return;
         }
         CPad *pads[kNumPads];
@@ -416,7 +416,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
                 pressed = p->menu.rep[14].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage3();
+                w.SelectSymbols();
                 return;
             }
         }
@@ -428,7 +428,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
                 pressed = p->menu.rep[15].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectPage4();
+                w.SelectAccents();
                 return;
             }
         }
@@ -440,7 +440,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
     }
     case 2:
         CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 2:
@@ -453,8 +453,8 @@ void CB3OnlineDupNameMenuPage::Slot0()
             g_netSession.m_lobby.m_aborted = true;
             if (code != -7) {
                 m_state = 3;
-                if (g_widgetMgr.m_w0E70.m_active)
-                    g_widgetMgr.m_w0E70.DoRelease();
+                if (g_widgetMgr.m_messageBox.m_active)
+                    g_widgetMgr.m_messageBox.DoRelease();
                 const unsigned short **strings = g_textBank->strings;
                 const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
                 const unsigned short *button1 = 0;
@@ -463,7 +463,7 @@ void CB3OnlineDupNameMenuPage::Slot0()
                     button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
                 if (g_promptButtons[2].second <= 9)
                     button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+                g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
                 return;
             }
             g_feFade.m_result = 0x22;
@@ -486,21 +486,21 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
 {
     if (m_state != 1)
         return;
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     char gender[2];
     char born[9];
     char name[0x10];
-    UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4), name, 0x10);
+    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), name, 0x10);
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
         m_state = 3;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         FeSetPrompt(2, g_textBank->strings[0x3D4], 0, false);
         return;
     }
     if (name[0] >= '0' && name[0] <= '9') {
         m_state = 3;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         FeSetPrompt(2, g_textBank->strings[0x3D5], 0, false);
         return;
     }
@@ -527,12 +527,12 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
 }
 
 // FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@
-// Closes the keyboard. Called by Slot0 and the flow state (0x6CC60).
+// Closes the keyboard. Called by Update and the flow state (0x6CC60).
 void CB3OnlineDupNameMenuPage::CloseCursor()
 {
     if (m_state == 1) {
         m_state = 0;
-        g_widgetMgr.m_w0F40.Show(false, 0);
+        g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     }
 }
 

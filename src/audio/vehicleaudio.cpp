@@ -100,7 +100,7 @@ struct CCarLayers
     char padB20[0x1169 - 0xB20];
     signed char m_swap;                 // +0x1169
     char pad116A[0x14C8 - 0x116A];
-    int  m_14C8;                        // +0x14C8
+    int  m_gear;                        // +0x14C8
     char pad14CC[0x1540 - 0x14CC];
     bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
 };
@@ -120,7 +120,7 @@ struct CRacerVA
     char   pad004C[0x10B8 - 0x4C];
     int    m_gearCount;                 // +0x10B8 counts gear changes
     char   pad10BC[0x18FD - 0x10BC];
-    bool   m_drifting;                  // +0x18FD (really: the horn sounds)
+    bool   m_hornOn;                  // +0x18FD (really: the horn sounds)
 };
 extern CEngineLayerCfg g_engineLayerCfg[3];              // 0x003EC108
 
@@ -142,11 +142,11 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
         m_voice190 = g_soundMgr.m_player.Play(&params);
         if (m_voice190) {
             m_voice190->SetMixLevels(1.0f, 1.0f, 0.0f, 0.0f, 0.708f, 0.708f, 1);
-            m_id194 = m_voice190->m_id;
+            m_alarmId = m_voice190->m_id;
         }
     }
     m_prevGear = r->m_gearCount;
-    if (m_voice190 && m_voice190->IsPlaying() && m_voice190->m_id == m_id194) {
+    if (m_voice190 && m_voice190->IsPlaying() && m_voice190->m_id == m_alarmId) {
         CgsSoundParams params;
         params.m_x = r->m_soundPos.x;
         params.m_y = r->m_soundPos.y;
@@ -155,7 +155,7 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
         return;
     }
     m_voice190 = 0;
-    m_id194 = 0;
+    m_alarmId = 0;
 }
 // The initialised globals 0x3EC07C-0x3EC228 stand in the game's order from here on: the compiler lays them out as defined.
 int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
@@ -176,12 +176,12 @@ void CVehicleAudio::ResetState()
         m_cfg = 0;
         *(int *)padB8 = 0;
         *(int *)padB4 = 0;
-        m_soundB0 = 0;
-        m_soundAC = 0;
-        m_soundA8 = 0;
-        m_soundA4 = 0;
-        m_voiceA = 0;
-        m_voiceB = 0;
+        m_boostOutSound = 0;
+        m_boostInSound = 0;
+        m_boostFireSound = 0;
+        m_boostLoopSound = 0;
+        m_boostLoopVoice = 0;
+        m_boostFireVoice = 0;
         return;
     }
     m_kind = 0;
@@ -189,12 +189,12 @@ void CVehicleAudio::ResetState()
     m_cfg = 0;
     *(int *)padB8 = 0;
     *(int *)padB4 = 0;
-    m_soundB0 = 0;
-    m_soundAC = 0;
-    m_soundA8 = 0;
-    m_soundA4 = 0;
-    m_voiceA = 0;
-    m_voiceB = 0;
+    m_boostOutSound = 0;
+    m_boostInSound = 0;
+    m_boostFireSound = 0;
+    m_boostLoopSound = 0;
+    m_boostLoopVoice = 0;
+    m_boostFireVoice = 0;
     g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &g_boostVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &g_boostReadyVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &g_boostInVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
@@ -224,44 +224,44 @@ static inline void StopLoop(CSfxVoice *v)
 bool CVehicleSound::Init(CgsID id, int c)
 {
     CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
-    self->m_gain = 1.0f;
+    self->m_boostInGain = 1.0f;
     CgsID boostLoop = CgsIDFromString("BoostLoop");
-    self->m_soundA4 = g_soundMgr.m_banks.FindSound(&boostLoop, 0);
+    self->m_boostLoopSound = g_soundMgr.m_banks.FindSound(&boostLoop, 0);
     CgsID fire = CgsIDFromString("fire");
-    self->m_soundA8 = g_soundMgr.m_banks.FindSound(&fire, 0);
+    self->m_boostFireSound = g_soundMgr.m_banks.FindSound(&fire, 0);
     CgsID boostIn = CgsIDFromString("BoostIn");
-    self->m_soundAC = g_soundMgr.m_banks.FindSound(&boostIn, 0);
+    self->m_boostInSound = g_soundMgr.m_banks.FindSound(&boostIn, 0);
     CgsID boostOut = CgsIDFromString("BoostOut");
-    self->m_soundB0 = g_soundMgr.m_banks.FindSound(&boostOut, 0);
+    self->m_boostOutSound = g_soundMgr.m_banks.FindSound(&boostOut, 0);
     self->m_bc = 0;
-    self->m_c4 = true;
+    self->m_boostInReady = true;
     if (g_soundMgr.m_surround && !g_surroundTuned) {
         g_vehicleTuned479EC0 = g_vehicleTuned479EC0 * krTunedVolumeScale;
         g_surroundTuned = true;
     }
-    CSfxVoice *voice = self->m_voiceB;
+    CSfxVoice *voice = self->m_boostFireVoice;
     if (voice)
         StopLoop(voice);
-    voice = self->m_voiceA;
-    self->m_voiceB = 0;
+    voice = self->m_boostLoopVoice;
+    self->m_boostFireVoice = 0;
     if (voice)
         StopLoop(voice);
-    voice = self->m_voiceC;
-    self->m_voiceB = 0;
+    voice = self->m_boostOutVoice;
+    self->m_boostFireVoice = 0;
     self->m_7c = 0;
     if (voice)
         StopLoop(voice);
-    voice = self->m_voiceD;
-    self->m_voiceC = 0;
+    voice = self->m_hornVoice;
+    self->m_boostOutVoice = 0;
     if (voice) {
         voice->flags |= 4;
         ((CVoice *)voice)->m_fadeA = ((CVoice *)voice)->m_fadeB = g_k3A69C4;
-        self->m_voiceD = 0;
+        self->m_hornVoice = 0;
     }
     self->m_id88 = -1;
-    self->m_idC = -1;
-    self->m_timer = 0.0f;
-    self->m_soundD = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
+    self->m_boostOutId = -1;
+    self->m_boostSoundEnd = 0.0f;
+    self->m_hornSound = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
     if (!self->m_cfg)
         Load(id);
     return self->m_layers.Load();
@@ -306,7 +306,7 @@ void CVehicleAudio::FindConfig(CgsID id)
         cfg->m_kind = 0;
         cfg->m_inUse = false;
         cfg->m_id = 0;
-        cfg->m_24 = 1.0f;
+        cfg->m_volume = 1.0f;
         m_cfg->m_id = id;
         m_cfg->m_inUse = true;
         m_cfg->m_kind = m_kind;
@@ -339,44 +339,44 @@ void CVehicleSound::Update(int a)
     CRacer *racer = (CRacer *)a;
     const CRacerUC *r = (const CRacerUC *)racer;
     self->m_layers.Update(racer);
-    if (1.0f > self->m_gain)
-        self->m_gain += g_timeStep * g_k3A69B4;
+    if (1.0f > self->m_boostInGain)
+        self->m_boostInGain += g_timeStep * g_k3A69B4;
     if (r->m_11EE) {
         VehicleAudioFunc137460(self, racer);
         VehicleAudioFunc137AF0(racer, self);
-        self->m_timer = 0.0f;
+        self->m_boostSoundEnd = 0.0f;
     } else {
-        if (self->m_timer == 0.0f)
-            ((CRacerSound *)racer)->Func137950(self);
-        if (self->m_timer > g_worldTime) {
-            if (self->m_voiceA)
+        if (self->m_boostSoundEnd == 0.0f)
+            ((CRacerSound *)racer)->StopBoostSound(self);
+        if (self->m_boostSoundEnd > g_worldTime) {
+            if (self->m_boostLoopVoice)
                 VehicleAudioFunc137AF0(racer, self);
         } else {
-            if (self->m_voiceA) {
-                CVoice *voice = (CVoice *)self->m_voiceA;
+            if (self->m_boostLoopVoice) {
+                CVoice *voice = (CVoice *)self->m_boostLoopVoice;
                 voice->flags37 |= 4;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
-                self->m_voiceA = 0;
+                self->m_boostLoopVoice = 0;
             }
-            if (self->m_voiceB) {
-                CVoice *voice = (CVoice *)self->m_voiceB;
+            if (self->m_boostFireVoice) {
+                CVoice *voice = (CVoice *)self->m_boostFireVoice;
                 voice->flags37 |= 4;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
-                self->m_voiceB = 0;
+                self->m_boostFireVoice = 0;
             }
-            self->m_timer = 0.0f;
+            self->m_boostSoundEnd = 0.0f;
         }
     }
     if (r->m_kind == 0 && r->m_10C3) {
         if (Abs(r->m_1350 - g_worldTime) < g_k3A7ED8) {
-            self->m_timer = g_worldTime + 1.2f;
+            self->m_boostSoundEnd = g_worldTime + 1.2f;
             VehicleAudioFunc137460(self, racer);
         }
     }
     if (!r->m_11EE)
-        self->m_c4 = true;
-    CVehicleAudio::UpdateVoiceC(self, racer);
-    CVehicleAudio::UpdateVoiceD(self, racer);
+        self->m_boostInReady = true;
+    CVehicleAudio::UpdateBoostOut(self, racer);
+    CVehicleAudio::UpdateHorn(self, racer);
 }
 
 // The racer fields read by 0x137460 and 0x137950 (TODO(merge): game/racers.h's CRacer).
@@ -395,7 +395,7 @@ struct CRacerStart
 void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
 {
     const CRacerStart *r = (const CRacerStart *)racer;
-    if (va->m_voiceA)
+    if (va->m_boostLoopVoice)
         return;
     CSoundParams params;
     params.m_x = r->m_pos.x;
@@ -404,21 +404,21 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
     if (r->m_kind == 0) {
         if (g_noFrontEndReturn == 1)
             return;
-        va->m_fade = 0.0f;
+        va->m_boostFade = 0.0f;
         params.m_priority = 1;
         params.m_volume = 0.0f;
         params.m_looped = true;
-        params.m_sound = va->m_soundA4;
-        va->m_voiceA = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
-        if (!va->m_voiceA)
+        params.m_sound = va->m_boostLoopSound;
+        va->m_boostLoopVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (!va->m_boostLoopVoice)
             return;
-        ((CVoice *)va->m_voiceA)->SetMixLevels(krLoopMixFrontLeft, krLoopMixFrontRight, krLoopMixCentre, krLoopMixSub, krLoopMixRearLeft, krLoopMixRearRight, 1);
-        va->m_idA = ((CVoice *)va->m_voiceA)->m_id;
-        params.m_sound = va->m_soundA8;
-        va->m_voiceB = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
-        if (!va->m_voiceB)
+        ((CVoice *)va->m_boostLoopVoice)->SetMixLevels(krLoopMixFrontLeft, krLoopMixFrontRight, krLoopMixCentre, krLoopMixSub, krLoopMixRearLeft, krLoopMixRearRight, 1);
+        va->m_boostLoopId = ((CVoice *)va->m_boostLoopVoice)->m_id;
+        params.m_sound = va->m_boostFireSound;
+        va->m_boostFireVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (!va->m_boostFireVoice)
             return;
-        ((CVoice *)va->m_voiceB)->SetMixLevels(krLoopMixFrontLeft, krLoopMixFrontRight, krLoopMixCentre, krLoopMixSub, krLoopMixRearLeft, krLoopMixRearRight, 1);
+        ((CVoice *)va->m_boostFireVoice)->SetMixLevels(krLoopMixFrontLeft, krLoopMixFrontRight, krLoopMixCentre, krLoopMixSub, krLoopMixRearLeft, krLoopMixRearRight, 1);
     }
     VehicleAudioFunc137600(racer, va);
 }
@@ -438,15 +438,15 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
     params.m_y = r->m_pos.y;
     params.m_z = r->m_pos.z;
     float level;
-    if (g_worldTime > va->m_timer)
+    if (g_worldTime > va->m_boostSoundEnd)
         level = r->m_boost / g_boostBarSizes[3];
     else
         level = 0.6f;
     params.m_looped = false;
-    params.m_sound = va->m_soundAC;
+    params.m_sound = va->m_boostInSound;
     if (r->m_kind == 0) {
-        if (level > va->m_gain)
-            level = va->m_gain;
+        if (level > va->m_boostInGain)
+            level = va->m_boostInGain;
         g_engineDuckTime = g_worldTime + g_k3A69C4;
         params.m_priority = 1;
         float sml, mid, big;
@@ -482,7 +482,7 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
             }
         }
         if (mid != 0.0f) {
-            params.m_sound = va->m_soundAC;
+            params.m_sound = va->m_boostInSound;
             if (params.m_sound) {
                 params.m_volume = mid;
                 g_soundMgr.m_player.PlayLooped(&params);
@@ -498,13 +498,13 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
                 g_soundMgr.m_player.PlayLooped(&params);
             }
         }
-        va->m_gain = 0.0f;
+        va->m_boostInGain = 0.0f;
     } else if (r->m_kind == 2) {
-        if (va->m_c4) {
+        if (va->m_boostInReady) {
             params.m_priority = 1;
             params.m_volume = g_aiBoostInVolume;
             g_soundMgr.m_player.Play(&params);
-            va->m_c4 = false;
+            va->m_boostInReady = false;
         }
     }
 }
@@ -512,42 +512,42 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
 // FUNCTION: 0x00137950
 // Releases the timed voice pair and starts a single voice at the racer's boost level.
 // `this` is the racer.
-void CRacerSound::Func137950(CVehicleAudio *va)
+void CRacerSound::StopBoostSound(CVehicleAudio *va)
 {
     const CRacerStart *r = (const CRacerStart *)this;
-    if (!va->m_voiceA && !va->m_voiceB)
+    if (!va->m_boostLoopVoice && !va->m_boostFireVoice)
         return;
-    if (va->m_voiceA) {
-        CVoice *voice = (CVoice *)va->m_voiceA;
+    if (va->m_boostLoopVoice) {
+        CVoice *voice = (CVoice *)va->m_boostLoopVoice;
         voice->flags37 |= 4;
         voice->m_fadeA = voice->m_fadeB = 0.3f;
-        va->m_voiceA = 0;
+        va->m_boostLoopVoice = 0;
     }
-    if (va->m_voiceB) {
-        CVoice *voice = (CVoice *)va->m_voiceB;
+    if (va->m_boostFireVoice) {
+        CVoice *voice = (CVoice *)va->m_boostFireVoice;
         voice->flags37 |= 4;
         voice->m_fadeA = voice->m_fadeB = 0.3f;
-        va->m_voiceB = 0;
+        va->m_boostFireVoice = 0;
     }
     va->m_bc = 0;
     CSoundParams params;
     params.m_x = r->m_pos.x;
     params.m_y = r->m_pos.y;
     params.m_z = r->m_pos.z;
-    params.m_sound = va->m_soundB0;
+    params.m_sound = va->m_boostOutSound;
     float boost = r->m_boost / g_boostBarSizes[3];
     if (r->m_kind == 0) {
         float scaled = boost * 0.25f;
         params.m_volume = scaled + 0.25f;
-        params.m_frequency = ((1.0f - boost) * g_k3A69B4 + g_k3A69C0) * (float)va->m_soundB0->m_data->m_sampleRate;
+        params.m_frequency = ((1.0f - boost) * g_k3A69B4 + g_k3A69C0) * (float)va->m_boostOutSound->m_data->m_sampleRate;
     } else {
         params.m_volume = g_audio47A020;
     }
     params.m_priority = 1;
     params.m_looped = false;
-    va->m_voiceC = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
-    if (va->m_voiceC)
-        va->m_idC = ((CVoice *)va->m_voiceC)->m_id;
+    va->m_boostOutVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+    if (va->m_boostOutVoice)
+        va->m_boostOutId = ((CVoice *)va->m_boostOutVoice)->m_id;
 }
 
 // The racer fields read by 0x137AF0 (TODO(merge): game/racers.h's CRacer).
@@ -567,10 +567,10 @@ struct CRacerBoostVol
 void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
 {
     const CRacerBoostVol *r = (const CRacerBoostVol *)racer;
-    if (!va->m_voiceA)
+    if (!va->m_boostLoopVoice)
         return;
-    if (va->m_fade < 1.0f)
-        va->m_fade += g_k3A69BC;
+    if (va->m_boostFade < 1.0f)
+        va->m_boostFade += g_k3A69BC;
     CSound3DParams params;
     CVec4 vel;
     vel = g_slotCars[r->m_slot].car->velocity;
@@ -581,7 +581,7 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
     params.pos.y = r->m_pos.y;
     params.pos.z = r->m_pos.z;
     float boost = r->m_boost / g_boostBarSizes[3];
-    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_soundA4->m_data->m_sampleRate;
+    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;
     float v = 0.0f;
     if (!(boost < 0.125f)) {
         if (boost < 0.5f) {
@@ -595,8 +595,8 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
             v = t * 0.25f + 0.75f;
         }
     }
-    params.volume = v * va->m_fade;
-    ((CSound3D *)va->m_voiceA)->SetParams(&params);
+    params.volume = v * va->m_boostFade;
+    ((CSound3D *)va->m_boostLoopVoice)->SetParams(&params);
     if (boost < g_k3A7F38) {
         float t = boost * 2.666f;
         v = t * g_k39CC00;
@@ -610,26 +610,26 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
         float t = (boost - 0.75f) * 4.0f;
         v = t * g_k39CC00;
     }
-    params.volume = v * va->m_fade;
-    ((CSound3D *)va->m_voiceB)->SetParams(&params);
+    params.volume = v * va->m_boostFade;
+    ((CSound3D *)va->m_boostFireVoice)->SetParams(&params);
 }
 
 // The game calls the audio engine's plain constructor here (CgsSoundParams, 0x1CD180) and expands the inline
-// CSoundParams() in UpdateVoiceD below: the two types must stay.
+// CSoundParams() in UpdateHorn below: the two types must stay.
 // FUNCTION: 0x00137d90
 // Moves the voice of the loop with the car, or stops it once it has finished. The early returns must stay.
-void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
+void CVehicleAudio::UpdateBoostOut(CVehicleAudio *va, CRacer *racer)
 {
-    if (!va->m_voiceC)
+    if (!va->m_boostOutVoice)
         return;
-    if (!((CVoice *)va->m_voiceC)->IsPlaying()) {
-        if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id)
-            ((CVoice *)va->m_voiceC)->Stop();
-        va->m_voiceC = 0;
+    if (!((CVoice *)va->m_boostOutVoice)->IsPlaying()) {
+        if (va->m_boostOutId == ((CVoice *)va->m_boostOutVoice)->m_id)
+            ((CVoice *)va->m_boostOutVoice)->Stop();
+        va->m_boostOutVoice = 0;
         return;
     }
-    if (va->m_idC != ((CVoice *)va->m_voiceC)->m_id) {
-        va->m_voiceC = 0;
+    if (va->m_boostOutId != ((CVoice *)va->m_boostOutVoice)->m_id) {
+        va->m_boostOutVoice = 0;
         return;
     }
     CgsSoundParams params;
@@ -637,34 +637,34 @@ void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
     params.m_x = r->m_soundPos.x;
     params.m_y = r->m_soundPos.y;
     params.m_z = r->m_soundPos.z;
-    ((CVoice *)va->m_voiceC)->SetParams(&params);
+    ((CVoice *)va->m_boostOutVoice)->SetParams(&params);
 }
 
 // FUNCTION: 0x00137e20
 // The player's horn: started while it is held, moved with the car, faded out afterwards.
-void CVehicleAudio::UpdateVoiceD(CVehicleAudio *va, CRacer *racer)
+void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
 {
     const CRacerVA *r = (const CRacerVA *)racer;
-    if (r->m_drifting) {
+    if (r->m_hornOn) {
         CSoundParams params;
         params.m_x = r->m_soundPos.x;
         params.m_y = r->m_soundPos.y;
         params.m_z = r->m_soundPos.z;
-        if (!va->m_voiceD) {
+        if (!va->m_hornVoice) {
             params.m_priority = 1;
             params.m_looped = true;
             params.m_volume = 0.0f;
-            params.m_sound = va->m_soundD;
-            if (va->m_soundD)
-                va->m_voiceD = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+            params.m_sound = va->m_hornSound;
+            if (va->m_hornSound)
+                va->m_hornVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
         } else {
-            ((CVoice *)va->m_voiceD)->SetParams(&params);
+            ((CVoice *)va->m_hornVoice)->SetParams(&params);
         }
-    } else if (va->m_voiceD) {
-        CVoice *voice = (CVoice *)va->m_voiceD;
+    } else if (va->m_hornVoice) {
+        CVoice *voice = (CVoice *)va->m_hornVoice;
         voice->flags37 |= 4;
         voice->m_fadeA = voice->m_fadeB = g_k3A69C4;
-        va->m_voiceD = 0;
+        va->m_hornVoice = 0;
     }
 }
 
@@ -858,7 +858,7 @@ void CVehicleAudioSet::Init()
 // FUNCTION: 0x0013b270
 // Updates every racer's engine voice, then drives its sound slot with a volume, the engine load and a layer scale
 // derived from the car's speed between 60% and 85% of its top speed. set = &g_vehicleAudioMgr.m_set.
-// Must stay: the three arms that set `t`, the boost factor in two statements, and racers[i] read again for Set.
+// Must stay: the three arms that set `t`, the boost factor in two statements, and racers[i] read again for Update.
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
 {
     struct Model { char pad00[0x11D4]; float m_boost; char pad11D8[0x11EE - 0x11D8]; bool m_boosting; char pad11EF[0x27D0 - 0x11EF]; int m_layer; };
@@ -910,7 +910,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                 if (g_raceState.numLocal > 1)
                     p.volume = (*((char *)slot + 0x5E) == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
             }
-            slot->Set((CEngineAudioSource *)g_raceState.racers[i], p.volume, p.load, p.layer);
+            slot->Update((CEngineAudioSource *)g_raceState.racers[i], p.volume, p.load, p.layer);
         }
     }
 }
@@ -1083,8 +1083,8 @@ void CEngineLayers::Update(const CRacer *racer)
     CVec4 left = r->m_right * g_layerScaleB;
     pos[0] = Vec4Add(Vec4Add(r->m_pos, right), r->m_forward * g_layerScaleA);
     pos[1] = Vec4Add(Vec4Sub(r->m_pos, left), r->m_forward * g_layerScaleA);
-    UpdateLayerGroup(wheels[0], this, car->m_bc, &m_voices[0], &pos[0], 1, m_slip, r->m_18FA, noKind, car->m_14C8 == -1);
-    UpdateLayerGroup(wheels[1], this, car->m_bc, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_18FA, noKind, car->m_14C8 == -1);
+    UpdateLayerGroup(wheels[0], this, car->m_bc, &m_voices[0], &pos[0], 1, m_slip, r->m_18FA, noKind, car->m_gear == -1);
+    UpdateLayerGroup(wheels[1], this, car->m_bc, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_18FA, noKind, car->m_gear == -1);
 }
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.

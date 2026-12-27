@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3OnlinePlayerStatsPage::Slot0 (0xAE320), p472_fe.
+// Stand-ins for the callees of CB3OnlinePlayerStatsPage::Update (0xAE320), p472_fe.
 #include "frontend/online/playerstats.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/widgetmgr.h"
@@ -26,8 +26,8 @@ PIN_FUNC(S0MenuSink);
 bool CInput::MenuBack(char player) { g_onlSink[22] = player; S0MenuSink(1, (int)this); return g_onlSink[23] != 0; }
 bool CInput::MenuUp(char player) { g_onlSink[22] = player; S0MenuSink(2, (int)this); return g_onlSink[24] != 0; }
 bool CInput::MenuDown(char player) { g_onlSink[22] = player; S0MenuSink(3, (int)this); return g_onlSink[25] != 0; }
-// 0x141400 CSfxPlayer::Func_141400: this=EAX; calls out (Play).
-void CSfxPlayer::Func_141400() { g_onlSink[26] = (int)this; g_onlClob(); }
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX; calls out (Play).
+void CSfxPlayer::PlayVertical() { g_onlSink[26] = (int)this; g_onlClob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
 void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
@@ -50,7 +50,7 @@ void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float
     g_onlSink[0] = ((volatile int *)this)[1];
     g_onlSink[1] = ((volatile int *)this)[2];
 }
-// Callees of CB3OnlinePlayerStatsPage::Func_AE800 (0xAE800, p491_fe).
+// Callees of CB3OnlinePlayerStatsPage::ShowSummary (0xAE800, p491_fe).
 #include "../../../src/cg1/valuedb/cgsid.cpp"            // CgsIDToString 0x1AECC0 (buf=EDI)
 #include "frontend/drivermenu.h"
 #include "frontend/widgetmgr.h"
@@ -65,7 +65,7 @@ static void (*volatile g_aeClob)();
 #include "camera/cartables.h"
 extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
 // 0x56F208, 0x56F1F4
-// i4o: escaped: Func_AE800 (0xAE800) loads it only after the icon's stores (42 -> MATCH).
+// i4o: escaped: ShowSummary (0xAE800) loads it only after the icon's stores (42 -> MATCH).
 void *volatile g_s0TexEscape[] = { &g_feTextures };
 // Address-only draw callbacks (0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -93,7 +93,7 @@ CTexture *CTexDict::Find(const char *name)
     return entries[g_aeSink[7]].tex;
 }
 // 0xECE60: this on the stack, list=EAX, four more on the stack, ret 0x18 (an 8-aligned frame).
-bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

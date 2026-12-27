@@ -88,11 +88,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     return true;
 }
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; g_feSink[13] = g_feSink[14] / g_feSink[15]; }
-void CB3PromptsComponent::Slot0(int arg) { g_feSink[13] = arg; }
+void CB3PromptsComponent::UpdateFrame(int arg) { g_feSink[13] = arg; }
 // 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
 static void (*volatile g_s5Clob)();
-void CSfxPlayer::Func_141400() { g_feSink[14] = (int)this; g_s5Clob(); }
-void CSfxPlayer::Func_141440() { g_feSink[15] = (int)this; g_s5Clob(); }
+void CSfxPlayer::PlayVertical() { g_feSink[14] = (int)this; g_s5Clob(); }
+void CSfxPlayer::PlaySelect() { g_feSink[15] = (int)this; g_s5Clob(); }
 void CB3MessageBoxComponent::Release() { g_feSink[1] = 1; }
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[4] = (int)spr; }
@@ -163,7 +163,7 @@ __declspec(noinline) void PromptCaller(const unsigned short *t)
 }
 
 // 0xCC440 is virtual slot 0: reached through the vtable, here by a qualified direct call.
-__declspec(noinline) void Slot0Caller(float dt) { g_w5A0.CB3MessageBoxComponent::Slot0(*(int *)&dt); }
+__declspec(noinline) void Slot0Caller(float dt) { g_w5A0.CB3MessageBoxComponent::UpdateFrame(*(int *)&dt); }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, bool accept)
 {
@@ -193,7 +193,7 @@ PFN_TouchCBE40 volatile g_pinTouchCBE40 = &CPinnedCBE40::Touch;
 extern "C" __declspec(dllexport) void HarnessEntry_widgets_003(int id, const unsigned short *t)
 {
     // 0x75E8D: text from the text bank, style 0xF, flag 0
-    g_widgetMgr.m_w0E70.SetPrompt(3, g_textBank->strings[id], 0xF, false);
+    g_widgetMgr.m_messageBox.SetPrompt(3, g_textBank->strings[id], 0xF, false);
     // 0x88466
-    g_widgetMgr.m_w0E70.SetPrompt(8, t, 1, false);
+    g_widgetMgr.m_messageBox.SetPrompt(8, t, 1, false);
 }

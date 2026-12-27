@@ -43,14 +43,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     FxListAdd(l, v);
     g_opaque();
     FxListAdd(l + 1, v);
-    g_slot.Expire();
+    g_slot.AddLandingRecord();
     g_sink = (int)g_slot.NextEntry();
     SFxObj *o = &g_fxobj;
     o->FlushItems();
     FxContactsAddAll();
-    g_sink = o->ClassifyAxes();
-    o->UpdateBoost();
-    o->UpdateTilt();
+    g_sink = o->ClassifyOrientation();
+    o->UpdateAirTime();
+    o->UpdateSlideState();
     FormatStrUnit(str, dst, fmt, unit);
     UpdateComboCollidingPairs(g_obj);
     // 0x18C52B (vehiclemodel 0x18C510): mov byte ptr [edi+0x118],0; call 0x17AF50 (fx=EDI)

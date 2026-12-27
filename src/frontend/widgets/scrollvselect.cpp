@@ -259,7 +259,7 @@ void CB3ScrollVSelectComponent::MoveBar(float t)
     bar->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, a, t, &g_feFade.m_white);
 }
 
-// MoveBar, inline, for Setup and for phases 2-4 of Slot0.
+// MoveBar, inline, for Setup and for phases 2-4 of UpdateFrame.
 static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->Raw<signed char>(0x59);
@@ -332,20 +332,20 @@ static __forceinline float FlashValue(float timer)
     return timer < krLabelPulseTime ? timer * krInvLabelPulsePeriod : -1.0f;
 }
 
-// Must stay a wrapper: a direct call from Slot0 changes the registers of FindSound (0x1C9E50).
+// Must stay a wrapper: a direct call from UpdateFrame changes the registers of FindSound (0x1C9E50).
 static __forceinline void ScrollMoveCue()
 {
-    g_sfx.Func_141400();
+    g_sfx.PlayVertical();
 }
 
 // A plain assignment would become a call of CVec4's operator= (0x116A0) here.
 static __forceinline void CopyColour(CVec4 &dst, const CVec4 &src) { dst.v = src.v; }
 
-// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z
+// FUNCTION: 0x000e33b0 ?UpdateFrame@CB3ScrollVSelectComponent@@UAEXH@Z
 // Slot 0, the per-frame update: phase 2 slides the labels in (staggered
 // by row), phases 3/4 slide them out (3 keeps the selected label and fades it), phase 5 redraws the
 // labels when the selection moved, then runs the selected label's flash.
-void CB3ScrollVSelectComponent::Slot0(int arg)
+void CB3ScrollVSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     switch (g_feFade.m_phase) {

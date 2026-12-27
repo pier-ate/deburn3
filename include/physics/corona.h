@@ -49,7 +49,7 @@ struct SFxCar
     char          m_10[0x68 - 0x10];    // +0x10 (passed on by pointer)
     bool          m_68;                 // +0x68
     char          pad69[0x18FA - 0x69];
-    bool          m_18fa;               // +0x18FA
+    bool          m_crashing;               // +0x18FA
     char          pad18FB[0x1900 - 0x18FB];
     unsigned char m_1900;               // +0x1900
 };
@@ -94,7 +94,7 @@ struct SFxCarVec30 { char pad00[0x30]; CVec4 v30; };       // +0x30 a position/d
 struct SFxHitCar
 {
     char         pad000[0x194];
-    float        m_194;                 // +0x194 intensity
+    float        m_hitStrength;                 // +0x194 intensity
     char         pad198[0x204 - 0x198];
     SFxCarVec30 *m_vecs;                // +0x204
     void HitSound(CB3EffectsManager *fx, int type);   // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4)
@@ -190,13 +190,13 @@ void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SFxMat
 
 
 // ---- 0x184AD0 (car impact effect) ----
-struct SFxImpRacer { char pad00[0x1920]; int m_1920; };
+struct SFxImpRacer { char pad00[0x1920]; int m_kind; };
 struct SFxImpDef { char pad00[0x34]; float m_34; };
-struct SFxImpDmg { char pad00[0x49C]; float m_49c; };
+struct SFxImpDmg { char pad00[0x49C]; float m_groundHeight; };
 struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
 {
     char         pad000[0x210];
-    bool         m_210;                 // +0x210
+    bool         crashed;                 // +0x210
     char         pad211[0xCC0 - 0x211];
     SFxImpDef   *def;                   // +0xCC0
     SFxImpDmg   *dmg;                   // +0xCC4
@@ -214,7 +214,7 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
 // ---- 0x186D50 (crash flash sparks) ----
 #include "core/vec2.h"
 struct SFxFlashDef { char pad00[0x30]; CVec4 pos; };        // +0x30
-struct SFxFlashDmg { char pad00[0x100C]; float m_100c; };   // +0x100C
+struct SFxFlashDmg { char pad00[0x100C]; float m_partTargetTime; };   // +0x100C
 struct SFxFlashCar                                          // CPlayerCar seen by 0x186D50
 {
     char         pad00[0xB0];
@@ -246,7 +246,7 @@ struct SFxTrailCar                                         // the car record as 
     SFxCarVec30   *m_vecs;                                 // +0x204 (+0x30 = last-frame position)
     char           pad208[0x2B0 - 0x208];
     SFxTrailOwner *owner;                                  // +0x2B0
-    float          m_2b4;                                  // +0x2B4 trail time left (0..1.5 s)
+    float          age;                                  // +0x2B4 trail time left (0..1.5 s)
     char           pad2B8[3];
     char           flag;                                   // +0x2BB passed on to the spawner
 };
@@ -259,19 +259,19 @@ struct SFxCrashRacer                                       // the racer at car+0
     char    pad00[0x16C4];
     float   m_16c4;                                        // +0x16C4
     char    pad16C8[0x1930 - 0x16C8];
-    CMatrix m_1930;                                        // +0x1930
+    CMatrix m_replayMatrix;                                        // +0x1930
     char    pad1970[0x19AB - 0x1970];
-    bool    m_19ab;                                        // +0x19AB
+    bool    m_atReplayPlace;                                        // +0x19AB
 };
-struct SFxCrashSlot { char pad00[0x27D0]; unsigned char m_27d0; };   // +0x27D0
+struct SFxCrashSlot { char pad00[0x27D0]; unsigned char m_playerIndex; };   // +0x27D0
 struct SFxCrashCarEx                                       // the car record as 0x1803C0 sees it
 {
     char           pad000[0x70];
-    CMatrix        m_70;                                   // +0x70
+    CMatrix        invMatrix;                                   // +0x70
     char           pad0B0[0x210 - 0xB0];
-    bool           m_210;                                  // +0x210
+    bool           crashed;                                  // +0x210
     char           pad211[0x215 - 0x211];
-    unsigned char  m_215;                                  // +0x215
+    unsigned char  driverKind;                                  // +0x215
     char           pad216[0xCC0 - 0x216];
     char          *def;                                    // +0xCC0 (+0x5C is the point source)
     SFxDamage     *damage;                                 // +0xCC4
@@ -285,9 +285,9 @@ struct SFxCrashCarEx                                       // the car record as 
     void UpdateEffects(CB3EffectsManager *fx);                     // 0x1803C0 (this=ESI, ret 4)
     void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting);   // 0x181610 (this=ECX, ret 0xC)
     void DoVehicleFire(CB3EffectsManager *fx, float intensity);    // 0x181780 (this=ECX, ret 8)
-    void DoVehicleSub184BE0(CB3EffectsManager *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
+    void DoBurningSparks(CB3EffectsManager *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
 };
-typedef char CheckSize_SFxCrashRacerOff[((char *)&((SFxCrashRacer *)0)->m_19ab - (char *)0) == 0x19AB ? 1 : -1];
+typedef char CheckSize_SFxCrashRacerOff[((char *)&((SFxCrashRacer *)0)->m_atReplayPlace - (char *)0) == 0x19AB ? 1 : -1];
 typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->slot - (char *)0) == 0x1580 ? 1 : -1];
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
 void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
@@ -308,7 +308,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
 
 // ---- 0x181780 (vehicle fire, per-point effect) ----
 struct SFxFirePts { char pad00[0x1690]; SFxGlowPoint *pts; char pad1694[0x16B7 - 0x1694]; unsigned char count; };   // +0x1690 / +0x16B7
-struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float m_54; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
+struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float speed; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
 struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
 // 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC): spawns one flame at pos.
 struct SSparkParticle                   // 0x30 bytes, stepped by UpdateSparks 0x18AF90
@@ -338,17 +338,17 @@ struct SFxUpdCar                                           // the car record as 
     char           pad00[0xB0];
     CVec4          m_b0;                                    // +0xB0
     char           padC0[0x1D0 - 0xC0];
-    CVec4          m_1d0;                                   // +0x1D0
-    CVec4          m_1e0;                                   // +0x1E0
+    CVec4          boxMax;                                   // +0x1D0
+    CVec4          boxMin;                                   // +0x1E0
     char           pad1F0[0x204 - 0x1F0];
-    SFxCarVec30   *m_204;                                   // +0x204
+    SFxCarVec30   *matrix;                                   // +0x204
     char           pad208[0xCC0 - 0x208];
     SFxFireDef    *def;                                     // +0xCC0
     SFxFireDmg    *damage;                                  // +0xCC4
 };
 typedef char CheckSize_SFxUpdCarDmg[((char *)&((SFxUpdCar *)0)->damage - (char *)0) == 0xCC4 ? 1 : -1];
 // 0x18A170 (this=ECX = the two vectors at car+0x1D0, three stack dwords, ret 0xC; world/vehiclefire).
-struct SFxCarRows { CVec4 a, b; void Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v); };
+struct SFxCarRows { CVec4 a, b; void StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v); };
 // 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC).
 // 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` must have the type
 // the body reads; do not cast it there.
@@ -363,7 +363,7 @@ struct SFxSteamKind
     int   stream;                       // +0x00
     float m04, m08, m0c, m10, m14, m18; // +0x04
     float m1c;                          // +0x1C (no known reader)
-    float m20, m24, m28, m2c, m30, m34; // +0x20
+    float m20, m24, sizeMin, sizeMax, m30, m34; // +0x20
 };
 typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
 extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
@@ -409,13 +409,13 @@ extern CRandom g_trailRng;              // 0x0045D1A0
 
 
 // ---- 0x184590 (hit effects: sparks, steam and rumble for one contact) ----
-struct SFxRumbleRacer { char pad00[0x18FA]; char m_18fa; char pad18FB[0x1920 - 0x18FB]; int m_1920; char pad1924[0x27D0 - 0x1924]; int m_27d0; };
+struct SFxRumbleRacer { char pad00[0x18FA]; char m_crashing; char pad18FB[0x1920 - 0x18FB]; int m_kind; char pad1924[0x27D0 - 0x1924]; int m_playerIndex; };
 struct SFxRumbleCar                      // the car record as 0x184590 sees it
 {
     char            pad000[0x204];
     const CVec4    *m_vec;              // +0x204
     char            pad208[8];
-    bool            m_210;              // +0x210
+    bool            crashed;              // +0x210
     char            pad211[0xCC0 - 0x211];
     char           *def;                // +0xCC0 (+0x34 float, +0x5C the point source)
     SFxImpDmg      *dmg;                // +0xCC4 (+0x49C float)

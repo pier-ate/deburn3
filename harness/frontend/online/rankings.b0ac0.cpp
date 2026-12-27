@@ -22,7 +22,7 @@ int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, 
     m_resultCount = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // 0x1BD1D0
@@ -38,7 +38,7 @@ int CLobbyClient::RequestRankTop(int board, int column, int sort, int count)
     m_busy = true;
     if (RankQueryRequest(m_rankQuery, 0, RANK_AROUND_TOP, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // 0x1BD250
@@ -55,7 +55,7 @@ int CLobbyClient::RequestRankUsers(int board, int column, int sort, int around, 
     m_resultCount = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, numUsers, users, numUsers, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // 0x1BDC90

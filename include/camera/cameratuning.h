@@ -18,7 +18,7 @@ struct CShotParams
 struct CShotCar
 {
     char pad00[0x204];
-    int  m_204;                 // +0x204
+    int  m_matrix;                 // +0x204
 };
 
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
@@ -26,10 +26,10 @@ struct CShotCar
 class CB3BehaviourOffset : public CCameraBase
 {
 public:
-    virtual void V01();                         // 0x15E040
+    virtual void Destruct();                         // 0x15E040
     virtual bool Prepare(CShotParams *p);       // slot 2, 0x15DC60
-    virtual void V03(int) {}                    // 0x249B0
-    virtual void V04(CCamOut *out, float dt);   // 0x15DCB0 (callee-pop 8; dt unused)
+    virtual void Release(int) {}                    // 0x249B0
+    virtual void Update(CCamOut *out, float dt);   // 0x15DCB0 (callee-pop 8; dt unused)
 
     char m_pad04[4];
     unsigned char m_08;                         // +0x08 index into the two per-mode point tables
@@ -233,13 +233,13 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 struct CChaseState
 {
     char  pad00[0x54];
-    float m_54;                 // +0x54 yaw offset (degrees)
-    float m_58;                 // +0x58 side sign
+    float m_yawOffset;                 // +0x54 yaw offset (degrees)
+    float m_sideSign;                 // +0x58 side sign
     float m_5c;                 // +0x5C
     float m_60;                 // +0x60
     float m_64;                 // +0x64
     float m_68;                 // +0x68
-    int   m_6c;                 // +0x6C racer slot
+    int   m_racerSlot;                 // +0x6C racer slot
     char  pad70[4];
     bool  m_74;                 // +0x74
     void Setup(int slot, int mode);                         // 0x15EF20

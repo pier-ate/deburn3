@@ -22,8 +22,8 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     g_lstClob();
     return true;
 }
-// 0xBC3E0 CB3BuddyDisplayComponent::Func_BC3E0: this=EAX; calls out.
-void CB3BuddyDisplayComponent::Func_BC3E0() { ALIGN_NEED(); g_lstSink[2] = (int)this + 1; g_lstClob(); }  // ebp8 frame: W
+// 0xBC3E0 CB3BuddyDisplayComponent::PlaceCursorBar: this=EAX; calls out.
+void CB3BuddyDisplayComponent::PlaceCursorBar() { ALIGN_NEED(); g_lstSink[2] = (int)this + 1; g_lstClob(); }  // ebp8 frame: W
 // 0xE3980 CB3ScrollVSelectComponent::DoRelease: this=ECX; calls out.
 void CB3ScrollVSelectComponent::DoRelease() { ((CLstPinned *)this)->Touch(); g_lstSink[3] = 1; }
 // 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns

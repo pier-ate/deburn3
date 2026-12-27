@@ -65,7 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     StartTrafficCrashing(tbl, owner, idx);
     VecCalls(p, recs, idx);
     StartCrashOfRaceCar(recs, g_car, idx, g_zeroB, g_zeroA);
-    g_netSession.Func_10C5B0(b);
+    g_netSession.SendExplodedTraffic(b);
     StopRaceCarCrashing(idx, recs);
     SetPartTarget(g_target, g_vehicle);
     HandleCrashingVehicleWorldCollision((CRecordTable *)&g_netSessionStorage[0], g_vehicle);

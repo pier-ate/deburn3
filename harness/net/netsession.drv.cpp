@@ -37,20 +37,20 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 bool NotifyLobbyEvent(int value, CNetSession *session);
 void __stdcall NetPollLobbyPeer(CNetSession *sess);
-void CNetSession::Func_1B7CC0() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
+void CNetSession::ClearAllPlayers() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
-void CNetPlayer::Func_1020A0() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); }
-// 0x101C90: this=EAX at its one call site (0xFC8F5 loop in Func_FC710).
-void CNetPlayer::Func_101C90() { g_sink = (int)this + 2; g_fp(); }
+void CNetPlayer::SendCarPose() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); }
+// 0x101C90: this=EAX at its one call site (0xFC8F5 loop in Update).
+void CNetPlayer::UpdateReceive() { g_sink = (int)this + 2; g_fp(); }
 volatile int g_sink2;
-void CNetSession::Func_1B7EB0() { CONV_STACK_THIS(); g_sink2 = (int)this + 1; g_fp(); }
-// 0x1B7EF0: this pushed on the stack (Func_FC710 0xFC8BB `push esi`).
-void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_fp(); }
-// g_buddyClient (0x57C1CC): Func_FC710's presence update names it directly.
+void CNetSession::SendMessages() { CONV_STACK_THIS(); g_sink2 = (int)this + 1; g_fp(); }
+// 0x1B7EF0: this pushed on the stack (Update 0xFC8BB `push esi`).
+void CNetSession::ReceiveMessages() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_fp(); }
+// g_buddyClient (0x57C1CC): Update's presence update names it directly.
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
-// schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
-// g_graphicsManager.m_netClock (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
+// schedule the m_countFramesDropped load after the float stores, unlike the game (98.2% unresolved).
+// g_graphicsManager.m_netClock (0x4D6B2C) escapes: the game loads it after ResetNumFramesDropped's this-> stores (esc274).
 void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_graphicsManager.m_netClock };
 
 
@@ -91,26 +91,26 @@ static void RunCtor() { g_netSession.CNetSession::CNetSession(); }
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {
     RunCtor();
-    g_netSession.Func_FC710();          // 0xFC8B1.. (this=ESI; p561)
-    g_netSession.Func_FCB30();
-    g_netSession.Func_FCB90();
-    g_netSession.Func_FD6B0();
-    g_netSession.Func_FDAC0();
-    g_netSession.Func_FCD60(n);
+    g_netSession.Update();          // 0xFC8B1.. (this=ESI; p561)
+    g_netSession.Destruct();
+    g_netSession.PrepareSyncTime();
+    g_netSession.RebuildPlayerList();
+    g_netSession.ResetNATStatusData();
+    g_netSession.SetNewHost(n);
     bool r = false;
     for (int i = 0; i < n; i++)
         if (g_netSession.m_players[i])
             r |= g_netSession.m_players[i]->PostTick();
     if (g_netSession.m_players[0]->TakeGrid(a, b))
         g_sink = 1;
-    g_netSession.Func_FC9F0();
-    g_netSession.Func_FC990();
-    g_netSession.Func_FCBF0();
-    if (g_netSession.Func_FCC90(a != 0))
+    g_netSession.Release();
+    g_netSession.PostUpdate();
+    g_netSession.SendHostKeepAlive();
+    if (g_netSession.IsHostAvailable(a != 0))
         g_sink++;
-    g_netSession.Func_FD400();
-    g_netSession.Func_FCE80(a != 0);
-    g_netSession.Func_FCE80(n != 0);
+    g_netSession.ResetNumFramesDropped();
+    g_netSession.UpdateHostKeepAlive(a != 0);
+    g_netSession.UpdateHostKeepAlive(n != 0);
     g_netSession.ParseLobbyAddress();
     if (NotifyLobbyEvent(n, sess))
         g_sink++;
@@ -119,10 +119,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
     if (g_netSession.IsGameOwner())
         g_sink++;
     NetPollLobbyPeer(sess);
-    g_netSession.Func_FC420();
-    if (g_netSession.Func_FC5D0(1))
+    g_netSession.Construct();
+    if (g_netSession.Prepare(1))
         g_sink++;
-    if (g_netSession.Func_FC5D0(0))
+    if (g_netSession.Prepare(0))
         g_sink++;
     return r;
 }

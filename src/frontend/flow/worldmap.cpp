@@ -53,7 +53,7 @@ extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp)
 #define g_viewSlot4CFAD0_ IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
 #define ER_(T, off) (*(T *)((char *)&g_eventRequest + (off)))
-#define SCR_(T, off) (*(T *)((char *)&g_screenMgr.m_s0CE0 + (off)))
+#define SCR_(T, off) (*(T *)((char *)&g_screenMgr.m_crashNav + (off)))
 
 // Event kind (g_eventRequest+0x3C) from the event-class id.
 static __forceinline int EventKindOf(CgsID id)
@@ -109,12 +109,12 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (b) {
         case 2:
-            g_screenMgr.m_s0CE0.Prepare(*(int *)g_fe5501F4_, *(bool *)g_fe550886_ ? 2 : 4, 2);
+            g_screenMgr.m_crashNav.Prepare(*(int *)g_fe5501F4_, *(bool *)g_fe550886_ ? 2 : 4, 2);
             return;
         case 0: {
             // result 0: the picked event
             ER_(int, 0xE0) = SCR_(int, 8);
-            CgsID want = g_widgetMgr.m_w0070.SelectedId();
+            CgsID want = g_widgetMgr.m_satNav.SelectedId();
             char *db = *(char **)g_eventDb4D1FE8_;
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
             // The bounds of the two outer loops must stand in their conditions, without a local.
@@ -195,21 +195,21 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
                 mode = 2;
             else
                 mode = 4;
-            g_screenMgr.m_s0CE0.Prepare(ER_(int, 0xE0), mode, 2);
+            g_screenMgr.m_crashNav.Prepare(ER_(int, 0xE0), mode, 2);
             return;
         }
         int sel = ER_(int, 0xE0);
         if (b == (int)((char *)&g_menuFlow + 0x260) && !Func_1E5C0(profile, sel)) {
-            g_screenMgr.m_s0CE0.Prepare(sel, 1, 0);
+            g_screenMgr.m_crashNav.Prepare(sel, 1, 0);
         } else if (b == (int)((char *)&g_menuFlow + 0x138)) {
             if (*(int *)(self + 0x1C) != *(int *)g_fe44CFC0_) {
                 sel = 0;
                 *(int *)(self + 0x18) = 0;
                 ER_(int, 0xE0) = 0;
             }
-            g_screenMgr.m_s0CE0.Prepare(sel, *(int *)(self + 0x18), 2);
+            g_screenMgr.m_crashNav.Prepare(sel, *(int *)(self + 0x18), 2);
         } else {
-            g_screenMgr.m_s0CE0.Prepare(sel, 0, 0);
+            g_screenMgr.m_crashNav.Prepare(sel, 0, 0);
         }
         return;
     }

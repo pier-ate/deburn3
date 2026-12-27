@@ -132,7 +132,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
 // FUNCTION: 0x000b89e0
 // Slot 0: moves the texts on, but only once the movie is running (0x4D4244 == 0x17); mode 7 has no movie. `arg` holds the
 // frame time as a float.
-void CB3AwardTextComponent::Slot0(int arg)
+void CB3AwardTextComponent::UpdateFrame(int arg)
 {
     if (m_mode == 7 || g_fe_4D4244 == 0x17) {
         m_time += *(float *)&arg;
@@ -167,11 +167,11 @@ struct CPromptTextView
     struct CFont  *font;                // +0x00
     const wchar_t *text;                // +0x04
     float          scale;               // +0x08 1 / the text's width factor
-    float          m_0c;                // +0x0C
-    unsigned char  m_10;                // +0x10
+    float          progress;                // +0x0C
+    unsigned char  colourStyle;                // +0x10
     char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  m_12;                // +0x12
-    unsigned char  m_13;                // +0x13
+    unsigned char  whiteness;                // +0x12
+    unsigned char  ignoreSizeCodes;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 extern const float krPromptSizeTable[3];  // 0x0054FE20
@@ -186,11 +186,11 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
-    view->m_0c = 0.0f;
-    view->m_10 = (unsigned char)a;
+    view->progress = 0.0f;
+    view->colourStyle = (unsigned char)a;
     view->type = (char)c;
-    view->m_12 = 0;
-    view->m_13 = (unsigned char)d;
+    view->whiteness = 0;
+    view->ignoreSizeCodes = (unsigned char)d;
     view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -366,11 +366,11 @@ typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
 // FindSound (0x1C9E50).
 static __forceinline void LayoutCueA()
 {
-    g_sfx.Func_1423F0();
+    g_sfx.PlayTrophy();
 }
 static __forceinline void LayoutCueB()
 {
-    g_sfx.Func_142420();
+    g_sfx.PlayDing();
 }
 
 // FUNCTION: 0x000b9180 ?Layout@CB3AwardTextComponent@@QAEXXZ

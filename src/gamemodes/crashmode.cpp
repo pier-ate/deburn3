@@ -70,8 +70,8 @@ const float krResultTime    = 3.0f;
 // ONLY-MATCHING: takes the addresses of these globals, so that the compiler reads them again after each call.
 __declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
 
-// FUNCTION: 0x00025fc0 ?V00@CB3OfflineSingleCrashLogic@@UAEXXZ
-void CB3OfflineSingleCrashLogic::V00() { m_51 = false; m_40 = 0; }
+// FUNCTION: 0x00025fc0 ?Construct@CB3OfflineSingleCrashLogic@@UAEXXZ
+void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
 
 // Raw field access for CRacer / CPlayerCar offsets that have no name yet.
 template <class T>
@@ -82,26 +82,26 @@ static inline T &RawField(void *base, int off)
 
 static const unsigned __int64 kEventFinishedStateId = 0x94413EA3518C496Cui64;   // app/splitscreenstage.cpp's name
 
-// FUNCTION: 0x00025fd0 ?V01@CB3OfflineSingleCrashLogic@@UAE_NXZ
-bool CB3OfflineSingleCrashLogic::V01()
+// FUNCTION: 0x00025fd0 ?Prepare@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::Prepare()
 {
     if (!static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->ResetSlotsAndFlag())
         return false;
-    m_51 = false;
+    m_finished51 = false;
     if (!g_raceOver) {
         g_752D80 = true;
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0xF, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
         flow1->Notify(0xF, 0);
-        m_40 = 1;
-        m_50 = false;
+        m_state = 1;
+        m_loadingTrack = false;
     }
     g_752D81 = false;
     RawField<short>(this, 0x4C) = 0;
     RawField<short>(this, 0x4E) = 0;
-    m_52 = false;
-    m_44 = -1.0f;
+    m_slowMotionArmed = false;
+    m_slowMotionStart = -1.0f;
     RawField<float>(this, 0x48) = -1.0f;
     RawField<char>(&g_graphicsManager, 0x63) = 0;
     RawField<bool>(this, 0x53) = false;
@@ -124,23 +124,23 @@ void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 
-// FUNCTION: 0x00026050 ?V02@CB3OfflineSingleCrashLogic@@UAEXXZ
-// Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_50) the music switches to mode 6
+// FUNCTION: 0x00026050 ?Update@CB3OfflineSingleCrashLogic@@UAEXXZ
+// Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_loadingTrack) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
 // end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
 // State 3: arms the racers' timers (3 s) and ends the race once every local racer has finished
 // (hud hidden; laps; or the delay), going to state 4 or 5. State 5: back to the front end.
 // Every state ends with the per-racer score update.
 // Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
-void CB3OfflineSingleCrashLogic::V02()
+void CB3OfflineSingleCrashLogic::Update()
 {
     CONV_ALIGN_NEED();
-    static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->Func_27700();
+    static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->UpdateSlots();
     int numRacers = g_raceState.numRacers;
     int i;
-    switch (m_40) {
+    switch (m_state) {
     case 1:
-        if (m_50) {
+        if (m_loadingTrack) {
             SetMusicMode6();
             if (g_4D538C) {
                 CStateMachine *flow0 = &g_playerFlows[0];
@@ -148,8 +148,8 @@ void CB3OfflineSingleCrashLogic::V02()
                 CStateMachine *flow1 = &g_playerFlows[1];
                 flow1->Notify(0xf, 0);
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
-                m_40 = 2;
-                m_50 = false;
+                m_state = 2;
+                m_loadingTrack = false;
                 g_40FC80 = true;
                 if (g_game.Is390())
                     g_graphicsManager.SetSplitViews();
@@ -161,16 +161,16 @@ void CB3OfflineSingleCrashLogic::V02()
             }
         } else {
             g_musicPlayer.SetModeOol(4);
-            if (!m_53) {
+            if (!m_introStarted) {
                 g_menuFlow.SetState(0x94413E532FEFE99Eui64, 0);
-                m_53 = true;
-                m_54 = false;
+                m_introStarted = true;
+                m_loadingScreenLeft = false;
             }
             if ((char)NoFlowActive()) {
                 if (g_musicPlayer.m_state == 13) {
-                    if (!m_54) {
+                    if (!m_loadingScreenLeft) {
                         FeExitScreen();
-                        m_54 = true;
+                        m_loadingScreenLeft = true;
                     }
                 }
             }
@@ -191,13 +191,13 @@ void CB3OfflineSingleCrashLogic::V02()
                     RawField<float>(r, 0x1350) = krStartCountdown;
             } while (++i < numRacers);
         }
-        if (m_52) {
-            float t = g_worldTime - m_44;
+        if (m_slowMotionArmed) {
+            float t = g_worldTime - m_slowMotionStart;
             if (t > krShowDelay) {
                 g_60EA24 = 1;
                 g_audio3EBFD0 = 1.0f;
-                m_44 = -1.0f;
-                m_52 = false;
+                m_slowMotionStart = -1.0f;
+                m_slowMotionArmed = false;
             } else if (t > 0.0f) {
                 g_60EA24 = 6;
                 g_audio3EBFD0 = 0.75f;
@@ -229,11 +229,11 @@ void CB3OfflineSingleCrashLogic::V02()
             }
             if (finish) {
                 bool hidden = false;
-                if (m_52) {
+                if (m_slowMotionArmed) {
                     g_60EA24 = 1;
                     g_audio3EBFD0 = 1.0f;
-                    m_44 = -1.0f;
-                    m_52 = false;
+                    m_slowMotionStart = -1.0f;
+                    m_slowMotionArmed = false;
                 }
                 if (!g_noFrontEndReturn && g_raceState.numLocal > 0) {
                     for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -243,23 +243,23 @@ void CB3OfflineSingleCrashLogic::V02()
                 }
                 if (hidden) {
                     if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_735524, 0x3AC) - 2) {
-                        m_51 = true;
+                        m_finished51 = true;
                         if (!g_noFrontEndReturn) {
-                            g_game.current->owner->Slot7();
+                            g_game.current->owner->OnChallengeFinishDriving();
                             OnRaceFinished(g_463C78);
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
                         }
                     } else {
                         g_hudManager.m_174 = 0;
                         g_hudManager.Setup();
-                        m_40 = 4;
+                        m_state = 4;
                         PrepareCrashAftermathPage(g_55A120);
                         NotifyLeader();
                         BreakerRefresh(&g_breakerState);
                         g_60EA24 = 1;
                         g_audio3EBFD0 = 1.0f;
-                        m_44 = -1.0f;
-                        m_52 = false;
+                        m_slowMotionStart = -1.0f;
+                        m_slowMotionArmed = false;
                         RawField<bool>(&g_game, 0x2E21D) = true;
                         if (!g_noFrontEndReturn) {
                             g_752D80 = true;
@@ -267,10 +267,10 @@ void CB3OfflineSingleCrashLogic::V02()
                         }
                     }
                 } else {
-                    m_48 = g_worldTime;
-                    m_40 = 5;
+                    m_finishTime = g_worldTime;
+                    m_state = 5;
                 }
-            } else if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
+            } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, p))
@@ -281,11 +281,11 @@ void CB3OfflineSingleCrashLogic::V02()
         }
         break;
     case 5:
-        if (g_worldTime - m_48 > krResultTime) {
-            m_51 = true;
+        if (g_worldTime - m_finishTime > krResultTime) {
+            m_finished51 = true;
             if (!g_noFrontEndReturn)
                 ReturnToFrontEnd();
-            m_40 = 6;
+            m_state = 6;
         }
         break;
     }
@@ -293,11 +293,11 @@ void CB3OfflineSingleCrashLogic::V02()
         ScoreUpdate(&g_raceState.racers[i]->progress);
 }
 
-// FUNCTION: 0x00026890 ?V04@CB3OfflineSingleCrashLogic@@UAEXXZ
-void CB3OfflineSingleCrashLogic::V04() { m_51 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x00026890 ?Release@CB3OfflineSingleCrashLogic@@UAEXXZ
+void CB3OfflineSingleCrashLogic::Release() { m_finished51 = false; m_state = 0; m_worldPrepared = false; }
 
 // FUNCTION: 0x000268a0
-int CB3OfflineSingleCrashLogic::Slot13()
+int CB3OfflineSingleCrashLogic::GetTitleType()
 {
     CTaskView *owner = (CTaskView *)g_game.current->owner;
     if (owner) {
@@ -318,7 +318,7 @@ int CB3OfflineSingleCrashLogic::Slot13()
 void CB3OfflineSingleCrashLogic::OnQuit()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
-    m_40 = 3;
+    m_state = 3;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0x11, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
@@ -332,19 +332,19 @@ void CB3OfflineSingleCrashLogic::OnQuit()
 }
 
 // FUNCTION: 0x000269a0
-void CB3OfflineSingleCrashLogic::V06()
+void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 {
     g_game.state = 4;
     g_4D538C = false;
     g_752D80 = false;
-    m_50 = true;
+    m_loadingTrack = true;
 }
 
-// FUNCTION: 0x000269c0 ?V10@CB3OfflineSingleCrashLogic@@UAEHXZ
-int CB3OfflineSingleCrashLogic::V10() { return 10; }
+// FUNCTION: 0x000269c0 ?GetHUDType@CB3OfflineSingleCrashLogic@@UAEHXZ
+int CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
 
 // FUNCTION: 0x000269d0
-bool CB3OfflineSingleCrashLogic::V33(int id)
+bool CB3OfflineSingleCrashLogic::ClearUpCrash(int id)
 {
     CRacer *racer = g_raceState.racers[id];
     int state = *(int *)((char *)racer + 0x16D8);
@@ -352,16 +352,16 @@ bool CB3OfflineSingleCrashLogic::V33(int id)
         racer->Retire(6);
     g_60EA24 = 1;
     g_audio3EBFD0 = 1.0f;
-    m_44 = -1.0f;
-    m_52 = false;
+    m_slowMotionStart = -1.0f;
+    m_slowMotionArmed = false;
     return false;
 }
 
 // FUNCTION: 0x00026a30
-bool CB3OfflineSingleCrashLogic::V09()
+bool CB3OfflineSingleCrashLogic::StartReplay()
 {
-    m_51 = false;
-    m_40 = 3;
+    m_finished51 = false;
+    m_state = 3;
     CStateMachine *flow0 = &g_playerFlows[0];
     flow0->Notify(0x14, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
@@ -369,7 +369,7 @@ bool CB3OfflineSingleCrashLogic::V09()
     return true;
 }
 
-// The kick of V21. ONLY-MATCHING: must stay a helper, so that V21 itself has no aligned local.
+// The kick of OnNonFatalCollision. ONLY-MATCHING: must stay a helper, so that OnNonFatalCollision itself has no aligned local.
 static __forceinline void KickSlotCar(CSlotCar *car)
 {
     CVec4 dir;
@@ -378,9 +378,9 @@ static __forceinline void KickSlotCar(CSlotCar *car)
     car->FireAirRamWithDirection(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
 }
 
-// FUNCTION: 0x00026a70 ?V21@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
+// FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
 // Slot 21: the other car's flags say it was hit hard; flag the racer and kick the slot car.
-void CB3OfflineSingleCrashLogic::V21(CRacer *racer, int arg)
+void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
     CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
     Func_197920(&racer->progress.opponent->progress, arg);
@@ -392,16 +392,16 @@ void CB3OfflineSingleCrashLogic::V21(CRacer *racer, int arg)
         RawField<float>(racer, 0x1538) = g_worldTime;
         CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, other, racer, 0);
         KickSlotCar(car);
-        m_44 = g_worldTime + krNextStepDelay;
-        m_52 = true;
+        m_slowMotionStart = g_worldTime + krNextStepDelay;
+        m_slowMotionArmed = true;
     }
 }
 
-// FUNCTION: 0x00026b40 ?V08@CB3OfflineSingleCrashLogic@@UAE_NXZ
-bool CB3OfflineSingleCrashLogic::V08() { return m_51; }
+// FUNCTION: 0x00026b40 ?HasStageFinished@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_finished51; }
 
 // FUNCTION: 0x00026b50
-void CB3OfflineSingleCrashLogic::V20(CCarEntity *car)
+void CB3OfflineSingleCrashLogic::OnPostCrashReset(CCarEntity *car)
 {
     CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {
@@ -411,44 +411,44 @@ void CB3OfflineSingleCrashLogic::V20(CCarEntity *car)
     }
 }
 
-// FUNCTION: 0x00026b90 ?V23@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z
-void CB3OfflineBurningLapLogic::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+// FUNCTION: 0x00026b90 ?OnTakedown@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z
+void CB3OfflineBurningLapLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
 // Slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
-void CB3OfflineSingleCrashLogic::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
 
 // Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
-void CB3OfflineSingleCrashLogic::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
-    m_4c[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
+    m_numCrashes[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
 }
 
-// FUNCTION: 0x00026ba0 ?V25@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
-bool CB3OfflineSingleCrashLogic::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
+// FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
+bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return true; }
 
-// FUNCTION: 0x00026bb0 ?GetQueryValue@CB3OfflineSingleCrashLogic@@UAEXHPBUCModeQuery@@PAH@Z
-void CB3OfflineSingleCrashLogic::GetQueryValue(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00026bb0 ?GetGameModeScore@CB3OfflineSingleCrashLogic@@UAEXHPBUCModeQuery@@PAH@Z
+void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
 {
     *out = *(const int *)((const char *)query + 0x84);
 }
 
 // FUNCTION: 0x00026bd0
-void CB3OfflineSingleCrashLogic::ResetForRace()
+void CB3OfflineSingleCrashLogic::OnWorldPrepared()
 {
-    CB3StageLogic::ResetForRace();
+    CB3StageLogic::OnWorldPrepared();
     for (int i = 0; i < g_raceState.numLocal; i++)
         g_raceState.racerPool[i].progress.startTimer = krFirstStartTimer;
 }
 
-// FUNCTION: 0x00026c10 ?Slot63@CB3OfflineSingleCrashLogic@@UAE_NXZ
-bool CB3OfflineSingleCrashLogic::Slot63() { if (m_40 == 4) return true; return false; }
+// FUNCTION: 0x00026c10 ?IsAftermathPlaying@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { if (m_state == 4) return true; return false; }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@CB3OfflineSingleCrashLogic@@QAEXXZ
-// Ends the race and opens the menu behind it. The modes' V02 have inlined copies (0x25271, 0x26F51).
-void CB3OfflineSingleCrashLogic::Func_26C20()
+// FUNCTION: 0x00026c20 ?EndEvent@CB3OfflineSingleCrashLogic@@QAEXXZ
+// Ends the race and opens the menu behind it. The modes' Update have inlined copies (0x25271, 0x26F51).
+void CB3OfflineSingleCrashLogic::EndEvent()
 {
-    m_51 = true;
-    g_game.b2E21E = true;
+    m_finished51 = true;
+    g_game.runWorldRequest = true;
     bool paused = g_noFrontEndReturn;
     if (!paused) {
         void *session = (void *)g_session;

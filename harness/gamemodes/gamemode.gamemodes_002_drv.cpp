@@ -24,9 +24,9 @@ class CModeStub : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
-    virtual void V00() {} virtual bool V01() { return true; } virtual void V02() {} virtual void V03() {} virtual void V04() {} virtual void OnQuit() {}
-    virtual int V10() { return 10; } virtual int Slot13() { return 13; } virtual void V20(CCarEntity *) {} virtual void V23(CRacer *, CRacer *) {}
-    virtual bool V25(int, CCarEntity *, CCarEntity *, int) { return false; }
+    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
+    virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
+    virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
     virtual void DamageRaceCar(CRacer *racer, int unused, int reason);
 };
 
@@ -44,6 +44,6 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_002(CB3StageLogic *
     if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
         ReturnToFrontEnd();
     mode->DamageRaceCar(&g_racer, 0, reason);
-    if (mode->Slot63())
+    if (mode->IsAftermathPlaying())
         g_sink++;
 }

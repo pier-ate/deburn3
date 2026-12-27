@@ -53,7 +53,7 @@ int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
     m_resultReady = false;
     m_resultCount = 0;
     LobbyApiRequest(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd550
@@ -73,7 +73,7 @@ int CLobbyClient::LeaveGame()
     m_resultReady = false;
     m_resultCount = 0;
     m_busy = true;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bd5f0
@@ -87,5 +87,5 @@ int CLobbyClient::MoveToLobby()
     m_resultReady = false;
     m_resultCount = 0;
     m_busy = true;
-    return GetRequestStatus();
+    return GetLobbyStatus();
 }

@@ -15,7 +15,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/p
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 extern CGlobeMesh *g_globeMesh;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_globeMesh
-void *volatile g_escape530[] = { &g_feFade.m_texDict.m_textureId, &g_memoryManager.m_rec904, &g_feFade.m_texDict.m_layers };
+void *volatile g_escape530[] = { &g_feFade.m_texDict.m_textureId, &g_memoryManager.m_globeData, &g_feFade.m_texDict.m_layers };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)
@@ -60,7 +60,7 @@ static __declspec(noinline) void CallerB() { FE_ALIGNED_FRAME(); g_w530.Show(); 
 static __declspec(noinline) void CallerC(int sel) { g_w530.Prepare(sel); g_sk[2] = g_sk[3]; }   // 0x74B98: mov ebx,0x555C90
 
 // 0xC6720 is vtable slot 0 (reached through the widget list): this=ECX, dt on the stack.
-static __declspec(noinline) void CallerD(int dt) { g_w530.CB3GlobeComponent::Slot0(dt); }
+static __declspec(noinline) void CallerD(int dt) { g_w530.CB3GlobeComponent::UpdateFrame(dt); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int target)
 {

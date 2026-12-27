@@ -71,7 +71,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
     g_p406t = (int)hit;
 }
 // 0x17DD20: this=EAX, car=ECX, the floats and the other car on the stack, ret 0xC.
-void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
+void CBreakerState::ShareContact(char *car, float a, float b, char *other)
 {
     CONV_STACK(a);
     CONV_STACK(b);

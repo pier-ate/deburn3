@@ -28,10 +28,10 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-void CB3PromptsComponent::Slot0(int arg) {}
+void CB3PromptsComponent::UpdateFrame(int arg) {}
 // 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
 void CB3PromptsComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[4] = 1; }
-void CB3MyBurnoutProgressPage::Slot1() {}
+void CB3MyBurnoutProgressPage::Release() {}
 CB3MyBurnoutProgressPage g_screenInst;
 
 // 0xD3ad0 SetValue: this=EAX, v on the stack, ret 4 (pads for Layout: NEED).
@@ -68,17 +68,17 @@ void CB3ProgressComponent::Layout()
     g_ssSink[18] = m_current;
     g_ssClob();
 }
-void CB3ProgressComponent::Slot0(int arg) {}
+void CB3ProgressComponent::UpdateFrame(int arg) {}
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    g_screenMgr.m_s1004.Func_806D0();       // 0x80431: push esi; call
+    g_screenMgr.m_myBurnoutProgress.RefreshPrompts();       // 0x80431: push esi; call
 }
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {
-    g_screenMgr.m_s1004.Show();             // 0x691BA: push 0x55A394
+    g_screenMgr.m_myBurnoutProgress.Show();             // 0x691BA: push 0x55A394
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
-    g_screenInst.CB3MyBurnoutProgressPage::Slot0();    // virtual slot 0, this=ECX
+    g_screenInst.CB3MyBurnoutProgressPage::Update();    // virtual slot 0, this=ECX
 }

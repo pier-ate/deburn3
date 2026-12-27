@@ -25,14 +25,14 @@ struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)
     void Release();                     // 0x0014CEC0 (this=EAX)
-    void Func_14A710();                 // 0x0014A710 (this=EAX; called by Init)
-    bool Func_14B600();                 // 0x0014B600 (this on the stack, ret 4; called by CAudioGame::Func_13EA20)
+    void LoadTuningDefaults();                 // 0x0014A710 (this=EAX; called by Init)
+    bool Prepare();                 // 0x0014B600 (this on the stack, ret 4; called by CAudioGame::PrepareStep)
     char m_pad[0x1A90 - 0x1150];
 };
 struct CAudioGame1A90
 {
     void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
-    void Func_145F60();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::Func_13EF40)
+    void Update();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::UpdateGameAudio)
     char m_pad[0x3440 - 0x1A90];
 };
 
@@ -40,22 +40,22 @@ struct CAudioGame1A90
 struct CAudioGame
 {
     char               m_pad00[4];
-    int                m_04;            // +0x04 (1 after Init)
-    int                m_08;            // +0x08 (1 after Init)
+    int                m_prepareStage;            // +0x04 (1 after Init)
+    int                m_numListeners;            // +0x08 (1 after Init)
     float              m_duckTime;      // +0x0C (0x0040E12C, CB3SoundListener's g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
     CVehicleSoundBanks m_banks;         // +0xC68
-    CAudioGame1150     m_1150;          // +0x1150
-    CAudioGame1A90     m_1a90;          // +0x1A90
+    CAudioGame1150     m_trackAudio;          // +0x1150
+    CAudioGame1A90     m_ambientAudio;          // +0x1A90
     CSfxPlayer         m_sfx;           // +0x3440 (g_sfx, 0x00411560)
-    float              m_34c0;          // +0x34C0
-    float              m_34c4;          // +0x34C4
+    float              m_lastProximityTime;          // +0x34C0
+    float              m_nextProximityTime;          // +0x34C4
     CMusicPlayer       m_music;         // +0x34C8 (g_musicPlayer, 0x004115E8)
     char               m_pad3AC4[0x3D28 - 0x34C8 - sizeof(CMusicPlayer)];
-    int                m_3d28;          // +0x3D28
-    int                m_3d2c;          // +0x3D2C
-    int                m_3d30;          // +0x3D30
-    int                m_3d34;          // +0x3D34
+    int                m_trackBank;          // +0x3D28
+    int                m_gameBank;          // +0x3D2C
+    int                m_takeTime;          // +0x3D30
+    int                m_takeVoice;          // +0x3D34
 
     CVehicleAudioSet *Vehicles() { return (CVehicleAudioSet *)m_vehicles; }
 
@@ -63,7 +63,7 @@ struct CAudioGame
     void Release();                     // 0x0013F1D0 (this=ESI)
     void StartTakeLoop();               // 0x0013F2C0 (this=EDI): starts the looped "take" cue, handle at +0x3D34
     void UpdateTakeLoop();              // 0x0013F3F0 (this=EDI): fades the take loop's volume and the music duck, stops it at 0
-    bool Func_13EA20();                 // 0x0013EA20 (this on the stack, ret 4): the staged audio prepare step (CB3World::Prepare)
+    bool PrepareStep();                 // 0x0013EA20 (this on the stack, ret 4): the staged audio prepare step (CB3World::Prepare)
 };
 
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).

@@ -148,7 +148,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
-    w->Slot0(g_feSink[12]);
+    w->UpdateFrame(g_feSink[12]);
     ALIGN_PROVIDER();
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.ShowMedal(g_feSink[7], (short)g_feSink[8]);

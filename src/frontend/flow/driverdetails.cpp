@@ -30,7 +30,7 @@ void CB3MyBurnoutStatsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s10A0.Show();
+        g_screenMgr.m_myBurnoutRewardsStats.Show();
         break;
 
     case FLOW_MSG_RESULT:

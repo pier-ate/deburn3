@@ -59,8 +59,8 @@ public:
     virtual void V02();
     virtual void V03();
     // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
-    void Func_1213A0();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
-    void Func_1213B0();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset
+    void ReleaseCrashed();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
+    void StopCrashing();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset
 
     char m_pad04[0x210 - 4];
     bool m_armed;                       // +0x210 (CB3CollidingBody::m_armed)

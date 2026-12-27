@@ -3,7 +3,7 @@
 //   P23_ICONSETUP 0xCB470 CB3ImageRowComponent::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
 //   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
 //   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
-//   P23_C9F50     0xC9F50 CB3HelpBarComponent::Func_C9F50 (this=ECX)
+//   P23_C9F50     0xC9F50 CB3HelpBarComponent::Prepare (this=ECX)
 //   P23_D5DD0     0xD5DD0 CB3ReplaySymbolComponent::Prepare (this=EBX)
 #ifndef HARNESS_P23_STANDINS_H
 #define HARNESS_P23_STANDINS_H
@@ -69,7 +69,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
 #endif
 
 #ifdef P23_C9F50
-bool CB3HelpBarComponent::Func_C9F50()
+bool CB3HelpBarComponent::Prepare()
 {
     SS_NEED();
     g_ssSink[10] <<= (int)this;
@@ -178,8 +178,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 #endif
 
 #ifdef P23_F141400
-// 0x141400 CSfxPlayer::Func_141400: this=EAX; calls out.
-void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0x141400 CSfxPlayer::PlayVertical: this=EAX; calls out.
+void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 #endif
 
 #endif

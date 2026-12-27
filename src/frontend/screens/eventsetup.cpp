@@ -56,8 +56,8 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
     b->items = items;
     b->style = style;
     b->kind = 4;
-    b->m_0e = m_0e;
-    b->m_10 = m_10;
+    b->m_disabled = m_0e;
+    b->m_choiceDisabled = m_10;
     b->m_04 = 0;
 }
 
@@ -78,16 +78,16 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
 }
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
@@ -119,9 +119,9 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
 {
     char *p = (char *)this;
     *(int *)(p + 0x20) = mode;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     // ONLY-MATCHING: SetCurrentScreen's four stores must all be volatile, so that they stay together and in order.
     *(void *MATCH_VOLATILE *)&g_feFade.m_screen = this;
@@ -212,7 +212,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     if (*(int *)(p + 0x6B8) >= countC)
         *(int *)(p + 0x6B8) = 0;
 
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x604 / 4]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x604 / 4]);
     switch (*(int *)(p + 0x20)) {      // must read the stored mode, not `mode`
 
     case 1:
@@ -228,16 +228,16 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
         ShowMenuThree(0);
         break;
     }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     *(int *)(p + 0x6C4) = 0;
     return true;
 }
 
 // FUNCTION: 0x0008cdb0
 // Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
-void CB3SingleEventGameOptionsPage::Slot0()
+void CB3SingleEventGameOptionsPage::Update()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
@@ -256,7 +256,7 @@ void CB3SingleEventGameOptionsPage::Slot0()
 // FindSound (0x1C9E50) takes its parameters in other registers.
 static __forceinline void EventMoveCue()
 {
-    g_sfx.Func_141400();
+    g_sfx.PlayVertical();
 }
 
 // FUNCTION: 0x0008cdf0 ?UpdateMenu@CB3SingleEventGameOptionsPage@@
@@ -400,10 +400,10 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
         return;
 
     int row = *(unsigned short *)(p + 0x24);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, *cur, krItemTextCentreX[type]);
-    if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
+    if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::PlayVertical inlined
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
             SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
@@ -438,10 +438,10 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
     *(int *)(p + 0x6B8) = 0;
     mode = *(int *)(p + 0x20);
     if (mode >= 0 && mode <= 2) {
-        g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
-        type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
+        type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, *(int *)(p + 0x6B8), krItemTextCentreX[type]);
     }
 }
 
@@ -452,8 +452,8 @@ static __forceinline void InitBodyRange(SMenuBody *b, const COptionRange *range,
     b->items = (void *)range;
     b->style = (unsigned char)(range->max - range->min);
     b->kind = 5;
-    b->m_0e = m_0e;
-    b->m_10 = m_10;
+    b->m_disabled = m_0e;
+    b->m_choiceDisabled = m_10;
     b->m_04 = 0;
 }
 
@@ -476,21 +476,21 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
     InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6c0);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, on, krItemTextCentreX[type]);
     }
 }
 
@@ -511,16 +511,16 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
 }
 
@@ -539,14 +539,14 @@ void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
     body->items = p + 0x518;
     body->style = style;
     body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0, body);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
 }
 

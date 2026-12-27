@@ -3,7 +3,7 @@
 //
 // The game's main menu is the screen at g_screenMgr+0 (CB3MainMenuPage; vtable 0x3ABFEC). PrepareMainMenuPage 0x77DC0 fills its
 // five rows (texts 0xD0 BURNOUT 3 WORLD TOUR, 0xD1 SINGLE EVENT, 0xD2 MULTIPLAYER, 0x90 XBOX LIVE, 0xD3 DRIVER DETAILS,
-// help lines 0xD4..0xD8) and Func_78160 0x78160 runs it: A on a row stores the row at g_screenMgr+4 and leaves with
+// help lines 0xD4..0xD8) and UpdateMenu 0x78160 runs it: A on a row stores the row at g_screenMgr+4 and leaves with
 // code 0 (on XBOX LIVE, while the g_netSession+0x9A55 flag is clear, it first shows the NTSC / PAL notice 0xF88 in
 // the prompt box and sets the flag). The flow state +0xC0 (CB3MainMenuState) hands code 0 to MainMenuNextPage 0x67B40, which
 // switches on g_screenMgr+4: 0 World Tour (+0x1A8), 1 Single Event (+0xE0), 2 split screen (+0x100, g_gameMode 2),
@@ -11,8 +11,8 @@
 //
 // Merged (classic_menu = 0):
 // - The main menu is built here with four rows (WORLD TOUR, SINGLE EVENT, MULTIPLAYER, DRIVER DETAILS) in the same
-//   screen object, so the game's own Func_78160 runs it. Its row index is the merged one; PortMainMenuResult maps it
-//   back (3 -> 4) before MainMenuNextPage sees it. Func_78160's notice for row 3 is kept away from DRIVER DETAILS by holding
+//   screen object, so the game's own UpdateMenu runs it. Its row index is the merged one; PortMainMenuResult maps it
+//   back (3 -> 4) before MainMenuNextPage sees it. UpdateMenu's notice for row 3 is kept away from DRIVER DETAILS by holding
 //   the notice flag set while the merged menu is up; whether the notice is still due is kept in s_noticeDue and the
 //   ONLINE row shows it, as XBOX LIVE did.
 // - MULTIPLAYER opens the choice screen (CMpChoiceScreen below): the MULTIPLAYER heading (style 0xE with the game's
@@ -75,7 +75,7 @@ bool &NoticeShown() { return *(bool *)((char *)&g_netSession + 0x9A55); }   // t
 
 bool Merged() { return !PortSettingsGet().classicMenu; }
 
-// The NTSC / PAL notice (text 0xF88) is shown once per Xbox Live session: Func_78160 shows it on row 3 while the flag
+// The NTSC / PAL notice (text 0xF88) is shown once per Xbox Live session: UpdateMenu shows it on row 3 while the flag
 // is clear (CNetSession clears it again, netsession.cpp). In the merged menu row 3 is DRIVER DETAILS, so the flag is
 // held set while the merged menu is up and s_noticeDue says whether ONLINE still owes the notice.
 bool s_noticeDue;
@@ -133,12 +133,12 @@ void OpenMergedMainMenu()
             pos = i;
     v->list.pos = (unsigned short)pos;
     v->list.count = kMergedRows;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
-    g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
-    g_widgetMgr.m_w0D80.Prepare(0x104, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
+    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[0x324 / 4]);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
+    g_widgetMgr.m_prompts.Prepare(0x104, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     v->state = 1;
     g_frontEnd.StopMovie();
     g_musicPlayer.SetMode(1);
@@ -147,8 +147,8 @@ void OpenMergedMainMenu()
 class CMpChoiceScreen : public CScreen
 {
 public:
-    void Slot0();                       // the per-frame input (the front end's screen tick)
-    void Slot1() {}                     // release: the widgets are released by CFeFade::Reset
+    void Update();                       // the per-frame input (the front end's screen tick)
+    void Release() {}                     // release: the widgets are released by CFeFade::Reset
 
     void Open(int cursor);
     void Leave(int code, bool accept);
@@ -179,17 +179,17 @@ void CMpChoiceScreen::Open(int cursor)
     }
     m_help[CHOICE_LOCAL] = g_textBank->strings[0x358 / 4];       // RACE OR CRASH AGAINST ANOTHER PLAYER
     m_help[CHOICE_ONLINE] = g_textBank->strings[0x35C / 4];      // PLAY BURNOUT 3 ONLINE
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
     // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleEventTextId
     // 0xC8710 picks by the current screen (4 = MULTIPLAYER for g_screenMgr+0x2A08, 0x55BD98): asked as that screen
     void *self = g_feFade.m_screen;
     g_feFade.m_screen = (char *)&g_screenMgr + 0x2A08;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x324 / 4]);    // SELECT OPTION
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x324 / 4]);    // SELECT OPTION
     g_feFade.m_screen = self;
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);                            // Back / Select
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);                            // Back / Select
+    g_widgetMgr.m_promptBar.Refresh();
     m_state = 1;
     g_frontEnd.StopMovie();
     g_musicPlayer.SetMode(1);
@@ -209,20 +209,20 @@ void CMpChoiceScreen::Leave(int code, bool accept)
         PlayFeBackSound();
 }
 
-// As the main menu's Slot0 0x782C0 / Func_78160 0x78160 and the SETTINGS menu's Slot0 0x852B0
-void CMpChoiceScreen::Slot0()
+// As the main menu's Update 0x782C0 / UpdateMenu 0x78160 and the SETTINGS menu's Update 0x852B0
+void CMpChoiceScreen::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     if (m_state == 0) {
         // the notice box (CB3MainMenuPage::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow
-        if (g_widgetMgr.m_w0E70.Poll(0, true) == 0)
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0)
             Leave(0, true);
         return;
     }
     if (g_game.input.MenuAccept(0)) {
         if (m_list.pos == CHOICE_ONLINE && s_noticeDue) {
-            // XBOX LIVE's notice (Func_78160: text 0xF88 in prompt 2, style 15), shown once as on the original
+            // XBOX LIVE's notice (UpdateMenu: text 0xF88 in prompt 2, style 15), shown once as on the original
             s_noticeDue = false;
             NoticeShown() = true;
             m_state = 0;
@@ -283,7 +283,7 @@ bool PortMainMenuResult(int code)
     }
     if (!Merged() || code != 0)
         return false;
-    // the merged main menu: Func_78160 stored the merged row
+    // the merged main menu: UpdateMenu stored the merged row
     int pos = OriginalRow();
     if (pos < 0 || pos >= kMergedRows)
         return false;

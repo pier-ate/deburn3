@@ -79,7 +79,7 @@ static inline void FlowPartArm(CPlayerFlowPart *part)
     FlowAt<char>(p, 0x31) = 0;
     FlowAt<float>(p, 0x18) = 0.0f;
     FlowAt<float>(p, 0x1C) = 0.0f;
-    part->m_33 = true;
+    part->m_active = true;
 }
 
 // FUNCTION: 0x00167f50
@@ -115,7 +115,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
             return;
         case 0xC:
             if (g_raceAfterClip) {
-                flow->Func_167CE0(0xD);
+                flow->SetActiveBehaviour(0xD);
                 flow->m_part.Reset();
             }
             return;

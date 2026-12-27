@@ -99,7 +99,7 @@ void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
         flow->m_camera = camera;
         flow->m_camera.Start();
     } else {
-        flow->Func_167CE0(2);
+        flow->SetActiveBehaviour(2);
     }
     flow->m_c47 = true;
 }

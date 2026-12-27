@@ -60,7 +60,7 @@ PIN_FUNC(sprintf);
 
 // CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_hudSink = a + b; }
-void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_hudSink = state; }
+void CB3HUDComponent::StartTransition(bool on, int state, int prevState) { g_hudSink = state; }
 
 // StepBarWidget 0x57040 is the real function now (src/hud/hudscore.cpp); its stand-in callees and globals are in
 // hudscore.step.cpp. CB3HUDScore::Update (0x58380) calls it.
@@ -257,7 +257,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_strikeout_56DB0(float dt, int
     g_strikeV->Update(dt);              // 0x54B20 is only reached through the vtable (esc513: a real virtual call;
                                         // the direct calls made Refresh 0x54700 aligned-entry, no `and esp,-8`: 413 -> 354)
     g_strike.UpdateTransition(dt, true, 0, 0);
-    g_strike.Slot2(true, i, 0);
+    g_strike.StartTransition(true, i, 0);
     g_sink = (int)g_strike.FindAward();
     g_sink = g_strike.m_icon.IsDone();
     g_sink = (int)&StrikeIconRunning;   // 0x56550: address-taken (stage callback)

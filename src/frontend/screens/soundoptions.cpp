@@ -68,9 +68,9 @@ struct CSoundScreenView
     SMenuBody   m_body0;                // +0x08
     SMenuBody   m_body1;                // +0x1C
     SMenuBody   m_body2;                // +0x30
-    int         m_rows[3];              // +0x44 what each row does (Func_82F30 switches on it)
+    int         m_rows[3];              // +0x44 what each row does (ShowRowValue switches on it)
     int         m_mode;                 // +0x50
-    bool        m_54;                   // +0x54
+    bool        m_leaving;                   // +0x54
 };
 typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1];
 
@@ -92,7 +92,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     CSoundScreenView *v = (CSoundScreenView *)this;
     SoundScreenAlign16();
     SetCurrentScreen(this);
-    v->m_54 = false;
+    v->m_leaving = false;
     v->m_mode = 0;
     SMenuBody *body = &v->m_body0;
     {
@@ -103,8 +103,8 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     body->kind = 7;
     body->items = 0;
     body->style = 0x13;
-    body->m_0e = 0;
-    body->m_10 = 0;
+    body->m_disabled = 0;
+    body->m_choiceDisabled = 0;
     body->m_04 = 0;
     v->m_rows[0] = 0;
     int count = 1;
@@ -115,8 +115,8 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
         v->m_body1.kind = 7;
         v->m_body1.items = 0;
         v->m_body1.style = 0x13;
-        v->m_body1.m_0e = 0;
-        v->m_body1.m_10 = 0;
+        v->m_body1.m_disabled = 0;
+        v->m_body1.m_choiceDisabled = 0;
         v->m_body1.m_04 = 0;
         count = 2;
         *row++ = 1;
@@ -126,8 +126,8 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
             v->m_body2.style = 2;
             v->m_body2.items = g_soundMenuTexts;
             v->m_body2.kind = 4;
-            v->m_body2.m_0e = 0;
-            v->m_body2.m_10 = 0;
+            v->m_body2.m_disabled = 0;
+            v->m_body2.m_choiceDisabled = 0;
             v->m_body2.m_04 = 0;
             *row = 2;
             *(volatile int *)&count = 3;        // ONLY-MATCHING: volatile, stored in its stack slot here
@@ -149,11 +149,11 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     case 1:
     case 2: {
         a = 0x18A;
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
-        CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        fader.m_64 = g_feFade.m_19fd;
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0x183]);
+        CB3BackgroundComponent &fader = g_widgetMgr.m_background;
+        int lo = g_widgetMgr.m_background.m_layer + 1;
+        int hi = g_widgetMgr.m_background.m_layer + 2;
+        fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
         fader.m_style = 7;
@@ -167,25 +167,25 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     }
     case 3:
         a = 0x10A;
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x183]);
-        g_widgetMgr.m_w0000.Open(0);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x183]);
+        g_widgetMgr.m_background.Open(0);
         g_sfx.StartSpeakerTest();
         break;
     }
-    g_widgetMgr.m_w0D80.Prepare(PromptMask(a, 0), c);
-    g_widgetMgr.m_w0B9C.OpenList((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_prompts.Prepare(PromptMask(a, 0), c);
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
+    g_widgetMgr.m_promptBar.Refresh();
     int shown = count;
     for (int i = 0; i < shown; i++)
-        Func_82F30(i);
+        ShowRowValue(i);
     return true;
 }
 
-// FUNCTION: 0x00082bb0 ?Slot0@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
+// FUNCTION: 0x00082bb0 ?Update@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
 // Idle input of the sound-options screen: runs the sound test of the row under the cursor, then (once the
 // screen is showing) up/down move the cursor, left/right change the volume or toggle the option under it, and
 // select/back/accept leave.
-void CB3MyBurnoutSettingsAudioPage::Slot0()
+void CB3MyBurnoutSettingsAudioPage::Update()
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
     int row = v->m_rows[v->m_list.pos];
@@ -201,7 +201,7 @@ void CB3MyBurnoutSettingsAudioPage::Slot0()
     if (g_feFade.m_phase != 5)
         return;
     if (v->m_mode != 3 && !g_fe_5A3759)
-        who = (char)g_game.feLocalPlayer;
+        who = (char)g_game.pausedBy;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
 
     if (pad->menu.rep[kMenuUp].pressed && v->m_list.pos != 0) {
@@ -234,8 +234,8 @@ void CB3MyBurnoutSettingsAudioPage::Slot0()
             break;
         }
         if (beep)
-            g_sfx.Func_141400();
-        Func_82F30(v->m_list.pos);
+            g_sfx.PlayVertical();
+        ShowRowValue(v->m_list.pos);
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     } else if (pad->menu.rep[kMenuRight].pressed) {
@@ -265,13 +265,13 @@ void CB3MyBurnoutSettingsAudioPage::Slot0()
             break;
         }
         if (beep)
-            g_sfx.Func_141400();
-        Func_82F30(v->m_list.pos);
+            g_sfx.PlayVertical();
+        ShowRowValue(v->m_list.pos);
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     } else if (pad->menu.rep[5].pressed) {
         float t = g_feFadeDuration;
-        v->m_54 = true;
+        v->m_leaving = true;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = t;
@@ -294,7 +294,7 @@ void CB3MyBurnoutSettingsAudioPage::Slot0()
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[6].pressed) {
-        v->m_54 = true;
+        v->m_leaving = true;
         g_menuFlow.Notify(0x4A, 0);
         LeaveSoundScreen(3, false);
         PlayFeBackSound();
@@ -304,23 +304,23 @@ void CB3MyBurnoutSettingsAudioPage::Slot0()
 // FUNCTION: 0x00082f10
 // Restarts the sound-test countdown; the screen's "busy" flag is cleared again unless it is
 // being left.
-void CB3MyBurnoutSettingsAudioPage::Slot1()
+void CB3MyBurnoutSettingsAudioPage::Release()
 {
     g_sfx.m_testTimer = 1;
-    if (!m_54)
-        g_feFade.m_19fe = false;
+    if (!m_leaving)
+        g_feFade.m_inGameMenu = false;
 }
 
 // FUNCTION: 0x00082f30
 // Shows the value of option row i (selected by the row's kind) on the sound-options menu.
-void CB3MyBurnoutSettingsAudioPage::Func_82F30(int i)
+void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
 {
     int value;
     int type;
     int volume;
     switch (((int *)this)[0x11 + i]) {
     case 2: {
-        unsigned char t = g_widgetMgr.m_w0B9C.Items()[i].type;
+        unsigned char t = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
         if (t == 0 || t == 6)
             return;
         type = t;
@@ -330,17 +330,17 @@ void CB3MyBurnoutSettingsAudioPage::Func_82F30(int i)
     case 1:
         volume = g_audioVolumeA;
         value = volume / 5;
-        g_widgetMgr.m_w0B9C.Items()[i].m_00[0xc] = (char)value;
-        type = g_widgetMgr.m_w0B9C.Items()[i].type;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xc] = (char)value;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
         break;
     case 0:
         volume = g_audioVolumeB;
         value = volume / 5;
-        g_widgetMgr.m_w0B9C.Items()[i].m_00[0xc] = (char)value;
-        type = g_widgetMgr.m_w0B9C.Items()[i].type;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xc] = (char)value;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
         break;
     default:
         return;
     }
-    g_widgetMgr.m_w0B9C.SetItem(i, value, krItemTextCentreX[type]);
+    g_widgetMgr.m_vOptionsSelect.SetItem(i, value, krItemTextCentreX[type]);
 }

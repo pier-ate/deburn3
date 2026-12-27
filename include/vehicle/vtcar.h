@@ -37,50 +37,50 @@ public:
     void SetFlagAndReset();                             // 0x107940 (slot 3 of C_vt_003B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
-    void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
+    void CollideLoosePart();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
     void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp): the function is CVehicleBaseView::CollideWithWorld (vehiclesim.h)
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
-    CMatrix       m_70;                                 // +0x70 copy of the world matrix
+    CMatrix       m_invMatrix;                                 // +0x70 copy of the world matrix
     char          padB0[0xBC - 0xB0];
     float         m_BC;                                 // +0xBC
-    CVec4         m_C0;                                 // +0xC0
+    CVec4         m_direction;                                 // +0xC0
     char          padD0[0xE0 - 0xD0];
-    CVec4         m_E0;                                 // +0xE0
-    CVec4         m_F0;                                 // +0xF0
+    CVec4         m_angMomentum;                                 // +0xE0
+    CVec4         m_impulse;                                 // +0xF0
     char          pad100[0x150 - 0x100];
     CVec4         m_150;                                // +0x150
-    CVec4         m_160;                                // +0x160 (the 0x60 bytes from here are cleared)
-    CVec4         m_170;                                // +0x170
+    CVec4         m_contactPoint;                                // +0x160 (the 0x60 bytes from here are cleared)
+    CVec4         m_contactNormal;                                // +0x170
     char          pad180[0x190 - 0x180];
-    short         m_190;                                // +0x190
+    short         m_contactSurface;                                // +0x190
     char          pad192[2];
-    float         m_194;                                // +0x194
-    int           m_198;                                // +0x198
+    float         m_hitStrength;                                // +0x194
+    int           m_contactKind;                                // +0x198
     char          pad19C[0x1CC - 0x19C];
-    float         m_1CC;                                // +0x1CC (copied into the query position's w)
+    float         m_boundRadius;                                // +0x1CC (copied into the query position's w)
     char          pad1D0[0x200 - 0x1D0];
     CContactList *m_contacts;                           // +0x200
     CMatrix      *m_matrix;                             // +0x204 world matrix (row 3 = position)
     char          pad208[0x20E - 0x208];
-    bool          m_20E;                                // +0x20E
+    bool          m_atRest;                                // +0x20E
     char          pad20F;
     bool          m_armed;                              // +0x210
     char          pad211;
-    bool          m_212;                                // +0x212
+    bool          m_touching;                                // +0x212
     char          pad213[0x215 - 0x213];
     char          m_control;                            // +0x215 1 = local human player
     char          m_section;                            // +0x216 section the car is in, -1 = none
     char          m_stream;                             // +0x217 index of the world streamer used
     char          m_armValue;                           // +0x218
     char          pad219[0x260 - 0x219];
-    CVec4         m_260;                                // +0x260
+    CVec4         m_centreOffset;                                // +0x260
     char          pad270[0x2B0 - 0x270];
-    int           m_2B0;                                // +0x2B0
-    float         m_2B4;                                // +0x2B4
+    int           m_ownerCar;                                // +0x2B0
+    float         m_age;                                // +0x2B4
     char          pad2B8[2];
-    char          m_2BA;                                // +0x2BA
+    char          m_partKind;                                // +0x2BA
     char          m_2BB;                                // +0x2BB
     char          pad2BC[0x4D0 - 0x2BC];
 };

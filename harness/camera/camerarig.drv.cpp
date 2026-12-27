@@ -107,7 +107,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
 extern float g_camDampTime;
 CB3BehaviourCluster g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
-bool CB3BehaviourAftermath::V02(CCamOut *) { g_sink = 12; return true; }
+bool CB3BehaviourAftermath::Prepare(CCamOut *) { g_sink = 12; return true; }
 void CB3BehaviourAftermath::Update(CCamOut *, float) { g_sink = 14; }
 CB3BehaviourAftermath g_vt93BC;
 
@@ -135,7 +135,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     r->Export(o);                       // 0x15b571
     r->Refresh();
     r->Resume(a);                       // 0x15a01b / 0x159e72
-    g_sink = ((CB3BehaviourCluster *)r)->Fill(o);     // virtual slot 2
+    g_sink = ((CB3BehaviourCluster *)r)->Prepare(o);     // virtual slot 2
     r->Start(g_sink, (CRigOwner *)o, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }
 

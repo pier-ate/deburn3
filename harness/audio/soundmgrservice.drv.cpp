@@ -46,8 +46,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 void *volatile g_escapeSoundMgr = &g_soundMgr;
 
 // CSoundMgr's virtuals (vtable 0x3AD174), owned by other TUs.
-void CSoundMgr::Slot0() { g_sink = 10; }
-void CSoundMgr::Slot1() { g_sink = 11; }
-bool CSoundMgr::Slot2() { g_sink = 12; return false; }
+void CSoundMgr::PauseAll() { g_sink = 10; }
+void CSoundMgr::UnpauseAll() { g_sink = 11; }
+bool CSoundMgr::IsPaused() { g_sink = 12; return false; }
 void CSoundMgr::LoadEffects() { g_sink = 13; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }

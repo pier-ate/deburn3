@@ -64,11 +64,11 @@ struct CPromptTextView
     struct CFont  *font;                // +0x00
     const wchar_t *text;                // +0x04
     float          scale;               // +0x08 1 / the text's width factor
-    float          m_0c;                // +0x0C
-    unsigned char  m_10;                // +0x10
+    float          progress;                // +0x0C
+    unsigned char  colourStyle;                // +0x10
     char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  m_12;                // +0x12
-    unsigned char  m_13;                // +0x13
+    unsigned char  whiteness;                // +0x12
+    unsigned char  ignoreSizeCodes;                // +0x13
     float          tableValue;          // +0x14 krPromptSizeTable[index]
 };
 
@@ -90,11 +90,11 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
-    view->m_0c = 0.0f;
-    view->m_10 = (unsigned char)a;
+    view->progress = 0.0f;
+    view->colourStyle = (unsigned char)a;
     view->type = (char)c;
-    view->m_12 = 0;
-    view->m_13 = (unsigned char)d;
+    view->whiteness = 0;
+    view->ignoreSizeCodes = (unsigned char)d;
     view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -192,12 +192,12 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     int count = MeasurePromptText(&spr->size, view);
     if (count == 0)
         return;
-    if (view->m_0c >= 1.0f) {
+    if (view->progress >= 1.0f) {
         PromptDrawA(spr, ctx);
         return;
     }
     CVec4 mid, lo;                          // must stay two vectors, not a struct
-    switch (view->m_10) {
+    switch (view->colourStyle) {
     case 5:
         mid.v = kInfoColourLeft.v;
         lo.v = kInfoColourRight.v;
@@ -211,8 +211,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         lo.v = mid.v;
         break;
     }
-    mid = LerpCall(mid, g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
-    lo = LerpCall(lo, g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
+    mid = LerpCall(mid, g_colourWhite, (float)view->whiteness * 0.003921569f) * spr->colour;
+    lo = LerpCall(lo, g_colourWhite, (float)view->whiteness * 0.003921569f) * spr->colour;
 
     const CVec2 &size = spr->size;
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);     // must stay a vector
@@ -244,7 +244,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     rng.b = 0x75bcd15;
     rng.a = -0x75bcd16;
     do {
-        float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->m_0c + view->m_0c);
+        float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->progress + view->progress);
         float fade = ClampF(r, 0.0f, 1.0f);
         if (fade < 1.0f) {
             float t = ClampF((quad[3].x + quad[0].x) * inv, 0.0f, 1.0f);
@@ -573,7 +573,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     size.x = view->tableValue * size.x * view->scale;
     int idx = 3;
     float one = kPromptUnit;            // the pen's step below must stay a product of three factors
-    if (*text == 0x5c && view->m_13 == 0) {
+    if (*text == 0x5c && view->ignoreSizeCodes == 0) {
         text++;
         idx = *text - 0x31;
         text++;
@@ -632,7 +632,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
         if (!(g->uv.x >= kPromptZero) && text[1] == 0x5c)
             adv *= krPromptHalfA;
         pen.x += (glyphScale.x * one) * adv;
-        if (ch == 0x5c && view->m_13 == 0) {
+        if (ch == 0x5c && view->ignoreSizeCodes == 0) {
             text++;
             idx = *text - 0x31;
             text++;
@@ -722,9 +722,9 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CVec2 pos;
     CVec2 span;
     CVec2 dir;
-    if (view->type == 1 && !(Abs(view->m_0c) <= 1.5258789e-05f)) {
+    if (view->type == 1 && !(Abs(view->progress) <= 1.5258789e-05f)) {
         CVec4 sc;
-        sc.v = SinCosVec(view->m_0c).v;
+        sc.v = SinCosVec(view->progress).v;
         float k = spr->size.x / spr->size.y;
         k *= view->scale;
         // v' = xAxis * v.x + yAxis * v.y
@@ -769,7 +769,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         CVec2 o5 = pos - offA;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
-    unsigned char style = view->m_10;
+    unsigned char style = view->colourStyle;
     switch (style) {
     case 0:
         Draw2DTexturedStrip(&spr->colour, &pos, g_2dCorners, count, g_2dUVs);
@@ -778,7 +778,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     case 2:
     case 3:
         PromptGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
-                            (float)view->m_12 * 0.003921569f);
+                            (float)view->whiteness * 0.003921569f);
         return;
     case 4:
     case 5: {
@@ -791,7 +791,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
             to.v = kInfoColourRight.v;
         }
         // dir and span the other way round than for DrawGradientQuads (0x5B63F): the fade runs along the text, not across it
-        DrawFadeQuads(&spr->colour, &from, &to, &pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
+        DrawFadeQuads(&spr->colour, &from, &to, &pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->whiteness * 0.003921569f);
         return;
     }
     }
@@ -877,12 +877,12 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     int count = MeasurePromptText(&spr->size, view);
     if (count == 0)
         return;
-    if (view->m_0c >= 1.0f) {
+    if (view->progress >= 1.0f) {
         PromptDrawA(spr, ctx);
         return;
     }
     CVec4 mid, lo;                          // must stay two vectors, as in StrikeSpriteDraw
-    switch (view->m_10) {
+    switch (view->colourStyle) {
     case 0:
         mid.v = g_colourWhite.v;
         lo.v = g_colourWhite.v;
@@ -896,8 +896,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         lo.v = kInfoColourRight.v;
         break;
     }
-    mid.v = LerpCall(g_colourWhite, mid, view->m_0c).v;
-    lo.v = LerpCall(g_colourWhite, lo, view->m_0c).v;
+    mid.v = LerpCall(g_colourWhite, mid, view->progress).v;
+    lo.v = LerpCall(g_colourWhite, lo, view->progress).v;
     CVec2 offB(view->scale * krPromptShadowDistance, krPromptShadowDistance);
     offB *= spr->size;
     CVec2 far2 = offB * 2.777778f;          // 0.1f / krPromptShadowDistance; must stay the number
@@ -909,7 +909,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
     CVec4 halfBlack = black * krPromptHalfC;
-    float t15 = view->m_0c * krPromptSwellScale;
+    float t15 = view->progress * krPromptSwellScale;
     float grow;
     grow = MinF(1.0f, t15);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
@@ -919,7 +919,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     c.x *= t15;
     c.y *= spr->size.y;
     count = quads * 6 - 2;
-    float amp = MaxF(0.8f - view->m_0c, 0.0f);
+    float amp = MaxF(0.8f - view->progress, 0.0f);
     CVec2 inv(1.0f / spr->size.x, 1.0f);
     DivX(inv, view->scale);
     DivY(inv, spr->size.y);
@@ -943,10 +943,10 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 }
                 CVec2 uv = MulInv(*p, inv);
                 CVec4 ang;
-                ang.x = PromptEase(view->m_0c) * 23.0f + XOf(uv) * krPromptSwellScale;
-                ang.y = view->m_0c * 9.0f + YOf(uv) * 4.0f;
-                ang.z = view->m_0c * 7.0f + XOf(uv) * 2.5f;
-                ang.w = PromptEase(view->m_0c) * 19.0f + YOf(uv);
+                ang.x = PromptEase(view->progress) * 23.0f + XOf(uv) * krPromptSwellScale;
+                ang.y = view->progress * 9.0f + YOf(uv) * 4.0f;
+                ang.z = view->progress * 7.0f + XOf(uv) * 2.5f;
+                ang.w = PromptEase(view->progress) * 19.0f + YOf(uv);
                 ang = PromptCos4(ang);  // must go back into the angles
                 CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
                 CVec2 wobble(Get(a.x) * avg.x, Get(a.y) * avg.y);
@@ -980,11 +980,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         CVec2 o5 = spr->pos - offA;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
-    if (view->m_10 != 0) {
-        if (view->m_10 > 3 && view->m_10 <= 5) {
+    if (view->colourStyle != 0) {
+        if (view->colourStyle > 3 && view->colourStyle <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
-            float fade = (float)view->m_12 * 0.003921569f;
+            float fade = (float)view->whiteness * 0.003921569f;
             // dir and span in this order, as in PromptDrawA (0x5BFCA)
             DrawFadeQuads(&spr->colour, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }
@@ -993,8 +993,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
     // must stay: the offset in one expression, with the scale written out in it
-    CVec2 g = spr->size * grow * 0.5f * (1.0f - (view->m_0c + 1.0f));
-    float k = view->m_0c + 1.0f;
+    CVec2 g = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
+    float k = view->progress + 1.0f;
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (j = 0; j < 4; j++) {
@@ -1006,13 +1006,13 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     PromptFixStripJoins(j);     // GAME BUG (0x5C24E): as above
     CVec4 ghost;
     ghost.v = spr->colour.v;
-    ghost.w = 1.0f - view->m_0c;
+    ghost.w = 1.0f - view->progress;
     Set2DMode(1);
-    if (view->m_10 != 0) {
-        if (view->m_10 > 3 && view->m_10 <= 5) {
+    if (view->colourStyle != 0) {
+        if (view->colourStyle > 3 && view->colourStyle <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
-            float fade = (float)view->m_12 * 0.003921569f;
+            float fade = (float)view->whiteness * 0.003921569f;
             // dir and span as above (0x5C334)
             DrawFadeQuads(&ghost, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }

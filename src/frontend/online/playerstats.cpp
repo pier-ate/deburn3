@@ -88,7 +88,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
@@ -129,18 +129,18 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     view->items[1].text = g_textBank->strings[0x140 / 4];
     view->items[1].enabled = false;
     view->items[1].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
+    g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
 
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x338 / 4]);
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x105, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x338 / 4]);
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_promptBar.Refresh();
 
     const unsigned short *help = g_textBank->strings[0x360 / 4];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
 
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *prompt = g_textBank->strings[0x2624 / 4];
@@ -150,12 +150,12 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
     if (g_promptButtons[0].second <= 9)
         button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
+    g_widgetMgr.m_messageBox.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
 
     RawAt<char>(screen, 0xC1C) = 0;
     int status = 1;                         // 1 = failed
-    if (LobbyTrackerGetRows(g_netSession.m_lobby.m_4b0) > 0) {
-        if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
+    if (LobbyTrackerGetRows(g_netSession.m_lobby.m_statsTracker) > 0) {
+        if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_statsTracker, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
             lobby->m_busy = true;
             lobby->m_aborted = false;
@@ -163,19 +163,19 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             lobby->m_resultReady = false;
             lobby->m_resultCount = 0;
             lobby->m_4b4 = true;
-            status = lobby->GetRequestStatus();
+            status = lobby->GetLobbyStatus();
         } else {
             g_netSession.m_lobby.m_4b4 = false;
         }
     }
     if (status == 1) {
         RawAt<char>(screen, 0xC1C) = 3;
-        if (g_widgetMgr.m_w0E70.m_active)
-            g_widgetMgr.m_w0E70.DoRelease();
-        if (g_widgetMgr.m_w0AC4.m_active)
-            g_widgetMgr.m_w0AC4.Release();
-        if (g_widgetMgr.m_w49D0.m_active)
-            g_widgetMgr.m_w49D0.DoRelease();
+        if (g_widgetMgr.m_messageBox.m_active)
+            g_widgetMgr.m_messageBox.DoRelease();
+        if (g_widgetMgr.m_vSelect.m_active)
+            g_widgetMgr.m_vSelect.Release();
+        if (g_widgetMgr.m_table.m_active)
+            g_widgetMgr.m_table.DoRelease();
         const unsigned short *const *strings2 = g_textBank->strings;
         prompt = strings2[0x2748 / 4];
         button1 = 0;
@@ -184,7 +184,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             button1 = strings2[g_buttonTextIds[g_promptButtons[2].first]];
         if (g_promptButtons[2].second <= 9)
             button2 = strings2[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(2, prompt, button1, button2, 0, false);
+        g_widgetMgr.m_messageBox.SetPromptTexts(2, prompt, button1, button2, 0, false);
     }
     return true;
 }
@@ -206,54 +206,54 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 // Formats a signed number with the thousands separator.
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                                       *p_++ = g_minusSign;                        }                                               StatDigits(p_, v_);        } while (0)
 
-// FUNCTION: 0x000ae320 ?Slot0@CB3OnlinePlayerStatsPage@@UAEXXZ
+// FUNCTION: 0x000ae320 ?Update@CB3OnlinePlayerStatsPage@@UAEXXZ
 // The screen's update, by its state at +0xC1C: 0 waits for the player's
 // 16 values from the server (or fails to the prompt), 3 waits for the prompt, 1 is the menu beside the summary
 // (whole list / leave for the next screen) and 2 browses the whole list (back / up / down).
-void CB3OnlinePlayerStatsPage::Slot0()
+void CB3OnlinePlayerStatsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    switch (m_c1c) {
+    switch (m_state) {
     case 0: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        switch (lobby->GetRequestStatus()) {
+        switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 2: {
-            memset(&m_04, 0, 0x40);
-            int *value = &m_04;
+            memset(&m_score, 0, 0x40);
+            int *value = &m_score;
             for (unsigned i = 0; i < 16; i++) {
                 char buf[0x20];
-                if (!LobbyTrackerGetCell(g_netSession.m_lobby.m_4b0, 0, i, buf, 0x20))
+                if (!LobbyTrackerGetCell(g_netSession.m_lobby.m_statsTracker, 0, i, buf, 0x20))
                     goto fail;
-                if (lobby->GetRequestStatus() == 1)
+                if (lobby->GetLobbyStatus() == 1)
                     goto fail;
                 *value = atoi(buf);
                 value++;
             }
-            m_c1c = 1;
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
-            if (m_0c < 0 || m_0c > 0x43)
-                m_0c = 0;
-            if (m_20 < 0 || m_20 > 0x43)
-                m_20 = 0;
-            if (m_18 < 0 || m_18 > 0x24)
-                m_18 = 0;
-            Func_AE800();
+            m_state = 1;
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
+            if (m_favouriteCar < 0 || m_favouriteCar > 0x43)
+                m_favouriteCar = 0;
+            if (m_distanceCar < 0 || m_distanceCar > 0x43)
+                m_distanceCar = 0;
+            if (m_distanceTrack < 0 || m_distanceTrack > 0x24)
+                m_distanceTrack = 0;
+            ShowSummary();
             return;
         }
         case 1:
         fail: {
-            m_c1c = 3;
-            if (g_widgetMgr.m_w0E70.m_active)
-                g_widgetMgr.m_w0E70.DoRelease();
-            if (g_widgetMgr.m_w0AC4.m_active)
-                g_widgetMgr.m_w0AC4.Release();
-            if (g_widgetMgr.m_w49D0.m_active)
-                g_widgetMgr.m_w49D0.DoRelease();
+            m_state = 3;
+            if (g_widgetMgr.m_messageBox.m_active)
+                g_widgetMgr.m_messageBox.DoRelease();
+            if (g_widgetMgr.m_vSelect.m_active)
+                g_widgetMgr.m_vSelect.Release();
+            if (g_widgetMgr.m_table.m_active)
+                g_widgetMgr.m_table.DoRelease();
             const unsigned short *text = g_textBank->strings[0x9D2];
             const unsigned short *button2 = 0;
             const unsigned short *button1 = 0;
@@ -261,14 +261,14 @@ void CB3OnlinePlayerStatsPage::Slot0()
                 button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
             return;
         }
         }
         return;
     }
     case 3:
-        if (g_widgetMgr.m_w0E70.Poll(0, true))
+        if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
@@ -277,12 +277,12 @@ void CB3OnlinePlayerStatsPage::Slot0()
         PlayFeBackSound();
         return;
     case 1:
-        if (player->m_40) {
+        if (player->m_accept) {
             if (m_pos.pos == 0) {
-                if (g_widgetMgr.m_w0AC4.m_active)
-                    g_widgetMgr.m_w0AC4.Release();
-                g_widgetMgr.m_w0D80.SetPrompts(0x101, 3);
-                Func_AF090();
+                if (g_widgetMgr.m_vSelect.m_active)
+                    g_widgetMgr.m_vSelect.Release();
+                g_widgetMgr.m_prompts.SetPrompts(0x101, 3);
+                ShowWholeList();
                 return;
             }
             g_feFade.m_result = 1;
@@ -293,7 +293,7 @@ void CB3OnlinePlayerStatsPage::Slot0()
             PlayFeStartSound();
             return;
         }
-        if (player->m_58) {
+        if (player->m_back) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -301,23 +301,23 @@ void CB3OnlinePlayerStatsPage::Slot0()
             PlayFeBackSound();
             return;
         }
-        if (player->m_28 && m_pos.Prev())
+        if (player->m_up && m_pos.Prev())
             return;
-        if (player->m_34)
+        if (player->m_down)
             m_pos.Next();
         return;
     case 2:
         if (g_game.input.MenuBack(0)) {
-            if (g_widgetMgr.m_w0AC4.m_active)
-                g_widgetMgr.m_w0AC4.Release();
-            g_widgetMgr.m_w0D80.SetPrompts(0x105, 3);
-            g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, krMenuTotalWidth);
-            Func_AE800();
+            if (g_widgetMgr.m_vSelect.m_active)
+                g_widgetMgr.m_vSelect.Release();
+            g_widgetMgr.m_prompts.SetPrompts(0x105, 3);
+            g_widgetMgr.m_vSelect.SetupDefault(&m_pos, (CMenuItem *)m_menuItems, krMenuTotalWidth);
+            ShowSummary();
             return;
         }
         if (g_game.input.MenuUp(0)) {
             if (m_index > 0) {
-                g_sfx.Func_141400();
+                g_sfx.PlayVertical();
                 m_index = m_index - 1;
                 UpdateList();
             }
@@ -325,7 +325,7 @@ void CB3OnlinePlayerStatsPage::Slot0()
         }
         if (g_game.input.MenuDown(0)) {
             if (m_index < 14) {
-                g_sfx.Func_141400();
+                g_sfx.PlayVertical();
                 m_index = m_index + 1;
                 UpdateList();
             }
@@ -340,24 +340,24 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 
-// The same for FormatTextArgs 0x7CC90, called by Func_AE800. total and rest must come in by value.
+// The same for FormatTextArgs 0x7CC90, called by ShowSummary. total and rest must come in by value.
 static __forceinline void StatTotalText(int total, unsigned short *out, const unsigned short *fmt, int rest)
 {
     FormatTextArgs(&total, out, fmt, &rest);
 }
 
-// FUNCTION: 0x000ae800 ?Func_AE800@CB3OnlinePlayerStatsPage@@QAEXXZ
+// FUNCTION: 0x000ae800 ?ShowSummary@CB3OnlinePlayerStatsPage@@QAEXXZ
 // Fills the six caption/value texts of the summary (favourite car, name, score, money, takedowns, events), builds
 // its six-row table (the first row shows the car's picture) and opens the table widget over it.
 // The part from the title mark to the icon must stay a block of its own.
-void CB3OnlinePlayerStatsPage::Func_AE800()
+void CB3OnlinePlayerStatsPage::ShowSummary()
 {
-    m_c1c = 1;
+    m_state = 1;
     m_caption[0] = g_textBank->strings[0x198];
     m_buf[0][0] = 0;
     m_caption[1] = g_textBank->strings[0x199];
     {
-        const UTF16 *src = *(const UTF16 *const *)(m_c08 + 0x10);
+        const UTF16 *src = *(const UTF16 *const *)(m_menuItems + 0x10);
         UTF16 *dst = m_buf[1];
         *dst = *src;
         while (*src != 0) {
@@ -367,19 +367,19 @@ void CB3OnlinePlayerStatsPage::Func_AE800()
         }
     }
     m_caption[2] = g_textBank->strings[0x4B0];
-    FORMAT_SIGNED(m_buf[2], m_04);
+    FORMAT_SIGNED(m_buf[2], m_score);
     m_caption[3] = g_textBank->strings[0x4B1];
-    FormatMoney(m_buf[3], m_08);
+    FormatMoney(m_buf[3], m_money);
     m_caption[4] = g_textBank->strings[0x249];
-    FORMAT_SIGNED(m_buf[4], m_10);
+    FORMAT_SIGNED(m_buf[4], m_takedowns);
     m_caption[5] = g_textBank->strings[0x4BE];
-    StatTotalText(m_30 + m_2c, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
+    StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
     m_list6.count = 6;
     m_list6.items = m_list6.itemArr;
     m_list6.footer = &m_list6.footerObj;
     m_list6.mode = 2;
     m_list6.rows = m_list6.rowArr;
-    m_list6.m_1c = m_440;
+    m_list6.workText = m_workText;
     *(CVec2 *)&m_list6.posX = CVec2(-1.0f, -1.0f);
     m_list6.footerObj.b = 144.0f;
     m_list6.footerObj.a = 40.0f;
@@ -440,8 +440,8 @@ void CB3OnlinePlayerStatsPage::Func_AE800()
         m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
         m_list6.rowArr[0].cell0 = (CListCell *)&m_title;
         CgsID id = 0;
-        if (m_0c != -1 && m_0c < NUM_CARS)
-            id = g_carIds[m_0c];
+        if (m_favouriteCar != -1 && m_favouriteCar < NUM_CARS)
+            id = g_carIds[m_favouriteCar];
         if (id == 0)
             id = 0x5B55839B95EB4000ui64;
         CgsIDToString(id, name);
@@ -457,8 +457,8 @@ void CB3OnlinePlayerStatsPage::Func_AE800()
         m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
         m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
     }
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
     {
         CVec2 size, pivot, anchor;
         size.x = 352.0f;
@@ -467,17 +467,17 @@ void CB3OnlinePlayerStatsPage::Func_AE800()
         pivot.y = 0.0f;
         anchor.x = 256.0f;
         anchor.y = 96.0f;
-        g_widgetMgr.m_w49D0.Func_ECE60(&m_list6, &anchor, &pivot, &size, m_608, m_sprites6);
+        g_widgetMgr.m_table.OpenHeadingAndBars(&m_list6, &anchor, &pivot, &size, m_numRows, m_sprites6);
     }
 }
 
-// The same for the calls of Func_AEE30 (all of them reach IntToWStr 0x1B2EF0 or WStrFormat).
+// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat).
 static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
 static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
 static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
 static __forceinline void OptBankText(UTF16 *d, int a, int b) { FormatBankText(d, a, b); }
 
-// A signed number with the thousands separator. Func_AEE30 must use this function, Func_AE800 the macro.
+// A signed number with the thousands separator. FormatValue must use this function, ShowSummary the macro.
 static __forceinline void SignedText(UTF16 *dst, int value)
 {
     if (value < 0) {
@@ -502,7 +502,7 @@ static __forceinline int CarTextId(int car)
 // Writes the text of value `index` into dst: with flag 0 its caption, otherwise the value. "---" stands for a
 // distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of cases 9 and 11 must go
 // through the inline functions above.
-bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
+bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
 {
     if (flag == 0) {
         const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -517,28 +517,28 @@ bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
     const UTF16 *text;
     switch (index) {
     case 0:
-        SignedText(dst, m_04);
+        SignedText(dst, m_score);
         break;
     case 1:
-        OptMoney(dst, m_08);
+        OptMoney(dst, m_money);
         break;
     case 2:
-        SignedText(dst, m_10);
+        SignedText(dst, m_takedowns);
         break;
     case 3:
-        SignedText(dst, m_24);
+        SignedText(dst, m_onlineRaces);
         break;
     case 4:
-        SignedText(dst, m_28);
+        SignedText(dst, m_onlineCrashes);
         break;
     case 5:
-        OptBankText(dst, m_30 + m_2c, 0xad);
+        OptBankText(dst, m_crashEventsCompleted + m_raceEventsCompleted, 0xad);
         break;
     case 6:
-        SignedText(dst, m_34);
+        SignedText(dst, m_goldMedals);
         break;
     case 7: {
-        CgsID id = GetCarId(m_0c);
+        CgsID id = GetCarId(m_favouriteCar);
         if (id == 0)
             id = 0x5B55839B95EB4000ULL;
         int car = FindCarIndex(id);
@@ -553,15 +553,15 @@ bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
         break;
     }
     case 8:
-        if (m_14 > 0) {
-            OptDistance(dst, (float)m_14);
+        if (m_trackDistance > 0) {
+            OptDistance(dst, (float)m_trackDistance);
             break;
         }
         WStrCopy(dst, kNoOptionText);
         break;
     case 9:
-        if (m_14 > 0 && m_18 > -1 && m_18 < 0x24) {
-            int textId = TrackTextId(m_18);
+        if (m_trackDistance > 0 && m_distanceTrack > -1 && m_distanceTrack < 0x24) {
+            int textId = TrackTextId(m_distanceTrack);
             text = g_textBank->strings[textId];
             WStrNCpy(dst, text, 0x18);
             break;
@@ -569,15 +569,15 @@ bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
         WStrCopy(dst, kNoOptionText);
         break;
     case 10:
-        if (m_1c > 0) {
-            OptDistance(dst, (float)m_1c);
+        if (m_carDistance > 0) {
+            OptDistance(dst, (float)m_carDistance);
             break;
         }
         WStrCopy(dst, kNoOptionText);
         break;
     case 11:
-        if (m_1c > 0 && m_20 > -1 && m_20 < 0x43) {
-            int textId = CarTextId(m_20);
+        if (m_carDistance > 0 && m_distanceCar > -1 && m_distanceCar < 0x43) {
+            int textId = CarTextId(m_distanceCar);
             text = g_textBank->strings[textId];
             if (text) {
                 WStrCopy(dst, text);
@@ -587,13 +587,13 @@ bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
         WStrCopy(dst, kNoOptionText);
         break;
     case 12:
-        OptBankText(dst, m_38, 0x14);
+        OptBankText(dst, m_signatureTakedowns, 0x14);
         break;
     case 13:
-        SignedText(dst, m_3c);
+        SignedText(dst, m_takedownTargets);
         break;
     case 14:
-        OptCount(dst, m_40);
+        OptCount(dst, m_gameComplete);
         break;
     }
     return true;
@@ -603,20 +603,20 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 
-// FUNCTION: 0x000af090 ?Func_AF090@CB3OnlinePlayerStatsPage@@QAE_NXZ
+// FUNCTION: 0x000af090 ?ShowWholeList@CB3OnlinePlayerStatsPage@@QAE_NXZ
 // Opens the whole list: builds the table of seven rows with caption and value (the middle one selected, the others
 // fading), shows the table widget (g_widgetMgr+0x49D0) over it and fills the rows.
-// `start` must be made before m_1c is set and copied after it.
-bool CB3OnlinePlayerStatsPage::Func_AF090()
+// `start` must be made before workText is set and copied after it.
+bool CB3OnlinePlayerStatsPage::ShowWholeList()
 {
-    m_c1c = 2;
+    m_state = 2;
     m_list.mode = 2;
     m_list.count = 7;
     m_list.items = m_list.itemArr;
     m_list.rows = m_list.rowArr;
     m_list.footer = &m_list.footerObj;
     CVec2 start(-1.0f, -1.0f);
-    m_list.m_1c = m_440;
+    m_list.workText = m_workText;
     *(CVec2 *)&m_list.posX = start;
     m_list.footerObj.a = 48.0f;
     m_list.footerObj.b = 304.0f;
@@ -656,8 +656,8 @@ bool CB3OnlinePlayerStatsPage::Func_AF090()
         m_list.rowArr[i].text1 = (void *)FeDrawCellText;
         m_list.rowArr[i].cell1 = &m_cellB[i];
     }
-    if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.DoRelease();
+    if (g_widgetMgr.m_table.m_active)
+        g_widgetMgr.m_table.DoRelease();
     {
         CVec2 size, pivot, anchor;
         size.x = 560.0f;
@@ -666,13 +666,13 @@ bool CB3OnlinePlayerStatsPage::Func_AF090()
         pivot.y = 0.0f;
         anchor.x = 40.0f;
         anchor.y = 128.0f;
-        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &pivot, true, &m_list, m_sprites);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, true, &m_list, m_sprites);
     }
     UpdateList();
     return true;
 }
 
-// Writes the caption of value `index`, or "?" when the text is missing (what Func_AEE30 does with flag 0).
+// Writes the caption of value `index`, or "?" when the text is missing (what FormatValue does with flag 0).
 static __forceinline void OptionCaption(int index, UTF16 *dst)
 {
     const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -696,7 +696,7 @@ void CB3OnlinePlayerStatsPage::UpdateList()
         CFeSpriteDef **sp = &m_sprites[i];
         if (index >= 0 && index < 15) {
             OptionCaption(index, m_text[i]);
-            Func_AEE30(index, m_other[i], 1);
+            FormatValue(index, m_other[i], 1);
             CVec4 colour;
             colour.x = 1.0f;
             colour.y = 1.0f;

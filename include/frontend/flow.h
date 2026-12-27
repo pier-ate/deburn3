@@ -3,7 +3,7 @@
 #define FRONTEND_FLOW_H
 
 #include "core/inobject.h"
-#include "game/raceobj.h"             // feLocalPlayer, fe2E1E4
+#include "game/raceobj.h"             // feLocalPlayer, resumeRequest
 
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
@@ -99,6 +99,6 @@ inline void UpdateStateMachine(CStateMachine *sm)
 }
 
 // Two CB3Game fields the flow states poll (g_game+0x2E1DC/+0x2E1E4; -1 = none)
-// are CB3Game::feLocalPlayer and CB3Game::fe2E1E4.
+// are CB3Game::pausedBy and CB3Game::resumeRequest.
 
 #endif

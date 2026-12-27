@@ -54,7 +54,7 @@ void SeriesAbort()
 }
 
 // The same body once more; the linker folds it into SeriesAbort.
-void CRaceTaskBase::Slot6()
+void CRaceTaskBase::OnChallengeRestart()
 {
     g_game.state = 7;
     g_raceOver = false;
@@ -71,9 +71,9 @@ void CB3ChampionshipChallenge::Slot4()
 }
 
 // FUNCTION: 0x0002d380
-void CB3ChampionshipChallenge::Slot0()
+void CB3ChampionshipChallenge::Construct()
 {
-    m_04 = 1;
+    m_type = 1;
     m_started = false;
     m_info = 0;
     m_0c = 0;
@@ -94,7 +94,7 @@ void CB3ChampionshipChallenge::ResetStandings()
 }
 
 // FUNCTION: 0x0002d400
-bool CB3ChampionshipChallenge::Slot1()
+bool CB3ChampionshipChallenge::Prepare()
 {
     if (m_stage <= 0) {
         m_stage = 0;
@@ -124,7 +124,7 @@ bool CB3ChampionshipChallenge::Slot1()
 }
 
 // FUNCTION: 0x0002d490
-void CB3ChampionshipChallenge::Slot2()
+void CB3ChampionshipChallenge::Release()
 {
     m_info = 0;
     m_0c = 0;
@@ -147,7 +147,7 @@ void CB3ChampionshipChallenge::Restart(bool undo)
 
 // FUNCTION: 0x0002d510
 // The next stage, or back to the front end after the last one.
-void CB3ChampionshipChallenge::Slot5()
+void CB3ChampionshipChallenge::OnEndOfChallenge()
 {
     if (m_stage < m_info->numStages - 1)
         LoadStage(m_stage + 1);
@@ -157,7 +157,7 @@ void CB3ChampionshipChallenge::Slot5()
 
 // FUNCTION: 0x0002d530
 // Restarts the series from its first stage. Abort is the base class's slot 6 (the linker folds it into 0x2D300).
-void CB3ChampionshipChallenge::Slot6()
+void CB3ChampionshipChallenge::OnChallengeRestart()
 {
     ResetStandings();
     if (m_stage > 0)
@@ -168,7 +168,7 @@ void CB3ChampionshipChallenge::Slot6()
 
 // FUNCTION: 0x0002d560
 // After a stage: retire the racers still running, then score it.
-void CB3ChampionshipChallenge::Slot7()
+void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 {
     switch (m_info->kind) {
     case 2:
@@ -237,12 +237,12 @@ void CB3ChampionshipChallenge::Score()
 #include "track/racetasks.h"            // CB3SingleChallenge
 
 // FUNCTION: 0x0002d780
-void CB3SingleChallenge::Slot0()
+void CB3SingleChallenge::Construct()
 {
-    m_04 = 0;
+    m_type = 0;
 }
 
-void CB3SingleChallenge::Slot2()
+void CB3SingleChallenge::Release()
 {
 }
 
@@ -255,18 +255,18 @@ void CB3SingleChallenge::Slot4()
 }
 
 // FUNCTION: 0x0002d790
-void CB3SingleChallenge::Slot5()
+void CB3SingleChallenge::OnEndOfChallenge()
 {
     SeriesFinish();
 }
 
 // FUNCTION: 0x0002d7a0
-void CB3SingleChallenge::Slot6()
+void CB3SingleChallenge::OnChallengeRestart()
 {
     SeriesAbort();
 }
 
-void CB3SingleChallenge::Slot7()
+void CB3SingleChallenge::OnChallengeFinishDriving()
 {
 }
 

@@ -45,9 +45,9 @@ static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[8];
 static void (*volatile g_rsClob)();
 
-// 0xED090 CB3TableComponent::Func_ED090: first=ECX, this=EDI (w55b: the header used to say the reverse and the
+// 0xED090 CB3TableComponent::Prepare: first=ECX, this=EDI (w55b: the header used to say the reverse and the
 // stand-in came out first=EDX this=ESI), five stack arguments (ret 0x14); calls out.
-bool CB3TableComponent::Func_ED090(bool first, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+bool CB3TableComponent::Prepare(bool first, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                const void *table, bool flag)
 {
     CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(table); CONV_STACK(flag);
@@ -95,5 +95,5 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 float g_fe_56F018; float g_fe_56EFF8; 
 float g_fe_56EFD8; 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56EFF0, g_fe_56F050, g_fe_56EFBC
-void *volatile g_rsEscape[] = { &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFD8, &g_feFade.m_selected, &g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_w4A10.m_0B, &g_widgetMgr.m_w4A10.Raw<void *>(0x10),
-                                &g_widgetMgr.m_w4A10.Raw<int>(0x18), &g_widgetMgr.m_w4A10.Raw<int>(0x1C) };
+void *volatile g_rsEscape[] = { &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFD8, &g_feFade.m_selected, &g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_tableSelect.m_0B, &g_widgetMgr.m_tableSelect.Raw<void *>(0x10),
+                                &g_widgetMgr.m_tableSelect.Raw<int>(0x18), &g_widgetMgr.m_tableSelect.Raw<int>(0x1C) };

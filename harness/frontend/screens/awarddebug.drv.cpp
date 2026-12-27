@@ -25,11 +25,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, int up)
 
 // 0x7ADF0 CB3MyBurnoutDevelopmentPage::Activate (p211_fe): called from 0x67E3E with this in EAX.
 CB3MyBurnoutDevelopmentPage g_unlockMenu;
-void CB3MyBurnoutDevelopmentPage::Slot1() {}
+void CB3MyBurnoutDevelopmentPage::Release() {}
 extern "C" __declspec(dllexport) void HarnessActivate() { g_unlockMenu.Activate(); }
-// 0x7AF50 Slot0: reached through the vtable.
-extern "C" __declspec(dllexport) void HarnessSlot0() { CScreen *s = &g_unlockMenu; s->Slot0(); }
+// 0x7AF50 Update: reached through the vtable.
+extern "C" __declspec(dllexport) void HarnessSlot0() { CScreen *s = &g_unlockMenu; s->Update(); }
 
-// 0x7B4D0 RaiseGoalCounter: called from 0x7B0B2 with the goal index in ECX (m_08 of the screen).
+// 0x7B4D0 RaiseGoalCounter: called from 0x7B0B2 with the goal index in ECX (m_target of the screen).
 void RaiseGoalCounter(int goal);
-extern "C" __declspec(dllexport) void HarnessRaise() { RaiseGoalCounter(g_unlockMenu.m_08); }
+extern "C" __declspec(dllexport) void HarnessRaise() { RaiseGoalCounter(g_unlockMenu.m_target); }

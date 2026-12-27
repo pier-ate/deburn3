@@ -13,8 +13,8 @@ void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const
 class CB3OnlineFeedbackPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x97AF0 (this ECX)
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x97AF0 (this ECX)
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(const unsigned short *persona, int mode);  // 0x977D0 (callers: online flow states)
     void PollList();                    // 0x97B40 (this on the stack, ret 4): up/down/accept/back on the reasons
     void PollDone();                    // 0x97E30 (this on the stack, ret 4): waits for the confirmation prompt

@@ -18,7 +18,7 @@ PIN_FUNC(strstr);
 // 0x11A8F0: this=ECX, one stack argument, ret 4.
 #include "core/conv.h"
 #include "vehicle/playercar.h"
-bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
+bool CCarSlot9Base::PrepareCar(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
 {
     CONV_STACK(in);
     g_clob((int)in);
@@ -43,7 +43,7 @@ bool CB3Game::IsCrashMode()
 }
 // 0x105340 is defined by src/vehicle/aicarphysics.cpp (p349_vehi).
 // 0x11ECF0: this=ECX (the car base's own virtual slot 9, esc680).
-void CCarSlot9Base::Slot9()
+void CCarSlot9Base::GetDrivingControls()
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_s <<= (int)this;
     g_clob(1);
@@ -84,7 +84,7 @@ bool CVehicle::ResetOnTrack(bool a, int b)
 }
 // 0x1204C0: this=EAX, t=XMM0, aligned frame.
 static float g_t1204;
-void CVehicle::Func_1204C0(float t)
+void CVehicle::SetForwardSpeed(float t)
 {
     ALIGN_NEED();
     g_s = (int)this;

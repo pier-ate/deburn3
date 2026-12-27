@@ -63,7 +63,7 @@ HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
 // 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
 // in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
 
-void CB3ProgressComponent::Slot0(int arg) {}
+void CB3ProgressComponent::UpdateFrame(int arg) {}
 
 // Result tallies and meter positions (zero in the image, filled at run time).
 extern float g_meterPosY[];

@@ -33,17 +33,17 @@ void __stdcall ShowLobbyError(int code)
 }
 PIN_FUNC(ShowLobbyError);
 // 0xB4B10: this=EAX; tail-jumped to.
-void CB3OnlineUploadResultsPage::Func_B4B10()
+void CB3OnlineUploadResultsPage::SubmitRanking()
 {
     g_onlSink[6] = (int)this;
     g_onlClob();
 }
-void CB3OnlineUploadResultsPage::Slot1() {}
+void CB3OnlineUploadResultsPage::Release() {}
 CB3OnlineUploadResultsPage g_screen;
 void *volatile g_b64Esc[] = { &g_netSession, &g_screen };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    s->Slot0();
+    s->Update();
 }

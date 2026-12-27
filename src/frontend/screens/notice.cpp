@@ -46,7 +46,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
-// Slot0 must call ButtonAPressed through this helper: called directly, it takes its parameters in other registers.
+// Update must call ButtonAPressed through this helper: called directly, it takes its parameters in other registers.
 static __forceinline bool NoticeAccept()
 {
     return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
@@ -56,7 +56,7 @@ static __forceinline bool NoticeAccept()
 struct SNoticeScreen
 {
     void *vptr;
-    int   step;                         // +0x04 Slot0's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
+    int   step;                         // +0x04 Update's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
     float value;                        // +0x08 the fade time Show was given
     bool  needButton;                   // +0x0C
     bool  streaming;                    // +0x0D the movie stream is ready (g_frontEnd.StreamReady)
@@ -64,16 +64,16 @@ struct SNoticeScreen
     bool  message;                      // +0x0F a message text (not the movie text 0xF90)
 };
 
-// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two layers. The same block
+// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers. The same block
 // opens every movie/notice screen (0x782F0, 0x787C0, 0x64BD0, 0x86F70). The layers must be read from
-// g_widgetMgr.m_w0000, not through `w`.
+// g_widgetMgr.m_background, not through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    int l1 = g_widgetMgr.m_w0000.m_layer + 1;
-    int l2 = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFade.m_19fd;
+    int layer = g_widgetMgr.m_background.m_layer;
+    int l1 = g_widgetMgr.m_background.m_layer + 1;
+    int l2 = g_widgetMgr.m_background.m_layer + 2;
+    w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
@@ -94,7 +94,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     SNoticeScreen *s = (SNoticeScreen *)this;
     SetCurrentScreen(this);
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     g_fe_4D4248 = style;
@@ -105,15 +105,15 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     bool message = textId != 0xF90;
     s->message = message;
     s->value = value;
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     if (message) {
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
-        g_widgetMgr.m_w0A7C.Refresh();
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[textId]);
+        g_widgetMgr.m_promptBar.Refresh();
         FeFaderBegin(w, 4);
         w->Start(0);
         w->Update();
         if (s->needButton)
-            g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+            g_widgetMgr.m_prompts.Prepare(0x10, 3);
     } else {
         int tex = g_feFade.m_texDict.m_textureId;
         int layer = FeFaderBegin(w, 3);
@@ -123,12 +123,12 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
         spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
-        g_widgetMgr.m_w0F08.Prepare(0);
+        g_widgetMgr.m_loadingBar.Prepare(0);
     }
     return true;
 }
 
-// Slot0 must call StreamReady (0x151D0) through this helper: called directly, CMovieFrame::Create (0x1C9200) below it
+// Update must call StreamReady (0x151D0) through this helper: called directly, CMovieFrame::Create (0x1C9200) below it
 // takes its parameters in other registers.
 static __forceinline bool VideoStreamReady()
 {
@@ -137,21 +137,21 @@ static __forceinline bool VideoStreamReady()
 
 static __forceinline void NoticeAcceptCue()
 {
-    g_sfx.Func_141440();
+    g_sfx.PlaySelect();
 }
 
-// FUNCTION: 0x000871d0 ?Slot0@CB3PlayVideoPage@@UAEXXZ
+// FUNCTION: 0x000871d0 ?Update@CB3PlayVideoPage@@UAEXXZ
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
 // to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
 // fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
 // screen and the movie and report the result (3 = finished, 4 = skipped). The equal stores in both result arms
 // at the end, and their order, must stay.
-void CB3PlayVideoPage::Slot0()
+void CB3PlayVideoPage::Update()
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
     if (g_feFade.m_phase != 5)
         return;
-    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (s->step) {
     case 0:
         g_musicPlayer.SetModeReread(0);
@@ -168,8 +168,8 @@ void CB3PlayVideoPage::Slot0()
         if (s->message) {
             int textureId = g_feFade.m_texDict.m_textureId;
             int layer = FeFaderBegin(w, 10);
-            w->m_67 = true;
-            w->m_66 = true;
+            w->m_movieStarted = true;
+            w->m_movieLoaded = true;
             w->m_fade = 0.0f;
             CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(textureId, layer);
             w->m_handle = (int)spr;
@@ -181,7 +181,7 @@ void CB3PlayVideoPage::Slot0()
             w->Update();
             w->m_fadeTime = s->value;
         } else {
-            g_widgetMgr.m_w0F08.Release();
+            g_widgetMgr.m_loadingBar.Release();
             w->Open(2);
         }
         s->step = 2;
@@ -202,7 +202,7 @@ void CB3PlayVideoPage::Slot0()
     case 4:
         w->m_active = false;
         w->Close();
-        g_frontEnd.Func_154A0();
+        g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
         w->Open(3);
         if (s->step == 3) {

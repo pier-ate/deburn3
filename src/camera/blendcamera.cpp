@@ -127,27 +127,27 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(i174); CONV_STACK(i180);
-    this->i174 = i174;
+    this->toState = i174;
     this->mode = mode;
-    this->i170 = i170;
+    this->fromState = i170;
     *(int *)((char *)this + 0x180) = i180;
-    this->f168 = f168;
+    this->duration = f168;
     switch (mode) {
     case 0:
-        f164 = OwnerClock(this, 0);
+        startTime = OwnerClock(this, 0);
         break;
     case 1:
-        f164 = OwnerClock(this, 1);
+        startTime = OwnerClock(this, 1);
         break;
     case 2:
-        f164 = 0.0f;
-        f16C = 0.0f;
+        startTime = 0.0f;
+        ownTime = 0.0f;
         break;
     }
     CB3PlayerCameraManager *o = OwnerOf(this);
     o->m_flags &= ~(1ui64 << i170);
     o = OwnerOf(this);
-    if (o->m_c44)
+    if (o->m_live)
         o->m_states[10]->Enter(o->m_context);
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
@@ -170,26 +170,26 @@ __forceinline bool CFlowTimer::Apply(const CCamOut *out)
 {
     CopyPose(this, 0x10, out);
     CopyPose(this, 0x60, out);
-    OwnerOf(this)->m_states[i174]->Enter((char *)this + 0x60);
-    OwnerOf(this)->m_states[i170]->m_04 = true;
-    OwnerOf(this)->m_states[i174]->m_04 = true;
-    if (i180 == 2) {
-        if (!b188) {
+    OwnerOf(this)->m_states[toState]->Enter((char *)this + 0x60);
+    OwnerOf(this)->m_states[fromState]->m_posed = true;
+    OwnerOf(this)->m_states[toState]->m_posed = true;
+    if (curve == 2) {
+        if (!noBefore) {
             CopyPose(this, 0xB0, out);
-            OwnerOf(this)->m_states[i178]->Enter((char *)this + 0xB0);
-            OwnerOf(this)->m_states[i178]->m_04 = true;
+            OwnerOf(this)->m_states[beforeState]->Enter((char *)this + 0xB0);
+            OwnerOf(this)->m_states[beforeState]->m_posed = true;
         }
-        if (!b189) {
+        if (!noAfter) {
             CopyPose(this, 0x100, out);
-            OwnerOf(this)->m_states[i17c]->Enter((char *)this + 0x100);
-            OwnerOf(this)->m_states[i17c]->m_04 = true;
+            OwnerOf(this)->m_states[afterState]->Enter((char *)this + 0x100);
+            OwnerOf(this)->m_states[afterState]->m_posed = true;
         }
     }
     return true;
 }
 
-// FUNCTION: 0x0015d170 ?V02@CB3BehaviourInterpolate@@
-bool CB3BehaviourInterpolate::V02(const CCamOut *out)
+// FUNCTION: 0x0015d170 ?Prepare@CB3BehaviourInterpolate@@
+bool CB3BehaviourInterpolate::Prepare(const CCamOut *out)
 {
     return ((CFlowTimer *)this)->Apply(out);
 }
@@ -212,26 +212,26 @@ static __forceinline __m128 ScaleByRef(const CVec4 &v, const float &s)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
+// Mode 2 counts its own clock (ownTime); progress p runs from startTime over duration. The state at toState is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
-// position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
+// position towards it) and the states are released; before that p is eased by curve and the pose is blended from
 // the start record (+0x10) towards the end record (+0x60).
 __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {
 #define rec10 ((CCamOut *)((char *)this + 0x10))   // must stay macros, not locals
 #define rec60 ((CCamOut *)((char *)this + 0x60))
     if (mode == 2)
-        f16C += dt;
+        ownTime += dt;
     float t;
     switch (mode) {
     case 0:  t = OwnerClock(this, 0); break;
     case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = f16C; break;
+    case 2:  t = ownTime; break;
     }
-    float p = (t - f164) / f168;
-    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i174])->V04(rec60, dt);
+    float p = (t - startTime) / duration;
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[toState])->Update(rec60, dt);
     if (p >= 1.0f) {
-        if (i180 == 2) {
+        if (curve == 2) {
             CVec4 acc;
             acc.x = 0.0f;
             acc.y = 0.0f;
@@ -262,14 +262,14 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             out->pos = rec60->pos;
         }
         out->m_10 = rec60->m_10;
-        OwnerOf(this)->m_flags |= 1ui64 << i174;
+        OwnerOf(this)->m_flags |= 1ui64 << toState;
         OwnerOf(this)->LeaveSubState(10);
-        OwnerOf(this)->m_states[i170]->m_04 = false;
-        OwnerOf(this)->m_states[i174]->m_04 = false;
+        OwnerOf(this)->m_states[fromState]->m_posed = false;
+        OwnerOf(this)->m_states[toState]->m_posed = false;
         return;
     }
-    float s;    // i180 > 3 leaves it unset, in the game too
-    switch (i180) {
+    float s;    // curve > 3 leaves it unset, in the game too
+    switch (curve) {
     case 0:
     case 2:
         s = p;
@@ -283,8 +283,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
         s = (3.0f - p * 2.0f) * p * p;
         break;
     }
-    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i170])->V04(rec10, dt);
-    if (i180 == 2)
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[fromState])->Update(rec10, dt);
+    if (curve == 2)
         TrackPose(&out->pos, dt);
     else
         out->pos = LerpCall(rec10->pos, rec60->pos, s);
@@ -295,8 +295,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 #undef rec10
 #undef rec60
 
-// FUNCTION: 0x0015d340 ?V04@CB3BehaviourInterpolate@@
-void CB3BehaviourInterpolate::V04(CCamOut *out, float dt)
+// FUNCTION: 0x0015d340 ?Update@CB3BehaviourInterpolate@@
+void CB3BehaviourInterpolate::Update(CCamOut *out, float dt)
 {
     ((CFlowTimer *)this)->Update(out, dt);
 }
@@ -308,9 +308,9 @@ float CFlowTimer::Elapsed()
     switch (mode) {
     case 0:  t = OwnerClock(this, 0); break;
     case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = f16C; break;
+    case 2:  t = ownTime; break;
     }
-    return t - f164;
+    return t - startTime;
 }
 
 // FUNCTION: 0x0015d730 ?Progress@CFlowTimer@@
@@ -320,9 +320,9 @@ float CFlowTimer::Progress()
     switch (mode) {
     case 0:  t = OwnerClock(this, 0); break;
     case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = f16C; break;
+    case 2:  t = ownTime; break;
     }
-    return (t - f164) / f168;
+    return (t - startTime) / duration;
 }
 
 // The follow spring's velocity (+0x150). Must stay a function: it is then read again after a store.
@@ -337,14 +337,14 @@ static __forceinline CVec4 &FollowVel(CFlowTimer *t)
 // with the velocity at +0x150 (goal is read uninitialised in the original).
 void CFlowTimer::TrackPose(CVec4 *pos, float dt)
 {
-    if (b188)
+    if (noBefore)
         CopyPose(this, 0xB0, (CCamOut *)((char *)this + 0x10));
     else
-        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i178])->V04((CCamOut *)((char *)this + 0xB0), dt);
-    if (b189)
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[beforeState])->Update((CCamOut *)((char *)this + 0xB0), dt);
+    if (noAfter)
         CopyPose(this, 0x100, (CCamOut *)((char *)this + 0x60));
     else
-        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i17c])->V04((CCamOut *)((char *)this + 0x100), dt);
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[afterState])->Update((CCamOut *)((char *)this + 0x100), dt);
     CVec4 acc;
     acc.x = 0.0f;
     acc.y = 0.0f;

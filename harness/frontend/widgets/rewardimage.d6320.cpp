@@ -21,11 +21,11 @@ struct CPromptTextView
     struct CFont  *font;                // +0x00
     const wchar_t *text;                // +0x04
     float          scale;               // +0x08
-    float          m_0c;                // +0x0C
-    unsigned char  m_10;                // +0x10
+    float          progress;                // +0x0C
+    unsigned char  colourStyle;                // +0x10
     char           type;                // +0x11
-    unsigned char  m_12;                // +0x12
-    unsigned char  m_13;                // +0x13
+    unsigned char  whiteness;                // +0x12
+    unsigned char  ignoreSizeCodes;                // +0x13
     float          tableValue;          // +0x14
 };
 struct CUiFadeEntry { float a, b; };
@@ -52,11 +52,11 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
-    view->m_0c = 0.0f;
-    view->m_10 = (unsigned char)a;
+    view->progress = 0.0f;
+    view->colourStyle = (unsigned char)a;
     view->type = (char)c;
-    view->m_12 = 0;
-    view->m_13 = (unsigned char)d;
+    view->whiteness = 0;
+    view->ignoreSizeCodes = (unsigned char)d;
     view->tableValue = krPromptSizeTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);

@@ -12,8 +12,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 // Callers 0x85F70 / 0x87900: a screen method with this in EBX and the flag on its own stack.
 struct CScreenCaller : CScreen
 {
-    void Slot0() {}
-    void Slot1() {}
+    void Update() {}
+    void Release() {}
     char  m_04[0x5C];
     bool  m_60, m_61, m_62;
     void Activate(bool a, bool instant)
@@ -23,7 +23,7 @@ struct CScreenCaller : CScreen
         m_61 = 0;
         m_62 = 0;
         if (instant)
-            g_feFade.m_19fd = true;
+            g_feFade.m_loading = true;
     }
 };
 CScreenCaller g_screenA, g_screenB;

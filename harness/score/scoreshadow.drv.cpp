@@ -58,9 +58,9 @@ float CFlowTimer::Elapsed()
     switch (mode) {
     case 0:  t = *(float *)(owner + 0xC28); break;
     case 1:  t = *(float *)(owner + 0xC2C); break;
-    case 2:  t = f16C; break;
+    case 2:  t = ownTime; break;
     }
-    return t - f164;
+    return t - startTime;
 }
 // 0x167BF0 (this=ESI): the real body (src/race/playerflow.cpp).
 bool CB3PlayerCameraManager::CanContinue()
@@ -71,12 +71,12 @@ bool CB3PlayerCameraManager::CanContinue()
         ok = true;
         if (flags & PLAYERFLOW_FLAG_400) {
             float margin = 0.2f;
-            if (m_timer.i170 == 5 || m_timer.i170 == 4) {
+            if (m_timer.fromState == 5 || m_timer.fromState == 4) {
                 if (m_timer.Elapsed() < margin)
                     ok = false;
             }
-            if (m_timer.i174 == 5 || m_timer.i174 == 4) {
-                if (m_timer.f168 - m_timer.Elapsed() < margin)
+            if (m_timer.toState == 5 || m_timer.toState == 4) {
+                if (m_timer.duration - m_timer.Elapsed() < margin)
                     ok = false;
             }
         }

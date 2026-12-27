@@ -94,7 +94,7 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
             found:
                 m_slot = slot;
             }
-            ok = m_slot->Play(0, id, c);
+            ok = m_slot->LoadSet(0, id, c);
         }
         return ok;
     }
@@ -146,7 +146,7 @@ void CVehicleAudioAI::Stop()
     Release();
     m_layers.Stop();
     if (m_slot) {
-        m_slot->Update();
+        m_slot->Unload();
         if (m_slot)
             m_slot->m_inUse = false;
         m_slot = 0;

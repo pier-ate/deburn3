@@ -20,7 +20,7 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // g_musicRandom: defined in src/audio/musicstream.cpp (tools/datadefs.py)
 struct SStreamGroupLevel { float master; float volume; };
 SStreamGroupLevel g_streamGroupLevels[16];      // g_musicVolumeScale is its [13].volume
-void *volatile harness_escape[] = {&g_memoryManager.m_lock1F.busy, 
+void *volatile harness_escape[] = {&g_memoryManager.m_musicBuffer.busy, 
     &g_memoryManager.mode, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
 
 // XDK (dsound.lib / xapilib.lib): standard conventions, outside LTCG. Pointer arguments escape and

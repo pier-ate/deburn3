@@ -38,7 +38,7 @@ void CEngineDsp::Init(void *effects)
 
 // FUNCTION: 0x00152720
 // Moves the position of both filter handles of this player to the slot car's position.
-void CEngineDsp::Func_152720()
+void CEngineDsp::Update()
 {
     char *self = (char *)this;
     struct SCarMatrix { char pad[0x30]; CVec4 trans; };

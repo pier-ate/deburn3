@@ -38,10 +38,10 @@ SProfileRecord *g_profile;
 SProfileUnlocks g_profileCopyB;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-// esc329: re-escaped g_feFade.m_19fd (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_profile, g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { &g_profileCopyB, &g_fe_46889C,
-                                  &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_profile, &g_feFade.m_screen, &g_feFade.m_19fd };
+                                  &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase, &g_profile, &g_feFade.m_screen, &g_feFade.m_loading };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
@@ -78,7 +78,7 @@ bool CFeListPos::Next()
     pos++;
     return true;
 }
-// p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
+// p174_fe: the screen's UpdateFrame (0x7C060) and its icon refresh (0x7CB90).
 #include "core/vec4init.h"
 extern CVec2 g_fe_4A2C60, g_fe_403690, g_fe_403670, g_fe_403668, g_fe_403660;  extern CVec4F g_fe_403680;
 void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feFade.m_phase,
@@ -86,7 +86,7 @@ void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_wid
                                  &g_fe_403670, &g_fe_4A2C60, &g_fe_403690 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
 void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3ImageRowComponent::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3ImageRowComponent::UpdateFrame(int arg) { g_ssSink[1] = arg; }
 void CB3TableComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0xCB470: this and seven stack args, count=EAX, colours=EDX (ret 0x1C).
 bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
@@ -146,7 +146,7 @@ void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
 void DrawFeIcon(CVec2 *, const CVec2 *, int, int, CFeIconRow *) { g_ee4Sink2[0] = 3; }
 void FeDrawIconTextAt(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
 // 0xECB60 (this and five on the stack, a=EAX, size=ECX, ret 0x18).
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -157,17 +157,17 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-void CB3MyBurnoutPage::Slot1() {}
+void CB3MyBurnoutPage::Release() {}
 CB3MyBurnoutPage g_ee4Screen;
 __declspec(noinline) static void CallActivate(CB3MyBurnoutPage *s)
 {
-    s->Func_7CB90(s->m_selection);    // 0x7C045 in Activate: esi=[this+4], push this
+    s->ShowPanel(s->m_selection);    // 0x7C045 in Activate: esi=[this+4], push this
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int value, int id)
 {
     CScreen *scr = &g_ee4Screen;
-    scr->Slot0();
+    scr->Update();
     CallActivate(&g_ee4Screen);
     // esc404: the game's Activate realigns (and esp,-8, provider): reach it through an untrusted call so it is not AE.
     ALIGN_UNTRUSTED_CALL(g_ee4Screen.Activate());

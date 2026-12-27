@@ -6,7 +6,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game g_game;                        // 0x004A71A0
-// g_game's address is taken in the game, so g_game.b2E21E aliases pointer stores (otherwise
+// g_game's address is taken in the game, so g_game.runWorldRequest aliases pointer stores (otherwise
 // the m_33 store would be hoisted above the flag store).
 CB3Game *volatile g_racePin = &g_game;
 volatile int g_sink;

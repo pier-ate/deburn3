@@ -43,8 +43,8 @@ __forceinline void OnlineScreenBack(int result)
 class CB3OnlineCrashRecordsMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0x968F0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x968F0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(CgsID vehicle);       // 0x967D0 (this EAX, vehicle on the stack)
 
     CFeListPos m_list;                  // +0x04
@@ -57,8 +57,8 @@ typedef char CheckSize_COnlineScreen3AC084[sizeof(CB3OnlineCrashRecordsMenuPage)
 class CB3OnlineRankingsMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xAF610
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xAF610
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0xAF4D0 (this on the stack, ret 4)
 
     CFeListPos m_list;                  // +0x04
@@ -72,8 +72,8 @@ typedef char CheckSize_COnlineScreen3ABDEC[sizeof(CB3OnlineRankingsMenuPage) == 
 class CB3OnlineMenuPage : public CScreen
 {
 public:
-    void Slot0();                       // 0xA63D0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0xA63D0
+    void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0xA6140 (online_003.cpp)
     bool PollLeavePrompt();             // 0xA65B0 (this on the stack, ret 4)
 
@@ -96,8 +96,8 @@ enum
 class CB3OnlineGameCreatePage : public CScreen
 {
 public:
-    void Slot0();                       // 0x991F0
-    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Update();                       // 0x991F0
+    void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x99130 (this EAX, code on the stack, ret 4)
 
     char m_pad04[0x2c - 0x04];

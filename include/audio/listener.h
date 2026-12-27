@@ -15,13 +15,13 @@ struct CSoundListener
     char          pad00[0x3C];
     CVec3f        m_velocity;           // +0x3C
     char          pad48[0x68 - 0x48];
-    float         m_68;                 // +0x68 1 in a race, 0 during replays
+    float         m_gain;                 // +0x68 1 in a race, 0 during replays
     unsigned int  m_flags6c;            // +0x6C bit 1: velocity changed
-    unsigned int  m_flags70;            // +0x70 bit 5: m_68 changed
+    unsigned int  m_flags70;            // +0x70 bit 5: m_gain changed
 
     void SetLevel(float level)
     {
-        m_68 = level;
+        m_gain = level;
         m_flags70 |= 0x20;
     }
 };

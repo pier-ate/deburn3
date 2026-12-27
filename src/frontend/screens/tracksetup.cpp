@@ -52,11 +52,11 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
     label = g_textBank->strings[textId];
-    m_08 = choices;
+    m_choices = choices;
     this->count = count;
     kind = OPTION_CHOICE;
-    m_0e = b;
-    m_10 = c;
+    m_disabled = b;
+    m_choiceDisabled = c;
     m_04 = 0;
 }
 
@@ -64,11 +64,11 @@ void COption::InitChoice(int textId, const void *choices, char count, char b, in
 void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 {
     label = g_textBank->strings[textId];
-    m_08 = range;
+    m_choices = range;
     count = range->max - range->min;
     kind = OPTION_RANGE;
-    m_0e = b;
-    m_10 = c;
+    m_disabled = b;
+    m_choiceDisabled = c;
     m_04 = 0;
 }
 
@@ -148,7 +148,7 @@ bool CScreenView2A08::Prepare(int value)
     F(int, 0x20) = value;
     if (g_feFade.m_screen == g_fe_559F8C) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
@@ -242,9 +242,9 @@ bool CScreenView2A08::Prepare(int value)
         screen->ShowMenuTwoCols(0);
         break;
     }
-    g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Prepare(0x111, 3);
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_promptBar.Refresh();
     F(int, 0x6C4) = 0;
     return true;
 #undef F
@@ -252,7 +252,7 @@ bool CScreenView2A08::Prepare(int value)
 
 // FUNCTION: 0x00079320
 // Slot 0: while the screen is idle, run the mode's update (0 and 1 are the two modes).
-void CB3MultiplayerGameOptionsPage::Slot0()
+void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
@@ -319,12 +319,12 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
     unsigned short *count = (unsigned short *)(p + 0x26);
     if (g_game.input.MenuUp(0) && *selected != 0) {
         (*selected)--;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         return;
     }
     if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
         (*selected)++;
-        g_sfx.Func_141400();
+        g_sfx.PlayVertical();
         return;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
@@ -337,22 +337,22 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, char b, int c)
 {
     o->label = label;
-    o->m_08 = choices;
+    o->m_choices = choices;
     o->count = count;
     o->kind = OPTION_CHOICE;
-    o->m_0e = b;
-    o->m_10 = c;
+    o->m_disabled = b;
+    o->m_choiceDisabled = c;
     o->m_04 = 0;
 }
 
 static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, char b, int c)
 {
     o->label = label;
-    o->m_08 = range;
+    o->m_choices = range;
     o->count = range->max - range->min;
     o->kind = OPTION_RANGE;
-    o->m_0e = b;
-    o->m_10 = c;
+    o->m_disabled = b;
+    o->m_choiceDisabled = c;
     o->m_04 = 0;
 }
 
@@ -432,9 +432,9 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
         return;
 
     int row = At79590<unsigned short>(p, 0x24);
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(row, *cur, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
     if (variant != 0)
         return;
 
@@ -467,21 +467,21 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     At79590<int>(p, 0x6B8) = 0;
     mode = At79590<int>(p, 0x20);
     if (mode >= 0 && mode <= 1) {
-        g_widgetMgr.m_w0B9C.SetItemEnabled(1, At79590<int>(p, 0x1E0) > 1);
-        type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, At79590<int>(p, 0x1E0) > 1);
+        type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(1, At79590<int>(p, 0x6B8), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, At79590<int>(p, 0x6B8), krItemTextCentreX[type]);
     }
 }
 
 // FUNCTION: 0x00079880
-// The second option must get a whole InitChoiceInl in each arm, although only m_0e differs.
+// The second option must get a whole InitChoiceInl in each arm, although only m_disabled differs.
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
 void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14A]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14A]);
     SMenuHeader *header = (SMenuHeader *)(p + 0x24);
     header->count = count;
     header->columns = 3;
@@ -493,21 +493,21 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
     InitRangeInl((COption *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[0x2B3], 0, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6c0);
-        g_widgetMgr.m_w0B9C.SetItem(2, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, on, krItemTextCentreX[type]);
     }
 }
 
@@ -517,7 +517,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14B]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14B]);
     SMenuHeader *header = (SMenuHeader *)(p + 0x24);
     header->count = count;
     header->columns = 2;
@@ -528,16 +528,16 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_w0B9C.SetItem(1, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
     }
 }
 
@@ -552,22 +552,22 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
     case 2:
         goto plain;
     case 3:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14E]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14E]);
         break;
     default:
     plain:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14D]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14D]);
         break;
     }
     SMenuHeader *header = (SMenuHeader *)(p + 0x24);
     header->count = count;
     header->columns = 1;
     InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[0x2BB], p + 0x518, p[0x6b0], 0, 0);
-    g_widgetMgr.m_w0B9C.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
-    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_w0B9C.SetItem(0, on, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
     }
 }
 

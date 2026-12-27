@@ -21,5 +21,5 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_lySink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x1423F0 / 0x142420: this=EAX, each plays a cue; they call out.
-void CSfxPlayer::Func_1423F0() { g_lySink[2] = (int)this; g_lyClob(); }
-void CSfxPlayer::Func_142420() { g_lySink[3] = (int)this; g_lyClob(); g_lySink[4] = 1; }
+void CSfxPlayer::PlayTrophy() { g_lySink[2] = (int)this; g_lyClob(); }
+void CSfxPlayer::PlayDing() { g_lySink[3] = (int)this; g_lyClob(); g_lySink[4] = 1; }

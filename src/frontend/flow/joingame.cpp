@@ -64,13 +64,13 @@ static inline SFlowState144 *View144(CB3OnlineJoinGameState *s)
 void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CB3OnlineJoinGamePage *scr = (CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20;
+    CB3OnlineJoinGamePage *scr = (CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame;
     switch (msg) {
     case 3:
         View144(this)->m_mode = 0;
         g_fe_463B70 = 0;
         g_fe_463B74 = 0;
-        ((CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20)->Prepare(0, 0, 0, -1);
+        ((CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame)->Prepare(0, 0, 0, -1);
         break;
     case 5:
         switch (a) {
@@ -90,7 +90,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
             g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
             break;
         case 0x1B:
-            scr->Func_9E880();
+            scr->JoinWithPassword();
             break;
         case 0x1A:
             scr->HideDialog();

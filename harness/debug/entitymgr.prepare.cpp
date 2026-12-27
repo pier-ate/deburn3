@@ -50,7 +50,7 @@ bool CB3GameData::Prepare()
 }
 
 // 0x13EA20: this pushed, ret 4.
-bool CAudioGame::Func_13EA20() { CONV_STACK_THIS(); g_pv4 = (int)this; g_pvFp(); return g_pv4 != 0; }
+bool CAudioGame::PrepareStep() { CONV_STACK_THIS(); g_pv4 = (int)this; g_pvFp(); return g_pv4 != 0; }
 
 // 0x18E820: this=ESI.
 bool CRaceResults::Init() { g_pvFp(); g_pv5 = (int)this; g_pvFp(); g_pv6 = (int)this; return true; }

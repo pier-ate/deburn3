@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3CrashNavPage::Slot0 (0x74C60) beyond screen_standins.h and
+// Stand-ins for the callees of CB3CrashNavPage::Update (0x74C60) beyond screen_standins.h and
 // .callees.cpp, shaped to the call sites in the original (esc251: ported from decompdecomp's live
 // harness, where Slot0 scores 11).
 #include "frontend/widgetmgr.h"
@@ -51,8 +51,8 @@ bool CInput::MenuRight(char player) { g_s0Sink[5] = player; S0MenuSink(1, (int)t
 bool CInput::MenuPressed10(char player) { g_s0Sink[5] = player; S0MenuSink(4, (int)this); return g_s0Sink[11] != 0; }
 
 // CSfxPlayer sounds (this=EAX), each calls out (Play).
-void CSfxPlayer::Func_141440() { g_s0Sink[12] = m_enabled; g_s0Clob(); }
-void CSfxPlayer::Func_141480() { g_s0Sink[13] = m_started; g_s0Clob(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[12] = m_enabled; g_s0Clob(); }
+void CSfxPlayer::PlayBack() { g_s0Sink[13] = m_started; g_s0Clob(); }
 void CSfxPlayer::PlayGTurn() { g_s0Sink[14] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayRoadshow() { g_s0Sink[15] = (int)this + 1; g_s0Clob(); }
 void CSfxPlayer::PlayIconHilite() { g_s0Sink[16] = m_busy; g_s0Clob(); }
@@ -84,9 +84,9 @@ void CB3BackgroundComponent::Start(int mode)
 }
 void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_s0Clob(); g_s0Sink[25] = (int)this; g_s0Sink[26] = (int)this; }
 
-// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77 (as flow/awards's stand-in): a later-created callee-saved local takes ESI, so `this` keeps EDI.
-void CB3FrontEnd::Func_154A0()
+void CB3FrontEnd::CloseMovie()
 {
     int v = g_s0Sink[44];
     g_s0Clob();

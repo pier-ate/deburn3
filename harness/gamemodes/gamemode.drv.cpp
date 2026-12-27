@@ -37,9 +37,9 @@ int CLock::TryAcquire(int id)
     return value;
 }
 void CB3MemoryManager::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
-int  CB3MemoryManager::TryLock(int type, int index) { g_fp(); return m_rec014.size + type + index; }
-void CB3MemoryManager::SetDone(int type, int index) { g_fp(); m_rec014.busy = type + index; }
-int  CB3MemoryManager::GetValue(int type) { g_fp(); return m_rec014.size + type; }
+int  CB3MemoryManager::AcquireBlock(int type, int index) { g_fp(); return m_globalText.size + type + index; }
+void CB3MemoryManager::ReleaseBlock(int type, int index) { g_fp(); m_globalText.busy = type + index; }
+int  CB3MemoryManager::GetBlockSize(int type) { g_fp(); return m_globalText.size + type; }
 
 #include "gamemodes/saveflow.h"         // CB3MemCardMasterFSM
 #include "core/inobject.h"
@@ -49,12 +49,12 @@ int  CB3MemoryManager::GetValue(int type) { g_fp(); return m_rec014.size + type;
 #include "common/pin.h"
 struct CB3MemoryManagerXBox : CB3MemoryManager
 {
-    virtual void V00();
-    virtual void V01();
+    virtual void Construct();
+    virtual void Destruct();
     virtual void Update();
-    virtual int  TryLock(int type, int index);
-    virtual void SetDone(int type, int index);
-    virtual int  GetValue(int type);
+    virtual int  AcquireBlock(int type, int index);
+    virtual void ReleaseBlock(int type, int index);
+    virtual int  GetBlockSize(int type);
     int GetOwnerValue(int type, int index);
     CLock m_locks[6];
     void *m_buffers[3];
@@ -77,10 +77,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3MemoryManager *t, int type,
         g_saveFlowObj.Init(0, 0, 0);
         return 0;
     }
-    g_status.CB3MemoryManagerXBox::V00();
+    g_status.CB3MemoryManagerXBox::Construct();
     t->Update();
-    t->SetDone(type, index);
-    return t->TryLock(type, index) + t->GetValue(type) + g_status.GetOwnerValue(type, index);
+    t->ReleaseBlock(type, index);
+    return t->AcquireBlock(type, index) + t->GetBlockSize(type) + g_status.GetOwnerValue(type, index);
 }
 
 // ---- the driver of gamemodes_003.cpp before the merge (tools/filemerge.py) ----
@@ -126,14 +126,14 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 void DetachNextPart(CRacer *racer);
 void UpdateCarDamage();
 
-// The game's sites (OnV25+0x89, V25+0x89) load the racer from a mode block: mov eax,[edi+0x13f4].
+// The game's sites (OnV25+0x89, OnRaceCarCollision+0x89) load the racer from a mode block: mov eax,[edi+0x13f4].
 struct SDetachOwner { char pad[0x13F4]; CRacer *racer; };
 static __declspec(noinline) void DetachFromOwner(SDetachOwner *owner)
 {
     DetachNextPart(owner->racer);
     g_fp();
 }
-// The game has two such sites (OnV25 in gamemodes/crashmode, V25 in gamemodes/onlinemode).
+// The game has two such sites (OnV25 in gamemodes/crashmode, OnRaceCarCollision in gamemodes/onlinemode).
 static __declspec(noinline) void DetachFromOwner2(SDetachOwner *owner)
 {
     DetachNextPart(owner->racer);
@@ -157,7 +157,7 @@ CRacerSlotObject g_slotObject;
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CModeQuery *q)
 {
     int v;
-    mode->GetQueryValue(0, q, &v);
+    mode->GetGameModeScore(0, q, &v);
     g_sink += v;
     // 0x25623 / 0x256DD: racer in EDX.
     ResetCarDamage(racer);
@@ -248,16 +248,16 @@ class CModeCaller : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
-    virtual void V00() {} virtual bool V01() { return true; } virtual void V02() {} virtual void V03() {} virtual void V04() {} virtual void OnQuit() {}
-    virtual int V10() { return 10; } virtual int Slot13() { return 13; } virtual void V20(CCarEntity *) {} virtual void V23(CRacer *, CRacer *) {}
-    virtual bool V25(int, CCarEntity *, CCarEntity *, int) { return false; }
-    virtual bool V45();
+    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
+    virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
+    virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
+    virtual bool IsCrashType();
     void Caller(const CRaceEvent *event, CRacer *racer)
     {
         RecordGoals(event, racer);
     }
 };
-bool CModeCaller::V45() { return false; }
+bool CModeCaller::IsCrashType() { return false; }
 CModeCaller g_modeCaller;
 typedef void (CB3StageLogic::*PFN_RecordGoals)(const CRaceEvent *, CRacer *);
 PIN_METHOD(CB3StageLogic, RecordGoals, PFN_RecordGoals);
@@ -265,6 +265,6 @@ PIN_METHOD(CB3StageLogic, RecordGoals, PFN_RecordGoals);
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_005(CModeCaller *mode, const CRaceEvent *e, CRacer *r)
 {
     mode->Caller(e, r);
-    mode->ResetForRace();
-    g_sink += mode->Slot60(g_sink);
+    mode->OnWorldPrepared();
+    g_sink += mode->AssignStartPositionIndex(g_sink);
 }

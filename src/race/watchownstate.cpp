@@ -44,7 +44,7 @@ void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
         flow->m_b80 = 1;
         int racer = flow->m_racer;
         flow->m_b70 = flow->m_b70 = racer;     // ONLY-MATCHING: stored twice
-        flow->Func_167CE0(8);
+        flow->SetActiveBehaviour(8);
         break;
     }
     case STATEMSG_NOTIFY:

@@ -84,7 +84,7 @@ static __forceinline void SetModelOutInline(CB3AICar *self, bool on)
         return;
     RawField<bool>(self, 0x27D8) = on;
     if (on) {
-        self->m_19d0 = CVec4(_mm_setzero_ps());
+        self->m_lastDriveDir = CVec4(_mm_setzero_ps());
         self->m_planner.Reset();
         return;
     }
@@ -113,10 +113,10 @@ static __forceinline float PadIdleTime(char player)
 }
 
 // FUNCTION: 0x00027670
-bool CModeSlots::V01()
+bool CModeSlots::Prepare()
 {
     for (int i = 0; i < 2; i++) {
-        SModeSlot &s = m_slots[i];
+        SModeSlot &s = m_takedownCameras[i];
         if (s.active)
             s.Release();
         s.time = -1.0f;
@@ -125,15 +125,15 @@ bool CModeSlots::V01()
         s.m_0f = false;
         s.target = 0;
     }
-    return m_05 = true;
+    return m_worldPrepared = true;
 }
 
 // FUNCTION: 0x000276c0
-// ResetSlots: CModeSlots's own slot 9; the modes' V09 call it by its class name.
-bool CModeSlots::V09()
+// ResetSlots: CModeSlots's own slot 9; the modes' StartReplay call it by its class name.
+bool CModeSlots::StartReplay()
 {
     for (int i = 0; i < 2; i++) {
-        SModeSlot &s = m_slots[i];
+        SModeSlot &s = m_takedownCameras[i];
         if (s.active)
             s.Release();
         s.time = -1.0f;
@@ -145,28 +145,28 @@ bool CModeSlots::V09()
     return true;
 }
 
-// FUNCTION: 0x00027700 ?V02@CModeSlots@@UAEXXZ
-// CModeSlots's own slot 2, per frame; the modes' V02 call it by its class name. When nobody has touched a pad for five minutes,
-// fe2E1E0 is set to 0.
-void CModeSlots::V02()
+// FUNCTION: 0x00027700 ?Update@CModeSlots@@UAEXXZ
+// CModeSlots's own slot 2, per frame; the modes' Update call it by its class name. When nobody has touched a pad for five minutes,
+// pauseRequest is set to 0.
+void CModeSlots::Update()
 {
     for (int i = 0; i < 2; i++)
-        m_slots[i].Update();
+        m_takedownCameras[i].Update();
     if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_noFrontEndReturn && !g_feFade.m_screen)
-        g_game.fe2E1E0 = 0;     // 0x4D5380, not feLocalPlayer (0x4D537C)
+        g_game.pauseRequest = 0;     // 0x4D5380, not feLocalPlayer (0x4D537C)
 }
 
-// FUNCTION: 0x000277e0 ?V03@CModeSlotsBase@@UAEXXZ
-void CModeSlotsBase::V03()
+// FUNCTION: 0x000277e0 ?UpdateCameras@CModeSlotsBase@@UAEXXZ
+void CModeSlotsBase::UpdateCameras()
 {
-    if (!V66())
+    if (!CanAdjustCameras())
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         bool paused = g_noFrontEndReturn;
         CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
             if (RawField<unsigned char>(&g_playerCars[i], 0x13FC) & 0x10) {
-                if (!m_slots[i].armed) {
+                if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
                     flow->Notify(8, 0);
                 }
@@ -180,19 +180,19 @@ void CModeSlotsBase::V03()
     }
 }
 
-// FUNCTION: 0x000278a0 ?SlotActive@CB3StageLogic@@UAEEH@Z
-unsigned char CB3StageLogic::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
+// FUNCTION: 0x000278a0 ?IsUsingTakedownCamera@CB3StageLogic@@UAEEH@Z
+unsigned char CB3StageLogic::IsUsingTakedownCamera(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
 
-// FUNCTION: 0x000278b0 ?V23@CModeSlotsBase@@UAEXPAUCRacer@@0@Z
+// FUNCTION: 0x000278b0 ?OnTakedown@CModeSlotsBase@@UAEXPAUCRacer@@0@Z
 // Slot 23: racer b has taken a down. Counts it for the goals and, if the option is on, starts showing it to b's player.
-void CModeSlotsBase::V23(CRacer *a, CRacer *b)
+void CModeSlotsBase::OnTakedown(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.kind == 0) {
         int player = b->progress.playerIndex;
-        if (a && *((char *)&g_options + 0x3B) && BothKindZero(b, a)) {      // 0x004AE1DB
-            if (m_slots[player].Check())
-                m_slots[player].Activate();
+        if (a && *((char *)&g_options + 0x3B) && UseTakedownCamera(b, a)) {      // 0x004AE1DB
+            if (m_takedownCameras[player].Check())
+                m_takedownCameras[player].Activate();
         }
     }
 }

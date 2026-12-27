@@ -67,12 +67,12 @@ PIN_FUNC(OnPeerMsg);
 extern "C" __declspec(dllexport) void HarnessMsgSlot(CNetPlayer *p, int value)
 {
     g_clob();
-    p->Func_1B73F0(8, value);
+    p->UpdateSendMessageLength(8, value);
 }
 // 0xFC9DC: `push esi; call` (this on the stack).
 extern "C" __declspec(dllexport) void HarnessPumpPlayers()
 {
-    g_netSession.Func_1B7EB0();
+    g_netSession.SendMessages();
 }
 // 0xFFF0C: this=ESI, owner=EAX, the stack argument stored afterwards.
 extern "C" __declspec(dllexport) void HarnessPlayerReset(CNetPlayer *p, int owner, int arg)
@@ -103,7 +103,7 @@ extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPl
 // 0x1024AF: `mov edi,this; call`.
 extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 {
-    p->Func_1B7380();
+    p->UnRegisterAllMessages();
 }
 
 // ---- p83_cg1 additions ----
@@ -116,9 +116,9 @@ void *volatile harness_escape_p83[] = { &g_pairA };
 // 0x966A2: `mov edx,[g_audioTime]; push edx; push 0; mov ecx,0x102B50; mov edi,link; mov eax,session; call`.
 extern "C" __declspec(dllexport) int HarnessStartLink(CXNetLink *link, float t)
 {
-    return g_netSession.Func_1B7A40(link, 0x102B50, 0, t);
+    return g_netSession.PrepareManager(link, 0x102B50, 0, t);
 }
-// 0x1B6F41 (inside CNetPlayer::Func_1B6E10): eax=index, edx=session, id pushed.
+// 0x1B6F41 (inside CNetPlayer::SendMessages): eax=index, edx=session, id pushed.
 extern "C" __declspec(dllexport) int HarnessStale(int index, CNetSession *s, int id)
 {
     return NetPeerStampStale(index, s, id);
@@ -126,32 +126,32 @@ extern "C" __declspec(dllexport) int HarnessStale(int index, CNetSession *s, int
 // 0xFCBB0 / 0xFCDD0: `mov eax, 0x5a3690; call`.
 extern "C" __declspec(dllexport) void HarnessPairDrop()
 {
-    g_pairA.Func_1B88F0();
+    g_pairA.Unregister();
 }
 // 0xFCB7E: `mov eax, ebp; call`.
 extern "C" __declspec(dllexport) void HarnessSessionClear(CNetSession *s)
 {
-    s->Func_1B79C0();
+    s->DestructManager();
 }
 
 // 0x6D16E / 0x99082 / 0x9D552 / 0x9DC1F: `mov ecx, 0x572980; call`.
 extern "C" __declspec(dllexport) void HarnessResetOut()
 {
-    g_netSession.Func_1B81B0();
+    g_netSession.ClearBufferedMessages();
 }
 // 0x1B8036 / 0x1B7FB4: msg=ECX, session=EBX, addr and port pushed.
 extern "C" __declspec(dllexport) void HarnessSessionEcho(CNetSession *s, CNetMsgHeader *msg, DWORD addr, DWORD port, int which)
 {
     if (which)
-        s->Func_1B8300(msg, addr, port);
+        s->ThrowAwayMessage(msg, addr, port);
     else
-        s->Func_1B8270(msg, addr, port);
+        s->AcceptMessage(msg, addr, port);
 }
 // 0x1B7F8E: `push edi; mov eax, ebp; call; test al, al`.
 extern "C" __declspec(dllexport) int HarnessAckOut(CNetSession *s, CNetMsgHeader *msg)
 {
     g_clob();
-    if (s->Func_1B85A0(msg))
+    if (s->CheckForNack(msg))
         return 1;
     g_sink[6] = (int)s;
     return msg->type;
@@ -159,7 +159,7 @@ extern "C" __declspec(dllexport) int HarnessAckOut(CNetSession *s, CNetMsgHeader
 // 0xFD612: `mov esi, ebp; call; mov al, [ebp+0x30dd9]`.
 extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 {
-    s->Func_1B86A0();
+    s->FinalisePlayerList();
     return s->m_isHost;
 }
 
@@ -170,14 +170,14 @@ void *volatile harness_escape_p97[] = { 0  };
 // 0xFD562: `push 0; push 0x3e8; push esi; mov eax,ebp; call` with the id in EBX.
 extern "C" __declspec(dllexport) void HarnessAddPlayer(CNetSession *s, int a1, int id)
 {
-    s->Func_1B7D80(id, a1, 0x3e8, 0);
+    s->RegisterPlayer(id, a1, 0x3e8, 0);
     g_sink[1] = id;
 }
 // 0x1B7F7E: `mov esi,ebp; push edi; call; test al,al`.
 extern "C" __declspec(dllexport) int HarnessAckIn(CNetSession *s, CNetMsgHeader *msg)
 {
     g_clob();
-    if (s->Func_1B84E0(msg))
+    if (s->CheckForAck(msg))
         return 1;
     g_sink[2] = (int)s;
     return msg->type;
@@ -185,18 +185,18 @@ extern "C" __declspec(dllexport) int HarnessAckIn(CNetSession *s, CNetMsgHeader 
 // 0x1B8051: `mov eax,ebp(msg); mov ebx,esi(player); push size; call`.
 extern "C" __declspec(dllexport) void HarnessPlayerMsg(CNetPlayer *p, CNetMsgHeader *msg, int size)
 {
-    p->Func_1B7040(msg, size);
+    p->ReceiveMessage(msg, size);
     g_sink[3] = size;
 }
 // 0x14B9C ...: `mov esi, 0x572980; call`.
 extern "C" __declspec(dllexport) void HarnessDropPlayers()
 {
-    g_netSession.Func_1B7CC0();
+    g_netSession.ClearAllPlayers();
 }
 // 0xFE505: `mov eax,edi; call; call 0xfe520`.
 extern "C" __declspec(dllexport) void HarnessClearOut(CNetSession *s)
 {
-    s->Func_1B8750();
+    s->ClearSeenMessages();
 }
 // 0x1B7E29 / 0xFDB05: `mov eax,slot; or ecx,-1; call`.
 extern "C" __declspec(dllexport) void HarnessSlotReset(SPeerSlot *s, int id)
@@ -212,14 +212,14 @@ PIN_FUNC(NullFunction);
 extern "C" __declspec(dllexport) int HarnessSyncRestart(CNetSession *s)
 {
     CNetClockSync *c = (CNetClockSync *)((char *)s + 0x30d10);
-    c->Func_1B8820();
+    c->Start();
     return 1;
 }
 
-// 0x1B6E97 (CNetPlayer::Func_1B6E10): `mov edx,[esi+8]; push eax; mov eax,[esi+0xc]; push ebp; push edx; call`.
+// 0x1B6E97 (CNetPlayer::SendMessages): `mov edx,[esi+8]; push eax; mov eax,[esi+0xc]; push ebp; push edx; call`.
 extern "C" __declspec(dllexport) void HarnessQueueMsg(CNetSession *s, int key, const unsigned char *data, int size)
 {
-    s->Func_1B80C0(key, data, size);
+    s->AddBufferedReliableMessage(key, data, size);
 }
 
 // EA online library (non-LTCG, cdecl): pointers escape, scratch registers clobbered.
@@ -232,19 +232,19 @@ int TagFieldSetString(char *buf, int size, const char *tag, const char *v) { ESC
 }
 PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserFn_210A80);
 PIN_FUNC(TagFieldSetNumber); PIN_FUNC(TagFieldSetString);
-// 0xB43D3 (CB3OnlineSignInPage::Func_B4350): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
+// 0xB43D3 (CB3OnlineSignInPage::UpdatePasscode): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
 extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const char *passcode)
 {
-    return link->Func_1B6750(passcode);
+    return link->SendPassCode(passcode);
 }
 
 // 0xB3744 (0xB36E0): `push esi; push g_xnetLink; call`.
 extern "C" __declspec(dllexport) int HarnessLinkSelect(CXNetLink *link, const char *name)
 {
-    return link->Func_1B6640(name);
+    return link->SelectUser(name);
 }
 
-// 0x1B79AB (CNetSession::Func_1B7460): `lea esi,[edi+0x4e0]; call`.
+// 0x1B79AB (CNetSession::ConstructManager): `lea esi,[edi+0x4e0]; call`.
 extern "C" __declspec(dllexport) void HarnessLinkInit(char *obj)
 {
     ((SPeerLink *)(obj + 0x4e0))->Init();
@@ -253,7 +253,7 @@ extern "C" __declspec(dllexport) void HarnessLinkInit(char *obj)
 extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *msg)
 {
     g_clob();
-    if (s->Func_1B8390(msg))
+    if (s->MessageIsDuplicate(msg))
         return 1;
     g_sink[6] = (int)s;
     return msg->type;
@@ -261,7 +261,7 @@ extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *
 
 // ---- p166_cg1 additions ----
 // 0x1B5D90 CheckPacketParity (src/cg1/online/xnetlink.cpp): packet in ECX, length in ESI (kept).
-// esc171: the real body; the g_sink stand-in took pkt=EAX, len=ECX, which moved Func_1B7EF0's registers.
+// esc171: the real body; the g_sink stand-in took pkt=EAX, len=ECX, which moved ReceiveMessages's registers.
 bool CheckPacketParity(unsigned char *pkt, int len)
 {
     volatile unsigned char *p = pkt;
@@ -280,21 +280,21 @@ bool CheckPacketParity(unsigned char *pkt, int len)
     pkt[0] = saved;
     return false;
 }
-// 0xFC8B1 (CNetSession::Func_FC710): `push esi; call` with this on the stack.
+// 0xFC8B1 (CNetSession::Update): `push esi; call` with this on the stack.
 extern "C" __declspec(dllexport) void HarnessRecvPump(CNetSession *s)
 {
-    s->Func_1B7EF0();
+    s->ReceiveMessages();
 }
 
 // ---- p208_cg1 additions ----
 // 0x6D164 / 0x9D504: `push [value]; mov ecx, 0x572980; call`.
 extern "C" __declspec(dllexport) void HarnessSetClockStart(int id)
 {
-    g_netSession.Func_1B7AB0(id);
+    g_netSession.SetGameID(id);
 }
 
 // 0xFC4A4: `push 0x400; push 0x8000; push 0x468928; mov eax,8; lea ecx,[edi+0x307e0]; call` (p351)
 extern "C" __declspec(dllexport) void HarnessSessionReset(CNetSession *s)
 {
-    s->Func_1B7460((const int *)((char *)s + 0x307e0), 0x468928, 0x8000, 0x400, 8);
+    s->ConstructManager((const int *)((char *)s + 0x307e0), 0x468928, 0x8000, 0x400, 8);
 }

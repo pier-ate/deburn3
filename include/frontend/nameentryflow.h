@@ -10,14 +10,14 @@ struct SScreenState;
 struct SNameEntryFlow
 {
     void   *vtbl;
-    bool    m_04;                       // +0x04
+    bool    m_askFirst;                       // +0x04
     char    pad05[3];
     int     sub;                        // +0x08
     int     slot;                       // +0x0C
     unsigned short *text;               // +0x10 (g_feFade.m_strings.m_next block, 0x100 characters)
     unsigned short *rows[3];            // +0x14 (blocks of 0x12 characters)
-    int     m_20;                       // +0x20 the previous g_options+0x3F
-    float   m_24;                       // +0x24
+    int     m_oldAutosave;                       // +0x20 the previous g_options+0x3F
+    float   m_messageTime;                       // +0x24
 };
 
 bool OpenNameEntry(SNameEntryFlow *s);              // 0x7F040 (this=ESI)

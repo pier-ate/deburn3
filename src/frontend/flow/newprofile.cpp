@@ -1,4 +1,4 @@
-// Menu-flow state of making a new profile (CB3MyBurnoutProfileCreateNewState, g_menuFlow+0x398; screen CB3MyBurnoutProfileCreateNewPage, g_screenMgr.m_s1810).
+// Menu-flow state of making a new profile (CB3MyBurnoutProfileCreateNewState, g_menuFlow+0x398; screen CB3MyBurnoutProfileCreateNewPage, g_screenMgr.m_myBurnoutProfileCreateNew).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +38,7 @@
 // typed, 0x2E..0x3C = events of the save system; 0x31 also closes the message box. The order of the cases must stay.
 void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
 {
-    CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_s1810;
+    CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_myBurnoutProfileCreateNew;
     SProfileScreenView *view = (SProfileScreenView *)screen;
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -57,8 +57,8 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
             switch (view->state) {
             case 0: case 5: case 0xD: case 0x10:
                 view->state = 2;
-                if (g_widgetMgr.m_w68F0.m_active)
-                    g_widgetMgr.m_w68F0.Release();
+                if (g_widgetMgr.m_profileMessageBox.m_active)
+                    g_widgetMgr.m_profileMessageBox.Release();
                 return;
             case 3: case 0xC:
                 view->state = 2;

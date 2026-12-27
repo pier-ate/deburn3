@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/screens/posteventpage.cpp's CB3RaceResultsPage::Slot2 (0x88CF0, p490_fe): the callees
+// Stand-ins for src/frontend/screens/posteventpage.cpp's CB3RaceResultsPage::AddRow (0x88CF0, p490_fe): the callees
 // it calls and the board tables it fills (owned by other TUs).
 #include "frontend/online/crashboard.h"
 #include "frontend/online/boardinput.h"
@@ -22,7 +22,7 @@ CFeTextRecord g_fe_56C850[9][5];
 SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
 extern UTF16 g_fe_467A28[][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_widgetMgr.m_w49D0.m_active, g_fe_56D810, &g_feFade.m_caption, &g_fe_56D850, g_fe_56C850, g_fe_467760,
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_fe_56D810, &g_feFade.m_caption, &g_fe_56D850, g_fe_56C850, g_fe_467760,
                                 g_fe_467A28, &g_feFade.m_selected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
@@ -36,8 +36,8 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] 
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); ALIGN_NEED(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
-// 0xECB60 CB3TableComponent::Func_ECB60: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+// 0xECB60 CB3TableComponent::PrepareRowBackgrounds: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -76,7 +76,7 @@ void CB3TableComponent::FitToText()
     CVec4 al;
     al.x = 1.0f;
     g_a4Esc[1] = &al;
-    g_a4Sink[5] = m_10;
+    g_a4Sink[5] = m_panel;
     g_a4Clob();
 }
 // 0x63FD0 FormatTime: seconds=XMM0, out on the stack.

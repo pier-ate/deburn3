@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CB3OnlinePlayerStatsPage::Func_AEE30 (0xAEE30), p365_fron.
+// Stand-ins for the callees of CB3OnlinePlayerStatsPage::FormatValue (0xAEE30), p365_fron.
 #include "core/textbank.h"
 #include "cg1/wstring.h"
 #include "camera/cartables.h"
@@ -17,7 +17,7 @@ extern const int g_optionTextIds[36] = { 0x524 };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 // w55c: no clobbering call: the game's FormatMoney only reads g_minusSign / g_thousandSep and writes through out,
-// so Func_AE800 keeps both in SI / DI across it.
+// so ShowSummary keeps both in SI / DI across it.
 static void __fastcall EcFast(int a, int b) { g_ecSink[0] = a + b; }
 PIN_FUNC(EcFast);
 void FormatMoney(UTF16 *out, int value)
@@ -33,7 +33,7 @@ void FormatBankText(unsigned short *out, ...)
 }
 PIN_FUNC(FormatBankText);
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack.
-// w55c: the game's IntToWStr is a leaf that writes only through dst: a clobbering stand-in made Func_AE800 reload
+// w55c: the game's IntToWStr is a leaf that writes only through dst: a clobbering stand-in made ShowSummary reload
 // g_minusSign / g_thousandSep per site (the game keeps them in SI / DI).
 #define INTTOWSTR_REAL_BODY
 #include "common/inttowstr_leaf.h"

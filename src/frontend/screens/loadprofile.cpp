@@ -52,18 +52,18 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
     int &state = *(int *)((char *)screen + 4);
     if (state != 0x11)
         return;
-    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
     if (WStrLen(name) == 0)
         return;
     WStrNCpy(g_profile->name, name, 9);
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     state = 0xA;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
+    g_widgetMgr.m_prompts.Prepare(0x109, 3);
 }
 
 // FUNCTION: 0x0007dfa0
@@ -82,14 +82,14 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
         PlayFeStartSound();
     } else {
         state = 1;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8C4], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x109, 3);
     }
-    g_widgetMgr.m_w0F40.Show(false, 0);
+    g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
 // FUNCTION: 0x0007e0d0
@@ -98,38 +98,38 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
-        g_feFade.m_19fd = false;
+        g_feFade.m_loading = false;
     }
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    g_widgetMgr.m_w0000.Open(1);
-    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x192]);
+    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x192]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     view->text = text;
     if (!*(bool *)((char *)&g_game + 0x2D09C)) {
         view->state = 0;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x109, 3);
-        g_widgetMgr.m_w0A7C.Refresh();
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8C4], 1, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_promptBar.Refresh();
         return true;
     }
     view->state = 1;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
     StartLoad();
-    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 #include "game/input.h"
@@ -142,11 +142,11 @@ void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
 static __forceinline void FeLoadProfileBusy(int &state)
 {
     state = 1;
-    if (g_widgetMgr.m_w68F0.m_active)
-        g_widgetMgr.m_w68F0.Release();
-    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
+    if (g_widgetMgr.m_profileMessageBox.m_active)
+        g_widgetMgr.m_profileMessageBox.Release();
+    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    if (g_widgetMgr.m_prompts.m_active)
+        g_widgetMgr.m_prompts.Release();
     StartLoad();
 }
 
@@ -165,28 +165,28 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
 {
     if (state == 4) {
         LoadGame(slot, (int *)&g_saveJob);
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
-        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
-        if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Prepare(0x10, 3);
+        if (g_widgetMgr.m_profileMessageBox.m_active)
+            g_widgetMgr.m_profileMessageBox.Release();
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0xB9], 0, 0);
+        if (g_widgetMgr.m_prompts.m_active)
+            g_widgetMgr.m_prompts.Release();
+        g_widgetMgr.m_prompts.Prepare(0x10, 3);
         state = 6;
-        g_sfx.Func_141440();
+        g_sfx.PlaySelect();
     }
 }
 
-// FUNCTION: 0x0007e230 ?Slot0@CB3MyBurnoutProfileLoadPage@@
+// FUNCTION: 0x0007e230 ?Update@CB3MyBurnoutProfileLoadPage@@
 // Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only in front-end phase 5: polls the message box and acts on the choice.
 // 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
 // 0/8/9 restart the load flow; 1/2 leave forward (2 in state 6: result 4 after a profile reset);
 // 12 = B leaves back.
-void CB3MyBurnoutProfileLoadPage::Slot0()
+void CB3MyBurnoutProfileLoadPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     int &state = *(int *)((char *)this + 4);
-    int choice = g_widgetMgr.m_w68F0.GetAnswer(0, true);
+    int choice = g_widgetMgr.m_profileMessageBox.GetAnswer(0, true);
     switch (choice) {
     case 12:
         switch (state) {
@@ -214,7 +214,7 @@ void CB3MyBurnoutProfileLoadPage::Slot0()
     case 0:
         if (state == 0) {
             FeLoadProfileBusy(state);
-            g_sfx.Func_141440();
+            g_sfx.PlaySelect();
         }
         break;
     case 1:
@@ -240,7 +240,7 @@ void CB3MyBurnoutProfileLoadPage::Slot0()
     case 3:
         if (state == 8) {
             FeLoadProfileBusy(state);
-            g_sfx.Func_141440();
+            g_sfx.PlaySelect();
         }
         break;
     case 4:

@@ -31,7 +31,7 @@ extern float g_fe_56F208, g_fe_56F1F4;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
 void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feFade.m_white, &g_graphicsManager.m_font };
 
-void CB3OnlinePlayerStatsPage::Slot1() {}
+void CB3OnlinePlayerStatsPage::Release() {}
 CB3OnlinePlayerStatsPage g_screenList;
 
 // 0x1C3750 / 0x1C4750: only their addresses are stored in the rows.
@@ -61,7 +61,7 @@ void CAcPinned::Touch()
 typedef void (CAcPinned::*PFN_AcTouch)();
 PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
 void CB3TableComponent::DoRelease() { ((CAcPinned *)this)->Touch(); g_acSink[3] = 1; }
-bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
@@ -77,11 +77,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
 {
     if (k == 2) {
         CB3OnlinePlayerStatsPage *s = &g_screenList;
-        s->Slot0();
+        s->Update();
     } else if (k == 3)
-        g_screenList.Func_AE800();
+        g_screenList.ShowSummary();
     else if (k == 1)
-        g_screenList.Func_AF090();
+        g_screenList.ShowWholeList();
     else
         g_screenList.UpdateList();
 }
@@ -100,7 +100,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_onlClob();
     g_onlSink[24] += size;
 }
-void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active };
+void *volatile g_escape4900[] = { &g_widgetMgr.m_table.m_active };
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)

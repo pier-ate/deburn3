@@ -99,11 +99,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     if (PointsClose(&g_va, &g_vb))         // 0x11AD5E: lea eax,[ebp-0x40]; lea ecx,[ebp-0x60]
         g_pcSink++;
     car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
-    car->Func_11C720();
+    car->CopyDriveState();
     LookCalls();
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
     car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
-    car->Func_119C90();                    // 0x1941A3: this=EAX
+    car->ActivateCrashBreaker();                    // 0x1941A3: this=EAX
 }
 
 // 0x11A9AE: mov ebx,esi; call 0x1203A0.
@@ -115,7 +115,7 @@ extern "C" __declspec(dllexport) void HarnessEntryAcq(CVehicle *car)
 
 extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 {
-    car->Func_1203A0();
+    car->SetDrivingInertia();
 }
 
 // 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
@@ -175,7 +175,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 float g_t1204C0;
 extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
 {
-    car->Func_1204C0(g_t1204C0);
+    car->SetForwardSpeed(g_t1204C0);
 }
 
 // 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
@@ -225,16 +225,16 @@ PIN_METHOD(CVehicle, CollidePropWithWorld, PFN_v);
 
 // 0x11A8F0: callers 0x1049A9 / 0x10EDFE (this=ECX, one stack argument).
 int g_p227Sink;
-// esc681: no pin needed, it is the car base's own virtual slot 6 (CCarSlot9Base::Func_11A8F0).
+// esc681: no pin needed, it is the car base's own virtual slot 6 (CCarSlot9Base::PrepareCar).
 extern "C" __declspec(dllexport) void HarnessEntry11(CPlayerCar *car, CPlayerInput *in)
 {
-    g_p227Sink += ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11A8F0(in);
+    g_p227Sink += ((CCarSlot9Base *)car)->CCarSlot9Base::PrepareCar(in);
 }
 
 // 0x11C490: caller 0x10F273 (mov edi,ebx; two pushes).
 extern "C" __declspec(dllexport) void HarnessEntry12(CPlayerCar *car, int a, int b)
 {
-    car->Func_11C490(a, b);
+    car->AdvanceSteps(a, b);
 }
 
 // ---- p236_veh: 0x117240 PackQuat (caller 0x11865E in 0x118410: lea edx,[esp+0x20]; push edx) ----
@@ -249,7 +249,7 @@ extern "C" __declspec(dllexport) void HarnessEntry40()
 // 0x11C249 / 0x11C709 (in 0x11BE50 / 0x11C490): mov esi,ebx; call 0x11FFA0.
 extern "C" __declspec(dllexport) void HarnessEntry41(CVehicle *car)
 {
-    car->Func_11FFA0();
+    car->UpdateWheelStates();
 }
 
 // ---- p236_veh: 0x11AC30 (caller 0x11AEF0, aligned frame: car=EAX, tri/surface/acc pushed, ret 0xC) ----
@@ -273,7 +273,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, bool a, int 
 PIN_METHOD(CVehicle, GetDrivingControls, PFN_v);
 // ---- p429_mix: 0x119D60 (virtual slot 8 of C_vt_003B1160, no direct callers): pinned.
 typedef void (CVehicle::*PFN_v429)(int);
-PIN_METHOD(CVehicle, Func_119D60, PFN_v429);
+PIN_METHOD(CVehicle, DoCrashBreaker, PFN_v429);
 
 // 0x118410 (caller 0x11BEEC in 0x11BE50: push ebx; call): the car on the stack, ret 4.
 class CCtlCarView;
@@ -302,7 +302,7 @@ extern "C" __declspec(dllexport) void HarnessEntry62(CVehicle *car, int n)
 // 0x104E1B / 0x10F762 / 0x117FC5 / 0x1183FF: mov ecx,car; call 0x11ECF0.
 extern "C" __declspec(dllexport) void HarnessEntry64(CPlayerCar *car)
 {
-    ((CCarSlot9Base *)car)->CCarSlot9Base::Slot9();
+    ((CCarSlot9Base *)car)->CCarSlot9Base::GetDrivingControls();
 }
 // 0x11D460 (the only caller of 0x11C7C0, p523): push dt; push car; call 0x11C7C0.
 volatile float g_tyreDt;

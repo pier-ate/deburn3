@@ -347,7 +347,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         sb.vis[i] = v;
     }
 
-    for (int k = 0; k < traffic->m_36350[racer]; k++) {
+    for (int k = 0; k < traffic->m_numInRange[racer]; k++) {
         char *d = (char *)traffic->m_drivers[traffic->m_racerFlag[racer][k]];
         unsigned char fl = TF(unsigned char, d, 0x174);
         if (!(fl & 1))

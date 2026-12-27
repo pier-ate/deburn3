@@ -156,7 +156,7 @@ class CB3HUDPrimaryMessage : public CB3HUDComponent
 public:
     virtual void Update(float dt);                                          // 0x00054B20
     virtual void UpdateTransition(float t, bool fadeIn, int a, int b);               // 0x00054C30
-    virtual void Slot2(bool on, int state, int prevState);                  // 0x00054C60
+    virtual void StartTransition(bool on, int state, int prevState);                  // 0x00054C60
 
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
     const SAwardRow    *FindAward();                // 0x00054BF0 (this=EAX)

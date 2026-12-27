@@ -31,13 +31,13 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_s17D0.Activate();
+        g_screenMgr.m_myBurnoutProfile.Activate();
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
         case 0:
-            switch (g_screenMgr.m_s17D0.m_selection) {
+            switch (g_screenMgr.m_myBurnoutProfile.m_selection) {
             case 4:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 break;

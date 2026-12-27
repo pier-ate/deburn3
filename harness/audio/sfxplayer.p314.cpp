@@ -1,4 +1,4 @@
-// p314_audi: stand-ins for the callees of CAudioGame::Func_13EA20 (0x13EA20).
+// p314_audi: stand-ins for the callees of CAudioGame::PrepareStep (0x13EA20).
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/audiogame.h"
@@ -18,20 +18,20 @@ void *volatile harness_escape_p314[] = { &g_sfxScaleD, &g_musicFlag_40FBAE };   
 
 // CMusicPlayer: this=EAX unless noted.
 // esc357: 0x155330 this=EAX, ends in a tail jump: no use of this after the call (was ESI).
-void CMusicPlayer::Func_155330() { g_p3Sink = m_mode; m_state = 13; g_p3Fp(); }
+void CMusicPlayer::StopAll() { g_p3Sink = m_mode; m_state = 13; g_p3Fp(); }
 bool CMusicPlayer::IsIdle() { g_p3Sink = m_state; return g_p3Sink != 0; }
 bool CMusicPlayer::IsReady() { g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_state; return g_p3Sink != 0; }
-void CMusicPlayer::Restart() { CONV_STACK_THIS(); g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_538; }
-void CMusicPlayer::Func_153230() { g_p3Sink = m_state + 1; g_p3Fp(); }
-void CMusicPlayer::Func_1552E0() { CONV_STACK_THIS(); g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_566; }
-bool CMusicPlayer::Func_153BE0(int a) { CONV_STACK(a); g_p3Sink = (int)this + a; g_p3Fp(); return g_p3Sink != 0; }
+void CMusicPlayer::Restart() { CONV_STACK_THIS(); g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_isBuiltIn; }
+void CMusicPlayer::PrepareSong() { g_p3Sink = m_state + 1; g_p3Fp(); }
+void CMusicPlayer::StopDjStream() { CONV_STACK_THIS(); g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_isIdle; }
+bool CMusicPlayer::PrepareStep(int a) { CONV_STACK(a); g_p3Sink = (int)this + a; g_p3Fp(); return g_p3Sink != 0; }
 // 0x154460 / 0x1543B0: this=ESI (used twice after a call).
-bool CMusicPlayerImpl::Func_154460() { g_p3Sink = ((int *)this)[0]; g_p3Fp(); g_p3Sink = ((int *)this)[1]; return g_p3Sink != 0; }
-bool CMusicPlayerImpl::Func_1543B0() { g_p3Sink = ((int *)this)[2]; g_p3Fp(); g_p3Sink = ((int *)this)[3]; return g_p3Sink != 0; }
+bool CMusicPlayerImpl::UnloadIdentBank() { g_p3Sink = ((int *)this)[0]; g_p3Fp(); g_p3Sink = ((int *)this)[1]; return g_p3Sink != 0; }
+bool CMusicPlayerImpl::LoadIdentBank() { g_p3Sink = ((int *)this)[2]; g_p3Fp(); g_p3Sink = ((int *)this)[3]; return g_p3Sink != 0; }
 // 0x14CDF0: this=EDI.
 // esc357: the game body's shape (audio/trackaudio, two guarded stream pointers in ESI, released through calls) for EDI
 // (was ESI).
-void CTrackAudio::Func_14CDF0()
+void CTrackAudio::ReleaseCrashStreams()
 {
     int *v = *(int **)((char *)this + 0x884);
     if (v) { g_p3Sink = v[0x5C]; g_p3Fp(); g_p3Sink = v[0x5B]; }
@@ -54,7 +54,7 @@ bool CListenerSet::SetCount(unsigned count)
     return true;
 }
 // 0x14B600: this on the stack, ret 4.
-bool CAudioGame1150::Func_14B600() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
+bool CAudioGame1150::Prepare() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
 // 0x1AECC0: id on the stack, buf=EDI.
 // esc357 tried, neutral for 0x13EA20 (211 each): buf after the call (ESI), a counted-loop local (buf to the
 // stack), the real valuedb/cgsid body (buf=EDI). esc551: the real body now lives in sfxplayer.cgsid.cpp.

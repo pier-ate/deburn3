@@ -32,7 +32,7 @@ void SPeerSlot::Reset(int id)
 }
 
 // 0x1B79C0: this=EAX.
-void CNetSession::Func_1B79C0()
+void CNetSession::DestructManager()
 {
     q_sink[1] = (int)this;
     q_fp();
@@ -55,14 +55,14 @@ void CNetMsgPairTable::UnregisterAll()
 }
 
 // 0x1B88F0: this=EAX.
-void SNetMsgPair::Func_1B88F0()
+void SNetMsgPair::Unregister()
 {
     q_sink[5] = (int)this;
     q_fp();
 }
 
 // 0x1B8820: this=EDI.
-void CNetClockSync::Func_1B8820()
+void CNetClockSync::Start()
 {
     int v = q_cnt;
     q_fp();
@@ -89,14 +89,14 @@ void CNetMsgPairTable::RegisterAll()
 }
 
 // 0x1B7AB0: this=ECX, id on the stack (ret 4).
-void CNetSession::Func_1B7AB0(int id) { CONV_STACK(id); q_sink[10] = (int)this + id; q_fp(); }
+void CNetSession::SetGameID(int id) { CONV_STACK(id); q_sink[10] = (int)this + id; q_fp(); }
 typedef void (CNetSession::*PFN_Q1)(int);
-PIN_METHOD(CNetSession, Func_1B7AB0, PFN_Q1);
+PIN_METHOD(CNetSession, SetGameID, PFN_Q1);
 
 struct SPlayerInitQ { virtual void Init(int a1, int a2, void *transport, int id, int a3); };
 
 // 0x1B7D80: this=EAX, id=EBX, three stack arguments (ret 0xC).
-void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
+void CNetSession::RegisterPlayer(int id, int a1, int a2, int a3)
 {
     CONV_STACK(a1);
     CONV_STACK(a2);
@@ -140,7 +140,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 }
 
 // 0x1B86A0: this=ESI (kept), calls out.
-void CNetSession::Func_1B86A0()
+void CNetSession::FinalisePlayerList()
 {
     q_fp();
     q_sink[14] = (int)this;

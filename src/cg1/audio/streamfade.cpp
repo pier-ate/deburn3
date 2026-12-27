@@ -65,7 +65,7 @@ static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out
 // FUNCTION: 0x001cdbc0
 // Advances the 16 stream-group level fades by d seconds. The counter must be `unsigned`, and the target pointer and each
 // `from` must be read into locals.
-void CSoundPlayer::Func_1CDBC0(float d)
+void CSoundPlayer::UpdateGroupFades(float d)
 {
     for (unsigned i = 0; i < 16; i++)
         StepGroupFade((SGroupFade *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);
