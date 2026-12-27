@@ -68,7 +68,7 @@ static __forceinline void PickSetup(int first)
     g_widgetMgr.m_tabbedDisplay.Setup(first, lo, hi, 0, 1, 0);
 }
 
-// FUNCTION: 0x00080730 OpenDetail
+// FUNCTION: 0x00080730 ?OpenDetail@@YG_NPAVCB3MyBurnoutRecordsPage@@HH@Z
 // Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
 bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)

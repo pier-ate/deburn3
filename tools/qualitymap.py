@@ -27,7 +27,7 @@ CHECKS = collections.OrderedDict([                      # name: (what the reader
     ("file name", ("a number or an address for a name", None)),
     ("names", ("functions, classes and globals named by address or slot",
                re.compile(r"\b(?:[A-Za-z]\w*_)?(?:[Ff]unc|sub|vt|Mvp\w*)_[0-9A-Fa-f]{4,8}\w*|\bg_\w*?[0-9A-F]{6}\w*\b|::(?:V|Slot)\d+\b|\b(?:V|Slot)\d+\s*\("))),
-    ("members", ("fields named by offset", re.compile(r"\bm_[0-9A-Fa-f]{2,5}\b(?!\s*\()|\b(?:field|unk)_?[0-9A-Fa-f]{1,5}\b"))),
+    ("members", ("fields named by offset", re.compile(r"\bm_(?!(?:def|dead|face|fade[AB]?)\b)[0-9A-Fa-f]{2,5}\b(?!\s*\()|\b(?:field|unk)_?[0-9A-Fa-f]{1,5}\b"))),
     ("raw offsets", ("memory read through a cast and a number", re.compile(
         r"\*\s*\(\s*(?:const\s+)?[\w:]+(?:\s+\w+)?\s*\*+\s*\)\s*\(+[^;\n]{0,80}\+\s*(?:0x[0-9A-Fa-f]+|\d+)"
         r"|\(\s*(?:const\s+)?(?:unsigned\s+)?(?:char|BYTE)\s*\*\s*\)[^;\n]{1,80}\+\s*(?:0x[0-9A-Fa-f]+|\d+)\b"

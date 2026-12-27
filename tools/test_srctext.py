@@ -29,7 +29,7 @@ assert len(s.blocks("// a\n// b\n\n// c\nint d; // e\n// f\n")) == 4
 
 q = qualitymap.flags("src/hud/hud_005.cpp", "int m_1c;\nvoid Func_12345();\nx = *(int *)((char *)p + 0x10);\n// esc12: 3 -> 1\nint m_time;\n")
 assert {k: len(v) for k, v in q.items() if v} == {"file name": 1, "names": 1, "members": 1, "raw offsets": 1, "work notes": 1}, q
-assert not any(qualitymap.flags("src/hud/speedometer.cpp", "// The needle.\nfloat m_angle;\n").values())
+assert not any(qualitymap.flags("src/hud/speedometer.cpp", "// The needle.\nfloat m_angle;\nfloat m_fade, m_fadeA;\nCarDef *m_def;\nbool m_dead;\n").values())
 K = ("extern const float g_k3A1248;   // 0x003A1248\nextern const float g_k3B168C[1] = { 1.0f };\n#define kDegToRad g_k3A1248   // pi / 180\n#define kUnity g_k3B168C[0]\n"
      "extern __declspec(selectany) const float g_k3A69B4 = 0.2f;\n#define krMine g_k3A1248\nx = kDegToRad;\n")
 assert not any(qualitymap.flags("src/hud/speedometer.cpp", K).values())
