@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "core/vec4init.h"
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/onlinetable.h"
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
 #include "assets/idlist.h"
@@ -23,29 +24,22 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);         // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);     // 0x1C4750
 
-struct SOnlineRow                               // 0x48 bytes, six rows from +0x188
-{
-    void (*m_draw)(void *spr, void *ctx);       // +0x00 (0x188)
-    void (*m_drawText)(void *spr, void *ctx);   // +0x04
-    void *m_ctx;                                // +0x08
-    void (*m_iconDraw)(void *spr, void *ctx);   // +0x0C (0x194)
-    void (*m_iconText)(void *spr, void *ctx);   // +0x10
-    void *m_iconCtx;                            // +0x14
-    char  m_pad18[0x48 - 0x18];
-};
-
-// A row's icon (0x20 bytes each, six from +0x7D0).
-struct SOnlineIcon
-{
-    CgsID id;                                   // +0x00
-    int   m_08;                                 // +0x08
-    char  m_pad0c[0x20 - 0x0c];
-};
-
 enum
 {
     ONLINE_VISIBLE_ROWS = 6,
     ONLINE_MAX_ENTRIES  = 7,
+};
+
+// The columns of the player table (row 0 of the table is the heading).
+enum EPlayerColumn
+{
+    PLAYER_COL_FRIEND = 0,              // friend request sent to this player
+    PLAYER_COL_NAME   = 1,
+    PLAYER_COL_RANK   = 2,              // the number that CLobbyClient::GetPlayerPing gives; its heading is "RANK"
+    PLAYER_COL_VOICE  = 3,
+    PLAYER_COL_CAR    = 4,
+    PLAYER_COL_SIGNAL = 5,
+    PLAYER_COLS       = 6,
 };
 
 class CB3OnlineLobbyPage;
@@ -59,9 +53,12 @@ struct SLobbyGameInfo
     unsigned    m_trackLo;              // +0x0C
     int         m_10;
     int         m_mode;                 // +0x14
-    char        m_18[2];
+    char        m_18;
+    char        m_redTeamSeriesLock;    // +0x19 as m_seriesLock, for the red team of a road rage
     char        m_redTeamInfiniteBoost;               // +0x1A
-    char        m_1b[4];
+    char        m_1b[2];
+    char        m_seriesLock;           // +0x1D the cars allowed: 0 any, 1 the class of the owner's car, n class n - 2
+    char        m_1e;
     unsigned char m_numLaps;                 // +0x1F
     unsigned    m_trackHi;              // +0x20
     unsigned    m_eventLo;              // +0x24
@@ -132,7 +129,48 @@ extern int g_fe_4A1D4C;                 // 0x004A1D4C (added to the session's pl
 class CB3OnlineLobbyPage : public CScreen
 {
 public:
-    void Update();                       // 0x9EE60
+    enum EState
+    {
+        STATE_MENU            = 0,      // the lobby menu is open
+        STATE_PLAYERS         = 1,      // the player table
+        STATE_CHAT            = 2,      // typing a chat line
+        STATE_PLAYER_MENU     = 3,      // the menu of the chosen player
+        STATE_ADDING_FRIEND   = 4,
+        STATE_TYPING_MAIL     = 5,
+        STATE_MAIL_SENT       = 6,
+        STATE_BLOCK_QUESTION  = 7,      // "block messages from this person?"
+        STATE_KICK_QUESTION   = 8,
+        STATE_LEAVE_QUESTION  = 9,
+        STATE_LEAVING         = 0xA,
+        STATE_LAUNCHING       = 0xB,    // the race is about to start
+        STATE_UPDATING_GAME   = 0xC,    // the lobby changes or unlocks the game; this player's parameters follow
+        STATE_UPDATING_PLAYER = 0xD,    // the lobby changes this player's parameters; then to m_nextScreen
+        STATE_UPDATING_MEAN   = 0xE,    // the lobby takes the new mean of the players' ranks (OnlineAveragePing)
+        STATE_CAR_NOT_ALLOWED = 0xF,    // the series lock changed: choose another car
+        STATE_ERROR           = 0x10,
+        STATE_LOCKING         = 0x11,   // the owner has started: the game is locked first
+    };
+    // m_nextScreen: the result the screen ends with, or none.
+    enum { NEXT_NONE = 0x4E };
+    // The entries of the two menus (m_ids).
+    enum EMenuEntry
+    {
+        ENTRY_START_GAME     = 0,
+        ENTRY_CHANGE_VEHICLE = 1,
+        ENTRY_GAME_OPTIONS   = 2,
+        ENTRY_SWITCH_TEAMS   = 3,
+        ENTRY_VOICE_OUTPUT   = 4,
+        ENTRY_FRIENDS        = 5,
+        ENTRY_LEAVE_GAME     = 6,
+        ENTRY_ADD_FRIEND     = 7,
+        ENTRY_SEND_MAIL      = 8,
+        ENTRY_VIEW_PROFILE   = 9,
+        ENTRY_BLOCK_MAIL     = 10,
+        ENTRY_FEEDBACK       = 11,
+        ENTRY_KICK           = 12,
+    };
+
+    void Update();                      // 0x9EE60
     void Release();                       // 0xA1AB0 (clears the lobby's buddy callback)
     bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true)
     void LayoutScreen();                  // 0xA1AC0 (this=ESI)
@@ -175,48 +213,75 @@ public:
     void SetPlayerHeadsetStatus(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
     void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
-    template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
 
-    char       m_pad04[0x188 - 0x04];
-    SOnlineRow m_rows[ONLINE_VISIBLE_ROWS];     // +0x188
-    char       m_pad338[0x7d0 - 0x338];         // (+0x320, +0xA10..: draw contexts)
-    SOnlineIcon m_icons[ONLINE_VISIBLE_ROWS];   // +0x7D0
-    char       m_pad890[0x1288 - 0x890];         // (+0xEE0: the rows' shared draw context)
+    CFeListPos m_cursor;                        // +0x04 the chosen one of the visible rows
+    bool       m_gameInfoChanged;               // +0x08 m_gameInfo was changed (new track or event): send it to the lobby
+    bool       m_chooseTeam;                    // +0x09 just joined: go to the red team if it has fewer players
+    char       m_pad0a[2];
+    float      m_time;                          // +0x0C since the screen was opened
+    char       m_pad10[0x50 - 0x10];
+    char       m_playerName[0x10];              // +0x50 the player whose menu is open
+    STable     m_table;                         // +0x60 the player table and its parts
+    STableTrack m_rowTracks[ONLINE_VISIBLE_ROWS + 1];           // +0x80
+    STableTrack m_colTracks[PLAYER_COLS];                       // +0xD4
+    STableCell m_cells[ONLINE_VISIBLE_ROWS + 1][PLAYER_COLS];   // +0x11C [0] = the heading
+    char       m_pad314[0x320 - 0x314];
+    CFeStyledCell  m_noCarText;                 // +0x320 "?" in place of the car's picture
+    CFeStyledCell  m_nameTexts[ONLINE_VISIBLE_ROWS];            // +0x370
+    CFeStyledCell  m_rankTexts[ONLINE_VISIBLE_ROWS];            // +0x550
+    CFeStyledCell  m_nameHeading;               // +0x730
+    CFeStyledCell  m_rankHeading;               // +0x780
+    SOnlineCarIcon m_carIcons[ONLINE_VISIBLE_ROWS];             // +0x7D0
+    SOnlineIconCtx m_headingIcons[PLAYER_COLS]; // +0x890 by column (1 and 2 are texts and not used)
+    SOnlineIconCtx m_voiceIcons[ONLINE_VISIBLE_ROWS][3];        // +0xA10 VOICE_ICON_..
+    CFeStyledCell  m_talkText;                  // +0xE90 (m_talkBuffer, blank)
+    SOnlineIconCtx m_talkIcon;                  // +0xEE0 in place of the voice icon of a player who talks
+    SOnlineIconRow m_signalBars[ONLINE_VISIBLE_ROWS];           // +0xF20
+    SOnlineIconCtx m_friendIcons[ONLINE_VISIBLE_ROWS];          // +0x1100
+    CFeListPos m_scroll;                        // +0x1280 the chosen player in the whole table (the scroll bar's)
+    CFeListPos m_menuPos;                       // +0x1284 the open menu's
     CMenuItem  m_items[ONLINE_MAX_ENTRIES];     // +0x1288
-    int        m_ids[ONLINE_MAX_ENTRIES];       // +0x12C0
+    int        m_ids[ONLINE_MAX_ENTRIES];       // +0x12C0 what each does (EMenuEntry)
     unsigned char m_count;                      // +0x12DC entries in use
-    char       m_pad12dd[0x1378 - 0x12dd];
-    UTF16     *m_title;                         // +0x1378
-    char       m_pad137c[0x1390 - 0x137c];
+    char       m_pad12dd[3];
+    SLobbyGameInfo   m_gameInfo;                // +0x12E0 the game, when it is to be changed (the lobby reads it as SLobbyCreateParams)
+    SLobbyGameParams m_params;                  // +0x131C this player's parameters; m_params[2]: PARAM_ flags
+    UTF16     *m_nameBuffers[ONLINE_VISIBLE_ROWS];              // +0x1344 0x10 characters each
+    UTF16     *m_rankBuffers[ONLINE_VISIBLE_ROWS];              // +0x135C 0x10 characters each
+    UTF16     *m_workBuffer;                    // +0x1374 m_table's
+    UTF16     *m_talkBuffer;                    // +0x1378 3 characters
+    UTF16     *m_gameName;                      // +0x137C the screen's heading
+    // The game mixes up the sizes of the next two: Open gives the first 0x100 characters and the second 2, although
+    // the options line is up to 0x100 long and "?" needs 2.
+    UTF16     *m_noCarBuffer;                   // +0x1380
+    UTF16     *m_optionsText;                   // +0x1384 the line about the game's options
+    int        m_numRows;                       // +0x1388 players in the table
+    int        m_ownRow;                        // +0x138C this console's player
     int        m_top;                           // +0x1390 first visible row
-    char       m_pad1394[0x13ac - 0x1394];
-    char       m_state;                         // +0x13AC
+    int        m_seriesLock;                    // +0x1394 the game's series locks when they were last looked at
+    int        m_redTeamSeriesLock;             // +0x1398
+    float      m_voiceSentTime;                 // +0x139C when the voice state was last sent to the others
+    int        m_nextScreen;                    // +0x13A0 the screen's result after STATE_UPDATING_PLAYER (NEXT_NONE = stay)
+    bool       m_allLinked;                     // +0x13A4 every console is connected to every other one
+    bool       m_allCarsAllowed;                // +0x13A5 everybody has a car that the game allows (and no team is empty)
+    bool       m_listBuilt;                     // +0x13A6
+    bool       m_wasOwner;                      // +0x13A7 this player owned the game at the last look
+    bool       m_paramsChanged;                 // +0x13A8 m_params is to be sent to the lobby
+    bool       m_returnToChat;                  // +0x13A9 the chat keyboard was open when STATE_UPDATING_MEAN began
+    bool       m_redTeamHasPlayer;              // +0x13AA
+    bool       m_blueTeamHasPlayer;             // +0x13AB
+    char       m_state;                         // +0x13AC EState
     char       m_pad13ad[3];
+
+    // The icons of m_voiceIcons.
+    enum { VOICE_ICON_OFF = 0, VOICE_ICON_SPEAKERS = 1, VOICE_ICON_HEADSET = 2, VOICE_ICONS = 3 };
+    // The flags in m_params.m_params[2].
+    enum { PARAM_IN_LOBBY = 1, PARAM_RED_TEAM = 2 };
 };
 
 typedef char CheckSize_COnlineScreen3ABF34[sizeof(CB3OnlineLobbyPage) == 0x13B0 ? 1 : -1];
+typedef char CheckSize_SLobbyGameInfo[sizeof(SLobbyGameInfo) == 0x3C ? 1 : -1];
 
-
-// A row's bar record (0x50 bytes each, six from +0xF20): the colour and the level 0..3 (-1: none).
-struct SOnlineBarF34
-{
-    CVec4 colour;                       // +0x00
-    char  m_pad10[0x48 - 0x10];
-    int   level;                        // +0x48
-    char  m_pad4c[4];
-};
-
-// The draw context of a row icon (FeDrawIcon's ctx: 0x34 bytes at the rows' icon slots): a colour,
-// then the size, pivot and UV rectangle of the image, and its texture.
-struct SOnlineIconCtx
-{
-    CVec4 colour;                       // +0x00
-    CVec2 size;                         // +0x10
-    CVec2 pivot;                        // +0x18
-    CVec2 uv0;                          // +0x20
-    CVec2 uv1;                          // +0x28
-    struct CTexture *texture;           // +0x30
-};
 // A network player's connection quality (probably seconds of lag, +0x5D8).
 inline float &OnlinePlayerLag(CNetPlayer *p) { return *(float *)((char *)p + 0x5D8); }
 

@@ -274,8 +274,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.BuildGameOptionsText();
     if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL
         g_onlSink[13] = 1;
-    g_screenLobby.SetRowLabel(g_screenLobby.At<int>(0x1388), (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
-    g_screenLobby.SetPlayerHeadsetStatus(g_screenLobby.At<int>(0x1388), c, a != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetRowLabel(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetPlayerHeadsetStatus(g_screenLobby.m_numRows, c, a != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowIcon(a, (CgsID)b * c, c);
     OnlineCheckLobbyReady();
     g_onlSink[12] = g_screenLobby.GetCarClass((CgsID)b * c);
