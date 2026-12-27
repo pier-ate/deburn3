@@ -91,19 +91,19 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     float w = krHintTextCentreLineX;
     unsigned short *p0 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
-    Raw<unsigned short *>(0xC) = p0;
+    m_sender = p0;
     unsigned short *p1 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0xB;
-    Raw<unsigned short *>(0x10) = p1;
+    m_date = p1;
     unsigned short *p2 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 200;
-    Raw<unsigned short *>(0x14) = p2;
-    Raw<CVec2>(0x18) = g_readMailPosition;
-    Raw<CVec2>(0x20) = CVec2(0.0f, 0.0f);   // the panel's pivot
-    Raw<CVec2>(0x28) = CVec2(w, krHintY);
+    m_message = p2;
+    m_position = g_readMailPosition;
+    m_pivot = CVec2(0.0f, 0.0f);
+    m_size = CVec2(w, krHintY);
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
-    m_root->pos = *(CVec2 *)&Raw<CVec2>(0x18);
-    m_30 = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    m_root->pos = m_position;
+    m_panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
     m_items[0] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
     m_items[1] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
     m_items[2] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
@@ -125,27 +125,27 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
         SetTextScale(s1);
     }
     if (*a)
-        Utf8ToUnicodeChecked(a, Raw<unsigned short *>(0xC), 0x10);
+        Utf8ToUnicodeChecked(a, m_sender, 0x10);
     else
-        Utf8ToUnicodeChecked("Unknown", Raw<unsigned short *>(0xC), 0x10);
+        Utf8ToUnicodeChecked("Unknown", m_sender, 0x10);
     CFeSpriteDef *s2 = m_items[2];
     {
         CFeSpriteDef *r = m_items[0];
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s2->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, Raw<unsigned short *>(0xC), g_2dTextDrawB[1]);
+        s2->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, m_sender, g_2dTextDrawB[1]);
         SetTextScale(s2);
     }
     if (*b)
-        Utf8ToUnicodeChecked(b, Raw<unsigned short *>(0x10), 0xB);
+        Utf8ToUnicodeChecked(b, m_date, 0xB);
     else
-        Utf8ToUnicodeChecked("Unknown", Raw<unsigned short *>(0x10), 0xB);
+        Utf8ToUnicodeChecked("Unknown", m_date, 0xB);
     CFeSpriteDef *s3 = m_items[3];
     {
         CFeSpriteDef *r = m_items[1];
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s3->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, Raw<unsigned short *>(0x10), g_2dTextDrawB[1]);
+        s3->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, m_date, g_2dTextDrawB[1]);
         SetTextScale(s3);
     }
     g_fe_56FF58.offset = CVec2(0.0f, 0.0f);
@@ -155,20 +155,20 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     g_fe_56FF58.a = -1;
     g_fe_56FF58.b = -1;
     if (*c)
-        Utf8ToUnicodeChecked(c, Raw<unsigned short *>(0x14), 200);
+        Utf8ToUnicodeChecked(c, m_message, 200);
     else
-        Utf8ToUnicodeChecked("Message is empty", Raw<unsigned short *>(0x14), 200);
+        Utf8ToUnicodeChecked("Message is empty", m_message, 200);
     CFeSpriteDef *s4 = m_items[4];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
-        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, Raw<unsigned short *>(0x14), &g_fe_56FF58, 0x65, 0);
+        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, m_message, &g_fe_56FF58, 0x65, 0);
     }
     {
         CFeSpriteDef *box = m_items[4];
-        CVec2 size(Raw<CVec2>(0x28).x, Raw<CVec2>(0x28).y - box->pos.y);
+        CVec2 size(m_size.x, m_size.y - box->pos.y);
         CVec2 anchor(0.0f, box->pos.y);
-        ((CFeSpriteSetup *)m_30)->SetupPanelEx(&anchor, &Raw<CVec2>(0x20), &size, 0x1f, 0);
+        ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&anchor, &m_pivot, &size, 0x1f, 0);
     }
     return true;
 }
@@ -177,8 +177,8 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
 void CB3BuddyReadMailComponent::Release()
 {
     m_active = false;
-    if (m_30)
-        g_feFade.m_texDict.Free(m_layer, m_30);
+    if (m_panel)
+        g_feFade.m_texDict.Free(m_layer, m_panel);
     if (m_items[0])
         g_feFade.m_texDict.Free(m_layer + 1, m_items[0]);
     if (m_items[1])
@@ -189,7 +189,7 @@ void CB3BuddyReadMailComponent::Release()
         g_feFade.m_texDict.Free(m_layer + 1, m_items[3]);
     if (m_items[4])
         g_feFade.m_texDict.Free(m_layer + 1, m_items[4]);
-    m_30 = 0;
+    m_panel = 0;
     m_items[0] = 0;
     m_items[1] = 0;
     m_items[2] = 0;

@@ -260,7 +260,7 @@ void CB3MultiplayerNamesPage::Update()
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
                 w.SetText(m_name1, true);
-                *(int *)w.m_320C = 9;
+                w.m_maxLength = 9;
                 break;
             case 0:
                 m_keyboard = 1;
@@ -269,7 +269,7 @@ void CB3MultiplayerNamesPage::Update()
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
                 w.SetText(m_name0, true);
-                *(int *)w.m_320C = 9;
+                w.m_maxLength = 9;
                 break;
             }
         }

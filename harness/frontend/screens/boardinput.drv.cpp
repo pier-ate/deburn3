@@ -122,7 +122,7 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text) { SsSinkText(*(
 // 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
 void CB3MessageBoxComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 void CB3TableComponent::DoRelease() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
-void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_panel; g_ssClob(); }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = (int)m_panel; g_ssClob(); }
 bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);

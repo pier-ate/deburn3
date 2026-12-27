@@ -804,19 +804,19 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 {
     t.m_active = true;
     t.m_0B = false;
-    t.m_flags = panel ? 1 : 0;
+    t.m_flags = panel ? CB3TableComponent::PANEL : 0;
     if (panelBox)
-        t.m_flags |= 2;
-    t.Raw<int>(0x1C) = 0;
+        t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;
+    t.m_headingPanel = 0;
     int root = g_feFade.m_texDict.m_textureId;
     CFeSpriteDef *text = AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer + 1);
     t.m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
-    if (t.m_flags & 1) {
+    if (t.m_flags & CB3TableComponent::PANEL) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer);
-        t.m_panel = (int)back;
-        if (t.m_flags & 2)
-            SetupPanelExInline(back, anchor, pivot, &((CFeSpriteDef *)t.m_text)->size, 0x1F, 0);
+        t.m_panel = back;
+        if (t.m_flags & CB3TableComponent::PANEL_FITS_TEXT)
+            SetupPanelExInline(back, anchor, pivot, &t.m_text->size, 0x1F, 0);
         else
             SetupPanelExInline(back, anchor, pivot, size, 0x1F, 0);
     }

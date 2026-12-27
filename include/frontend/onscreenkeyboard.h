@@ -6,6 +6,9 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/unicode.h"                // UTF16
 #include "core/vec4.h"
+#include "cg1/fenode.h"                 // CFeIconData, CFeImageBox
+#include "frontend/fetextrecord.h"
+#include "frontend/fegrid.h"
 // The parameters must stay in the order b, a.
 bool FeVec4Equal(const CVec4 &b, const CVec4 &a);   // 0xCD780 (a=EAX, b=ECX): true when b - a is all zero
 
@@ -47,6 +50,19 @@ struct CFeArrowCell
 void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const struct CFeIconXform *xf,
                      const CFeArrowCell *cell);
 
+// One key: its text, the box behind it (a zero colour = text only), and where the text and the cursor stand.
+struct CFeKeyCell
+{
+    CFeTextRecord text;                 // +0x00
+    CFeImageBox   box;                  // +0x50
+    CVec2         offset;               // +0x70 of the text
+    CVec2         cursorOffset;         // +0x78 of a '|' behind the text (-1 = no cursor)
+    bool          fixedSize;            // +0x80 measure as (0, size.y) / draw with box.size
+    bool          enabled;              // +0x81
+    char          m_82[0x90 - 0x82];
+};
+typedef char CheckSize_CFeKeyCell[sizeof(CFeKeyCell) == 0x90 ? 1 : -1];
+
 class CB3OnScreenKeyboardComponent : public CFeWidget
 {
 public:
@@ -78,18 +94,43 @@ public:
     void PlaceTextCursor();                              // 0xCFF40 (this=ESI): redraws the text
     bool Prepare(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
 
-    char          m_0C[0x10 - 0x0C];
-    CFeIdPair     m_page;               // +0x10
+    enum { ROWS = 5, COLUMNS = 15, KEYS = ROWS * COLUMNS };     // row 0 is the text field, column 0 the button icons
+
+    int           m_cursor;             // +0x0C position in m_text
+    CFeIdPair     m_page;               // +0x10 the selected key
     unsigned char m_shift;                 // +0x18 one-shot shift, 0 / 1 (must stay a byte, not a bool)
     bool          m_capsLock;                 // +0x19 caps lock
     bool          m_symbols;                 // +0x1A
     bool          m_accents;                 // +0x1B
-    char          m_1C[0x48 - 0x1C];
+    bool          m_masked;             // +0x1C the text is shown as asterisks
+    bool          m_replaceText;        // +0x1D the first key pressed replaces the whole text
+    bool          m_cursorShown;        // +0x1E the bright half of the cursor's blinking
+    float         m_blinkTime;          // +0x20
+    char          m_24[4];
+    CFeGrid       m_table;              // +0x28
     CFeSpriteDef *m_panel;                 // +0x48 on layer m_layer
     CFeSpriteDef *m_tableSprite;                 // +0x4C on layer m_layer + 1
-    char          m_50[0x3208 - 0x50];
-    int           m_allowedTextId;               // +0x3208
-    char          m_320C[0x3220 - 0x320C];
+    CFeGridMetric m_rows[ROWS];         // +0x50
+    CFeGridMetric m_columns[COLUMNS];   // +0x8C
+    CFeGridCell   m_cells[KEYS];        // +0x140
+    char          m_4C4[0x4D0 - 0x4C4];
+    CFeIconData   m_icons[4];           // +0x4D0 the button icons in column 0
+    CFeKeyCell    m_keys[KEYS];         // +0x5D0
+    CFeArrowCell  m_arrows[2];          // +0x3000 cursor left / right
+    bool          m_keyEnabled[KEYS];   // +0x3080 false = may not be typed
+    UTF16        *m_windowStart;        // +0x30CC the first and the last visible character of m_text
+    UTF16        *m_windowEnd;          // +0x30D0
+    UTF16        *m_text;               // +0x30D4 what was typed
+    UTF16        *m_shownText;          // +0x30D8 as it is drawn
+    UTF16        *m_labels[KEYS];       // +0x30DC the character on each key
+    int           m_allowedTextId;      // +0x3208 the text that holds the characters that may be typed
+    int           m_maxLength;          // +0x320C
+    unsigned __int64 m_savedPrompts;    // +0x3210 the button prompts before the keyboard was shown
+    int           m_savedFlagBox;       // +0x3218
+    char          m_321C[4];
 };
+typedef char CheckSize_CB3OnScreenKeyboardComponent[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
+typedef char CheckOffs_CB3OnScreenKeyboardComponent[offsetof(CB3OnScreenKeyboardComponent, m_keys) == 0x5D0 &&
+                                                    offsetof(CB3OnScreenKeyboardComponent, m_labels) == 0x30DC ? 1 : -1];
 
 #endif

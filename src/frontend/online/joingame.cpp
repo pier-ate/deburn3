@@ -718,7 +718,7 @@ void CB3OnlineJoinGamePage::Update()
                         m_state = 5;
                         g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
                         g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0xC43);
-                        *(int *)&g_widgetMgr.m_onScreenKeyboard.m_320C[0] = 0x11;
+                        g_widgetMgr.m_onScreenKeyboard.m_maxLength = 0x11;
                         g_widgetMgr.m_onScreenKeyboard.SetText(g_textBank->strings[0x26A8 / 4], true);
                     } else if (JoinEntry(idx)) {
                         m_state = 1;

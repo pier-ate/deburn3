@@ -365,7 +365,7 @@ void CB3OnlineDupNameMenuPage::Update()
             w.Show(true, 0);
             w.SetAllowableCharacters(0x280);
             w.SetText(m_name, false);
-            *(int *)&w.m_320C[0] = 0x11;
+            w.m_maxLength = 0x11;
             return;
         }
         if (g_game.input.MenuBack(0))

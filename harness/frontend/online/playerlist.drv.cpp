@@ -66,7 +66,7 @@ bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, con
     return true;
 }
 // 0xED6C0 CB3TableComponent::FitToText: this on the stack (ret 4), calls out.
-void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_panel; g_onlClob(); }
+void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = (int)m_panel; g_onlClob(); }
 
 // 0x141440 CSfxPlayer::PlaySelect (this=EAX): the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlaySelect()

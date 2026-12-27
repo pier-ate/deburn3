@@ -238,7 +238,7 @@ void CB3CreateAccount1MenuPage::Update()
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
                 w.SetTextUtf8(s->account->name, false);
-                *(int *)&w.m_320C[0] = 0x11;
+                w.m_maxLength = 0x11;
                 return;
             case 1:
                 s->state = 1;
@@ -248,7 +248,7 @@ void CB3CreateAccount1MenuPage::Update()
                 w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->account->password, false);
-                *(int *)&w.m_320C[0] = 0x11;
+                w.m_maxLength = 0x11;
                 return;
             case 2:
                 s->state = 1;
@@ -258,7 +258,7 @@ void CB3CreateAccount1MenuPage::Update()
                 w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->confirm, false);
-                *(int *)&w.m_320C[0] = 0x11;
+                w.m_maxLength = 0x11;
                 return;
             case 3:
                 s->state = 1;

@@ -96,12 +96,21 @@ public:
     // 0xED090 (this=EDI, arrowsA=CL, five on the stack, ret 0x14)
     bool Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox);
 
-    void                *m_text;          // +0x0C the 2D text object
-    int                  m_panel;          // +0x10
-    char                 m_14[0x18 - 0x14];
-    struct CFeSpriteDef **m_bars;         // +0x18
-    char                 m_1c[0x20 - 0x1C];
-    void                *m_table;          // +0x20 (+8: count)
+    enum                                // m_flags
+    {
+        PANEL           = 1,            // one panel behind the whole table
+        PANEL_FITS_TEXT = 2,            // which has the size of the text
+        HEADING_STRIP   = 4,            // a strip behind line 0
+        BARS            = 8,            // a bar behind every line
+        BARS_FROM_FIRST = 0x10          // from line 0 on (else from line 1)
+    };
+
+    struct CFeSpriteDef *m_text;        // +0x0C draws the table (layer + 1)
+    struct CFeSpriteDef *m_panel;       // +0x10
+    struct CFeSpriteDef *m_headingStrip;    // +0x14 (PrepareSplitBackground)
+    struct CFeSpriteDef **m_bars;       // +0x18
+    struct CFeSpriteDef *m_headingPanel;    // +0x1C (OpenHeadingAndBars), or 0
+    struct CFeGrid      *m_table;       // +0x20 with bars only
     char                 m_24[0x30 - 0x24];
     unsigned int         m_flags;       // +0x30
     struct CFeSpriteDef *m_arrow0;      // +0x34
@@ -190,7 +199,7 @@ public:
     CVec2                m_position;    // +0x18 of the panel
     CVec2                m_pivot;       // +0x20
     CVec2                m_size;        // +0x28
-    struct CFeSpriteDef *m_30;          // +0x30 the panel
+    struct CFeSpriteDef *m_panel;       // +0x30
     struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
     struct CFeSpriteDef *m_root;        // +0x48
     int                  m_4c;
@@ -436,8 +445,8 @@ public:
     void BuildMilestoneTexts();                           // 0xD6250 (this=ECX): formats the ten milestone texts once
     struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_image;          // +0x10
-private:
-    char m_data[0x2c];
+    unsigned short       *m_milestoneBuffer;    // +0x14 the texts themselves
+    const unsigned short *m_milestoneTexts[10]; // +0x18 what is needed for each reward of mode 0; [0] = 0 until built
 };
 
 // A vertical menu longer than the screen, which scrolls.
