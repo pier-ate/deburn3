@@ -853,6 +853,56 @@ read before it is set. Neither was taken over.
 `0x24D910` and `0x20E010`; order of stores in `0x20F030`; `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80`
 and `0x2068B0` were written once and not worked on, so the order of their declarations is the first thing to try.
 
+## Rules from the audio streams (rwaC)
+
+Evidence: `src/renderware/audio/stream/` and `xbox/rwathread.c`, 104 of 112 functions. The addresses are the functions where a rule turned a
+difference into a match, unless it says otherwise.
+
+**Which file a function belongs to**
+
+- CL writes a function that calls another public function of the *same* file behind the last such callee, although `/Ob1` does not inline
+  it. So an `ORDER` line can mean "two files". `_rwaStreamEngineSetUp` `0x200D30` stood behind `_rwaStreamCommandSetPlayState` `0x201F90`;
+  with the eight command functions `0x201E70`-`0x201F90` in a file of their own (`rwastreamcommand.c`) the line is gone and no function
+  changed.
+
+**Locals and slots**
+
+- Two variables of one type that exchange their stack slots: give each `case` or loop its own variable instead of one for the whole function
+  (`0x2006E0`: `item` in both cases).
+- A local that is passed by address (`&high`, `&low`) in a block of its own shares its slot with a later loop variable (`0x203080`). When only the
+  copy lives on (`start = offset - low; rest = start;`), the loop behind it knows that nobody else writes `rest`, reads the loop's bounds
+  once and counts down.
+- One spill in another slot, nothing else: work through a second name of the parameter (`RwaBufferPosition *to = position;`, `0x1F9220`).
+
+**Loads**
+
+- The same value loaded twice in a row: the first use goes the whole way (`stream->header->substreams[index].bufferSize`), the second one
+  through the local pointer (`0x203080`).
+- A member read again right behind its test, without `volatile`: an inline function that gets the member's address (`0x2024D7`).
+- What the file thread writes is `volatile`: ring indices, entry flags, the next request. A volatile word that the game reads once although
+  it is used three times was copied to a local (`0x202670`).
+- A count-down loop where the source seems to say `i < p->count`: the count was in a local (two loops of `0x203910`).
+
+**Blocks and exits**
+
+- A search with `found = TRUE; break;` keeps the "not found" block in place; a `goto` out of the loop moves it to the end and turns the loop
+  round (`0x201500`).
+- An exit that is written once behind an `if` / `else` is copied into both ways by CL (`0x202EA0`). The other way round, one store behind the
+  `switch` instead of one in every case changes which parameter gets a callee-saved register (`0x201B60`: 19 rows to 4).
+- An unrotated loop with a call: `do { x = f(); if (x) g(x); } while (x);` (`0x203290`).
+- The order of the zero initialisations decides whose register holds the zero (`0x201500`).
+- A failure that frees with another register than the common one has its own `RwaFree(..); goto failed;` (`0x201B33`).
+
+**Working method.** For small functions `rwperm.py` gives the hint and not the source: `0x1F9220` matched with an unused second name of a
+parameter, and using that name everywhere is the plain form that matches too. `rwvary.py` copies need the first line
+`// RWMATCH-FLAGS: /O2 /Ob1 /G6`; without it an audio function is compared under the wrong flags and every form looks equally bad.
+
+**Errors of the original**, kept: `0x202700` tests a block size for 2, 4, 8 and 16 in the wrong order, so it always copies in units of two bytes
+or one; `0x2011B0` does not free its list of converter classes when it succeeds; `0x2043F0` puts the default allocator into the parameters after they were copied;
+`0x1F9170` copies a segment's name but leaves the pointer at the caller's.
+
+**Open** (8, each with a note in the source): `0x1F90F0`, `0x2010E0`, `0x2011B0`, `0x201B60`, `0x202700`, `0x202FC0`, `0x203610`, `0x203910`.
+
 ## The rest, in four packages
 
 Sizes are bytes of code. "Near" means that RenderWare 3.7 has the function or one with the same role; "new" means that it must be written from the disassembly.

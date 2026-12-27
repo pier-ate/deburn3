@@ -40,14 +40,10 @@ RwBool _rwaInterfaceOpenAll(const InterfaceOpenFn *functions, RwUInt32 num)
     return TRUE;
 }
 
-/* the linker kept rwawavedict.c's equal RwaWaveDictSetID for it */
+/* Its body (RwaUniqueIDSetUUID, RwaUniqueIDSetName, return object) equals RwaWaveDictSetID in rwawavedict.c, and the linker kept that one. It is
+   not written out here: which of two equal copies our linker keeps depends on the other files in the link. */
 // EXTERN: 0x001F64C0
-RwaUniqueID *RwaInterfaceSetID(RwaUniqueID *object, const RwUUID *uuid, RwChar *name)
-{
-    RwaUniqueIDSetUUID(object, uuid);
-    RwaUniqueIDSetName(object, name);
-    return object;
-}
+RwaUniqueID *RwaInterfaceSetID(RwaUniqueID *object, const RwUUID *uuid, RwChar *name);
 
 // FUNCTION: 0x001FD330
 RwBool RwaImplementationRelease(RwaImplementation *implementation)

@@ -430,7 +430,8 @@ address,size,file,name,confidence,evidence
 0x00200340,304,audio/stream/rwastreameng.c,rwa_200340,none,no name known
 0x00200470,60,audio/stream/rwastreameng.c,rwa_200470,none,no name known
 0x002004B0,144,audio/stream/rwastreameng.c,rwa_2004B0,none,no name known
-0x00200540,137,audio/stream/rwastreameng.c,rwa_200540,none,no name known
+0x00200540,112,audio/stream/rwastreameng.c,rwa_200540,none,no name known
+0x002005B0,25,audio/stream/rwastreameng.c,EngineResetNode,guess,a callback behind 0x200540's jump table; the name is made up here
 0x002005D0,71,audio/stream/rwastreameng.c,rwa_2005D0,none,no name known
 0x00200620,25,audio/stream/rwastreameng.c,rwa_200620,none,no name known
 0x00200640,59,audio/stream/rwastreameng.c,rwa_200640,none,no name known
@@ -456,14 +457,14 @@ address,size,file,name,confidence,evidence
 0x00201C50,71,audio/stream/rwastreameng.c,rwa_201C50,none,no name known
 0x00201CA0,323,audio/stream/rwastreameng.c,rwa_201CA0,none,no name known
 0x00201DF0,118,audio/stream/rwastreameng.c,rwa_201DF0,none,no name known
-0x00201E70,32,audio/stream/rwastreameng.c,rwa_201E70,none,no name known
-0x00201E90,40,audio/stream/rwastreameng.c,rwa_201E90,none,no name known
-0x00201EC0,44,audio/stream/rwastreameng.c,_rwaStreamCommandOpen,guess,role from the code; the name is made up here
-0x00201EF0,15,audio/stream/rwastreameng.c,rwa_201EF0,none,no name known
-0x00201F00,32,audio/stream/rwastreameng.c,rwa_201F00,none,no name known
-0x00201F20,86,audio/stream/rwastreameng.c,rwa_201F20,none,no name known
-0x00201F80,15,audio/stream/rwastreameng.c,rwa_201F80,none,no name known
-0x00201F90,18,audio/stream/rwastreameng.c,rwa_201F90,none,no name known
+0x00201E70,32,audio/stream/rwastreamcommand.c,rwa_201E70,none,no name known
+0x00201E90,40,audio/stream/rwastreamcommand.c,rwa_201E90,none,no name known
+0x00201EC0,44,audio/stream/rwastreamcommand.c,_rwaStreamCommandOpen,guess,role from the code; the name is made up here
+0x00201EF0,15,audio/stream/rwastreamcommand.c,rwa_201EF0,none,no name known
+0x00201F00,32,audio/stream/rwastreamcommand.c,rwa_201F00,none,no name known
+0x00201F20,86,audio/stream/rwastreamcommand.c,rwa_201F20,none,no name known
+0x00201F80,15,audio/stream/rwastreamcommand.c,rwa_201F80,none,no name known
+0x00201F90,18,audio/stream/rwastreamcommand.c,rwa_201F90,none,no name known
 0x00201FB0,13,audio/stream/rwanode.c,_rwaNodeMalloc,guess,role from the code; the name is made up here; source in src/renderware
 0x00201FC0,12,audio/stream/rwanode.c,_rwaNodeFree,guess,role from the code; the name is made up here; source in src/renderware
 0x00201FD0,124,audio/stream/rwanode.c,_rwaNodeInitialize,guess,role from the code; the name is made up here; source in src/renderware
