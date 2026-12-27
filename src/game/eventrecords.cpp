@@ -723,8 +723,8 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
     }
     data->flag = request->m_171 != false;
     SetupOnlineRaceMode(data, request);
-    if (request->m_177) {
-        request->m_177 = false;
+    if (request->m_leaveLobby) {
+        request->m_leaveLobby = false;
         g_onlineSetup.m_mode->LeaveLobby();
     }
     g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
@@ -736,13 +736,13 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
 // The tracker set-up (mode 4): one car, the request's first.
 CRaceSetup *SetupTracker(CEventRequest *request)
 {
-    memset(&g_tracker.m_08, 0, 0x1B0);
+    memset(&g_tracker.m_trackLo, 0, 0x1B0);
     request->m_used = 1;
     g_tracker.m_numA = 1;
     g_tracker.m_cars[0] = request->m_cars[0];
     g_tracker.m_colours[0] = 0;
-    g_tracker.m_08 = 0;
-    g_tracker.m_0C = 0;
+    g_tracker.m_trackLo = 0;
+    g_tracker.m_trackHi = 0;
     return &g_tracker;
 }
 

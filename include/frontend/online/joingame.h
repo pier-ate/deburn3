@@ -58,8 +58,8 @@ public:
     void HideDialog();                  // 0x9EA00 (this EAX)
     int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); must return int, although Update (0x9D580) uses it as a bool
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
-    void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
-    void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
+    void SetRowMode(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
+    void SetRowCarClass(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
     bool Prepare(const char *hostName, int roomId, const char *roomName, int value);    // 0x9C360 (this and four ints on the stack, ret 0x14)
     void LayoutTable();                  // 0x9E160 (this EAX): lays the five-column table out

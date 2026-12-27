@@ -35,8 +35,8 @@ static volatile int g_sink[16];
 
 // Racer flags (g_raceState+0x17B0, stride 0x27E0: racer 1's at 0x73E114) and racer 1's money (0x73E118), which
 // the unit reads by absolute address.
-#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 (g_73E118 in the b3_frontend_widgets_C_vt_003AB500 unit)
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_localCrashScore, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
+#define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 (g_secondCrashScore in the b3_frontend_widgets_C_vt_003AB500 unit)
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_localCrashScore, &g_secondCrashScore, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
 void CB3AftermathComponent::ResetTally()
@@ -136,7 +136,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
         CallSlot0(s);
     ALIGN_PROVIDER();                   // the callers (0x72CC0, 0x73060) have `and esp,-8` frames
 
-    s->Slot2();
+    s->UpdateCrashScore();
     if (sel == 0)
         r = s->StartNextRow();            // 0x72DFE: mov esi,...
     else if (sel == 1)
@@ -165,7 +165,7 @@ void CB3BackgroundComponent::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     SS_NEED();
     g_ssClob();

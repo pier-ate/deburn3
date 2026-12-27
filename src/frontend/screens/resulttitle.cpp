@@ -143,7 +143,7 @@ void CB3EventFinishedPage::ShowResult()
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
     g_widgetMgr.m_promptBar.Refresh();
 }

@@ -88,7 +88,7 @@ extern float g_boostBarSizes[4];
 extern float g_boostEarningMult[4];
 extern float g_boostRate[4];
 // 0x1979E0 (real body shape): progress=EAX, other=ECX.
-void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
+void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 {
     if (progress->state != 3) {
         ((char *)progress)[0x55E + ((signed char *)other)[0x19BC]] = 1;
@@ -205,7 +205,7 @@ void CNetSession::UpdateHostKeepAlive(bool flag)
 int CLobbyClient::GetHostPlayerId() { g_fp(); return g_sink13; }
 void UpdateComboCollidingPairs(void *effect) { g_sink13 = (int)effect; g_fp(); }
 const CRaceResult *volatile g_lastResult;
-void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
+void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {
     CONV_STACK(progress);
     g_lastResult = result;

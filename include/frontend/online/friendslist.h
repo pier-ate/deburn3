@@ -75,9 +75,9 @@ typedef char CheckSize_COnlineScreen3ABF94[sizeof(CB3OnlineBuddiesMenuPage) == 0
 // g_widgetMgr.m_w4BF0 (+0xE74/+0xE7C/+0xE84), read through Raw<>.
 
 
-void PromptCallbackB(char flag, void *user);        // 0xAC920 (src/frontend/online/playerlist.cpp)
+void FriendRevokedCallback(char flag, void *user);        // 0xAC920 (src/frontend/online/playerlist.cpp)
 
-// Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyF0Callback 0x1BDFD0, two cdecl
+// Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyMuteCallback 0x1BDFD0, two cdecl
 // stack arguments). The unused `user` must stay.
 void LobbyPromptCb0(bool ok, void *user);         // 0x94E90
 void LobbyPromptCb1(bool ok, void *user);         // 0x94F10

@@ -32,16 +32,16 @@ public:
     virtual void Update(CCamOut *out, float dt);   // 0x15DCB0 (callee-pop 8; dt unused)
 
     char m_pad04[4];
-    unsigned char m_08;                         // +0x08 index into the two per-mode point tables
+    unsigned char m_point;                         // +0x08 index into the two per-mode point tables
     char m_pad09[3];
-    const CVec4 *m_0c;                          // +0x0C the shot's target points (pos, pos + 0x10)
+    const CVec4 *m_shotPoints;                          // +0x0C the shot's target points (pos, pos + 0x10)
     char m_pad10[0x20 - 0x10];
     unsigned __int64 m_replaySlot;              // +0x20 id of the replay camera slot it holds
     int  m_racer;                              // +0x28
     int  m_slot;                                // +0x2C
     const CMatrix *m_carMatrix;                 // +0x30
 };
-typedef char CheckOff_C_vt_003A975C_0c[offsetof(CB3BehaviourOffset, m_0c) == 0x0C ? 1 : -1];
+typedef char CheckOff_C_vt_003A975C_0c[offsetof(CB3BehaviourOffset, m_shotPoints) == 0x0C ? 1 : -1];
 typedef char CheckOff_C_vt_003A975C_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
 // A racer seen through g_raceState.racers[]: the boost factor the in-car shot's fov follows.
 struct CShotRacer
@@ -141,7 +141,7 @@ struct CCamLens
 {
     char  pad00[0x6C];
     float m_fov;                // +0x6C field of view (degrees)
-    float m_70;                 // +0x70
+    float m_windowScale;                 // +0x70
     float m_aspect;             // +0x74 of the picture
     char  pad78[0x84 - 0x78];
     float m_nearDistance;       // +0x84 of the near plane
@@ -159,10 +159,10 @@ struct CKeyHandle
 struct CKeyObj
 {
     char           pad00[0x18C4];
-    unsigned       m_18C4;      // +0x18C4
-    unsigned short m_18C8;      // +0x18C8
+    unsigned       m_road;      // +0x18C4
+    unsigned short m_roadNode;      // +0x18C8
     char           pad18CA[2];
-    float          m_18CC;      // +0x18CC
+    float          m_roadFraction;      // +0x18CC
 };
 
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
@@ -194,11 +194,11 @@ struct CShotFlags
 struct CShotPick
 {
     char        pad00[4];
-    float       m_04;           // +0x04
+    float       m_hitY;           // +0x04
     char        pad08[0x14 - 0x08];
-    float       m_14;           // +0x14
+    float       m_normalY;           // +0x14
     char        pad18[0x60 - 0x18];
-    CShotFlags *m_60;           // +0x60
+    CShotFlags *m_surface;           // +0x60
 };
 bool GroundRayFilter(CShotPick *p, float *range);                       // 0x163040
 // 0x1AFC90 (this=EDI, segment/callback/range on the stack, ret 0xC): casts the segment
@@ -217,9 +217,9 @@ float __stdcall FovFromDist(float d);                               // 0x15F550
 struct CShotPick2
 {
     char        pad00[0x50];
-    float       m_50;           // +0x50
+    float       m_fraction;           // +0x50
     char        pad54[0x60 - 0x54];
-    CShotFlags *m_60;           // +0x60
+    CShotFlags *m_surface;           // +0x60
 };
 bool CameraRayFilter(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
 // 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
@@ -238,10 +238,10 @@ struct CChaseState
     char  pad00[0x54];
     float m_yawOffset;                 // +0x54 yaw offset (degrees)
     float m_sideSign;                 // +0x58 side sign
-    float m_5c;                 // +0x5C
-    float m_60;                 // +0x60
-    float m_64;                 // +0x64
-    float m_68;                 // +0x68
+    float m_angularSpeed;                 // +0x5C
+    float m_height;                 // +0x60
+    float m_radius;                 // +0x64
+    float m_lookHeight;                 // +0x68
     int   m_racerSlot;                 // +0x6C racer slot
     char  pad70[4];
     bool  m_74;                 // +0x74

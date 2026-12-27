@@ -178,7 +178,7 @@ void CB3InGameCheatPage::Update()
         m_list.pos--;
     } else if (pad->menu.rep[MENU_DOWN].pressed && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
-    } else if (!m_menu[m_list.pos].enabled) {
+    } else if (!m_menu[m_list.pos].disabled) {
         if (pad->menu.rep[MENU_ACCEPT].pressed) {
             m_shown[m_list.pos]->Activate();
             RefreshTexts();
@@ -206,8 +206,8 @@ void CB3InGameCheatPage::RefreshTexts()
         m_shown[i]->FormatText((int)m_texts[i]);
         CMenuItem *item = &m_menu[i];
         item->text = m_texts[i];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
     }
 }
 

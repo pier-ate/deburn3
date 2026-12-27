@@ -47,7 +47,7 @@ static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
 // 0x18DD20: this=ECX, caller-pop (the family base's own slot 2, virtual: esc56).
-void CB3RaceCar::Release() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_loadState; g_fp(); g_sink = d->m_2410; g_sink = d->m_loadState; }
+void CB3RaceCar::Release() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_loadState; g_fp(); g_sink = d->m_checkpoint; g_sink = d->m_loadState; }
 
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: node=ECX, this=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
 // esc293: an unpinned member (`this` set up last, as at the game's 3 call sites); the pinned __fastcall sink homes
@@ -74,10 +74,10 @@ void CAIPlanner::ResetLanes()
 {
     m_cornerStage = 2;
     m_cornerKind = 2;
-    m_node218 = m_node;
-    m_node210 = m_node;
+    m_cornerEndNode = m_node;
+    m_targetNode = m_node;
     m_cornerSide = 5;
-    m_1f3 = 0;
+    m_wideApex = 0;
     m_cornerStartNode = -1;
     m_cornerApexNode = -1;
     m_2a4 = -1;

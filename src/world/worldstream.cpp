@@ -42,7 +42,7 @@ const float krUnitRange = krUnitScale / krFarDistance;                  // 0x006
 
 // The collision/geometry helpers the blocks hand off to (world_00x, cg1).
 struct SBlockGeometry;
-// The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and m_A0 a
+// The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and collision a
 // CFixupHeader (Fixup 0x1B02B0; cg1/intersection.h).
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
@@ -633,7 +633,7 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
     SStreamBlock *block = ReadyB(slot);
     if (!block)
         return false;
-    bool hit = ((CCollMesh *)block->m_A0)->Query(a, b) == 1;
+    bool hit = ((CCollMesh *)block->collision)->Query(a, b) == 1;
     return hit;
 }
 
@@ -643,7 +643,7 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
     SStreamBlock *block = ReadyB(slot);
     if (!block)
         return false;
-    WalkMesh(block->m_A0, fn, a, b);
+    WalkMesh(block->collision, fn, a, b);
     return true;
 }
 
@@ -688,7 +688,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
     bool found = g_worldStreams[m_owner].QueryB(slot, ray, &hit);
     if (!found)
         return;
-    int lights = block->m_A4;
+    int lights = block->lightTable;
     const SPackedLight *table = (const SPackedLight *)lights;
     const unsigned short *tri = hit.tri;
     SLight a, b, c;
@@ -750,11 +750,11 @@ void SStreamBlock::Fixup(int count)
 {
     ((CMeshBatch *)geometry)->Relocate();
     relocated = 1;
-    if (m_A4)
-        m_A4 += (int)this;
-    if (m_A0) {
-        m_A0 += (int)this;
-        ((CFixupHeader *)m_A0)->Fixup();
+    if (lightTable)
+        lightTable += (int)this;
+    if (collision) {
+        collision += (int)this;
+        ((CFixupHeader *)collision)->Fixup();
     }
     FixupTable(m_A8, count);
 }

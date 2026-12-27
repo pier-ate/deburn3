@@ -35,7 +35,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     float w = TpMeasureFontText(font, text);
     CFont **fontSlot = (CFont **)&invSize.x;
     const unsigned short **textSlot = (const unsigned short **)&invSize.y;
-    float *invWidth = (float *)&m_28;
+    float *invWidth = (float *)&drawData;
     *fontSlot = font;
     *textSlot = text;
     float sw = w * height;

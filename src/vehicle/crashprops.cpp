@@ -159,12 +159,12 @@ bool CrashPairPtrsSet(const int *x)
 // FUNCTION: 0x0010c5b0
 void CNetSession::SendExplodedTraffic(unsigned char b)
 {
-    struct CPlayerInput { char pad[0x4D9C]; unsigned char m_4d9c; char pad4d9d[3]; int m_4da0; };
+    struct CPlayerInput { char pad[0x4D9C]; unsigned char m_explodedTraffic; char pad4d9d[3]; int m_eventSendsLeft; };
     for (int i = 0; i < m_numPlayers; i++) {
         CPlayerInput *p = (CPlayerInput *)m_players[i];
         if (p) {
-            p->m_4da0 = 5;
-            p->m_4d9c = b;
+            p->m_eventSendsLeft = 5;
+            p->m_explodedTraffic = b;
         }
     }
 }
@@ -273,7 +273,7 @@ struct SPropCar
     char       padE0[0x204 - 0xE0];
     CMatrix   *m_matrix;                // +0x204
     char       pad208[0x870 - 0x208];
-    struct { char pad00[0x63]; char m_63; char pad64[0xC0 - 0x64]; } m_wheels[4];   // +0x870
+    struct { char pad00[0x63]; char m_onGround; char pad64[0xC0 - 0x64]; } m_wheels[4];   // +0x870 (starts 0x50 behind CWheelRec)
     char       padB70[0x1169 - 0xB70];
     signed char m_numWheels;            // +0x1169
 };
@@ -291,7 +291,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
     CMatrix *m = car->m_matrix;
     int bare = 0;
     for (int w = 0; w < car->m_numWheels; w++) {
-        if (!car->m_wheels[w].m_63)
+        if (!car->m_wheels[w].m_onGround)
             bare++;
     }
     if (bare <= 2)
@@ -409,7 +409,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
                         if (!((&tbl->rec[i])->f[1] < 2.0f) || (!((&tbl->rec[i])->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
                             if (racer->progress.kind == 0) {
                                 *((char *)table + 0xD) = 1;
-                                g_trackAudio.m_8dd = true;
+                                g_trackAudio.m_holdCrashStream = true;
                             }
                         } else {
                             (&tbl->rec[i])->f[1] += 1.0f;
@@ -690,7 +690,7 @@ struct IMvpCrashCar
 struct IMvpCrashFlow
 {
     virtual void S0(); virtual void S1(); virtual void S2();
-    virtual void Slot3(int what, void *arg);
+    virtual void Notify(int what, void *arg);
 };
 
 // One racer slot's crash record in the crash table (g_crashActionDirector + 0x110 + slot * 0x3C).
@@ -743,7 +743,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
         if (racer->progress.kind != 0)
             return;
         rec->kind = 0xC;
-        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Slot3(0x13, rec);
+        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Notify(0x13, rec);
         return;
     }
     if (((SMvpCrashTable *)table)->recs[slot].time > g_k3B16E0)     // must not be rec->time
@@ -946,7 +946,7 @@ tail:
         rec->f24 = 0.0f;
     }
     if (racer->progress.kind == 0)
-        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Slot3(0x13, rec);
+        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Notify(0x13, rec);
 }
 
 // FUNCTION: 0x0010e510
@@ -1168,7 +1168,7 @@ void SCrashCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bo
         CVec4 buf;
         DoCrashBreakerBlast((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
         if (!noNet)
-            g_netSession.SendExplodedTraffic(m_2429);
+            g_netSession.SendExplodedTraffic(m_driver);
         if (g_onlineStage) {
             buf = kPartAxisY;
             ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.5f, &buf);
@@ -1201,7 +1201,7 @@ struct SBreakCar
     char       pad198[0xCC4 - 0x198];
     CPartState *m_partState;        // +0xCC4
     char       padCC8[0x116C - 0xCC8];
-    float      m_116C;              // +0x116C
+    float      m_crashStartHeight;              // +0x116C
 };
 
 // FUNCTION: 0x0010ed30
@@ -1214,7 +1214,7 @@ void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
         return;
     float v = c->m_hitStrength;
     CVec4 pos = c->m_contactPoint;
-    if (c->m_116C - pos.y > krDropHeight) {
+    if (c->m_crashStartHeight - pos.y > krDropHeight) {
         table->m_rng.Int();
         float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
         if ((v - 8000.0f) * (1.0f / 17000.0f) > r)      // must be numbers, not the constants above

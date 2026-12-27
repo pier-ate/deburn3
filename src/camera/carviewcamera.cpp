@@ -80,42 +80,42 @@ void CB3BehaviourOffset::Update(CCamOut *out, float dt)
     CVec4 v;
     switch (m_slot) {
     case 1:
-        v = *m_0c;
+        v = *m_shotPoints;
         v.y += 0.25f;
         m.row[2] *= -1.0f;
         m.row[0] *= -1.0f;
         m.row[3] = TransformPoint(*m_carMatrix, v);
         break;
     case 0:
-        m.row[3] = TransformPoint(*m_carMatrix, *m_0c);
+        m.row[3] = TransformPoint(*m_carMatrix, *m_shotPoints);
         {
             float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
             out->m_fov = (1.0f - d * d) * g_k3A795C + krShotFovWide;
         }
         break;
     case 2:
-        v = TransformPoint(*m_carMatrix, m_0c[1]);
-        m.row[3] = TransformPoint(*m_carMatrix, m_0c[0]);
+        v = TransformPoint(*m_carMatrix, m_shotPoints[1]);
+        m.row[3] = TransformPoint(*m_carMatrix, m_shotPoints[0]);
         m = CamLookAt(&m, &v, &g_camUp);
         break;
     case 3:
-        v = TransformPoint(*m_carMatrix, m_0c[1]);
-        m.row[3] += *m_0c;
+        v = TransformPoint(*m_carMatrix, m_shotPoints[1]);
+        m.row[3] += *m_shotPoints;
         m = CamLookAt(&m, &v, &g_camUp);
         break;
     case 5:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_08][0]);
-        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_08][0]);
+        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][0]);
+        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][0]);
         m = CamLookAt(&m, &v, &g_camUp);
         break;
     case 6:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_08][1]);
-        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_08][1]);
+        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][1]);
+        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][1]);
         m = CamLookAt(&m, &v, &g_camUp);
         break;
     case 7:
-        v = TransformPoint(*m_carMatrix, g_camAimPts[m_08][2]);
-        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_08][2]);
+        v = TransformPoint(*m_carMatrix, g_camAimPts[m_point][2]);
+        m.row[3] = TransformPoint(*m_carMatrix, g_camEyePts[m_point][2]);
         m = CamLookAt(&m, &v, &g_camUp);
         break;
     }
@@ -128,7 +128,7 @@ extern const float g_k3A795C;
 // A direction and three points in the form of the table's rows; nothing reads them.
 CVec4F g_unread413CC0(0.0f, 0.0f, -1.0f, 0.0f);          // 0x00413CC0
 CVec4F g_unread413CD0[3] = { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 1.0f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) }; // 0x00413CD0
-// Where the camera stands and where it looks, in the car's space: 12 sets (m_08) for the views 5, 6 and 7.
+// Where the camera stands and where it looks, in the car's space: 12 sets (m_point) for the views 5, 6 and 7.
 CVec4F g_camEyePts[12][3] = {                            // 0x00413D00
     { CVec4F(-2.0f, 1.0f, 4.0f, 0.0f), CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 3.0f, 0.0f) },
     { CVec4F(2.0f, 1.0f, 4.0f, 0.0f), CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 2.0f, 3.0f, 0.0f) },

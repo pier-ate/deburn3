@@ -62,8 +62,8 @@ bool CB3PausePage::Activate(bool a, bool instant)
     v->m_items[n] = v->m_items[n - 1];
     v->m_action[n] = v->m_action[n - 1];
     v->m_items[n - 1].text = PcSettingsMenuLabel();
-    v->m_items[n - 1].enabled = false;          // (`enabled` set = greyed out)
-    v->m_items[n - 1].highlight = false;
+    v->m_items[n - 1].disabled = false;          // (`disabled` set = greyed out)
+    v->m_items[n - 1].isNew = false;
     v->m_action[n - 1] = kActionAudio;
     v->m_list.count = (unsigned short)(n + 1);
     s_pcRow = n - 1;

@@ -68,7 +68,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x197]);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     screen->m_text = text;

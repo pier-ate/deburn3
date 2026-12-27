@@ -132,10 +132,10 @@ void CB3OnlineLoginToLobbyPage::Update()
         PollTermsText();
         break;
     case 11:
-        PollAccept();
+        PollNewsQuestion();
         break;
     case 12:
-        PollTermsPrompt();
+        PollShareInfoQuestion();
         break;
     case 13:
         PollDone();
@@ -313,26 +313,26 @@ void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
     FeSetPrompt(7, g_textBank->strings[0xB2], 5, false);
 }
 
-// FUNCTION: 0x000a5e30 ?PollAccept@CB3OnlineLoginToLobbyPage@@
+// FUNCTION: 0x000a5e30 ?PollNewsQuestion@CB3OnlineLoginToLobbyPage@@
 // The first of two yes / no questions (4 = yes, 5 = no); the lobby gets both answers through SendSpam, so they are
 // probably about advertising mail.
-void CB3OnlineLoginToLobbyPage::PollAccept()
+void CB3OnlineLoginToLobbyPage::PollNewsQuestion()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
-        m_agreed = 1;
-        ShowDeclinePrompt();
+        m_wantsNews = 1;
+        AskShareInfo();
         break;
     case 5:
-        m_agreed = 0;
-        ShowDeclinePrompt();
+        m_wantsNews = 0;
+        AskShareInfo();
         break;
     }
 }
 
-// FUNCTION: 0x000a5e70 ?ShowDeclinePrompt@CB3OnlineLoginToLobbyPage@@
+// FUNCTION: 0x000a5e70 ?AskShareInfo@CB3OnlineLoginToLobbyPage@@
 // Asks the second question.
-void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
+void CB3OnlineLoginToLobbyPage::AskShareInfo()
 {
     m_state = 0xc;
     if (g_widgetMgr.m_messageBox.m_active)
@@ -340,22 +340,22 @@ void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
 }
 
-// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@CB3OnlineLoginToLobbyPage@@
+// FUNCTION: 0x000a5ee0 ?PollShareInfoQuestion@CB3OnlineLoginToLobbyPage@@
 // The second answer: reports both to the lobby, then shows the text box and its panel again.
-void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
+void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4:
-        m_accepted = 1;
+        m_sharesInfo = 1;
         break;
     case 5:
-        m_accepted = 0;
+        m_sharesInfo = 0;
         break;
     default:
         return;
     }
-    g_netSession.m_lobby.SendSpam(m_agreed, m_accepted);
+    g_netSession.m_lobby.SendSpam(m_wantsNews, m_sharesInfo);
     m_state = 0;
     g_widgetMgr.m_messageBox.DoRelease();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,

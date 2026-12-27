@@ -180,7 +180,7 @@ void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state)
 
 static inline bool FlowState170_LinkDown()
 {
-    volatile int &state = g_xnetLink.m_18;
+    volatile int &state = g_xnetLink.m_errorKind;
     if (state == 4) return true;
     if (state == 6) return true;
     if (state == 3) return true;
@@ -195,7 +195,7 @@ void FlowState170_Mode4(int result)
 {
     switch (result) {
     case 1: {
-        MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ONLY-MATCHING: read again for each compare
+        MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;    // ONLY-MATCHING: read again for each compare
         if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
             g_netSession.Release();
             g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
@@ -332,7 +332,7 @@ void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
 void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
 {
     state->m_sub = 6;
-    int kind = g_xnetLink.m_18;
+    int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
         g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
         return;

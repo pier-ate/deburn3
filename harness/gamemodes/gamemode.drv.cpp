@@ -148,9 +148,9 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_003(SDetachOwner *o
 }
 
 // ---- the driver of gamemodes_004.cpp before the merge (tools/filemerge.py) ----
-void CRacerSlotObject::Slot0() {}
-void CRacerSlotObject::Slot1() {}
-void CRacerSlotObject::Slot2() {}
+void CRacerSlotObject::Update() {}
+void CRacerSlotObject::Release() {}
+void CRacerSlotObject::StartCrashing() {}
 void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
@@ -166,12 +166,12 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *
 
 // ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
-void CLink::V00() {}
-void CLink::V01() {}
-void CLink::V02() {}
-void CLink::V03() {}
-void CLink::V04() {}
-void CLink::V05() {}
+void CLink::Reset() {}
+void CLink::Start() {}
+void CLink::Update() {}
+void CLink::Render() {}
+void CLink::Stop() {}
+void CLink::IsFinished() {}
 int  CLink::GetLapCount() { return 0; }
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC

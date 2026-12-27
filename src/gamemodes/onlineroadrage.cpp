@@ -1,4 +1,4 @@
-// The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team (the players whose key has m_32 set) races against the clock,
+// The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team (the players whose key has m_onRedTeam set) races against the clock,
 // the other tries to wreck its cars. `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
 // The base class shared with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
@@ -101,7 +101,7 @@ struct CSessionSlot6View
 {
     virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
     virtual void S04(); virtual void S05();
-    virtual int  Slot06();
+    virtual int  GetLapCount();
 };
 
 // ONLY-MATCHING: `total` by reference, for the additions in OnTakedown and OnRaceCarFinished.
@@ -117,7 +117,7 @@ struct CSessionTaskView
     virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
     virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
     virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual int  Slot16();
+    virtual int  GetScoreModeFlags();
 };
 
 static inline CSessionTaskView *SessionTask()
@@ -198,7 +198,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 if (g_localFinishState == 0)
                     g_raceState.racerPool[0].Retire(FINISH_LOST);
             } else if (g_localFinishState == 0) {
-                if (SessionTask()->Slot16()) {
+                if (SessionTask()->GetScoreModeFlags()) {
                     g_raceState.racerPool[0].progress.points += 1500;
                     g_raceState.racerPool[0].progress.drivingPoints += 1500;
                 }
@@ -231,7 +231,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                             noneLost = false;
                     }
                     if (!noneLost) {
-                        if (SessionTask()->Slot16()) {
+                        if (SessionTask()->GetScoreModeFlags()) {
                             g_raceState.racerPool[0].progress.points += 1000;
                             g_raceState.racerPool[0].progress.attackPoints += 1000;
                         }
@@ -245,7 +245,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
         if (!g_raceState.racerPool[0].progress.finished) {
             float raceTime = g_raceState.racerPool[0].progress.time;
             if (raceTime > 2.0f)
-                g_raceState.racerPool[0].progress.m284 = g_raceState.racerPool[0].progress.startTimer - raceTime;
+                g_raceState.racerPool[0].progress.m284 = g_raceState.racerPool[0].progress.timeLimit - raceTime;
         }
         QuitIfRequested();
         return;
@@ -359,8 +359,8 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
     else
         DamageRaceCar(racer, 0, 8);
     racer = car->m_racer;
-    if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.boost == 0.0f)
-        ModeIface(this).OnSlot29(racer);
+    if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.carHealth == 0.0f)
+        ModeIface(this).OnPlayerCarDeath(racer);
     void *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
         UpdateComboCollidingPairs(recorder);
@@ -378,8 +378,8 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
     if (!car->m_racer->progress.finished) {
         BarSetFull(car->m_racer->progress.boostBar, false);
         CBoostBar &bar = car->m_racer->progress.boostBar;
-        if (bar.m_30 > 0) {
-            int level = --bar.m_30;
+        if (bar.m_level > 0) {
+            int level = --bar.m_level;
             bar.m_size = g_boostBarSizes[level];
             bar.m_rate = g_boostRate[level];
             bar.m_multiplier = g_boostEarningMult[level];
@@ -446,7 +446,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
         startTime = 360.0f;
         break;
     }
-    startTime *= (float)((CSessionSlot6View *)g_game.current)->Slot06();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
+    startTime *= (float)((CSessionSlot6View *)g_game.current)->GetLapCount();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         CRacer *racer;
@@ -456,15 +456,15 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
             key = &g_localPlayerKey;
         } else {
             racer = (CRacer *)player->m_race;
-            key = (CPlayerKey *)player->Name4B8();
+            key = (CPlayerKey *)player->LobbyName();
         }
-        if (key->m_32) {
+        if (key->m_onRedTeam) {
             racer->progress.finished = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
             BarSetFull(racer->progress.boostBar, g_redTeamInfiniteBoost);
         } else {
             racer->progress.finished = false;
-            racer->progress.startTimer = startTime;
+            racer->progress.timeLimit = startTime;
         }
     }
     CB3StageLogic::OnWorldPrepared();
@@ -477,11 +477,11 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *a, CRacer *b)
 {
     if (a == &g_raceState.racerPool[0]) {
         if (!a->progress.finished && b->progress.finished) {
-            a->progress.boost -= 1.0f;
-            if (a->progress.boost < 0.0f)
-                a->progress.boost = 0.0f;
+            a->progress.carHealth -= 1.0f;
+            if (a->progress.carHealth < 0.0f)
+                a->progress.carHealth = 0.0f;
             DamageRaceCar(a, (int)b, 7);
-            ModeIface(this).OnSlot29(&g_raceState.racerPool[0]);
+            ModeIface(this).OnPlayerCarDeath(&g_raceState.racerPool[0]);
         }
     }
     if (!a->progress.finished && b->progress.finished) {
@@ -534,7 +534,7 @@ void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, int unused, int re
 
 // FUNCTION: 0x00029830
 // Slot 60 (value = the racer index): hands out the next entry of a fixed order, counting up in
-// m_numPursuersPlaced for a human racer whose record has m_32 set (reading the table from its end), else in m_numRunnersPlaced.
+// m_numPursuersPlaced for a human racer whose record has m_onRedTeam set (reading the table from its end), else in m_numRunnersPlaced.
 int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int value)
 {
     int order[6] = { 5, 4, 3, 0, 1, 2 };
@@ -543,8 +543,8 @@ int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int value)
     if (racer->progress.kind != 2)
         key = &g_localPlayerKey;
     else
-        key = (const CPlayerKey *)((CNetPlayer *)racer->progress.ai)->Name4B8();
-    if (key->m_32)
+        key = (const CPlayerKey *)((CNetPlayer *)racer->progress.ai)->LobbyName();
+    if (key->m_onRedTeam)
         return order[5 - m_numPursuersPlaced++];
     return order[m_numRunnersPlaced++];
 }

@@ -14,7 +14,7 @@ struct __declspec(align(16)) CGlowSprite
     RwV3d pos;                          // +0x00
     float range;                        // +0x0C (fades out towards this depth)
     float halfSize;                     // +0x10
-    float m_14;                         // +0x14
+    float pushDistance;                         // +0x14
     char  _pad18[8];
     RwV3d dir;                          // +0x20 (scaled by 64)
     int   m_2C;                         // +0x2C (0 when added)

@@ -116,13 +116,13 @@ bool CVehicleAudio::Init(CgsID id, int c)
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
             CBankHandle *bank = m_slot->m_bank;
-            m_sound18C = FindBankSound(bank, &kGearSound, 0);
-            if (!m_sound18C)
-                m_sound18C = g_soundMgr.m_banks.FindSound(&kGearSound, 0);
+            m_gearSound = FindBankSound(bank, &kGearSound, 0);
+            if (!m_gearSound)
+                m_gearSound = g_soundMgr.m_banks.FindSound(&kGearSound, 0);
         }
     }
     m_prevGear = 0;
-    m_voice190 = 0;
+    m_gearVoice = 0;
     for (short i = 0; i < 4; i++) {
         m_ids[i] = 0;
         CSfxVoice *voice = (CSfxVoice *)m_voices[i];
@@ -274,7 +274,7 @@ struct CRacerLayers
     CVec4  m_forward;                   // +0x30
     CVec4  m_pos;                       // +0x40
     char   pad50[0x18FA - 0x50];
-    bool   m_18FA;                      // +0x18FA
+    bool   m_crashing;                      // +0x18FA
     char   pad18FB[0x1920 - 0x18FB];
     int    m_kind;                      // +0x1920
     char   pad1924[0x19BC - 0x1924];
@@ -283,7 +283,7 @@ struct CRacerLayers
 struct CCarLayers
 {
     char pad00[0xBC];
-    float m_bc;                         // +0xBC
+    float m_speed;                         // +0xBC
     char padC0[0x6A0 - 0xC0];
     char m_wheels[6][0xC0];             // +0x6A0 per-wheel records
     char padB20[0x1169 - 0xB20];
@@ -347,7 +347,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->m_right * stepRight), r->m_forward * stepForward);
     pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->m_right * stepRight), r->m_forward * stepForward);
     CSoundParams params;
-    float speed = car->m_bc;
+    float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;
     for (int i = 0; i < 4; i++) {
         int w = i & 1;

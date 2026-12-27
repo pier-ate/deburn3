@@ -41,9 +41,9 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
     CONV_STACK(nameChars);
     g_plSink = m_id << index;
     g_plFp();
-    out->m_00 = 0;
+    out->songId = 0;
     g_plFp();
-    out->m_04 = 1;
+    out->length = 1;
     g_plSink = (int)name + nameChars;
 }
 

@@ -291,15 +291,15 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
 static __forceinline void SetRunning(CAIBehaviour *b, bool running)
 {
     if (running)
-        b->m_23 = true;
+        b->m_running = true;
     else
-        b->m_23 = false;
+        b->m_running = false;
     b->m_hit = false;
 }
 
 // FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ
 // The behaviour's per-frame update, called by the planner's update (0x17607E): runs the attack/block state machine
-// (UpdateState) on the owner racer and sets m_23 (task running) / m_hit.
+// (UpdateState) on the owner racer and sets m_running (task running) / m_hit.
 void CAIBehaviour::Update()
 {
     if ((OWN->m_kind == 0 && OWN->m_raceState != 3) || OWN->m_raceState == 0) {

@@ -74,8 +74,8 @@ bool CAIPlanner::InitSteering()
 struct CAIPlannerSteerView
 {
     char           pad000[0x1D4];
-    CAISegHolder  *m_1d4;               // +0x1D4 the lane
-    short          m_1d8;               // +0x1D8
+    CAISegHolder  *m_seg;               // +0x1D4 the lane
+    short          m_node;               // +0x1D8
     char           pad1DA[0x75E - 0x1DA];
     unsigned char  m_bestChannel;               // +0x75E
 };
@@ -93,7 +93,7 @@ static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned sh
 static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *view, char *racer,
                                    float *a, float *b, float *c)
 {
-    return map->CalcRiskOfPosition(view->m_1d4, view->m_1d8,
+    return map->CalcRiskOfPosition(view->m_seg, view->m_node,
                                    (const CVec4 *)&(const CVec4Raw &)((CAIPathState *)(racer + 0x1A10))->GetDirection(),
                                    a, b, c);
 }
@@ -145,7 +145,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         x = a * 0.5f;
         y = b * 0.5f;
     } else {
-        RiskAt(map, view->m_1d4, m_node210, &m_targetPoint, &a, &b, &c);
+        RiskAt(map, view->m_seg, m_targetNode, &m_targetPoint, &a, &b, &c);
         y = b;
         x = a;
     }

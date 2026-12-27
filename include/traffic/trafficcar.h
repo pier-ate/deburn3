@@ -29,7 +29,7 @@ struct CTrafficRoute
     unsigned char m_ahead;                 // +0x45 next car on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
-    unsigned char m_48;                 // +0x48 countdown
+    unsigned char m_exitOffset;         // +0x48 probably: points left to the exit (CRoadNode::PickOffset), 0 = stays on the road
     unsigned char m_index;                 // +0x49 index of this car (g_trafficFrames)
     char          m_pad4A;
     unsigned char m_flags;              // +0x4B (bit 2: pending link)
@@ -93,8 +93,8 @@ struct CB3TrafficVehicle;
 struct CTrafficBody
 {
     char  m_pad000[0xE80];
-    CVec4 boxMin;                       // +0xE80 (x and z used)
-    CVec4 boxMax;                       // +0xE90
+    CVec4 boxMax;                       // +0xE80 (x and z used; SCarPartModel::anchorA / B)
+    CVec4 boxMin;                       // +0xE90
 };
 
 // A racer's car as the near-traffic debug draw sees it (g_raceState.racers[0], 0x2C140).
@@ -118,16 +118,16 @@ struct __declspec(align(16)) CB3TrafficVehicle
     CVec4          m_lanePos;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
     struct CTrafficBody *m_body;        // +0x0B0 collision body (box at +0xE80; 0x2C140)
-    float          m_b4;                // +0x0B4
-    float          m_b8;                // +0x0B8 (1)
-    float          m_bc;                // +0x0BC
-    float          m_c0;                // +0x0C0 (1)
+    float          m_rollSin;                // +0x0B4
+    float          m_rollCos;                // +0x0B8 (1)
+    float          m_pitchSin;                // +0x0BC
+    float          m_pitchCos;                // +0x0C0 (1)
     float          m_speed;             // +0x0C4
     unsigned char  m_lights;            // +0x0C8 its lights (as SCarDefinition::lights)
-    unsigned char  m_c9;                // +0x0C9
+    unsigned char  m_colour;                // +0x0C9
     signed char    m_streamSection;     // +0x0CA the track section under the car, -1 = none is loaded there (0x1A4710)
     unsigned char  m_visible;           // +0x0CB its sphere is in the view
-    float          m_cc[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
+    float          m_light[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
     int            m_next;               // +0x108
     int            m_leader;               // +0x10C
@@ -165,7 +165,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_index;             // +0x177 index into g_trafficRacerDist rows
     unsigned char  m_hornCycle;         // +0x178
     unsigned char  m_hornStep;          // +0x179
-    unsigned char  m_17a;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
+    unsigned char  m_placeFlags;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
     unsigned char  m_racersInRange;               // +0x17B one bit per racer in range
 
     void Reset();                       // 0x1A8C90 (traffic_004; this=EDX)

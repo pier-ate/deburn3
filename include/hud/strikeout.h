@@ -34,11 +34,11 @@ struct CStrikeSprite
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    float        m_20, m_24, m_28;      // +0x20
+    float        m_20, time, m_28;      // +0x20
     float        alpha;                 // +0x2C
     char         m_30;                  // +0x30
     unsigned char mode;                 // +0x31 (3 = fading out)
-    unsigned char m_32;                 // +0x32
+    unsigned char whiteness;                 // +0x32
     char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
 };
@@ -61,7 +61,7 @@ struct CStrikePip
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
     int          m_20;                  // +0x20
-    float        m_24;                  // +0x24
+    float        time;                  // +0x24
     int          count;                 // +0x28
     bool         flag;                  // +0x2C
     char         pad2d[0x3C - 0x2D];

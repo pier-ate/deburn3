@@ -76,7 +76,7 @@ struct CModelCar
     char  pad0000[0x1524];
     int   m_powerslide;                       // +0x1524
     char  pad1528[0x1534 - 0x1528];
-    float m_1534;                       // +0x1534
+    float m_crashResistance;                       // +0x1534
 };
 struct CModelCarView
 {
@@ -109,7 +109,7 @@ struct CModelFlat
     char    pad1354[0x1360 - 0x1354];
     int     m_brakeLights, m_rearLights;
     char    pad1368[0x13B0 - 0x1368];
-    int     m_13b0, m_13b4;
+    int     m_numIndicators, m_indicators;
     char    pad13B8[0x18A0 - 0x13B8];
     int     m_lightSet;
     char    pad18A4[0x1924 - 0x18A4];
@@ -187,7 +187,7 @@ struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
 struct CAIVoiceView
 {
     char pad00[0xC5];
-    bool m_c5;
+    bool m_inUse;
     char pad_c6[0x168 - 0xC6];
 };
 
@@ -219,7 +219,7 @@ struct CAIVoiceView
 struct CPosHolder
 {
     char pad00[0x40];
-    int  m_40;                          // +0x40
+    int  m_streamSection;                          // +0x40
 };
 // The effect sub-object at model+0x2480.
 struct CModelFx
@@ -258,7 +258,7 @@ bool CB3PlayerCar::Prepare()
     v->m_2476 &= 0xE0;
     bool ok = ((CB3AICar *)this)->CB3AICar::Prepare();
     if (ok && v->m_carSlot && *v->m_carSlot)
-        (&g_streamPool.m_section)[v->m_playerIndex] = (*v->m_carSlot)->m_40;
+        (&g_streamPool.m_section)[v->m_playerIndex] = (*v->m_carSlot)->m_streamSection;
     v->m_stuckTime = -1.0f;
     v->m_aiControlled = false;
     v->m_watching = false;
@@ -343,7 +343,7 @@ struct CModelSlot1
     char            pad18F9;
     bool            m_crashing;             // +0x18FA
     bool            m_stoppedCrashing;             // +0x18FB
-    bool            m_18fc;             // +0x18FC
+    bool            m_inOncoming;             // +0x18FC
     char            pad18FD[2];
     bool            m_lightFlags;             // +0x18FF
     char            pad1900[4];
@@ -442,7 +442,7 @@ struct CVoiceHolderView
 struct CPlayerVoiceView
 {
     char pad00[0xC5];
-    bool m_c5;
+    bool m_inUse;
     char pad_c6[0x1A0 - 0xC6];
 };
 
@@ -457,15 +457,15 @@ bool CB3PlayerCar::PrepareSound()
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 2; i++) {
-                if (!((CPlayerVoiceView *)&set->m_player[i])->m_c5) {
-                    ((CPlayerVoiceView *)&set->m_player[i])->m_c5 = true;
+                if (!((CPlayerVoiceView *)&set->m_player[i])->m_inUse) {
+                    ((CPlayerVoiceView *)&set->m_player[i])->m_inUse = true;
                     found = &set->m_player[i];
                     goto have;
                 }
             }
             for (unsigned i = 0; i < 5; i++) {
-                if (!((CAIVoiceView *)&set->m_ai[i])->m_c5) {
-                    ((CAIVoiceView *)&set->m_ai[i])->m_c5 = true;
+                if (!((CAIVoiceView *)&set->m_ai[i])->m_inUse) {
+                    ((CAIVoiceView *)&set->m_ai[i])->m_inUse = true;
                     found = &set->m_ai[i];
                     goto have;
                 }
@@ -640,7 +640,7 @@ void SetAIControlled(CB3AICar *self, bool on)
         return;
     }
     CModelCar *car = ((CModelCarView *)self)->m_car;
-    car->m_1534 = 1.0f;
+    car->m_crashResistance = 1.0f;
     car = ((CModelCarView *)self)->m_car;
     if (car->m_powerslide == 4)
         car->m_powerslide = 0;
@@ -835,8 +835,8 @@ void ResetModelState(CB3AICar *self)
     m->m_voice = 0;
     m->m_brakeLights = 0;
     m->m_rearLights = 0;
-    m->m_13b0 = 0;
-    m->m_13b4 = 0;
+    m->m_numIndicators = 0;
+    m->m_indicators = 0;
     for (int i = 0; i < 2; i++)
         m->m_133c[i].m_00 = 0;
     m->m_loaded = true;
@@ -849,7 +849,7 @@ void ResetModelState(CB3AICar *self)
 class CSessionSlotMap
 {
 public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore(); virtual void IncrementTotalScore();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore(); virtual void IncrementTotalScore();
     virtual int MapSlot(int slot);          // slot 60 (+0xF0)
 };
 // g_session itself: slot 6 (+0x18) returns a value the loader stores at +0x1394.
@@ -857,7 +857,7 @@ class CSessionHandle
 {
 public:
     virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4(); virtual void V5();
-    virtual int  Slot6();
+    virtual int  GetLapCount();
 };
 // The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).
 struct CBgvData
@@ -866,10 +866,10 @@ struct CBgvData
     signed char   m_numParts;                     // +0x0C number of matrices copied to +0x210
     signed char   m_numWheels;                     // +0x0D number copied to +0x90 (and of scaled values at +0x1C)
     char          pad0e[0x18 - 0x0E];
-    float         m_18;                     // +0x18 scale
-    float         m_1c[1];                  // +0x1C values
+    float         m_wheelScale;                     // +0x18 scale
+    float         m_wheelRadius[1];                  // +0x1C values
     char          pad20[0x60 - 0x20];
-    CBgvData     *m_60;                     // +0x60
+    CBgvData     *m_colourTexture;                     // +0x60
     char          pad64[0x69 - 0x64];
     signed char   m_numColours;                     // +0x69
     char          pad6a[0xB80 - 0x6A];
@@ -887,10 +887,10 @@ struct CBgvModelView
     char              pad04[0x0C];
     CMatrix           m_matrix;                 // +0x10 the model matrix
     CBgvData         *m_model;                 // +0x50
-    float             m_rollSin, m_rollCos, m_pitchSin, m_pitchCos, m_64;
+    float             m_rollSin, m_rollCos, m_pitchSin, m_pitchCos, m_speed;
     bool              m_68;                 // +0x68
     signed char       m_paint;                 // +0x69
-    unsigned char     m_6a;                 // +0x6A
+    unsigned char     m_streamSection;                 // +0x6A
     bool              m_6b;                 // +0x6B
     char              pad6c[0x90 - 0x6C];
     CMatrix           m_wheelMatrices[6];              // +0x90
@@ -899,7 +899,7 @@ struct CBgvModelView
     float             m_520, m_524, m_528;  // +0x520
     int               m_52c;                // +0x52C
     char              pad530[0x560 - 0x530];
-    float             m_560[6];             // +0x560
+    float             m_wheelRadius[6];             // +0x560
     float             m_578[6];             // +0x578
     char              pad590[0xFF0 - 0x590];
     float             m_ff0, m_ff4, m_ff8, m_ffc, m_1000, m_1004;     // +0xFF0
@@ -908,8 +908,8 @@ struct CBgvModelView
     char              pad1368[0x1394 - 0x1368];
     int               m_numLaps;               // +0x1394
     char              pad1398[0x13B0 - 0x1398];
-    int               m_13b0;               // +0x13B0
-    void             *m_13b4;               // +0x13B4
+    int               m_numIndicators;               // +0x13B0
+    void             *m_indicators;               // +0x13B4
     char              pad13b8[0x1798 - 0x13B8];
     CKeyPosHolder   **m_carSlot;               // +0x1798
     int               m_driveStage;               // +0x179C
@@ -924,12 +924,12 @@ struct CBgvModelView
     int               m_slice;               // +0x18D0
     char              pad18d4[0x18F0 - 0x18D4];
     int               m_retiredSlice, m_retiredSection;       // +0x18F0
-    bool              m_visible, m_18f9, m_crashing, m_stoppedCrashing, m_18fc, m_hornFlash, m_18fe, m_lightFlags, m_1900, m_1901;   // +0x18F8
+    bool              m_visible, m_18f9, m_crashing, m_stoppedCrashing, m_inOncoming, m_hornFlash, m_keepBlur, m_lightFlags, m_1900, m_strongFlame;   // +0x18F8
     char              pad1902[2];
     int               m_framesOffRoad, m_speedSample;       // +0x1904
     float             m_speedSpread, m_speedSample0, m_speedSample1, m_speedSample2, m_speedSample3;   // +0x190C
     char              pad1920[0x1930 - 0x1920];
-    CVec4             m_1930[4];            // +0x1930
+    CVec4             m_replayMatrix[4];            // +0x1930
     int               m_carIdLo, m_carIdHi, m_loadStep;   // +0x1970
     char              pad197c[0x19A4 - 0x197C];
     int               m_loadId;               // +0x19A4 the load request id
@@ -991,10 +991,10 @@ bool CB3RaceCar::Prepare()
             int off = v->m_lightSet << 4;
             v->m_brakeLights = (char *)&g_vehicleModelSet.m_brakeLights + off;
             v->m_rearLights = (char *)&g_vehicleModelSet.m_rearLights + off;
-            v->m_13b0 = g_vehicleModelSet.GetAltValue();
-            v->m_13b4 = &g_vehicleModelSet.m_indicators;
+            v->m_numIndicators = g_vehicleModelSet.GetAltValue();
+            v->m_indicators = &g_vehicleModelSet.m_indicators;
         }
-        v->m_numLaps = ((CSessionHandle *)g_session)->Slot6();
+        v->m_numLaps = ((CSessionHandle *)g_session)->GetLapCount();
         v->m_loadStep = 2;
     }
     // fall through
@@ -1061,14 +1061,14 @@ bool CB3RaceCar::Prepare()
         float *ff = &v->m_ff0;
         for (int i = 0; i < 6; i++)
             ff[i] = 0.0f;
-        if (v->m_paint >= v->m_model->m_60->m_numColours)
-            v->m_paint = v->m_paint % v->m_model->m_60->m_numColours;
+        if (v->m_paint >= v->m_model->m_colourTexture->m_numColours)
+            v->m_paint = v->m_paint % v->m_model->m_colourTexture->m_numColours;
         // Sets up the part effects (v+0x390) from the car's definition (v+0x10; its +0x40 is m_model) and damage (v+0x90).
 #pragma inline_depth(1)                 // for this statement only
         PartFxSetup((SCarPartFx *)v->m_partEffects, (SCarDefinition *)def, (SCarDamage *)v->m_wheelMatrices);
 #pragma inline_depth(0)
         for (int i = 0; i < v->m_model->m_numWheels; i++) {
-            v->m_560[i] = v->m_model->m_1c[i] * v->m_model->m_18;
+            v->m_wheelRadius[i] = v->m_model->m_wheelRadius[i] * v->m_model->m_wheelScale;
             v->m_578[i] = 0.0f;
         }
         v->m_crashing = false;
@@ -1077,31 +1077,31 @@ bool CB3RaceCar::Prepare()
             gaps[i] = 0.0f;
         int idLo = v->m_carIdLo;
         int idHi = v->m_carIdHi;
-        v->m_64 = 0.0f;
+        v->m_speed = 0.0f;
         v->m_68 = false;
-        v->m_6a = 0xFF;
+        v->m_streamSection = 0xFF;
         v->m_6b = false;
         v->m_1900 = false;
         if (idLo == (int)0x81EB4000 && idHi == (int)0x961647D1)
             v->m_1900 = true;
         if (idLo == (int)0x82AE9000 && idHi == (int)0x961647D1)
             v->m_1900 = true;
-        v->m_1901 = false;
+        v->m_strongFlame = false;
         if (idLo == (int)0x95EE2E00 && idHi == 0x5B55839B)
-            v->m_1901 = true;
+            v->m_strongFlame = true;
         if (idLo == (int)0x81EE2E00 && idHi == (int)0x961647D1)
-            v->m_1901 = true;
+            v->m_strongFlame = true;
         if (idLo == (int)0xE2EE2E00 && idHi == 0x5C3791C1)
-            v->m_1901 = true;
+            v->m_strongFlame = true;
         if (idLo == 0x21EE2E00 && idHi == (int)0xB8A15FE9)
-            v->m_1901 = true;
+            v->m_strongFlame = true;
         if (idLo == 0x4FEE2E00 && idHi == (int)0xB959BADE)
-            v->m_1901 = true;
+            v->m_strongFlame = true;
         v->m_18bc = 0.0f;
         v->m_hornFlash = false;
         v->m_18c0 = 0.0f;
         v->m_driveStage = 0;
-        v->m_18fc = false;
+        v->m_inOncoming = false;
         v->m_active = true;
         v->m_seg = 0;
         v->m_node = 0xFF;
@@ -1109,7 +1109,7 @@ bool CB3RaceCar::Prepare()
         v->m_nodeProgress = 0.0f;
         v->m_slice = -1;
         v->m_atReplayPlace = false;
-        CVec4 *m = v->m_1930;
+        CVec4 *m = v->m_replayMatrix;
         m[0].v = g_vecX.v;
         m[1].v = g_vecY.v;
         m[2].v = g_vecZ.v;
@@ -1123,7 +1123,7 @@ bool CB3RaceCar::Prepare()
         fx[1] = 1.0f;
         fx[0] = 0.0f;
         fx[2] = 0.0f;
-        ((int *)fx)[3] = *(int *)&v->m_model->m_18;
+        ((int *)fx)[3] = *(int *)&v->m_model->m_wheelScale;
         v->m_19ac = -1.0f;
         v->m_19b4 = 0.0f;
         v->m_19b0 = 0.0f;
@@ -1145,7 +1145,7 @@ bool CB3RaceCar::Prepare()
                 ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare((short)(unsigned)v->m_slot);
         }
         v->m_stoppedCrashing = true;
-        v->m_18fe = false;
+        v->m_keepBlur = false;
         v->m_controlsOn = true;
         v->m_canStopCrashing = true;
         v->m_retiredSlice = -1;
@@ -1188,7 +1188,7 @@ void CB3RaceCar::Update()
         return;
     if (!m->m_active) {
         CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
-        car->m_flags1353 |= 0x18;
+        car->m_collisionOff |= 0x18;
         ClearContactState(0, car);
     }
     if (g_pickupState[5] > 0) {
@@ -1206,7 +1206,7 @@ void CB3RaceCar::Update()
             m->m_keyFlag = flag;
             m->m_keyOut = out;
             CRoadSeg *seg = (CRoadSeg *)key;
-            m->m_18fc = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
+            m->m_inOncoming = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
             m->m_slice = *(const short *)&seg->m_track->m_nodes[idx];
             seg->Point(idx, &m->m_roadDir);
             VmNormaliseOutOfLine(m->m_roadDir);
@@ -1242,7 +1242,7 @@ void CB3RaceCar::Update()
         m->m_stoppedCrashing = false;
         m->m_atReplayPlace = false;
     } else {
-        m->m_18fc = false;
+        m->m_inOncoming = false;
         m->m_slice = -1;
     }
 }
@@ -1255,7 +1255,7 @@ struct CModelResetView
     char              pad54[0x1360 - 0x54];
     int               m_brakeLights, m_rearLights;               // +0x1360
     char              pad1368[0x13B0 - 0x1368];
-    int               m_13b0, m_13b4;               // +0x13B0
+    int               m_numIndicators, m_indicators;               // +0x13B0
     char              pad13B8[0x1924 - 0x13B8];
     CVehicleAudioAI  *m_voice;                      // +0x1924
     char              pad1928[0x1978 - 0x1928];
@@ -1378,7 +1378,7 @@ void CB3RaceCar::Release()
         if (v->m_voice) {
             v->m_voice->Stop();
             if (v->m_voice)
-                ((CAIVoiceView *)v->m_voice)->m_c5 = false;
+                ((CAIVoiceView *)v->m_voice)->m_inUse = false;
             v->m_voice = 0;
         }
         {
@@ -1404,9 +1404,9 @@ void CB3RaceCar::Release()
             {
                 CModelResetView *tmp5 = v;
                 CModelResetView *tmp2 = tmp5;
-                tmp2->m_13b0 = 0;
+                tmp2->m_numIndicators = 0;
             }
-            v->m_13b4 = 0;
+            v->m_indicators = 0;
         }
         v->m_loadStep = 0x18;
     }
@@ -1426,7 +1426,7 @@ struct CModelDrawView
     char    pad18F9[1];
     bool    m_crashing;                     // +0x18FA no corona/effects pass
     char    pad18FB[0x18FE - 0x18FB];
-    bool    m_18fe;                     // +0x18FE keep the blur flag set across the draw
+    bool    m_keepBlur;                     // +0x18FE keep the blur flag set across the draw
     char    pad18FF[0x1930 - 0x18FF];
     CMatrix m_replayMatrix;                     // +0x1930 replay placement
     char    pad1970[0x19AB - 0x1970];
@@ -1485,12 +1485,12 @@ void DrawModel(CModelDrawView *m)
         m->m_matrix = m->m_replayMatrix;
     }
     bool prevBlur;
-    if (m->m_18fe) {
+    if (m->m_keepBlur) {
         prevBlur = g_modelBlurState.m_blur;
         g_modelBlurState.m_blur = true;
     }
     DrawModelAtLod(&g_modelBlurState, &m->m_matrix, m->m_wheelMatrices, lod);
-    if (m->m_18fe)
+    if (m->m_keepBlur)
         g_modelBlurState.m_blur = prevBlur;
     if (!m->m_crashing)
         DrawModelCarEffects((SFxCar *)m);
@@ -1758,7 +1758,7 @@ void CB3NetworkCar::OnSetActive(bool restart)
         StopImmediately(car);
         return;
     }
-    car->m_flags1353 |= 0x18;
+    car->m_collisionOff |= 0x18;
     ClearContactState(0, car);
     m_driveStage = 3;
     StopImmediately(car);

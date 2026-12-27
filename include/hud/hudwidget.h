@@ -168,17 +168,17 @@ struct CB3HUDManager
     bool       letterbox;       // 0x0E0 the letterbox is set up (hud/letterbox.cpp)
     char       padE1[0xF0 - 0xE1];
     // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
-    CVec4      colourF0;        // 0x0F0 (255, 255, 220, 255) cream
+    CVec4      cream;        // 0x0F0 (255, 255, 220, 255) cream
     CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white (was g_hudBarColour)
     CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ... (was g_hudTextColour)
     CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange (was g_hudColourHi)
-    CVec4      white;           // 0x130 0x54FA30 (141, 185, 255) light blue, not white (was g_hudWhite)
+    CVec4      lightBlue;           // 0x130 0x54FA30 (141, 185, 255) light blue, not white (was g_hudWhite)
     CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; hud/timer timer blink (was g_hudColourMid)
     CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow (was g_hudColourLo)
-    CVec4      colour160;       // 0x160 (0, 0, 0, 0.75) shadow
+    CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
-    int        m_174;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
-    int        m_178;           // 0x178 set-up stage (0x17 once CB3HUDManager::Setup has run)
+    int        hudLayout;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
+    int        setupStage;           // 0x178 set-up stage (0x17 once CB3HUDManager::Setup has run)
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)

@@ -72,40 +72,40 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     body->kind = 4;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
     view->m_body[1].title = g_textBank->strings[955];
     view->m_body[1].items = (void *)kRowChoices1;
     view->m_body[1].style = 4;
     view->m_body[1].kind = 4;
     view->m_body[1].m_disabled = 0;
     view->m_body[1].m_choiceDisabled = 0;
-    view->m_body[1].m_04 = 0;
+    view->m_body[1].shortened = 0;
     view->m_body[2].title = g_textBank->strings[1005];
     view->m_body[2].items = (void *)kRowChoices2;
     view->m_body[2].style = 0xB;
     view->m_body[2].kind = 4;
     view->m_body[2].m_disabled = 0;
     view->m_body[2].m_choiceDisabled = 0;
-    view->m_body[2].m_04 = 0;
+    view->m_body[2].shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, g_k398CC0, body);
-    view->m_08 = view->m_filter->a;
-    view->m_04 = 0;
-    view->m_0c = view->m_filter->b;
+    view->m_rankLimit = view->m_filter->rankLimit;
+    view->m_languageRow = 0;
+    view->m_gameMode = view->m_filter->gameMode;
     for (unsigned i = 0; i < 11; i++) {
-        if (kRowValues2[i] == view->m_filter->kind) {
-            view->m_04 = i;
+        if (kRowValues2[i] == view->m_filter->language) {
+            view->m_languageRow = i;
             break;
         }
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_0c, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_gameMode, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_08, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_rankLimit, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_04, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_languageRow, krItemTextCentreX[type]);
     return true;
 }
 
@@ -141,10 +141,10 @@ void CB3OnlineOptimatchOptionsPage::Update()
     }
     if (g_game.input.MenuAccept(0)) {
         SLobbyFilter *filter = (SLobbyFilter *)view->m_filter;
-        filter->kind = kRowValues2[view->m_04];
-        ((SLobbyFilter *)view->m_filter)->a = (short)view->m_08;
-        ((SLobbyFilter *)view->m_filter)->b = (short)view->m_0c;
-        g_feFade.m_pad = g_game.input.m_b38;
+        filter->language = kRowValues2[view->m_languageRow];
+        ((SLobbyFilter *)view->m_filter)->rankLimit = (short)view->m_rankLimit;
+        ((SLobbyFilter *)view->m_filter)->gameMode = (short)view->m_gameMode;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -168,15 +168,15 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     int count;
     switch (view->m_header.count) {
     case 0:
-        value = &view->m_0c;
+        value = &view->m_gameMode;
         count = 6;
         break;
     case 1:
-        value = &view->m_08;
+        value = &view->m_rankLimit;
         count = 4;
         break;
     case 2:
-        value = &view->m_04;
+        value = &view->m_languageRow;
         count = 0xB;
         break;
     default:

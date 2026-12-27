@@ -61,7 +61,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x1AD18F, 0x1AD494 and four more call sites: plain calls.
     SetBlurPassStates();
     Render_Begin();
-    SetTrailPassStates();
+    SetWaterPassStates();
     ResetBlurPassStates();
     // 0x1ACEA9: mov eax, 0x549E50 (box in ECX)
     g_lightVolume.SetBox(*g_box);

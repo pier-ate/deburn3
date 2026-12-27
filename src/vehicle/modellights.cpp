@@ -37,8 +37,8 @@ inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krMo
 class CLightRules
 {
 public:
-    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
-    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
     virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
     virtual void V12(); virtual void V13(); virtual void V14();
     virtual unsigned int LightFlags();  // slot 15

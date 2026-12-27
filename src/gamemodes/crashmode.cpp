@@ -244,7 +244,7 @@ void CB3OfflineSingleCrashLogic::Update()
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
                         }
                     } else {
-                        g_hudManager.m_174 = 0;
+                        g_hudManager.hudLayout = 0;
                         g_hudManager.Setup();
                         m_state = 4;
                         PrepareCrashAftermathPage(g_crashAftermathPage);
@@ -382,10 +382,10 @@ void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
     HandleNonFatalCollision(&hitter->m_racer->progress, arg);
     unsigned char flags = vehicle->m_flags;
     if ((flags & 8) && !(flags & 2)) {
-        unsigned char state = hitter->m_flags1353 | 2;
-        hitter->m_153F = true;
-        hitter->m_flags1353 = state;
-        hitter->m_153FTime = g_worldTime;
+        unsigned char state = hitter->m_collisionOff | 2;
+        hitter->m_trafficInvulnerable = true;
+        hitter->m_collisionOff = state;
+        hitter->m_trafficInvulnerableTime = g_worldTime;
         CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)vehicle, racer, 0);
         KickSlotCar(car);
         m_slowMotionStart = g_worldTime + krNextStepDelay;
@@ -415,7 +415,7 @@ void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBa
 // Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
 void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
     m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
 }
 
@@ -433,7 +433,7 @@ void CB3OfflineSingleCrashLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
     for (int i = 0; i < g_raceState.numLocal; i++)
-        g_raceState.racerPool[i].progress.startTimer = krFirstStartTimer;
+        g_raceState.racerPool[i].progress.timeLimit = krFirstStartTimer;
 }
 
 // FUNCTION: 0x00026c10 ?IsAftermathPlaying@CB3OfflineSingleCrashLogic@@UAE_NXZ

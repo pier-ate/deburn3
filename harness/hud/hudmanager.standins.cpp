@@ -298,7 +298,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     ALIGNED_FRAME();
     g_clobber();
     m_hasTarget = hasBar;
-    m_cd = b;
+    m_inSeries = b;
     return true;
 }
 void CTimeWidget::Update(float dt) { g_sink[6] = (int)dt + 18; }

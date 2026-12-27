@@ -98,7 +98,7 @@ static __forceinline void LeaveScreen(bool flag)
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
-    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_pad = g_game.input.acceptPad;
     PlayFeStartSound();
 }
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0

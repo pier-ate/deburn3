@@ -43,12 +43,12 @@ struct SSoundConfig                     // 0x4C bytes
     int          m_numBankSlots;                  // +0x00 11
     const void  *m_bankSlotSizes;                  // +0x04 table 0x3EBFE0
     int          m_numStreamVoices;                  // +0x08 2
-    int          m_0c;                  // +0x0C 4
+    int          m_streamPieces;                  // +0x0C 4
     int          m_numStreams;                  // +0x10 2
     int          m_streamMemory;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
     int          m_streamMemorySize;                  // +0x18 that lock's third word (0x3FA6A4)
     CFileDevice *m_fileDevice;                  // +0x1C g_fileDevice
-    int          m_20, m_24;            // +0x20 (not written)
+    int          m_effects, m_listeners;            // +0x20 (not written)
     const void  *m_28;                  // +0x28 table 0x47A064
     int          m_2c;                  // +0x2C 2
     int          m_30, m_34, m_38, m_3c, m_40, m_44;   // +0x30 0x13 .. 0x18

@@ -142,12 +142,12 @@ int g_hudMaxPools = 0;                                   // 0x004A1D40
 // FUNCTION: 0x00052ab0 ?Setup@CB3HUDManager@@QAE_NXZ
 // The ResetView loop must keep an index of its own (`j`).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
-// (m_178 == 0x17), resets the views, splits the screen for two players (side by side with the wide
+// (setupStage == 0x17), resets the views, splits the screen for two players (side by side with the wide
 // bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
 bool CB3HUDManager::Setup()
 {
     int i;
-    if (m_178 == 0x17) {
+    if (setupStage == 0x17) {
         for (i = 0; i < 2; i++)
             HudDropWidgets(&players[i]);
     }
@@ -180,7 +180,7 @@ bool CB3HUDManager::Setup()
         p->prevState = 0;
         p->state = 0;
     }
-    m_178 = 0x17;
+    setupStage = 0x17;
     return true;
 }
 // The widgets of both players, in the game's order: they lie in memory in the order of these definitions.
@@ -227,7 +227,7 @@ CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
     g_scoreListWidget.Init();
-    if (hud->m_174 == 9) {
+    if (hud->hudLayout == 9) {
         if (g_raceState.racerPool[0].progress.finished) {
             g_distanceWidget.m_active = false;
             g_distanceWidget.m_initAnchor = 7;
@@ -241,10 +241,10 @@ void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 
 // FUNCTION: 0x00052d50
 // Sets up the components every HUD layout shows (score bar, boost bar, speedometer, position, lap
-// counter, time, awards, timer), chosen by the game mode's layout id (m_174, 1..15).
+// counter, time, awards, timer), chosen by the game mode's layout id (hudLayout, 1..15).
 void CB3HUDManager::PrepareNormalComponents()
 {
-    switch (m_174) {
+    switch (hudLayout) {
     case 3:
         g_blankWidget.Init(5, 1, 0);
         // fall through
@@ -285,7 +285,7 @@ void CB3HUDManager::PrepareNormalComponents()
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_timeWidget.Init(0, 1, 1, true, g_game.Is370());
-        if (m_174 == 4) {
+        if (hudLayout == 4) {
             g_barWidget0.Prepare(0, 1, 0, 0xEF);
             g_lapWidget0.Init(0, 7, 1, false);
         } else {
@@ -336,11 +336,11 @@ void CB3HUDManager::PrepareNormalComponents()
 }
 
 // FUNCTION: 0x00053300
-// Creates the widgets of the single-player HUD layouts (CB3HUDManager::m_174 1..15; the layout id selects a
+// Creates the widgets of the single-player HUD layouts (CB3HUDManager::hudLayout 1..15; the layout id selects a
 // letterbox / pop-up bar / button / crash breaker combination).
 void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 {
-    switch (hud->m_174) {
+    switch (hud->hudLayout) {
     case 1:
     case 4:
     case 5:
@@ -376,7 +376,7 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 // The strike-out / countdown widgets of the same layouts.
 void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 {
-    switch (hud->m_174) {
+    switch (hud->hudLayout) {
     case 2:
     case 8:
         g_strikeWidget0.Init(0, 8, 7, 0);
@@ -410,7 +410,7 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 // FUNCTION: 0x00053540
 void HudInitMessageWidgets(CB3HUDManager *hud)
 {
-    switch (hud->m_174) {
+    switch (hud->hudLayout) {
     case 2:
     case 8:
         g_messageWidget0.Init(1, 0, 1, 1, 5, 8);
@@ -457,8 +457,8 @@ void CB3HUDManager::Shutdown()
         p->widgets = 0;
     }
     layoutMode = 0;
-    m_174 = 0;
-    m_178 = 0x18;
+    hudLayout = 0;
+    setupStage = 0x18;
 }
 
 // FUNCTION: 0x000536c0

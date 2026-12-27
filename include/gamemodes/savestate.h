@@ -53,7 +53,7 @@ class CB3MCSlaveSavingState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
 
-    int m_18;                           // +0x18 SetState's arg: nonzero = the file is already open
+    int m_fileOpen;                           // +0x18 SetState's arg: nonzero = the file is already open
     int m_step;                         // +0x1C 1 = write, 2 = close, 3 = next block / done, 4 = reopen, 5 = failed, 6 = done
 };
 

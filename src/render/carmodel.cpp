@@ -227,7 +227,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     {
         float c = 1.0f, scale = 1.0f;
         if (blk->deformed)
-            c = 1.0f - blk->fx.m_070 * 0.6f;
+            c = 1.0f - blk->fx.totalWear * 0.6f;
         if (blk->pending & 0x10) {
             float t = g_worldTime - blk->partTargetTime;
             if (t > 0.4f) {
@@ -341,7 +341,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         int sel = 0;
         int pass = pl->visible;
         CMatrix W;
-        W = blk->body[i];
+        W = blk->wheelMatrix[i];
         if (blk->wheelState[i] == 3)
             pass = 1;
         else

@@ -322,7 +322,7 @@ void CB3OnlineGameOptionsPage::UpdateRaceMenu()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
@@ -370,7 +370,7 @@ void CB3OnlineGameOptionsPage::UpdateCrashMenu()
             float *timer = &g_feFade.m_timer;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             *timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
@@ -423,7 +423,7 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
@@ -460,7 +460,7 @@ static __forceinline void InitBodyChoice(COption *b, const unsigned short *label
     b->kind = OPTION_CHOICE;
     b->m_disabled = disabled;
     b->m_choiceDisabled = choiceDisabled;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // COption::InitRange (0x78D90) inlined: a range entry over min..max.
@@ -472,7 +472,7 @@ static __forceinline void InitBodyRange(COption *b, const COptionRange *range, c
     b->kind = OPTION_RANGE;
     b->m_disabled = disabled;
     b->m_choiceDisabled = choiceDisabled;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // BodyDisabled with the table (and below also the mode) in locals. SetupRoadRageOptions needs all three forms.
@@ -502,7 +502,7 @@ static __forceinline void InitBodyChoiceN(COption *b, const unsigned short *labe
     b->kind = OPTION_CHOICE;
     b->m_disabled = disabled;
     b->m_choiceDisabled = choiceDisabled;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // An on/off entry (kind 6).
@@ -514,7 +514,7 @@ static __forceinline void InitBodyToggle(COption *b, const unsigned short *label
     b->kind = 6;
     b->m_disabled = disabled;
     b->m_choiceDisabled = choiceDisabled;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // A text entry (kind 1): one line of text instead of a choice.
@@ -526,7 +526,7 @@ static __forceinline void InitBodyText(COption *b, const unsigned short *label, 
     b->kind = 1;
     b->m_disabled = disabled;
     b->m_choiceDisabled = choiceDisabled;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // SProfileRecord::IsTrackOpen (0x1BCC0) inlined: an unknown track counts as open.

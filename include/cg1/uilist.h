@@ -13,8 +13,8 @@ struct SUiItemList
 {
     SUiItem *m_items;                   // +0x00
     int      m_count;                   // +0x04
-    float    m_08;                      // +0x08 strip thickness (UiItemDrawLeaf's last argument)
-    float    m_0c;                      // +0x0C flatness tolerance
+    float    m_thickness;                      // +0x08 strip thickness (UiItemDrawLeaf's last argument)
+    float    m_flatness;                      // +0x0C flatness tolerance
 };
 
 struct SUiState
@@ -27,7 +27,7 @@ struct SUiState
 struct SUiView
 {
     float        m_scaleX, m_scaleY;    // +0x00 draw scale (times the panel extent)
-    struct CTexture *m_08;              // +0x08 texture, null = untextured
+    struct CTexture *m_texture;              // +0x08 texture, null = untextured
     SUiItemList *m_list;                // +0x0C
     float        m_speed;               // +0x10 texture scroll speed (times the UI clock)
 };
@@ -74,7 +74,7 @@ struct __declspec(align(16)) SUiPanel
     CVec2        m_invExtent;           // +0x20 1 / extent
     int          m_count;               // +0x28
     SUiItemList *m_list;                // +0x2C
-    float        m_30;                  // +0x30
+    float        m_speed;                  // +0x30
     char         m_pad34[8];            // +0x34
     void       (*m_update)(SUiState *, SUiView *);   // +0x3C = UpdateUiList
 

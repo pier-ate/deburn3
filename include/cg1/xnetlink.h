@@ -78,15 +78,15 @@ public:
     bool SendPassCode(const char *passcode); // 0x1B6750 (this on the stack, ret 8): stores the signed-in user's NETCFG record + passcode
 
     void       *m_recvBuf;              // +0x04
-    int         m_08;                   // +0x08 -1
+    int         m_recvBufSize;                   // +0x08 -1
     int         m_recvSize;             // +0x0C -1
-    int         m_10;                   // +0x10 the net clock's low 16 bits at the last poll (0x57BC38)
-    int         m_14;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
-    int         m_18;                   // +0x18
+    int         m_pollClock;                   // +0x10 the net clock's low 16 bits at the last poll (0x57BC38)
+    int         m_status;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
+    int         m_errorKind;                   // +0x18
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
     int         m_2c[4];                // +0x2C
     SendHook    m_sendHook;             // +0x3C
-    bool        m_40;                   // +0x40 set by CNetSession once Connect is done
+    bool        m_connected;                   // +0x40 set by CNetSession once Connect is done
     char        m_pad41[3];
     XNKID       m_keyId;                // +0x44 registered with XNetRegisterKey
     XNKEY       m_key;                  // +0x4C

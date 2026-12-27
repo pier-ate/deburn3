@@ -17,13 +17,13 @@ public:
 
     bool   m_04;                        // +0x04
     char   pad05[0x10 - 0x05];
-    char   m_10[0x40];                  // +0x10 the slot car's matrix at Begin (a CMatrix member would
+    char   m_carMatrix[0x40];                  // +0x10 the slot car's matrix at Begin (a CMatrix member would
                                         //       align the class to 16 and move the fields)
     float  m_distance;                        // +0x50 distance to the followed car (Setup)
     float  m_yaw;                        // +0x54 yaw to it, degrees
     float  m_orbitAngle;                        // +0x58
     float  m_pitch;                        // +0x5C pitch to it, degrees
-    int    m_60;                        // +0x60
+    int    m_padIndex;                        // +0x60
     int    m_player;                    // +0x64 local player index
     int    m_racerSlot;                        // +0x68 racer slot being followed
     int    m_prevRacerSlot;                        // +0x6C previous slot
@@ -34,7 +34,7 @@ public:
     bool   m_invertPitch;                        // +0x88
     bool   m_autoOrbit;                        // +0x89
 
-    CMatrix &Mat() { return *(CMatrix *)m_10; }
+    CMatrix &Mat() { return *(CMatrix *)m_carMatrix; }
 
     void Init(int player, int arg);     // 0x15BFF0 (this=EAX, player=ECX, arg on the stack, ret 4)
     // 0x15BEF0 (cam=ESI, slot=EAX, out=ECX; caller-pop: not a member)

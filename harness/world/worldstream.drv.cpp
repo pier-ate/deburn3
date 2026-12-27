@@ -26,12 +26,12 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 CB3Game      g_game;                   // 0x004A71A0 (current, 0x4D5370)
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
-void CLink::V00() {}
-void CLink::V01() {}
-void CLink::V02() {}
-void CLink::V03() {}
-void CLink::V04() {}
-void CLink::V05() {}
+void CLink::Reset() {}
+void CLink::Start() {}
+void CLink::Update() {}
+void CLink::Render() {}
+void CLink::Stop() {}
+void CLink::IsFinished() {}
 int  CLink::GetLapCount() { return 0; }
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
 // h5p: the game's body and its callee 0x1AD4A0 only read memory, so Follow keeps m_owner in a register across the call.
@@ -138,15 +138,15 @@ CFile *CFileDevice::OpenFile(const char *name, unsigned int flags)
     CONV_STACK(name);
     CONV_STACK(flags);
     g_fp();
-    if (name[0] == 0 || m_04 == 0)
+    if (name[0] == 0 || m_deviceStatus == 0)
         return 0;
     g_fp();
     CFile *r = g_openStreams[(g_numOpenStreams + flags) & 3];
     m_status = 3;
     return r;
 }
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 void BlockCallback(SStreamBlock *block, int slot, void *context)

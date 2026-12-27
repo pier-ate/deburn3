@@ -62,7 +62,7 @@ static int g_sink5, g_sink6;            // esc144: InduceTrafficVehicleCrash's E
 
 // 0x197750 stand-in: result=EAX, progress on the stack, ret 4.
 const CRaceResult *volatile g_lastResult;
-void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
+void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {
     CONV_STACK(progress);
     g_lastResult = result;
@@ -176,7 +176,7 @@ void DetachNextPart(CRacer *racer) { g_sink = (int)racer; g_fp(); }
 void CBoostBar::Add(float amount) { g_sink = (int)(m_fill + amount); g_fp(); }
 // p79: callees of 0x27500 (shapes copied from onlinemode.drv.cpp).
 // 0x1979E0 (real body shape): progress=EAX, other=ECX.
-void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
+void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 {
     if (progress->state != 3) {
         ((char *)progress)[0x55E + ((signed char *)other)[0x19BC]] = 1;
@@ -302,7 +302,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
             out[i] = &pads[i];
         return;
     }
-    if (m_b3b[player]) {
+    if (padAssigned[player]) {
         memset(out, 0, sizeof(CPad *) * kNumPads);
         out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
         return;
@@ -310,7 +310,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     for (char i = 0; i < kNumPads; i++)
         out[i] = &pads[i];
     for (char p = 0; p < kNumPlayers; p++) {
-        if (m_b3b[p])
+        if (padAssigned[p])
             out[padOfPlayer[p]] = 0;
     }
 }
@@ -442,7 +442,7 @@ void *volatile g_esc463C60[] = { &g_takedownTarget };   // the game sets the lap
 void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
-    racer->progress.boost = 1.0f;
+    racer->progress.carHealth = 1.0f;
     object->OnBoostRefilled();
 }
 // 0x1714F0: value=EAX, carField=ECX, driver=ESI (used after calls).

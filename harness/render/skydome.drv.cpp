@@ -7,10 +7,10 @@
 #include "render/graphicsmgr.h"
 
 extern D3DVertexBuffer *g_effectVB;     // 0x004A1CF8
-extern int g_effectDrawArg;             // 0x004A1CFC
+extern int g_skyDomeUpperIndexData;             // 0x004A1CFC
 int g_sunTexA, g_sunTexC, g_sunTexB;
 CGraphicsManager g_graphicsManager;
-void *volatile g_effectEscape[] = { &g_graphicsManager, &g_sunTexB, &g_sunTexC, &g_effectVB, &g_effectDrawArg };
+void *volatile g_effectEscape[] = { &g_graphicsManager, &g_sunTexB, &g_sunTexC, &g_effectVB, &g_skyDomeUpperIndexData };
 static void (*volatile g_fpDraw)();
 static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)
@@ -25,9 +25,9 @@ void PushEffectTarget();
 void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
 extern SDomeVert g_domeVerts[33 * 8 - 1];       // q33x: skydome.cpp's
-extern int g_effectDrawArg2;
+extern int g_skyDomeLowerIndexData;
 void BuildSkyDome(int pass);
-void *volatile g_domeEscape[] = { g_domeVerts, &g_effectDrawArg2 };
+void *volatile g_domeEscape[] = { g_domeVerts, &g_skyDomeLowerIndexData };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int pass)
 {

@@ -131,7 +131,7 @@ public:
     struct Text { unsigned short c[5]; };   // four characters and a terminator
     Text                    m_text;     // +0x0C
     struct CFeSpriteDef    *m_panel;    // +0x18
-    int                     m_1C;
+    int                     m_numTyped;
     struct CFeSpriteDef    *m_textSprite;   // +0x20
     struct CFeSpriteDef    *m_extra;    // +0x24
 };
@@ -145,7 +145,7 @@ public:
     void Close();                                           // 0xBA990 (this EAX)
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
     void Start(int mode);                                   // 0xB9C30 (this ESI)
-    void Update();                                          // 0xBA100 (this ESI)
+    void LayPattern();                                          // 0xBA100 (this ESI)
     void FadePatternTo(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4)
 
     // The screens read and write these directly.
@@ -232,7 +232,7 @@ public:
     // 0xC3370 (this=ECX, flag=AL) resets and registers the widget's root node;
     // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) lays out the next cached sprite.
     bool Prepare(bool flag);
-    struct CGt2dFrame *Func_C3E90(unsigned short style, int id);
+    struct CGt2dFrame *AddLine(unsigned short style, int id);
 
     struct CFeSpriteDef *m_sprites[32]; // +0x0C used in turn, one per line
     struct CFeSpriteDef *m_current;     // +0x8C the newest line
@@ -439,15 +439,15 @@ public:
     // (read at the end) before the width, and a bool in CL (stored at +0xD1). Returns true.
     bool Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
                struct CMenuItem *items, bool b1C, float width, bool flag);
-    void Func_F1DB0() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (this ECX)
+    void DoRelease() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (this ECX)
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
     // callers pass the widget's own float at +0xBC (Width()).
     void RefreshItem(int index, bool selected, float width);
     // 0xF0E70 (this=ESI, items=ECX, list=EDX, width on the stack, ret 4): Setup at the default
     // place (84, 240, 30, 40).
     void SetupDefault(struct CFeListPos *list, struct CMenuItem *items, float width);
-    // 0xF1F90 (this=EAX, index=EDX, disabled=CL): enables/disables an item and redraws it.
-    void SetItemDisabled(int index, bool disabled);
+    // 0xF1F90 (this=EAX, index=EDX, enabled=CL): enables/disables an item and redraws it.
+    void SetItemEnabled(int index, bool enabled);
     // 0xF1FC0 (this=ESI, a=AL, b=CL): stores two flags; with a clear, redraws every item.
     void StartSlide(bool a, bool b);
     // 0xF1320 (this=EAX, t on the stack, ret 4): positions the highlight bar t of the way
@@ -640,7 +640,7 @@ public:
     void SetPrompts(unsigned __int64 flags, int c);         // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Prepare
     // Helpers of Prepare.
     void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
-    void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)
+    void CreateTalkPrompt(bool alt);                              // 0xD4180 (this=EDI, ret 4)
     void AddFlagBoxHint(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
     void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
@@ -666,23 +666,23 @@ public:
 #undef DECLARE_WIDGET_METHODS
 
 // Layout checks (VC 7.1 has no static_assert).
-typedef char CheckSize_C_vt_003AB4A8[sizeof(CB3TableComponent) == 0x40 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB508[sizeof(CB3BuddyReadMailComponent) == 0x50 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB510[sizeof(CB3TitleScreenComponent) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5C0[sizeof(CB3LoadingBarComponent) == 0x38 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4F0[sizeof(CB3BackgroundComponent) == 0x70 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB478[sizeof(CB3AwardTextComponent) == 0x88 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB480[sizeof(CB3EventSummaryComponent) == 0x6c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB498[sizeof(CB3PageTextComponent) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4B0[sizeof(CB3EventFinishedComponent) == 0x1c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4C0[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4E0[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB540[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB560[sizeof(CB3BuddyDisplayComponent) == 0xe90 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB580[sizeof(CB3MultiplayerWinsComponent) == 0x40 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB598[sizeof(CB3ReplaySymbolComponent) == 0x1c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5A8[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5B0[sizeof(CB3ImageRowComponent) == 0x20 ? 1 : -1];
+typedef char CheckSize_CB3TableComponent[sizeof(CB3TableComponent) == 0x40 ? 1 : -1];
+typedef char CheckSize_CB3BuddyReadMailComponent[sizeof(CB3BuddyReadMailComponent) == 0x50 ? 1 : -1];
+typedef char CheckSize_CB3TitleScreenComponent[sizeof(CB3TitleScreenComponent) == 0x30 ? 1 : -1];
+typedef char CheckSize_CB3LoadingBarComponent[sizeof(CB3LoadingBarComponent) == 0x38 ? 1 : -1];
+typedef char CheckSize_CB3BackgroundComponent[sizeof(CB3BackgroundComponent) == 0x70 ? 1 : -1];
+typedef char CheckWholeSize_CB3AwardTextComponent[sizeof(CB3AwardTextComponent) == 0x88 ? 1 : -1];
+typedef char CheckSize_CB3EventSummaryComponent[sizeof(CB3EventSummaryComponent) == 0x6c ? 1 : -1];
+typedef char CheckSize_CB3PageTextComponent[sizeof(CB3PageTextComponent) == 0x30 ? 1 : -1];
+typedef char CheckSize_CB3EventFinishedComponent[sizeof(CB3EventFinishedComponent) == 0x1c ? 1 : -1];
+typedef char CheckWholeSize_CB3HelpBarComponent[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
+typedef char CheckWholeSize_CB3CarouselComponent[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
+typedef char CheckWholeSize_CB3ChatDisplayComponent[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
+typedef char CheckSize_CB3BuddyDisplayComponent[sizeof(CB3BuddyDisplayComponent) == 0xe90 ? 1 : -1];
+typedef char CheckSize_CB3MultiplayerWinsComponent[sizeof(CB3MultiplayerWinsComponent) == 0x40 ? 1 : -1];
+typedef char CheckSize_CB3ReplaySymbolComponent[sizeof(CB3ReplaySymbolComponent) == 0x1c ? 1 : -1];
+typedef char CheckWholeSize_CB3OnScreenKeyboardComponent[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
+typedef char CheckSize_CB3ImageRowComponent[sizeof(CB3ImageRowComponent) == 0x20 ? 1 : -1];
 typedef char CheckSize_CB3HeadingComponent[sizeof(CB3HeadingComponent) == 0x2c ? 1 : -1];
 typedef char CheckSize_CB3VSelectComponent[sizeof(CB3VSelectComponent) == 0xd8 ? 1 : -1];
 typedef char CheckSize_CB3ScrollVSelectComponent[sizeof(CB3ScrollVSelectComponent) == 0x5c ? 1 : -1];

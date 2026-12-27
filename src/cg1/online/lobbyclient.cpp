@@ -297,7 +297,7 @@ bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cb
     m_playersArg = (int)userA;
     m_leaveCb = (LobbyListenerT)cbB;
     m_leaveArg = (int)userB;
-    m_4b4 = false;
+    m_statsPending = false;
     m_rankQuery = 0;
     m_gameId = -1;
     m_inGame = false;
@@ -785,16 +785,16 @@ int CLobbyClient::Update()
             CheckHostPresent();
         }
     }
-    if (m_4b4) {
+    if (m_statsPending) {
         int status = LobbyTrackerGetRowSize(m_statsTracker, 0);
         if (status > 0) {
             m_aborted = true;
-            m_4b4 = false;
+            m_statsPending = false;
         } else if (status < 0) {
             m_failed = true;
             m_busy = false;
             m_resultCount = -1;
-            m_4b4 = false;
+            m_statsPending = false;
         }
     }
     return GetLobbyStatus();
@@ -1232,7 +1232,7 @@ void CLobbyClient::LeaveCurrentGame()
 
 // FUNCTION: 0x001bb020
 // `if (!req) return req;` (returns the null handle itself, not a literal 0) gives the game's `jne L; ret; L: call` layout.
-int CLobbyClient::CancelRequest()
+int CLobbyClient::GetNumGamesFound()
 {
     int req = (int)m_searchList;
     if (!req)
@@ -1273,7 +1273,7 @@ int CLobbyClient::ForAllGames(int first, int count, int unused, LobbyGameListCb 
         if (sysFlags & 0x1000)
             flags |= 4;
         if (!cb(entry->m_name, entry->m_id, params[0], params[1], params[2], entry->m_numPlayers, entry->m_maxPlayers,
-                entry->m_48, params[3], params[4], params[5], params[6], params[7], flags, ctx))
+                entry->m_roomId, params[3], params[4], params[5], params[6], params[7], flags, ctx))
             return LOBBYREQ_DONE;
     }
     return GetLobbyStatus();
@@ -1351,7 +1351,7 @@ int CLobbyClient::ListGames(void *callback, void *user)
             LobbyParseInts(v, entry->m_params);
             if (!((ListCallback)callback)(entry->m_name, entry->m_id, v[0], v[1], v[2],
                                           entry->m_numPlayers, entry->m_maxPlayers,
-                                          entry->m_48, v[3], v[4], v[5], v[6], v[7],
+                                          entry->m_roomId, v[3], v[4], v[5], v[6], v[7],
                                           (unsigned char)flags, user))
                 return 2;
         }
@@ -1375,14 +1375,14 @@ int CLobbyClient::GetPlayerInLobby(int index, PlayerListCb cb, void *ctx)
 }
 
 // FUNCTION: 0x001bb530
-// Looks a player up by name in the player list and reads its ping.
-bool CLobbyClient::GetPlayerPing(const char *name, int *out)
+// Looks a player up by name in the player list and reads their rank.
+bool CLobbyClient::GetPlayerRank(const char *name, int *out)
 {
     LobbyListUpdate(m_playerList);
     for (int i = 0; i < LobbyListCount(m_playerList); i++) {
         SLobbyUser *entry = (SLobbyUser *)LobbyListGet(m_playerList, i);
         if (entry && _stricmp(name, entry->m_name) == 0) {
-            *out = entry->m_24;
+            *out = entry->m_rank;
             return true;
         }
     }
@@ -1916,7 +1916,7 @@ int CLobbyClient::GetGameParams(SLobbyGameParams *out)
     }
     int params[3];
     LobbyParseInts3(params, own + 0x40);
-    out->m_gameId = GetUserId();
+    out->m_gameId = GetGameID();
     out->m_name = m_game->m_name;
     out->m_08 = 0;
     out->m_params[0] = params[0];
@@ -1970,7 +1970,7 @@ bool CLobbyClient::AmIInGame()
 }
 
 // FUNCTION: 0x001bc800
-int CLobbyClient::GetUserId()
+int CLobbyClient::GetGameID()
 {
     return m_gameId;
 }

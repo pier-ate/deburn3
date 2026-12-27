@@ -17,13 +17,13 @@ struct CGameOptions
     char           m_36;                // 0x36 (default 90)
     char           m_37;
     char           m_38;
-    bool           stereo;              // 0x39 0 = mono (sets the mono flag 0x411C14)
-    bool           m_3a;
-    bool           m_3b;
+    bool           djOn;                // 0x39 the DJ talks; off sets g_djOff and lets the song repeat
+    bool           customSoundtrack;    // 0x3A
+    bool           takedownCamera;      // 0x3B
     char           m_3c;
-    bool           m_3d;                // 0x3D picks 2 or 5 for 0x4D075C
-    bool           m_3e;                // 0x3E picks 2 or 5 for 0x4D13AC
-    char           m_3f;
+    bool           chaseView1;          // 0x3D probably: view of player 1, 2 behind the car or 5 (0x4D075C)
+    bool           chaseView2;          // 0x3E probably: the same for player 2 (0x4D13AC)
+    char           autosave;            // 0x3F
 
     void Reset();                       // 0x00020760 (this=ESI)
     void Apply();                       // 0x00020800 (this=EAX, copied to EDI)
@@ -45,10 +45,10 @@ extern int   g_language;                // 0x0045B9BC (also declared in hud/hudw
 #define g_identVolume IN_OBJECT(g_soundMgr, 0x6900, float *)  // 0x00411C10 = g_identVolumeScale * volume
 extern float g_djVolumeScale;               // 0x003EC928 (1.0)
 extern float g_identVolumeScale;               // 0x003EC92C (0.85)
-#define g_soundMono IN_OBJECT(g_soundMgr, 0x6904, bool *)  // 0x00411C14
-#define g_sfxAltMixer IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
-#define g_sfxMixFlagsB IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C bit 1 = mono
-#define g_sfxMixFlagsA IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 bit 3 = mono
+#define g_djOff IN_OBJECT(g_soundMgr, 0x6904, bool *)  // 0x00411C14 CMusicPlayer::m_djOff
+#define g_musicUsesStreamObj IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20 CMusicPlayer::m_useStream
+#define g_musicSongFlags IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C CMusicPlayer::m_songFlags, 2 = the song repeats
+#define g_musicStreamFlags IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 CMusicStream::m_flags, 8 = the song repeats
 
 // ApplySound sets the volume through audio/soundmgr.h's CSoundMgr::SetSfxVolume (0x00135740:
 // this=ESI, the volume on the stack, ret 4).

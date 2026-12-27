@@ -125,7 +125,7 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 // flag +0x20E for itself and its tow partner (+0x2424), pulls a truck and its trailer together by their hitch points or
 // lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
 // Must call even the small vector operators (0x115C0, 0x13C60, 0x38BC0, 0x11570), so the body is under inline_depth(0),
-// copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!POOL->m_242C)` tests.
+// copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!POOL->m_sectionLoaded)` tests.
 #pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
@@ -134,19 +134,19 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
     if (!car->m_crashed)
         return;
     // must be two full conditions
-    if (POOL->m_242C && car->m_streamSection == -1) {
-        POOL->m_242C = 0;
-        car->m_flags1353 |= 3;
+    if (POOL->m_sectionLoaded && car->m_streamSection == -1) {
+        POOL->m_sectionLoaded = 0;
+        car->m_collisionOff |= 3;
         ClearContactState(0, (CPlayerCar *)car);
-    } else if (!POOL->m_242C && car->m_streamSection != -1) {
-        POOL->m_242C = 1;
+    } else if (!POOL->m_sectionLoaded && car->m_streamSection != -1) {
+        POOL->m_sectionLoaded = 1;
         ResetForces(self);
     }
-    if (!POOL->m_242C) {
-        car->m_flags1353 |= 3;
+    if (!POOL->m_sectionLoaded) {
+        car->m_collisionOff |= 3;
         ClearContactState(0, (CPlayerCar *)car);
     }
-    if (!POOL->m_242C)
+    if (!POOL->m_sectionLoaded)
         return;
     CVehicle *partner = (CVehicle *)POOL->m_towPartner;
     if (partner) {
@@ -270,7 +270,7 @@ void ResetForces(CCarView *car)
     car->m_force[3].v = _mm_setzero_ps();
     car->m_force[4].v = _mm_setzero_ps();
     if (!was) {
-        car->m_flags1353 |= 3;
+        car->m_collisionOff |= 3;
         ClearContactState(0, (CPlayerCar *)car);
     }
 }
@@ -300,8 +300,8 @@ bool CGearbox::Init(CCarView *owner)
     while (m_ratio[m_count] > 0.0f && m_count < 6)
         m_count++;
     ClearState();
-    m_8C = 0.0f;
-    m_88 = 0.0f;
+    m_shiftDownDelay = 0.0f;
+    m_shiftUpDelay = 0.0f;
     m_owner = owner;
     return true;
 }
@@ -349,26 +349,26 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             pedal *= 0.1f;
     } else {
         if (m_manual == 0) {
-            m_8C -= g_frameTime;
-            float hold = m_88 - g_frameTime;
-            m_88 = hold;
+            m_shiftDownDelay -= g_frameTime;
+            float hold = m_shiftUpDelay - g_frameTime;
+            m_shiftUpDelay = hold;
             if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
-                if (m_8C <= 0.0f) {
+                if (m_shiftDownDelay <= 0.0f) {
                     m_gear = gear - 1;
                     m_shiftTime = 0.35f;
                     m_shifting = 1;
-                    m_88 = 1.0f;
+                    m_shiftUpDelay = 1.0f;
                 }
-            } else if (shiftUp < w && gear > 0 && gear < m_count && m_60 == 0 && hold <= 0.0f) {
+            } else if (shiftUp < w && gear > 0 && gear < m_count && m_wheelsSlipping == 0 && hold <= 0.0f) {
                 w = wheel * (m_final * m_ratio[gear - 1]);
                 m_gear = gear + 1;
                 m_shifting = 1;
                 if (boost) {
                     m_shiftTime = 0.1f;
-                    m_8C = 0.1f;
+                    m_shiftDownDelay = 0.1f;
                 } else {
                     m_shiftTime = 0.35f;
-                    m_8C = 1.0f;
+                    m_shiftDownDelay = 1.0f;
                 }
             }
         }

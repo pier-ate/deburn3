@@ -27,7 +27,7 @@ public:
     virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
     virtual bool WantsExit();                           // slot 8 (+0x20)
     virtual bool IsFinished();                          // slot 9 (+0x24)
-    virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::m_174
+    virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::hudLayout
     virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart();
     virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit();

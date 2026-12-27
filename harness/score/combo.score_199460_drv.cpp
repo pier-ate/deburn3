@@ -110,7 +110,7 @@ extern int g_boostStartPoints;
 // (0x198F0A); unpinned, LTCG gave it victim in EAX and ScoreTakedown its `mov eax,edi` arg setup.
 typedef void (CAwardTracker::*PFN_CAwardTracker_Credit)(CScoreCombo *, CRacer *, unsigned char, unsigned char);
 PIN_METHOD(CAwardTracker, Credit, PFN_CAwardTracker_Credit);
-void ScoreShuntAward(CRaceProgress *p);
+void HandleBoostStart(CRaceProgress *p);
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
@@ -121,7 +121,7 @@ void *volatile harness_escape_p113[] = { &g_grindBoostRate, &g_boostStartBoost, 
 // ---- p131_score ----
 #include "score/scoreprogress.h"
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
-void Func_197260(CRaceProgress *p);
+void UpdateGrinding(CRaceProgress *p);
 // SMeetArg: score/scoreprogress.h (esc688)
 int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg);
 bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);
@@ -263,7 +263,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     // 0x1029f9: ecx = [x+0x6f0]+0x10d0, eax = racer
     a->progress.LinkRacer(b);
     // 0x18f4de: eax = &a->progress, ecx = &b->progress
-    if (b->progress.EitherMet(&a->progress))
+    if (b->progress.CheckIfNeedRevenge(&a->progress))
         r += 1;
     // 0x197e12 / 0x197dd0 / 0x11839a: push 1.0f; eax = progress
     if (a->progress.TimeSinceMarkA(1.0f)) r += 2;
@@ -274,14 +274,14 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     // net flag setters: mov edi,[racer slot]; mov esi,0x572980
     int slot = *((signed char *)a + 0x19bc);
     // 0x1979e0 (eax = opponent+0x10d0, ecx = other opponent)
-    if (k == 20) ScoreMarkMet(&((CCarEntity *)a)->m_racer->progress, ((CCarEntity *)b)->m_racer);
+    if (k == 20) ScoreMarkTouching(&((CCarEntity *)a)->m_racer->progress, ((CCarEntity *)b)->m_racer);
     if (k == 21) { ThresholdUpdate((CThresholdTracker *)((char *)&a->progress + 0x598), r + 3.0f); r += ((CThresholdTracker *)((char *)&a->progress + 0x598))->value; }
     if (k == 22) ScoreGateCheckA(&a->progress);
     if (k == 23) ScoreGateCheckB(&a->progress);
     if (k == 24) g_snapshot.Prepare();
     if (k == 40) UnregisterScoreTuning();       // 0x1564b2: plain call, no arguments
     if (k == 41) RegisterScoreTuning();           // 0x16538: plain call, no arguments
-    if (k == 31) SetRaceResult((const CRaceResult *)b, &a->progress);
+    if (k == 31) HandleCrashStart((const CRaceResult *)b, &a->progress);
     // esc223/esc226: the first stack argument is the other racer's progress, the second the value (as the net
     // callers in 0x102810 push them).
     if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], &a->progress, 0);
@@ -307,7 +307,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 63 && b->progress.IsAheadOf(&a->progress)) r += 6;
     if (k == 64 && ConfirmGrinding(a, b)) r += 7;
     if (k == 65) a->progress.SetFinished(slot);
-    if (k == 70) ScoreShuntAward(&a->progress);
+    if (k == 70) HandleBoostStart(&a->progress);
     if (k == 71 && ScoreTakedown(a, &b->progress)) r += 8;
     if (k == 72) { CB3FinishedScore fs; if (fs.Prepare(slot)) r += 9; g_sinkS = (int)&fs; }
     // 0x18d707: movsx eax,[racer+0x19bc]; lea edi,[racer+0x10d0]
@@ -315,7 +315,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 73) ScoreComboUpdate((CScoreCombo *)((char *)a + 0x124));
     if (k == 74) ScoreCrashEscapeAward((CScoreCombo *)((char *)a + 0x124), slot);
     if (k == 80) CalculateScoreForTakedowns(&a->progress);
-    if (k == 81) Func_197260(&a->progress);
+    if (k == 81) UpdateGrinding(&a->progress);
     if (k == 90) CalculateScoreForOncoming(&a->progress, r);
     if (k == 91) CalculateScoreForDrift(&a->progress, r);
     if (k == 92) CalculateScoreForAir(&a->progress, r);

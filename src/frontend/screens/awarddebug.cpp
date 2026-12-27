@@ -96,7 +96,7 @@ static __forceinline void StartForward(int result, bool flag)
     g_feFade.m_timer = restart;
     g_feFade.m_phase = 3;
     if (result < 3)
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -231,8 +231,8 @@ extern const int g_goalTextIds[];       // 0x0039EA18 text id per goal
 
 static __forceinline void Fill(CMenuItem *m, unsigned short *t)
 {
-    m->enabled = false;
-    m->highlight = false;
+    m->disabled = false;
+    m->isNew = false;
     m->text = t;
 }
 
@@ -260,8 +260,8 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
     for (int i = 0; i < 9; i++) {
         CMenuItem *item = &m_menu[i];
         item->text = m_texts[i];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
     }
 }
 

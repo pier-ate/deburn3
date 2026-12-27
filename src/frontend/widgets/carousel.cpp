@@ -718,9 +718,9 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
 }
 
 // The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
-static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
+static __forceinline CCarouselPicture *FeCursorPlayer(int cursor)
 {
-    return *(CFeLobbyPlayer **)(g_feShowCars[cursor].m_model + 0x60);
+    return *(CCarouselPicture **)(g_feShowCars[cursor].m_model + 0x60);
 }
 
 // FUNCTION: 0x000bdf90
@@ -730,7 +730,7 @@ bool CarouselCarHasColours()
     int cursor = g_widgetMgr.m_carView.m_slotB;
     if (cursor == -1)
         return false;
-    int count = FeCursorPlayer(cursor)->count;
+    int count = FeCursorPlayer(cursor)->numColours;
     if (Min(count, 6) > 1)
         return true;
     return false;
@@ -774,15 +774,15 @@ void CB3CarouselComponent::BeginPageBack()
 // Gives the selected car its next colour, after the last one the first again.
 void CCarouselView::NextColour()
 {
-    int count = FeCursorPlayer(g_widgetMgr.m_carView.m_slotB)->count;
-    SetColour((m_entries[m_selected].index + 1) % Min(count, 6));
+    int count = FeCursorPlayer(g_widgetMgr.m_carView.m_slotB)->numColours;
+    SetColour((m_entries[m_selected].colour + 1) % Min(count, 6));
 }
 
 // FUNCTION: 0x000bea70
 // The car id of an entry (0 when out of range). While the class changes the new class is in the second list.
 unsigned __int64 CCarouselView::SlotCar(int slot)
 {
-    if (m_234 == 4 && (m_state == 3 || m_state == 4)) {
+    if (m_kind == 4 && (m_state == 3 || m_state == 4)) {
         if (slot >= m_countB)
             return 0;
         const signed char *row = (const signed char *)this + slot * 12;
@@ -799,17 +799,17 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
 void CCarouselView::SetColour(int variant)
 {
     CONV_STACK(variant);
-    m_entries[m_selected].index = (char)variant;
+    m_entries[m_selected].colour = (char)variant;
     if (m_onlyCar == -1) {
-        CFeLobbyRow *entry = (CFeLobbyRow *)((char *)this + m_selected * 12);
-        int count = entry->player->count;
+        CCarouselRow *entry = (CCarouselRow *)((char *)this + m_selected * 12);
+        int count = entry->tex->numColours;
         if (count) {
-            int index = entry->index;
+            int index = entry->colour;
             int v = index % Min(count, 6);
             if (m_selected == 0)
-                m_pictures[0]->m_31 = (char)v;
+                m_pictures[0]->palette = (char)v;
             else
-                m_pictures[1]->m_31 = (char)v;
+                m_pictures[1]->palette = (char)v;
         }
     }
 }

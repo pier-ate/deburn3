@@ -78,11 +78,11 @@ inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * k
 int CCarouselView::SlotIndex(int slot)
 {
     if (m_state != 3 && m_state != 4) {
-        CFeLobbyRow *e = (CFeLobbyRow *)((char *)this + slot * 12);     // ONLY-MATCHING: not &m_entries[slot]
+        CCarouselRow *e = (CCarouselRow *)((char *)this + slot * 12);     // ONLY-MATCHING: not &m_entries[slot]
         int n = 0;
-        if (e->player)
-            n = e->player->count;
-        return e->index % Max(n, 1);
+        if (e->tex)
+            n = e->tex->numColours;
+        return e->colour % Max(n, 1);
     }
     return 0;
 }
@@ -176,7 +176,7 @@ static __forceinline void CursorSetupText(CFeSpriteDef *spr, CFont *font, const 
     CVec2 sz(sw, height);
     *(CFont **)&spr->invSize.x = font;
     *(const unsigned short **)&spr->invSize.y = text;
-    *(float *)&spr->m_28 = 1.0f / w;
+    *(float *)&spr->drawData = 1.0f / w;
     CVec2 off = *pivot * sz;
     spr->pos = *anchor - off;
     spr->size = sz;
@@ -218,7 +218,7 @@ static __forceinline void CursorSetupTextAt2(CFeSpriteDef *spr, CFont *font, con
     *(const unsigned short **)&spr->invSize.y = text;
     float sw = w * height;
     CVec2 sz(sw, height);
-    *(float *)&spr->m_28 = 1.0f / w;
+    *(float *)&spr->drawData = 1.0f / w;
     CVec2 off = *pivot * sz;
     spr->pos = anchor - off;
     spr->size = sz;
@@ -305,10 +305,10 @@ void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_carView.m_slotB;
     unsigned char flag;
-    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        flag = g_carousel.m_entries[g_carousel.m_selected + 20].flag;
+    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+        flag = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
     else
-        flag = g_carousel.m_entries[g_carousel.m_selected].flag;
+        flag = g_carousel.m_entries[g_carousel.m_selected].unlocked;
     m_want = (flag == 0);
     if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != 1) {
         m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);

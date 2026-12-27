@@ -52,7 +52,7 @@ struct SBankRaw
     char          pad000[0x370];
     char          name[0x28];           // +0x370 path, backslash separators
     void         *list;                 // +0x398 (CSoundBank::m_list)
-    void         *handle;               // +0x39C (CSoundBank::m_39c) slot handle
+    void         *handle;               // +0x39C (CSoundBank::m_slotHandle) slot handle
     int           size;                 // +0x3A0 the size argument
     int           state;                // +0x3A4 (0x100 = just built / a load is pending)
     unsigned char refs;                 // +0x3A8
@@ -156,7 +156,7 @@ void CSoundBankList::Unload(void *bank)
         b->pad3a8 = refs - 1;
         return;
     }
-    id = b->m_39c;
+    id = b->m_slotHandle;
     b->Unload();
     ((CBankSlots *)this)->Unmark((int)id);
     CBankSlots *list = (CBankSlots *)this;

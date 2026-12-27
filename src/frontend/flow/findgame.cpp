@@ -114,9 +114,9 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
             self->m_screen = 0;
             return;
         }
-        self->m_filter.a = 0;
-        self->m_filter.kind = 0;
-        self->m_filter.b = 5;
+        self->m_filter.rankLimit = 0;
+        self->m_filter.language = 0;
+        self->m_filter.gameMode = 5;
         g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
         self->m_screen = 1;
         return;

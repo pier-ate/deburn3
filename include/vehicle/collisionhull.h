@@ -26,7 +26,7 @@ struct CHull
 struct CCollisionBody
 {
     char           pad000[0x70];
-    CMatrix        prevMatrix;          // +0x070 (second matrix copied into the pair)
+    CMatrix        invMatrix;          // +0x070 (second matrix copied into the pair)
     char           pad0B0[0x140 - 0xB0];
     CVec4          axis;                // +0x140 contact axis when `fixedAxis` is set
     char           pad150[0x1D0 - 0x150];
@@ -45,7 +45,7 @@ struct CCollisionPair
     CHull         *hullA;               // +0x000
     char           pad004[0x30 - 0x04];
     CMatrix        matrixA;             // +0x030
-    CMatrix        prevMatrixA;         // +0x070
+    CMatrix        invMatrixA;         // +0x070
     // Results of BuildContactManifold (a car against the world). It also leaves the two ends of the contact in the first
     // two rows of matrixB, which is not used for the world.
     CVec4          point;               // +0x0B0
@@ -61,7 +61,7 @@ struct CCollisionPair
     bool           fixedAxis;           // +0x111
     char           pad112[0x120 - 0x112];
     CMatrix        matrixB;             // +0x120
-    CMatrix        prevMatrixB;         // +0x160
+    CMatrix        invMatrixB;         // +0x160
     char           pad1A0[0x1E0 - 0x1A0];
     int            flag;                // +0x1E0
     int            f1E4;                // +0x1E4 set to 1 once a contact was found

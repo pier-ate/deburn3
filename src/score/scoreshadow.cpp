@@ -106,8 +106,8 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
             CMoveSegment b;
             b.to = a.to;
             b.from = a.from;
-            b.to.z = base->bodyRest[i - 2].row[3].z;
-            b.from.z = car->bodyRest[1].row[3].z;
+            b.to.z = base->wheelRest[i - 2].row[3].z;
+            b.from.z = car->wheelRest[1].row[3].z;
             ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
         }
     }
@@ -150,7 +150,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_racerFlag[idx][i]];
         if (d->m_flags & 4)
             continue;
-        if (d->m_17a & 2)
+        if (d->m_placeFlags & 2)
             continue;
         if (!d->m_visible)
             continue;
@@ -197,8 +197,8 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         CMoveSegment b;
         b.to = a.to;
         b.from = a.from;
-        b.to.z = model->bodyRest[model->numWheels - 2].row[3].z;
-        b.from.z = c->bodyRest[1].row[3].z;
+        b.to.z = model->wheelRest[model->numWheels - 2].row[3].z;
+        b.from.z = c->wheelRest[1].row[3].z;
         age = age * krShadowGrowth + 1.0f;        // the shadow grows with the height above the ground...
         a.to = a.to * age;
         a.from = a.from * age;

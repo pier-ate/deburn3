@@ -149,11 +149,11 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             return;
         if (flow->TestFlag(2)) {
             flow->m_viewState = 5;
-            *(&g_options.flag3D + flow->m_index) = false;   // must not be written `(&flag3D)[i]`
+            *(&g_options.chaseView1 + flow->m_index) = false;   // must not be written `(&chaseView1)[i]`
             Flow_PickSubState(flow);
         } else if (flow->TestFlag(5)) {
             flow->m_viewState = 2;
-            *(&g_options.flag3D + flow->m_index) = true;
+            *(&g_options.chaseView1 + flow->m_index) = true;
             Flow_PickSubState(flow);
         }
         return;

@@ -93,8 +93,8 @@ void CGameOptions::ApplySound()
     const SGameOptions *options = (const SGameOptions *)this;
     int a = g_s2;
     g_fp();
-    g_sink = a + options->steerX;
-    g_sink = a + options->steerY;
+    g_sink = a + options->screenX;
+    g_sink = a + options->screenY;
 }
 // 0x135350 (audio=EAX, options=EBX; ESI/EDI are its own)
 void CSoundMgr::ApplyOptions(const CGameOptions *gameOptions)
@@ -104,8 +104,8 @@ void CSoundMgr::ApplyOptions(const CGameOptions *gameOptions)
     int a = g_s2;
     int b = g_s3 + audio[0];
     g_fp();
-    g_sink = a + options->steerX + b;
-    g_sink = a + options->steerY + b;
+    g_sink = a + options->screenX + b;
+    g_sink = a + options->screenY + b;
 }
 // 0x1F6F0: both on the stack, ret 8.
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live)

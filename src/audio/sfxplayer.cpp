@@ -193,7 +193,7 @@ void CSfxPlayer::Update()
 {
     g_rand4A1BE0.Int();
     if (g_session && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode)
-        PlayCountdownTick10(g_raceState.racerPool[0].progress.startTimer - g_raceState.racerPool[0].progress.time);
+        PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
     if (cooldownA)
@@ -552,7 +552,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     if (params.m_sound) {
         params.m_volume = volume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitch;
-        params.m_34 = fade;
+        params.m_fadeTime = fade;
         params.m_priority = 1;
         if (loop) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
@@ -810,7 +810,7 @@ void PlayFlash()
     if (params.m_sound) {
         params.m_volume = 1.0f;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_34 = 0.0f;
+        params.m_fadeTime = 0.0f;
         params.m_priority = 1;
         CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
         if (voice)

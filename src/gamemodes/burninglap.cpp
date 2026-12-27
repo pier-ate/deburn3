@@ -153,13 +153,13 @@ bool CB3OfflineBurningLapLogic::StartReplay()
 // FUNCTION: 0x00024940
 void CB3OfflineBurningLapLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
 }
 
 // Slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
 void CModeCStated::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
 }
 
 // FUNCTION: 0x00024960
@@ -199,7 +199,7 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 
 // FUNCTION: 0x00024a40 ?OnWorldPrepared@CB3OfflineBurningLapLogic@@UAEXXZ
 // Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer.
-// The tables must stay indexed through bar.m_30, not the number 3.
+// The tables must stay indexed through bar.m_level, not the number 3.
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
@@ -210,10 +210,10 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
         CSnapSession *session = g_session;
-        bar.m_30 = 3;
-        bar.m_size = g_boostBarSizes[bar.m_30];
-        bar.m_rate = g_boostRate[bar.m_30];
-        bar.m_multiplier = g_boostEarningMult[bar.m_30];
+        bar.m_level = 3;
+        bar.m_size = g_boostBarSizes[bar.m_level];
+        bar.m_rate = g_boostRate[bar.m_level];
+        bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
         if (session && ((CLink *)session)->owner == (CTask *)&g_game.series) {
             racer->progress.lapTimeTargets = g_lapMedalPercent;

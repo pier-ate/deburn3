@@ -19,7 +19,7 @@ struct CFeShowCar
     char   m_04[0x50 - 0x4];
     char  *m_model;                     // +0x50 model data, its box at +0xE80
     char   m_54[0x69 - 0x54];
-    unsigned char flag;                 // +0x69 the colour
+    unsigned char colour;                 // +0x69 the colour
     char   m_6a[0x1970 - 0x6a];
     int    m_carId[2];                  // +0x1970 a CgsID in two halves (-1: none)
     char   m_1978[0x1980 - 0x1978];
@@ -54,7 +54,7 @@ public:
     void UpdateTurntable(int dt);            // 0xC07E0 (this=ESI, dt bits on the stack, ret 4)
     void UpdateCameraNoise(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4)
 
-    char           m_0c;                // +0x0C
+    char           m_introDone;                // +0x0C
     char           m_0d[3];
     float          m_phys[2][2];        // +0x10 per-slot mass and boost speed (bound to the value registry)
     C_vt_003A9AEC  m_component;         // +0x20 (0x50 bytes)
@@ -93,7 +93,7 @@ public:
     char           m_fd[3];
 };
 
-typedef char CheckSize_C_vt_003AB4E8[sizeof(CB3CarViewComponent) == 0x100 ? 1 : -1];
+typedef char CheckSize_CB3CarViewComponent[sizeof(CB3CarViewComponent) == 0x100 ? 1 : -1];
 
 // 0xC0080 (this and slot on the stack, ret 8): binds the slot's mass and boost speed to the value
 // registry under the car's VehiclePhysics settings.

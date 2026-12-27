@@ -41,7 +41,7 @@ struct CTrafficCar
     unsigned char ahead;                // +0x45 next car on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 = driving, 2 = stopping at a light
     unsigned char gapTableSlot;                 // +0x47
-    unsigned char m_48;                 // +0x48
+    unsigned char exitOffset;                 // +0x48
     unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
     unsigned char driverIndex;                 // +0x4A
     unsigned char m_flags;              // +0x4B (CARFLAG_*)

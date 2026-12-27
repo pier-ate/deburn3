@@ -22,7 +22,7 @@ void CB3BehaviourAftermath::Release(int) { g_sink = 3; }
 // 0x163870: path in EAX.
 void CCamPathObj::BuildTangents()
 {
-    g_fsink = m_960;
+    g_fsink = m_length;
     g_fp();
 }
 
@@ -78,7 +78,7 @@ CVec4 CCamPathObj::PosAt(float t)
     CVec4 r;
     ALIGN_NEED();
     for (int i = g_sink2; i; i--)       // the key walk: the counter takes ECX, this EDX
-        g_fsink = m_960 * t;
+        g_fsink = m_length * t;
     r.x = g_fsink;
     XmmBusy7Hi();
     r.y = (float)g_sink;

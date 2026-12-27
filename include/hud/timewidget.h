@@ -31,7 +31,7 @@ public:
     char         m_pad3c[0xC0 - 0x3C];
     int          m_icons[3];            // +0xC0
     bool         m_hasTarget;                  // +0xCC hasBar
-    bool         m_cd;                  // +0xCD
+    bool         m_inSeries;                  // +0xCD
     char         m_padce[0xD0 - 0xCE];
     float        m_barY;                  // +0xD0 running y of the bars
     int          m_shownMarks;                  // +0xD4

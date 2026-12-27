@@ -95,10 +95,10 @@ int  BuddyTranslateError(int code);                             // 0x1BE3A0 (cod
 
 // online/buddyclient's request callbacks (BuddyRequestCallbackT; user = the CBuddyClient). The front end
 // passes 0x1BDF00/0x1BDFD0/0x1BE020 to the library itself after filling in the client's slot.
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BDF00 (event 7)
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BDF00 (event 7)
 void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user);     // 0x1BDF80 (event 6)
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BDFD0 (events 2, 4)
-void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BE020 (events 3, 4)
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BDFD0 (events 2, 4)
+void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BE020 (events 3, 4)
 void BuddyInviteCallback(BuddyApiRefT *ref, int event, int error, void *user);  // 0x1BE1F0 (event 3)
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BE610
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user); // 0x1BE740
@@ -161,12 +161,12 @@ public:
             void      *m_addUser;       // +0x0E4
             BuddyDoneT m_inviteDone;    // +0x0E8
             void      *m_inviteUser;    // +0x0EC
-            BuddyDoneT m_F0Done;        // +0x0F0 events 2 and 4
-            void      *m_F0User;        // +0x0F4
+            BuddyDoneT m_muteDone;        // +0x0F0 events 2 and 4
+            void      *m_muteUser;        // +0x0F4
         };
     };
-    BuddyDoneT    m_F8Done;             // +0x0F8 events 3 and 4 (passed itself as the user value)
-    int           m_FC;
+    BuddyDoneT    m_unmuteDone;             // +0x0F8 events 3 and 4 (passed itself as the user value)
+    int           m_unmuteUser;
     int           m_100[2];             // +0x100
     union {
         int       m_108[2];
@@ -178,8 +178,8 @@ public:
     union {
         int       m_110[2];             // +0x110
         struct {
-            BuddyErrorT m_110Done;      // +0x110 event 7
-            void       *m_110User;      // +0x114
+            BuddyErrorT m_sendDone;      // +0x110 event 7
+            void       *m_sendUser;      // +0x114
         };
     };
     BuddyApiRefT *m_ref;                // +0x118

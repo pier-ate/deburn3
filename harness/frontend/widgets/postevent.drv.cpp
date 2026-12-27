@@ -29,10 +29,10 @@ extern const float g_k3A7964 = 30.0f;       // q18x: cg1/online/buddycompare.cpp
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program link (undefined it shifts 0xE8BC0's constant window by one)
 
-// g_fe_57198C: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
-// g_fe_571A54: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
+// g_pulseRowOutAnchorX: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
+// g_labelPlace: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-#define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[4])  // 0x0074C144
+#define g_netCarName IN_OBJECT(g_world, 0x13d744, unsigned short (*)[4])  // 0x0074C144
 CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
 CVec2 g_feRowEndPad(40.0f, 8.0f);
@@ -64,7 +64,7 @@ CFeUVRect g_iconRects[16];
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
+void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_leftRowsLeftX, &g_labelPlace, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_netCarName, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
 
 
 static void CallerA(int type, float f, int flag)
@@ -95,7 +95,7 @@ static __declspec(noinline) void ProviderE46D0(int index, int slot, float f)
     ALIGN_PROVIDER();
     g_w500.AddPromptText(index, f, slot, slot + 1);
     g_w500.AddUnlockRows();
-    FeRowUpdateText(index, g_fe_74C144, f, &g_w500, slot);
+    FeRowUpdateText(index, g_netCarName, f, &g_w500, slot);
 }
 static __declspec(noinline) void ProviderE6CB0(int a, int b, float f)
 {
@@ -106,7 +106,7 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
     ALIGN_PROVIDER();
     FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
     FeRowSetCaption(&g_w500, index, slot, slot + 1);
-    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feFade.m_widgets, slot, f, g_fe_571A54);
+    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feFade.m_widgets, slot, f, g_labelPlace);
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {

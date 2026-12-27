@@ -58,11 +58,11 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
     // The first entry must be written through a pointer.
     CMenuItem *item = m_items;
     item->text = g_textBank->strings[0x29C];
-    item->enabled = false;
-    item->highlight = false;
+    item->disabled = false;
+    item->isNew = false;
     m_items[1].text = g_textBank->strings[0x29D];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
+    m_items[1].disabled = false;
+    m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     return true;
 }

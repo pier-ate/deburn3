@@ -188,8 +188,8 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 static __forceinline void SetPromptRow(CMenuItem *row, const unsigned short *text)
 {
     row->text = text;
-    row->enabled = false;
-    row->highlight = false;
+    row->disabled = false;
+    row->isNew = false;
 }
 
 // FUNCTION: 0x000cc080 ?LayoutPrompt@CB3MessageBoxComponent@@QAEXPBM00PBG11H@Z
@@ -282,7 +282,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
             spr->SetupFontText(g_k3A7964, g_graphicsManager.m_font, rowPos, pivot, &g_feFade.colour, m_rows[i].text, DrawFeMenuText);
             CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
-            spr->m_2C = -1.0f;
+            spr->drawParam = -1.0f;
         }
     }
     if (m_mode == 0 || m_mode == 1)
@@ -387,7 +387,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         // The pulse timer must be stepped as the second half of a pair.
         CVec2 *pulse = (CVec2 *)&m_58;
         pulse->y = *(float *)&arg + pulse->y;
-        m_labels[m_shownRow]->m_2C = HoldFlash(pulse->y);
+        m_labels[m_shownRow]->drawParam = HoldFlash(pulse->y);
         return;
     }
     case 3:
@@ -406,7 +406,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
                         PlaceIcon(i, 320.0f, false);
                 } else if (i == hold) {
                     PlaceLabel(i, 320.0f, true);
-                    m_labels[i]->m_2C = -1.0f;
+                    m_labels[i]->drawParam = -1.0f;
                 } else {
                     PlaceLabel(i, 320.0f, false);
                 }
@@ -423,7 +423,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         for (int i = 0; i < n; i++) {
             if (i == hold) {
                 if (m_mode != 8) {
-                    // the flash value m_2C, which must be reached from +0x20
+                    // the flash value drawParam, which must be reached from +0x20
                     float *drawData = (float *)&m_labels[i]->invSize;
                     if (holdv < 0.0f)
                         drawData[3] = -1.0f;
@@ -539,7 +539,7 @@ void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
     spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], m_rows[index].text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
 }
 
 // FUNCTION: 0x000ccff0

@@ -78,8 +78,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     g_pinListCb = (void *)&OnlineListGameCb;
     int r = 0;
     g_screenFriends.SetRowIcon(index > 3, index);
-    g_screenFriends.SetRowHeader(index, index + 1);
-    g_screenFriends.SetRowLabel(index, index + 2);
+    g_screenFriends.SetRowMode(index, index + 1);
+    g_screenFriends.SetRowCarClass(index, index + 2);
     g_screenFriends.SetRowCount(index, index + 1, index + 3);
     AlignedCaller1();
     AlignedCaller2(index);

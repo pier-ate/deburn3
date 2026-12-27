@@ -89,7 +89,7 @@ void SendRumble(CInput *in, char player) { g_sink = player; }
 extern "C" __declspec(dllexport) void HarnessEntry_game_003(CInput *in)
 {
     for (char p = 0; p < kNumPlayers; p++) {
-        if (in->m_b3b[p] && in->UpdateRumble(p))
+        if (in->padAssigned[p] && in->UpdateRumble(p))
             SendRumble(in, p);
     }
 }

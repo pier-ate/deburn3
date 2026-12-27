@@ -28,7 +28,7 @@ CFile *CFileDevice::OpenFile(const char *name, unsigned int flags)
     CONV_STACK(name);
     CONV_STACK(flags);
     g_openClobber();
-    if (name[0] == 0 || m_04 == 0)
+    if (name[0] == 0 || m_deviceStatus == 0)
         return 0;
     g_openClobber();
     CFile *r = g_streams[(g_numStreams + flags) & 3];

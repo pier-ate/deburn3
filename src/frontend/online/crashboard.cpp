@@ -118,7 +118,7 @@ void CB3OnlineCrashResultsPage::Update()
 // FUNCTION: 0x00096b00 ?AddRow@CB3OnlineCrashResultsPage@@
 void CB3OnlineCrashResultsPage::AddRow(int arg)
 {
-    ApplyDecrease(arg);
+    StoreRow(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }

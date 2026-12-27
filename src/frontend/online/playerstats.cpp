@@ -114,11 +114,11 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     list->pos = 0;
     list->count = 2;
     items[0].text = g_textBank->strings[0x6D4 / 4];
-    items[0].enabled = false;
-    items[0].highlight = false;
+    items[0].disabled = false;
+    items[0].isNew = false;
     page->m_items[1].text = g_textBank->strings[0x140 / 4];
-    page->m_items[1].enabled = false;
-    page->m_items[1].highlight = false;
+    page->m_items[1].disabled = false;
+    page->m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
 
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x338 / 4]);
@@ -152,10 +152,10 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             lobby->m_failed = false;
             lobby->m_resultReady = false;
             lobby->m_resultCount = 0;
-            lobby->m_4b4 = true;
+            lobby->m_statsPending = true;
             status = lobby->GetLobbyStatus();
         } else {
-            g_netSession.m_lobby.m_4b4 = false;
+            g_netSession.m_lobby.m_statsPending = false;
         }
     }
     if (status == 1) {
@@ -279,7 +279,7 @@ void CB3OnlinePlayerStatsPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
@@ -440,8 +440,8 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_icon.colour = g_feFade.m_white;
         m_icon.pivot = CVec2(krIconSpan, krPictureMiddleYB);
         m_icon.m_18 = CVec2(1.0f, 0.5f);
-        m_icon.m_20 = CVec2(0.0f, 0.0f);
-        m_icon.m_28 = CVec2(1.0f, 1.0f);
+        m_icon.uv0 = CVec2(0.0f, 0.0f);
+        m_icon.uv1 = CVec2(1.0f, 1.0f);
         m_iconTex = g_feTextures->Find(name);
         m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
         m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;

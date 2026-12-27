@@ -549,7 +549,7 @@ public:
     void Update();
     void Release();
     bool Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
-    int        m_04;                    // +0x04 the picked entry
+    int        m_picked;                    // +0x04 the picked entry
     char       m_08[2];
     CFeListPos m_list;                  // +0x0A cursor and count
     char       m_0E[2];
@@ -561,7 +561,7 @@ public:
     } m_items[101];                     // +0x10 (entry 0 is the optional "any" row)
     const unsigned short *m_texts[101]; // +0x338 the same texts
 };
-typedef char CheckSize_C_vt_003ABEBC[sizeof(CB3CrashJunctionSelectPage) == 0x4cc ? 1 : -1];
+typedef char CheckSize_CB3CrashJunctionSelectPage[sizeof(CB3CrashJunctionSelectPage) == 0x4cc ? 1 : -1];
 
 // size <= 0x58
 class CB3MyBurnoutExtrasPage : public CScreen
@@ -624,7 +624,7 @@ public:
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
     bool SetSongChoice(int song, int choice);   // 0x84A00 (this=EBX, song=EDX, choice on the stack, ret 4)
 };
-typedef char CheckSize_C_vt_003ABED4[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0x9D0 ? 1 : -1];
+typedef char CheckSize_CB3MyBurnoutSettingsEATraxPage[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0x9D0 ? 1 : -1];
 
 // size <= 0x10
 class CB3ConfirmPage : public CScreen
@@ -653,7 +653,7 @@ public:
     CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
     char m_pad848[8];
 };
-typedef char CheckSize_C_vt_003ABEE4[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1];
+typedef char CheckSize_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1];
 
 // size <= 0x6c
 struct COnlinePlayerInput;
@@ -697,7 +697,7 @@ typedef char CheckSize_ProfileCreateNewPage[sizeof(CB3MyBurnoutProfileCreateNewP
 
 // size <= 0x10
 // Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
-typedef char CheckSize_C_vt_003ABE1C[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 : -1];
+typedef char CheckSize_CB3GenericVSelectPage[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 : -1];
 
 class CB3MoviePage : public CScreen
 {
@@ -712,7 +712,7 @@ public:
     bool  m_skippable;                  // +0x0E
     bool  m_keepMusic;                  // +0x0F
 };
-typedef char CheckSize_C_vt_003ABEFC[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
+typedef char CheckSize_CB3MoviePage[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
 // size <= 0x40
 // The results board of an online race in two groups.
@@ -966,7 +966,7 @@ public:
     CMenuItem       m_menu[9];          // +0x18
     unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feFade.m_strings.m_next)
 };
-typedef char CheckSize_C_vt_003ABFBC[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84 ? 1 : -1];
+typedef char CheckSize_CB3MyBurnoutDevelopmentPage[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84 ? 1 : -1];
 
 // size <= 0x48
 // The score board of an online event.
@@ -1137,7 +1137,7 @@ public:
     char           m_8F;
     int            m_state;             // +0x90 1/0x18 = start the loads, 2 = loading, 0x17 = done
 };
-typedef char CheckSize_C_vt_003AC034[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
+typedef char CheckSize_CB3LanguageSelectPage[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
 
 // size <= 0x10
 class CB3MyBurnoutRewardsHeadlinesPage : public CScreen
@@ -1179,7 +1179,7 @@ public:
     bool  m_helpStale;                  // +0x35 the help text is stale
     char  m_36[2];
 };
-typedef char CheckSize_C_vt_003AC044[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
+typedef char CheckSize_CB3CarSelectPage[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
 // An options menu with two items.
@@ -1301,7 +1301,7 @@ class CB3CrashAftermathPage
 public:
     virtual void Update();
     virtual void Release();
-    virtual void Slot2();
+    virtual void UpdateCrashScore();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the result row for the race state
     void QueueCrashBreakerRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
@@ -1406,8 +1406,8 @@ public:
         short pad06;
     } m_items[3];                       // +0x18..0x30
 };
-typedef char CheckSize_C_vt_003AC0D8[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AC0D8[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
+typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
+typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
 
 // size <= 0xbc
 class CB3PartyCrashSetupPage : public CScreen

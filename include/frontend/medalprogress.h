@@ -34,6 +34,6 @@ public:
     int           m_current;            // +0xD4
 };
 
-typedef char CheckSize_C_vt_003AB5C8[sizeof(CB3ProgressComponent) == 0xd8 ? 1 : -1];
+typedef char CheckSize_CB3ProgressComponent[sizeof(CB3ProgressComponent) == 0xd8 ? 1 : -1];
 
 #endif

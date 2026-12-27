@@ -829,18 +829,18 @@ end:
 void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *col,
                           float f30, int i20, unsigned char b34, unsigned char b35, signed char b36)
 {
-    p.m_34 = b34;
-    p.m_35 = b35;
-    p.m_36 = b36;
-    p.m_30 = f30;
+    p.m_icon = b34;
+    p.m_outlineIcon = b35;
+    p.m_number = b36;
+    p.m_angle = f30;
     p.m_20 = i20;
-    p.m_28 = 0.0f;
-    p.m_24 = 0.0f;
+    p.m_outlinePhase = 0.0f;
+    p.m_pulse = 0.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = *col;
     draw = FeDrawFlash;
-    p.m_2c = 1.0f;
+    p.m_scale = 1.0f;
 }
 
 // FUNCTION: 0x000d76d0 ?CopyFrom@CFeFlashSprite@@QAEXPBU1@@Z
@@ -853,7 +853,7 @@ void CFeFlashSprite::CopyFrom(const CFeFlashSprite *src)
     size = src->size;
     colour = src->colour;
     draw = FeDrawFlash;
-    p.m_2c = 1.0f;
+    p.m_scale = 1.0f;
 }
 
 // CFeFlashSprite::Init's body as an inline copy: the game has it inlined in PrepareTrackIcons and calls Init elsewhere (0xDB014, 0xDBDA0, 0xDC0B9).
@@ -862,37 +862,37 @@ static __forceinline void FlashSpriteInit(CFeFlashSprite *s, const CVec2 *anchor
                                           unsigned char b34, unsigned char b35, unsigned char b36)
 {
     CFeFlashParams *p = &s->p;          // the order of the stores below must stay
-    p->m_34 = b34;
-    p->m_30 = f30;
+    p->m_icon = b34;
+    p->m_angle = f30;
     p->m_20 = i20;
-    p->m_35 = b35;
-    p->m_28 = 0.0f;
-    p->m_24 = 0.0f;
-    p->m_36 = b36;
+    p->m_outlineIcon = b35;
+    p->m_outlinePhase = 0.0f;
+    p->m_pulse = 0.0f;
+    p->m_number = b36;
     s->pos = *anchor - *pivot * *size;
     s->size = *size;
     s->colour = *col;
     s->draw = FeDrawFlash;
-    p->m_2c = 1.0f;                     // must go through p: the first position store comes too late otherwise
+    p->m_scale = 1.0f;                     // must go through p: the first position store comes too late otherwise
 }
 
 // FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z
-// Two triangle waves of the time t: m_24 goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
-// m_28 ramps 0 -> 1 over the first half.
+// Two triangle waves of the time t: m_pulse goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
+// m_outlinePhase ramps 0 -> 1 over the first half.
 void CFeFlashSprite::SetPhase(float unused, float t)
 {
     float f = t - (float)(int)t;
     if (t < 0.0f) {
-        p.m_24 = -1.0f;
+        p.m_pulse = -1.0f;
     } else if (f >= 0.5f) {
-        p.m_24 = (f - 1.0f) * -2.0f;
+        p.m_pulse = (f - 1.0f) * -2.0f;
     } else {
-        p.m_24 = f * 2.0f;
+        p.m_pulse = f * 2.0f;
     }
     if (0.5f <= t)
-        p.m_28 = 1.0f;
+        p.m_outlinePhase = 1.0f;
     else
-        p.m_28 = f * 2.0f;
+        p.m_outlinePhase = f * 2.0f;
 }
 
 // The flash's rotation, no translation. Must be built field by field and returned by value.
@@ -1607,8 +1607,8 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         int off = (PickRegionBase(m_region) + (e ? e : e)) * sizeof(g_eventPaths[0]);
         m_outlineList.m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
         m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
-        m_outlineList.m_0c = 1.0f;
-        m_outlineList.m_08 = 10.0f;
+        m_outlineList.m_flatness = 1.0f;
+        m_outlineList.m_thickness = 10.0f;
         m_outline = (SUiPanel *)PickAlloc((int)m_root, l5);
         CVec4 tint;
         tint.x = 1.0f;
@@ -1908,18 +1908,18 @@ static __forceinline void EntryFlashInit(CFeFlashSprite *s, const CVec2 *anchor,
                                          const CVec4 *col, float f30, int i20, int b34, int b35, int b36)
 {
     CFeFlashParams *p = &s->p;
-    p->m_34 = (unsigned char)b34;
-    p->m_35 = (unsigned char)b35;
+    p->m_icon = (unsigned char)b34;
+    p->m_outlineIcon = (unsigned char)b35;
     p->m_20 = i20;
-    p->m_30 = f30;
-    p->m_28 = 0.0f;
-    p->m_24 = 0.0f;
-    p->m_36 = (unsigned char)b36;
+    p->m_angle = f30;
+    p->m_outlinePhase = 0.0f;
+    p->m_pulse = 0.0f;
+    p->m_number = (unsigned char)b36;
     s->pos = *anchor - *pivot * *size;
     s->size = *size;
     s->colour = *col;
     s->draw = FeDrawFlash;
-    s->p.m_2c = 1.0f;
+    s->p.m_scale = 1.0f;
 }
 
 // The flash sprite of a location with races (ids below `full`) and, in EntryFlashOther, of a crash junction. Must stay two functions.
@@ -2056,7 +2056,7 @@ void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
     if (m_flash) {
         g_feFade.m_texDict.Free(m_layer + 0xD, m_flash);
         m_flash = 0;
-        m_icons[m_last]->p.m_2c = 1.0f;
+        m_icons[m_last]->p.m_scale = 1.0f;
         FreeSlots();
     }
     int count, limit;
@@ -2081,15 +2081,15 @@ void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
         switch (m_status[i]) {
         case 4:
             if (i == m_pos) {
-                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x32 : 0x2F;
+                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x32 : 0x2F;
                 float k = t * 0.5f;             // k must stay: the compiler regroups the expression otherwise
                 s = k + 0.5f;
             } else if (i == m_last) {
-                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x34 : 0x31;
+                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x34 : 0x31;
                 float k = t * -0.5f;
                 s = k + 1.0f;
             } else {
-                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x34 : 0x31;
+                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x34 : 0x31;
                 s = 0.5f;
             }
             break;
@@ -2117,9 +2117,9 @@ void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
         m_icons[i]->pos = pt;
         m_icons[i]->size = sz;
         CFeFlashParams *fp = &m_icons[i]->p;
-        fp->m_24 = 0.0f;
-        fp->m_28 = 0.0f;
-        m_icons[i]->p.m_2c = s;
+        fp->m_pulse = 0.0f;
+        fp->m_outlinePhase = 0.0f;
+        m_icons[i]->p.m_scale = s;
         m_icons[i]->colour.v = col.v;
         if (m_newLabels[i])
             m_newLabels[i]->colour.v = col.v;
@@ -2140,16 +2140,16 @@ static __forceinline void FlashWave(CFeFlashParams *pp, float t)
 {
     float f = t - (float)(int)t;
     if (t < 0.0f) {
-        pp->m_24 = -1.0f;
+        pp->m_pulse = -1.0f;
     } else if (f >= 0.5f) {
-        pp->m_24 = (f - 1.0f) * -2.0f;
+        pp->m_pulse = (f - 1.0f) * -2.0f;
     } else {
-        pp->m_24 = f * 2.0f;
+        pp->m_pulse = f * 2.0f;
     }
     if (0.5f <= t)
-        pp->m_28 = 1.0f;
+        pp->m_outlinePhase = 1.0f;
     else
-        pp->m_28 = f * 2.0f;
+        pp->m_outlinePhase = f * 2.0f;
 }
 
 // FUNCTION: 0x000dac70 ?UpdateTrackIcons@CB3SatNavComponent@@QAEXXZ
@@ -2177,19 +2177,19 @@ void CB3SatNavComponent::UpdateTrackIcons()
                     m_flash = (CFeFlashSprite *)g_feFade.m_texDict.Alloc((int)m_root, m_layer + 0xD);
                     m_flash->CopyFrom(m_icons[m_pos]);
                     if (m_last != -1)
-                        m_icons[m_pos]->p.m_2c = 0.0f;
+                        m_icons[m_pos]->p.m_scale = 0.0f;
                 }
                 FlashWave(&m_flash->p, t);
-                m_flash->p.m_2c = 1.0f;
+                m_flash->p.m_scale = 1.0f;
                 FlashWave(&m_icons[i]->p, t);
-                m_icons[i]->p.m_2c = 1.0f;
+                m_icons[i]->p.m_scale = 1.0f;
             } else {
-                s->p.m_24 = 0.0f;
-                s->p.m_28 = 0.0f;
+                s->p.m_pulse = 0.0f;
+                s->p.m_outlinePhase = 0.0f;
                 if (m_status[i] == 3 || m_status[i] == 2)
-                    m_icons[i]->p.m_2c = 1.0f;
+                    m_icons[i]->p.m_scale = 1.0f;
                 else
-                    m_icons[i]->p.m_2c = 0.5f;
+                    m_icons[i]->p.m_scale = 0.5f;
             }
         }
     }
@@ -2292,8 +2292,8 @@ void CB3SatNavComponent::OpenEntryView()
         m_outlineList.m_items = pl->items;
         m_outlineList.m_count = pl->count;
         g_junctionMovieStartTime = now;
-        m_outlineList.m_0c = 1.0f;
-        m_outlineList.m_08 = 10.0f;
+        m_outlineList.m_flatness = 1.0f;
+        m_outlineList.m_thickness = 10.0f;
         SUiItemList *list = &m_outlineList;
         if (!m_outline)
             m_outline = (SUiPanel *)g_feFade.m_texDict.Alloc((int)m_root, l5);
@@ -2323,8 +2323,8 @@ void CB3SatNavComponent::OpenEntryView()
             CVec2 half(0.5f, 0.5f);
             FlashSpriteInit(slot, &pt, &half, &zero, &g_feFade.m_white, f30, id, b34, 0x8F, 0xFF);
             CFeFlashParams *pp = &m_trackSprites[0]->p;
-            pp->m_24 = 0.0f;
-            pp->m_28 = 0.0f;
+            pp->m_pulse = 0.0f;
+            pp->m_outlinePhase = 0.0f;
         } else if (m_trackSprites[i]) {
             g_feFade.m_texDict.Free(l8, m_trackSprites[i]);
             m_trackSprites[i] = 0;
@@ -2518,8 +2518,8 @@ void CB3SatNavComponent::UpdateEntryView()
         if (m_outlineChanged) {
             m_outlineList.m_items = pl->items;
             m_outlineList.m_count = pl->count;
-            m_outlineList.m_08 = 10.0f;
-            m_outlineList.m_0c = 1.0f;
+            m_outlineList.m_thickness = 10.0f;
+            m_outlineList.m_flatness = 1.0f;
             CVec4 tint;
             tint.x = 1.0f;
             tint.y = 1.0f;
@@ -2596,8 +2596,8 @@ void CB3SatNavComponent::UpdateEntryView()
         int off = (PickRegionBase(m_region) + index) * sizeof(SPickList2);      // must stay a byte offset
         m_outlineList.m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
         m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
-        m_outlineList.m_08 = 10.0f;
-        m_outlineList.m_0c = 1.0f;
+        m_outlineList.m_thickness = 10.0f;
+        m_outlineList.m_flatness = 1.0f;
         CVec4 tint;
         tint.x = 1.0f;
         tint.y = 1.0f;
@@ -2605,7 +2605,7 @@ void CB3SatNavComponent::UpdateEntryView()
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &m_outlineList);
+        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &m_outlineList);
         m_outlineChanged = 0;
     }
     float t64 = g_entryViewTime;
@@ -2618,8 +2618,8 @@ void CB3SatNavComponent::UpdateEntryView()
                 sz = CVec2(kEntrySize.x, kEntrySize.y) * 0.6f / sc;
                 FePulseRect(*slot, row, &sz, t64 * 2.0f);
                 CFeFlashParams *fp = &(*slot)->p;
-                fp->m_24 = 0.0f;
-                fp->m_28 = 1.0f;
+                fp->m_pulse = 0.0f;
+                fp->m_outlinePhase = 1.0f;
             }
         }
     } else {
@@ -2629,8 +2629,8 @@ void CB3SatNavComponent::UpdateEntryView()
                 sz = CVec2(kEntrySize.x, kEntrySize.y) * 0.6f / sc;
                 FePulseRect(*slot, row, &sz, 1.0f);
                 CFeFlashParams *fp = &(*slot)->p;
-                fp->m_24 = 0.0f;
-                fp->m_28 = 1.0f;
+                fp->m_pulse = 0.0f;
+                fp->m_outlinePhase = 1.0f;
             }
         }
     }
@@ -2660,7 +2660,7 @@ static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor,
     AssignRef(box->invSize, CVec2(1.0f / size.x, 1.0f / size.y));   // must go through a pointer
     // Both must go through one pointer, and m_2C must be set to an integer zero (the same bits as 0.0f).
     struct SPanelInts { int m_28, m_2C; };
-    SPanelInts *ints = (SPanelInts *)&box->m_28;
+    SPanelInts *ints = (SPanelInts *)&box->drawData;
     ints->m_28 = 0x48;
     ints->m_2C = 0;
     ((CFeSprite *)box)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)DrawFePanelEx);
@@ -2997,7 +2997,7 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
         float a = timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
         Entry *entry = &m_entries[m_shownEntry];
         if (entry->label)
-            entry->label->m_2C = a;
+            entry->label->drawParam = a;
     }
 }
 
@@ -4303,13 +4303,13 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
         m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
     }
     // these must go through `this` too, not through `list`
-    m_outlineList.m_0c = 1.0f;
-    m_outlineList.m_08 = 10.0f;
+    m_outlineList.m_flatness = 1.0f;
+    m_outlineList.m_thickness = 10.0f;
     if (!m_isCrashJunction && m_viewState == 3) {
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
         m_outline->Init(&origin, &scale, &tint,
-            g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(m_shownEvent, 0)))] * g_k3A69B4,
+            g_trackOutlineSides[FindTrackIndex(GetEventTrack(GetEventMember(m_shownEvent, 0)))] * g_k3A69B4,
             count, list);
     } else {
         CVec2 scale(0.0f, 0.0f);

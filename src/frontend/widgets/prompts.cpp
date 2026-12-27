@@ -230,10 +230,10 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     w->m_buttons[3]->SetupButton(&anchor, &btnPivot, 3);
 }
 
-// FUNCTION: 0x000d4180 ?Func_D4180@CB3PromptsComponent@@QAEX_N@Z
+// FUNCTION: 0x000d4180 ?CreateTalkPrompt@CB3PromptsComponent@@QAEX_N@Z
 // The prompt with text 0x14 beside button 5: in the bar (`useAltLayout`) or at the left above it.
 // The pivots must be declared in each arm.
-void CB3PromptsComponent::Func_D4180(bool useAltLayout)
+void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
 {
     int layer = m_layer;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -444,9 +444,9 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
     if (m_prompts & 0x4000000)
         PromptsAddHint(this,0x986, 6, -1.0f);
     if (m_prompts & 0x200)
-        Func_D4180(0);
+        CreateTalkPrompt(0);
     if (m_prompts & 0x400000)
-        Func_D4180(1);
+        CreateTalkPrompt(1);
     if (m_prompts & 0x2000000)
         BuildPromptLabelLeft(this);
     if (m_prompts & 0x2000000000ULL)

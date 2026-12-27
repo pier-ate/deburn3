@@ -78,17 +78,17 @@ bool CB3SoundListener::Reset(int player)
     zero.z = 0.0f;
     m_listener->m_velocity = zero;
     m_listener->m_dirty |= LISTENER_NEW_VELOCITY;
-    m_04 = 0.0f;
+    m_lastTime = 0.0f;
     if (*(const unsigned __int64 *)&g_raceState.f0c) {
         m_flow = &g_playerFlows[player];
         m_slot = g_raceState.racerPool[player].progress.slot;
     }
-    m_0c = false;
+    m_followsCamera = false;
     if (!g_game.IsCrashMode())
         SetListenerLevel(krListenerLevel);
     else
         SetListenerLevel(0.0f);
-    m_18 = 0.0f;
+    m_outroRise = 0.0f;
     return true;
 }
 
@@ -153,12 +153,12 @@ void CB3SoundListener::Update()
         local = FLOW_QUAT(flow).ToMatrix();
         m = &local;
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
-        m_0c = true;
+        m_followsCamera = true;
         time = m_flow->m_time;
         if (id == kCameraStateOutro && ((CSessionSlots *)((CLink *)g_session)->mode)->IsSet()) {
-            pos.y = m_18 + pos.y;
+            pos.y = m_outroRise + pos.y;
             if (krListenerMaxHeight > pos.y)
-                m_18 = m_18 + 1.0f;
+                m_outroRise = m_outroRise + 1.0f;
         }
     } else {
         CCarEntity *car = (CCarEntity *)g_slotCars[m_slot].car;   // TODO(header): CSlotCar vs CCarEntity
@@ -173,12 +173,12 @@ void CB3SoundListener::Update()
             pos -= m->row[2];
             pos += m->row[1] * 2.0f;
         }
-        m_0c = false;
+        m_followsCamera = false;
         time = g_audioTime;
     }
     CListenerRef *ref = (CListenerRef *)this;
-    ref->SetUp((const CVec3f *)&m->row[2]);
-    ref->SetFront((const CVec3f *)&m->row[1]);
+    ref->SetAt((const CVec3f *)&m->row[2]);
+    ref->SetUpVector((const CVec3f *)&m->row[1]);
     ref->Update((const CVec3f *)&pos, time);
 }
 #include "core/startvalue.h"

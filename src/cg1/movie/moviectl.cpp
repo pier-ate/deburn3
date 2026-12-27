@@ -15,7 +15,7 @@ bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float fram
     switch (m_state) {
     case MOVIESTATE_OPENING:
     case MOVIESTATE_CLOSED: {
-        m_44 = frameTime;
+        m_wantedFrameTime = frameTime;
         m_flags = flags;
         DWORD decoderFlags = 0;
         if (flags & 2)

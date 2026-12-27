@@ -34,7 +34,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     return true;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 bool __stdcall NameEntryActivate(void *screen);
 COption g_items[8];
 extern bool g_flag;

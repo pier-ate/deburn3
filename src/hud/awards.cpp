@@ -103,7 +103,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, krHudTextTop - 22.0f);
-        m_label->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[text], 9, FLT_MAX);
+        m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[text], 9, FLT_MAX);
     }
     Refresh();
     return true;

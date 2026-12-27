@@ -51,7 +51,7 @@ inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 // Slot 38 of the session's mode object (g_session + 0x1B8) read as a bool; the 38 dummies place it.
 struct CModeBoolView38
 {
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
+    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
     virtual bool IsTurnBased();
 };
 
@@ -97,7 +97,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     (void)layer;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
     g_widgetMgr.m_prompts.Prepare(0x10, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -140,7 +140,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     return true;
 }
 
-#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
+#define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
 // The fields behind CB3CrashAftermathPage's raw m_data; the three row columns in front of them are reached through Kind, Arg and
 // Value below.
@@ -197,7 +197,7 @@ void CB3CrashAftermathPage::Update()
         if (*(short *)((char *)player + 0x40) != 0)
             rows->started = true;
         if (!rows->started && !FlowsPaused()) {
-            Slot2();
+            UpdateCrashScore();
             return;
         }
         SModeTimer *timer = (SModeTimer *)&g_effectsManager;
@@ -259,7 +259,7 @@ void CB3CrashAftermathPage::Update()
 
 // FUNCTION: 0x00072f50
 // Counts each player's shown number up towards its target, at a pace that depends on what is left.
-void CB3CrashAftermathPage::Slot2()
+void CB3CrashAftermathPage::UpdateCrashScore()
 {
     CRowQueue *q = Q(this);
     float rate = g_timeStep;
@@ -666,7 +666,7 @@ void CB3CrashAftermathPage::QueueTwoPlayerRows(bool flag)
         q->count++;
     }
     int mine = g_localCrashScore;
-    int other = g_73E118;
+    int other = g_secondCrashScore;
     Kind(this)[q->count] = 0x12;
     if (mine == other) {
         Arg(this)[q->count] = 0xA;

@@ -291,7 +291,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
     }
 }
 
-#define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
+#define g_leaveLobbyPending IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 
 // FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
 // Acts on a result code of the lobby screen: 0..2 collects the players' cars and colours
@@ -321,7 +321,7 @@ void CLobbyFlowState::HandleResult(int result)
                 g_lobbyRace.m_ids[0][0] = *(int *)((char *)&g_netSession + 0x9A38);
                 g_lobbyRace.m_ids[0][1] = *(int *)((char *)&g_netSession + 0x9A3C);
                 if (mode == 1)
-                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_32 ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;
                 else
                     g_lobbyRace.m_raceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
             } else {
@@ -340,7 +340,7 @@ void CLobbyFlowState::HandleResult(int result)
         CLobbyClient *lobby = &g_netSession.m_lobby;
         lobby->m_loggedIn = false;
         lobby->GetLobbyStatus();
-        g_fe_463C67 = true;
+        g_leaveLobbyPending = true;
         g_netSession.ClearPendingMessages(true);
         ((CEventRequest *)&g_eventState)->Start();
         break;
@@ -425,7 +425,7 @@ void CLobbyFlowState::ShowLobbyCar()
     g_netSession.m_lobby.GetGameInfo(&info);
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int sel;
-    if (info.m_mode == 1 && g_localPlayerKey.m_32)
+    if (info.m_mode == 1 && g_localPlayerKey.m_onRedTeam)
         sel = (unsigned char)info.m_redTeamSeriesLock;
     else
         sel = (unsigned char)info.m_seriesLock;

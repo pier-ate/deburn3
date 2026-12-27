@@ -30,7 +30,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     CONV_STACK(colour);
     const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = camera;
+    *(const CFeCamera **)&out->vehicleId = camera;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -47,7 +47,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 static __declspec(noinline) void AlignedCaller()
 {
     FE_ALIGNED_FRAME();
-    g_widget.Update();
+    g_widget.LayPattern();
     g_widget.Start(g_feSink[6]);
 }
 // FadePatternTo's game callers pass t on the stack (-1.0f from the car-show screens).

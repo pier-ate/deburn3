@@ -124,7 +124,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                                 return;
                             }
                             g_game.input.padOfPlayer[1] = (char)c;
-                            g_game.input.m_b3b[1] = 1;
+                            g_game.input.padAssigned[1] = 1;
                             for (int i = 2; i < EventView().m_numCars; i += 2) {
                                 EventView().m_cars[i] = EventView().m_cars[0];
                                 EventView().m_cars[i + 1] = EventView().m_cars[1];
@@ -141,7 +141,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                         return;
                     }
                     if (g_tourPairs && ev.m_slot == 1) {
-                        g_game.input.m_b3b[1] = 1;
+                        g_game.input.padAssigned[1] = 1;
                         g_game.input.padOfPlayer[1] = (char)c;
                     }
                     ev.m_slot++;
@@ -155,7 +155,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 }
                 if (ev.m_slot >= 1) {
                     ev.m_slot = 2;
-                    g_game.input.m_b3b[1] = 1;
+                    g_game.input.padAssigned[1] = 1;
                     g_game.input.padOfPlayer[1] = (char)c;
                     int c0 = EventCarClass(ev.m_cars[0]);
                     int c1 = EventCarClass(ev.m_cars[1]);
@@ -195,8 +195,8 @@ void CB3CarSelectState::ShowCar(CgsID car, int colour)
     CarShow().m_player = 0;
     switch (EventView().m_mode) {
     case 0:
-        if (g_fe_463C08 && g_fe_463C08->type == 2)
-            owner = g_fe_463C08->id;
+        if (g_pickedSeriesSlot && g_pickedSeriesSlot->type == 2)
+            owner = g_pickedSeriesSlot->id;
         break;
     case 2:
         if (EventView().m_rules[1] != 4 || g_tourPairs)

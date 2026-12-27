@@ -77,8 +77,8 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 {
     CONV_STACK(what);
     g_fp();
-    g_sink2 = m_b70;
-    g_sink2 = m_b80 + what;
+    g_sink2 = m_trackSideRacer;
+    g_sink2 = m_trackSideMode + what;
 }
 
 // 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).

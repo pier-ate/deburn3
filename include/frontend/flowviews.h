@@ -36,7 +36,7 @@ inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m
 struct CScreenView0D10
 {
     void *vptr;
-    void Func_76010() { ((CB3EventFinishedPage *)this)->Activate(); }
+    void Activate() { ((CB3EventFinishedPage *)this)->Activate(); }
 };
 inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_eventFinished; }
 
@@ -47,7 +47,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 typedef CPopupView CPopupViewEx;
 
 // 0x2D510 CB3ChampionshipChallenge::OnEndOfChallenge (this=ECX) called directly (track/series.h clashes with flowscreens.h).
-struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
+struct CSeriesNextView { void OnEndOfChallenge(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
 
 // flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
 // 0x6C8B0 (self=ECX).

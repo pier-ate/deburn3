@@ -78,7 +78,7 @@ public:
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
     // Page selectors, all this=EAX.
     void SelectShift();                              // 0xCDF80
-    bool Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept)
+    bool Prepare();                              // 0xCD7F0 (this=ECX, kept)
     void SelectNextLeft();                              // 0xCE080
     void SelectNextRight();                              // 0xCE140
     void SelectNextUp();                              // 0xCE200
@@ -92,7 +92,7 @@ public:
     void MoveCursorLeft();                              // 0xCFCC0 (this=EBX): takes a character off the shown text
     void SetupTable();                              // 0xCE2B0 (this=EDI, caller-pop)
     void PlaceTextCursor();                              // 0xCFF40 (this=ESI): redraws the text
-    bool Prepare(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
+    bool PrepareObjects(char arg);                      // 0xCDAD0 (this=EBX, arg on the stack, ret 4)
 
     enum { ROWS = 5, COLUMNS = 15, KEYS = ROWS * COLUMNS };     // row 0 is the text field, column 0 the button icons
 

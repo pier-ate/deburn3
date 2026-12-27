@@ -29,7 +29,7 @@ bool CAIPlanner::Prepare()
     g_fp();
     m_behaviourState = 1;
     g_fp();
-    m_1f3 = 1;
+    m_wideApex = 1;
     return m_attacking;
 }
 // 0x16C3B0: this=ECX, ret AL.
@@ -50,7 +50,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
 
 CAITuning g_aiTuning;                                   // 0x0047A140
 // 0x175B10: this on the stack, ret 4 (clobbers everything).
-void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_1f3 = 1; g_fp(); }
+void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_wideApex = 1; g_fp(); }
 // 0x16C450: this=EAX.
 void CB3AIAvoidance::Update() { g_s = (int)this; g_fp(); }
 // 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (as harness/ai/aiavoidance.drv.cpp).
@@ -107,13 +107,13 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     dir.y = 0.0f;
     dir.Normalise();
     float d = Vec4Sub(*pos, p).Dot(dir);
-    float v = (d / here - (m_roadWidth - m_44c) / m_roadWidth) * len;
+    float v = (d / here - (m_roadWidth - m_carFromRight) / m_roadWidth) * len;
     v *= g_aiRiskScale;
     int iv = (int)(-v - -128.0f);
     iv = Max(iv, 0);
     int idx = Min(iv, 255);
     GetChannelRisk(idx, a, b, c);
-    return m_a[idx];
+    return m_obstacleKind[idx];
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
 // w50a: the real body (src/ai/aiavoidance.cpp), as CalcRiskOfPosition's callee.
@@ -128,39 +128,39 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
     if (channel < 0x80) {
         if (width != 0) {
             for (int i = 0; i < m_carChannels; i++) {
-                v = 8.0f - m_b[channel + i] * k;
-                if (m_a[channel + i] == 7)
+                v = 8.0f - m_freeSpace[channel + i] * k;
+                if (m_obstacleKind[channel + i] == 7)
                     v = 0.0f;
                 *a = *a + v;
                 *c = MaxF(*c, v);
             }
             *a = *a / (float)m_carChannels;
         } else {
-            *a = 8.0f - m_b[channel] * k;
+            *a = 8.0f - m_freeSpace[channel] * k;
         }
         int j = m_carLowChannel;
         for (; j >= channel; j--) {
-            float f = m_b[j] * k;
-            if (f < 2.0f && m_a[j + channel] != 7)
+            float f = m_freeSpace[j] * k;
+            if (f < 2.0f && m_obstacleKind[j + channel] != 7)
                 *b = (8.0f - f) + *b;
         }
     } else {
         if (width != 0) {
             for (int i = 0; i < m_carChannels; i++) {
-                v = 8.0f - m_b[channel - i] * k;
-                if (m_a[channel - i] == 7)
+                v = 8.0f - m_freeSpace[channel - i] * k;
+                if (m_obstacleKind[channel - i] == 7)
                     v = 0.0f;
                 *a = *a + v;
                 *c = MaxF(*c, v);
             }
             *a = *a / (float)m_carChannels;
         } else {
-            *a = 8.0f - m_b[channel] * k;
+            *a = 8.0f - m_freeSpace[channel] * k;
         }
         int j = m_carHighChannel;
         for (; j <= channel; j++) {
-            float f = m_b[j] * k;
-            if (f < 2.0f && m_a[j + channel] != 7)
+            float f = m_freeSpace[j] * k;
+            if (f < 2.0f && m_obstacleKind[j + channel] != 7)
                 *b = (8.0f - f) + *b;
         }
     }
@@ -170,8 +170,8 @@ PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 // 0x178AA0: this=ECX, hidden result slot in EAX.
 CVec4Raw CAIPathState::GetDirection()
 {
-    // esc362: the game leaf (copy m_70 or m_10 by m_151); the old g_fp() form had this=ESI, result=EDI.
-    return m_151 ? *(const CVec4Raw *)&m_70 : *(const CVec4Raw *)&m_10;
+    // esc362: the game leaf (copy m_70 or m_10 by m_diverted); the old g_fp() form had this=ESI, result=EDI.
+    return m_diverted ? *(const CVec4Raw *)&m_70 : *(const CVec4Raw *)&m_10;
 }
 
 struct CAIDriverX { char pad[0x1A00]; CAIPlanner planner; };

@@ -41,7 +41,7 @@ bool CInput::MenuAccept(char player)
 {
     g_ssSink[10] = player;
     g_ssClob();
-    m_b38 = (char)g_ssSink[11];
+    acceptPad = (char)g_ssSink[11];
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }
@@ -102,7 +102,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
             out[i] = &pads[i];
         return;
     }
-    if (m_b3b[player]) {
+    if (padAssigned[player]) {
         memset(out, 0, sizeof(CPad *) * kNumPads);
         out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
         return;
@@ -110,7 +110,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     for (char i = 0; i < kNumPads; i++)
         out[i] = &pads[i];
     for (char p = 0; p < kNumPlayers; p++) {
-        if (m_b3b[p])
+        if (padAssigned[p])
             out[padOfPlayer[p]] = 0;
     }
 }

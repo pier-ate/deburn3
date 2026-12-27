@@ -124,7 +124,7 @@ void COption::InitChoice(int textId, const void *choices, char count, char b, in
     kind = OPTION_CHOICE;
     m_disabled = b;
     m_choiceDisabled = c;
-    m_04 = 0;
+    shortened = 0;
 }
 void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 {
@@ -134,13 +134,13 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
     kind = OPTION_RANGE;
     m_disabled = b;
     m_choiceDisabled = c;
-    m_04 = 0;
+    shortened = 0;
 }
 void COption::InitAction(int textId, char b, int c)
 {
     CONV_STACK(textId); CONV_STACK(b); CONV_STACK(c);
     g_dbSink[28] = (int)this;         // esc356: this stored first (EAX, was on the stack)
-    m_04 = textId + b + c;
+    shortened = textId + b + c;
 }
 
 // CRT (non-LTCG stand-ins live in eatos.crt.nogl.cpp).

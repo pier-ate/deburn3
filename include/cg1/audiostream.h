@@ -132,12 +132,12 @@ public:
     float               m_volume;           // +0x21C
     DWORD               m_decoded;          // +0x220
     DWORD               m_224;              // +0x224 0x800
-    int                 m_228;              // +0x228
+    int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
     int                 m_dataEnd;          // +0x230
     int                 m_playPos;          // +0x234
     int                 m_rate;             // +0x238
-    DWORD               m_23C;              // +0x23C
+    DWORD               m_duration;              // +0x23C
     CFileDevice        *m_device;           // +0x240
     CFile              *m_file;             // +0x244
     LPDIRECTSOUNDSTREAM m_stream;           // +0x248

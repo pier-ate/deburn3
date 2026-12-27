@@ -75,7 +75,7 @@ struct CRacerVtView
 {
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
     virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void Slot8(bool restart);
+    virtual void OnSetActive(bool restart);
 };
 
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
@@ -123,7 +123,7 @@ void CB3OfflineRoadRageLogic::Update()
         bool canRestartMusic = true;
         bool restarted = false;
         bool canStopMusic = true;
-        g_sfxMixFlagsB |= 4;
+        g_musicSongFlags |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
         g_musicOn = true;
         if (prevMusicMode != 5) {
@@ -234,7 +234,7 @@ void CB3OfflineRoadRageLogic::Update()
         if (g_raceState.pointToPoint && driver->Racer()->progress.slice >= g_raceState.numSplits - 20 &&
             driver->Racer()->progress.active) {
             driver->Racer()->progress.active = false;
-            ((CRacerVtView *)driver)->Slot8(false);
+            ((CRacerVtView *)driver)->OnSetActive(false);
         }
     }
 }
@@ -289,11 +289,11 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                                 else
                                     g_raceState.numActiveRacers--;
                             }
-                            racer->progress.boost = 1.0f;
+                            racer->progress.carHealth = 1.0f;
                             ((CRacerSlotObject *) g_slotCars[racer->progress.slot].car)->OnBoostRefilled();
                             if (racer->progress.active != true) {
                                 racer->progress.active = true;
-                                ((CRacerVtView *) racer)->Slot8(true);
+                                ((CRacerVtView *) racer)->OnSetActive(true);
                             }
                             static float s2 = StaticIdentity(13.4112f);
                             ((CVehicle *) *pcar)->SetForwardSpeed(s2);
@@ -315,12 +315,12 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
         DamageRaceCar(racer, (int)racer->progress.takenDownBy, 7);
     else
         DamageRaceCar(racer, 0, 8);
-    if (racer->progress.livesLeft && racer->progress.boost == 0.0f && racer->progress.kind == 0)
+    if (racer->progress.livesLeft && racer->progress.carHealth == 0.0f && racer->progress.kind == 0)
         OnCarWrecked(racer, 0);
     if (car->m_racer->progress.crashRecorder)
         UpdateComboCollidingPairs(car->m_racer->progress.crashRecorder);
     if (racer->progress.kind == 0) {
-        char &flag = m_68[racer->progress.playerIndex];
+        char &flag = m_lockedBoostTakedown[racer->progress.playerIndex];
         if (flag) {
             flag = 0;
             for (int i = 0; i < g_raceState.numRemote; i++)
@@ -380,11 +380,11 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, C
 void CB3OfflineRoadRageLogic::OnTakedown(CRacer *a, CRacer *b)
 {
     CModeSlots::OnTakedown(a, b);
-    if (b->progress.boostBar.m_55 && b->progress.kind == 0)
-        m_68[b->progress.playerIndex] = 1;
+    if (b->progress.boostBar.m_locked && b->progress.kind == 0)
+        m_lockedBoostTakedown[b->progress.playerIndex] = 1;
     if (a->progress.kind == 1 && b->progress.kind == 0)
         OnCarWrecked(a, b);
-    if (a->progress.kind == 0 && 0.3f > a->progress.boost)
+    if (a->progress.kind == 0 && 0.3f > a->progress.carHealth)
         OnCarWrecked(a, b);
 }
 
@@ -405,13 +405,13 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
                 g_raceState.numActiveRacers--;
         }
         if (racer->progress.kind == 0)
-            racer->progress.boost = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
+            racer->progress.carHealth = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
         else
-            racer->progress.boost = 1.0f;
+            racer->progress.carHealth = 1.0f;
         if (racer->progress.kind == 1) {
             if (racer->progress.active) {
                 racer->progress.active = false;
-                ((CRacerVtView *)racer)->Slot8(false);
+                ((CRacerVtView *)racer)->OnSetActive(false);
             }
             bool wasInactive2 = racer->progress.livesLeft == 0;
             racer->progress.livesLeft = 0;
@@ -434,11 +434,11 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer *localRacer = &g_raceState.racerPool[playerIdx];
         localRacer->progress.combo.m_14C = 0x87;
-        m_68[playerIdx] = 0;
+        m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
             if (((CLink *)g_session)->owner == (CTask *)& g_game.series) {
                 localRacer->progress.takedownTargets = targets;
-                localRacer->progress.startTimer = krEventTime;
+                localRacer->progress.timeLimit = krEventTime;
             }
         }
         m_shownMedal[playerIdx] = MEDAL_NONE;
@@ -470,12 +470,12 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
             }
         }
     }
-    racer->progress.boost -= 1.0f;
-    if (racer->progress.boost < 0.0f) {
-        racer->progress.boost = 0.0f;
+    racer->progress.carHealth -= 1.0f;
+    if (racer->progress.carHealth < 0.0f) {
+        racer->progress.carHealth = 0.0f;
     }
     if (racer->progress.livesLeft != 0) {
-        racer->progress.boost = 1.0f;
+        racer->progress.carHealth = 1.0f;
         return;
     }
     if (racer->progress.kind == 0) {
@@ -569,7 +569,7 @@ bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
             if (racer && racer->progress.car->m_racerIndex == id) {
-                if (racer->progress.boost == 0.0f || racer->progress.livesLeft == 0)
+                if (racer->progress.carHealth == 0.0f || racer->progress.livesLeft == 0)
                     return false;
             }
         }

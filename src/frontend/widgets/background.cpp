@@ -142,7 +142,7 @@ bool CB3BackgroundComponent::Open(int mode)
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         FadeTo(-1.0f);
-        Update();
+        LayPattern();
         return true;
     }
     case 0: {
@@ -167,7 +167,7 @@ bool CB3BackgroundComponent::Open(int mode)
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         FadeTo(krBoxFade);
-        Update();
+        LayPattern();
         return true;
     }
     case 10: {
@@ -180,7 +180,7 @@ bool CB3BackgroundComponent::Open(int mode)
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         FadeTo(-1.0f);
-        Update();
+        LayPattern();
         return true;
     }
     case 2: {
@@ -224,18 +224,18 @@ bool CB3BackgroundComponent::Open(int mode)
     case 4:
     default:
         Start(0);
-        Update();
+        LayPattern();
         return true;
     case 7:
         return true;
     case 9:
         if (m_loadingShown) {
             FadeTo(1.0f);
-            Update();
+            LayPattern();
             return true;
         }
         FadeTo(0.8f);
-        Update();
+        LayPattern();
         return true;
     case 11:
         m_handle = 0;
@@ -375,9 +375,9 @@ void CB3BackgroundComponent::FadeTo(float target)
 }
 
 
-// FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
+// FUNCTION: 0x000ba100 ?LayPattern@CB3BackgroundComponent@@QAEXXZ
 // Lays the fine pattern (g_gridTexture) over the whole screen.
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     int parent = g_feFade.m_texDict.m_textureId;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
@@ -516,7 +516,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         if (g_feFade.m_loading != m_loadingShown) {
             if (g_feFade.m_loading) {
                 Start(0);
-                Update();
+                LayPattern();
             } else {
                 Close();
             }

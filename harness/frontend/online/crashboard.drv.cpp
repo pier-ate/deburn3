@@ -32,7 +32,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
 void CB3RoadRageResultsPage::ReplaceRow(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
 void CB3OnlineCrashResultsPage::Release() {}
 CB3OnlineCrashResultsPage g_screenBF84;

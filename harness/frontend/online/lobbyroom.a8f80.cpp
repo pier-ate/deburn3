@@ -28,7 +28,7 @@ int BuddyTranslateError(int code)
     default:    return 0x12;
     }
 }
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
 
 // ---- 0xA8BA0 ----
 #include "frontend/widgetmgr.h"

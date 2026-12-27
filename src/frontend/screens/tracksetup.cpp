@@ -57,7 +57,7 @@ void COption::InitChoice(int textId, const void *choices, char count, char b, in
     kind = OPTION_CHOICE;
     m_disabled = b;
     m_choiceDisabled = c;
-    m_04 = 0;
+    shortened = 0;
 }
 
 // FUNCTION: 0x00078d90
@@ -69,7 +69,7 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
     kind = OPTION_RANGE;
     m_disabled = b;
     m_choiceDisabled = c;
-    m_04 = 0;
+    shortened = 0;
 }
 
 CgsID PickRandomTrackA();
@@ -280,7 +280,7 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
             m_crashEventId = 0;
             m_numOpponents = m_opponents;
         }
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -335,7 +335,7 @@ static __forceinline void InitChoiceInl(COption *o, const unsigned short *label,
     o->kind = OPTION_CHOICE;
     o->m_disabled = b;
     o->m_choiceDisabled = c;
-    o->m_04 = 0;
+    o->shortened = 0;
 }
 
 static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, char b, int c)
@@ -346,7 +346,7 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->kind = OPTION_RANGE;
     o->m_disabled = b;
     o->m_choiceDisabled = c;
-    o->m_04 = 0;
+    o->shortened = 0;
 }
 
 // The rows (CEventOptionsScreen::ERow) of the menu by mode.

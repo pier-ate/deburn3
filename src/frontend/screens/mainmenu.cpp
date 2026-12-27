@@ -61,8 +61,8 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
     const unsigned short *text = g_textBank->strings[str]; \
     bool disabled = page->m_disabled[i]; \
     it->text = text; \
-    it->enabled = disabled; /* a set flag means that the entry can't be picked (UpdateMenu) */ \
-    it->highlight = false; }
+    it->disabled = disabled; /* a set flag means that the entry can't be picked (UpdateMenu) */ \
+    it->isNew = false; }
     MAIN_MENU_ITEM(0, 0x340 / 4)
     MAIN_MENU_ITEM(1, 0x344 / 4)
     MAIN_MENU_ITEM(2, 0x348 / 4)

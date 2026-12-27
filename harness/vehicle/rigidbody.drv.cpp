@@ -22,7 +22,7 @@ typedef void (CB3CollidingBody::*PFN_ci)(char, int);
 typedef void (CB3CollidingBody::*PFN_f)(float);
 PIN_METHOD(CB3CollidingBody, UpdateBodyPart, PFN_f);   // virtual slot 0
 #include "core/vec4init.h"
-CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
+CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
 PIN_METHOD(CB3CollidingBody, ResetTarget, PFN_v);
 PIN_METHOD(CB3CollidingBody, Arm, PFN_ci);
 PIN_METHOD(CB3CollidingBody, Reset, PFN_v);

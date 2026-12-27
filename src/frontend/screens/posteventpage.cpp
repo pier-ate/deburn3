@@ -78,8 +78,8 @@ static __forceinline void SetPromptBar(int textId, int style)
 static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 {
     it->text = text;
-    it->enabled = false;
-    it->highlight = false;
+    it->disabled = false;
+    it->isNew = false;
 }
 
 #include "frontend/drivermenu.h"        // FormatTextArgs
@@ -272,7 +272,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
 
     if (id < 0xF90) {
@@ -500,7 +500,7 @@ void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
     }
 }
@@ -636,7 +636,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }
     }
@@ -670,7 +670,7 @@ void CMaskScreenView::UpdateAutoLeave()
             return;
         }
         if (m_canAccept) {
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

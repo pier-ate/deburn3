@@ -203,7 +203,7 @@ void CPinText016::Touch() { g_ssSink[15] = (int)this; g_ssClob(); }
 typedef void (CPinText016::*PFN_Touch016)();
 PFN_Touch016 volatile g_pinTouch016 = &CPinText016::Touch;
 // 0xCD7F0: this=ECX, kept; calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
 
 extern "C" __declspec(dllexport) bool HarnessEntry_screens_016()
 {

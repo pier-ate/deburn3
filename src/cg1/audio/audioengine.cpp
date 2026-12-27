@@ -75,7 +75,7 @@ struct SBankRaw
     char          pad000[0x370];
     char          name[0x28];           // +0x370 path, backslash separators
     void         *list;                 // +0x398 (CSoundBank::m_list)
-    void         *handle;               // +0x39C (CSoundBank::m_39c) slot handle
+    void         *handle;               // +0x39C (CSoundBank::m_slotHandle) slot handle
     int           size;                 // +0x3A0 the size argument
     int           state;                // +0x3A4 (0x100 = just built / a load is pending)
     unsigned char refs;                 // +0x3A8
@@ -174,7 +174,7 @@ void CSoundBank::Unload()
         RwListFree(m_list);
         m_list = 0;
     }
-    m_39c = 0;
+    m_slotHandle = 0;
     m_state = 1;
 }
 
@@ -417,11 +417,11 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     AudioSetListenerMode(3);
     ls->m_effects = fx;
     SSoundConfig *cfg = (SSoundConfig *)config;     // the words of the player's set-up must be written as fields of the config
-    cfg->m_20 = (int)m_effects;
-    cfg->m_24 = (int)ls;
-    m_player.Init((SPlayerInit *)&cfg->m_20);
+    cfg->m_effects = (int)m_effects;
+    cfg->m_listeners = (int)ls;
+    m_player.Init((SPlayerInit *)&cfg->m_effects);
     m_banks.Init(m_effects, config->m_numBankSlots, config->m_bankSlotSizes);
-    m_voicePool.Init(config->m_numStreamVoices, m_effects, config->m_0c);
+    m_voicePool.Init(config->m_numStreamVoices, m_effects, config->m_streamPieces);
     m_streams.Init(config->m_streamMemorySize, config->m_numStreams, config->m_fileDevice, (BYTE *)config->m_streamMemory);
     SYSTEMTIME st;
     GetSystemTime(&st);
@@ -507,12 +507,12 @@ void CAudioMgrBase::Pause()
     ((CVoiceSlotPool *)&m->m_player)->SetPaused(true);
     struct Node { Node *next; int pad; CStreamVoice voice; };
     for (Node *n = (Node *)((CVoiceList *)&m->m_voicePool)->m_head; n; n = n->next) {
-        if (n->voice.state > 2 && !n->voice.m_195) {
+        if (n->voice.state > 2 && !n->voice.m_paused) {
             if (RwStreamGetState(n->voice.handle) == 6)
-                n->voice.m_196 = 1;
+                n->voice.m_wasPlaying = 1;
             RwStreamSetState(n->voice.handle, 3);
             n->voice.state = 8;
-            n->voice.m_195 = 1;
+            n->voice.m_paused = 1;
         }
     }
     ((CAudioStreamPool *)&m->m_streams)->SetPaused(true);
@@ -527,10 +527,10 @@ void CAudioMgrBase::Resume()
     ((CVoiceSlotPool *)&m->m_player)->SetPaused(false);
     struct Node { Node *next; int pad; CStreamVoice voice; };
     for (Node *n = (Node *)((CVoiceList *)&m->m_voicePool)->m_head; n; n = n->next) {
-        if (n->voice.state > 2 && n->voice.m_196 == 1) {
+        if (n->voice.state > 2 && n->voice.m_wasPlaying == 1) {
             RwStreamSetState(n->voice.handle, 2);
             n->voice.state = 6;
-            n->voice.m_195 = 0;
+            n->voice.m_paused = 0;
         }
     }
     ((CAudioStreamPool *)&m->m_streams)->SetPaused(false);
@@ -1005,20 +1005,20 @@ struct SPoolElem
 {
     char  m_pad00[0x130];
     void *m_table;                      // +0x130 onlineAlloc(count * 0x38)
-    int   m_134, m_138;
+    int   m_slotId, m_memorySize;
     int   m_count;                      // +0x13C
-    int   m_140;
+    int   m_numVoices;
     int   m_handle[2];                  // +0x144
     int   m_info[2];                    // +0x14C
     char  m_pad154[8];
     float m_15c, m_160;
     int   m_164;
     char  m_pad168[4];
-    int   m_16c;                        // +0x16C Rw1F9050 result
-    int   m_170;
+    int   m_stream;                        // +0x16C Rw1F9050 result
+    int   m_state;
     int   m_part[6];                    // +0x174 Rw1F63B0 results
     char  m_pad18c[8];
-    bool  m_194, m_195, m_196;
+    bool  m_open, m_paused, m_wasPlaying;
 };
 
 struct SZeroPair
@@ -1029,23 +1029,23 @@ struct SZeroPair
 static inline void ZeroPair(int *pair) { SZeroPair z; *(SZeroPair *)pair = z; }
 
 // FUNCTION: 0x001cb480 PoolElemInit
-// Initialises a voice-pool element: effects block, tables and the two RenderWare handles. m_16c must be stored
+// Initialises a voice-pool element: effects block, tables and the two RenderWare handles. m_stream must be stored
 // through a pointer local.
 void PoolElemInit(int effects, int scaled, SPoolElem *elem)
 {
-    int *effectsOut = &elem->m_16c;
+    int *effectsOut = &elem->m_stream;
     *effectsOut = Rw1F9050(effects, 0, 0, 0, 0);
     elem->m_15c = 0.0f;
     elem->m_160 = 0.0f;
     elem->m_table = g_onlineAlloc(0x38 * scaled, 0);
     elem->m_count = scaled;
-    elem->m_194 = false;
-    elem->m_170 = 0;
-    elem->m_195 = false;
-    elem->m_196 = false;
-    elem->m_134 = 0;
-    elem->m_138 = 0;
-    elem->m_140 = 0;
+    elem->m_open = false;
+    elem->m_state = 0;
+    elem->m_paused = false;
+    elem->m_wasPlaying = false;
+    elem->m_slotId = 0;
+    elem->m_memorySize = 0;
+    elem->m_numVoices = 0;
     elem->m_164 = 0;
     memset(elem->m_info, 0, sizeof(elem->m_info));
     memset(elem->m_handle, 0, sizeof(elem->m_handle));
@@ -1087,8 +1087,8 @@ struct SStreamVoiceFile
 bool CStreamVoice::OpenFile(const char *path, int b)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
-    m_195 = 0;
-    m_196 = 0;
+    m_paused = 0;
+    m_wasPlaying = 0;
     m_streamGroup = 0;
     flags18D = 0;
     int st = RwStreamGetState(handle);
@@ -1126,8 +1126,8 @@ bool CStreamVoice::OpenFile(const char *path, int b)
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
-    m_195 = 0;
-    m_196 = 0;
+    m_paused = 0;
+    m_wasPlaying = 0;
     v->fade = -1.0f;
     if (!v->m194) {
         OpenFile(path, b);
@@ -1212,7 +1212,7 @@ bool CStreamVoice::Close()
     Rw1F9350(handle, 0);
     m_open = false;
     state = 0;
-    m_196 = 0;
+    m_wasPlaying = 0;
     r->active = 0;
     return true;
 }
@@ -1230,7 +1230,7 @@ void CStreamVoice::Release()
         p++;
         n--;
     } while (n);
-    m_134 = 0;
+    m_slotId = 0;
     handle = 0;
     m_open = false;
     state = 0;
@@ -1252,14 +1252,14 @@ void CChannelLevels::SetLevel(int channel, float level)
 void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
 {
     if (voice->state == 6) {
-        voice->m_195 = 0;
+        voice->m_paused = 0;
         return;
     }
     RwStreamCmd_1F9310(voice->handle, flag != 0);
     RwStreamSetState(voice->handle, 2);
     voice->state = 6;
     voice->ApplyVolume();
-    voice->m_195 = 0;
+    voice->m_paused = 0;
 }
 
 // FUNCTION: 0x001cba60
@@ -1388,11 +1388,11 @@ struct SVoicePoolView
     CPool      *m_nodes;                // +0x14 (= &nodes)
     SPoolNode  *m_active;               // +0x18 nodes handed out
     int         m_count;                // +0x1C
-    int         m_20;
+    int         m_sliceSize;
     void       *m_table;                // +0x24 count * 8 bytes
-    int         m_28;
+    int         m_wholeSlotId;
     void       *m_mem;                  // +0x2C node storage
-    int         m_30;
+    int         m_soleVoice;
 };
 
 // FUNCTION: 0x001cbe00
@@ -1442,12 +1442,12 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
         v->m_nodes->m_free = head;
         v->m_active = 0;
     }
-    v->m_30 = 0;
+    v->m_soleVoice = 0;
 }
 
 // A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
 struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
-struct SVoiceRaw { char pad00[0x134]; int slotId; int m_138; };      // +0x134 slot in the pool's table
+struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
 struct SVoiceFree { char pad[0x10]; SVoiceNode *head; };
 struct SPoolSlot { int id; bool used; char pad05[3]; };
 struct SPoolRaw
@@ -1456,11 +1456,11 @@ struct SPoolRaw
     SVoiceFree *free;                   // +0x14
     SVoiceNode *head;                   // +0x18
     int         count;                  // +0x1C
-    int         m_20;                   // +0x20 per-slot size (Acquire)
+    int         sliceSize;                   // +0x20 per-slot size (Acquire)
     SPoolSlot  *slots;                  // +0x24
-    int         m_28;                   // +0x28
+    int         wholeSlotId;                   // +0x28
     char        pad2c[4];
-    int         m_30;                   // +0x30 nonzero: every slot is released together
+    int         soleVoice;                   // +0x30 nonzero: every slot is released together
 };
 
 // FUNCTION: 0x001cc010
@@ -1469,10 +1469,10 @@ void CVoicePool::Release(CStreamVoice *voice)
 {
     SPoolRaw *p = (SPoolRaw *)this;
     SVoiceRaw *v = (SVoiceRaw *)voice;
-    if (p->m_30) {
+    if (p->soleVoice) {
         for (int i = 0; i < p->count; i++)
             p->slots[i].used = false;
-        p->m_30 = 0;
+        p->soleVoice = 0;
     } else {
         int id = v->slotId;
         for (int i = 0; i < p->count; i++) {
@@ -1483,7 +1483,7 @@ void CVoicePool::Release(CStreamVoice *voice)
         }
     }
     v->slotId = 0;
-    v->m_138 = 0;
+    v->memorySize = 0;
     SVoiceNode *node = (SVoiceNode *)((char *)voice - 8);
     if (node->next)
         node->next->prev = node->prev;
@@ -1669,7 +1669,7 @@ struct SPoolSoundRaw
     char          pad68[4];
     int           value;                // +0x6C
     char          pad70[8];
-    float         m_78;                 // +0x78
+    float         frequency;                 // +0x78
     char          pad7C[0x85 - 0x7C];
     unsigned char volume;               // +0x85
     char          pad86[0x8A - 0x86];
@@ -1682,12 +1682,12 @@ struct SVoiceUpd
     char           pad00[0x0C];
     SPoolSoundRaw *sound;               // +0x0C
     char           pad10[0x1C - 0x10];
-    float          m_1C;                // +0x1C
-    float          m_20;                // +0x20
-    float          m_24;                // +0x24 release time left
-    float          m_28;                // +0x28 release time
+    float          volume;                // +0x1C
+    float          frequency;                // +0x20
+    float          releaseLeft;                // +0x24 release time left
+    float          releaseTime;                // +0x28 release time
     char           pad2C[4];
-    float          m_30;                // +0x30 fade-out time left
+    float          fade;                // +0x30 fade-out time left
     unsigned char  state;               // +0x34
     char           pad35;
     unsigned char  group;               // +0x36 stream group
@@ -1710,7 +1710,7 @@ struct SSetSoundRaw
     char          pad64[8];
     int           value;                // +0x6C
     char          pad70[8];
-    float         m_78;                 // +0x78
+    float         frequency;                 // +0x78
     float         m_minDist;            // +0x7C
     float         m_maxDist;            // +0x80
     char          pad84;
@@ -1723,9 +1723,9 @@ struct SSetVoiceRaw
     SSetSoundRaw  *sound;               // +0x0C
     char           pad10[0x0C];
     float          volume;              // +0x1C
-    float          m_20;                // +0x20
+    float          frequency;                // +0x20
     char           pad24[8];
-    float          m_2c;                // +0x2C
+    float          maxDistance;                // +0x2C
     char           pad30[6];
     unsigned char  group;               // +0x36
     unsigned char  flags;               // +0x37 bit 4: owned by a cue, bit 5: updated, bit 7: restart
@@ -1755,25 +1755,25 @@ void CVoice::SetParams(const CSoundParams *params)
             v->sound->m_maxDist = params->m_maxDistance;
             if (v->sound->handle)
                 RwSoundSetParam(v->sound->handle, 5, 1, params->m_maxDistance);
-            v->m_2c = params->m_maxDistance;
+            v->maxDistance = params->m_maxDistance;
         }
         if (params->m_frequency >= 0.0f)
-            v->m_20 = params->m_frequency;
+            v->frequency = params->m_frequency;
         float out;
         void *handle;
         if (0x10 & v->flags) {
-            v->sound->m_78 = v->m_20 * level;
+            v->sound->frequency = v->frequency * level;
             handle = v->sound->handle;
             if (handle) {
-                out = v->m_20 * level;
+                out = v->frequency * level;
                 RwSoundSetParam(handle, 6, 1, out);
             }
         } else {
             float base = g_streamBasePitch;
-            v->sound->m_78 = level * (v->m_20 * base);
+            v->sound->frequency = level * (v->frequency * base);
             handle = v->sound->handle;
             if (handle) {
-                out = level * (v->m_20 * base);
+                out = level * (v->frequency * base);
                 RwSoundSetParam(handle, 6, 1, out);
             }
         }
@@ -1833,25 +1833,25 @@ void CVoice::Update(float d)
         void *h;
         master = g_streamGroupLevels[v->group].master;
         if (v->flags & 0x10) {
-            v->sound->m_78 = v->m_20 * master;
+            v->sound->frequency = v->frequency * master;
             h = v->sound->handle;
             if (h) {
-                f = v->m_20 * master;
+                f = v->frequency * master;
                 RwSoundSetParam(h, 6, 1, f);
             }
         } else {
             float base = g_streamBasePitch;
-            v->sound->m_78 = master * (v->m_20 * base);
+            v->sound->frequency = master * (v->frequency * base);
             h = v->sound->handle;
             if (h) {
-                f = master * (v->m_20 * base);
+                f = master * (v->frequency * base);
                 RwSoundSetParam(h, 6, 1, f);
             }
         }
         if (!v->b3f)
-            f = v->m_1C * g_engineVolumeScale;
+            f = v->volume * g_engineVolumeScale;
         else
-            f = v->m_1C;
+            f = v->volume;
         f *= volume;
         if (f < 0.0f)
             f = 0.0f;
@@ -1862,21 +1862,21 @@ void CVoice::Update(float d)
         if (h)
             RwSoundSetParam(h, 7, 1, f);
         if (v->flags & 2) {
-            v->m_30 -= d;
-            if (v->m_30 < 0.0f) {
+            v->fade -= d;
+            if (v->fade < 0.0f) {
                 RwSoundStop((RwSound *)v->sound, 1);
                 v->flags &= 0xFC;
             }
         } else if (v->flags & 4) {
-            if (v->m_24 > 0.0f) {
+            if (v->releaseLeft > 0.0f) {
                 SPoolSoundRaw *snd = v->sound;
                 if (snd->flags & 2) {
-                    f = (v->m_24 / v->m_28) * ((float)snd->volume * (1.0f / 255.0f));
+                    f = (v->releaseLeft / v->releaseTime) * ((float)snd->volume * (1.0f / 255.0f));
                     snd->volume = (unsigned char)(unsigned)(f * 255.0f);
                     h = v->sound->handle;
                     if (h)
                         RwSoundSetParam(h, 7, 1, f);
-                    v->m_24 -= d;
+                    v->releaseLeft -= d;
                 } else {
                     v->flags &= 0xFB;
                 }
@@ -1952,7 +1952,7 @@ struct SStartVoiceRaw
     float           volume;             // +0x1C
     float           frequency;          // +0x20
     char            pad24[8];
-    float           m_2c;               // +0x2C
+    float           maxDistance;               // +0x2C
     float           fade;               // +0x30 fade-out time
     unsigned char   state;              // +0x34
     char            pad35;
@@ -2056,12 +2056,12 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
         v->sound->maxDist = 50.0f;
         if (v->sound->handle)
             RwSoundSetParam(v->sound->handle, 5, 1, 50.0f);
-        v->m_2c = 50.0f;
+        v->maxDistance = 50.0f;
     } else {
         v->sound->maxDist = params->m_maxDistance;
         if (v->sound->handle)
             RwSoundSetParam(v->sound->handle, 5, 1, params->m_maxDistance);
-        v->m_2c = params->m_maxDistance;
+        v->maxDistance = params->m_maxDistance;
     }
     if (params->m_vx == FLT_MIN && params->m_vy == FLT_MIN && params->m_vz == FLT_MIN) {
         CVec3f zero = {0.0f, 0.0f, 0.0f};
@@ -2086,8 +2086,8 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
                 RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
         }
     }
-    if (params->m_34 > 0.0f) {
-        v->fade = params->m_34;
+    if (params->m_fadeTime > 0.0f) {
+        v->fade = params->m_fadeTime;
         v->flags |= 3;
     } else {
         v->fade = 0.0f;
@@ -2316,7 +2316,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_pitch = -1.0f;
     m_frequency = -1.0f;
     m_pan = 1.175494351e-38f;
-    m_34 = 0.0f;
+    m_fadeTime = 0.0f;
     m_maxDistance = 50.0f;
     m_minDistance = 15.0f;
     m_voice = -1;

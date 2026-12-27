@@ -178,19 +178,19 @@ static __forceinline int PollLinkState()
     if (clock == 0xFFFF)
         clock = 0;
     NetConnIdle();
-    g_xnetLink.m_10 = clock;
-    return g_xnetLink.m_14;
+    g_xnetLink.m_pollClock = clock;
+    return g_xnetLink.m_status;
 }
 
-// The same poll with its result dropped (phase 1). ONLY-MATCHING: volatile, because the game still reads m_14 (0x966BF).
+// The same poll with its result dropped (phase 1). ONLY-MATCHING: volatile, because the game still reads m_status (0x966BF).
 static __forceinline int PollLinkDrop()
 {
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xFFFF)
         clock = 0;
     NetConnIdle();
-    g_xnetLink.m_10 = clock;
-    int status = *(MATCH_VOLATILE int *)&g_xnetLink.m_14;
+    g_xnetLink.m_pollClock = clock;
+    int status = *(MATCH_VOLATILE int *)&g_xnetLink.m_status;
     return status;
 }
 
@@ -252,7 +252,7 @@ void CB3OnlineConnectingPage::PollConnected()
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

@@ -46,20 +46,20 @@ struct CFeSpriteDef
     CVec2            size;              // +0x08
     CVec4            colour;            // +0x10
     CVec2            invSize;           // +0x20
-    int              m_28;              // +0x28 (text: string; icon: texture)
+    int              drawData;              // +0x28 (text: string; icon: texture)
     union {
-        float        m_2C;              // +0x2C (text sprites)
+        float        drawParam;              // +0x2C (text sprites)
         struct {
             unsigned char mode;         // +0x2C (icons: 0xF for kind 1)
             unsigned char kind;         // +0x2D
             unsigned char id;           // +0x2E
-            unsigned char m_2F;         // +0x2F
+            unsigned char vehicleClass;         // +0x2F
         };
     };
     union {
         struct {
-            unsigned char m_30;         // +0x30
-            unsigned char m_31;         // +0x31
+            unsigned char vehicleId;         // +0x30
+            unsigned char palette;         // +0x31
         };
         CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
     };
@@ -114,7 +114,7 @@ struct CFeSpriteDef
     void SetupStyledText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
     void SetupStyledTextB(float u0, float u1, float height, const CVec2 *anchor, const CVec2 *pivot, const unsigned short *text, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
     // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
-    // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
+    // textScale = 1 / size and drawParam = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
     // colour must stay after anchor/pivot.
     void SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
                           const CVec4 *colour, CFont *font, int extra);

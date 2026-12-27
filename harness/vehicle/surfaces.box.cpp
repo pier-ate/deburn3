@@ -36,9 +36,9 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *bodyA, CCollisio
     pair->flag = flag;
     pair->hullA = bodyA->hull;
     pair->matrixA = *bodyA->matrix;
-    pair->prevMatrixA = bodyA->prevMatrix;
+    pair->invMatrixA = bodyA->invMatrix;
     pair->hullB = bodyB->hull;
     pair->matrixB = *bodyB->matrix;
-    pair->prevMatrixB = bodyB->prevMatrix;
+    pair->invMatrixB = bodyB->invMatrix;
     return GenerateContacts(pair);
 }

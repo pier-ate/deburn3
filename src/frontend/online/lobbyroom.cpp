@@ -31,7 +31,7 @@
 #include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
 #include "net/fesprites.h"               // CFeSpriteSetup::SetupPanelEx
 #include "frontend/scrollbar.h"
-#include "frontend/online/messagereply.h"            // OnlineShowPrompt
+#include "frontend/online/messagereply.h"            // SentMailCallback
 #include "frontend/online/boardinput.h"              // g_feFade.m_strings.m_next
 #include "frontend/online/lobbypage.h"               // OnPlayerName
 #include "frontend/online/onlinefe.h"                // g_buddyClient, g_onlineLocales
@@ -102,7 +102,7 @@ bool CB3OnlineOpenLobbyPage::Open()
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_chatDisplay.Prepare(1);
     SetNameCallback(this);
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     ResetMenu();
     LayoutPlayerTable();
 
@@ -152,7 +152,7 @@ void CB3OnlineOpenLobbyPage::Update()
         UpdatePlayerSelected();
         return;
     case STATE_ADDING_FRIEND:
-        PollLeavePrompt();
+        PollFriendPrompt();
         return;
     case STATE_TYPING_MAIL:
         UpdateSendingMail();
@@ -185,7 +185,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
         switch (m_list.pos) {
         case ENTRY_CREATE_GAME:
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -193,7 +193,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
             return;
         case ENTRY_JOIN_GAME:
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -444,13 +444,13 @@ done:
 void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
 {
     unsigned __int64 hintFlags = g_widgetMgr.m_prompts.Raw<unsigned __int64>(0x10);
-    if (m_items[m_list.pos].enabled)
+    if (m_items[m_list.pos].disabled)
         hintFlags &= ~4ULL;
     else
         hintFlags |= 4;
     g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(hintFlags, 3);
-    if (g_game.input.MenuAccept(0) && !m_items[m_list.pos].enabled) {
+    if (g_game.input.MenuAccept(0) && !m_items[m_list.pos].disabled) {
         switch (m_list.pos) {
         case ENTRY_ADD_FRIEND:
             if (m_ownRow == m_playerPos.pos) {      // the own player's only entry: view profile
@@ -462,7 +462,7 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
                 return;
             }
             m_state = STATE_ADDING_FRIEND;
-            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)OnlinePromptCallbackA, this) == 0) {
+            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)LobbyAddUserCallback, this) == 0) {
                 FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
                 g_widgetMgr.m_prompts.Release();
             } else {
@@ -538,10 +538,10 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, text, 200);
             m_state = STATE_MAIL_SENT;
-            g_buddyClient.m_110Done = OnlineShowPrompt;
-            g_buddyClient.m_110User = this;
+            g_buddyClient.m_sendDone = SentMailCallback;
+            g_buddyClient.m_sendUser = this;
             int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
-                                                             BuddyErrorCallback, &g_buddyClient));
+                                                             BuddySendCallback, &g_buddyClient));
             if (error == 0) {
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
                 if (g_widgetMgr.m_messageBox.m_active)
@@ -598,8 +598,8 @@ done:
 static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
 {
     item->text = text;
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
 }
 
 // FUNCTION: 0x000a7ff0 ?ResetMenu@CB3OnlineOpenLobbyPage@@
@@ -780,20 +780,20 @@ void CB3OnlineOpenLobbyPage::LayoutPlayerTable()
     m_table.numRows = ROWS;
     m_table.cols = m_colTracks;
     m_table.workText = m_rowText;
-    m_table.m_00 = CVec2(-1.0f, -1.0f);
+    m_table.maxSize = CVec2(-1.0f, -1.0f);
     m_table.numCols = 1;
     m_table.cells = m_cells;
     m_colTracks[0].gap = krListIndent;
     m_colTracks[0].size = 216.0f;
-    m_colTracks[0].m_08 = false;
+    m_colTracks[0].flexible = false;
     m_rowTracks[0].gap = krListIndent;
     m_rowTracks[0].size = 26.0f;
-    m_rowTracks[0].m_08 = false;
+    m_rowTracks[0].flexible = false;
     int i;
     for (i = 1; i < ROWS; i++) {
         m_rowTracks[i].gap = 0.0f;
         m_rowTracks[i].size = 26.0f;
-        m_rowTracks[i].m_08 = false;
+        m_rowTracks[i].flexible = false;
     }
     for (i = 0; i < ROWS; i++) {
         m_labels[i].colour = g_feFade.colour;
@@ -883,8 +883,8 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
     return true;
 }
 
-// FUNCTION: 0x000a8e60 ?PollLeavePrompt@CB3OnlineOpenLobbyPage@@
-void CB3OnlineOpenLobbyPage::PollLeavePrompt()
+// FUNCTION: 0x000a8e60 ?PollFriendPrompt@CB3OnlineOpenLobbyPage@@
+void CB3OnlineOpenLobbyPage::PollFriendPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -933,7 +933,7 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
         return;
     }
 }
-void OnlinePromptCallbackB(char flag, void *user);
+void LobbyBanBuddyCallback(char flag, void *user);
 
 // FUNCTION: 0x000a8f80 ?PollMutePrompt@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 7: the "mute this player?" prompt. Accept (4) sends the request for the picked name
@@ -942,10 +942,10 @@ void CB3OnlineOpenLobbyPage::PollMutePrompt()
 {
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 4) {
-        g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
-        g_buddyClient.m_F0User = this;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyBanBuddyCallback;
+        g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
-            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
@@ -1063,8 +1063,8 @@ void CB3OnlineOpenLobbyPage::PollMailSentPrompt()
     }
 }
 
-// FUNCTION: 0x000a9420 ?OnlinePromptCallbackA@@YAXDPAX@Z
-void OnlinePromptCallbackA(char flag, void *user)
+// FUNCTION: 0x000a9420 ?LobbyAddUserCallback@@YAXDPAX@Z
+void LobbyAddUserCallback(char flag, void *user)
 {
     if (flag) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -1076,8 +1076,8 @@ void OnlinePromptCallbackA(char flag, void *user)
     g_widgetMgr.m_prompts.Prepare(4, 3);
 }
 
-// FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z
-void OnlinePromptCallbackB(char flag, void *user)
+// FUNCTION: 0x000a94c0 ?LobbyBanBuddyCallback@@YAXDPAX@Z
+void LobbyBanBuddyCallback(char flag, void *user)
 {
     if (flag) {
         g_widgetMgr.m_messageBox.DoRelease();

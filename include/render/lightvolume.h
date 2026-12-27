@@ -68,7 +68,7 @@ inline void CLightVolume::SetBox(const CLightBox &box)
 // The render states of the blur and trail passes and of a frame's start (trackmesh.cpp).
 void ResetBlurPassStates();     // 0x39140
 void SetBlurPassStates();       // 0x39D60
-void SetTrailPassStates();      // 0x39F60
+void SetWaterPassStates();      // 0x39F60
 void Render_Begin();             // 0x38D10
 
 #endif

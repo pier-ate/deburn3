@@ -470,7 +470,7 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(int, int id
             break;
         if (m_deliveredIds[i] == -1) {
             m_deliveredIds[i] = id;
-            m_114[i] = true;
+            m_delivered[i] = true;
         }
     }
 }
@@ -524,7 +524,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
     m_secondContinueDone = false;
     for (int i = 0; i < 8; i++) {
         m_deliveredIds[i] = -1;
-        m_114[i] = false;
+        m_delivered[i] = false;
     }
 }
 
@@ -533,7 +533,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 // node where they are is remembered per slot.
 void CModeCRacing::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
     m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
 }
 

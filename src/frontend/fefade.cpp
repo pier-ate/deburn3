@@ -365,7 +365,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     fade->m_timer = restart;
     fade->m_phase = CFeFade::PHASE_FORWARD;
     if (result < 3)
-        fade->m_pad = g_game.input.m_b38;
+        fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -385,7 +385,7 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
     fade->m_timer = restart;
     fade->m_phase = CFeFade::PHASE_BACK;
     if (result < 3)
-        fade->m_pad = g_game.input.m_b38;
+        fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)

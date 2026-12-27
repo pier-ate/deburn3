@@ -30,7 +30,7 @@
 bool CInput::ActivePadsConnected()
 {
     for (char i = 0; i < kNumPlayers; i++) {
-        if (m_b3b[i] && pads[padOfPlayer[i]].device->port == -1)
+        if (padAssigned[i] && pads[padOfPlayer[i]].device->port == -1)
             return false;
     }
     return true;
@@ -43,7 +43,7 @@ bool CInput::MenuAccept(char player)
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
         if (list[i] && list[i]->menu.rep[4].pressed) {
-            m_b38 = i;
+            acceptPad = i;
             return true;
         }
     }
@@ -57,7 +57,7 @@ bool CInput::MenuSelect(char player)
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
         if (list[i] && list[i]->menu.rep[5].pressed) {
-            m_b38 = i;
+            acceptPad = i;
             return true;
         }
     }
@@ -168,7 +168,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
             if (Abs(v) > g_k384A80)
                 pad->lastActive = g_timeNow;
             if (v > 0.0f) {
-                m_b38 = i;
+                acceptPad = i;
                 return true;
             }
         }
@@ -246,7 +246,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
             out[i] = &pads[i];
         return;
     }
-    if (m_b3b[player]) {
+    if (padAssigned[player]) {
         memset(out, 0, sizeof(CPad *) * kNumPads);
         out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
         return;
@@ -254,7 +254,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     for (char i = 0; i < kNumPads; i++)
         out[i] = &pads[i];
     for (char p = 0; p < kNumPlayers; p++) {
-        if (m_b3b[p])
+        if (padAssigned[p])
             out[padOfPlayer[p]] = 0;
     }
 }
@@ -405,7 +405,7 @@ bool CInput::Init()
     }
     for (char p = 0; p < kNumPlayers; p++) {
         padOfPlayer[p] = p;
-        m_b3b[p] = 0;
+        padAssigned[p] = 0;
         smallMotor[p] = 0.0f;
         largeMotor[p] = 0.0f;
         largeHold[p] = 0.0f;
@@ -417,7 +417,7 @@ bool CInput::Init()
         m_b80[p] = -1.0f;
         m_b88[p] = -1.0f;
     }
-    m_b38 = false;
+    acceptPad = false;
     rumbleOff = false;
     return true;
 }

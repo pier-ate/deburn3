@@ -107,12 +107,12 @@ int CompareResultEntries(const void *pa, const void *pb);
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
 // FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXH@Z
-// Takes in a change of the board (ApplyDecrease), re-sorts it and rebuilds the first and third cell of every
+// Takes in a change of the board (StoreRow), re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
 void CB3CrashResultsPage::AddRow(int arg)
 {
-    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
@@ -209,7 +209,7 @@ int CompareResultEntries(const void *pa, const void *pb)
 }
 
 extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
-#define g_fe_56D730 (g_fe_56D6B0[COL_SCORE])  // 0x0056D730
+#define g_feBoardScoreStyle (g_fe_56D6B0[COL_SCORE])  // 0x0056D730
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 struct SPromptOwner;
 struct SPromptText;
@@ -291,16 +291,16 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
         ResultNameText(name, g_fe_467A28[0][COL_SCORE], g_textBank->strings[0x2F0]);
-        g_fe_56D730.colour = g_fe_56D660.colour;
-        g_fe_56D730.scale = g_fe_56D660.scale;
-        g_fe_56D730.height = g_fe_56D660.height;
-        g_fe_56D730.font = g_fe_56D660.font;
-        g_fe_56D730.style = g_fe_56D660.style;
-        g_fe_56D730.m_30 = g_fe_56D660.m_30;
-        g_fe_56D730.text = g_fe_467A28[0][COL_SCORE];
-        g_fe_56D730.pivot = CVec2(1.0f, 0.5f);
+        g_feBoardScoreStyle.colour = g_fe_56D660.colour;
+        g_feBoardScoreStyle.scale = g_fe_56D660.scale;
+        g_feBoardScoreStyle.height = g_fe_56D660.height;
+        g_feBoardScoreStyle.font = g_fe_56D660.font;
+        g_feBoardScoreStyle.style = g_fe_56D660.style;
+        g_feBoardScoreStyle.m_30 = g_fe_56D660.m_30;
+        g_feBoardScoreStyle.text = g_fe_467A28[0][COL_SCORE];
+        g_feBoardScoreStyle.pivot = CVec2(1.0f, 0.5f);
         g_fe_467760[0][COL_SCORE].draw = (PTableCellCb)DrawPromptText;
-        g_fe_467760[0][COL_SCORE].record = &g_fe_56D730;
+        g_fe_467760[0][COL_SCORE].record = &g_feBoardScoreStyle;
         g_fe_467760[0][COL_SCORE].measure = (PTableCellCb)FeTextBoxSize;
     }
     screen->m_anchor = CVec2(krPanelX, krBoardAnchorY);

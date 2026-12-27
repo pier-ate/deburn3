@@ -51,7 +51,7 @@ static __declspec(noinline) void CallEdgeDp(CVec4 *pa, CVec4 *pb, CVec4 *pc)
 }
 static __declspec(noinline) void CallSnd(CPartDyn *p)
 {
-    p->UpdateFlyingBitsBones(p->m_hitStrength, p->m_180);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
+    p->UpdateFlyingBitsBones(p->m_hitStrength, p->m_fullHitStrength);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
     p->UpdatePartStates();                       // 0x12eb83: mov eax,edi
 }
 static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)

@@ -32,7 +32,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
 
 // 0x197AD0: progress=EDI.
 struct CRaceProgress;
-void ScoreShuntAward(CRaceProgress *p)
+void HandleBoostStart(CRaceProgress *p)
 {
     int v = g_s517a;                    // takes ESI so p lands in EDI (as the game)
     g_fp517();

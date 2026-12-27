@@ -108,7 +108,7 @@ bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int 
     spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId], DrawFeCaptionText);
     CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
     spr->textScale = *(CFeTextScale *)&ts;
-    *(int *)&spr->m_2C = (int)&m_shadowColour;
+    *(int *)&spr->drawParam = (int)&m_shadowColour;
     m_panel = 0;
     return true;
 }

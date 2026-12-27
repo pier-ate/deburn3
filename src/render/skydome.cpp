@@ -45,7 +45,7 @@ extern D3DSurface *g_effectTarget;              // 0x004A1D04
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
 extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 the dome's vertices
-extern int          g_effectDrawArg;            // 0x004A1CFC the dome's indices
+extern int          g_skyDomeUpperIndexData;            // 0x004A1CFC the dome's indices
 extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/world environment.cpp)
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; debug/entitymgr.cpp)
 
@@ -59,7 +59,7 @@ struct SDomeVert
     SDomeVert() {}                                      // must stay: it decides where the array lies in memory
 };
 extern SDomeVert g_domeVerts[33 * 8 - 1];       // 0x004D7060 (33 rings of 8 without the last vertex, which is not uploaded)
-extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
+extern int   g_skyDomeLowerIndexData;                  // 0x004A1D00 (second index buffer pointer)
 
 // FUNCTION: 0x00032020
 // Builds one half of the sky dome (pass 0: the lower one, mirrored by k; pass 1: the upper one): 33 rings of 8 vertices
@@ -91,14 +91,14 @@ void BuildSkyDome(int pass)
         vRange = krLowerSkyV1;
         vbOffset = vertexBytes;
         base = vertices;
-        indexDest = (unsigned short *)g_effectDrawArg2;
+        indexDest = (unsigned short *)g_skyDomeLowerIndexData;
     } else {
         k = 1.0f;
         vLo = krSkyDomeStart;
         vRange = krSkyTop;
         vbOffset = 0;
         base = 0;
-        indexDest = (unsigned short *)g_effectDrawArg;
+        indexDest = (unsigned short *)g_skyDomeUpperIndexData;
     }
     float angle = 0.0f;
     float y0 = k * skirt;
@@ -241,7 +241,7 @@ void DrawSkyDome(int mode)
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };
     D3DDevice_SetPixelShaderConstant(0, half, 1);
-    LightDraw(5, 0x540, g_effectDrawArg);
+    LightDraw(5, 0x540, g_skyDomeUpperIndexData);
     D3DDevice_SetStreamSource(0, NULL, 0);
 }
 
@@ -259,8 +259,8 @@ void PushEffectTarget()
 #include "core/startvalue.h"
 // The `= 0` must stay: such globals lie in a block of their own.
 D3DVertexBuffer *g_effectVB = 0;                         // 0x004A1CF8
-int g_effectDrawArg = 0;                                 // 0x004A1CFC
-int g_effectDrawArg2 = 0;                                // 0x004A1D00
+int g_skyDomeUpperIndexData = 0;                                 // 0x004A1CFC
+int g_skyDomeLowerIndexData = 0;                                // 0x004A1D00
 D3DSurface *g_effectTarget = 0;                          // 0x004A1D04
 D3DSurface *g_effectSavedTarget = 0;                     // 0x004A1D08
 D3DSurface *g_effectSavedDepth = 0;                      // 0x004A1D0C

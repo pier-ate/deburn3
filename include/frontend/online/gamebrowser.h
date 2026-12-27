@@ -19,7 +19,7 @@ struct SOnlineGameEntry
     char         name[0x20];            // +0x00
     int          m_trackLo, m_trackHi, m_crashEventLo, m_crashEventHi;
     int          m_gameId;                  // +0x30 (-1 when unused)
-    unsigned     distance;              // +0x34 (sort key, ascending; 0x7FFFFFFF when unused)
+    unsigned     rankDifference;              // +0x34 (sort key, ascending; 0x7FFFFFFF when unused)
     int          m_gameMode;
     int          players;               // +0x3C (sort key, descending)
     int          maxPlayers;            // +0x40 (sort key, descending)
@@ -55,10 +55,10 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int mode, void *filter);  // 0xA9590 (this on the stack)
     bool SelectRow(int row);            // 0xAA240 (this ESI, row EAX): fills the request block from a session
-    void SetRowHeader(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
+    void SetRowMode(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
     void ShowLobbyError(int code);      // 0xA98E0 (this EAX, code on the stack, ret 4)
     bool IsBelowLimit(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
-    void SetRowLabel(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
+    void SetRowCarClass(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
     bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box
     bool ShowResults();                 // 0xA9D10 (this on the stack, ret 4): shows the found games (or the empty-list prompt)
@@ -93,7 +93,7 @@ public:
     int               m_count;                      // +0x1920 sessions found
     void             *m_filter;                     // +0x1924
     int               m_mode;                       // +0x1928
-    unsigned          m_distance;                   // +0x192C
+    unsigned          m_ownRank;                   // +0x192C
     int               m_cur;                        // +0x1930 entries filled / selected
     int               m_1934;
     int               m_1938;
@@ -123,9 +123,9 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchM
 // The game-list filter CB3OnlineOptimatchMenuPage::m_filter points at.
 struct SOnlineFilter
 {
-    int   group;                        // +0x00
-    short type;                         // +0x04 1..3 distance class
-    short level;                        // +0x06 5 = any
+    int   language;                        // +0x00
+    short rankLimit;                         // +0x04 1..3 distance class
+    short gameMode;                        // +0x06 5 = any
 };
 
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0

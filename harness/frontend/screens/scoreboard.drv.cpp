@@ -31,14 +31,14 @@ UTF16 g_fe_467A28[9][5][35];
 CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 UTF16 g_thousandSep;
-void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
+void *volatile g_p394e[] = { g_feBoardGridBytes, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
-void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
+void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.
 void CB3TableComponent::DoRelease() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.

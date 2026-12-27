@@ -67,7 +67,7 @@ struct CRaceProgress : public CB3FinishedScore
     int       numLaps;                  // 0x2C4
     float     lapTime;                  // 0x2C8
     float     lapStartTime;             // 0x2CC
-    float     startTimer;               // 0x2D0 (racer+0x13A0) the time limit, < 0 for none
+    float     timeLimit;               // 0x2D0 (racer+0x13A0) the time limit, < 0 for none
     bool      perfectLap;               // 0x2D4 no crash so far in this lap,
     bool      lastLapPerfect;           // 0x2D5 and in the last one
     bool      burnoutLap;               // 0x2D6 boosting since the start of this lap,
@@ -174,7 +174,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     nonFatalHitTime;          // 0x5E8
     CRacer   *contactRacer;             // 0x5EC (racer+0x16BC) the racer that hit this one last,
     float     contactTime;              // 0x5F0 (racer+0x16C0) and when, -1 for never
-    float     boost;                    // 0x5F4 (racer+0x16C4) the state of the car, 1 whole, 0 wrecked (not its boost)
+    float     carHealth;                    // 0x5F4 (racer+0x16C4) the state of the car, 1 whole, 0 wrecked (not its boost)
     int       livesLeft;                // 0x5F8 (racer+0x16C8) cars left to wreck, -1 where they are not counted
     float     distanceOffset;           // 0x5FC
     CRacerEndBlock finalScore;          // 0x600 (racer+0x16D0) the score as it was when the race ended
@@ -228,16 +228,16 @@ struct CRaceProgress : public CB3FinishedScore
     float     angerRate;                // 0x1320 (racer+0x23F0) aggression that a slam adds
     float     maxAggression;            // 0x1324 (racer+0x23F4)
     char      pad1328[0x133C - 0x1328];
-    float     m133C;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
+    float     catchupAllowedTime;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
     char      pad1340[0x1347 - 0x1340];
-    bool      m1347;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (SModeSlot::Update)
+    bool      wantsBoost;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (SModeSlot::Update)
     char      pad1348[0x1370 - 0x1348];
     CCarEntity *car;                    // 0x1370 (racer+0x2440) the car (local players and AI drivers)
     char      pad1374[0x1380 - 0x1374];
     int       attackMode;               // 0x1380 (racer+0x2450) AI drivers: CAIOwner::m_attackMode
     char      pad1384[0x138C - 0x1384];
     signed char nextCheckpoint;         // 0x138C (racer+0x245C) AI drivers: index into the speed profile's entries
-    bool      m138D;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
+    bool      crashProtected;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
     char      pad138E[0x1700 - 0x138E];
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
@@ -250,7 +250,7 @@ struct CRaceProgress : public CB3FinishedScore
     float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) lap progress / lap length, 0 if unset
     // score.cpp. The racer is reached through the back pointer at +0xC8.
     void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
-    bool EitherMet(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
+    bool CheckIfNeedRevenge(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
     bool TimeSinceMarkA(float margin);          // 0x00198190 (this=EAX, ret 4)
     bool TimeSinceMarkB(float margin);          // 0x001981D0 (this=EAX, ret 4)
     bool TimeSinceMarkC(float margin);          // 0x00198210 (this=EAX, ret 4)

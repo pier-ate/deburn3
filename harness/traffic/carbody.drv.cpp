@@ -26,8 +26,8 @@ struct CVehicle;
 #include "vehicle/contactstore.h"
 CRumbleHead g_rumbleHead;               // 0x005A3AA0
 #include "core/vec4init.h"
-extern CVec4F g_vecZero4A3830;                 // 0x004A3830
-void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_vecZero4A3830 };
+extern CVec4F g_carVecZero;                 // 0x004A3830
+void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_carVecZero };
 int __stdcall ResetPartRecord(CInertiaView *rec);
 void SetPartInertia(CInertiaView *rec, const float *box);
 float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,

@@ -27,7 +27,7 @@ char g_fe_468678[72];                   // q33x: boardbase.cpp's
 char g_fe_56C880[0x1000], g_fe_56C884[0x1000], g_fe_56C898[0x1000];
 const char *g_fe_56C988, *g_fe_56C9D8;
 
-void *volatile g_p30Escape[] = { g_fe_56D810, g_fe_467980, g_fe_467760, &g_fe_56D850, g_fe_56C850, &g_raceState,
+void *volatile g_p30Escape[] = { g_feBoardGridBytes, g_fe_467980, g_fe_467760, &g_fe_56D850, g_fe_56C850, &g_raceState,
                                  &g_textBank };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob(); }
@@ -159,7 +159,7 @@ int            g_buttonTextIds[10];
 // esc284: g_promptButtons unescaped (game: R283 W0 A0): void *volatile g_p394Escape[] = { g_promptButtons };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
-// g_fe_56D810: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
+// g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
 extern char g_fe_467738[];
 // SFeStep: frontend/online/boardinput.h (esc491)
 extern char g_fe_468678[];
@@ -219,7 +219,7 @@ void CB3BackgroundComponent::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     SS_NEED();
     g_ssClob();
@@ -267,7 +267,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
 extern CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
+                              g_feBoardGridBytes, g_fe_467738, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
@@ -295,7 +295,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     CScreenItemI14 *item = &g_screen;
     item->AddRow(n);
     item->ReplaceRow((int)row);
-    s->ApplyDecrease((int)row);
+    s->StoreRow((int)row);
     s->Open(n);
     s->PollPrompts();
     s->PollPromptsReady();

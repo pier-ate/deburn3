@@ -53,8 +53,8 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, boo
 }
 
 CB3CarSelectState g_state120;
-// esc329: re-escaped g_fe_463C08 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_eventRequest, &g_fe_463C08 };
+// esc329: re-escaped g_pickedSeriesSlot (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape[] = { &g_eventRequest, &g_pickedSeriesSlot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int idx, int msg)
 {

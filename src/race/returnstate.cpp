@@ -61,8 +61,8 @@ void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
             m_prevId = 0xBA38E6DCA6D42A7Fui64;
             return;
         case 24:
-            ((CB3PlayerCameraManager *)context)->m_f9 = true;
-            ((CB3PlayerCameraManager *)context)->m_c8 = 0.0f;
+            ((CB3PlayerCameraManager *)context)->m_flyAutoOrbit = true;
+            ((CB3PlayerCameraManager *)context)->m_flyOrbitAngle = 0.0f;
             return;
         }
         return;

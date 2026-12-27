@@ -478,7 +478,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
 }
 
 // FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXMPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@Z@Z
-// Lays out a string in a font: invSize/m_28 keep the font, the text and 1/width; the sprite is
+// Lays out a string in a font: invSize/drawData keep the font, the text and 1/width; the sprite is
 // `height` high and as wide as the text, placed at anchor - pivot * size.
 void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
@@ -486,7 +486,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     // The three stores must go through named pointers.
     CFont **fontSlot = (CFont **)&invSize.x;
     const unsigned short **textSlot = (const unsigned short **)&invSize.y;
-    float *invWidth = (float *)&m_28;
+    float *invWidth = (float *)&drawData;
     *fontSlot = font;
     *textSlot = text;
     float sw = w * height;
@@ -516,7 +516,7 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
     SetupFontText(height, font, anchor, pivot, colour, text, DrawFeCaptionText);
     CVec2 ts(1.0f / size.x, 1.0f / size.y);
     textScale = *(CFeTextScale *)&ts;
-    *(int *)&m_2C = extra;
+    *(int *)&drawParam = extra;
 }
 
 // What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
@@ -978,10 +978,10 @@ void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ES
 // Sets the sprite up as the grid `data` (SFeGridLayout) at anchor - pivot * size.
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
-    *(const void **)&m_30 = data;
+    *(const void **)&vehicleId = data;
     *(int *)((char *)this + 0x34) = *(int *)&m_38[0];
     invSize = *anchor;
-    *(CVec2 *)&m_28 = *pivot;       // must be one CVec2 copy
+    *(CVec2 *)&drawData = *pivot;       // must be one CVec2 copy
     CVec2 off = *pivot * *size;
     pos = *anchor - off;
     this->size = *size;
@@ -1585,7 +1585,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr)
         }
     }
     spr->size = total;
-    spr->pos = spr->invSize - *(CVec2 *)&spr->m_28 * total;
+    spr->pos = spr->invSize - *(CVec2 *)&spr->drawData * total;
 }
 
 // FUNCTION: 0x001c4ee0
@@ -1604,7 +1604,7 @@ void CFeSpriteDef::SetupCaptionTextB(float u0, float u1, float height, const uns
     SetupFontText(height, font, anchor, pivot, colour, text, DrawFeCaptionTextB);
     CVec2 ts(1.0f / size.x, 1.0f / size.y);
     textScale = *(CFeTextScale *)&ts;
-    *(int *)&m_2C = extra;
+    *(int *)&drawParam = extra;
 }
 
 // ---- 0x001C4FA0 text rectangles (set B) ----------------------------------------------------------

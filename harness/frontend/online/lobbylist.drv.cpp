@@ -34,7 +34,7 @@ bool CInput::MenuAccept(char player)
     if (player < 0)
         g_scInSink[2] = 1;
     g_scInClob();
-    m_b38 = padOfPlayer[0];
+    acceptPad = padOfPlayer[0];
     return pads[1].index != 0;
 }
 static void __fastcall ScInMenuSink(int a, int b) { g_scInSink[20] = a + b; g_scInClob2(); }

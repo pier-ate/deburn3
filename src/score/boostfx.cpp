@@ -71,11 +71,11 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
-// flame strength and the blur blend factors (m_04, m_08, m_0c, m_10, m_20) from the boost
+// flame strength and the blur blend factors (m_speedBlur, m_blurStrength, m_0c, m_10, m_20) from the boost
 // state and the car's speed (in mph).
 // Must stay: every step written as two statements (step, then clamp), `dt * 2.0f` written out each time.
-// The steps for m_04 and m_08 look odd (above the wanted value it adds and clamps down to it: a jump), and m_08's test looks
-// at m_04; both are in the original.
+// The steps for m_speedBlur and m_blurStrength look odd (above the wanted value it adds and clamps down to it: a jump), and m_blurStrength's test looks
+// at m_speedBlur; both are in the original.
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -123,10 +123,10 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     } else {
         t = 0.0f;
     }
-    if (m_04 > t)
-        { m_04 = m_04 + dt * 2.0f; m_04 = MinF(m_04, t); }
+    if (m_speedBlur > t)
+        { m_speedBlur = m_speedBlur + dt * 2.0f; m_speedBlur = MinF(m_speedBlur, t); }
     else
-        { m_04 = m_04 - dt * 2.0f; m_04 = MaxF(m_04, t); }
+        { m_speedBlur = m_speedBlur - dt * 2.0f; m_speedBlur = MaxF(m_speedBlur, t); }
 
     float u;
     if (mph > krFlameSpeedLow) {
@@ -137,10 +137,10 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     } else {
         u = 0.0f;
     }
-    if (m_04 > u)
-        { m_08 = m_08 + dt * 2.0f; m_08 = MinF(m_08, u); }
+    if (m_speedBlur > u)
+        { m_blurStrength = m_blurStrength + dt * 2.0f; m_blurStrength = MinF(m_blurStrength, u); }
     else
-        { m_08 = m_08 - dt * 2.0f; m_08 = MaxF(m_08, u); }
+        { m_blurStrength = m_blurStrength - dt * 2.0f; m_blurStrength = MaxF(m_blurStrength, u); }
 }
 
 // FUNCTION: 0x00179c90 ?ComputeBoostFx@@
@@ -151,19 +151,19 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
                               CB3PlayerCameraManager *flow)
 {
     CONV_ALIGN_NEED();
-    float a = LerpF(krBlurIdleScale, 0.45f, bar->m_04);
-    float b = LerpF(krBlurIdleFade, 0.985f, bar->m_04);
-    float v = LerpF(krBlurIdleAmount, 1.0f, bar->m_04);
+    float a = LerpF(krBlurIdleScale, 0.45f, bar->m_speedBlur);
+    float b = LerpF(krBlurIdleFade, 0.985f, bar->m_speedBlur);
+    float v = LerpF(krBlurIdleAmount, 1.0f, bar->m_speedBlur);
     // MATCH_VOLATILE (ONLY-MATCHING): the game reads the blur scales again after the CQuat::ToMatrix calls below.
-    MATCH_VOLATILE float *scale = &fx->m_08;
-    fx->m_00 = krBlurCentreX;
-    fx->m_04 = krBlurCentreY;
+    MATCH_VOLATILE float *scale = &fx->m_scaleX;
+    fx->m_centreX = krBlurCentreX;
+    fx->m_centreY = krBlurCentreY;
     scale[0] = a;
     scale[1] = a;
     fx->m_10 = b;
     fx->m_14 = fx->m_10;
     fx->m_18 = 1.0f;
-    fx->m_1c = v;
+    fx->m_amount = v;
 
     if (flow->m_flags & 0x20) {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
@@ -177,8 +177,8 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
-        fx->m_00 = d + 0.5f;
-        fx->m_08 += fabs(d) * krBlurLeanGain;
+        fx->m_centreX = d + 0.5f;
+        fx->m_scaleX += fabs(d) * krBlurLeanGain;
         fx->m_dir = dir;
     } else {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
@@ -192,15 +192,15 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
-        fx->m_00 = d + 0.5f;
-        fx->m_08 += fabs(d) * krBlurBackGain;
+        fx->m_centreX = d + 0.5f;
+        fx->m_scaleX += fabs(d) * krBlurBackGain;
         fx->m_dir = dir;
     }
 
     float inv = 1.0f / view->m_70;
     float s = view->m_74 * inv * 0.75f;
-    fx->m_08 *= inv;
-    fx->m_0c *= s;
+    fx->m_scaleX *= inv;
+    fx->m_scaleY *= s;
 }
 
 // FUNCTION: 0x00179f30
@@ -244,20 +244,20 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
     CB3PlayerCameraManager *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
-        fx->m_58 = racer->progress.boostBar.m_08 * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
+        fx->m_strength = racer->progress.boostBar.m_blurStrength * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {
-        fx->m_58 = 0.5f;
-        fx->m_00 = krBlurCentreX;
-        fx->m_04 = krBlurCentreY;
-        float *scale = &fx->m_08;
+        fx->m_strength = 0.5f;
+        fx->m_centreX = krBlurCentreX;
+        fx->m_centreY = krBlurCentreY;
+        float *scale = &fx->m_scaleX;
         scale[0] = krBlurIdleScale;
         scale[1] = krBlurIdleScale;
         float *fade = &fx->m_10;
         fade[0] = krBlurIdleFade;
         fade[1] = fade[0];
         fx->m_18 = 1.0f;
-        fx->m_1c = 0.0f;
+        fx->m_amount = 0.0f;
     }
     fx->m_94 = 0.0f;
 }

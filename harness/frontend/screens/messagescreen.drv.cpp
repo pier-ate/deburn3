@@ -37,7 +37,7 @@ void CB3BackgroundComponent::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     SS_NEED();
     g_ssClob();

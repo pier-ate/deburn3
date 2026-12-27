@@ -72,22 +72,21 @@ void CListenerRef::Update(const CVec3f *pos, float time)
 }
 
 // FUNCTION: 0x001ca080
-// Sets the way it looks, not its up vector: the names of SetUp and SetFront are exchanged (CB3SoundListener::Update
-// passes the car's at vector here and its up vector to SetFront).
-void CListenerRef::SetUp(const CVec3f *up)
+// Sets the way it looks.
+void CListenerRef::SetAt(const CVec3f *at)
 {
     CListenerData *f = m_data;
-    CVec3f v = {up->x, up->y, up->z};
+    CVec3f v = {at->x, at->y, at->z};
     f->m_at = v;
     UpdateRight(this);
     m_data->m_dirty |= LISTENER_NEW_AT;
 }
 
 // FUNCTION: 0x001ca130
-void CListenerRef::SetFront(const CVec3f *front)
+void CListenerRef::SetUpVector(const CVec3f *up)
 {
     CListenerData *f = m_data;
-    CVec3f v = {front->x, front->y, front->z};
+    CVec3f v = {up->x, up->y, up->z};
     f->m_up = v;
     UpdateRight(this);
     m_data->m_dirty |= LISTENER_NEW_UP;

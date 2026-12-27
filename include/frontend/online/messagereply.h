@@ -14,7 +14,7 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     void CancelWait();                  // 0xAFBE0 (this ECX): leaves state 1, hides the 0xF40 widget
     void PollPrompt();                  // 0xAFB60 (this on the stack, ret 4): state 5
-    void PollAccept();                  // 0xB0160 (this unused): state 2, accepts when the prompt answers
+    void PollResultPrompt();                  // 0xB0160 (this unused): state 2, accepts when the prompt answers
 
     void UpdateMenu();                      // 0xAFCD0 (this EAX)
     void UpdateKeyboard();                      // 0xAFF30 (this on the stack, ret 4)
@@ -31,10 +31,10 @@ typedef char CheckSize_COnlineScreen3ABE14[sizeof(CB3OnlineReadMailMenuPage) == 
 
 // 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
 // the lobby's handler slot (0x57C2BC) by 0xB0270.
-void OnlineSetLeavePrompt(bool variant, void *user);    // cb(ok, user) of the buddy client
+void MailBanBuddyCallback(bool variant, void *user);    // cb(ok, user) of the buddy client
 
 // 0xAFC00 (cdecl callback, no direct callers): shows the two-button prompt 2 (the texts 0x2D, or
 // 0xBB / 0xBA by `mode`) and clears the mark of the roster row `index` when it is visible.
-void OnlineShowPrompt(bool online, int index, int mode, void *user);
+void SentMailCallback(bool online, int index, int mode, void *user);
 
 #endif

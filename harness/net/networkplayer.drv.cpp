@@ -35,7 +35,7 @@ void PostMsg08(CNetMsgHeader *m);
 void PostMsg0A(CNetMsgHeader *m);
 void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
-void ClearPlayerFlag4B0(CNetPlayer *p);
+void ClearPlayerLive(CNetPlayer *p);
 
 int g_netClock;
 volatile int g_sink;
@@ -97,13 +97,13 @@ struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
 struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
-struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
+struct SEntryRing { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SEntryRing *r, SRingEntry *e);
 struct SPeerRec { char pad[0xa3]; };
 struct SPeerMsg { char pad[0x30]; };
 void PackPeer(SPeerMsg *m, const SPeerRec *r);
 void UnpackPeer(const SPeerMsg *m, SPeerRec *r);
-struct CNetMsgBlob : CNetMsgHeader { unsigned size; int m_14; char data[1]; void Post(unsigned n, const void *src, int v); };
+struct CNetMsgBlob : CNetMsgHeader { unsigned size; int offset; char data[1]; void Post(unsigned n, const void *src, int v); };
 
 // NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
@@ -161,8 +161,8 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc5
 struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
 struct CPoseMatrix : CMatrix { bool Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2); };
 // 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
-struct SNetCarInput { char pad00[2]; unsigned char m_flags; unsigned char m_23; char pad04; unsigned char m_25, m_26; char pad07; int m_28; char pad0c[4]; };
-struct SPoseTail { int m_00; int m_04; unsigned char m_08; char pad09[0x10 - 0x09]; int m_10; char pad14[1]; unsigned char m_15, m_16; char pad17[0x20 - 0x17]; };
+struct SNetCarInput { char pad00[2]; unsigned char buttons; unsigned char shortUpdate; char pad04; unsigned char goodStart, boostStart; char pad07; int powerslide; char pad0c[4]; };
+struct SPoseTail { int m_00; int carState; unsigned char finishFlags; char pad09[0x10 - 0x09]; int powerslide; char pad14[1]; unsigned char goodStart, boostStart; char pad17[0x20 - 0x17]; };
 struct CPoseMatrixFull : CMatrix
 {
     bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
@@ -174,7 +174,7 @@ void *volatile g_escSession[] = { &g_session };
 
 
 // no direct callers: address-taken
-void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
+void (*volatile g_clr)(CNetPlayer *) = ClearPlayerLive;
 
 // p4_net targets
 bool __stdcall AllPeersReady(CNetPlayer *p);
@@ -271,7 +271,7 @@ void SCrashCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bo
         g_fp();
         *p = n;
     }
-    g_cpB = m_2429;
+    g_cpB = m_driver;
     g_cpA = (int)m_towed + m_isTrailer + (int)unused + noNet + (int)limit;
 }
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
@@ -300,7 +300,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->ApplyBufferedUpdate((SRingEntry *)h);
     p->ApplyRaceCarDataForPrediction(m, s);
     p->ResetForGame();
-    g_sink += ((CB3NetworkPlayer *)p)->CB3NetworkPlayer::Vfn00((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
+    g_sink += ((CB3NetworkPlayer *)p)->CB3NetworkPlayer::Prepare((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
     p->RegisterMessages();
     p->UpdatePing();
     ApplyCarPose(s, p, (SRingEntry *)h);

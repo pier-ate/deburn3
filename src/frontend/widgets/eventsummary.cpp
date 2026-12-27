@@ -188,7 +188,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     ((struct CTexture **)icon)[0x30 / 4] = g_feArrowTexture[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
     icon->invSize = g_iconRects[0].uv0;
-    *(CVec2 *)&icon->m_28 = g_iconRects[0].uv1;
+    *(CVec2 *)&icon->drawData = g_iconRects[0].uv1;
     {
         CVec2 iconSize(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.5f, 0.5f);

@@ -12,8 +12,8 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt);          // 0x16
 struct CCamPathObj
 {
     char  pad00[0x960];
-    float m_960;                // +0x960 length
-    int   m_964;                // +0x964 number of keys (the CKey array, 0x30 each, starts at +0)
+    float m_length;                // +0x960 length
+    int   m_numKeys;                // +0x964 number of keys (the CKey array, 0x30 each, starts at +0)
     void BuildTangents();       // 0x163870 (this=EAX; cameratuning.cpp)
     CVec4 PosAt(float t);       // 0x163C90 (this=EDX, return slot=EAX, t on the stack, ret 4; cameratuning.cpp)
 };

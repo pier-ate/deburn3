@@ -73,7 +73,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     float w = HudFontTextWidth(font, text);
     *(CFont **)&invSize.x = font;
     *(const unsigned short **)&invSize.y = text;
-    *(float *)&m_28 = 1.0f / w;
+    *(float *)&drawData = 1.0f / w;
     float sw = w * height;
     CVec2 sz(sw, height);
     CVec2 off(pivot->x * sw, pivot->y * height);
@@ -125,7 +125,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *
 {
     CB3VSelectComponent *m = &g_w558;
     m->SetupDefault(list, items, w);
-    m->SetItemDisabled(idx, b);
+    m->SetItemEnabled(idx, b);
     m->StartSlide(b, !b);
     m->Release();
     BarCallerA(t);

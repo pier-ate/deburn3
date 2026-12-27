@@ -127,7 +127,7 @@ __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, flo
         s->pos.z = pos.z;
         s->range = range;
         s->halfSize = size * 0.5f;
-        s->m_14 = m14;
+        s->pushDistance = m14;
         s->dir.x = d.x;
         s->dir.y = d.y;
         s->dir.z = d.z;
@@ -164,8 +164,8 @@ static __declspec(noinline) void XmmBusy8()
 // FxWheelLineSparks (0x17FB10) and SpawnCrashSmokeTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
 // SpawnCrashSmokeTrail (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
-CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
-void *volatile harness_escape_steam[] = {&g_vecZero4A3830};
+CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
+void *volatile harness_escape_steam[] = {&g_carVecZero};
 // FxSpawnSteam (0x1820D0) / FxSpawnGlass (0x1824C0) are the real bodies in src/physics/corona.cpp; callees in corona.streak.cpp.
 SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
 void *volatile harness_escape_kinds[] = {g_fxSteamKinds};

@@ -192,7 +192,7 @@ public:
     float          m_djVolume;          // +0x620
     char           m_624[4];
     float          m_identVolume;       // +0x628
-    bool           m_62c;               // +0x62C stops the DJ; only ever cleared
+    bool           m_djOff;               // +0x62C the DJ option is off: he does not talk (set by CSoundMgr::ApplyOptions, CGameOptions::ApplySound)
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus
     bool           m_62e;               // +0x62E
     bool           m_skipped;           // +0x62F the start button skipped the song this frame

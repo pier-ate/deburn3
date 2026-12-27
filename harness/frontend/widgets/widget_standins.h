@@ -97,8 +97,8 @@ void FeFreeRootSprite(CFeSpriteDef *node)
 {
     g_feSink[8] = (int)node;
     g_feClob();
-    g_feSink[9] = node->m_28;
-    g_feSink[10] = node->m_28 + 1;
+    g_feSink[9] = node->drawData;
+    g_feSink[10] = node->drawData + 1;
     for (int i = 0; i < g_feSink[11]; i++) {    // reuses ESI
         g_feClob();
         g_feSink[12] = i;
@@ -190,8 +190,8 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
                              float b)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    m_28 = a;
-    m_2C = b + 1.0f;
+    drawData = a;
+    drawParam = b + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_feFade.m_white;
@@ -233,7 +233,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     *(const unsigned short **)&invSize.y = text;
     *(CFont **)&invSize.x = font;
     float sw = height * w;
-    *(float *)&m_28 = 1.0f / w;
+    *(float *)&drawData = 1.0f / w;
     CVec2 off(*pivot * CVec2(sw, height));
     pos = *anchor - off;
     size = CVec2(sw, height);
@@ -243,7 +243,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     float w = MeasureFontText(font, text);
     *(CFont **)&invSize.x = font;
     *(const unsigned short **)&invSize.y = text;
-    *(float *)&m_28 = 1.0f / w;
+    *(float *)&drawData = 1.0f / w;
     float sw = w * height;
     CVec2 sz(sw, height);
     CVec2 off(pivot->x * sw, pivot->y * height);

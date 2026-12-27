@@ -19,7 +19,7 @@ struct CRoadNode
 struct CRoadTrack
 {
     void          *m_points;            // +0x00 (read by 0x174740)
-    int            m_04;
+    int            m_distances;
     CRoadNode     *m_nodes;             // +0x08
     unsigned short m_count;             // +0x0C
     bool           m_loops;             // +0x0E
@@ -100,7 +100,7 @@ struct CAIPathState
     char   m_pad20[0x70 - 0x20];
     CVec4  m_70;                        // +0x70
     char   m_pad80[0x151 - 0x80];
-    bool   m_151;                       // +0x151 selects m_70 over m_10
+    bool   m_diverted;                       // +0x151 selects m_70 over m_10
 
     CVec4Raw GetDirection();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
 

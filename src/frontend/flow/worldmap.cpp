@@ -49,7 +49,7 @@ extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp) the pro
 // 0x66C40 change places.
 #define g_menuMusicMode IN_OBJECT(g_soundMgr, 0x68D4, int *)      // 0x00411BE4
 #define g_menuSongChosen IN_OBJECT(g_soundMgr, 0x6905, bool *)    // 0x00411C15
-#define g_viewSlot4CFAD0_ IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
+#define g_viewSlot0 IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
 // The car class (g_eventRequest.m_carClasses) from the class' id.
 static __forceinline int EventKindOf(CgsID id)
@@ -186,7 +186,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
         return;
     case STATEMSG_ENTER: {
         SProfileRecord *profile = g_profile;
-        g_viewSlot4CFAD0_.SetName((const UTF16 *)profile->name);
+        g_viewSlot0.SetName((const UTF16 *)profile->name);
         if (b == (int)&g_menuFlow.m_carSelect) {
             int mode;
             if (g_widgetMgr.m_satNav.m_isCrashJunction)

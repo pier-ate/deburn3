@@ -511,13 +511,13 @@ void DrawStreamDebug(CDebugDisplay *d)
         SStreamBlock *blk = ws->ReadyB(slot);
         if (!blk)
             return;
-        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackTris, 0);
+        WalkMesh(blk->collision, &pos, (void *)StreamDebugCallbackTris, 0);
     } else {
         void *ctx = (void *)d->i14;
         SStreamBlock *blk = ws->ReadyB(slot);
         if (!blk)
             return;
-        WalkMesh(blk->m_A0, &pos, (void *)StreamDebugCallbackLines, ctx);
+        WalkMesh(blk->collision, &pos, (void *)StreamDebugCallbackLines, ctx);
     }
     DrawQueuedDebugVerts();
 }

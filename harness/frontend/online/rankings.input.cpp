@@ -15,7 +15,7 @@ bool CInput::MenuAccept(char player)
     if (player < 0)
         g_inSink[2] = 1;
     g_inClob();
-    m_b38 = padOfPlayer[0];
+    acceptPad = padOfPlayer[0];
     return pads[1].index != 0;
 }
 // 0x17810/0x17850/0x17890/0x17990: this=EDX, player=AL, returns AL.

@@ -22,7 +22,7 @@ struct CAppState
     int   m_25fc;                       // 0x25FC
     float m_textX;                      // 0x2600 the cursor of the debug readout (0x14470)
     float m_textY;                      // 0x2604
-    bool  m_2608;                       // 0x2608
+    bool  m_showRatioBars;                       // 0x2608
     bool  m_2609;                       // 0x2609 only written (0x15F10)
     int   m_260c;                       // 0x260C only written (0x15F10)
 
@@ -50,6 +50,6 @@ extern int  g_420C5C;                   // 0x00420C5C
 // Debug text callback (0x14470): text, then three floats printed in a row, then a flag (red when set).
 typedef void (*AppCallback)(const char *text, float a, float b, float c, bool flag);
 extern AppCallback g_appCallback;       // 0x00499E4C
-void AppCallback14470(const char *text, float a, float b, float c, bool flag);   // 0x00014470 (app/appstate)
+void DebugReadout(const char *text, float a, float b, float c, bool flag);   // 0x00014470 (app/appstate)
 
 #endif

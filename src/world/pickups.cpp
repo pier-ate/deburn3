@@ -63,13 +63,13 @@ static inline void ClearTimer(CEnvTimer *t)
 class CEnvReader
 {
 public:
-    virtual void V0();
+    virtual void Open();
     virtual void Close();                           // slot 1
     virtual void Read(void *dest, int size);        // slot 2
-    virtual void V3();
+    virtual void Write();
     virtual void Seek(__int64 offset, int whence);  // slot 4
-    virtual void V5();
-    virtual void V6();
+    virtual void Update();
+    virtual void Cancel();
     virtual int  Poll();                            // slot 7
 };
 
@@ -78,7 +78,7 @@ class CSessionPads
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
     virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
     virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
@@ -450,12 +450,12 @@ void CB3GameData::Update()
 // Once both halves have finished, clear everything and release the environment's lock.
 void CB3GameData::Shutdown()
 {
-    if (!m_589 || !m_58A)
+    if (!m_trackSet || !m_eventSet)
         return;
     m_lock = 0;
     m_mode = 0x18;
-    m_589 = false;
-    m_58A = false;
+    m_trackSet = false;
+    m_eventSet = false;
     g_pickupState[0] = 0;
     g_pickupState[4] = 0;
     g_pickupState[1] = 0;

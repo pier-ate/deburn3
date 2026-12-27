@@ -61,7 +61,7 @@ struct SMainMenuView
     void          *vtable;              // +0x00
     unsigned short cursor;              // +0x04 the row to start on (the low half of the int MainMenuNextPage reads)
     char           m_06[2];
-    bool           disabled[5];         // +0x08 (`enabled` in screens/mainmenu.cpp: set = greyed; the flow clears all five)
+    bool           disabled[5];         // +0x08 (`disabled` in screens/mainmenu.cpp: set = greyed; the flow clears all five)
     char           m_0D[3];
     int            state;               // +0x10 0 = the prompt box is up, 1 = the list runs
     CFeListPos     list;                // +0x14
@@ -122,8 +122,8 @@ void OpenMergedMainMenu()
     for (int i = 0; i < kMergedRows; i++) {
         int o = kMergedToOriginal[i];
         v->items[i].text = g_textBank->strings[kText[o]];
-        v->items[i].enabled = disabled[o];
-        v->items[i].highlight = false;
+        v->items[i].disabled = disabled[o];
+        v->items[i].isNew = false;
         v->help[i] = g_textBank->strings[kHelp[o]];
     }
     // the row to start on: the merged index of the original row (XBOX LIVE's is MULTIPLAYER)
@@ -174,8 +174,8 @@ void CMpChoiceScreen::Open(int cursor)
     m_items[CHOICE_LOCAL].text = s_localLabel;
     m_items[CHOICE_ONLINE].text = g_textBank->strings[0x1C0];                // ONLINE
     for (int i = 0; i < CHOICE_COUNT; i++) {
-        m_items[i].enabled = false;     // (set = greyed)
-        m_items[i].highlight = false;
+        m_items[i].disabled = false;     // (set = greyed)
+        m_items[i].isNew = false;
     }
     m_help[CHOICE_LOCAL] = g_textBank->strings[0x358 / 4];       // RACE OR CRASH AGAINST ANOTHER PLAYER
     m_help[CHOICE_ONLINE] = g_textBank->strings[0x35C / 4];      // PLAY BURNOUT 3 ONLINE
@@ -199,7 +199,7 @@ void CMpChoiceScreen::Open(int cursor)
 void CMpChoiceScreen::Leave(int code, bool accept)
 {
     g_feFade.m_result = code;
-    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = accept ? 3 : 4;

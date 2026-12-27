@@ -43,7 +43,7 @@ void CB3OnScreenKeyboardComponent::PressKey(CFeIdPair page)
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };
 typedef void (CS1Pinned::*PFN_S1Touch)();
 PIN_METHOD(CS1Pinned, Touch, PFN_S1Touch);
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; return true; }
 
 // Sound cues (this=EAX); Play comes from fe_standins.h (FE_STANDIN_PLAY).
 void CSfxPlayer::PlayKbMove() { g_s1Sink[12] = (int)this; g_s1Clob(); }

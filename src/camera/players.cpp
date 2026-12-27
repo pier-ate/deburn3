@@ -111,28 +111,28 @@ void CB3BehaviourFlyAround::Init(int player, int arg)
         strcpy(m_name, "Player 1");
     else
         strcpy(m_name, "Player 2");
-    m_60 = 0;
+    m_padIndex = 0;
     m_invertPitch = false;
     m_autoOrbit = false;
 }
 
 // FUNCTION: 0x0015c070
-// Switches the camera on: it keeps the car's matrix, finds the pad to read (m_60) and begins by circling round the car, or
+// Switches the camera on: it keeps the car's matrix, finds the pad to read (m_padIndex) and begins by circling round the car, or
 // with m_startStill set, standing still.
 bool CB3BehaviourFlyAround::Begin(CCamOut *out)
 {
     __declspec(align(16)) CMatrix frame;    // ONLY-MATCHING: unused, gives the game's aligned stack
     unsigned char who;
-    if (!g_game.input.m_b3b[(signed char)m_player])
+    if (!g_game.input.padAssigned[(signed char)m_player])
         who = -1;
     else
         who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
     // The pointer local must stay: m_racerSlot is then read again behind the copy.
-    CMatrix *dst = (CMatrix *)m_10;
+    CMatrix *dst = (CMatrix *)m_carMatrix;
     CopyMatrix(*dst, *g_slotCars[m_racerSlot].car->matrix);
     m_prevRacerSlot = m_racerSlot;
     m_autoOrbit = false;
-    m_60 = who != 1;
+    m_padIndex = who != 1;
     if (m_startStill == 0) {
         m_moveMode = 3;
         Setup(out);
@@ -222,7 +222,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
     if (m_prevRacerSlot != m_racerSlot)
         RetargetCall(m_racerSlot, out, this);
-    CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_60];
+    CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_padIndex];
     float a8 = 0.0f;
     if (rec->m_pad->m_active)
         a8 = rec->m_pad->m_a8;
@@ -307,7 +307,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
         CopyMatrix(cur, *car);
         break;
     case 2:
-        cur.row[3] -= ((CMatrix *)m_10)->row[3];
+        cur.row[3] -= ((CMatrix *)m_carMatrix)->row[3];
         cur.row[3] += car->row[3];
         break;
     case 1: {

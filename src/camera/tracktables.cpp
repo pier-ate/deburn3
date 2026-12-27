@@ -61,8 +61,8 @@ struct STrackPoint { float x, y; };                     // a CVec2 without const
 extern const STrackPoint g_trackPointTable[NUM_TRACKS] = {      // 0x0039F5C0 map point, GetTrackPoint
 #include "trackpoints.inc"
 };
-// The names the readers declare them by: `extern float g_fe_39F530[]` (frontend/satnav.h), `extern const CVec2 g_trackPoints[]`
-#pragma comment(linker, "/alternatename:?g_fe_39F530@@3PAMA=?g_trackSideTable@@3QBMB")
+// The names the readers declare them by: `extern float g_trackOutlineSides[]` (frontend/satnav.h), `extern const CVec2 g_trackPoints[]`
+#pragma comment(linker, "/alternatename:?g_trackOutlineSides@@3PAMA=?g_trackSideTable@@3QBMB")
 #pragma comment(linker, "/alternatename:?g_trackPoints@@3QBUCVec2@@B=?g_trackPointTable@@3QBUSTrackPoint@@B")
 
 // FUNCTION: 0x001586f0

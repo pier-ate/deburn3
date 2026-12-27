@@ -17,7 +17,7 @@ bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 {
     pair->hullA = body->hull;
     pair->matrixA = *body->matrix;
-    pair->prevMatrixA = body->prevMatrix;
+    pair->invMatrixA = body->invMatrix;
     pair->dataB = body->shapeData;
     pair->hullB = (CHull *)body->shape;
     if (!body->fixedAxis)

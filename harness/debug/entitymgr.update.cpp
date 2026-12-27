@@ -19,7 +19,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
             out[i] = &pads[i];
         return;
     }
-    if (m_b3b[player]) {
+    if (padAssigned[player]) {
         memset(out, 0, sizeof(CPad *) * kNumPads);
         out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
         return;
@@ -27,7 +27,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     for (char i = 0; i < kNumPads; i++)
         out[i] = &pads[i];
     for (char p = 0; p < kNumPlayers; p++) {
-        if (m_b3b[p])
+        if (padAssigned[p])
             out[padOfPlayer[p]] = 0;
     }
 }

@@ -134,7 +134,7 @@ bool CStreamVoice::Close()
     g_fmFp();
     g_fmSink2 = handle + state;
     g_fmFp();
-    g_fmSink2 = m_196 + m_195;
+    g_fmSink2 = m_wasPlaying + m_paused;
     return true;
 }
 

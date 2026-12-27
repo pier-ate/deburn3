@@ -52,7 +52,7 @@ struct CLaneInfo
 // A lane entry of the 0x00625BAC table (0x1A0B00).
 struct CLaneEntry
 {
-    int        m_00;
+    int        percents;
     CLaneInfo *info;                    // +0x04
 };
 #define g_laneEntries IN_OBJECT(g_world, 0x171ac, CLaneEntry (*)[])  // 0x00625BAC

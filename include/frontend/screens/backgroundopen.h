@@ -63,7 +63,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         w->FadeTo(-1.0f);
-        w->Update();
+        w->LayPattern();
         return true;
     }
     case 0: {
@@ -88,7 +88,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             ((CFeSpriteDef *)w->m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         w->FadeTo(0.8f);
-        w->Update();
+        w->LayPattern();
         return true;
     }
     case 10: {
@@ -101,7 +101,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)w->m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         w->FadeTo(-1.0f);
-        w->Update();
+        w->LayPattern();
         return true;
     }
     case 2: {
@@ -146,18 +146,18 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     case 4:
     default:
         w->Start(0);
-        w->Update();
+        w->LayPattern();
         return true;
     case 7:
         return true;
     case 9:
         if (w->m_loadingShown) {
             w->FadeTo(1.0f);
-            w->Update();
+            w->LayPattern();
             return true;
         }
         w->FadeTo(0.8f);
-        w->Update();
+        w->LayPattern();
         return true;
     case 11:
         w->m_handle = 0;

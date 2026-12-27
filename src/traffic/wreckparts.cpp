@@ -84,8 +84,8 @@ struct SEnvPlanes
 {
     char      pad[0x11D0];
     SEnvPlane pl[6];                            // +0x11D0
-    bool      m_1350;
-    bool      m_1351;
+    bool      m_frontFacesOn;
+    bool      m_allFacesOn;
 };
 
 extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
@@ -213,11 +213,11 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
         CCarEntity *e = (CCarEntity *)c;
         e->m_force = Vec4Add(e->m_force, iv);
     }
-    float *out = c->m_damage->m_ff0;
+    float *out = c->m_damage->ramKick;
     out[0] = kick.x;
     out[1] = kick.y;
     out[2] = kick.z;
-    c->m_damage->m_ff0[3] = g_worldTime;
+    c->m_damage->ramKick[3] = g_worldTime;
     bool state1 = (unsigned char)c->m_driverKind == 1;
     c->m_atRest = 0;
     g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, state1);
@@ -319,7 +319,7 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
         pl.n = Vec4Cross(Vec4Sub(pl.c, box->pl[0].b), Vec4Sub(pl.a, box->pl[0].b));
         pl.n.Normalise();
     }
-    box->m_1350 = true;
+    box->m_frontFacesOn = true;
 }
 
 #pragma inline_depth(0)
@@ -370,7 +370,7 @@ void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *t
     box->pl[5].c.v = v[4].v;
     box->pl[5].n.v = t[2].v;
     box->pl[5].n.Normalise();
-    box->m_1351 = true;
+    box->m_allFacesOn = true;
 }
 #pragma inline_depth()
 
@@ -426,8 +426,8 @@ void CB3VehiclePhysics::Arm(char value, int)
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
         }
-        m_116B = 0;
-        m_116C = m_matrix->row[3].y;
+        m_crashSteering = 0;
+        m_crashStartHeight = m_matrix->row[3].y;
     }
 }
 
@@ -461,7 +461,7 @@ void CB3VehiclePhysics::Reset()
     t->m_hdr.arr[2] = t->m_c;
     t->m_hdr.arr[3] = t->m_d;
     t->m_hdr.arr[4] = t->m_e;
-    m_116C = 9999.0f;
+    m_crashStartHeight = 9999.0f;
 }
 
 // FUNCTION: 0x00125cf0

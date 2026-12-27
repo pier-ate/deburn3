@@ -37,8 +37,8 @@ struct CVehicle : public CCarFieldsAfter<CCarVtbl>
     char          m_4AC0;                   // +0x4AC0
     char          m_boostStartJolt;         // +0x4AC1 the pad has shaken for this boost start
     char          m_mayCrash;               // +0x4AC2 the player may crash the car on purpose
-    char          m_4AC3;                   // +0x4AC3
-    char          m_4AC4;                   // +0x4AC4 boosts without the button
+    char          m_aftertouchAllowed;                   // +0x4AC3
+    char          m_autoBoost;                   // +0x4AC4 boosts without the button
     char          m_aftertouched;           // +0x4AC5 the player has steered the wreck in this crash
     char          m_crashbreakerReady;      // +0x4AC6
     char          m_slowMotion;             // +0x4AC7

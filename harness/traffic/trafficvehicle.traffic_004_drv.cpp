@@ -16,7 +16,7 @@ extern volatile int g_sink, g_sink2;
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
 {
     CONV_STACK(link); CONV_STACK(dist); CONV_STACK(pos); CONV_STACK(lane); CONV_STACK(keep);
-    g_sink = m_ahead + m_48;
+    g_sink = m_ahead + m_exitOffset;
     g_fp();
     *link = 0;
     *dist = *pos + lane;
@@ -43,7 +43,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
     g_fp();
     g_sink = a; g_sink2 = b; g_sink = a + b;
     m_ahead = (unsigned char)flags;
-    m_48 = (unsigned char)scripted;
+    m_exitOffset = (unsigned char)scripted;
     g_sink = (int)path;
 }
 
@@ -57,5 +57,5 @@ extern "C" __declspec(dllexport) void HarnessEntry_traffic_004(CB3TrafficVehicle
     }
     d->m_speed = d->m_route->m_speed;
     d->UpdateLink();
-    g_sink = d->m_17a;
+    g_sink = d->m_placeFlags;
 }

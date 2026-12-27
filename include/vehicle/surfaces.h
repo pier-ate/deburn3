@@ -42,7 +42,7 @@ struct CSlotPair
     char    pad07[5];
 };
 #define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
-struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_isTrailer; };   // +0x116B, +0x2428
+struct CPairFlowCar { char pad00[0x116B]; char m_crashSteering; char pad116C[0x2428 - 0x116C]; char m_isTrailer; };   // +0x116B, +0x2428
 struct CFlowCar;                        // race/flowrecord.h
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90 (seen through CPairFlowCar here)
 

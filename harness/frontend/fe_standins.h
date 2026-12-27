@@ -20,7 +20,7 @@ bool CInput::MenuAccept(char player)
     if (player < 0)
         g_feSink[2] = 1;
     g_feClob1();
-    m_b38 = padOfPlayer[0];
+    acceptPad = padOfPlayer[0];
     return pads[1].index != 0;
 }
 #endif

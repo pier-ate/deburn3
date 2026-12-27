@@ -88,32 +88,32 @@ bool CB3MyBurnoutPage::Activate()
     // Every entry must be written through a pointer of its own.
     CMenuItem *items = m_items;
     items->text = g_textBank->strings[0x1AF];
-    items->enabled = false;
-    items->highlight = false;
+    items->disabled = false;
+    items->isNew = false;
     CMenuItem *second = &m_items[1];
     second->text = g_textBank->strings[0x36E];
-    second->enabled = false;
-    second->highlight = false;
+    second->disabled = false;
+    second->isNew = false;
     CMenuItem *third = &m_items[2];
     third->text = g_textBank->strings[0x283];
-    third->enabled = false;
-    third->highlight = false;
+    third->disabled = false;
+    third->isNew = false;
     CMenuItem *fourth = &m_items[3];
     fourth->text = g_textBank->strings[0x1B0];
-    fourth->enabled = false;
-    fourth->highlight = false;
+    fourth->disabled = false;
+    fourth->isNew = false;
     CMenuItem *fifth = &m_items[4];
     fifth->text = g_textBank->strings[0x1B1];
-    fifth->enabled = false;
-    fifth->highlight = false;
+    fifth->disabled = false;
+    fifth->isNew = false;
     CMenuItem *sixth = &m_items[5];
     sixth->text = g_textBank->strings[0xDC];
-    sixth->enabled = false;
-    sixth->highlight = false;
+    sixth->disabled = false;
+    sixth->isNew = false;
     CMenuItem *seventh = &m_items[6];
     seventh->text = g_textBank->strings[0xBE3];
-    seventh->enabled = false;
-    seventh->highlight = false;
+    seventh->disabled = false;
+    seventh->isNew = false;
     m_808 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
     g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xC9]);
@@ -139,7 +139,7 @@ void CB3MyBurnoutPage::Update()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (P23Raw<short>(player, 0x40)) {
         m_selection = EntryList(this)->pos;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -199,19 +199,19 @@ struct SStatsView                                                    // the scre
 };
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
-extern CVec4F g_fe_4A2C70;              // 0x004A2C70 shadow colour
+extern CVec4F g_driverStatsHiddenColour;              // 0x004A2C70 shadow colour
 // The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
 extern CVec4F g_driverPictureColour;
 extern CVec2 g_driverPicturePos, g_driverPicturePivot, g_driverPictureSize, g_driverPictureUV0, g_driverPictureUV1;
 #include "core/vec2init.h"
-extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
-#define g_fe_403698 ((CVec2 &)g_fe_403698Data)
-extern SVec2Init g_fe_4036A0Data;  // 0x004036A0 icon size
-#define g_fe_4036A0 ((CVec2 &)g_fe_4036A0Data)
-extern SVec2Init g_fe_4036D0Data[];  // 0x004036D0
-#define g_fe_4036D0 ((CVec2 *)g_fe_4036D0Data)
-extern SVec2Init g_fe_4036A8Data[];  // 0x004036A8
-#define g_fe_4036A8 ((CVec2 *)g_fe_4036A8Data)
+extern SVec2Init g_driverStatsSizeData;  // 0x00403698 list size
+#define g_driverStatsSize ((CVec2 &)g_driverStatsSizeData)
+extern SVec2Init g_driverStatsIconSizeData;  // 0x004036A0 icon size
+#define g_driverStatsIconSize ((CVec2 &)g_driverStatsIconSizeData)
+extern SVec2Init g_driverStatsIconUV1Data[];  // 0x004036D0
+#define g_driverStatsIconUV1 ((CVec2 *)g_driverStatsIconUV1Data)
+extern SVec2Init g_driverStatsIconUV0Data[];  // 0x004036A8
+#define g_driverStatsIconUV0 ((CVec2 *)g_driverStatsIconUV0Data)
 #define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -258,7 +258,7 @@ static __forceinline void ShowStatsList(SStatsView *v)
 {
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(288.0f, 112.0f);
-    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &g_fe_403698, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &g_driverStatsSize, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
 }
 
 // 0x7C210 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters elsewhere.
@@ -322,10 +322,10 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
                 } else if (col == 1) {
                     v->icons[row].cell.colour = g_feFade.m_white;
-                    v->icons[row].cell.pivot = g_fe_4036A0;
+                    v->icons[row].cell.pivot = g_driverStatsIconSize;
                     v->icons[row].cell.m_18 = g_driverPicturePivot;
-                    v->icons[row].cell.m_20 = g_fe_4036A8[row];
-                    v->icons[row].cell.m_28 = g_fe_4036D0[row];
+                    v->icons[row].cell.uv0 = g_driverStatsIconUV0[row];
+                    v->icons[row].cell.uv1 = g_driverStatsIconUV1[row];
                     v->icons[row].tex = g_driverIconsTexture;
                     v->list.calls[row * 3 + col].draw = (void *)DrawFeIcon;
                     v->list.calls[row * 3 + col].text = (void *)FeDrawIconTextAt;
@@ -373,7 +373,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                 v->cells[row * 3 + col].font = g_graphicsManager.m_font;
                 v->cells[row * 3 + col].style = 0;
                 if (col == 1)
-                    v->cells[row * 3 + col].colour = g_fe_4A2C70;
+                    v->cells[row * 3 + col].colour = g_driverStatsHiddenColour;
             }
         }
         for (row = 0; row < v->list.rows; row++) {
@@ -460,14 +460,14 @@ CVec2 g_driverPicturePivot(0.5f, 0.5f);                           // 0x00403668
 CVec2 g_driverPictureSize(240.0f, 272.0f);                       // 0x00403670 (0x403678: the gap in front of the 16-byte colour)
 CVec4F g_driverPictureColour(1.0f, 1.0f, 1.0f, 1.0f);              // 0x00403680
 CVec2 g_driverPictureUV1(1.0f, 1.0f);                           // 0x00403690
-SVec2Init g_fe_403698Data(336.0f, 272.0f);               // 0x00403698
-SVec2Init g_fe_4036A0Data(48.0f, 60.8f);                 // 0x004036A0
-SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
+SVec2Init g_driverStatsSizeData(336.0f, 272.0f);               // 0x00403698
+SVec2Init g_driverStatsIconSizeData(48.0f, 60.8f);                 // 0x004036A0
+SVec2Init g_driverStatsIconUV0Data[5] = {                         // 0x004036A8
     SVec2Init(0.0f, 0.0f), SVec2Init(0.25f, 0.5f), SVec2Init(0.25f, 0.0f), SVec2Init(0.0f, 0.5f), SVec2Init(0.5f, 0.0f),
 };
-SVec2Init g_fe_4036D0Data[5] = {                         // 0x004036D0
+SVec2Init g_driverStatsIconUV1Data[5] = {                         // 0x004036D0
     SVec2Init(0.25f, 0.5f), SVec2Init(0.5f, 1.0f), SVec2Init(0.5f, 0.5f), SVec2Init(0.25f, 1.0f), SVec2Init(0.75f, 0.5f),
 };
 CVec2 g_driverPictureUV0(0.0f, 0.0f);                           // 0x004A2C60
-CVec4F g_fe_4A2C70(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A2C70
+CVec4F g_driverStatsHiddenColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A2C70
 // ==== end of data ====

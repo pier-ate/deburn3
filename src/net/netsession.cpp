@@ -144,7 +144,7 @@ struct SListenerSlot32View
 };
 
 class __single_inheritance Unk;
-struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
+struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
 void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());
 
 // One of the 24 message entries of a player record (0xC0 bytes); its constructor 0x1A9C40 only returns this.
@@ -165,7 +165,7 @@ CNetSession::CNetSession()
     char *rec = (char *)this + 0x9A60;
     for (int n = 8; n != 0; n--) {
         ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
-        func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::Func_1A9C40);
+        func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
         rec += 0x4DB0;
     }
 }
@@ -189,7 +189,7 @@ void CNetSession::Construct()
     CXNetLink *link = &m_link;
     link->Reset();
     link->m_recvBuf = g_linkRecvBuffer;
-    link->m_08 = 0x8000;
+    link->m_recvBufSize = 0x8000;
     link->m_recvSize = 0x400;
     CNetPlayer **playerRing = m_freePlayers;
     CNetPlayer *playerRec = m_playerPool;
@@ -234,7 +234,7 @@ bool CNetSession::Prepare(int online)
             if (linkStatus == XNETLINK_CONNECTED)
                 return false;
             if (linkStatus == XNETLINK_READY) {
-                m_link.m_40 = true;
+                m_link.m_connected = true;
                 m_phase = linkStatus;
             } else {
                 m_connecting = false;
@@ -251,8 +251,8 @@ bool CNetSession::Prepare(int online)
         if (clock == 0xFFFF)
             clock = 0;
         NetConnIdle();
-        m_link.m_10 = clock;
-        int linkStatus = m_link.m_14;
+        m_link.m_pollClock = clock;
+        int linkStatus = m_link.m_status;
         if (linkStatus == 1)
             return false;
         m_connecting = false;
@@ -320,10 +320,10 @@ static inline int NetLinkPoll(CXNetLink *link)
     if (clock == 0xFFFF)
         clock = 0;
     NetConnIdle();
-    // MATCH_VOLATILE: the game loads m_14 after NetConnIdle although Update drops the result (plain: the
+    // MATCH_VOLATILE: the game loads m_status after NetConnIdle although Update drops the result (plain: the
     // load is removed, 0xFC710 37; volatile 23).
-    link->m_10 = clock;
-    int status = *(MATCH_VOLATILE int *)&link->m_14;
+    link->m_pollClock = clock;
+    int status = *(MATCH_VOLATILE int *)&link->m_status;
     return status;
 }
 

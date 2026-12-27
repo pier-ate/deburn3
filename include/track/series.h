@@ -57,8 +57,8 @@ public:
     virtual void Construct();               // 0x0002D380 reset
     virtual bool Prepare();               // 0x0002D400 start
     virtual void Release();               // 0x0002D490 stop
-    virtual void Slot3();               // NullFunction
-    virtual void Slot4();               // NullFunction
+    virtual void Destruct();               // NullFunction
+    virtual void Update();               // NullFunction
     virtual void OnEndOfChallenge();               // 0x0002D510 next stage
     virtual void OnChallengeRestart();               // 0x0002D530 restart series
     virtual void OnChallengeFinishDriving();               // 0x0002D560 stage finished
@@ -71,14 +71,14 @@ public:
 
     int          m_type;                  // +0x04
     CSeriesInfo *m_info;                // +0x08
-    int          m_0c;                  // +0x0C
+    int          m_event;                  // +0x0C
     int          m_stage;               // +0x10
     int          m_points[kSeriesRacers];       // +0x14
     int          m_lastPoints[kSeriesRacers];   // +0x2C
     char         m_order[kSeriesRacers];        // +0x44 racer index by position
     char         m_lastOrder[kSeriesRacers];    // +0x4A
-    int          m_50;                  // +0x50
-    int          m_54;                  // +0x54
+    int          m_totalPoints;                  // +0x50
+    int          m_totalTakedowns;                  // +0x54
     bool         m_started;             // +0x58
 };
 

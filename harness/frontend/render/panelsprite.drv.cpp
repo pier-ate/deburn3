@@ -30,12 +30,12 @@ C2DTexture    *g_2dTexture;
 unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
 void *volatile harness_escape_view[] = { &g_graphicsManager.m_feViewPasses, &g_feViewRecord, &g_feView };
-void CLink::V00() {}
-void CLink::V01() {}
-void CLink::V02() {}
-void CLink::V03() {}
-void CLink::V04() {}
-void CLink::V05() {}
+void CLink::Reset() {}
+void CLink::Start() {}
+void CLink::Update() {}
+void CLink::Render() {}
+void CLink::Stop() {}
+void CLink::IsFinished() {}
 int  CLink::GetLapCount() { return 0; }
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 // esc676: HudEndBatch = the real batch2d.cpp body (r2d6 case file).

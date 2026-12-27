@@ -123,7 +123,7 @@ bool CInput::MenuAccept(char player)
     if (player < 0)
         g_ssSink[2] = 1;
     g_ssClob();
-    m_b38 = padOfPlayer[0];
+    acceptPad = padOfPlayer[0];
     return pads[1].index != 0;
 }
 // 0x17810.. this=EDX, player=AL.

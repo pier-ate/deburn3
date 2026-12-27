@@ -172,7 +172,7 @@ bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (src/vehi
 #define CAR_HULL(car) ((CHull *)&(car)->m_220)
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 #include "core/vec4init.h"
-extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
+extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 
 static inline void Mat3SetIdentity(CMat3 &m)
 {
@@ -308,11 +308,11 @@ void ConstructVehiclePhysics(CVehicle *car)
     CAR_HULL(car)->numEdges = 0;
     car->m_hullReady = 2;
     car->m_hull = CAR_HULL(car);
-    car->m_boxMin = g_vecZero4A3830;
-    car->m_boxMax = g_vecZero4A3830;
-    car->m_1C0 = g_vecZero4A3830.x;
-    car->m_1C4 = g_vecZero4A3830.y;
-    car->m_1C8 = g_vecZero4A3830.z;
+    car->m_boxMin = g_carVecZero;
+    car->m_boxMax = g_carVecZero;
+    car->m_1C0 = g_carVecZero.x;
+    car->m_1C4 = g_carVecZero.y;
+    car->m_1C8 = g_carVecZero.z;
     car->m_boundRadius = 2.0f;
 }
 
@@ -335,16 +335,16 @@ bool PrepareVehiclePhysics(CVehicle *car)
         car->m_inAir = 0;
         car->m_numWheels = 0;
         car->m_116A = 0;
-        car->m_116B = 0;
-        car->m_116C = 9999.0f;
+        car->m_crashSteering = 0;
+        car->m_crashStartHeight = 9999.0f;
         memset(car->m_1170, 0, sizeof(car->m_1170));
-        memset(car->m_11B0, 0, sizeof(car->m_11B0));
+        memset(car->m_scrapeEmitter, 0, sizeof(car->m_scrapeEmitter));
         memset(car->m_hullFaces, 0, sizeof(car->m_hullFaces));
         car->m_hull = CAR_HULL(car);
         car->m_frontFacesOn = 0;
         car->m_allFacesOn = 0;
         car->m_hullReady = 2;
-        car->m_flags1353 = 0;
+        car->m_collisionOff = 0;
         car->m_settleFrames = 0;
     }
     return ok;
@@ -375,7 +375,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
         int *radius = (int *)dmg->wheelRadius;
         int *wp = (int *)&m_wheels[0].m_scaleX;
         do {
-            CMatrix *src = &dmg->body[i];
+            CMatrix *src = &dmg->wheelMatrix[i];
             ((CWheelRec *)(wp - 28))->Reset();
             m_wheelMounts[i] = src;
             wp[0] = *(int *)&src->row[0].x;
@@ -443,7 +443,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     m_damage->sparkCarry[2] = 0;
     m_damage->sparkCarry[1] = 0;
     m_damage->sparkCarry[3] = 0;
-    float *z = m_damage->m_ff0;
+    float *z = m_damage->ramKick;
     z[0] = 0.0f;
     z[1] = 0.0f;
     z[2] = 0.0f;
@@ -453,9 +453,9 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     z[1] = 0.0f;
     z[2] = 0.0f;
     z[3] = 0.0f;
-    m_116B = 0;
-    memset(m_11B0, 0, sizeof(m_11B0));
-    m_flags1353 = 0;
+    m_crashSteering = 0;
+    memset(m_scrapeEmitter, 0, sizeof(m_scrapeEmitter));
+    m_collisionOff = 0;
     m_settleFrames = 0;
     return true;
 }
@@ -745,5 +745,5 @@ float g_crashPartSwing = 0.05f;                          // 0x003EBF7C
 float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80
 float g_crashWheelLever = 0.1f;                          // 0x003EBF84
 signed char g_crashSettleFrames = 5;                     // 0x003EBF88
-CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);         // 0x004A3830 (must be built with zeros, not left empty)
+CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);         // 0x004A3830 (must be built with zeros, not left empty)
 // ==== end of data ====

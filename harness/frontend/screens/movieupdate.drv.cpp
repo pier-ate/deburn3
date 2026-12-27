@@ -31,7 +31,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
     g_btnSink[0] = player;
     g_efOp();
     g_btnSink[1] = (int)edge + *(int *)this;
-    m_b38 = (char)edge;
+    acceptPad = (char)edge;
     return g_btnSink[1] != 0;
 }
 bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[4] = 1; return ((char *)this)[5] != 0; }
@@ -65,7 +65,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     CONV_STACK(colour);
     const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = camera;
+    *(const CFeCamera **)&out->vehicleId = camera;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -89,7 +89,7 @@ static void (*volatile g_fadeOp)();
 void CB3BackgroundComponent::FadeTo(float target) { CONV_STACK(target); g_fadeOp(); m_fade = target; m_fadeTime = target; }
 // esc355: Start / Update this=ESI (Start: mode on the stack, ret 4).
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_fadeOp(); m_style = (char)mode; g_sink[4] = (int)this; }
-void CB3BackgroundComponent::Update() { g_fadeOp(); m_fade += m_fadeTime; }
+void CB3BackgroundComponent::LayPattern() { g_fadeOp(); m_fade += m_fadeTime; }
 bool CB3CreditsComponent::IsDone() { g_sink[5] = (int)this; g_efOp(); return g_sink[6] != 0; }   // esc355: this=EAX (was ECX)
 
 void CB3MoviePage::Release() {}       // 0x20CD0, the shared empty function

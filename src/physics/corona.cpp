@@ -1298,7 +1298,7 @@ struct SFxGlassDef { CMatrix m; SFxGlassBlock *block; char pad44[4]; };
 struct SFxGlassCar
 {
     char          pad00[0xB0];
-    CVec4         m_b0;                                    // +0xB0
+    CVec4         m_velocity;                                    // +0xB0
     char          padC0[0xCC0 - 0xC0];
     SFxGlassDef  *def;                                     // +0xCC0
     SFxFireDmg   *damage;                                  // +0xCC4
@@ -1321,7 +1321,7 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxGlassCar *car, const S
     none.a = 0.0f;
     none.b = 1.0f;
     CVec4 light;
-    light = car->m_b0;
+    light = car->m_velocity;
     const SFxGlassDef *def = car->def;
     CMatrix m;
     m.row[0].v = def->m.row[0].v;
@@ -1392,7 +1392,7 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
             CVec4 p;
             p = pt->pos;
             CVec4 pos = TransformPoint(m, p);
-            FxSpawnSteam(11, fx, &pos, &g_vecZero4A3830, &g_vecZero4A3830, k, lighting, intensity, &s_phase, 0, 1);
+            FxSpawnSteam(11, fx, &pos, &g_carVecZero, &g_carVecZero, k, lighting, intensity, &s_phase, 0, 1);
         }
     }
 }
@@ -2172,7 +2172,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                     ((SFxHitCar *)car)->HitSound(fx, CueKind(car));
                     break;
                 case 7: {
-                    unsigned char state = *(unsigned char *)&car->m_2BA;
+                    unsigned char state = *(unsigned char *)&car->m_partKind;
                     if (state == 0) {               // steady contact: the sound only (0x183B08)
                         g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_hitStrength);
                         break;
@@ -2180,7 +2180,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                     if (state == 2)
                         g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_hitStrength);
                     else
-                        g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_hitStrength);
+                        g_trackAudio.PlayBodyPartHit(1, car->m_partIndex, &car->m_matrix->row[3], car->m_hitStrength);
                     FxScrapeSparks(fx, (SCarBody *)car);
                     break;
                 }
@@ -2226,13 +2226,13 @@ static __forceinline void FxImpactSpray(int kind, SFxImpCar *car, void *arg, con
 // The cue sound for a car by its contact state (0: steady at the car's position, 2: crash cue, else the typed one).
 static __forceinline void HitCarSound(CCueCar *car, const float &t)
 {
-    unsigned char state = *(unsigned char *)&car->m_2BA;
+    unsigned char state = *(unsigned char *)&car->m_partKind;
     if (state == 0)
         g_trackAudio.PlayWheelHit(false, &car->m_matrix->row[3], t);
     else if (state == 2)
         g_trackAudio.PlayPayloadHit((CCarEntity *)car, t);
     else
-        g_trackAudio.PlayBodyPartHit(0, car->m_2B8, &car->m_matrix->row[3], t);
+        g_trackAudio.PlayBodyPartHit(0, car->m_partIndex, &car->m_matrix->row[3], t);
 }
 
 // FxHitContact must call the hit effects through these two wrappers.
@@ -2595,7 +2595,7 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
 }
 
 // The car record as 0x184BE0 sees it: velocity, the two row vectors of the body box, the matrix.
-struct SFxBurnDmg { char pad00[0x49C]; float groundDist; char pad4A0[0xFF0 - 0x4A0]; CVec4 m_ff0; char pad1000[0x1015 - 0x1000]; unsigned char flags; };
+struct SFxBurnDmg { char pad00[0x49C]; float groundDist; char pad4A0[0xFF0 - 0x4A0]; CVec4 ramKick; char pad1000[0x1015 - 0x1000]; unsigned char flags; };
 struct SFxBurnCar
 {
     char          pad00[0xB0];
@@ -2677,7 +2677,7 @@ void SFxCrashCarEx::DoBurningSparks(CB3EffectsManager *fxArg, SFxPoints pts)
     if ((car->damage->flags & 4) && age > 0.025f) {
         float height = MinF(car->damage->groundDist, 1.0f);
         CVec4 p;
-        p = car->damage->m_ff0;
+        p = car->damage->ramKick;
         float z = MaxF(0.0f, p.z + 0.25f);
         p.y = 0.0f;
         p.x = p.x * 0.5f;
@@ -3299,7 +3299,7 @@ struct SFxExhaustCar
     CMatrix          bones[1];          // +0x590
     char             pad5D0[0x119C - 0x5D0];
     char             boostBar[0x1901 - 0x119C];   // +0x119C (CBoostBar)
-    bool             m_1901;            // +0x1901
+    bool             m_strongFlame;            // +0x1901
 };
 
 // FUNCTION: 0x001871e0 DrawBoostFlameGlow
@@ -3312,7 +3312,7 @@ void CB3EffectsManager::DrawBoostFlameGlow(SFxCar *carArg)
 {
     const SFxExhaustCar *car = (const SFxExhaustCar *)carArg;
     CBoostFlame fl;
-    ((const CBoostBar *)car->boostBar)->GetFlame(&fl, car->m_1901);
+    ((const CBoostBar *)car->boostBar)->GetFlame(&fl, car->m_strongFlame);
     if (0.01f >= fl.intensity)
         return;
     CVec4 C = fl.colour;

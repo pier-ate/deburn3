@@ -40,8 +40,8 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
                              float b)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    m_28 = a;
-    m_2C = b + 1.0f;
+    drawData = a;
+    drawParam = b + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_feFade.m_white;
@@ -81,7 +81,7 @@ struct SFeBoxTail
 };
 
 // FUNCTION: 0x000f9ce0 DrawFeTextSprite
-// Draws the front-end box sprite (ctx = spr+0x20: the inverse size, flags m_28, shadow scale m_2C). Flags: 1 = fill
+// Draws the front-end box sprite (ctx = spr+0x20: the inverse size, flags drawData, shadow scale drawParam). Flags: 1 = fill
 // (3 = flat g_feFade.m_black, else g_feFade.m_fade1 shaded per corner), 0x10 = drop shadow (right and bottom),
 // 4 = bevelled edges (0x20 = flat edges in g_feFade.m_panelA).
 // ONLY-MATCHING: the order of the statements and of the operands, and which values go through references, must stay.

@@ -54,7 +54,7 @@ bool CB3MainMenuPage::PollPrompt()
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
@@ -69,7 +69,7 @@ bool CB3MainMenuPage::UpdateMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         unsigned pos = m_list.pos;
-        if (m_items[pos].enabled)       // here a set flag means "can't be picked"
+        if (m_items[pos].disabled)       // here a set flag means "can't be picked"
             return true;
         m_entry = pos;
         bool *netFlag = (bool *)((char *)&g_netSession + 0x9A55);
@@ -88,7 +88,7 @@ bool CB3MainMenuPage::UpdateMenu()
             g_widgetMgr.m_messageBox.SetPromptTexts(2,text, button1, button2, 15, false);
             return true;
         }
-        int player = g_game.input.m_b38;
+        int player = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -280,7 +280,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, 4);
     w->Start(0);
-    w->Update();
+    w->LayPattern();
     g_movieNumber = v;
     if (b) {
         g_widgetMgr.m_prompts.Prepare(0x10, 3);

@@ -142,7 +142,7 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
 struct SPeerMsg
 {
     unsigned char m_tag, finished, retired, playerFinished;                      // +0x00
-    int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, m_1c, crashMultiplier, cashBonus;
+    int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, carsCrashed, crashMultiplier, cashBonus;
     unsigned char crashPickups, scoreStolen, pad2a[2];                         // +0x28
     int           crashTotal;                                         // +0x2C
 };
@@ -154,7 +154,7 @@ struct SPeerRec
     char          pad40[0x68 - 0x40];
     int           takedowns;                                         // +0x68
     char          pad6c[0x84 - 0x6c];
-    int           crashDamage, m_88, crashMultiplier, cashBonus;                       // +0x84
+    int           crashDamage, carsCrashed, crashMultiplier, cashBonus;                       // +0x84
     unsigned char crashPickups, scoreStolen, pad96[2];                         // +0x94
     int           crashTotal;                                         // +0x98
     char          pad9c[4];
@@ -171,7 +171,7 @@ void PackPeer(SPeerMsg *m, const SPeerRec *r)
     d->time = r->time;
     d->bestLapTime = r->bestLapTime;
     d->takedowns = r->takedowns;
-    d->m_1c = r->m_88;
+    d->carsCrashed = r->carsCrashed;
     d->crashDamage = r->crashDamage;
     d->crashMultiplier = r->crashMultiplier;
     d->cashBonus = r->cashBonus;

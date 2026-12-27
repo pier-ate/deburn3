@@ -129,7 +129,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x41, 0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     OnlineInitTable(this);
     const unsigned short *helpText = g_textBank->strings[0x6F];
     g_singleHelp.list.pos = 0;
@@ -153,12 +153,12 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
         entry->m_crashEventHi = 0;
         entry->players = 0;
         entry->maxPlayers = 0;
-        entry->distance = 0x7FFFFFFF;
+        entry->rankDifference = 0x7FFFFFFF;
         entry->m_roomId = 0;
         entry->m_carClass = -1;
     }
     g_netSession.m_lobby.StartListGames(500, -1, false, (void *)OnlineListGames, (int)this);
-    m_distance = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_ping;
+    m_ownRank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_rank;
     m_1938 = 0;
     m_done = false;
     m_cur = 0;
@@ -247,9 +247,9 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         return true;
     unsigned group = (kind >> 24) & 0xFF;
     unsigned type = cls & 0xFF;
-    unsigned distance = screen->m_distance;
+    unsigned distance = screen->m_ownRank;
     unsigned diff = distance > value ? distance - value : value - distance;
-    int ref = (int)screen->m_entries[screen->m_cur].distance;
+    int ref = (int)screen->m_entries[screen->m_cur].rankDifference;
     unsigned other = (int)distance > ref ? distance - ref : ref - distance;
     if (diff > other)
         return true;
@@ -277,7 +277,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     }
     if (screen->m_mode == 0) {
         const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
-        switch (f->type) {
+        switch (f->rankLimit) {
         case 1:
             if (diff > 1000)
                 return true;
@@ -291,10 +291,10 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
                 return true;
             break;
         }
-        int want = f->level;
+        int want = f->gameMode;
         if (want != 5 && want != level)
             return true;
-        if (f->group != 0 && (unsigned)f->group != group && (f->group != 1 || group != 0))
+        if (f->language != 0 && (unsigned)f->language != group && (f->language != 1 || group != 0))
             return true;
     }
     SOnlineTrackRef track;
@@ -311,7 +311,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     e.m_gameMode = level;
     e.players = players;
     *(SOnlineTrackWords *)&e.m_trackLo = track.w;
-    e.distance = diff;
+    e.rankDifference = diff;
     e.m_roomId = m_44;
     e.m_carClass = (cls >> 8) & 0xFF;
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
@@ -333,8 +333,8 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
 
 // ShowResults must make these calls through helpers of their own: called directly, the called functions take their
 // parameters in other registers.
-static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int kind) { s->SetRowHeader(row, kind); }
-static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int text) { s->SetRowLabel(row, text); }
+static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int kind) { s->SetRowMode(row, kind); }
+static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int text) { s->SetRowCarClass(row, text); }
 static __forceinline void ResultsRowCount(CB3OnlineOptimatchMenuPage *s, int cur, int max, int row)
 {
     s->SetRowCount(cur, max, row);
@@ -344,7 +344,7 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
     g_widgetMgr.m_prompts.Prepare(flags, c);
 }
 
-#pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowHeader/Label/Count are not
+#pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowMode/Label/Count are not
 // FUNCTION: 0x000a9d10 ?ShowResults@CB3OnlineOptimatchMenuPage@@
 // Called when the game-list query has results to show. With none it shows the "no games" text box and
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
@@ -455,9 +455,9 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
 {
     const SOnlineGameEntry *a = (const SOnlineGameEntry *)pa;
     const SOnlineGameEntry *b = (const SOnlineGameEntry *)pb;
-    if ((int)a->distance < (int)b->distance)
+    if ((int)a->rankDifference < (int)b->rankDifference)
         return -1;
-    if ((int)a->distance > (int)b->distance)
+    if ((int)a->rankDifference > (int)b->rankDifference)
         return 1;
     if (a->players > b->players)
         return -1;
@@ -727,7 +727,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             JoinSfxJoined();
             return;
@@ -799,32 +799,32 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
     screen->m_table.cols = screen->m_colTracks;
     screen->m_table.cells = screen->m_cells[0];
     screen->m_table.workText = screen->m_workText;
-    screen->m_table.m_00 = CVec2(-1.0f, -1.0f);
+    screen->m_table.maxSize = CVec2(-1.0f, -1.0f);
     screen->m_colTracks[P::COL_LOCK].gap = 7.0f;
     screen->m_colTracks[P::COL_LOCK].size = krArrowIconWidth;
-    screen->m_colTracks[P::COL_LOCK].m_08 = false;
+    screen->m_colTracks[P::COL_LOCK].flexible = false;
     screen->m_colTracks[P::COL_NAME].gap = 5.0f;
     screen->m_colTracks[P::COL_NAME].size = 238.0f;
-    screen->m_colTracks[P::COL_NAME].m_08 = false;
+    screen->m_colTracks[P::COL_NAME].flexible = false;
     screen->m_colTracks[P::COL_MODE].gap = 10.0f;
     screen->m_colTracks[P::COL_MODE].size = 105.0f;
-    screen->m_colTracks[P::COL_MODE].m_08 = false;
+    screen->m_colTracks[P::COL_MODE].flexible = false;
     screen->m_colTracks[P::COL_CAR_CLASS].gap = 5.0f;
     screen->m_colTracks[P::COL_CAR_CLASS].size = 78.0f;
-    screen->m_colTracks[P::COL_CAR_CLASS].m_08 = false;
+    screen->m_colTracks[P::COL_CAR_CLASS].flexible = false;
     screen->m_colTracks[P::COL_PLAYERS].gap = 5.0f;
     screen->m_colTracks[P::COL_PLAYERS].size = 70.0f;
-    screen->m_colTracks[P::COL_PLAYERS].m_08 = false;
+    screen->m_colTracks[P::COL_PLAYERS].flexible = false;
     screen->m_rowTracks[0].gap = 5.0f;
     screen->m_rowTracks[0].size = krTableTextHeight;
-    screen->m_rowTracks[0].m_08 = false;
+    screen->m_rowTracks[0].flexible = false;
     screen->m_rowTracks[1].gap = 0.0f;
     screen->m_rowTracks[1].size = krTableTextHeight;
-    screen->m_rowTracks[1].m_08 = false;
+    screen->m_rowTracks[1].flexible = false;
     for (int k = 2; k < 1 + P::ROWS; k++) {
         screen->m_rowTracks[k].gap = krColumnGap;
         screen->m_rowTracks[k].size = krTableTextHeight;
-        screen->m_rowTracks[k].m_08 = false;
+        screen->m_rowTracks[k].flexible = false;
     }
     for (int row = 0; row < 1 + P::ROWS; row++) {
         for (int col = 0; col < P::COLS; col++) {
@@ -875,10 +875,10 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
     }
 }
 
-// FUNCTION: 0x000ab130 ?SetRowHeader@CB3OnlineOptimatchMenuPage@@
+// FUNCTION: 0x000ab130 ?SetRowMode@CB3OnlineOptimatchMenuPage@@
 // Sets the third cell of a table row, the game's race type: one of five texts from the text bank, or nothing
 // (kind 5 clears the text and the draw callbacks too).
-void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
+void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
 {
     Cell(row * 5 + 7).measure = (PTableCellCb)FeDrawCellText;
     Cell(row * 5 + 7).draw = (PTableCellCb)DrawFeCellFitB;
@@ -910,9 +910,9 @@ void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
     }
 }
 
-// FUNCTION: 0x000ab240 ?SetRowLabel@CB3OnlineOptimatchMenuPage@@
+// FUNCTION: 0x000ab240 ?SetRowCarClass@CB3OnlineOptimatchMenuPage@@
 // Sets the fourth cell of a table row, the game's car category; -1 clears it.
-void CB3OnlineOptimatchMenuPage::SetRowLabel(int row, int textIndex)
+void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
 {
     if (textIndex == -1) {
         Cell(row * 5 + 8).measure = 0;

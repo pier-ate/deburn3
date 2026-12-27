@@ -58,8 +58,8 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
 {
     ((CVec4 *)&m_pad0C[4])->v = _mm_setzero_ps();
     CCamPathObj *path = m_path;
-    path->m_964 = 0;
-    path->m_960 = 0.0f;
+    path->m_numKeys = 0;
+    path->m_length = 0.0f;
     if (m_fixed) {
         SReplayCamKey *keys = (SReplayCamKey *)(g_replayCameraBase + 0x994);
         if ((keys->flags & 0x80000000) == 0x80000000) {
@@ -92,8 +92,8 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
         float start = *(float *)&m_pad3C[0] - krPathLookBack;
         *(float *)&m_pad3C[0] = start;
         m_speed = g_camScanSpeedMid;
-        m_t = start / m_path->m_960;
-        m_limit = (*hi + 16.0f) / m_path->m_960;
+        m_t = start / m_path->m_length;
+        m_limit = (*hi + 16.0f) / m_path->m_length;
         m_t = MaxF(0.0f, m_t);
         limit = MinF(1.0f, m_limit);
     }
@@ -102,7 +102,7 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
     // Must stay one local: the camera's position is row 3 of the matrix the quaternion is later read from.
     CMatrix q;
     q.row[3].v = m_path->PosAt(m_t).v;
-    float len = m_path->m_960;
+    float len = m_path->m_length;
     Target() = m_path->PosAt(m_t + krPathLookAhead / len);
     Target().y -= 4.0f;
     CVec4 dir = Vec4Sub(Target(), q.row[3]);
@@ -131,7 +131,7 @@ void CB3BehaviourAftermath::Update(CCamOut *out, float dt)
 {
     CONV_STACK_ASM(out);
     CCamPathObj *pathObj = m_path;
-    float pathPos = pathObj->m_960 * m_t;
+    float pathPos = pathObj->m_length * m_t;
     if (!m_fixed) {
         float targetSpeed;
         int entryCount = FlowScanEntries(m_scan, pathPos, krPathLookAhead);
@@ -146,8 +146,8 @@ void CB3BehaviourAftermath::Update(CCamOut *out, float dt)
         }
         m_speed += (targetSpeed - m_speed) * 0.05f;
     }
-    m_t += (m_speed * dt) / m_path->m_960;
-    float lookAheadT = 40.0f / m_path->m_960;
+    m_t += (m_speed * dt) / m_path->m_length;
+    float lookAheadT = 40.0f / m_path->m_length;
     if (m_limit < lookAheadT + m_t) {
         m_reached = true;
     }

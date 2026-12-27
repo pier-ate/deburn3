@@ -102,9 +102,9 @@ void MeasureSpriteGrid(CFeSpriteDef *spr)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_feClob();
-    spr->m_28 = 0;
+    spr->drawData = 0;
     g_feClob();
-    spr->m_2C = 0;
+    spr->drawParam = 0;
 }
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC; 0xD5AD0 Release (this=ECX).
 void __fastcall FeD4700Sink(int a, int b) { g_feSink[22] = a + b; g_feClob(); }
@@ -190,7 +190,7 @@ void *volatile g_escapeTex5A8[] = { &g_feTextures, &g_hudTextures };
 static __declspec(noinline) void ProviderCD7F0()
 {
     ALIGN_PROVIDER();
-    g_feSink[2] = g_w5A8.Func_CD7F0();
+    g_feSink[2] = g_w5A8.Prepare();
 }
 // esc158: a second SelectNextRight site (the game has 15, `mov eax, 0x550E70; call`).
 static __declspec(noinline) void CE140Again(int v)

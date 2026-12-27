@@ -42,7 +42,7 @@ bool CStreamVoice::Close()
     g_fp();
     g_cs2 = handle + state;
     g_fp();
-    g_cs2 = m_196 + m_195;
+    g_cs2 = m_wasPlaying + m_paused;
     return true;
 }
 void CStreamVoice::ApplyVolume()
@@ -51,7 +51,7 @@ void CStreamVoice::ApplyVolume()
     g_fp();
     g_cs3 = handle - state;
     g_fp();
-    g_cs3 = m_196 - m_195;
+    g_cs3 = m_wasPlaying - m_paused;
 }
 // 0x1CBCA0: this=EDI, a=ECX (a shift count here), four stack floats, ret 0x10.
 void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
@@ -64,7 +64,7 @@ void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
     g_cs4 = handle + state + n;
     g_csf = d + e;
     g_fp();
-    g_cs4 = m_196 + n;
+    g_cs4 = m_wasPlaying + n;
 }
 // 0x1F9310 / 0x1F93C0: RenderWare audio, cdecl outside LTCG.
 extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }

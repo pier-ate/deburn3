@@ -119,8 +119,8 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     this->kind = (unsigned char)kind;
     this->id = (unsigned char)id;
     mode = kind == 1 ? 0xF : 0;
-    m_28 = (int)GetFeIcon(id, kind);
-    m_31 = flag;
+    drawData = (int)GetFeIcon(id, kind);
+    palette = flag;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     this->colour = *colour;

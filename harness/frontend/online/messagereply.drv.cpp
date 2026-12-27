@@ -61,8 +61,8 @@ int BuddyTranslateError(int code)
     default:  return 0x12;
     }
 }
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
 // 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
 bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
@@ -108,8 +108,8 @@ static __declspec(noinline) void AlignedEntry(int n)
     else
         AlignedCaller2(n);
     // 0xB0270 takes the callback's address in aligned mode (R7c).
-    ALIGN_TAKE(g_onlPinCb = &OnlineSetLeavePrompt);
-    ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
+    ALIGN_TAKE(g_onlPinCb = &MailBanBuddyCallback);
+    ALIGN_TAKE(g_onlPinCb2 = &SentMailCallback);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {

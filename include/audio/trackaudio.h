@@ -22,8 +22,8 @@ struct CCueCar
     char     pad208[0x220 - 0x208];
     unsigned char *m_220;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
     char     pad224[0x2B8 - 0x224];
-    short    m_2B8;                     // +0x2B8 cue type
-    bool     m_2BA;                     // +0x2BA
+    short    m_partIndex;                     // +0x2B8 cue type
+    bool     m_partKind;                     // +0x2BA
 };
 struct CCueEmitter
 {
@@ -230,7 +230,7 @@ struct CTrackAudio
     bool          m_hornSkipped;            // +0x8DA this crash gets no horn
     bool          m_crashStreamOpen;        // +0x8DB
     bool          m_crashStreamStarted;     // +0x8DC
-    bool          m_8dd;                    // +0x8DD keeps the crash stream from being heard (set by crashprops.cpp)
+    bool          m_holdCrashStream;                    // +0x8DD keeps the crash stream from being heard (set by crashprops.cpp)
     bool          m_crashStreamFading;      // +0x8DE
     bool          m_clockNotNormal;         // +0x8DF g_clockState is not 1: most cues do not start
     bool          m_crashStreamPlaying;     // +0x8E0
@@ -311,7 +311,7 @@ struct CStreamVoice
     char          m_path[0x100];        // +0x000 the file it plays
     char          pad100[0x130 - 0x100];
     void         *m_table;              // +0x130 a record of 0x38 bytes for each piece of the memory it reads into
-    int           m_134;                // +0x134
+    int           m_slotId;                // +0x134
     int           m_memorySize;         // +0x138
     int           m_numPieces;          // +0x13C
     int           m_numVoices;          // +0x140
@@ -328,8 +328,8 @@ struct CStreamVoice
     char          pad18E[0x190 - 0x18E];
     int           m_numLevels;          // +0x190 of m_levels
     bool          m_open;               // +0x194
-    char          m_195;                // +0x195
-    char          m_196;                // +0x196
+    char          m_paused;                // +0x195
+    char          m_wasPlaying;                // +0x196
     bool Close();                // 0x1CB900 (this=ESI) returns true
     void Update();                 // 0x1CB7E0 (this=EAX): per-frame update of one voice
     void Release();                 // 0x1CB970 (this=EDI): releases the stream

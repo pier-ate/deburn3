@@ -56,7 +56,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     BuddyRosterT *entry;
     {
         tmp7 = g_buddyClient.m_ref;
@@ -77,26 +77,26 @@ bool CB3OnlineReadMailMenuPage::Activate()
             }
             {
                 tmp5 = c0;
-                tmp1[0].enabled = false;
-                ((CMenuItem *)tmp5)[0].highlight = false;
+                tmp1[0].disabled = false;
+                ((CMenuItem *)tmp5)[0].isNew = false;
             }
         }
     } else {
         m_list.pos = 1;
         m_list.count = 4;
         m_items[1].text = g_textBank->strings[0x2E];
-        m_items[1].enabled = false;
+        m_items[1].disabled = false;
         CMenuItem *tmp2 = m_items;
-        m_items[1].highlight = false;
+        m_items[1].isNew = false;
         tmp2[0].text = g_textBank->strings[0x2F];
         tmp2 = m_items;
-        m_items[0].highlight = tmp2[0].enabled = false;
+        m_items[0].isNew = tmp2[0].disabled = false;
         m_items[2].text = g_textBank->strings[0x1F];
-        m_items[2].enabled = false;
-        m_items[2].highlight = false;
+        m_items[2].disabled = false;
+        m_items[2].isNew = false;
         m_items[3].text = g_textBank->strings[0x42B];
-        m_items[3].enabled = false;
-        m_items[3].highlight = false;
+        m_items[3].disabled = false;
+        m_items[3].isNew = false;
     }
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, 172.0f, false);
     g_widgetMgr.m_buddyReadMail.Prepare(g_menuFlow.m_onlineBuddies.m_name, g_menuFlow.m_onlineBuddies.m_date,
@@ -119,7 +119,7 @@ void CB3OnlineReadMailMenuPage::Update()
         UpdateKeyboard();
         break;
     case 2:
-        PollAccept();
+        PollResultPrompt();
         break;
     case 4:
         PollMutePrompt();
@@ -132,7 +132,7 @@ void CB3OnlineReadMailMenuPage::Update()
         break;
     }
 }
-void OnlineShowPrompt(bool online, int index, int mode, void *user);
+void SentMailCallback(bool online, int index, int mode, void *user);
 
 // FUNCTION: 0x000af9e0
 // The answer was typed (called by the flow): in state 1 sends the text to the selected player, then waits on
@@ -152,10 +152,10 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
         char text[200];
         UnicodeToUtf8(name, text, 200);
         g_widgetMgr.m_buddyDisplay.GetSelectedName(buddyName);
-        g_buddyClient.m_110Done = OnlineShowPrompt;
-        g_buddyClient.m_110User = this;
+        g_buddyClient.m_sendDone = SentMailCallback;
+        g_buddyClient.m_sendUser = this;
         int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, buddyName, text,
-                                                         BuddyErrorCallback, &g_buddyClient));
+                                                         BuddySendCallback, &g_buddyClient));
         if (error != 0) {
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
@@ -196,7 +196,7 @@ void CB3OnlineReadMailMenuPage::CancelWait()
 // FUNCTION: 0x000afc00
 // The message was sent, or not (callback of BuddyApiSendText): says so and clears the row flag of `index` in the
 // friends list if it is on screen. Each arm must keep its own FeSetPrompt call.
-void OnlineShowPrompt(bool online, int index, int mode, void *user)
+void SentMailCallback(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
@@ -341,12 +341,12 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
     }
 }
 
-// FUNCTION: 0x000b0160 ?PollAccept@CB3OnlineReadMailMenuPage@@
-void CB3OnlineReadMailMenuPage::PollAccept()
+// FUNCTION: 0x000b0160 ?PollResultPrompt@CB3OnlineReadMailMenuPage@@
+void CB3OnlineReadMailMenuPage::PollResultPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_feFade.m_startFlag = false;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
@@ -354,9 +354,9 @@ void CB3OnlineReadMailMenuPage::PollAccept()
     }
 }
 
-// FUNCTION: 0x000b01f0 ?OnlineSetLeavePrompt@@YAX_NPAX@Z
+// FUNCTION: 0x000b01f0 ?MailBanBuddyCallback@@YAX_NPAX@Z
 // The sender was muted, or not (callback of BuddyApiMute; 0xB0270 stores it at 0x57C2BC): says so.
-void OnlineSetLeavePrompt(bool variant, void *user)
+void MailBanBuddyCallback(bool variant, void *user)
 {
     g_widgetMgr.m_messageBox.DoRelease();
     if (variant)
@@ -372,11 +372,11 @@ void CB3OnlineReadMailMenuPage::PollMutePrompt()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case 4: {
-        g_buddyClient.m_F0Done = OnlineSetLeavePrompt;
-        g_buddyClient.m_F0User = this;
+        g_buddyClient.m_muteDone = MailBanBuddyCallback;
+        g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref,
                                                             g_menuFlow.m_onlineBuddies.m_name,
-                                                            BuddyF0Callback, &g_buddyClient));
+                                                            BuddyMuteCallback, &g_buddyClient));
         g_widgetMgr.m_messageBox.DoRelease();
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_menuFlow.m_onlineBuddies.m_name);
@@ -406,7 +406,7 @@ void CB3OnlineReadMailMenuPage::PollLeavePrompt()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
         break;
     case 1:

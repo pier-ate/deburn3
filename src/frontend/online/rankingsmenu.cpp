@@ -42,18 +42,18 @@ bool CB3OnlineRankingsMenuPage::Activate()
     m_list.pos = 0;
     m_list.count = 6;
     m_items[0].text = g_textBank->strings[0x287];
-    m_items[0].enabled = false;
+    m_items[0].disabled = false;
     CMenuItem *items = m_items;         // must stay, here and only for this entry
     items[1].text = g_textBank->strings[0x288];
-    items[1].enabled = false;
+    items[1].disabled = false;
     m_items[2].text = g_textBank->strings[0x28A];
-    m_items[2].enabled = false;
+    m_items[2].disabled = false;
     m_items[3].text = g_textBank->strings[0x28D];
-    m_items[3].enabled = false;
+    m_items[3].disabled = false;
     m_items[4].text = g_textBank->strings[0x28E];
-    m_items[4].enabled = false;
+    m_items[4].disabled = false;
     m_items[5].text = g_textBank->strings[0x28F];
-    m_items[5].enabled = false;
+    m_items[5].disabled = false;
     g_widgetMgr.m_scrollVSelect.Setup(&m_list, m_items);
     return true;
 }

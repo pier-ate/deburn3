@@ -16,7 +16,7 @@ extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const C
 struct CCarSpinView
 {
     char  pad000[0xD0];
-    CVec4 m_d0;                         // +0xD0
+    CVec4 m_angVelocity;                         // +0xD0
     char  pad0E0[0x1524 - 0xE0];
     int   m_powerslide;                       // +0x1524 state (1 and 2 take the plain path)
 };
@@ -25,7 +25,7 @@ struct CCarSpinView
 extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
     const CCarSpinView *v = (const CCarSpinView *)this;
-    CVec4 d = v->m_d0;
+    CVec4 d = v->m_angVelocity;
     CVec4 t;
     TorqueAt(t, point, impulse);
     bool plain = v->m_powerslide == 2 || v->m_powerslide == 1;

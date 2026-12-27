@@ -686,7 +686,7 @@ bool CAudioGame1150::Prepare()
                     s->Close();
                 sprintf(t->m_crashStreamPath, "tracks\\crash%d.rws", t->m_crashStreamCount++ % 20 + 1);
                 t->m_crashStreamFading = false;
-                t->m_8dd = false;
+                t->m_holdCrashStream = false;
             }
         } else {
             t->m_crashStream = 0;
@@ -733,7 +733,7 @@ bool CAudioGame1150::Prepare()
                 s->state = 5;
                 RwStreamSetState(s->handle, 1);
             }
-            s->m_196 = 0;
+            s->m_wasPlaying = 0;
             t->m_crash3Stream->Close();
         } else {
             t->m_crash3Stream = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
@@ -907,7 +907,7 @@ void CTrackAudio::Update()
         CRacer &racer = g_raceState.racerPool[playerIdx];
         if (*((char *)&racer + 0x18FA))
             active = true;
-        if (boostModeActive && racer.progress.boost <= 0.0f) {
+        if (boostModeActive && racer.progress.carHealth <= 0.0f) {
             active = false;
             boostEmpty = true;
         }
@@ -950,7 +950,7 @@ void CTrackAudio::Update()
     if (!active) {
         if (m_crashStreamPlaying)
             m_crashStreamPlaying = false;
-    } else if (m_8dd) {
+    } else if (m_holdCrashStream) {
         active = false;
     }
     UpdateCrashStreams(active);
@@ -965,7 +965,7 @@ static __forceinline void ReleaseStream(CStreamVoice *&slot)
             s->state = 5;
             RwStreamSetState(s->handle, 1);
         }
-        s->m_196 = 0;
+        s->m_wasPlaying = 0;
         slot->Close();
         g_soundMgr.m_voicePool.Release(slot);
         slot = 0;
@@ -1486,7 +1486,7 @@ void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t
 struct CCueCarLoop
 {
     char  pad000[0xBC];
-    float m_bc;                         // +0xBC
+    float m_speed;                         // +0xBC
     char  pad0C0[0x210 - 0xC0];
     char  m_crashed;                        // +0x210 selects the start routine
     char  pad211[0x13F4 - 0x211];
@@ -1503,7 +1503,7 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t)
         CCueCarLoop *car = (CCueCarLoop *)cue->m_a->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = cue->m_b->m_type;
-        float level = car->m_bc;
+        float level = car->m_speed;
         if (otherType == 0 || otherType == 1 || otherType == 2)
             scale *= 2.5f;
         CLayeredLoop *loop = &m_loops[slot];
@@ -1523,7 +1523,7 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t)
         CCueCarLoop *car = (CCueCarLoop *)cue->m_b->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = cue->m_a->m_type;
-        float level = car->m_bc;
+        float level = car->m_speed;
         if (otherType == 0 || otherType == 1 || otherType == 2)
             scale *= 2.5f;
         else if (otherType == 1 || otherType == 2) {
@@ -1584,10 +1584,10 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
             return;
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
-            if (!carB->m_2BA)
+            if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_hitStrength);
+                CueDispatch(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }
@@ -1606,10 +1606,10 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
             return;
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
-            if (!carB->m_2BA)
+            if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_hitStrength);
+                CueDispatch(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }
@@ -2199,7 +2199,7 @@ struct CRacerTrack
     char           pad00[0x40];
     CVec3f         m_pos;               // +0x40
     char           pad4C[0x18FA - 0x4C];
-    bool           m_18FA;              // +0x18FA his HUD is hidden (crash, Impact Time, replay): g_hudHidden
+    bool           m_crashing;              // +0x18FA his HUD is hidden (crash, Impact Time, replay): g_hudHidden
     char           pad18FB[0x2440 - 0x18FB];
     CRacerCarInfo *m_info;              // +0x2440
 };
@@ -2228,7 +2228,7 @@ void CTrackAudio::UpdateGlassDebris()
         int flagged = 0;
         for (i = 0; i < g_raceState.numLocal; i++) {
             CRacerTrack *racer = (CRacerTrack *) & g_raceState.racerPool[i];
-            if (!racer->m_18FA) {
+            if (!racer->m_crashing) {
                 continue;
             }
             flagged++;
@@ -2411,10 +2411,10 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
             crashStream->state = 6;
             crashStream->ApplyVolume();
         }
-        crashStream->m_195 = 0;
+        crashStream->m_paused = 0;
         m_crashStream->m_streamGroup = 3;
         m_crashStream->flags18D |= 0x10;
-        m_8dd = false;
+        m_holdCrashStream = false;
         m_crashStreamPlaying = true;
         m_crashStreamStarted = true;
         m_crashStreamLevel = 2.0f;
@@ -2439,7 +2439,7 @@ void CTrackAudio::UpdateCrashStreams(bool active)
                 s->state = 6;
                 s->ApplyVolume();
             }
-            s->m_195 = 0;
+            s->m_paused = 0;
             ((CChannelLevels *)m_crash3Stream)->m_level[0] = m_crash3StreamVolume;
             m_crash3Stream->m_streamGroup = 2;
             m_crash3StreamPending = 0;
@@ -2595,7 +2595,7 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
     bool anyRacerFlagged = false;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        anyRacerFlagged = anyRacerFlagged || racer->m_18FA;
+        anyRacerFlagged = anyRacerFlagged || racer->m_crashing;
     }
     if (!anyRacerFlagged)
         return;
@@ -2717,7 +2717,7 @@ void CTrackAudio::UpdateHornLoop()
         pos.x = racerPos->x;
         pos.y = racerPos->y;
         pos.z = racerPos->z;
-        bool flagged = racer->m_18FA;
+        bool flagged = racer->m_crashing;
         if (flagged)
             flaggedCount++;
         if (!m_hornVoice) {
@@ -2767,7 +2767,7 @@ void CTrackAudio::UpdateRadiatorSteam()
         active = 0;
         pos.z = p.z;
         if (racer->m_info &&
-            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_forceRadiatorSteam)) {
+            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_crashing) || g_forceRadiatorSteam)) {
             active = 1;
             if (!m_radiatorSteamVoice) {
                 float startTime;
@@ -2817,7 +2817,7 @@ void CTrackAudio::UpdateFireLoop()
         active = 0;
         pos.y = p.y;
         pos.z = p.z;
-        if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_18FA) {
+        if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_crashing) {
             active = 1;
             if (!m_carFireVoice) {
                 float startTime;

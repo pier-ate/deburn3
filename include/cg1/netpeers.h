@@ -26,7 +26,7 @@ struct SPeerSlot
     unsigned char  m_heard;             // +0x58 the peer's message of type 4 has come (OnPeerMsg)
     unsigned char  m_acked;             // +0x59 the peer confirmed ours (PeerMsgSetFlag)
     unsigned char  m_5A, m_5B, m_5C, m_5D;
-    unsigned char  m_5E;                // +0x5E the owner is told when the slot is given up (its slot 4)
+    unsigned char  m_tellOwner;                // +0x5E the owner is told when the slot is given up (its slot 4)
     char           pad5F;
     CNetMsgHeader  m_msgs[3];           // +0x60 what is sent to the peer: type 5, (not used), type 4
 
@@ -53,9 +53,9 @@ struct SPeerTable
 // sits at +0x1C.
 struct SPeerOwner
 {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
+    virtual void Disconnect();
+    virtual void SendTo();
+    virtual void RecvFrom();
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();

@@ -276,7 +276,7 @@ void CB3OnlineSignInPage::ShowAccountList()
             Utf8ToUnicode(m_userNames[i], m_texts[i], 0x32);
             CMenuItem *item = &m_items[i + 2];
             item->text = m_texts[i];
-            item->enabled = false;
+            item->disabled = false;
         }
     } else {
         list = &m_list;
@@ -285,9 +285,9 @@ void CB3OnlineSignInPage::ShowAccountList()
     }
     CMenuItem *items = m_items;
     items->text = g_textBank->strings[0x57];
-    items->enabled = false;
+    items->disabled = false;
     m_items[1].text = g_textBank->strings[0x8D];
-    m_items[1].enabled = false;
+    m_items[1].disabled = false;
     g_widgetMgr.m_scrollVSelect.Setup(list, items);
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x76], false, false, 80.0f);
 }
@@ -315,7 +315,7 @@ void CB3OnlineSignInPage::UpdateAccountList()
                 Utf8ToUnicode(v->m_users.m_names[i], v->m_texts[i], 0x32);
                 CMenuItem &item = v->m_items[2 + i];
                 item.text = v->m_texts[i];
-                item.enabled = false;
+                item.disabled = false;
             }
         } else {
             v->m_list.pos = 0;
@@ -323,10 +323,10 @@ void CB3OnlineSignInPage::UpdateAccountList()
         }
         CMenuItem &back = v->m_items[0];
         back.text = g_textBank->strings[0x57];
-        back.enabled = false;
+        back.disabled = false;
         CMenuItem &signOut = v->m_items[1];
         signOut.text = g_textBank->strings[0x8D];
-        signOut.enabled = false;
+        signOut.disabled = false;
         g_widgetMgr.m_scrollVSelect.Setup(&v->m_list, v->m_items);
     }
     CFeListPos *list = &v->m_list;
@@ -709,9 +709,9 @@ void CB3OnlineSignInPage::UpdatePasscode()
     if (count < 4 && c != 0) {
         m_passcode[count] = (char)c;
         count++;
-        if (g_widgetMgr.m_passCode.m_1C < 4) {
-            g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = '*';
-            g_widgetMgr.m_passCode.m_1C++;
+        if (g_widgetMgr.m_passCode.m_numTyped < 4) {
+            g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_numTyped] = '*';
+            g_widgetMgr.m_passCode.m_numTyped++;
         }
         if (count != 4)
             goto back;
@@ -733,9 +733,9 @@ back:
             }
             count--;
             m_passcode[count] = 0;
-            if (g_widgetMgr.m_passCode.m_1C > 0) {
-                g_widgetMgr.m_passCode.m_1C--;
-                g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = ' ';
+            if (g_widgetMgr.m_passCode.m_numTyped > 0) {
+                g_widgetMgr.m_passCode.m_numTyped--;
+                g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_numTyped] = ' ';
                 return;
             }
         } else {

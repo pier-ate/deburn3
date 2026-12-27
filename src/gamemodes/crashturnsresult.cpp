@@ -28,9 +28,9 @@
 // `racer` is really the car (CCarEntity).
 void CB3Offline2PCrashPartyLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
     if (g_raceState.racers[0] == ((CCarEntity *)racer)->m_racer)
-        SetRaceResult(0, &g_raceState.racers[1]->progress);
+        HandleCrashStart(0, &g_raceState.racers[1]->progress);
     else
-        SetRaceResult(0, &g_raceState.racers[0]->progress);
+        HandleCrashStart(0, &g_raceState.racers[0]->progress);
 }

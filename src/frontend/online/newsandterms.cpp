@@ -153,11 +153,11 @@ bool CB3OnlineNewsMenuPage::Activate()
     m_list.count = 2;
     CMenuItem *items = m_items;
     items->text = g_textBank->strings[0x3C8];
-    items->enabled = false;
-    items->highlight = false;
+    items->disabled = false;
+    items->isNew = false;
     m_items[1].text = g_textBank->strings[0x3C9];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
+    m_items[1].disabled = false;
+    m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
     StartTextDownload();
     m_state = 2;
@@ -178,9 +178,9 @@ void CB3OnlineNewsMenuPage::Update()
             g_sfx.PlaySelect();
             g_widgetMgr.m_pageText.PlaceCursor();
             m_state = 1;
-            g_widgetMgr.m_vSelect.Items()[0].enabled = true;
+            g_widgetMgr.m_vSelect.Items()[0].disabled = true;
             g_widgetMgr.m_vSelect.RefreshItem(0, g_widgetMgr.m_vSelect.Selected() == 0, g_widgetMgr.m_vSelect.Width());
-            g_widgetMgr.m_vSelect.Items()[1].enabled = true;
+            g_widgetMgr.m_vSelect.Items()[1].disabled = true;
             g_widgetMgr.m_vSelect.RefreshItem(1, g_widgetMgr.m_vSelect.Selected() == 1, g_widgetMgr.m_vSelect.Width());
             g_widgetMgr.m_prompts.SetPrompts(0x141, 3);
             return;
@@ -221,9 +221,9 @@ void CB3OnlineNewsMenuPage::Update()
             ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->FreeExtra();
             m_state = 0;
             g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
-            g_widgetMgr.m_vSelect.Items()[0].enabled = false;
+            g_widgetMgr.m_vSelect.Items()[0].disabled = false;
             g_widgetMgr.m_vSelect.RefreshItem(0, g_widgetMgr.m_vSelect.Selected() == 0, g_widgetMgr.m_vSelect.Width());
-            g_widgetMgr.m_vSelect.Items()[1].enabled = false;
+            g_widgetMgr.m_vSelect.Items()[1].disabled = false;
             g_widgetMgr.m_vSelect.RefreshItem(1, g_widgetMgr.m_vSelect.Selected() == 1, g_widgetMgr.m_vSelect.Width());
             return;
         }

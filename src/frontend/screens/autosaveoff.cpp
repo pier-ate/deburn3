@@ -65,7 +65,7 @@ void CB3MyBurnoutAutoSavePage::Update()
         return;
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1)) {
     case 0: {
-        int cursor = g_game.input.m_b38;
+        int cursor = g_game.input.acceptPad;
         g_options.autosave = 0;
         g_feFade.m_pad = cursor;
         g_feFade.m_result = 1;
@@ -77,7 +77,7 @@ void CB3MyBurnoutAutoSavePage::Update()
     }
     case 1:
     case 12:
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

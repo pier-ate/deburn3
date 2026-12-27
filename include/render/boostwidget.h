@@ -29,10 +29,10 @@ struct CBoostFlames
     float       m_cueTime;              // +0x514 time since the cue (m_518[2]) began
     unsigned char m_518[3];             // +0x518 [0] segments shown (0 in a replay), [1] random byte, [2] cue (1 lost, 2 gained)
     bool        m_small;                // +0x51B
-    float       m_51c;                  // +0x51C
+    float       m_lastEarned;                  // +0x51C
     float       m_time;                 // +0x520 (+= dt in Animate)
     float       m_level;                // +0x524 (level / 4)
-    int         m_528;                  // +0x528
+    int         m_frontIndex;                  // +0x528
     int         m_52c;                  // +0x52C
 
     void Reset();                       // 0x4BF10 (this=EAX)
@@ -54,15 +54,15 @@ struct SBoostMsg
 {
     CBoostSprite *spr;                  // +0x00 glow sprite (0 = free)
     int           _pad04;
-    float         m_08;                 // +0x08 glow strength (0.85 while the message is current)
+    float         timeLeft;                 // +0x08 glow strength (0.85 while the message is current)
     float         m_0C;                 // +0x0C copy of +0x08 for the draw
     float         y;                    // +0x10 screen y
     SBoostMsg    *next;                 // +0x14 list of the live messages (widget +0x688)
     signed char   level;                // +0x18 highest level reached (-1 = none)
     char          _pad19[3];
-    float         m_1C;                 // +0x1C decaying 2 -> 1
-    float         m_20;                 // +0x20 slide
-    float         m_24;                 // +0x24 fade
+    float         pipScale;                 // +0x1C decaying 2 -> 1
+    float         starAngle;                 // +0x20 slide
+    float         starFade;                 // +0x24 fade
 };
 typedef char CheckSize_SBoostMsg[sizeof(SBoostMsg) == 0x28 ? 1 : -1];
 
@@ -101,7 +101,7 @@ public:
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
     bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init
     bool         m_glow;                // +0x56A
-    unsigned char m_56B;                // +0x56B segment count last seen (0 = none yet; cleared by Init)
+    unsigned char m_lastLevel;                // +0x56B segment count last seen (0 = none yet; cleared by Init)
     float        m_baseY;               // +0x56C
     SBoostMsg    m_msgs[7];             // +0x570 pop-up messages
     SBoostMsg   *m_msgList;             // +0x688 live messages

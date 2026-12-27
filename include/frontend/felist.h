@@ -13,13 +13,12 @@ struct CFeListPos
     bool Next();                        // 0xCBDC0 (this in EAX): one down, unless at the end
 };
 
-// One entry of a vertical menu (built for CB3VSelectComponent::Setup). The two flags have the wrong way round in their
-// names: `enabled` set shows the entry greyed, and `highlight` shows "NEW" beside it.
+// One entry of a vertical menu (built for CB3VSelectComponent::Setup).
 struct CMenuItem
 {
     const unsigned short *text;         // +0x0
-    bool                  enabled;      // +0x4
-    bool                  highlight;    // +0x5
+    bool                  disabled;     // +0x4 greyed out, can't be picked
+    bool                  isNew;        // +0x5 shows "NEW" beside it
 };
 
 #endif

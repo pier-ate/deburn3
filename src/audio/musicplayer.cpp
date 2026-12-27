@@ -187,12 +187,12 @@ void CMusicPlayerImpl::UpdateSongText()
         }
         {
             CMusicEntry *currentTrack = m_currentSong;
-            const wchar_t *artistText = (const wchar_t *)g_textBank->strings[currentTrack->artistId];
-            const wchar_t *albumText = (const wchar_t *)g_textBank->strings[currentTrack->albumId];
+            const wchar_t *albumText = (const wchar_t *)g_textBank->strings[currentTrack->albumNameId];
+            const wchar_t *artistText = (const wchar_t *)g_textBank->strings[currentTrack->artistNameId];
             const wchar_t *titleText = (const wchar_t *)g_textBank->strings[currentTrack->titleId];
             g_eaTraxDisplay.m_title = titleText;
-            g_eaTraxDisplay.m_artist = albumText;
-            g_eaTraxDisplay.m_album = artistText;
+            g_eaTraxDisplay.m_artist = artistText;
+            g_eaTraxDisplay.m_album = albumText;
             g_eaTraxDisplay.m_timer = 5.0f;
         }
         m_songTextState = 4;
@@ -388,7 +388,7 @@ bool CMusicPlayerImpl::SetSoundtrack(const CMusicPreset *preset, int song, int m
         return false;
     }
     m_isIdle = false;
-    if (*(unsigned char *)&preset->m_54) {
+    if (*(unsigned char *)&preset->isBuiltIn) {
         OpenSong(song);
         return true;
     }
@@ -519,10 +519,10 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
         *out = ((CMusicEntry *)m_entries)[index];
         return;
     }
-    XGetSoundtrackSongInfo(m_id, index, (PDWORD)&out->m_00, (PDWORD)&out->m_04, name, nameChars);
+    XGetSoundtrackSongInfo(m_id, index, (PDWORD)&out->songId, (PDWORD)&out->length, name, nameChars);
     out->titleId = 0xF90;
-    out->artistId = 0xF90;
-    out->albumId = 0xF90;
+    out->albumNameId = 0xF90;
+    out->artistNameId = 0xF90;
 }
 void ShuffleShorts(unsigned count, unsigned short *items);
 
@@ -608,7 +608,7 @@ void CMusicPlayer::Init()
     m_mode = 0;
     p->m_prepareState = 1;
     p->m_identIndex = 0;
-    p->m_62c = false;
+    p->m_djOff = false;
     p->m_62e = true;
     p->m_soundtrackIndex = 0;
     p->m_canSkip = true;
@@ -918,7 +918,7 @@ void CMusicPlayerImpl::UpdateMenuMusic()
         }
         if (g_gameMode != 0)
             break;
-        bool idle = m_62c == 0;
+        bool idle = m_djOff == 0;
         if (idle) {
             if (!m_djDone) {
                 if (!m_streamObj2)
@@ -1006,7 +1006,7 @@ step:
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
-    if (m_62c || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
+    if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
         m_state = 0xD;
     }
     switch (m_state) {
@@ -1103,7 +1103,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_game.IsCrashMode() || g_onlineStage || m_62c || g_gameMode != 0) {
+    if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != 0) {
         if (m_useStream)
             m_songFlags |= SONGF_LOOP;
         else
@@ -1434,7 +1434,7 @@ void CMusicPlayer::Restart()
         preset = g_musicPreset;
     else {
         LoadSoundtrack(soundtrack - 1, &preset);
-        preset.m_50 = soundtrack;
+        preset.index = soundtrack;
     }
     unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
     int mode = (shuffle != 0) + 1;

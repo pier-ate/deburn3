@@ -356,7 +356,7 @@ CgsID __stdcall FindVehicleIdByKey(int key)
 
 // FUNCTION: 0x0001b6f0
 // Adds Burnout Points to a profile (this=EAX, amount=ECX).
-void AddClamped(SProfileRecord *record, int amount)
+void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount)
 {
     record->burnoutPoints += amount;
     int v = record->burnoutPoints;
@@ -1652,7 +1652,7 @@ void EvaluateGameCounts(SProfileRecord *record)
 // `vehicle` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *r)
 {
-    CgsID id = ((SFeSelectView *)g_fe_463C08)->info->id;
+    CgsID id = ((SFeSelectView *)g_pickedSeriesSlot)->info->id;
     int index;
     int event = FindEvent(id);
     char isEvent;

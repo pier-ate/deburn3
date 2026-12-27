@@ -134,7 +134,7 @@ void CB3HUDScoreList::Init()
         colB = g_hudManager.colourMid;
         id = 0x89c;
     } else {
-        colA = g_hudManager.white;
+        colA = g_hudManager.lightBlue;
         CVec4 t;
         t.x = 0.2f;
         t.y = 0.4f;
@@ -291,11 +291,11 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
             colA = g_hudManager.barColour;
-            colB = g_hudManager.white;
+            colB = g_hudManager.lightBlue;
             flags = 1;
         } else {
-            colA = g_hudManager.white;
-            colB = g_hudManager.white;
+            colA = g_hudManager.lightBlue;
+            colB = g_hudManager.lightBlue;
             flags = 9;
         }
         float y = (float)slot * krScoreListRowPitch + krScoreListTop;

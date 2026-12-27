@@ -30,58 +30,58 @@
 class CLobbyIface
 {
 public:
-    virtual void Slot00();
-    virtual void Slot01();
-    virtual void Slot02();
-    virtual void Slot03();
-    virtual void Slot04();
-    virtual void Slot05();
-    virtual void Slot06();
-    virtual void Slot07();
-    virtual void Slot08();
-    virtual void Slot09();
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual void Slot15();
-    virtual void Slot16();
-    virtual void Slot17();
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20();
-    virtual void Slot21();
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual void Slot24();
-    virtual void Slot25();
-    virtual void Slot26();
-    virtual void Slot27();
-    virtual void Slot28();
-    virtual void Slot29();
-    virtual void Slot30();
-    virtual void Slot31();
-    virtual void Slot32();
-    virtual void Slot33();
-    virtual void Slot34();
-    virtual void Slot35();
-    virtual void Slot36();
-    virtual void Slot37();
-    virtual void Slot38();
-    virtual void Slot39();
-    virtual void Slot40();
+    virtual void Construct();
+    virtual void Destruct();
+    virtual void Update();
+    virtual void GetLobbyStatus();
+    virtual void Prepare();
+    virtual void Release();
+    virtual void GetMemoryRequirements();
+    virtual void SetMemoryBuffer();
+    virtual void ConnectToServer();
+    virtual void DisconnectFromServer();
+    virtual void LogInToServer();
+    virtual void CreateIdentGame();
+    virtual void Join();
+    virtual void LeaveCurrentGame();
+    virtual void EndGame();
+    virtual void ForAllGames();
+    virtual void GetNumPlayersInLobby();
+    virtual void GetPlayerInLobby();
+    virtual void ForAllPlayersInLobby();
+    virtual void ForAllPlayers();
+    virtual void AbortRequest();
+    virtual void GetErrorText();
+    virtual void GetRequestStatus2();
+    virtual void IsLoggedIn();
+    virtual void GetUserId();
+    virtual void StartGame();
+    virtual void HasLaunched();
+    virtual void LaunchComplete();
+    virtual void SendBytesChat();
+    virtual void PopMessage();
+    virtual void GetHostPlayerId();
+    virtual void GetOwnPlayerId();
+    virtual void FindUserByMail();
+    virtual void FindUserByName();
+    virtual void RegisterServerDisconnectCallback();
+    virtual void GetSessionKey();
+    virtual void GetRoomUserIn();
+    virtual void ForAllLobbys();
+    virtual void SelectRoom();
+    virtual void RequestNews();
+    virtual void GetAlternateAccountName();
     virtual bool IsGameOwner();                                 // slot 41, 0x1BC7D0
-    virtual void Slot42();
-    virtual void Slot43();
-    virtual void Slot44();
-    virtual void Slot45();
-    virtual void Slot46();
-    virtual void Slot47();
-    virtual void Slot48();
-    virtual void Slot49();
-    virtual void Slot50();
-    virtual void Slot51();
+    virtual void SetGameParams();
+    virtual void CreateGame();
+    virtual void GetGameParams();
+    virtual void GetGameInfo();
+    virtual void StartListGames();
+    virtual void ListGames();
+    virtual void SendChat();
+    virtual void RegisterChatMessageCallback();
+    virtual void KickPlayer();
+    virtual void GetCurrentLobbyName();
     virtual bool IsConnected();                                 // slot 52, 0x1BC7F0
 };
 inline CLobbyIface &LobbyIface() { return reinterpret_cast<CLobbyIface &>(g_netSession.m_lobby); }
@@ -136,12 +136,12 @@ struct CNetPlayerCtl
     char           m_pad0000[0x1640];
     unsigned char  m_flags;             // +0x1640
     char           m_pad1641;
-    unsigned char  m_1642;              // +0x1642
-    unsigned char  m_1643;              // +0x1643
+    unsigned char  m_reliable;              // +0x1642
+    unsigned char  m_type;              // +0x1643
     char           m_pad1644[8];
     unsigned short m_stamp;             // +0x164C
     char           m_pad164e[2];
-    unsigned char  m_1650;              // +0x1650
+    unsigned char  m_event;              // +0x1650
 };
 void MarkPlayersPending();              // 0x0002B100 (no arguments)
 void MarkPlayersPending2();             // 0x0002B190 (as above, state byte 2)
@@ -153,7 +153,7 @@ void ReceiveSnapshot();                 // 0x0002AEA0
 struct CPlayerKey
 {
     char m_pad[0x32];
-    bool m_32;                          // +0x32 (0x57C3CA)
+    bool m_onRedTeam;                          // +0x32 (0x57C3CA)
 };
 #define g_localPlayerKey IN_OBJECT(g_netSession, 0x9a18, CPlayerKey *)  // 0x0057C398
 
@@ -169,7 +169,7 @@ public:
     virtual void Release();
     virtual void Destruct();
     virtual void StartLoadingTrack();
-    virtual void Slot07();
+    virtual void OnQuit();
     virtual void HasStageFinished();
     virtual void StartReplay();
     virtual void GetHUDType();
@@ -191,7 +191,7 @@ public:
     virtual void OnRaceCarStartNewLap();
     virtual void OnWorldPrepared();
     virtual void UpdateLoading();
-    virtual void OnSlot29(CRacer *racer);                       // slot 29 (+0x74)
+    virtual void OnPlayerCarDeath(CRacer *racer);                       // slot 29 (+0x74)
     virtual void OnNetworkCarDeath();
     virtual void OnRaceCarFinished();
     virtual void OnGameOwnerChanged();
@@ -201,9 +201,9 @@ public:
     virtual void GetOfflineGameModeType();
     virtual int  GetOnlineGameModeType();                                      // slot 37 (+0x94)
     virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying();
-    virtual void UseCrashBattleScoring(); virtual void Slot43(); virtual void IsRoadRage(); virtual void IsCrashType();
-    virtual void Slot46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
-    virtual void Slot50b(); virtual void Slot51b(); virtual void AllowRestartButton(); virtual void CanEndEarly();
+    virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
+    virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly();
     virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore();
     virtual void GetTotalScore();
     virtual void IncrementTotalScore(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
@@ -222,8 +222,8 @@ struct SBlock200 { int m_d[50]; };
 #define g_localFinishTime IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
 #define g_localCrashScore IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938 (racerPool[0] +0x1768)
 #define g_worldReady IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
-#define g_race_4D0767 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
-#define g_race_4D13B7 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
+#define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
+#define g_introRunning2 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
 #define g_40FC80 IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 

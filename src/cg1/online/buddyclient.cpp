@@ -4,14 +4,14 @@
 #include "cg1/buddyclient.h"
 
 // FUNCTION: 0x001bdf00
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     if (event == 7) {
         CBuddyClient *client = (CBuddyClient *)user;
-        if (client->m_110Done) {
-            client->m_110Done(error == 0, 0, BuddyTranslateError(error), client->m_110User);
-            client->m_110Done = NULL;
-            client->m_110User = NULL;
+        if (client->m_sendDone) {
+            client->m_sendDone(error == 0, 0, BuddyTranslateError(error), client->m_sendUser);
+            client->m_sendDone = NULL;
+            client->m_sendUser = NULL;
         }
     }
 }
@@ -38,27 +38,27 @@ void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user)
 }
 
 // FUNCTION: 0x001bdfd0
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     if (event == 2 || event == 4) {
         CBuddyClient *client = (CBuddyClient *)user;
-        if (client->m_F0Done) {
-            client->m_F0Done(error == 0, client->m_F0User);
-            client->m_F0Done = NULL;
-            client->m_F0User = NULL;
+        if (client->m_muteDone) {
+            client->m_muteDone(error == 0, client->m_muteUser);
+            client->m_muteDone = NULL;
+            client->m_muteUser = NULL;
         }
     }
 }
 
 // FUNCTION: 0x001be020
-void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     if (event == 3 || event == 4) {
         CBuddyClient *client = (CBuddyClient *)user;
-        BuddyDoneT done = client->m_F8Done;
+        BuddyDoneT done = client->m_unmuteDone;
         if (done) {
             done(error == 0, (void *)done);
-            client->m_F8Done = NULL;
+            client->m_unmuteDone = NULL;
         }
     }
 }

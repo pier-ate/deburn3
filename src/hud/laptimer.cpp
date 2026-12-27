@@ -60,7 +60,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
     Refresh();
 
     float width;

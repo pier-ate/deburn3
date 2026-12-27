@@ -13,7 +13,7 @@ struct CVehicleModelData
     char  pad3AC[0x3EC - 0x3AC];
     int   m_numBrakeLights;     // +0x3EC
     int   m_numRearLights;      // +0x3F0
-    int   m_3f4;                // +0x3F4 number of indicator lights (GetAltValue)
+    int   m_numIndicators;                // +0x3F4 number of indicator lights (GetAltValue)
     int   m_numFx1;             // +0x3F8
     int   m_numFx2;             // +0x3FC
 };
@@ -77,7 +77,7 @@ struct CVehicleModelSet
     {
         int value = 0;
         if (m_loaded)
-            value = m_altData->m_3f4;
+            value = m_altData->m_numIndicators;
         return value;
     }
     int  NumBrakeLights() const

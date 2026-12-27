@@ -73,7 +73,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         g_feFade.m_strings.m_next += 0x10;
         *rows++ = row;
         items->text = row;
-        items->enabled = false;
+        items->disabled = false;
         items++;
     }
     unsigned short *text0 = g_feFade.m_strings.m_next;
@@ -265,7 +265,7 @@ void CB3OnlineLobbySelectPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)

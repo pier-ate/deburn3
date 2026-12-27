@@ -578,7 +578,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
     block->m_statsTextId = 0xB19;
     char *sess = (char *)g_session + 8;
     if (sess)
-        block->m_E0 = sess[0x78];
+        block->m_carColour = sess[0x78];
     int t0, t1, t2;
     switch (*(short *)&g_localFinishedScore) {
     case 1:
@@ -987,7 +987,7 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     request->m_player = 0;
     request->m_numNewEvents = 0;
     request->m_titleStyle = 5;
-    request->m_E0 = 0;
+    request->m_carColour = 0;
     *(short *)request->m_wins = 0;                      // the two and the four below in one store each, as the game
     *(int *)request->m_pointRows = 0x01010101;
     request->m_regionMovie = -1;
@@ -1190,7 +1190,7 @@ struct SRecords;
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile/records)
 void SetChallengeMedalPending(int level, SProfileRecord *record);                          // 0x1DFC0 (profile/profile)
 void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
-void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
+void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
@@ -1318,7 +1318,7 @@ void __stdcall OnRaceFinished(const void *request)
                 ++*(int *)(p + 0x33C);
             IncreaseTakeDownTotal(*(int *)(res + 0x68), prof, car, track, req->m_online);
             prof->UpdateLongestOncoming(*(float *)(res + 0x5C), car, track);
-            AddClamped(prof, *(int *)(res + 0x4C));
+            IncreaseBurnoutPointTotal(prof, *(int *)(res + 0x4C));
             MarkGoals(prof, (const unsigned *)res);
             if (req->m_grandPrix) {
                 *(int *)((char *)&g_game + 0x2E0C0) += *(int *)(res + 0x4C);

@@ -44,7 +44,7 @@ struct SFeCell : STableTrack {};
 struct SFeGrid : STable {};
 enum { BOARD_MAX_ROWS = 9, BOARD_COLS = 5 };            // row 0 is the captions
 extern SFeGrid g_feBoardGrid;                           // 0x0056D810
-#define g_fe_56D810 ((char *)&g_feBoardGrid)            // the same address, for the harness
+#define g_feBoardGridBytes ((char *)&g_feBoardGrid)            // the same address, for the harness
 extern char g_fe_467738[16];                            // 0x00467738
 extern SFeStep g_fe_467760[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
 extern SFeCell g_fe_467980[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths

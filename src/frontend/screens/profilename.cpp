@@ -54,7 +54,7 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x194]);
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
     g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = 0x27E;
     g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,

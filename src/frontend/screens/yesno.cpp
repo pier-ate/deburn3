@@ -69,7 +69,7 @@ void CB3NFSConfirmPage::Update()
     if (g_feFade.m_phase == 5) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 4:
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

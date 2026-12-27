@@ -34,13 +34,13 @@ bool CB3MyBurnoutSettingsPage::Activate()
     static const int kText[4] = {0x25F4 / 4, 0x60C / 4, 0x2B8 / 4, 0x610 / 4};   // GAMEPLAY AUDIO CONTROLLERS TRAX
     for (int i = 0; i < 4; i++) {
         s_rows[i].text = g_textBank->strings[kText[i]];
-        s_rows[i].enabled = false;
-        s_rows[i].highlight = false;
+        s_rows[i].disabled = false;
+        s_rows[i].isNew = false;
         view->m_items[i] = s_rows[i];   // kept as the game has them
     }
     s_rows[4].text = PcSettingsMenuLabel();
-    s_rows[4].enabled = false;
-    s_rows[4].highlight = false;
+    s_rows[4].disabled = false;
+    s_rows[4].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, s_rows, false, krScreenWidth, false);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
     g_widgetMgr.m_background.Open(0);
@@ -67,7 +67,7 @@ void CB3MyBurnoutSettingsPage::Update()
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else if (g_game.input.MenuAccept(0)) {
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

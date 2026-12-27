@@ -51,7 +51,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
 
 #include "world/environment.h"
-#include "debug/entitymgr.h"                // SVehicleFlags::Func_1A9C40, the folded empty constructor
+#include "debug/entitymgr.h"                // SVehicleFlags::EmptyConstructor, the folded empty constructor
 
 #include "physics/corona.h"
 #include "render/trails.h"

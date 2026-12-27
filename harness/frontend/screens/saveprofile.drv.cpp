@@ -149,7 +149,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
     g_ssSink[29] = flag;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 CSaveJob g_saveJob;
 void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4) };

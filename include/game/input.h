@@ -232,9 +232,9 @@ struct CInput
     char        pad095[3];
     CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
-    char  m_b38;                        // +0xB38 (signed: read with movsx at 0x787C0)
+    char  acceptPad;                        // +0xB38 (signed: read with movsx at 0x787C0)
     char  padOfPlayer[kNumPlayers];     // +0xB39 controller used by each player
-    char  m_b3b[kNumPlayers];           // +0xB3B
+    char  padAssigned[kNumPlayers];           // +0xB3B
     bool  rumbleOn[kNumPads];           // +0xB3D per controller (options setting)
     char  padB41[3];
     float smallMotor[kNumPlayers];      // +0xB44 output: 1 while the small-motor timer runs
@@ -254,8 +254,8 @@ struct CInput
     // for any pad; it arrives in AL and is passed straight on to GetPads. (The front end's older
     // views AnyPressed/Func_179D0 were MenuAccept and ButtonAPressed.)
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
-    bool MenuAccept(char player);                       // 0x00017790 rep 4, sets m_b38
-    bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets m_b38
+    bool MenuAccept(char player);                       // 0x00017790 rep 4, sets acceptPad
+    bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets acceptPad
     bool MenuBack(char player);                         // 0x00017810 rep 6
     bool MenuUp(char player);                           // 0x00017850 rep 2
     bool MenuDown(char player);                         // 0x00017890 rep 3
@@ -264,7 +264,7 @@ struct CInput
     bool MenuPressed19(char player);                    // 0x00017950
     bool MenuPressed10(char player);                    // 0x00017990
     // Must take (edge, player) in this order (0x8DB53), unlike the other queries.
-    bool ButtonAPressed(bool edge, char player);        // 0x000179D0 (value 12), sets m_b38
+    bool ButtonAPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
     bool MenuPressed12(char player);                    // 0x00017A70
     bool MenuPressed13(char player);                    // 0x00017AB0
     bool MenuPressed16(char player);                    // 0x00017AF0 (no callers)
@@ -288,7 +288,7 @@ struct CInput
     // Send one player's motor levels to their pad (inlined into 0x21920, 0x219C0, 0x21B40).
     __forceinline void SendRumble(int player)   // must be expanded everywhere
     {
-        if (m_b3b[player] && UpdateRumble(player)) {
+        if (padAssigned[player] && UpdateRumble(player)) {
             int pad = padOfPlayer[player];
             if (devices[pad].connected) {
                 devices[pad].SetLargeMotor(largeMotor[player] * 0.8f);

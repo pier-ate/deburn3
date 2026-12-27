@@ -60,7 +60,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     fx[0x11A] = 1;
 }
 
-// Round M8: 0x197803 (SetRaceResult, score.cpp): esi = effect, edi = result; 0x18C4F0 (vehiclemodel):
+// Round M8: 0x197803 (HandleCrashStart, score.cpp): esi = effect, edi = result; 0x18C4F0 (vehiclemodel):
 // eax = racer + 0x2480.
 struct CModelFx;
 struct CRaceResult;

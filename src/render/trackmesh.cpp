@@ -364,7 +364,7 @@ void SetBlurPassStates()
 // Sets up the draw state of the pass with the water's textures (the name with "Trail" is ours and wrong): the vertex-shader
 // constant, the shaders, the render states and the stage states of two stages (stage 0 the bump map of this moment, stage 1
 // "WaterFresnel" with a bump matrix).
-void SetTrailPassStates()
+void SetWaterPassStates()
 {
     SConst4 constTemplate(0.0f, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConst = constTemplate;

@@ -194,7 +194,7 @@ void CB3HUDManager::Update(float dt)
             g_sink = i + j;
         }
     players[0].fade = dt;
-    m_174 = 0;
+    hudLayout = 0;
 }
 // 0x536C0 CB3HUDManager::Render: this=EBX.
 void CB3HUDManager::Render()
@@ -204,7 +204,7 @@ void CB3HUDManager::Render()
             g_op();
             g_sink = i + j;
         }
-    m_174 = 1;
+    hudLayout = 1;
     players[1].fade = 0.0f;
 }
 

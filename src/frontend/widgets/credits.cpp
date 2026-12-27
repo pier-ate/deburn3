@@ -222,7 +222,7 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
     }
 }
 
-// Must stay a wrapper: a direct call from 0xC36F0 changes the registers of Func_C3E90 (0xC3E90), which 0xC3D00 calls.
+// Must stay a wrapper: a direct call from 0xC36F0 changes the registers of AddLine (0xC3E90), which 0xC3D00 calls.
 static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
 {
     AddNextCreditsLine(w);
@@ -319,7 +319,7 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
     if (i != -1) {
         unsigned short style = g_c518Table[i].style;
         unsigned kind = style & 0xFF;
-        CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
+        CGt2dFrame *a = w->AddLine(style, g_c518Table[i].id);
         float h = krHintTextHeights[kind] * krTextHeightShare;
         i = w->m_nextLine;
         if (i != -1) {
@@ -331,7 +331,7 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
             if (style & 0x400) {
                 style = g_c518Table[i].style;
                 int id = g_c518Table[i].id;
-                FeCentreNodes(a, w->Func_C3E90(style, id));
+                FeCentreNodes(a, w->AddLine(style, id));
             }
             i = w->m_nextLine;
             if (i != -1) {
@@ -367,11 +367,11 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
 // A CVec2 temporary built in a call's argument list.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@CB3CreditsComponent@@
+// FUNCTION: 0x000c3e90 ?AddLine@CB3CreditsComponent@@
 // Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. Text 0xF90
 // stands for something else: a logo (kind 10) or, with any other kind, an empty line, for which it returns 0. Kinds 8 and 9
 // are texts with effects. After the last line it sets the clock that ends the credits.
-CGt2dFrame *CB3CreditsComponent::Func_C3E90(unsigned short style, int id)
+CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
 {
     CGt2dFrame *ret = 0;
     int kind = style & 0xFF;
@@ -396,7 +396,7 @@ CGt2dFrame *CB3CreditsComponent::Func_C3E90(unsigned short style, int id)
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
         ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                           g_fe_46465C, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
+                                           g_feBannerTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         ret = (CGt2dFrame *)m_current;
     }
     if (++m_nextLine >= 0x2C2) {

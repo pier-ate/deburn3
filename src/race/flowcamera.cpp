@@ -66,7 +66,7 @@ void CFlowCamera::Start()
     if (mode == 3) {
         if (self->flow->m_flags & PLAYERFLOW_FLAG_2000)
             self->flow->LeaveSubState(0xD);
-        self->flow->m_c19 = true;
+        self->flow->m_aftermathFixed = true;
         self->flow->SetActiveBehaviour(0xD);
         return;
     }
@@ -124,7 +124,7 @@ void CFlowCamera::Update()
                 *(char *)&g_camFlag2 = 1;
         }
         if (mode == 1 && (track->Keys()[track->index].flags & 0xC00) == 0x800)
-            track->flow->m_c47 = false;
+            track->flow->m_introRunning = false;
         track->Advance();
     }
 }

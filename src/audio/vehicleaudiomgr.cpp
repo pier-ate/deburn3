@@ -124,7 +124,7 @@ void CSoundMgr::Init()
     config.m_numBankSlots = 11;
     config.m_bankSlotSizes = g_soundEngineTable;
     config.m_numStreamVoices = 2;
-    config.m_0c = 4;
+    config.m_streamPieces = 4;
     IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
     config.m_28 = g_soundEngineTable2;
     config.m_2c = 2;
@@ -142,10 +142,10 @@ void CSoundMgr::Init()
     InitEngine(&config);
 
     g_listenerCtl[0].m_listener = (CListenerData *)AudioCreateListener(0, 4, 0, 0);
-    g_listenerCtl[0].m_04 = 0.0f;
+    g_listenerCtl[0].m_lastTime = 0.0f;
     g_listenerCtl[0].m_flow = 0;
     g_listenerCtl[1].m_listener = (CListenerData *)AudioCreateListener(0, 4, 0, 0);
-    g_listenerCtl[1].m_04 = 0.0f;
+    g_listenerCtl[1].m_lastTime = 0.0f;
     g_listenerCtl[1].m_flow = 0;
     CListenerSet *listeners = &m_listeners;
     listeners->m_listeners[0] = (CAudioListener *)&g_listenerCtl[0];
@@ -192,8 +192,8 @@ extern const float g_sfxScaleBc;
 #pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_identVolumeScale@@3MA")
 
 // FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
-// Applies the player's sound options: volumes, mono or stereo and the mixer. Must stay: g_sfxScaleBc, a second,
-// const name of g_identVolumeScale, and the volatile stores.
+// Applies the player's sound options: the volumes, the DJ on or off (without him the song repeats) and the songs' flags.
+// Must stay: g_sfxScaleBc, a second, const name of g_identVolumeScale, and the volatile stores.
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {
     struct Mix
@@ -203,16 +203,16 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         char  pad62DC[8];
         float volume2;                  // +0x62E4 (g_sfxVolume2)
         char  pad62E8[0x63A4 - 0x62E8];
-        unsigned int flagsA;            // +0x63A4 bit 3 = mono (the CMusicStream flags)
+        unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = the song repeats
         char  pad63A8[0x6810 - 0x63A8];
-        bool  altMixer;                 // +0x6810
+        bool  useStream;                // +0x6810 CMusicPlayer::m_useStream
         char  pad6811[0x683C - 0x6811];
-        unsigned char flagsB;           // +0x683C bit 1 = mono
+        unsigned char songFlags;        // +0x683C CMusicPlayer::m_songFlags, 2 = the song repeats
         char  pad683D[0x68F8 - 0x683D];
-        float levelA;                   // +0x68F8
+        float levelA;                   // +0x68F8 of the DJ (g_djLineVolume)
         char  pad68FC[4];
-        float levelB;                   // +0x6900
-        bool  mono;                     // +0x6904
+        float levelB;                   // +0x6900 (g_identVolume)
+        bool  djOff;                    // +0x6904 CMusicPlayer::m_djOff
     };
     Mix *mix = (Mix *)this;
     float volume;
@@ -229,18 +229,18 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
     volumes[0] = volume;
     volumes[3] = volume;
     mix->levelB = g_sfxScaleBc * volume;
-    if (options->stereo) {
-        mix->mono = false;
-        if (mix->altMixer)
-            mix->flagsB &= ~2;
+    if (options->djOn) {
+        mix->djOff = false;
+        if (mix->useStream)
+            mix->songFlags &= ~2;
         else
-            mix->flagsA &= ~8;
+            mix->streamFlags &= ~8;
     } else {
-        mix->mono = true;
-        if (mix->altMixer)
-            mix->flagsB |= 2;
+        mix->djOff = true;
+        if (mix->useStream)
+            mix->songFlags |= 2;
         else
-            mix->flagsA |= 8;
+            mix->streamFlags |= 8;
     }
     CMusicPreset preset = g_musicPreset;
     for (int i = 0; i < (int)preset.count; i++) {

@@ -364,8 +364,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 57: return (int)g_player.PlayLooped((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
     case 40: g_voice3.SetMixLevels(f, f + 1.0f, f + 2.0f, f + 3.0f, f + 4.0f, f + 5.0f, c); return 0;
     case 56: g_lref.Update((const CVec3f *)out, f); return 0;   // 0x13FCC7 (this=ESI, pos=EAX, time pushed)
-    case 41: g_lref.SetUp((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
-    case 42: g_lref.SetFront((const CVec3f *)out); return 0;   // 0x13FCB9
+    case 41: g_lref.SetAt((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
+    case 42: g_lref.SetUpVector((const CVec3f *)out); return 0;   // 0x13FCB9
     case 43: ((CStreamVoice *)g_mgr)->SetMixLevels(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
     case 44: ((CStreamVoice *)g_mgr)->AttachVoices(a); return 0;   // 0x1CB79D (this=ECX, a=EAX)
     case 46: g_bank.SortEntries(); return 0;

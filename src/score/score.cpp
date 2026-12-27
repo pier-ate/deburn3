@@ -276,7 +276,7 @@ void RegisterScoreTuning()
 
 // FUNCTION: 0x001941c0
 // True if one of the two racers still has a revenge due on the other.
-bool CRaceProgress::EitherMet(CRaceProgress *other)
+bool CRaceProgress::CheckIfNeedRevenge(CRaceProgress *other)
 {
     signed char otherSlot = other->racer->progress.slot;
     if (revengeDue[otherSlot] == 0) {
@@ -536,7 +536,7 @@ CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v)
 }
 
 // FUNCTION: 0x001979e0
-void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
+void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 {
     if (progress->state != RACESTATE_FINISHED && !progress->racer->progress.crashing) {
         progress->touching[other->progress.slot] = true;
@@ -592,10 +592,10 @@ void FxBeginResult(const CRaceResult *result, void *effect);                    
 // FUNCTION: 0x00197750
 // The racer's car starts to crash: remembers what caused it, credits the rivals and counts the crash. The boost ends, the lap
 // is no longer perfect, and the award on the screen goes.
-void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
+void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {
-    if (progress->boostBar.m_boosting && !progress->boostBar.m_55)
-        progress->boostBar.m_53 = true;
+    if (progress->boostBar.m_boosting && !progress->boostBar.m_locked)
+        progress->boostBar.m_boostRelease = true;
     if (progress->state == RACESTATE_FINISHED)
         return;
     CAwardTracker *hit = &progress->lastHit;
@@ -1094,7 +1094,7 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 // FUNCTION: 0x00197ad0
 // Awards a Boost Start: boost, points (when the mode scores) and the pending message 0x79. ("Shunt" in our names is wrong:
 // g_boostStartBoost and g_boostStartPoints are registered as the Boost Start values.)
-void ScoreShuntAward(CRaceProgress *p)
+void HandleBoostStart(CRaceProgress *p)
 {
     if (p->state != RACESTATE_FINISHED) {
         p->boostBar.Add(g_boostStartBoost);
@@ -1178,7 +1178,7 @@ bool ScoreTakedown(CRacer *victim, CRaceProgress *p)
             victim->progress.revengeDue[p->racer->progress.slot] = true;
         }
         if (victim->progress.kind == RACERKIND_AI)
-            victim->progress.m133C = victim->progress.time + 5.0f;
+            victim->progress.catchupAllowedTime = victim->progress.time + 5.0f;
         return true;
     }
     return false;
@@ -1348,11 +1348,11 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
         p->lastTakedown = 0;
 }
 
-// FUNCTION: 0x00197260 Func_197260
+// FUNCTION: 0x00197260 UpdateGrinding
 // Per-frame step of grinding against another car (g_grindBoostRate and g_grindPoints are the Grinding values): feeds the
 // threshold tracker and the boost bar, and pays the points out when it is over. An AI racer that is ground long enough is
 // pushed away and starts to crash. The volatile read of g_frameTime must stay (ONLY-MATCHING).
-void Func_197260(CRaceProgress *p)
+void UpdateGrinding(CRaceProgress *p)
 {
     if (p->isGrinding) {
         float t = g_frameTime + p->grinding.value;
@@ -2081,7 +2081,7 @@ bool CB3Score::Prepare(int slot)
     facingBackwards = false;
     crashBreakerUsed = false;
     lapTimesFull = false;
-    startTimer = -1.0f;
+    timeLimit = -1.0f;
     perfectLap = false;
     lastLapPerfect = false;
     burnoutLap = false;
@@ -2190,7 +2190,7 @@ bool CB3Score::Prepare(int slot)
     InitScoreEvt(this, grinding, g_grindMinima, 5, 3);
     nonFatalHitTime = -1.0f;
     livesLeft = -1;
-    boost = 1.0f;
+    carHealth = 1.0f;
     isGrinding = false;
     grindRacer = 0;
     takedownDenied = false;
@@ -2941,7 +2941,7 @@ void ScoreUpdate(CRaceProgress *progress)
     bool canRetire = true;
     ScoreComboUpdate(&p->combo);
     p->MoveTo() = p->racer->Position();
-    if (0.0f > p->startTimer)
+    if (0.0f > p->timeLimit)
         canRetire = false;
     if (p->racer->progress.kind == RACERKIND_NETWORK)
         canRetire = false;
@@ -3026,7 +3026,7 @@ void ScoreUpdate(CRaceProgress *progress)
         p->boostBar.Update(p->racer);
         return;
     }
-    if (canRetire && p->time >= p->startTimer && p->finishReason == FINISH_NONE)
+    if (canRetire && p->time >= p->timeLimit && p->finishReason == FINISH_NONE)
         ScoreRetire(p->racer, 2);
 
     CRacer *racer = p->racer;
@@ -3093,7 +3093,7 @@ void ScoreUpdate(CRaceProgress *progress)
             DetectAndScoreCrashEscape(p);                       // 0x195490
             DetectAndScoreTailgating(p);                        // 0x1959A0
             ScoreWindowAwards(p);
-            Func_197260(p);
+            UpdateGrinding(p);
             ScorePositionAwards(p);
             CalculateScoreForAir(p, len);
             CalculateScoreForOncoming(p, len);
@@ -3358,7 +3358,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     rO->progress.slamBoost = total;
     rO->progress.slamTime = when;
     rO->progress.slamsTaken.flag = flag;
-    float fill = g_boostBarSizes[0] / (float)(rO->progress.boostBar.m_30 + 1);
+    float fill = g_boostBarSizes[0] / (float)(rO->progress.boostBar.m_level + 1);
     if (!g_game.IsCrashMode()) {
         fill = (rO->progress.boostBar.m_bonus + rO->progress.boostBar.m_multiplier) * fill;
         if (g_session) {
@@ -3385,13 +3385,13 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     tally->when = raceTime;
     tally->flag = flag;
     if (!pM->boostBar.m_full && !pM->boostBar.m_infinite) {
-        float unit = g_boostBarSizes[0] / (float)(pM->boostBar.m_30 + 1);
+        float unit = g_boostBarSizes[0] / (float)(pM->boostBar.m_level + 1);
         float v = pM->boostBar.m_fill - unit * pM->boostBar.m_multiplier;
         pM->boostBar.m_fill = v;
         if (0.0f >= v) {
             pM->boostBar.m_fill = 0.0f;
-            if (pM->boostBar.m_boosting && !pM->boostBar.m_55)
-                pM->boostBar.m_53 = true;
+            if (pM->boostBar.m_boosting && !pM->boostBar.m_locked)
+                pM->boostBar.m_boostRelease = true;
         }
     }
     pM->slamKind = kind;

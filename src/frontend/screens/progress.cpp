@@ -62,17 +62,17 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
     v->list.count = 4;
     CMenuItem *items = v->items;
     items->text = g_textBank->strings[0x9E7];
-    items->enabled = false;
-    items->highlight = false;
+    items->disabled = false;
+    items->isNew = false;
     v->items[1].text = g_textBank->strings[0x9E8];
-    v->items[1].enabled = false;
-    v->items[1].highlight = false;
+    v->items[1].disabled = false;
+    v->items[1].isNew = false;
     v->items[2].text = g_textBank->strings[0x9E9];
-    v->items[2].enabled = false;
-    v->items[2].highlight = false;
+    v->items[2].disabled = false;
+    v->items[2].isNew = false;
     v->items[3].text = g_textBank->strings[0x1B5];
-    v->items[3].enabled = false;
-    v->items[3].highlight = false;
+    v->items[3].disabled = false;
+    v->items[3].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
 }
 
@@ -158,7 +158,7 @@ void CB3MyBurnoutProgressPage::Update()
     } else {
         if (PadWord(p, 0x40) && v->list.pos == 3) {
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

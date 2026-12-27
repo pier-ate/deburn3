@@ -542,7 +542,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
         t->FreeSprites();
         t->FreeAll();
         t->Rebuild(parent, inv);
-        ShowPrompt(t, text, 5, &g_hudManager.white);
+        ShowPrompt(t, text, 5, &g_hudManager.lightBlue);
         return;
     case 13:
         t->m_dropping = 1;

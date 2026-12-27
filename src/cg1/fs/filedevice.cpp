@@ -95,7 +95,7 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
 {
     m_numFiles = numFiles;
     m_status = 0;
-    m_04 = 1;
+    m_deviceStatus = 1;
     if (drive) {
         if (g_numDrives >= 2) {
             m_status = 1;
@@ -217,7 +217,7 @@ int DvdFExist(const char *name)
     CFileDevice *device = FindDevice(name);
     if (device == NULL)
         return 0;
-    return device->Slot0((int)name);
+    return device->Exists((int)name);
 }
 
 // FUNCTION: 0x001b35f0
@@ -402,7 +402,7 @@ DWORD CDvdFile::DoRead(void *buffer, DWORD size, bool last)
     DWORD read = 0;
     if (!ReadFile(m_handle, buffer, size, &read, NULL)) {
         m_device->m_status = 6;
-        m_device->m_04 = 6;
+        m_device->m_deviceStatus = 6;
         m_request = DVDREQ_NONE;
         m_error = 2;
         m_state = FILESTATE_ERROR;

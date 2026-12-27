@@ -126,7 +126,7 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
     CVec2 size(width, g_barHeight);
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     bar->invSize = CVec2(a > b ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
-    float *range = (float *)&bar->m_28;     // both ends must go through one pointer
+    float *range = (float *)&bar->drawData;     // both ends must go through one pointer
     range[0] = a;
     range[1] = b;
     bar->pos = *anchor - size * *pivot;
@@ -219,7 +219,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    m_04 = 0;
+    m_picked = 0;
     m_08[0] = flag;
     int index = 0;
     if (flag) {
@@ -235,7 +235,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         SetItem(&m_items[index], text, IsLocked(i));
         const int *idw = (const int *)&g_crashEventIds[i];
         if (b == idw[0] && c == idw[1])
-            m_04 = index;
+            m_picked = index;
         index++;
     }
 
@@ -261,7 +261,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
         g_widgetMgr.m_heading.SetText(0xE, buf);
     }
-    StartSetList(&m_list, m_04, index);
+    StartSetList(&m_list, m_picked, index);
     StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
@@ -286,8 +286,8 @@ void CB3CrashJunctionSelectPage::Update()
     if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
         if (!m_items[pos].locked) {
-            m_04 = pos;
-            g_feFade.m_pad = g_game.input.m_b38;
+            m_picked = pos;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

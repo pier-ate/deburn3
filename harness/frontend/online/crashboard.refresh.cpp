@@ -109,7 +109,7 @@ static volatile float g_rfSeed = 3.0f;
 
 
 
-void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feFade.m_selected };
+void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_feBoardGridBytes, &g_feFade.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 SBoardStyle g_fe_56D6B0[5];
 SFeStyle g_fe_56D660;

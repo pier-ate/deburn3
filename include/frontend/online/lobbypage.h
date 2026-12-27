@@ -35,7 +35,7 @@ enum EPlayerColumn
 {
     PLAYER_COL_FRIEND = 0,              // friend request sent to this player
     PLAYER_COL_NAME   = 1,
-    PLAYER_COL_RANK   = 2,              // the number that CLobbyClient::GetPlayerPing gives; its heading is "RANK"
+    PLAYER_COL_RANK   = 2,              // the number that CLobbyClient::GetPlayerRank gives; its heading is "RANK"
     PLAYER_COL_VOICE  = 3,
     PLAYER_COL_CAR    = 4,
     PLAYER_COL_SIGNAL = 5,
@@ -52,7 +52,7 @@ struct SLobbyGameInfo
     const char *m_password;             // +0x04
     int         m_maxPlayers;           // +0x08
     unsigned    m_trackLo;              // +0x0C
-    int         m_10;
+    int         m_rank;
     int         m_mode;                 // +0x14 CB3OnlineGameOptionsPage::EMode
     union
     {
@@ -100,9 +100,9 @@ struct SLobbyGameInfo
 void OnlineLoadGameInfo();              // 0xA3AA0
 
 // EA's lobby library: the info record for a four-character tag ('self').
-struct LobbyInfoT { char m_pad00[0x24]; int m_ping; };
+struct LobbyInfoT { char m_pad00[0x24]; int m_rank; };
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216460
-unsigned OnlineAveragePing();           // 0xA4800
+unsigned OnlineAverageRank();           // 0xA4800
 bool OnlineConfirmPressed();
 void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
 bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback, cdecl)
@@ -169,7 +169,7 @@ public:
         STATE_LAUNCHING       = 0xB,    // the race is about to start
         STATE_UPDATING_GAME   = 0xC,    // the lobby changes or unlocks the game; this player's parameters follow
         STATE_UPDATING_PLAYER = 0xD,    // the lobby changes this player's parameters; then to m_nextScreen
-        STATE_UPDATING_MEAN   = 0xE,    // the lobby takes the new mean of the players' ranks (OnlineAveragePing)
+        STATE_UPDATING_MEAN   = 0xE,    // the lobby takes the new mean of the players' ranks (OnlineAverageRank)
         STATE_CAR_NOT_ALLOWED = 0xF,    // the series lock changed: choose another car
         STATE_ERROR           = 0x10,
         STATE_LOCKING         = 0x11,   // the owner has started: the game is locked first
@@ -233,8 +233,8 @@ public:
     void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
-    void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
-    void SetPlayerHeadsetStatus(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetRowName(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetRowRank(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
     void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
 
@@ -335,11 +335,11 @@ struct COnlinePlayerInput
     char  m_pad44[0x58 - 0x44];
     short m_back;                         // +0x58 (0xA0BF0: the kick prompt request)
     char  m_pad5a[0x72 - 0x5a];
-    short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
+    short m_cycleVoice;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
     char  m_pad74[0x7c - 0x74];
-    short m_7C;                         // +0x7C nonzero while the player may start the game
+    short m_start;                         // +0x7C nonzero while the player may start the game
     char  m_pad7e[0x88 - 0x7e];
-    short m_88;                         // +0x88 (0xA0BF0)
+    short m_openMenu;                         // +0x88 (0xA0BF0)
     char  m_pad8a[0x188 - 0x8a];
 };
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724

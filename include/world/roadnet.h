@@ -20,8 +20,8 @@ struct CNodeLinks
 struct CLinkEvent
 {
     int           key[2];               // +0x00
-    int           m_08;                 // +0x08
-    int           m_0C;                 // +0x0C
+    int           trailerIdLo;                 // +0x08
+    int           trailerIdHi;                 // +0x0C
     float         param;                // +0x10 path parameter
     float         time;                 // +0x14 fires once the clock reaches this
     unsigned char type;                 // +0x18 (4 = special; also indexes CRoadNode::m_times)

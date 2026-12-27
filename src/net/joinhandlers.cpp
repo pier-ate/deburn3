@@ -75,8 +75,8 @@ struct CNetMsgJoin : CNetMsgHeader
 // The player's vtable slot 2: its display name.
 struct CNetPlayerNameView
 {
-    virtual void V0();
-    virtual void V1();
+    virtual void Prepare();
+    virtual void Release();
     virtual const char *GetName();
 };
 
@@ -121,9 +121,9 @@ static __forceinline void ModeMoveScore(int sub, int add)
 }
 
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 (inside racerPool[0])
-#define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
-#define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)    // 0x0073B92C
-#define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)    // 0x0073B930
+#define g_localCrashDamage IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
+#define g_localCrashMultiplier IN_OBJECT(g_world, 0x12cf2c, int *)    // 0x0073B92C
+#define g_localCashBonus IN_OBJECT(g_world, 0x12cf30, int *)    // 0x0073B930
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandlePlayerResult
@@ -176,17 +176,17 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
                 v = 2;
                 break;
             case 6:
-                g_73B92C = 4;
+                g_localCrashMultiplier = 4;
                 ns->crashMultiplier = 4;
                 goto scaled;
             default:
                 v = 1;
                 break;
             }
-            g_73B92C = v;
+            g_localCrashMultiplier = v;
             ns->crashMultiplier = v;
         scaled:
-            g_localCrashScore = BreakerScale(g_73B924, g_73B930, g_73B92C);
+            g_localCrashScore = BreakerScale(g_localCrashDamage, g_localCashBonus, g_localCrashMultiplier);
             ns->crashTotal = BreakerScale(ns->crashDamage, ns->cashBonus, ns->crashMultiplier);
         }
         ModeAddScore(Mode(), ns->crashTotal);

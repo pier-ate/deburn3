@@ -262,7 +262,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     r += c->GetErrorText(buf);
     r += c->GetRequestStatus2(a, b);
     if (c->IsLoggedIn()) r++;
-    r += c->GetUserId();
+    r += c->GetGameID();
     c->StartGame();
     if (c->HasLaunched()) r++;
     c->LaunchComplete();
@@ -296,14 +296,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->CheckSelfPresent()) r++;
     if (c->DispatchListDone()) r++;
     c->SendSpam(buf[1] != 0, buf[0] != 0);
-    g_lobbyClient.CancelRequest();
+    g_lobbyClient.GetNumGamesFound();
     r += g_lobbyClient.GetFreeSlots();
     g_pairTable.Reply(true, g_netTime, (unsigned short)a);
     LobbyParseInts3(size, buf);
     if (c->CheckKicked()) r++;
     if (c->CheckSelfListed()) r++;
     g_lobbyClient.LeaveCurrentGame();
-    if (g_lobbyClient.GetPlayerPing(buf, size)) r++;
+    if (g_lobbyClient.GetPlayerRank(buf, size)) r++;
     SLobbyGameInfo info;
     g_lobbyClient.GetGameInfo(&info);
     r += info.m[a];

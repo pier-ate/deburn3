@@ -23,7 +23,7 @@ enum EOptionKind
 struct COption
 {
     const unsigned short *label;        // +0x00 (text bank string)
-    int                   m_04;         // +0x04 (cleared)
+    int                   shortened;         // +0x04 (cleared)
     const void           *m_choices;         // +0x08 the choices (OPTION_CHOICE) or the bounds (OPTION_RANGE)
     char                  count;        // +0x0C number of values
     char                  kind;         // +0x0D EOptionKind

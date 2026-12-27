@@ -29,7 +29,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     float w = MeasureFontText(font, text);
     *(CFont **)&invSize.x = font;
     *(const unsigned short **)&invSize.y = text;
-    *(float *)&m_28 = 1.0f / w;
+    *(float *)&drawData = 1.0f / w;
     float sw = w * height;
     pos.x = anchor->x - pivot->x * sw;
     pos.y = anchor->y - pivot->y * height;

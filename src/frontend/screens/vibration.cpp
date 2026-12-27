@@ -76,7 +76,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         if (sel == -1)
             sel = 0;
         signed char pad;
-        if (g_game.input.m_b3b[sel] == 0)
+        if (g_game.input.padAssigned[sel] == 0)
             pad = -1;
         else
             pad = (&g_onlineActivePlayer)[sel];
@@ -87,7 +87,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         body[0].kind = 4;
         body[0].m_disabled = 0;
         body[0].m_choiceDisabled = 0;
-        body[0].m_04 = 0;
+        body[0].shortened = 0;
         header = (SMenuHeader *)&m_cursor;
         header->columns = 1;
     } else {
@@ -96,7 +96,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
             SetPadMenuBody(&body[player], 2);
             body[player].m_disabled = 0;
             body[player].m_choiceDisabled = 0;
-            body[player].m_04 = 0;
+            body[player].shortened = 0;
         }
         header = (SMenuHeader *)&m_cursor;
         header->columns = 4;
@@ -171,7 +171,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
     if (pad->menu.rep[MENU_LEFT].pressed || pad->menu.rep[MENU_RIGHT].pressed) {
         int slot;
         if (m_mode == 1)
-            slot = !g_game.input.m_b3b[player] ? (char)-1 : padIndex;
+            slot = !g_game.input.padAssigned[player] ? (char)-1 : padIndex;
         else
             slot = m_cursor;
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
@@ -185,7 +185,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
     }
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         g_feFade.m_result = 1;
@@ -196,7 +196,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         if (m_mode == 0) {
             g_feFade.m_phase = 4;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             PlayFeBackSound();

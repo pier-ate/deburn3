@@ -179,7 +179,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 // 0x1C0520 SUiPanel::Init: the real body, satnav.uipanel.cpp (i4w).
 SPickList5 g_crashEventPaths[4];
 SPickList2 g_eventPaths[32];
-float g_fe_39F530[8];
+float g_trackOutlineSides[8];
 CCarSlots g_carSlots;
 void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_eventPaths };
 static __declspec(noinline) void CallE1CA0(float t)

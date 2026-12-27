@@ -93,7 +93,7 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
     BoardShow(screen);
     return true;
@@ -105,7 +105,7 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb);
 void CB3RoadRageResultsPage::AddRow(int arg)
 {
     CONV_ALIGN_OBJ();
-    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     bool flag;
     if (g_widgetMgr.m_table.m_active) {

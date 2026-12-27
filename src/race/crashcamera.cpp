@@ -109,7 +109,7 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
 struct CFlowMsgSrc
 {
     char  pad00[0x0C];
-    float m_0C;                         // +0x0C
+    float m_radius;                         // +0x0C
 };
 struct CFlowMsgArg
 {
@@ -446,7 +446,7 @@ struct CFlowRoute
     unsigned short count;               // +0x0C
     bool           loops;               // +0x0E
 };
-struct CFlowRoad                        // CKeyObj::m_18C4 points to it
+struct CFlowRoad                        // CKeyObj::m_road points to it
 {
     char        pad00[4];
     CFlowRoute *route;                  // +0x04
@@ -611,7 +611,7 @@ noted:
         bool hit = false;
         SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
         if (block) {
-            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
+            ((CShotTree *)block->collision)->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
             if (hit) {
                 m_flow->m_cutThisFrame = true;
                 FlowSnapCopy(&m_camera->m_rig, &snap);
@@ -713,7 +713,7 @@ void CB3CrashCameraDirector::UpdateCrash(float dt)
     }
     if (!m_raised) {
         CFlowDriver *driver = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-        if (FlowRouteHasType5(((CFlowRoad *)driver->m_18C4)->route, driver->m_18C8, 1)) {
+        if (FlowRouteHasType5(((CFlowRoad *)driver->m_road)->route, driver->m_roadNode, 1)) {
             CB3ClusterRig snap;
             FlowSnapCopy(&snap, &m_camera->m_rig);
             snap.m_mat.row[3].y = 5.0f - m_camera->m_rig.m_offset.y + snap.m_mat.row[3].y;
@@ -878,7 +878,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
 struct CFlowKeyRow
 {
     char          pad00[3];
-    unsigned char m_03;                 // +0x03
+    unsigned char m_flags;                 // +0x03
     char          pad04[6];
 };
 struct CFlowKeyTable
@@ -936,9 +936,9 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         FlowShotSetup(0, &pos, angle, (CMatrix *)cs, 4, e, f1, f2, f3, 0.0f, &ctl, &look,
                       VIEW_ASPECT_BITS(this), m_flowIndex, 1, 1);
         CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-        unsigned short idx = d->m_18C8;
-        bool good = (7 & ((CFlowKeyInfo *)KeyLookup(idx, d->m_18C4, &idx, (CKeyCtx *)&cs->m_mat.row[3]))
-                             ->m_table->m_rows[idx].m_03) != 5;
+        unsigned short idx = d->m_roadNode;
+        bool good = (7 & ((CFlowKeyInfo *)KeyLookup(idx, d->m_road, &idx, (CKeyCtx *)&cs->m_mat.row[3]))
+                             ->m_table->m_rows[idx].m_flags) != 5;
         ok[i] = good;
         if (good)
             noneOk = false;
@@ -1018,8 +1018,8 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
 // Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a type-5 node.
 bool CB3CrashCameraDirector::IsPlaceOnRoad(CKeyCtx *ctx)
 {
-    unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C8;
-    return (7 & ((CFlowKeyInfo *)KeyLookup(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
+    unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_roadNode;
+    return (7 & ((CFlowKeyInfo *)KeyLookup(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_road, &idx, ctx))->m_table->m_rows[idx].m_flags) != 5 ? true : false;
 }
 
 // Views for 0x166C90: the key table behind a KeyLookup handle also carries the point indices (+0x00)
@@ -1027,8 +1027,8 @@ bool CB3CrashCameraDirector::IsPlaceOnRoad(CKeyCtx *ctx)
 struct CFlowKeyRow2
 {
     char          pad00[4];
-    unsigned char m_04;                 // +0x04
-    unsigned char m_05;                 // +0x05
+    unsigned char m_segLeft;                 // +0x04
+    unsigned char m_segRight;                 // +0x05
     char          pad06[4];
 };
 struct CFlowKeyTable2
@@ -1076,12 +1076,12 @@ bool CB3CrashCameraDirector::IsAboveGround(CKeyCtx *ctx)
 {
     CFlowDriver *d;
     d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-    unsigned short idx = d->m_18C8;
-    CFlowKeyInfo2 *info = (CFlowKeyInfo2 *)KeyLookup(idx, d->m_18C4, &idx, ctx);
+    unsigned short idx = d->m_roadNode;
+    CFlowKeyInfo2 *info = (CFlowKeyInfo2 *)KeyLookup(idx, d->m_road, &idx, ctx);
     CFlowKeyTable2 *table = info->m_table;
     // MATCH_VOLATILE: must be read once, here.
     unsigned short key = *(MATCH_VOLATILE unsigned short *)&idx;
-    if (table->m_rows[key].m_04 == 0xFF || table->m_rows[key].m_05 == 0xFF)
+    if (table->m_rows[key].m_segLeft == 0xFF || table->m_rows[key].m_segRight == 0xFF)
         return false;
     return FlowAboveKey(key, ctx, table);
 }

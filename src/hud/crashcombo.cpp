@@ -104,7 +104,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     at.x = *(MATCH_VOLATILE float *)&spr->size.x + spr->pos.x;      // ONLY-MATCHING: volatile, so that size.x is loaded first
     at.y = spr->pos.y;
     float lead = scale.x * 46.0f;
-    CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.white, grow) * spr->colour;
+    CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.lightBlue, grow) * spr->colour;
     CVec4 shadow;
     shadow.v = _mm_setzero_ps();
     shadow.w = spr->colour.w;
@@ -158,7 +158,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
         }
         if (0.0f > at.x)
             return;
-        col = g_hudManager.white * spr->colour;
+        col = g_hudManager.lightBlue * spr->colour;
         idx--;
         msg = ctx->owner->NextEntry();
     }

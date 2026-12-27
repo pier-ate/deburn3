@@ -78,7 +78,7 @@ void CB3OnlineUploadResultsPage::Update()
         if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         // the same leaving tail as at `advance`
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -96,7 +96,7 @@ void CB3OnlineUploadResultsPage::Update()
     }
 advance:
     {
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

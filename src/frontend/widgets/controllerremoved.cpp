@@ -64,7 +64,7 @@ void CB3ControllerRemovedComponent::UpdateFrame(int arg)
             CPad *cp = &g_game.input.pads[g_game.input.padOfPlayer[i]];
             // the player's controller, -1 for an inactive player; must be written this way, behind `cp`
             char pad;
-            if (g_game.input.m_b3b[i] == 0)
+            if (g_game.input.padAssigned[i] == 0)
                 pad = -1;
             else
                 pad = g_game.input.padOfPlayer[i];

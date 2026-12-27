@@ -12,7 +12,7 @@ void *volatile harness_escape[] = { &g_raceState };
 // 0x197750 stand-in: result=EAX (copied to EDI), progress on the stack, ret 4; uses EBX/EBP/ESI.
 static void (*volatile g_fp)();
 const CRaceResult *volatile g_lastResult;
-void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
+void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress)
 {
     CONV_STACK(progress);
     g_lastResult = result;

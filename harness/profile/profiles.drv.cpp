@@ -43,8 +43,8 @@ void CSaveJob::Init()
 {
     m_slot = 3;
     g_fpS();
-    m_60 = 0;
-    m_5C = (void *)m_bytes;
+    m_block = 0;
+    m_blocksEnd = (void *)m_bytes;
     m_64 = 0;
 }
 

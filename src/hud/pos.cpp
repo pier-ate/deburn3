@@ -66,7 +66,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         // Must stay a block, with CFeSprite::SetText called directly and not through CHudSprite.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, krHudTextTop - 22.0f);
-        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
     }
 
     float width;

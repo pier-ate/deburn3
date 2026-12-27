@@ -36,13 +36,13 @@ void CGameOptions::Reset()
     m_36 = 90;
     m_37 = 0;
     m_38 = 0;
-    stereo = true;
-    m_3a = true;
-    m_3b = true;
+    djOn = true;
+    customSoundtrack = true;
+    takedownCamera = true;
     m_3c = 0;
-    m_3d = true;
-    m_3e = true;
-    m_3f = 0;
+    chaseView1 = true;
+    chaseView2 = true;
+    autosave = 0;
     g_language = 1;
     g_language = GetGameLanguage();
     UpdateNumberSeparators();
@@ -54,8 +54,8 @@ void CGameOptions::Reset()
 // FUNCTION: 0x00020800
 void CGameOptions::Apply()
 {
-    g_viewModeA = m_3d ? 2 : 5;
-    g_viewModeB = m_3e ? 2 : 5;
+    g_viewModeA = chaseView1 ? 2 : 5;
+    g_viewModeB = chaseView2 ? 2 : 5;
     float y = screenY * -0.0075f;
     float x = screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.x = x;
@@ -64,6 +64,7 @@ void CGameOptions::Apply()
 }
 
 // FUNCTION: 0x00020860
+// The volumes, the rumble switches and the DJ: without him the song that plays repeats.
 void CGameOptions::ApplySound()
 {
     g_soundMgr.SetSfxVolume(sfxVolume * g_k3A7ED8);
@@ -71,18 +72,18 @@ void CGameOptions::ApplySound()
     g_sfxVolume2 = g_musicPlayerVolume;
     g_djLineVolume = g_djVolumeScale * g_musicPlayerVolume;
     g_identVolume = g_identVolumeScale * g_musicPlayerVolume;
-    if (stereo) {
-        g_soundMono = false;
-        if (g_sfxAltMixer)
-            g_sfxMixFlagsB &= ~2;
+    if (djOn) {
+        g_djOff = false;
+        if (g_musicUsesStreamObj)
+            g_musicSongFlags &= ~2;
         else
-            g_sfxMixFlagsA &= ~8;
+            g_musicStreamFlags &= ~8;
     } else {
-        g_soundMono = true;
-        if (g_sfxAltMixer)
-            g_sfxMixFlagsB |= 2;
+        g_djOff = true;
+        if (g_musicUsesStreamObj)
+            g_musicSongFlags |= 2;
         else
-            g_sfxMixFlagsA |= 8;
+            g_musicStreamFlags |= 8;
     }
     // The loop must count down.
     int n = 4;

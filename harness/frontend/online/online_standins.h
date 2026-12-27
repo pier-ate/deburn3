@@ -242,7 +242,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     s_v16 = &v16;
 #ifdef ONL_FAITHFUL_W
     // ...but it is W as well (esc96): a deleted 8-class object (a double, no code). The game's State4 0xB0270 and
-    // OnlineSetLeavePrompt 0xB01F0 pad for it, while State3 0xB03B0 (Poll, CCC90, Play only) does not pad.
+    // MailBanBuddyCallback 0xB01F0 pad for it, while State3 0xB03B0 (Poll, CCC90, Play only) does not pad.
     // esc97: callers see it only when they call SetPromptTexts directly; through the inline FeSetPrompt they are
     // not NEED (FE_SET_PROMPT_DIRECT, include/frontend/online/onlinefe.h).
     { double onl_w = 0.0; (void)onl_w; }
@@ -355,8 +355,8 @@ static const void *volatile g_a7d50Esc;
 extern "C" int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
 { g_a7d50Esc = n; g_a7d50Esc = t; g_a7d50Esc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
 PIN_FUNC(BuddyApiSendText);
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
-void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void SentMailCallback(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
 // 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
 bool CB3BuddyDisplayComponent::GetSelectedName(char *out)

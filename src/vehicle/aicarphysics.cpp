@@ -70,7 +70,7 @@ inline float UnplacedConstants363(float r) { return r * krFullLevel + r * krFull
 struct CCarTimer
 {
     char  pad00[0x1570];
-    float m_1570;
+    float m_boostEndedTime;
 };
 
 #include "core/maths.h"
@@ -174,15 +174,15 @@ struct CCarSlotState
     bool   m_lastFullPhysics;                      // +0x1551
     bool   m_brakingHard;                      // +0x1552
     bool   m_1553;                      // +0x1553
-    bool   m_1554;                      // +0x1554
+    bool   m_comparedPlayer;                      // +0x1554
     char   pad1555[3];
     int    m_playerPlace;                      // +0x1558
     float  m_distanceShare;                      // +0x155C
     float  m_playerDistSq0;                      // +0x1560
     float  m_playerDistSq1;                      // +0x1564
     void  *m_racer;                     // +0x1568
-    float  m_156C;                      // +0x156C
-    float  m_1570;                      // +0x1570
+    float  m_lastPedal;                      // +0x156C
+    float  m_boostEndedTime;                      // +0x1570
     float  m_pedalRampEnd;                      // +0x1574
     float  m_stuckTime;                      // +0x1578
     float  m_reverseTime;                      // +0x157C
@@ -199,15 +199,15 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     s->m_playerDistSq0 = FLT_MAX;
     s->m_playerDistSq1 = FLT_MAX;
     s->m_racer = racer;
-    s->m_156C = 0.0f;
-    s->m_1570 = -1.0f;
+    s->m_lastPedal = 0.0f;
+    s->m_boostEndedTime = -1.0f;
     s->m_pedalRampEnd = -1.0f;
     s->m_reverseTime = -1.0f;
     s->m_stuckTime = -1.0f;
     s->m_brakingHard = false;
     s->m_1553 = false;
     s->m_playerPlace = 0;
-    s->m_1554 = false;
+    s->m_comparedPlayer = false;
     s->m_fullPhysics = true;
     s->m_lastFullPhysics = true;
     g_slotRand.b = 0xDEADF00D;
@@ -230,7 +230,7 @@ struct CRacerLink
     char          pad0000[0x134C];
     int           m_raceState;               // +0x134C
     char          pad1350[0x16D8 - 0x1350];
-    int           m_16D8;               // +0x16D8 (2 = replay-capable mode)
+    int           m_finishReason;               // +0x16D8 (2 = replay-capable mode)
     char          pad16DC[0x179C - 0x16DC];
     int           m_driveStage;               // +0x179C
     char          pad17A0[0x18C4 - 0x17A0];
@@ -255,7 +255,7 @@ struct CDriverBlendView
     char  pad0000[0x2188];
     char  m_wantsDrift;                       // +0x2188
     char  pad2189[0x2190 - 0x2189];
-    int   m_2190;                       // +0x2190 (5 = re-aim along the car)
+    int   m_attackMode;                       // +0x2190 (5 = re-aim along the car)
     char  pad2194[0x23DC - 0x2194];
     float m_catchupAccel;                       // +0x23DC
 };
@@ -273,7 +273,7 @@ void CAICarSlots::Update(int arg)
     car->UpdateDetailLevel();
     car->UpdatePlayerPlace();
     if (!s->m_fullPhysics) {
-        car->m_flags1353 |= 0x1b;
+        car->m_collisionOff |= 0x1b;
         int unused;
         ClearContactState(unused, car);
     }
@@ -288,7 +288,7 @@ void CAICarSlots::Update(int arg)
     } else if (s->m_fullPhysics) {
         if (!car->m_crashed) {
             CDriverBlendView *d = (CDriverBlendView *)s->m_racer;
-            if (d->m_2190 == 5) {
+            if (d->m_attackMode == 5) {
                 car->SetSpeedAlongRoad();
             } else if (d->m_wantsDrift && !IsNearZero(d->m_catchupAccel)) {
                 CVec4 v;
@@ -323,8 +323,8 @@ void CVehicle::ReleaseTuning()
 void CPlayerCar::Brake(float v)
 {
     CCarTimer *t = (CCarTimer *)this;
-    if (t->m_1570 != -1.0f && t->m_1570 <= g_worldTime)
-        t->m_1570 = -1.0f;
+    if (t->m_boostEndedTime != -1.0f && t->m_boostEndedTime <= g_worldTime)
+        t->m_boostEndedTime = -1.0f;
     if (m_gearbox.m_gear == -1) {
         m_brake = 0.0f;
         m_throttle = v;
@@ -343,7 +343,7 @@ void CAICarSlots::Controls()
     CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     s->m_brakingHard = false;
-    bool replay = ((CRacerLink *)car->m_racer)->m_16D8 == 2 && g_game.IsCrashMode();
+    bool replay = ((CRacerLink *)car->m_racer)->m_finishReason == 2 && g_game.IsCrashMode();
     if (((CRacerLink *)car->m_racer)->m_active && !replay) {
         if (((CRacerLink *)car->m_racer)->m_raceState == 0)
             car->FollowSpeed();
@@ -377,7 +377,7 @@ extern const SRaceCarTable g_vtAICar = {                                        
 struct CRacerCheckView
 {
     char  pad0000[0x1350];
-    float m_1350;                       // +0x1350 end time of the current window (negative = unset)
+    float m_startTime;                       // +0x1350 end time of the current window (negative = unset)
     char  pad1354[0x19BC - 0x1354];
     signed char m_slot;                 // +0x19BC local slot
     char  pad19BD[0x2412 - 0x19BD];
@@ -429,10 +429,10 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
     CCarSlotState *s = (CCarSlotState *)car;
     CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
     car->m_steer = 0.0f;
-    float t = r->m_1350;
+    float t = r->m_startTime;
     if (t >= 0.0f) {
         t -= g_worldTime;
-        if (t >= 0.0f && r->m_1350 * 0.25f > t) {
+        if (t >= 0.0f && r->m_startTime * 0.25f > t) {
             if (r->m_goodStart) {
                 car->m_boostStart = true;
                 car->m_goodStart = 1;
@@ -523,14 +523,14 @@ void CPlayerCar::FollowSpeed()
         ramp = 1.0f - (s->m_pedalRampEnd - g_worldTime) * 0.5f;
     else
         ramp = 1.0f;
-    if (m_throttle != s->m_156C) {
+    if (m_throttle != s->m_lastPedal) {
         if (m_throttle == 1.0f && 13.4112f > m_speed)
             s->m_pedalRampEnd = -1.0f;
         else
             s->m_pedalRampEnd = ramp * krBrakeRampTime + g_worldTime;
         ramp = 1.0f - ramp;
     }
-    s->m_156C = m_throttle;
+    s->m_lastPedal = m_throttle;
     if (m_throttle == 1.0f) {
         m_throttle = ramp;
         m_pedal = ramp;
@@ -553,7 +553,7 @@ struct CAiRacer
     bool      m_boosting;                   // +0x11EE (boost bar flame active)
     bool      m_boostRelease;                   // +0x11EF
     char      pad11F0;
-    bool      m_11F1;                   // +0x11F1
+    bool      m_boostLocked;                   // +0x11F1
     char      pad11F2[0x134C - 0x11F2];
     int       m_raceState;                   // +0x134C (CRaceProgress::state)
     char      pad1350[0x1598 - 0x1350];
@@ -567,18 +567,18 @@ struct CAiRacer
     int       m_kind;                   // +0x1920 (CRaceProgress::kind)
     char      pad1924[0x2188 - 0x1924];
     bool      m_wantsDrift;                   // +0x2188
-    bool      m_2189;                   // +0x2189
+    bool      m_steering;                   // +0x2189
     char      pad218A[0x2190 - 0x218A];
-    int       m_2190;                   // +0x2190
+    int       m_attackMode;                   // +0x2190
     char      pad2194[0x23C0 - 0x2194];
     float     m_steerAngle;                   // +0x23C0 steering angle (degrees)
     float     m_desiredSpeed;                   // +0x23C4 target speed minus own speed (m/s)
     char      pad23C8[0x23F8 - 0x23C8];
     int       m_difficultyType;                   // +0x23F8 (0, 1, 2)
     char      pad23FC[0x2413 - 0x23FC];
-    bool      m_2413;                   // +0x2413
-    bool      m_2414;                   // +0x2414
-    bool      m_2415;                   // +0x2415
+    bool      m_driftRight;                   // +0x2413
+    bool      m_driftLeft;                   // +0x2414
+    bool      m_driftHeld;                   // +0x2415
     char      pad2416[0x2419 - 0x2416];
     bool      m_boostHeld;                   // +0x2419
 };
@@ -588,7 +588,7 @@ struct CAiProgress
     char      pad00[0x0C];
     float     m_time;                   // +0x0C
     char      pad10[0xC8 - 0x10];
-    CAiRacer *m_C8;                     // +0xC8 the racer it belongs to
+    CAiRacer *m_racer;                     // +0xC8 the racer it belongs to
     char      padCC[0x5EC - 0xCC];
     CAiRacer *m_lastMet;                    // +0x5EC the racer last met
     float     m_lastMetTime;                    // +0x5F0 time of that meeting (-1 = none)
@@ -597,9 +597,9 @@ struct CAiProgress
 // progress's racer is less than `window` seconds old (negative = unset).
 static __forceinline bool MarkedWithin(const CAiProgress *p, float window)
 {
-    if (0.0f > p->m_C8->m_lastHitTime)
+    if (0.0f > p->m_racer->m_lastHitTime)
         return false;
-    if (p->m_C8->m_time > window + p->m_C8->m_lastHitTime)
+    if (p->m_racer->m_time > window + p->m_racer->m_lastHitTime)
         return false;
     return true;
 }
@@ -645,7 +645,7 @@ struct CAiCar
     bool      m_brakingHard;                   // +0x1552
     char      pad1553[0x1568 - 0x1553];
     CAiRacer *m_driver;                   // +0x1568
-    float     m_156C;                   // +0x156C
+    float     m_lastPedal;                   // +0x156C
     char      pad1570[0x1574 - 0x1570];
     float     m_pedalRampEnd;                   // +0x1574
     float     m_stuckTime;                   // +0x1578
@@ -697,7 +697,7 @@ void CPlayerCar::GetRacingDrivingControls()
     CPlayerCar *self = this;
     CAiCar *c = (CAiCar *)this;
     CAiRacer *drv = c->m_driver;
-    bool drifting = drv->m_2190 != 0 && drv->m_2189;
+    bool drifting = drv->m_attackMode != 0 && drv->m_steering;
     bool revving = c->m_changeUpRpm <= (c->m_engineSpeed * 9.549296f);
     if (c->m_reverseTime != -1.0f) {
         BackOutOfTrouble(this, c);
@@ -723,7 +723,7 @@ void CPlayerCar::GetRacingDrivingControls()
         }
     }
     float lock;
-    if (drv->m_wantsDrift && (drv->m_2413 || drv->m_2414))
+    if (drv->m_wantsDrift && (drv->m_driftRight || drv->m_driftLeft))
         lock = drv->m_steerAngle * g_aiTuning.m_driftMaxLock180XDegrees;
     else
         lock = drv->m_steerAngle * g_aiTuning.m_maxLock180XDegrees;
@@ -760,12 +760,12 @@ void CPlayerCar::GetRacingDrivingControls()
     }
     c->m_steer = steer;
     if (drv->m_wantsDrift) {
-        if (drv->m_2413) {
-            if (drv->m_2415) {
+        if (drv->m_driftRight) {
+            if (drv->m_driftHeld) {
                 c->m_powerslide = 2;
                 c->m_steer = 1.0f;
             }
-        } else if (drv->m_2414 && drv->m_2415) {
+        } else if (drv->m_driftLeft && drv->m_driftHeld) {
             c->m_powerslide = 1;
             c->m_steer = -1.0f;
         }
@@ -819,7 +819,7 @@ reverse:
     if (8.9408f > drv->m_desiredSpeed)
         c->m_brakingHard = true;
 tail:
-    if (drv->m_boosting && !drv->m_11F1)
+    if (drv->m_boosting && !drv->m_boostLocked)
         drv->m_boostRelease = true;
 done:
     drv = c->m_driver;
@@ -837,14 +837,14 @@ ramp:
             ramp = 1.0f - ((c->m_pedalRampEnd - g_worldTime) * 0.5f);
         else
             ramp = 1.0f;
-        if (c->m_throttle != c->m_156C) {
+        if (c->m_throttle != c->m_lastPedal) {
             if ((c->m_throttle == 1.0f) && (13.4112f > c->m_speed))
                 c->m_pedalRampEnd = -1.0f;
             else
                 c->m_pedalRampEnd = ramp * krBrakeRampTime + g_worldTime;
             ramp = 1.0f - ramp;
         }
-        c->m_156C = c->m_throttle;
+        c->m_lastPedal = c->m_throttle;
         if (c->m_throttle == 1.0f) {
             c->m_throttle = ramp;
             c->m_pedal = ramp;
@@ -881,8 +881,8 @@ void CPlayerCar::SetSpeedAlongRoad()
     ((CVehicle *)this)->SetVelocityRatios(dir);
     m_gearbox.m_engineSpeed = (m_gearbox.m_knee2 + m_gearbox.m_knee1) * 0.5f;
     m_gearbox.m_gear = m_gearbox.Select(m_gearbox.m_engineSpeed, 0.0f, m_speed, m_wheels[2].m_radius);
-    m_gearbox.m_88 = -1.0f;
-    m_gearbox.m_8C = 1.0f;
+    m_gearbox.m_shiftUpDelay = -1.0f;
+    m_gearbox.m_shiftDownDelay = 1.0f;
     m_gearbox.m_shiftTime = -1.0f;
     m_gearbox.m_shifting = 0;
 }
@@ -910,19 +910,19 @@ struct CNearCarView
 struct CNearDriverView
 {
     char         pad0000[0x1688];
-    bool         m_1688;                // +0x1688
+    bool         m_tailgated;                // +0x1688
     char         pad1689[0x1920 - 0x1689];
     int          m_kind;                // +0x1920
     char         pad1924[0x19BC - 0x1924];
     signed char  m_slot;                // +0x19BC
     char         pad19BD[0x1B93 - 0x19BD];
-    bool         m_1B93;                // +0x1B93
+    bool         m_behaviourRunning;                // +0x1B93
     char         pad1B94[0x2100 - 0x1B94];
-    float        m_2100;                // +0x2100
+    float        m_riskFade;                // +0x2100
     char         pad2104[0x2198 - 0x2104];
     bool         m_ignoreAvoidSpeed;                // +0x2198
     char         pad2199[0x245D - 0x2199];
-    bool         m_245D;                // +0x245D
+    bool         m_crashProtected;                // +0x245D
     char         pad245E[0x27D9 - 0x245E];
     bool         m_watching;                // +0x27D9
 };
@@ -991,28 +991,28 @@ void CPlayerCar::UpdateDetailLevel()
     } else {
         FollowNearest(this, s, &out, &best, &nearest, i);
     }
-    if (s->m_driver->m_1688)
+    if (s->m_driver->m_tailgated)
         out.z = true;
-    else if (s->m_driver->m_245D || !s->m_driver->m_1B93)
+    else if (s->m_driver->m_crashProtected || !s->m_driver->m_behaviourRunning)
         out.z = false;
-    s->m_driver->m_245D = false;
+    s->m_driver->m_crashProtected = false;
     if (out.x) {
-        s->m_driver->m_2100 = 1.0f - out.a;
+        s->m_driver->m_riskFade = 1.0f - out.a;
         s->m_driver->m_ignoreAvoidSpeed = out.a != 1.0f;
         s->m_crashResistance = out.b * 0.97f + 0.03f;
     } else {
-        s->m_driver->m_2100 = 0.0f;
+        s->m_driver->m_riskFade = 0.0f;
         s->m_driver->m_ignoreAvoidSpeed = true;
         s->m_crashResistance = 0.03f;
     }
-    if (s->m_driver->m_1688)
+    if (s->m_driver->m_tailgated)
         s->m_crashResistance = 0.03f;
     if (!out.y)
-        m_flags1353 |= 2;
+        m_collisionOff |= 2;
     if (s->m_1553 && out.x)
         s->m_1553 = false;
     else if (!out.z)
-        m_flags1353 |= 0x18;
+        m_collisionOff |= 0x18;
     if (s->m_fullPhysics != out.x) {
         if (out.x)
             EnterFullPhysics();
@@ -1146,14 +1146,14 @@ void CPlayerCar::LeaveFullPhysics()
     m_surface = 0;
     m_contactKind = 0;
     m_touching = 0;
-    m_211 = 0;
+    m_touchingCar = 0;
     for (int i = 0; i < m_numWheels; i++) {
         m_wheels[i].m_onGround = 0;
         m_wheels[i].m_surface = 0;
         m_wheels[i].m_skidState = WHEEL_ROLLS;
     }
     CVec4 *p160 = &v->m_contactPoint;
-    unsigned char *flags = &m_flags1353;
+    unsigned char *flags = &m_collisionOff;
     *flags |= 0x1F;
     m_touching = 0;
     __m128 z = _mm_setzero_ps();

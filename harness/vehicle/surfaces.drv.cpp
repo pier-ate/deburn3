@@ -115,7 +115,7 @@ void CCarView::ReleasePayload()
         m_touching = 1;
         for (int i = 0; i < m_contactSurface; i++) {
             g_clob(i);
-            g_s += m_flags1353;
+            g_s += m_collisionOff;
         }
     }
 }

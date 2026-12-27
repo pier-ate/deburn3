@@ -156,7 +156,7 @@ void CB3CarViewComponent::Init()
     m_vehicle = 0;
     m_shownSlot = 0;
     m_colour = 0;
-    m_0c = 0;
+    m_introDone = 0;
     m_slotA = -1;
     m_slotB = -1;
 }
@@ -254,7 +254,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
     g_frontEnd.StopMovie();
     g_viewCamera.m_target = (CViewTarget *)comp;
     *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
-    m_0c = 0;
+    m_introDone = 0;
     return true;
 }
 
@@ -273,7 +273,7 @@ void CB3CarViewComponent::SetSelection(CgsID id, int c)
 void CB3CarViewComponent::SetSlotFlag(int v)
 {
     if (m_slotB > -1)
-        g_feShowCars[m_slotB].flag = v;
+        g_feShowCars[m_slotB].colour = v;
 }
 
 // CValueRegistry::RegisterFloat (0x1AEE20), inline.
@@ -339,7 +339,7 @@ void CB3CarViewComponent::UpdateLoadState()
         if (ShowCarId(m_shownSlot) != m_vehicle) {
             m_slotA = (m_shownSlot + 1) % 2;
             ((CB3PlayerCar *)ShowCar(m_slotA))->SetCar(m_vehicle);
-            g_feShowCars[m_slotA].flag = m_colour;
+            g_feShowCars[m_slotA].colour = m_colour;
             m_loadStep = 1;
             m_noiseState = 3;
             ((CSfxVoiceOwner *)&g_sfx)->PlayStart();
@@ -513,7 +513,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         if (!m_flashing) {
             if (t > 1.0f && m_slotB != -1) {
                 StartFlash(krFlashDelay);
-                m_0c = 1;
+                m_introDone = 1;
             }
         }
         if (m_flashing) {

@@ -26,8 +26,8 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float wid
 {
     CVec2 size(width, g_barHeight);
     invSize = CVec2(1.0f / size.x, 1.0f / size.y);
-    *(float *)&m_28 = a;
-    m_2C = b;
+    *(float *)&drawData = a;
+    drawParam = b;
     pos = *anchor - *pivot * size;
     this->size = size;
     this->colour = *colour;

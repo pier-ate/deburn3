@@ -36,7 +36,7 @@ struct CPlayerInput
     bool          m_fullUpdate;           // +0x1A94
     bool          m_hasUpdate;           // +0x1A95
     char          pad1A96[2];
-    CRacerAI     *m_1A98;           // +0x1A98
+    CRacerAI     *m_ai;           // +0x1A98
     char          pad1A9C[4];
     bool          m_localPhysics;           // +0x1AA0
 };
@@ -44,11 +44,11 @@ struct CPlayerInput
 // The slot-5 virtual of the racer at g_raceState.racerPool[0] (0x73A1D0): its position.
 struct CRacerPosSource
 {
-    virtual void V0();
-    virtual void V1();
-    virtual void V2();
-    virtual void V3();
-    virtual void V4();
+    virtual void Prepare();
+    virtual void Update();
+    virtual void Release();
+    virtual void StartCrashing();
+    virtual void StopCrashing();
     virtual const CVec4 *GetPos(CVec4 *buf);        // slot 5
 };
 
@@ -62,15 +62,15 @@ public:
     // The virtual functions have no bodies under these names. A car's table is one of those in vehicle/cartables.h
     // (local player 0x3B1160, AI 0x3B1240, network player 0x3B1138), which also holds the AI's and the network
     // players' versions (CAICarSlots, CNetworkCarSlots).
-    virtual void V0();
-    virtual void V1();
-    virtual void V2();
-    virtual void V3();
-    virtual void V4();
+    virtual void Update();
+    virtual void Release();
+    virtual void StartCrashing();
+    virtual void StopCrashing();
+    virtual void PreStep();
     virtual void V5();
     virtual bool SetInput(CPlayerInput *in);        // slot 6
     virtual void SetUpCollisionBools();                           // slot 7
-    virtual void V8();
+    virtual void DoCrashBreaker();
     virtual void GetDrivingControls();                           // slot 9
     void UnpackControls();                             // the body of CNetworkCarSlots::Controls (networkcarphysics.cpp, inline)
 
@@ -142,7 +142,7 @@ void RemoveRollMomentum(CPlayerCar *car);                                    // 
 inline __declspec(noinline) void __fastcall ClearContactState(int, CPlayerCar *car)
 {
     CB3CollidingBody *v = (CB3CollidingBody *)car;
-    car->m_flags1353 |= 4;
+    car->m_collisionOff |= 4;
     car->m_touching = 0;
     memset(&v->m_contactPoint, 0, 0x60);
     v->m_contactPoint.v = _mm_setzero_ps();

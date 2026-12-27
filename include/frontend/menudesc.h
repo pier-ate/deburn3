@@ -12,7 +12,7 @@ struct SMenuHeader                      // 4 bytes
 struct SMenuBody                        // 0x14 bytes
 {
     const unsigned short *title;        // +0x00
-    int                   m_04;         // +0x04
+    int                   shortened;         // +0x04
     void                 *items;        // +0x08 the item records
     unsigned char         style;        // +0x0C
     unsigned char         kind;         // +0x0D

@@ -11,7 +11,7 @@ struct CSlotCar;
 CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v);
 
 // 0x001979E0 (progress=EAX, other racer=ECX): remembers that `progress` met `other`.
-void ScoreMarkMet(CRaceProgress *progress, CRacer *other);
+void ScoreMarkTouching(CRaceProgress *progress, CRacer *other);
 
 // 0x00194550 / 0x001945A0 (score object in ESI): gate checks of the score update.
 void ScoreGateCheckA(CRaceProgress *s);

@@ -22,8 +22,8 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     m_status = (int)path + flags;
     return g_openResult;
 }
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 struct CGameStub { char m_pad[0x7BFC]; CFileDevice *m_device; char m_pad2[0x83E0 - 0x7C00]; CValueDB m_vdb; };

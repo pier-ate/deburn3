@@ -170,7 +170,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             ((int *)&m_crashEvent)[0] = 0;
             int *eventIdHigh = &((int *)&m_crashEvent)[1];
             *eventIdHigh = 0;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
@@ -189,7 +189,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
         }
@@ -345,7 +345,7 @@ static __forceinline void InitRowChoice(COption *row, const unsigned short *labe
     row->kind = OPTION_CHOICE;
     row->m_disabled = disabled;
     row->m_choiceDisabled = choiceDisabled;
-    row->m_04 = 0;
+    row->shortened = 0;
 }
 
 // FUNCTION: 0x000b2e50 ?ShowMenu@CB3OnlineSelectTrackPage@@

@@ -286,7 +286,7 @@ extern "C" __declspec(dllexport) void HarnessEntry26(CAIPlanner *p)
 {
     p->m_node = -1;
     p->ResetLanes();
-    p->m_1f3 = 1;
+    p->m_wideApex = 1;
 }
 
 static volatile int g_s;
@@ -408,7 +408,7 @@ extern "C" __declspec(dllexport) void HarnessEntry51(CB3AIDriver *d)
 // 0x176069 (CB3AITarget::Update 0x175B10): this=EDI.
 extern "C" __declspec(dllexport) void HarnessEntry62(CAIPlanner *p)
 {
-    p->UpdateBrakeDistance();
+    p->UpdateRoadSpeed();
 }
 
 // 0x174a21 (KeyAcquire): this=ECX, idx=EAX, ctx pushed.

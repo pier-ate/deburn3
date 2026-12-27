@@ -18,7 +18,7 @@ struct CTrackData
     int          numEntries;            // +0x04
     int          numSplits;             // +0x08 (CRaceState::numSplits)
     int          numLaneSteps;          // +0x0C entries of table1C (SLaneStepEntry, src/ai/aiplanner.cpp)
-    int          m_10;                  // +0x10 the AI's speed entries behind the header (CAIProfileRoad, src/ai/b3aidriver.cpp)
+    int          numSpeedEntries;                  // +0x10 the AI's speed entries behind the header (CAIProfileRoad, src/ai/b3aidriver.cpp)
     CTrackEntry *entries;               // +0x14 (relative to the block, like the next three)
     char        *table18;               // +0x18
     char        *table1C;               // +0x1C

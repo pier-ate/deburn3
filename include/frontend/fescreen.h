@@ -20,13 +20,13 @@ __forceinline void PlayFeStartSound()
     }
 }
 
-// Leaves the current screen: remembers the pad that confirmed (CInput::m_b38) and starts the
+// Leaves the current screen: remembers the pad that confirmed (CInput::acceptPad) and starts the
 // fade-out phase (3).
 __forceinline void BeginScreenExit(bool flag)
 {
     g_feFade.m_result = 2;
     g_feFade.m_startFlag = flag;
-    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     PlayFeStartSound();

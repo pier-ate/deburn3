@@ -73,7 +73,7 @@ static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, vo
     b->kind = kind;
     b->m_disabled = m0e;
     b->m_choiceDisabled = 0;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // FillBody without the link field (m_04), which the caller sets afterwards.
@@ -100,12 +100,12 @@ static __forceinline void BadEntry(SEaFormView *s, int id)
 void SEaEntry::Init(int textId, char flag, int v)
 {
     text = g_textBank->strings[textId];
-    m_08 = 0;
-    m_0e = flag;
-    m_0c = 0;
+    items = 0;
+    disabled = flag;
+    style = 0;
     kind = 6;
     value = v;
-    m_04 = 0;
+    shortened = 0;
 }
 
 // FUNCTION: 0x0008dca0
@@ -172,7 +172,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, 6, 0);
     FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, 6, 0);
     FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, 0, 1);
-    s->body[6].m_04 = 0;
+    s->body[6].shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, s->body);
     {
         int on = 0;
@@ -192,7 +192,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     }
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, written out
     s->state = 0;
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 
@@ -289,7 +289,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -380,7 +380,7 @@ void CB3CreateAccount1MenuPage::Update()
         case 0:
             return;
         case 2:
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

@@ -66,9 +66,9 @@ void CB3FrontEnd::CloseMovie()
     g_s7[22] = v;
 }
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
-// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
+// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 LayPattern: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
-void CB3BackgroundComponent::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
+void CB3BackgroundComponent::LayPattern() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
 // 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
 bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
 {

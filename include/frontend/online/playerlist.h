@@ -9,16 +9,25 @@
 class CB3OnlinePlayersMenuPage : public CScreen
 {
 public:
-    enum EState { STATE_0 = 0, STATE_MENU = 1, STATE_2 = 2, STATE_3 = 3, STATE_4 = 4, STATE_5 = 5,
-                  STATE_LEAVE = 6, STATE_7 = 7 };
+    enum EState
+    {
+        STATE_PLAYERS         = 0,      // the list of names is up
+        STATE_MENU            = 1,
+        STATE_ADDING_FRIEND   = 2,
+        STATE_TYPING_MAIL     = 3,
+        STATE_MAIL_SENT       = 4,      // waits for the result
+        STATE_BLOCK_QUESTION  = 5,
+        STATE_LEAVE           = 6,
+        STATE_REVOKE_QUESTION = 7
+    };
 
     void Update();                       // 0xAB9C0 (this ECX): state dispatcher
     void Release();                       // 0x20CD0 (the shared empty function)
     void AddItem(int value, bool enabled, int textId);  // 0xADF90 (this EAX, textId ESI, ret 8)
     void CloseWidgets();                // 0xABD70 (this EAX)
-    void PollPrompt4();                 // 0xABB20 (this on the stack, ret 4)
-    void PollTab2();                    // 0xAC720 (this on the stack, ret 4)
-    void ResumeFromState3();            // 0xADEE0 (this EAX)
+    void PollMailSent();                 // 0xABB20 (this on the stack, ret 4)
+    void PollFriendPrompt();                    // 0xAC720 (this on the stack, ret 4)
+    void OnKeyboardCancel();            // 0xADEE0 (this EAX)
     void OnKeyboardDone();                  // 0xADD60 (this EAX): state 3 resume with a prompt
     void BuildMenu();                   // 0xABE10 (this EAX)
     // State handlers reached from Update.
@@ -41,8 +50,8 @@ public:
 };
 
 // Lobby completion callbacks (cdecl): 0xADF10 and 0xAC920.
-void PromptCallbackA(char flag, void *user);     // cb(ok, user) of the buddy client
-void PromptCallbackB(char flag, void *user);
+void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the buddy client
+void FriendRevokedCallback(char flag, void *user);
 
 // 0x550E34: the prompt bar's state (g_widgetMgr+0xE70 +0x94); 2 = a prompt is showing.
 inline int PromptState() { return *((const char *)&g_widgetMgr.m_messageBox + 0x94); }

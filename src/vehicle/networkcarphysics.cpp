@@ -55,7 +55,7 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x001
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_netPowerslide) == 0x1A28 && offsetof(CPlayerInput, m_netCrashed) == 0x1A24
                                   && offsetof(CPlayerInput, m_posStep) == 0x1A30 ? 1 : -1];
-typedef char CheckOff_CarFields[offsetof(CCarFields, m_crashed) + 0x10 == 0x210 && offsetof(CCarFields, m_211) + 0x10 == 0x211 ? 1 : -1];
+typedef char CheckOff_CarFields[offsetof(CCarFields, m_crashed) + 0x10 == 0x210 && offsetof(CCarFields, m_touchingCar) + 0x10 == 0x211 ? 1 : -1];
 
 // 0x73A1D0: the first racer (virtual slot 5 returns its position).
 #define g_racerFirst ((CRacerPosSource *)&g_raceState.racerPool[0])
@@ -133,7 +133,7 @@ bool CPlayerCar::WeWantToDoPhysics()
             return false;
         }
     }
-    if (m_input->m_1A98->disabled) {
+    if (m_input->m_ai->disabled) {
         return false;
     }
     if (m_input->m_hasUpdate) {
@@ -236,7 +236,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
     if (!m_racer->progress.active) {
         return;
     }
-    m_atRest = *(char *) & m_input->m_1A98->disabled != 0;
+    m_atRest = *(char *) & m_input->m_ai->disabled != 0;
     CMatrix tmp;
     CPlayerInput *in;
     if (m_input->m_fullUpdate) {
@@ -251,7 +251,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             int slot = m_racer->progress.slot;
             g_racerTimers[slot].timeLeft = -1.0f;
             ClearCrashingBodies((CEntityTable *) & g_carMgr, slot);
-            V3();
+            StopCrashing();
             m_1554 = false;
             ApplyNetMotion();
             m_input->m_smoothCorrection = PredictCorrection(this, arg, &tmp);
@@ -353,15 +353,15 @@ void CNetworkCarSlots::ApplyInput()
 {
     CPlayerCar *car = (CPlayerCar *)this;
     if (!car->m_racer->progress.active) {
-        car->m_flags1353 |= 3;
+        car->m_collisionOff |= 3;
         ClearContactState(0, car);
     }
     if (!car->m_input->m_localPhysics) {
-        car->m_flags1353 |= 3;
+        car->m_collisionOff |= 3;
         ClearContactState(0, car);
     }
     if (car->m_racer->progress.retired)
-        car->m_flags1353 |= 2;
+        car->m_collisionOff |= 2;
 }
 
 // FUNCTION: 0x0010f7e0
@@ -372,7 +372,7 @@ void CPlayerCar::StopPhysics()
     m_surface = 0;
     m_contactKind = 0;
     m_touching = 0;
-    m_211 = 0;
+    m_touchingCar = 0;
     for (int i = 0; i < m_numWheels; i++) {
         m_wheels[i].m_onGround = 0;
         m_wheels[i].m_surface = 0;

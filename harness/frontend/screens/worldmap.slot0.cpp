@@ -36,7 +36,7 @@ bool CInput::MenuAccept(char player)
 {
     g_s0Sink[0] = player;
     g_s0Clob();
-    m_b38 = (char)g_s0Sink[1];
+    acceptPad = (char)g_s0Sink[1];
     g_s0Sink[2] = (int)this + (int)pads[1].index;
     return g_s0Sink[3] != 0;
 }
@@ -71,7 +71,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
 }
 
 // 0xB9xxx CB3BackgroundComponent::Close: this=EAX. Start: this=ESI, mode on the stack (ret 4).
-// Update: this=ESI.
+// LayPattern: this=ESI.
 void CB3BackgroundComponent::Close() { g_s0Sink[21] = m_layer; g_s0Clob(); }
 void CB3BackgroundComponent::Start(int mode)
 {
@@ -82,7 +82,7 @@ void CB3BackgroundComponent::Start(int mode)
     g_s0Sink[23] = mode;
     g_s0Sink[24] = (int)this;
 }
-void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_s0Clob(); g_s0Sink[25] = (int)this; g_s0Sink[26] = (int)this; }
+void CB3BackgroundComponent::LayPattern() { ALIGN_NEED(); g_s0Clob(); g_s0Sink[25] = (int)this; g_s0Sink[26] = (int)this; }
 
 // 0x154A0 CB3FrontEnd::CloseMovie: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77 (as flow/awards's stand-in): a later-created callee-saved local takes ESI, so `this` keeps EDI.

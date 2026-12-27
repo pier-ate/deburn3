@@ -7,22 +7,22 @@
 
 struct CMusicEntry                      // a song, 0x18 bytes
 {
-    int      m_00;
-    int      m_04;
+    int      songId;
+    int      length;
     int      titleId;                   // +0x08 text id of the song title
-    int      artistId;                  // +0x0C
-    int      albumId;                   // +0x10
+    int      albumNameId;                  // +0x0C
+    int      artistNameId;                   // +0x10
     unsigned flags;                     // +0x14 low nibble: 1/2/4 = may play in the menus / a race / by default
 };
 
 struct CMusicPreset                     // the soundtrack, 0x58 bytes
 {
-    int          m_00;
+    int          id;
     unsigned     count;                 // +0x04 number of entries (0x2C = 44)
     char         m_08[0x4C - 0x08];
     CMusicEntry *entries;               // +0x4C
-    int          m_50;
-    int          m_54;
+    int          index;
+    int          isBuiltIn;
 };
 extern CMusicPreset g_musicPreset;      // 0x003EC870
 typedef char CheckSize_CMusicPreset[sizeof(CMusicPreset) == 0x58 ? 1 : -1];

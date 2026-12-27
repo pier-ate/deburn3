@@ -17,7 +17,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     CONV_STACK(flags);
     g_lsSink2 = (void *)m_numFiles;
     g_lsClob2();
-    m_04 = (int)path;
+    m_deviceStatus = (int)path;
     m_status = flags;
     return g_lsOpenResult;
 }
@@ -28,6 +28,6 @@ void FixupTextureTable(CPackedTable *table)
     g_lsSink2 = table;
     table->m_count = 0;
 }
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }

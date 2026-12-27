@@ -40,7 +40,7 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 #include "game/savegame.h"
 #include "gamemodes/gamemode.h"
 
-#define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
+#define g_onlinePartnerCarId IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 #define g_onlineCoOpCrash IN_OBJECT(g_game, 0x2de5c, CB3OnlineCoOpCrashLogic *)         // 0x004D4FFC
 #define g_onlineCompCrash IN_OBJECT(g_game, 0x2ded0, CB3OnlineCompCrashLogic *)         // 0x004D5070
 #define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
@@ -132,7 +132,7 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
             TagFieldSetNumber(results, 0x428, "CDVEH", 0);
             TagFieldSetNumber(results, 0x428, "DCD", Result().points);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
-            TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
+            TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_onlinePartnerCarId));
             UnicodeToUtf8((const UTF16 *)g_raceState.racers[1]->progress.name, name, 9);
             TagFieldSetString(results, 0x428, "DCDP2NAME", name);
         }

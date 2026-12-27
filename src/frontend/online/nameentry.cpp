@@ -158,8 +158,8 @@ static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor,
 {
     CVec2 size(width, g_barHeight);
     bar->invSize = CVec2(1.0f / width, 1.0f / g_barHeight);
-    float *lo = (float *)&bar->m_28;
-    bar->m_2C = b;
+    float *lo = (float *)&bar->drawData;
+    bar->drawParam = b;
     *lo = a;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
@@ -191,8 +191,8 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
                                              const CVec2 *size, int a, int b)
 {
     p->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    p->m_28 = a;
-    *(int *)&p->m_2C = b;
+    p->drawData = a;
+    *(int *)&p->drawParam = b;
     p->pos = *anchor - *size * *pivot;
     p->size = *size;
     p->colour = g_feFade.m_white;
@@ -330,7 +330,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
                       g_textBank->strings[0x3FB], krMessageTextHeight);
     m_state = 0;
     m_flag = a;
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 

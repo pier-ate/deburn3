@@ -100,7 +100,7 @@ public:
     float       m_trafficLodFar;                // +0x074
     float       m_trafficLodNear;               // +0x078
     int         m_7c;                           // +0x07C cleared by InitGlassOverlay
-    int         m_80;                           // +0x080 1, then 0x17 (InitGlassOverlay)
+    int         m_setupStage;                           // +0x080 1, then 0x17 (InitGlassOverlay)
     char        _pad084[0x90 - 0x84];
     SRenderView m_halfViews[2];                 // +0x090 player 1 (or the one view of the race), player 2
     char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/radialblur.h) of each
@@ -150,7 +150,7 @@ public:
     DWORD       m_sunTestPS;                    // +0x45C
     DWORD       m_blurVS;                       // +0x460 (0x004D65D0) vertex shader of the blur quads (0x39D60)
     DWORD       m_blurPS;                       // +0x464 (0x004D65D4)
-    DWORD       m_waterVS;                      // +0x468 (SetTrailPassStates 0x39F60: the pass with the water's bump maps)
+    DWORD       m_waterVS;                      // +0x468 (SetWaterPassStates 0x39F60: the pass with the water's bump maps)
     DWORD       m_waterPS;                      // +0x46C
     DWORD       m_shapeParticleVS;             // +0x470 (0x004D65E0)
     DWORD       m_screenBlurPS;                 // +0x474 (0x004D65E4) pixel shader of the blur quads

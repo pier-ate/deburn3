@@ -92,7 +92,7 @@ public:
 private:
     char m_data[0x6];
 };
-typedef char CheckSize_C_vt_003AC16C[sizeof(CB3PartyCrashSetupState) == 0x20 ? 1 : -1];
+typedef char CheckSize_CB3PartyCrashSetupState[sizeof(CB3PartyCrashSetupState) == 0x20 ? 1 : -1];
 
 class CFlowModeView;                    // frontend/afterrace.h
 class CB3PostEventPage;                    // frontend/screenmgr.h
@@ -122,7 +122,7 @@ public:
     unsigned char m_sent[8];            // +0x20 per-player "sent" flags
     bool  m_28;                         // +0x28
 };
-typedef char CheckSize_C_vt_003AC150[sizeof(CB3OnlineEndOfRaceState) == 0x30 ? 1 : -1];
+typedef char CheckSize_CB3OnlineEndOfRaceState[sizeof(CB3OnlineEndOfRaceState) == 0x30 ? 1 : -1];
 
 class CB3CrashNavState : public CState       // +0x1a8, size <= 0x20
 {
@@ -439,7 +439,7 @@ public:
     int  m_sub;                         // +0x88 sub-state 0..7
     int  m_8C;
 };
-typedef char CheckLayout_C_vt_003AC170[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
+typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
 
 class CB3OnlineNewsState : public CState       // +0x6c0, size <= 0x18
 {

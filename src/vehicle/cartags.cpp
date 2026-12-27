@@ -339,7 +339,7 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
 #define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
 #define TAG_COMBO(r)    (&((CRacer *)(r))->progress.combo)
-#define TAG_BUMP(r)     TAG_PROGRESS(r)->boost
+#define TAG_BUMP(r)     TAG_PROGRESS(r)->carHealth
 #define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
 
 // The view being rendered as the tags read it (g_graphicsManager.m_currentView, 0x4D6520): a CViewCamera (cg1/viewcamera.h)
@@ -422,7 +422,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 
 // Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the bump bar's unit,
 // `bar * 2.0f` again in the money line's call, `name = true` in both cases of case 5, `mine` set in two cases (it keeps
-// the CurrentEvent call in front of EitherMet), TransformPoint called directly.
+// the CurrentEvent call in front of CheckIfNeedRevenge), TransformPoint called directly.
 // FUNCTION: 0x0018f060
 // Draws one tag at world position *pos: a name tag (moneyTag false: a triangle marker when far, otherwise
 // the text, a bump bar, a name line), or the money tag (text, money line, backdrop).
@@ -519,7 +519,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     if (moneyTag) {
         // Money tag: the colour follows the amount, the fade follows the tag's scale.
         if (money <= 2500)
-            col1 = g_hudManager.white * kTagDim;
+            col1 = g_hudManager.lightBlue * kTagDim;
         else if (money <= 10000)
             col1 = kTagOrange;
         else
@@ -550,7 +550,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 box = true;
             if (TAG_FLAG((void *)b) == 0)
                 name = true;
-            if (TAG_PROGRESS((void *)c)->EitherMet(TAG_PROGRESS((void *)b)))
+            if (TAG_PROGRESS((void *)c)->CheckIfNeedRevenge(TAG_PROGRESS((void *)b)))
                 col1 = kTagRed;
             else if (b == TAG_COMBO((void *)c)->CurrentEvent())
                 col1 = kTagOrange;
@@ -565,7 +565,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 mine = true;
             else
                 mine = false;
-            if (TAG_PROGRESS((void *)c)->EitherMet(TAG_PROGRESS((void *)b)))
+            if (TAG_PROGRESS((void *)c)->CheckIfNeedRevenge(TAG_PROGRESS((void *)b)))
                 col1 = kTagRed;
             else if (mine)
                 col1 = kTagOrange;

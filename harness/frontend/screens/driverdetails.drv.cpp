@@ -126,7 +126,7 @@ bool CInput::MenuAccept(char player)
 {
     g_ssSink[10] = player;
     g_ssClob();
-    m_b38 = (char)g_ssSink[11];
+    acceptPad = (char)g_ssSink[11];
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }

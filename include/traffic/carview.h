@@ -77,7 +77,7 @@ struct CCarView
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
-    unsigned char m_flags1353;          // +0x1353
+    unsigned char m_collisionOff;          // +0x1353
     char          pad1354[0x2424 - 0x1354];
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428

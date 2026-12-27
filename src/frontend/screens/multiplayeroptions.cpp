@@ -128,7 +128,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->kind = OPTION_CHOICE;
     row->m_disabled = 0;
     row->m_choiceDisabled = 0;
-    row->m_04 = 0;
+    row->shortened = 0;
 
     row = &m_options[2];
     row->label = g_textBank->strings[0x2BD];
@@ -138,7 +138,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->kind = OPTION_RANGE;
     row->m_disabled = 0;
     row->m_choiceDisabled = 0;
-    row->m_04 = 0;
+    row->shortened = 0;
 
     row = &m_options[3];
     row->label = g_textBank->strings[0x9A7];
@@ -147,7 +147,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->kind = OPTION_CHOICE;
     row->m_disabled = 0;
     row->m_choiceDisabled = 0;
-    row->m_04 = 0;
+    row->shortened = 0;
 
     row = &m_options[4];
     row->label = g_textBank->strings[0xB25];
@@ -156,7 +156,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->kind = OPTION_CHOICE;
     row->m_disabled = 0;
     row->m_choiceDisabled = 0;
-    row->m_04 = 0;
+    row->shortened = 0;
 
     row = &m_options[1];
     if (kModeValues[m_typeChoice] == 1) {
@@ -175,7 +175,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     // ONLY-MATCHING: this one store must go through a pointer of its own.
     COption *row1 = &m_options[1];
     row1->m_choiceDisabled = 0;
-    row->m_04 = 0;
+    row->shortened = 0;
 
     // the widget has its own names for the same two records
     g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, (const SMenuBody *)&m_options[0]);
@@ -221,7 +221,7 @@ void CB3PartyCrashSetupPage::UpdateMenu()
             m_carsPerRound = (char)kValues[m_playersChoice];    // 0x391CB4
         else
             m_carsPerRound = (char)m_playersChoice;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

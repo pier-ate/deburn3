@@ -60,14 +60,14 @@ void SetTitleKey(const char *key)
 void CXNetLink::Reset()
 {
     // ONLY-MATCHING: both stores must be volatile to stay in front of the strncpy.
-    *(MATCH_VOLATILE int *)&m_14 = 0;
+    *(MATCH_VOLATILE int *)&m_status = 0;
     *(MATCH_VOLATILE int *)&m_state = 0;
     m_users = NULL;
     m_recvBuf = NULL;
-    m_08 = -1;
+    m_recvBufSize = -1;
     m_recvSize = -1;
-    m_18 = 0;
-    m_40 = false;
+    m_errorKind = 0;
+    m_connected = false;
     m_sendHook = NULL;
     strncpy(m_addrText, "0.0.0.0", sizeof(m_addrText));
     memset(m_2c, 0, sizeof(m_2c));
@@ -131,7 +131,7 @@ int CXNetLink::Connect()
         char language[0x100] = "";
         OpenSocket(1000);
         m_state = 5;
-        m_14 = 2;
+        m_status = 2;
         m_addr = NetConnStatus(NETCONN_ADDR, NULL, 0);
         strcpy(m_addrText, SocketInAddrGetText(NetConnStatus(NETCONN_ADDR, NULL, 0)));
         if (XlUserGetLanguage(language, sizeof(language))) {
@@ -166,7 +166,7 @@ void CXNetLink::Disconnect()
     }
     NetConnClose();
     NetConnShutdown(0);
-    m_40 = false;
+    m_connected = false;
 }
 
 // FUNCTION: 0x001b62a0

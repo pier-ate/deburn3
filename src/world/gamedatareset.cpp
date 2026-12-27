@@ -5,8 +5,8 @@
 void CB3GameData::Reset()
 {
     m_588 = false;
-    m_589 = false;
-    m_58A = false;
+    m_trackSet = false;
+    m_eventSet = false;
     m_sharedTraffic = false;
     m_mode = 1;
     m_gridRecs[0] = 0;

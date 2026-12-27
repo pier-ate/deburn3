@@ -381,7 +381,7 @@ void CB3AwardTextComponent::Layout()
         switch (i) {
         case 0:
         case 3:
-            m_sprites[i]->m_2C = krMessageBlinkScale * inv;
+            m_sprites[i]->drawParam = krMessageBlinkScale * inv;
             if (!m_played[i]) {
                 SfxPlayInline(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
                 m_played[i] = true;

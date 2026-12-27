@@ -93,7 +93,7 @@ extern "C" __declspec(dllexport) int HarnessVirtual(CFile *f, int which, char *b
     case 5: return f->Update(which);
     case 6: return f->Cancel();
     case 7: return f->Poll();
-    case 8: return g_device->Slot0(which);
+    case 8: return g_device->Exists(which);
     case 9: return g_device->GetStatus();
     case 10: return (int)g_device->GetFile(which);
     }

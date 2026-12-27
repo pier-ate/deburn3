@@ -234,7 +234,7 @@ static __forceinline void FlowBFader(int movie)
 {
     FlowBFaderSetup();
     g_widgetMgr.m_background.Start(0);
-    g_widgetMgr.m_background.Update();
+    g_widgetMgr.m_background.LayPattern();
     g_frontEnd.m_movieNumber = movie;
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_screenMgr.m_movie.m_skippable = false;
@@ -341,7 +341,7 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     fader.Start(0);
-    fader.Update();
+    fader.LayPattern();
     g_frontEnd.m_movieNumber = movie;
     g_widgetMgr.m_prompts.Prepare(0, 3);
     scr.m_skippable = false;
@@ -396,22 +396,22 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 2;
         // fall through
     case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 1, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 1, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 3;
     case 3:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 4;
     case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 5;
     case 5:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 6;
     case 6:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 7;
     case 7:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 8;
     case 8:
         s->m_item = NextList3(req, s->m_item, g_showAllAwards);
@@ -421,21 +421,21 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         }
         s->m_stepA = 9;
     case 9:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 0xA;
     case 0xA:
         s->m_stepA = 0xB;
         PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
         return;
     case 0xB:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 8); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
         s->m_stepA = 0xC;
     case 0xC:
         s->m_stepA = 0xD;
         PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 1);       // TAKEDOWN BREAKDOWN
         return;
     case 0xD:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 5, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 5, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
         s->m_stepA = 0xE;
     case 0xE:
         s->m_item = NextList1(req, s->m_item, g_showAllAwards);
@@ -445,7 +445,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         }
         s->m_stepA = 0xF;
     case 0xF:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xB, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xB, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
         s->m_stepA = 0x10;
     case 0x10:
         for (i = s->m_item + 1; i < 4; ) {
@@ -469,7 +469,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_item = -1;
         s->m_stepA = 0x11;
     case 0x11:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xC, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 9); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xC, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
         s->m_stepA = 0x12;
     case 0x12: {
         int prev = s->m_item;
@@ -526,19 +526,19 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = 1;
         // fall through
     case 1:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 2;
     case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 7, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 3;
     case 3:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 3, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 4;
     case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 2, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 5;
     case 5:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 6;
     case 6:
         s->m_item = NextList3(req, s->m_item, g_showAllAwards);
@@ -548,14 +548,14 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         }
         s->m_stepB = 7;
     case 7:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xD, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 8;
     case 8:
         s->m_stepB = 9;
         PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 0);       // BURNOUT POINTS
         return;
     case 9:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 8); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 4, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 8); return; }
         s->m_stepB = 10;
     case 10: {
         int prev = s->m_item;
@@ -620,17 +620,17 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         s->m_stepC = 1;
         // fall through
     case 1:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 9, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepC = 2;
     case 2:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 8, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 6); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 8, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepC = 3;
     case 3:
         s->m_stepC = 4;
         PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 2);       // BURNOUT POINTS
         return;
     case 4:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 7); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }
         s->m_stepC = 5;
     case 5:
         s->m_item = NextList4(req, s->m_item, g_showAllAwards);
@@ -640,7 +640,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         }
         s->m_stepC = 6;
     case 6:
-        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_E0, 7); return; }
+        if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xE, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }
         s->m_stepC = 8;
     case 8: {
         SProfileRecord *profile = g_profile;

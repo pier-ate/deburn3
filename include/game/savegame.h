@@ -25,15 +25,15 @@ struct SGameProgress
 struct SGameOptions
 {
     char  pad00[0x30];
-    char  steerX;                       // +0x30 (0x4AE1D0) signed, *0.0075 into 0x4D6198
-    char  steerY;                       // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
+    char  screenX;                      // +0x30 (0x4AE1D0) signed, *0.0075 into 0x4D6198
+    char  screenY;                      // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
     char  pad32[0x39 - 0x32];
-    signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (CB3MyBurnoutSettingsAudioPage, signed compares)
-    bool  customSoundtrack;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
+    signed char djOn;                   // +0x39 (0x4AE1D9) 0/1: the row "DJ" of the sound options (CB3MyBurnoutSettingsAudioPage, signed compares)
+    bool  customSoundtrack;             // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
     bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
     char  pad3C;
-    bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
-    bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
+    bool  chaseView1;                   // +0x3D (0x4AE1DD) picks view 2 or 5 for 0x4D075C
+    bool  chaseView2;                   // +0x3E (0x4AE1DE) picks view 2 or 5 for 0x4D13AC
     bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)
 };
 typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
@@ -146,11 +146,11 @@ public:
 // One block of a save file: where it comes from and how big it is (laid out by 0x21C20).
 struct SSaveBlock
 {
-    int      m_00;                      // +0x00
+    int      name;                      // +0x00
     void    *data;                      // +0x04
     unsigned size;                      // +0x08
     int      index;                     // +0x0C
-    int      m_10;                      // +0x10
+    int      status;                      // +0x10
 };
 
 // The memory-unit job the save flow runs (this=ESI of 0x18650; the context of g_memCardMaster).
@@ -167,8 +167,8 @@ public:
     unsigned   m_bytes;                 // +0x08 file size, whole KB
     SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
     SSaveBlock m_current;               // +0x48
-    void      *m_5C;                    // +0x5C
-    void      *m_60;                    // +0x60
+    void      *m_blocksEnd;                    // +0x5C
+    void      *m_block;                    // +0x60
     int        m_64;                    // +0x64
     int        m_68;                    // +0x68
     int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing

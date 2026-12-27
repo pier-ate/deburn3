@@ -52,17 +52,17 @@ bool CB3MyBurnoutSettingsPage::Activate()
     *count = 4;
     CMenuItem *items = view->m_items;
     items->text = g_textBank->strings[0x25F4 / 4];
-    items->enabled = false;
-    items->highlight = false;
+    items->disabled = false;
+    items->isNew = false;
     view->m_items[1].text = g_textBank->strings[0x60C / 4];
-    view->m_items[1].enabled = false;
-    view->m_items[1].highlight = false;
+    view->m_items[1].disabled = false;
+    view->m_items[1].isNew = false;
     view->m_items[2].text = g_textBank->strings[0x2B8 / 4];
-    view->m_items[2].enabled = false;
-    view->m_items[2].highlight = false;
+    view->m_items[2].disabled = false;
+    view->m_items[2].isNew = false;
     view->m_items[3].text = g_textBank->strings[0x610 / 4];
-    view->m_items[3].enabled = false;
-    view->m_items[3].highlight = false;
+    view->m_items[3].disabled = false;
+    view->m_items[3].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, items, false, krScreenWidth, false);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
     g_widgetMgr.m_background.Open(0);
@@ -89,7 +89,7 @@ void CB3MyBurnoutSettingsPage::Update()
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else if (g_game.input.MenuAccept(0)) {
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

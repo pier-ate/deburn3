@@ -116,7 +116,7 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
 {
     CVec2 box(krPipSize, krPipSize);
     m_20 = a;
-    m_24 = 0.0f;
+    time = 0.0f;
     count = n;
     flag = b;
     HudDrawFn fn = n > 0 ? StrikePipDrawNear : StrikePipDrawFar;
@@ -540,7 +540,7 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
         float scale = kSpinFull;
         if (t < krPlateGrowTime)
             scale = t * kSpinPlateRate;
-        back->m_24 = scale;
+        back->time = scale;
     }
     CVec2 pos = icon->base - *(CVec2 *)&icon->width * krSpinScoreStart;       // width, height
     if (t < krSpiralTime) {
@@ -600,7 +600,7 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
             if (ramp > 1.0f)
                 ramp = 1.0f;
         }
-        ((CStrikeSprite *)icon->tex0)->m_32 = (unsigned char)(int)(ramp * 255.99f);
+        ((CStrikeSprite *)icon->tex0)->whiteness = (unsigned char)(int)(ramp * 255.99f);
         if (krSquashFrom + krSquashStretchTime > d)
             scale.y = (krBurstTotal - d) * 4.5f + krSquashHeightEnd;
         else
@@ -722,7 +722,7 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
     float t = icon->time;
     if (icon->tex2) {
         CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
-        back->m_24 = 1.0f;
+        back->time = 1.0f;
         float alpha = 1.0f;
         float scale = 1.0f;
         if (t < krSlideBackFadeTime) {

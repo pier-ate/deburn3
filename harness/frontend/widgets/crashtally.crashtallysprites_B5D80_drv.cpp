@@ -19,7 +19,7 @@ extern void *volatile harness_escape_g_feFade[];
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CB3HUDManager g_hudManager;
-void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManager.m_font, &g_hudManager.white, &g_audioTime };
+void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManager.m_font, &g_hudManager.lightBlue, &g_audioTime };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 // esc676: CFeTexDict::Free = the real batch2d.cpp body (r2d6 case file).
@@ -127,7 +127,7 @@ static CFeTallyObj *g_initTally;
 // was an aligned edge (R7c), Init became AE and lost its `and esp,-8`.
 static __declspec(noinline) void InitTallyCall()
 {
-    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feFade.m_texDict, g_initTally->m_layerW + 1, g_initTally->m_layerW));
+    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feFade.m_texDict, g_initTally->m_root + 1, g_initTally->m_root));
 }
 
 // TallyStartRow 0xB5D80 is declared in frontend/crashtally.h.
@@ -158,7 +158,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_widgets_002_B5D80(CB3Aftermat
     FeTallyAwardRows(mode, idx, w);     // 0xB5E0B
     w->ResetTally();
     w->FreeRows();
-    g_sk[0] = w->GetCount(mode);
+    g_sk[0] = w->BonusTexture(mode);
     g_sk[1] = FeTallyPoints(mode);
     g_sk[2] = w->AddPoints(mode, idx);
     g_initTally = t;

@@ -81,7 +81,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
             flow->m_camera.Update();
         break;
     case STATEMSG_LEAVE:
-        flow->m_c47 = false;
+        flow->m_introRunning = false;
         break;
     }
 }
@@ -101,5 +101,5 @@ void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
     } else {
         flow->SetActiveBehaviour(2);
     }
-    flow->m_c47 = true;
+    flow->m_introRunning = true;
 }

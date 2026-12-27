@@ -94,32 +94,32 @@ void UnregisterBoostBarTuning()
 bool CBoostBar::Reset()
 {
     m_2c = 0;
-    m_30 = 0;
+    m_level = 0;
     m_size = g_boostBarSizes[0];
     m_rate = g_boostRate[0];
     m_multiplier = g_boostEarningMult[0];
     m_bonus = 0.0f;
     m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * m_rate;   // MATCH_VOLATILE: ONLY-MATCHING, the global must be read first
     m_boosting = false;
-    m_53 = false;
+    m_boostRelease = false;
     m_full = false;
     m_infinite = false;
     m_54 = false;
-    m_55 = false;
-    m_56 = false;
+    m_locked = false;
+    m_usedWhileLocked = false;
     m_fill = 0.0f;
     m_earned = 0.0f;
     m_startTime = -1.0f;
     m_endTime = -1.0f;
     m_self = this;
-    m_04 = 0.0f;
-    m_08 = 0.0f;
+    m_speedBlur = 0.0f;
+    m_blurStrength = 0.0f;
     m_0c = 0.0f;
     m_10 = 0.0f;
     m_flame = 0.0f;
     m_20 = 0.0f;
     if (g_game.IsCrashMode())
-        m_30 = 2;
+        m_level = 2;
     return true;
 }
 
@@ -134,20 +134,20 @@ void CBoostBar::Update(CRacer *racer)
             m_fill -= m_rate * g_frameTime;
         else
             m_fill = m_size;
-        if (m_55)
-            m_56 = true;
-        if (m_53) {
+        if (m_locked)
+            m_usedWhileLocked = true;
+        if (m_boostRelease) {
             if (now >= m_startTime + g_minBoostTime) {
                 if (m_fill < 0.0f)
                     m_fill = 0.0f;
                 m_boosting = false;
-                m_53 = false;
+                m_boostRelease = false;
                 m_endTime = now;
             }
         } else if (m_fill <= 0.0f) {
             m_fill = 0.0f;
             m_boosting = false;
-            m_53 = false;
+            m_boostRelease = false;
             m_endTime = now;
         }
     } else if (m_full || m_infinite) {
@@ -184,7 +184,7 @@ bool CBoostBar::TryStart(CCarEntity *car)
         (m_endTime < 0.0f || now >= m_endTime + g_minBoostRecoveryTime)) {
         m_flame = 2.0f;
         m_boosting = true;
-        m_53 = false;
+        m_boostRelease = false;
         m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
         m_pending = 0.0f;
         // Through a base reference, so the call stays virtual (the game doesn't devirtualise it).

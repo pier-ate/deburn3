@@ -53,14 +53,14 @@ CB3Game g_game;
 SProfileRecord *g_profile;
 // (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see cartables.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
-#define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
+#define g_onlinePartnerCarId IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_regionSplit
 // (0x44D1C4; its `total` fields were g_fe_44D1D0 .. g_fe_44D234 before), g_44D1BC, g_numGoalsDoneB, g_numGoalsDone,
 // g_profileCar, g_profileCompletion
-// esc329: re-escaped g_fe_463B78 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_onlinePartnerCarId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_tourTrack, g_profile, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_onlineCarId,
-    &g_game, &g_raceState, &g_tourTrack, &g_profile, &g_onlineRaceType, &g_tourEvent, &g_fe_463B78 };
+    &g_game, &g_raceState, &g_tourTrack, &g_profile, &g_onlineRaceType, &g_tourEvent, &g_onlinePartnerCarId };
 
 // 0xB4B10: this=EAX.
 static __declspec(noinline) void CallB4B10(CB3OnlineUploadResultsPage *s) { s->SubmitRanking(); }

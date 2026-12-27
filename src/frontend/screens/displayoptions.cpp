@@ -73,14 +73,14 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     body->kind = 4;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
     v->m_body1.title = g_textBank->strings[2431];   // +0x25FC
     v->m_body1.items = g_manualAutomaticTextIds;
     v->m_body1.style = 2;
     v->m_body1.kind = 4;
     v->m_body1.m_disabled = 0;
     v->m_body1.m_choiceDisabled = 0;
-    v->m_body1.m_04 = 0;
+    v->m_body1.shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(&v->m_header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
     if (type != 0 && type != 6)
@@ -121,7 +121,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             if (pad->menu.rep[MENU_SELECT].pressed) {
                 // m_result must be set before m_pad.
                 g_feFade.m_result = 1;
-                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 4;

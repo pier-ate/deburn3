@@ -127,7 +127,7 @@ void CB3RecordsSelectPage::Update()
                     view->m_choiceB = 2;
                     break;
                 }
-                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -215,32 +215,32 @@ void LayoutChoicePage(CChoiceView *self)
 {
     CChoiceLayoutView *view = (CChoiceLayoutView *)self;
     if (g_widgetMgr.m_vSelect.m_active)
-        g_widgetMgr.m_vSelect.Func_F1DB0();
+        g_widgetMgr.m_vSelect.DoRelease();
     CFeListPos *list = &view->m_list;
     list->pos = (short)view->m_openRow;
     list->count = 3;
     switch (view->m_page) {
     case 0:
         view->m_items[0].text = g_textBank->strings[0xCB];
-        view->m_items[0].enabled = false;
-        view->m_items[0].highlight = false;
+        view->m_items[0].disabled = false;
+        view->m_items[0].isNew = false;
         view->m_items[1].text = g_textBank->strings[0x150];
-        view->m_items[1].enabled = false;
-        view->m_items[1].highlight = false;
+        view->m_items[1].disabled = false;
+        view->m_items[1].isNew = false;
         view->m_items[2].text = g_textBank->strings[0x14D];
-        view->m_items[2].enabled = false;
-        view->m_items[2].highlight = false;
+        view->m_items[2].disabled = false;
+        view->m_items[2].isNew = false;
         break;
     case 1:
         view->m_items[0].text = g_textBank->strings[0x17B];
-        view->m_items[0].enabled = false;
-        view->m_items[0].highlight = false;
+        view->m_items[0].disabled = false;
+        view->m_items[0].isNew = false;
         view->m_items[1].text = g_textBank->strings[0x17C];
-        view->m_items[1].enabled = false;
-        view->m_items[1].highlight = false;
+        view->m_items[1].disabled = false;
+        view->m_items[1].isNew = false;
         view->m_items[2].text = g_textBank->strings[0xC57];
-        view->m_items[2].enabled = false;
-        view->m_items[2].highlight = false;
+        view->m_items[2].disabled = false;
+        view->m_items[2].isNew = false;
         break;
     }
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
@@ -304,7 +304,7 @@ bool CB3ReplayPage::Prepare(bool flag)
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
     g_widgetMgr.m_prompts.Prepare(0x10, 3);
     if (view->m_showText) {

@@ -60,7 +60,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->m_owner = 0xFF;
     c->m_24 = 0.0f;
     c->exitSide = 0;
-    c->m_48 = 0;
+    c->exitOffset = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -374,7 +374,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         return;
     case 5 :
         for (i = 0; i < rec->numLaneInfos; i++) {
-            world->m_laneEntries[rec->laneIndex[i]].m_00 = (int)(rec->laneInfos + i * 0x48);
+            world->m_laneEntries[rec->laneIndex[i]].percents = (int)(rec->laneInfos + i * 0x48);
         }
         world->m_stage++;
         return;
@@ -536,18 +536,18 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     route->type = (unsigned char)type;
     route->m_24 = timeValue;
     if (d->m_body != 0) {
-        route->frontZ = d->m_body->boxMin.z;
-        route->rearZ = d->m_body->boxMax.z;
+        route->frontZ = d->m_body->boxMax.z;
+        route->rearZ = d->m_body->boxMin.z;
     }
     d->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // must stay `& 0xFF`, not a cast
-    d->m_17a |= 1;
+    d->m_placeFlags |= 1;
     ((CTrafficCar *)d->m_route)->UpdateFrame();
     d->m_matrix = ((CTrafficFrame *)m_frames)[((CTrafficCar *)d->m_route)->index].m;
     d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_wheelRadius;
     if (!(d->m_flags & 4) || type == 8)
         ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
     d->m_payload = 0;
-    d->m_c9 = a0;
+    d->m_colour = a0;
     if (type == 7 || type == 8 || type == 9) {
         int n = (type == 7) + 1;
         CB3TrafficVehicle *cur = d;
@@ -569,11 +569,11 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             cur->m_trailer = t;
             t->m_leader = (int)cur;
             t->m_speed = cur->m_speed;
-            t->m_c9 = a0;
+            t->m_colour = a0;
             if (t->m_body != 0)
-                route->rearZ = t->m_frontHitch + (t->m_body->boxMax.z + cur->m_rearHitch);
+                route->rearZ = t->m_frontHitch + (t->m_body->boxMin.z + cur->m_rearHitch);
             t->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
-            t->m_17a |= 1;
+            t->m_placeFlags |= 1;
             t->m_matrix = cur->m_matrix;
             if (type == 8 || type == 9)
                 t->m_frontHitch = t->m_rearHitch;
@@ -608,17 +608,17 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     t->m_leader = (int)d;
     t->m_speed = d->m_speed;
     if (t->m_body != 0)
-        route->rearZ = t->m_body->boxMax.z + t->m_frontHitch + d->m_rearHitch;
+        route->rearZ = t->m_body->boxMin.z + t->m_frontHitch + d->m_rearHitch;
     CRandom *rng = (CRandom *)&m_seedA;
     rng->a = (rng->a << 16) + (rng->a >> 16);
     rng->a += rng->b;
     rng->b += rng->a;
     t->m_wheelAngle = (float)(rng->a & 0xFF);
-    t->m_17a |= 1;
+    t->m_placeFlags |= 1;
     t->m_matrix = d->m_matrix;
     ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
     t->m_payload = RandomLane();
-    t->m_c9 = a1;
+    t->m_colour = a1;
     return d;
 }
 #pragma inline_depth()
@@ -788,7 +788,7 @@ typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 // What the world's m_data (+0x00) points to for the section table (the level's traffic description).
 struct CTrafficSection                  // 0x18 bytes
 {
-    int            m_00;
+    int            spans;
     int            lo;                  // +0x04 first value (a racer's section key) in the section
     int            hi;                  // +0x08 last value in the section
     char           m_pad0C[4];
@@ -901,7 +901,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                 world->m_spansLeft[r] = s->numLinks;
                 while (world->m_spansLeft[r] > 0) {
                     int racerIndex = r;
-                    StepLaneSpan(world, &((CLaneSpan *) s->m_00)[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
+                    StepLaneSpan(world, &((CLaneSpan *) s->spans)[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
                     world->m_spansLeft[r]--;
                 }
             }
@@ -953,7 +953,7 @@ static __forceinline void ReleaseRouteInline(CB3TrafficVehicle *d)
 
 static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 {
-    d->m_17a |= 1;
+    d->m_placeFlags |= 1;
     ReleaseRouteInline(d);
     if (g_trafficFrozen) {
         if (d->m_trailer)
@@ -1066,7 +1066,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     }
     sec = &world->m_data->sections[world->m_section[idx]];
     if (world->m_spansLeft[idx] > 0) {
-        StepLaneSpan(world, &((const CLaneSpan *)sec->m_00)[world->m_spansLeft[idx] - 1], 0, 0, idx);
+        StepLaneSpan(world, &((const CLaneSpan *)sec->spans)[world->m_spansLeft[idx] - 1], 0, 0, idx);
         world->m_spansLeft[idx]--;
         return;
     }
@@ -1077,7 +1077,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     }
     // Traffic cars that would be left ahead of the racer's span: remove them (unless scripted).
     for (int i = 0; i < sec->numLinks; i++) {
-        const CLaneSpan *span = &((const CLaneSpan *)sec->m_00)[i];
+        const CLaneSpan *span = &((const CLaneSpan *)sec->spans)[i];
         if (span->b < span->a)
             continue;
         const CTrafficPath *path = &g_trafficPaths[span->path];
@@ -1674,8 +1674,8 @@ void UpdateTrafficSystem(void *traffic)
             velocity = ent->Velocity();
             view[i].m_hornOn = car->progress.hornOn;
             const CTrafficBody *phys = (const CTrafficBody *)car->model;
-            int x = *(const int *)&phys->boxMin.x;
-            int z = *(const int *)&phys->boxMin.z;
+            int x = *(const int *)&phys->boxMax.x;
+            int z = *(const int *)&phys->boxMax.z;
             // ONLY-MATCHING: both arms do the same.
             if ((int)ent > 3)
                 view[i].m_velocity = velocity;
@@ -1695,8 +1695,8 @@ void UpdateTrafficSystem(void *traffic)
             CVec4 velocity;
             const CTrafficBody *phys = (const CTrafficBody *)car->model;    // must stay read before velocity in this arm
             velocity = ent->Velocity();
-            int x = *(const int *)&phys->boxMin.x;
-            int z = *(const int *)&phys->boxMin.z;
+            int x = *(const int *)&phys->boxMax.x;
+            int z = *(const int *)&phys->boxMax.z;
             view[i].active = 0;
             view[i].m_velocity = velocity;
             view[i].m_boxX = x;

@@ -221,7 +221,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag)
 #include "game/eventrequest.h"
 #include "frontend/onlineflowscreens.h"
 #include "frontend/online/reportplayer.h"
-#define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
+#define g_leaveLobbyPending IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
 void CNetSession::ClearPendingMessages(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
 // 0x5E8C0: this=EAX.
@@ -346,7 +346,7 @@ void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_in
 CB3OnlineLobbyState g_state590;
 
 // esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_fe_463C67, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
 
 CLobbyFlowState g_state;
 CB3OnlineJoinGameState g_state144;

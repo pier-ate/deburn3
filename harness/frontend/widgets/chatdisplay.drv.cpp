@@ -124,7 +124,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540b(
 static void (*volatile g_clob540)();
 static void *volatile g_esc540[4];
 // 0x1C4A60 (sprite=ESI, 8-aligned frame), 0x1B2C60 Utf8ToUnicode (dst=EAX, src=EDX, size on the stack).
-void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_clob540(); spr->m_28 = 0; g_clob540(); spr->m_2C = 0; }
+void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_clob540(); spr->drawData = 0; g_clob540(); spr->drawParam = 0; }
 static void __fastcall U8Sink540(int a, const char *src) { g_wrapSink540[2] += *src + a; }
 void *volatile g_u8Pin540 = (void *)&U8Sink540;
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)

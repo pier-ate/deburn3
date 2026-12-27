@@ -12,15 +12,15 @@
 
 struct __declspec(align(16)) CBoostFx
 {
-    float  m_00, m_04;                  // +0x00 screen centre (0.5, 0.5), the first shifted by steering
-    float  m_08, m_0c;                  // +0x08 blur width / height scales
+    float  m_centreX, m_centreY;                  // +0x00 screen centre (0.5, 0.5), the first shifted by steering
+    float  m_scaleX, m_scaleY;                  // +0x08 blur width / height scales
     float  m_10, m_14;                  // +0x10 fade
-    float  m_18, m_1c;                  // +0x18 (1.0, boost fill)
+    float  m_18, m_amount;                  // +0x18 (1.0, boost fill)
     CVec4  m_dir;                       // +0x20 the car direction the steering is measured against
     bool   m_30;                        // +0x30 the car is in a skid/crash state (0x2200)
     char   pad31[0x50 - 0x31];
     float  m_50, m_54;                  // +0x50 two globals (0x7397C0/C4)
-    float  m_58;                        // +0x58 strength
+    float  m_strength;                        // +0x58 strength
     char   pad5C[0x94 - 0x5C];
     float  m_94;                        // +0x94
     char   pad98[0xA0 - 0x98];

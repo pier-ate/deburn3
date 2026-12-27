@@ -97,7 +97,7 @@ bool CB3StageLogic::IsAftermathPlaying()
 // nearly wrecked before.
 void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
 {
-    bool nearlyEmpty = racer->progress.boost < g_k3A69C4;
+    bool nearlyEmpty = racer->progress.carHealth < g_k3A69C4;
     float amount;
 
     switch (reason) {
@@ -121,14 +121,14 @@ void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
 
     if (reason == BOOSTDRAIN_7 || reason == BOOSTDRAIN_8) {
         if (nearlyEmpty)
-            amount = racer->progress.boost;
-        else if (amount >= racer->progress.boost)
-            amount = racer->progress.boost - g_k3A7ED8;
+            amount = racer->progress.carHealth;
+        else if (amount >= racer->progress.carHealth)
+            amount = racer->progress.carHealth - g_k3A7ED8;
     }
 
-    racer->progress.boost -= amount;
-    if (racer->progress.boost < 0.0f)
-        racer->progress.boost = 0.0f;
+    racer->progress.carHealth -= amount;
+    if (racer->progress.carHealth < 0.0f)
+        racer->progress.carHealth = 0.0f;
 }
 
 // Index of the first part of the given type, or -1.
@@ -183,9 +183,9 @@ void UpdateCarDamage()
         if (CarPartsLocked(car)) {
             continue;
         }
-        if (car->m_racer->progress.boost < krHeavyDamageBoost) {
+        if (car->m_racer->progress.carHealth < krHeavyDamageBoost) {
             CarDamage(car)->m_level = 2;
-        } else if (car->m_racer->progress.boost < krLightDamageBoost) {
+        } else if (car->m_racer->progress.carHealth < krLightDamageBoost) {
             CarDamage(car)->m_level = 1;
         }
         CPartLayout *layout = CarDef(car)->m_layout;
@@ -198,7 +198,7 @@ void UpdateCarDamage()
                 }
             }
         }
-        int kept = (int)((float) numParts * MinF(0.1f + car->m_racer->progress.boost, 1.0f));
+        int kept = (int)((float) numParts * MinF(0.1f + car->m_racer->progress.carHealth, 1.0f));
         int excess = count - kept;
         while (excess > 0) {
             for (int k = 0; k < 7; k++) {
@@ -276,7 +276,7 @@ void UpdateCarDamage()
 void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
-    racer->progress.boost = 1.0f;
+    racer->progress.carHealth = 1.0f;
     object->OnBoostRefilled();
 }
 

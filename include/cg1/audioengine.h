@@ -164,7 +164,7 @@ struct CSoundBank
     CBankEntry entries[56];             // +0x000
     char       pad380[0x398 - 0x380];
     void      *m_list;                  // +0x398 RenderWare-side sound list
-    void      *m_39c;                   // +0x39C
+    void      *m_slotHandle;                   // +0x39C
     char       pad3a0[4];
     int        m_state;                 // +0x3A4 (0x100 = just built, 1 = released)
     char       pad3a8;
@@ -201,8 +201,8 @@ struct CListenerRef
     char  pad00[4];
     float m_lastTime;                                               // +0x04 of the last Update
     CListenerData *m_data;                                          // +0x08
-    void SetUp(const CVec3f *up);                                   // 0x001CA080 (this=ECX, up=EAX)
-    void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
+    void SetAt(const CVec3f *at);                                   // 0x001CA080 (this=ECX, at=EAX)
+    void SetUpVector(const CVec3f *up);                             // 0x001CA130 (this=ECX, up=EAX)
     void Update(const CVec3f *pos, float time);                     // 0x001C9F10 (this=ESI, pos=EAX, time on the stack, ret 4): position and velocity from the new position
 };
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // 0x001CC910 (ret 8)

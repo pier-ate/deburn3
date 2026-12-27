@@ -93,7 +93,7 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
         if (g_game.input.MenuAccept(0)) {
             if (!screen->m_allMet)
                 return;
-            int acceptedValue = g_game.input.m_b38;
+            int acceptedValue = g_game.input.acceptPad;
             g_feFade.m_result = 2;
             g_feFade.m_phase = 3;
             g_feFade.m_pad = acceptedValue;

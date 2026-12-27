@@ -98,7 +98,7 @@ static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 // The number of entries in the carousel's page.
 static __forceinline int CarShowNumCars()
 {
-    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return *(int *)((char *)&g_widgetMgr.m_carousel + 0x24C);   // 0x55633C
     return g_widgetMgr.m_carousel.m_count;                         // 0x556338
 }
@@ -244,7 +244,7 @@ void CB3CarSelectPage::Update()
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                    g_feFade.m_pad = g_game.input.m_b38;
+                    g_feFade.m_pad = g_game.input.acceptPad;
                     if (!g_sfx.m_started) {
                         bool enabled = g_sfx.m_enabled;
                         g_sfx.m_started = true;

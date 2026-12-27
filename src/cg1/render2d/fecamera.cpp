@@ -51,7 +51,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     CONV_STACK(colour);
     const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = camera;      // +0x30 owner (the union's first bytes)
+    *(const CFeCamera **)&out->vehicleId = camera;      // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -69,10 +69,10 @@ void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const
     CONV_STACK(colour);
     const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = camera;      // +0x30 owner (the union's first bytes)
+    *(const CFeCamera **)&out->vehicleId = camera;      // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 1;
     CVec2 ratio(scale->x / size->x, scale->y / size->y);
-    *(CVec2 *)&out->m_28 = ratio;
+    *(CVec2 *)&out->drawData = ratio;
     CVec2 scaled = *pivot * *size;
     out->pos = *anchor - scaled;
     out->size = *size;

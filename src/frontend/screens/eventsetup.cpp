@@ -58,7 +58,7 @@ static __forceinline void InitChoiceInl(COption *o, const unsigned short *label,
     o->kind = OPTION_CHOICE;
     o->m_disabled = disabled;
     o->m_choiceDisabled = choiceDisabled;
-    o->m_04 = 0;
+    o->shortened = 0;
 }
 
 // Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
@@ -273,7 +273,7 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
             m_crashEventId = 0;
             m_numOpponents = m_opponents;
         }
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -446,7 +446,7 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->kind = OPTION_RANGE;
     o->m_disabled = disabled;
     o->m_choiceDisabled = choiceDisabled;
-    o->m_04 = 0;
+    o->shortened = 0;
 }
 
 // FUNCTION: 0x0008d330 ?ShowMenuThree@CB3SingleEventGameOptionsPage@@QAEXG@Z

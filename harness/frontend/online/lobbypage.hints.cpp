@@ -43,12 +43,12 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     return true;
 }
 
-// 0xF1F90 CB3VSelectComponent::SetItemDisabled: this=EAX, disabled=CL, index=EDX.
+// 0xF1F90 CB3VSelectComponent::SetItemEnabled: this=EAX, enabled=CL, index=EDX.
 // esc213: the matched body (src/frontend/widgets/vselect.cpp); the old sink
 // stand-in built index on the stack, callee-pop (standinaudit DIFF).
-void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
+void CB3VSelectComponent::SetItemEnabled(int index, bool enabled)
 {
-    m_items[index].enabled = !disabled;
+    m_items[index].disabled = !enabled;
     RefreshItem(index, m_shown == index, m_x);
 }
 

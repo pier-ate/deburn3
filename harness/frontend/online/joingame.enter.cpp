@@ -84,7 +84,7 @@ bool CB3PromptBarComponent::Refresh()
 struct CE7Pinned { __declspec(noinline) void Touch() { g_e7Sink[11] = (int)this; g_e7Clob(); } };
 typedef void (CE7Pinned::*PFN_E7Touch)();
 PIN_METHOD(CE7Pinned, Touch, PFN_E7Touch);
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CE7Pinned *)this)->Touch(); g_e7Sink[12] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CE7Pinned *)this)->Touch(); g_e7Sink[12] = 1; return true; }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack (EBP frame, 8-aligned).
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {

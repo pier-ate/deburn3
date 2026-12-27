@@ -51,7 +51,7 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_aimAtTarget;                        // +0x20
     bool   m_attacking;                        // +0x21
     bool   m_matchSpeed;                        // +0x22
-    bool   m_23;                        // +0x23 (1 after Reset)
+    bool   m_running;                        // +0x23 (1 after Reset)
     bool   m_hit;                        // +0x24
     char   m_pad25[0x28 - 0x25];
     float  m_28;                        // +0x28 (-1)

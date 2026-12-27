@@ -48,7 +48,7 @@ bool CInput::MenuAccept(char player)
 {
     g_ssSink[10] = player;
     g_ssClob();
-    m_b38 = (char)g_ssSink[11];
+    acceptPad = (char)g_ssSink[11];
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }
@@ -99,7 +99,7 @@ void CB3BackgroundComponent::Start(int mode)
     g_plSink[5] = mode;
     g_plSink[6] = (int)this;
 }
-void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
+void CB3BackgroundComponent::LayPattern() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
 bool CB3CreditsComponent::Prepare(bool flag)
 {

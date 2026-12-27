@@ -1,4 +1,4 @@
-// Stand-ins for the callees and data of C_vt_003ABED4_Layout (0x837F0), p514_mix: the text-box widget's
+// Stand-ins for the callees and data of LayoutSongList (0x837F0), p514_mix: the text-box widget's
 // PrepareRowBackgrounds, the cell draw callbacks whose addresses the layout stores, and the globals it reads.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"

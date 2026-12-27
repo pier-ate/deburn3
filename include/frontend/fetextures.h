@@ -13,7 +13,7 @@ extern struct CTexture *g_feArrowTexture[32];  // 0x00464654
 #endif
 
 #define g_backdropTexture   (g_feArrowTexture[1])       // 0x00464658 letterbox bars, picker panel image
-#define g_fe_46465C         (g_feArrowTexture[2])       // 0x0046465C banner icon
+#define g_feBannerTexture         (g_feArrowTexture[2])       // 0x0046465C banner icon
 #define g_gridTexture          (g_feArrowTexture[3])       // 0x00464660 picker panel image (second)
 #define g_feTitleArcTexture (g_feArrowTexture[5])       // 0x00464668 the title's blue arc
 #define g_circleTexture   (g_feArrowTexture[10])      // 0x0046467C

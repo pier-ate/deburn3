@@ -34,7 +34,7 @@ PIN_FUNC(EaUtf8Sink);
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was EaUtf8Sink + g_onlClob)
 // 0xCD7F0: this=ECX (kept), calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
 void *volatile g_eaEsc[] = { (void *)krItemTextCentreX, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) };
 #include "common/xmmparam.h"

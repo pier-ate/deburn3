@@ -46,7 +46,7 @@ struct CXmvMovie
 
     CMovieFrame  m_frames[2];           // +0x00
     int          m_current;             // +0x40 frame being shown
-    float        m_44;                  // +0x44 the frame time asked for
+    float        m_wantedFrameTime;                  // +0x44 the frame time asked for
     DWORD        m_flags;               // +0x48 (1: loop, 2: fixed frame rate)
     int          m_state;               // +0x4C EMovieState
     XMVDecoder  *m_decoder;             // +0x50

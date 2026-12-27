@@ -23,8 +23,8 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     m_status = (int)path + flags;
     return g_openResult;
 }
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 CValueDB  g_valueDBObj;         // instantiates the vtable

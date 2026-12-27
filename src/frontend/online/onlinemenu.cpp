@@ -40,13 +40,13 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, bool enabled)
 {
     item->text = text;
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
 }
 
 // FUNCTION: 0x000a6140 ?Activate@CB3OnlineMenuPage@@
 // Called by the online flow states at 0x6E90A, 0x6EA8D and 0x6EAE1. Builds the menu (the sixth entry only
-// while g_fe_57C390 > 0), logs the friends' client in and leaves any lobby game still open. Every entry must
+// while g_numFriends > 0), logs the friends' client in and leaves any lobby game still open. Every entry must
 // be filled through SetItem.
 bool CB3OnlineMenuPage::Activate()
 {
@@ -63,7 +63,7 @@ bool CB3OnlineMenuPage::Activate()
     SetItem(&m_items[2], g_textBank->strings[0x6C], false);
     SetItem(&m_items[3], g_textBank->strings[0x6E], false);
     SetItem(&m_items[4], g_textBank->strings[0x6D], false);
-    if (g_fe_57C390 > 0)
+    if (g_numFriends > 0)
         SetItem(&m_items[5], g_textBank->strings[0x2AF], false);
     else
         SetListPos(&m_list, 0, m_list.count - 1);
@@ -118,7 +118,7 @@ void CB3OnlineMenuPage::Update()
 
     if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         g_feFade.m_result = 1;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
     } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         m_state = 2;
         FeSetPrompt(7, g_textBank->strings[0x83], 5, false);

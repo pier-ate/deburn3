@@ -195,14 +195,14 @@ void CInput::ReleasePlayer(char player)
     // (the game: this=EDI, player=BL; esc254 from ddc).
     int p = player;
     stop[p] = true;
-    if (m_b3b[p] && g_sink[12]) {
+    if (padAssigned[p] && g_sink[12]) {
         int pad = padOfPlayer[p];
         g_clob();
         g_sink[13] = pad + (int)this;
         g_clob();
         g_sink[14] = pad + p;
     }
-    m_b3b[p] = 0;
+    padAssigned[p] = 0;
     padOfPlayer[p] = player;
 }
 

@@ -217,7 +217,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     m_file = NULL;
     m_decoder = NULL;
     m_header = (SStreamBankHeader *)buffer;
-    m_228 = dataSize;
+    m_packetsSize = dataSize;
     m_ringSize = STREAM_RING_SIZE;
     m_wrap = m_ring + STREAM_RING_SIZE;
     m_device = fileDevice;
@@ -327,7 +327,7 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.wBitsPerSample = 16;
         m_rate = 0x1f4000 / header.dwSampleRate;
-        m_23C = header.dwDuration;
+        m_duration = header.dwDuration;
         format.nSamplesPerSec = header.dwSampleRate;
         format.nChannels = (WORD)header.dwNumChannels;
         format.nBlockAlign = format.nChannels * 16 / 8;

@@ -115,7 +115,7 @@ bool CModeSlots::Prepare()
         s.time = -1.0f;
         s.active = false;
         s.armed = false;
-        s.m_0f = false;
+        s.wasBoosting = false;
         s.target = 0;
     }
     return m_worldPrepared = true;
@@ -132,7 +132,7 @@ bool CModeSlots::StartReplay()
         s.time = -1.0f;
         s.active = false;
         s.armed = false;
-        s.m_0f = false;
+        s.wasBoosting = false;
         s.target = 0;
     }
     return true;
@@ -199,8 +199,8 @@ void SModeSlot::Activate()
         active = true;
         armed = true;
         time = 0.0f;
-        m_0d = false;
-        m_0f = racer->progress.boostBar.m_boosting;
+        targetShown = false;
+        wasBoosting = racer->progress.boostBar.m_boosting;
         g_timeScaleMode = 5;
         int slot = target->progress.slot;
         if (racer->progress.combo.m_signature == -1)
@@ -216,7 +216,7 @@ void SModeSlot::Activate()
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
-    racer->progress.m138D = false;
+    racer->progress.crashProtected = false;
     SetModelOutInline(racer, false);
     CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
     if (car->m_powerslide == 4)
@@ -273,19 +273,19 @@ void SModeSlot::Update()
     }
     SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
     g_timeScaleMode = aiMode ? 5 : 1;
-    if (!m_0d && time >= krShowTargetTime && targetSlot != -1) {
+    if (!targetShown && time >= krShowTargetTime && targetSlot != -1) {
         ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&targetSlot);
         g_hudManager.players[player].SetState(1);
-        m_0d = true;
+        targetShown = true;
     }
     if (armed && time >= krShowTargetTime && targetSlot != -1)
         armed = false;
     if (beforeEarlyEnd) {
-        if (m_0f && !racer->progress.boostBar.m_55)
-            racer->progress.m1347 = true;
-        racer->progress.m138D = beforeWindowEnd;
+        if (wasBoosting && !racer->progress.boostBar.m_locked)
+            racer->progress.wantsBoost = true;
+        racer->progress.crashProtected = beforeWindowEnd;
     } else if (beforeWindowEnd) {
         CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
-        car->m_flags1353 |= 0x18;
+        car->m_collisionOff |= 0x18;
     }
 }

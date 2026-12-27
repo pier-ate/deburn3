@@ -59,7 +59,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
         s->pos.z = pos.z;
         s->range = range;
         s->halfSize = size * 0.5f;
-        s->m_14 = m14;
+        s->pushDistance = m14;
         s->dir.x = d.x;
         s->dir.y = d.y;
         s->dir.z = d.z;
@@ -69,7 +69,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
 }
 
 // FUNCTION: 0x00042bc0 DrawGlowPool
-// Draws the pool's glows: each a quad that faces the camera, moved m_14 towards it, fading out towards its range.
+// Draws the pool's glows: each a quad that faces the camera, moved pushDistance towards it, fading out towards its range.
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
 {
     SGlowViewBlock *view = g_glowViewBlock;
@@ -111,7 +111,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         d.v = _mm_sub_ps(a.v, eye.v);
         d.Normalise();
         float ratio = (t.z - view->nearPlane) / (s->range - view->nearPlane);
-        d = d * s->m_14;
+        d = d * s->pushDistance;
         unsigned int col = (unsigned int)((1.0f - ratio) * 255.0f);
         col = (col << 8) | ((int)s->dir.x & 0xff);
         col = (col << 8) | ((int)s->dir.y & 0xff);

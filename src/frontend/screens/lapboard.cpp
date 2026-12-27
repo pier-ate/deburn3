@@ -213,7 +213,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
     }
     LayoutRaceBoard(screen);
     return true;
@@ -228,11 +228,11 @@ void CB3RaceResultsPage::Update()
 }
 
 // FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXH@Z
-// Takes in a change of the board (ApplyDecrease), re-sorts the eight records and
+// Takes in a change of the board (StoreRow), re-sorts the eight records and
 // lays the four columns of the board out: names, two times (or --) and the scores.
 void CB3RaceResultsPage::AddRow(int arg)
 {
-    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
     if (g_widgetMgr.m_table.m_active) {

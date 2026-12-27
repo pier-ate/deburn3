@@ -216,12 +216,12 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 }
 
 // FUNCTION: 0x000714a0
-// Per-frame update: plays the intro's stream while m_carView.m_0c is 0 and the other one after that; once the
+// Per-frame update: plays the intro's stream while m_carView.m_introDone is 0 and the other one after that; once the
 // texts have run their time it shows the accept prompt, and accept leaves.
 void CB3CarAwardPage::Update()
 {
     CB3CarAwardPage *v = this;
-    if (!g_widgetMgr.m_carView.m_0c) {
+    if (!g_widgetMgr.m_carView.m_introDone) {
         if (v->m_introStream) {
             v->m_introStream->Resume();
             v->m_introStream->m_volume = s_movieGainData.introGain;
@@ -248,7 +248,7 @@ void CB3CarAwardPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }
     }

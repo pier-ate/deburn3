@@ -43,7 +43,7 @@ const DWORD g_vsDeclCar[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0
 const DWORD g_vsDeclCarSkinned[8] = {                        // 0x0038756C
     0x20000000, 0x40320000, 0x40160002, 0x40220009, 0x20000001, 0x40250004, 0x40440005, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl38758C[6] = {                        // 0x0038758C
+const DWORD g_vsDeclTrackTint[6] = {                        // 0x0038758C
     0x20000000, 0x40320000, 0x40160002, 0x40400003, 0x40220009, 0xFFFFFFFF,
 };
 const DWORD g_vsDeclTrack[6] = {                        // 0x003875A4
@@ -52,8 +52,8 @@ const DWORD g_vsDeclTrack[6] = {                        // 0x003875A4
 const DWORD g_vsDeclTrackAdditive[6] = {                        // 0x003875BC
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x50020000, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl3875D4[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
-const DWORD g_vsDecl3875E8[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x003875E8
+const DWORD g_vsDeclTrackKind9[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
+const DWORD g_vsDeclTrackKind8[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x003875E8
 const DWORD g_vsDecl3875F8[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003875F8
 const DWORD g_vsDeclBlobShadow[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x00387604
 const DWORD g_vsDeclSkyDome[6] = {                        // 0x00387614
@@ -190,37 +190,37 @@ void CGraphicsManager::Construct()
     GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, m_carSkinnedVS);
     GM_PS(g_psCarGlassDef, m_carGlassPS);
     GM_PS(g_psCarGlassReflectionDef, m_carGlassReflectionPS);
-    GM_PS(g_ps3E8468, m_carOpaquePS);
-    GM_PS(g_ps3E8648, m_carPassMask02PS);
-    GM_PS(g_ps3E8738, m_carPassMaskFCPS);
-    GM_PS(g_ps3E8558, m_carBlendedPS);
+    GM_PS(g_psCarOpaqueDef, m_carOpaquePS);
+    GM_PS(g_psCarPassMask02Def, m_carPassMask02PS);
+    GM_PS(g_psCarPassMaskFCDef, m_carPassMaskFCPS);
+    GM_PS(g_psCarBlendedDef, m_carBlendedPS);
     GM_VS(g_vsDeclTrack, g_vsTrackCode, m_trackVS);
-    GM_VS(g_vsDecl38758C, g_vs3E88C0, m_trackTintVS);
-    GM_VS(g_vsDecl38758C, g_vs3E89E8, m_trackTintFlag40VS);
-    GM_VS(g_vsDecl38758C, g_vsTrackCameraTintCode, m_trackCameraTintVS);
-    GM_PS(g_ps3E8D08, m_trackPS);
-    GM_PS(g_ps3E8DF8, m_trackKind6PS);
-    GM_PS(g_ps3E8EE8, m_trackKind1PS);
-    GM_PS(g_ps3E8FD8, m_trackKind7PS);
-    GM_PS(g_ps3E90C8, m_trackKind10PS);
+    GM_VS(g_vsDeclTrackTint, g_vsTrackTintCode, m_trackTintVS);
+    GM_VS(g_vsDeclTrackTint, g_vsTrackTintFlag40Code, m_trackTintFlag40VS);
+    GM_VS(g_vsDeclTrackTint, g_vsTrackCameraTintCode, m_trackCameraTintVS);
+    GM_PS(g_psTrackDef, m_trackPS);
+    GM_PS(g_psTrackKind6Def, m_trackKind6PS);
+    GM_PS(g_psTrackKind1Def, m_trackKind1PS);
+    GM_PS(g_psTrackKind7Def, m_trackKind7PS);
+    GM_PS(g_psTrackKind10Def, m_trackKind10PS);
     GM_PS(g_psTrackCameraTintDef, m_trackCameraTintPS);
-    GM_VS(g_vsDecl3875D4, g_vs3E92A8, m_trackKind9VS);
-    GM_VS(g_vsDecl3875E8, g_vs3E9360, m_trackKind8VS);
-    GM_PS(g_ps3E93E8, m_trackKind8PS);
-    GM_PS(g_ps3E94D8, m_trackKind8Flag18PS);
-    GM_PS(g_ps3E95C8, m_trackKind8Flag80PS);
+    GM_VS(g_vsDeclTrackKind9, g_vsTrackKind9Code, m_trackKind9VS);
+    GM_VS(g_vsDeclTrackKind8, g_vsTrackKind8Code, m_trackKind8VS);
+    GM_PS(g_psTrackKind8Def, m_trackKind8PS);
+    GM_PS(g_psTrackKind8Flag18Def, m_trackKind8Flag18PS);
+    GM_PS(g_psTrackKind8Flag80Def, m_trackKind8Flag80PS);
     GM_VS(g_vsDecl3875F8, g_vs3E96B8, m_434);
     GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, m_blobShadowVS);
     GM_PS(g_psBlobShadowDef, m_blobShadowPS);
     GM_PS(g_ps3E98C8, m_440);
     GM_VS(g_vsDeclTrack, g_vsBlurCode, m_blurVS);
     GM_PS(g_psBlurDef, m_blurPS);
-    GM_VS(g_vsDeclTrack, g_vs3EA4D0, m_waterVS);
-    GM_PS(g_ps3EA588, m_waterPS);
+    GM_VS(g_vsDeclTrack, g_vsWaterCode, m_waterVS);
+    GM_PS(g_psWaterDef, m_waterPS);
     GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, m_trackAdditiveVS);
     GM_PS(g_psTrackAdditiveDef, m_trackAdditivePS);
     GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, m_skyDomeVS);
-    GM_VS(g_vsDeclSkyDome, g_vs3E9A50, m_skyDomeMode4VS);
+    GM_VS(g_vsDeclSkyDome, g_vsSkyDomeMode4Code, m_skyDomeMode4VS);
     GM_PS(g_psSkyDomeDef, m_skyDomePS);
     GM_VS(g_vsDeclFlareA, g_vsFlareACode, m_sunTestVS);
     GM_PS(g_psFlareADef, m_sunTestPS);

@@ -73,7 +73,7 @@ void CB3BootMemoryCardPage::Update()
     case 4:
         switch (self->m_result) {
         case 2:
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -85,7 +85,7 @@ void CB3BootMemoryCardPage::Update()
     case 5:
         switch (self->m_result) {
         case 2:
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

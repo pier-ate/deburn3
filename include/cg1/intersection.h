@@ -37,7 +37,7 @@ struct CFixupHeader
 {
     char           m_pad00[0x20];
     int            m_20;                // +0x20
-    CFixupRecord  *m_24;                // +0x24
+    CFixupRecord  *m_records;                // +0x24
     unsigned short m_count;             // +0x28
     short          m_2A;
     int            m_2C;                // +0x2C

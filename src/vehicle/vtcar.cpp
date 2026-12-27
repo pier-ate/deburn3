@@ -142,7 +142,7 @@ void CB3CollidingBody::Reset()
     m_contactSurface = 0;
     m_hitStrength = 0.0f;
     m_contactKind = 0;
-    m_150.v = _mm_setzero_ps();
+    m_carContactPoint.v = _mm_setzero_ps();
 }
 
 // FUNCTION: 0x0010a440

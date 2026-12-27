@@ -16,15 +16,15 @@ volatile int g_joinSink, g_joinSink2;
 
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934
-#define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924
-#define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)  // 0x0073B92C
-#define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)  // 0x0073B930
+#define g_localCrashDamage IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924
+#define g_localCrashMultiplier IN_OBJECT(g_world, 0x12cf2c, int *)  // 0x0073B92C
+#define g_localCashBonus IN_OBJECT(g_world, 0x12cf30, int *)  // 0x0073B930
 CFrontEndRequest g_frontEndRequest;
 static char g_joinSessionStorage[0x1C8];
-// esc329: re-escaped g_73B92C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_localCrashMultiplier (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_joinEscape[] = { &g_session, &g_localFinishState, &g_localCrashPickups, &g_73B924, &g_73B930,
-                                  &g_breakerState, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_73B92C };
+void *volatile g_joinEscape[] = { &g_session, &g_localFinishState, &g_localCrashPickups, &g_localCrashDamage, &g_localCashBonus,
+                                  &g_breakerState, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_localCrashMultiplier };
 
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
 CNetPlayer *CNetSession::FindPlayer(int id)

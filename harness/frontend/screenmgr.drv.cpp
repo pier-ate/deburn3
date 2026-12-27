@@ -8,7 +8,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 // Stand-ins for the screen virtuals (each lives in its own src/frontend/ TU). The empty ones (0x20CD0) are in the source (p5x).
 #define SLOT0(C) void C::Update() {}
 #define SLOT1(C) void C::Release() {}
-#define SLOT2(C) void C::Slot2() {}
+#define SLOT2(C) void C::UpdateCrashScore() {}
 #define SLOT2A(C) void C::AddRow(int arg) {}
 #define SLOT3A(C) void C::ReplaceRow(int arg) {}
 // The entries of the debug menu: their four virtuals are other functions than the screens'.

@@ -134,10 +134,10 @@ void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
 {
     unsigned char flag;
-    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        flag = g_carousel.m_entries[index + 20].flag;
+    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+        flag = g_carousel.m_entries[index + 20].unlocked;
     else
-        flag = g_carousel.m_entries[index].flag;
+        flag = g_carousel.m_entries[index].unlocked;
     const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);

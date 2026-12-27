@@ -37,7 +37,7 @@ void CB3FrontEnd::CloseMovie() { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_WIDGET
 void CB3BackgroundComponent::FadeTo(float) { g_bgoOpaque(); }
-void CB3BackgroundComponent::Update() { g_bgoOpaque(); }
+void CB3BackgroundComponent::LayPattern() { g_bgoOpaque(); }
 void CB3BackgroundComponent::Start(int) { g_bgoOpaque(); }
 void CB3BackgroundComponent::FadePatternTo(float) { g_bgoOpaque(); }
 #endif

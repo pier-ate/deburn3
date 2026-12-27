@@ -76,7 +76,7 @@ inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropM
 struct CDragView
 {
     char    pad000[0xBC];
-    float   m_BC;                       // +0xBC speed
+    float   m_speed;                       // +0xBC speed
     CVec4   m_direction;                       // +0xC0 velocity direction
     CVec4   m_angVelocity;                       // +0xD0 spin
     char    padE0[0xF0 - 0xE0];
@@ -288,7 +288,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         D->m_damageScale = 3.0f;
     D->m_hitStrength *= 0.0125f;
     D->m_hitStrength = ClampF(D->m_hitStrength, 0.0f, 1.0f);
-    D->m_180 = D->m_hitStrength;
+    D->m_fullHitStrength = D->m_hitStrength;
     if (!one2) {
         float lim = g_frameTime * 20.0f;
         if (D->m_hitStrength > lim) {
@@ -413,7 +413,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             // halved for a car not driven (+0x215 not 1..3) unless the damage block's +0x101B is set.
             char st2 = m_driverKind;
             bool drv = st2 == 1 || st2 == 2 || st2 == 3;
-            if (m_crashed && !m_116B) {
+            if (m_crashed && !m_crashSteering) {
                 WHEEL.m_skidState = 5;
                 if (m_speed > 0.1f) {
                     CVec4 *cp = &WHEEL.m_contactPoint;
@@ -647,7 +647,7 @@ void CVehicle::UpdateProp(int a)
     CMatrix *m = c->m_matrix;
     CMatrix saved;
     saved = *m;
-    float drag = c->m_BC * c->m_BC * -1.0f;
+    float drag = c->m_speed * c->m_speed * -1.0f;
     c->m_impulse += c->m_direction * drag;
     float spin = c->m_angVelocity.Length() * -2.0f;
     c->m_angImpulse += c->m_angVelocity * spin;

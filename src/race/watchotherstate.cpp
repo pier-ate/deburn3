@@ -41,7 +41,7 @@ inline float RacerSpeed(const CRacer *r)
 
 // FUNCTION: 0x00168d60
 // Re-arms the pick timer from the watched racer's speed (2*speed clamped to 15..50, divided by the speed,
-// at most 3 s) and watches the flow's own racer again (state 8, m_b80 clear).
+// at most 3 s) and watches the flow's own racer again (state 8, m_trackSideMode clear).
 void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
 {
     const CRacer *racer = g_raceState.racers[flow->m_racer];
@@ -51,13 +51,13 @@ void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
     else
         wait = 3.0f;
     m_wait = wait;
-    flow->m_b80 = 0;
+    flow->m_trackSideMode = 0;
     {
         // ONLY-MATCHING: the racer index goes through a one-element array and a pointer.
         unsigned racerSlot[1];
         racerSlot[0] = flow->m_racer;
         unsigned *p = racerSlot;
-        flow->m_b70 = p[0];
+        flow->m_trackSideRacer = p[0];
     }
     flow->SetActiveBehaviour(8);
 }

@@ -98,7 +98,7 @@ void CB3HUDCrashTimer::Refresh()
         }
     }
     if (!any)
-        timeLeft = g_raceState.racerPool[0].progress.startTimer
+        timeLeft = g_raceState.racerPool[0].progress.timeLimit
                  - g_raceState.racerPool[0].progress.time;
 
     int seconds = (int)timeLeft;

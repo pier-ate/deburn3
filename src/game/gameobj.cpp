@@ -464,7 +464,7 @@ struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
 extern int          g_idBlock[31];      // 0x00420BE0 (FillInvalidIds block)
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
-extern bool         g_flag3F7B14;       // 0x003F7B14
+extern bool         g_is60Hz;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C ms per frame: 20 (50 Hz) or 16 (60 Hz)
 extern int          g_499E48;           // 0x00499E48
 extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
@@ -515,7 +515,7 @@ void CB3Game::Init()
     g_memoryManager.CB3MemoryManagerXBox::Construct();     // 0x22F60
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
-    g_flag3F7B14 = true;
+    g_is60Hz = true;
     CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
     if (g_pal50Hz) {
         g_frameCount = 0;
@@ -821,10 +821,10 @@ bool CB3Game::LoadStep()
     // must stay: the same store in both arms
     if (g_pal50Hz) {
         g_frameCountNext = g_graphicsManager.m_netClock;
-        g_flag3F7B14 = false;
+        g_is60Hz = false;
     } else {
         g_frameCountNext = g_graphicsManager.m_netClock;
-        g_flag3F7B14 = true;
+        g_is60Hz = true;
     }
     // must stay: the clock's address written at both uses
     InitClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
@@ -937,7 +937,7 @@ void CB3Game::Update()
         }
         ReleaseWorld(&g_world);
         loading = false;
-        current->V04();
+        current->Stop();
         current = reinterpret_cast<CLink *>(thing);
         thing = 0;
         saverOn = false;
@@ -988,7 +988,7 @@ void CB3Game::Update()
         }
         break;
     case 12:
-        current->V05();
+        current->IsFinished();
         state = 4;
         mode = 4;
     case 4:
@@ -1189,7 +1189,7 @@ void CB3Game::UpdatePreSimulation()
                 g_raceClock.m_running = false;
             }
             g_soundMgr.PauseVoices();
-            if (!(g_sfxMixFlagsA & 0x10))
+            if (!(g_musicStreamFlags & 0x10))
                 IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
             CInput *pads = &input;
             pads->SetRumbleEnabled(true);
@@ -1438,12 +1438,12 @@ bool CTaskLink::Start()
             FillCarSlot(&opponents[i], setup->m_cars[7 + i], setup->m_colours[7 + i]);
         if (data->track != 0) {
             strncpy(g_gameData.m_filePath, data->trackPath, 0x100);
-            g_gameData.m_589 = true;
+            g_gameData.m_trackSet = true;
         }
         CgsID event = data->event;
         if (event != 0) {
             *(CgsID *)g_gameData.m_crashEvent = event;
-            g_gameData.m_58A = true;
+            g_gameData.m_eventSet = true;
         }
         SetWorldTrackID(&g_world, data->track);
         float *view = (float *)((char *)&g_graphicsManager + 0x68);

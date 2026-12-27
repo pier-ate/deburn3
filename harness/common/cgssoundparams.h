@@ -16,7 +16,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_pitch = -1.0f;
     m_frequency = -1.0f;
     m_pan = 1.175494351e-38f;
-    m_34 = 0.0f;
+    m_fadeTime = 0.0f;
     m_maxDistance = 50.0f;
     m_minDistance = 15.0f;
     m_voice = -1;

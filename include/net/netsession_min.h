@@ -220,7 +220,7 @@ struct CNetPlayer
     int          m_eventCooldown;               // +0x4DA4 messages to go until a received event counts again
     char         pad4da8[8];
 
-    char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby
+    char *LobbyName() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby
     void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93
     void ReceiveMessage(CNetMsgHeader *msg, int size);   // 0x1B7040 (this=EBX, msg=EAX, size on the stack, ret 4): routes an incoming message to its out slot
     void UnRegisterAllMessages();                         // 0x1B7380 (this=EDI)
@@ -258,7 +258,7 @@ struct SNetSlot
     int            takedowns;            // +0x24
     char           pad28[0x2C - 0x28];
     int            crashDamage;            // +0x2C
-    int            m_30;            // +0x30
+    int            carsCrashed;            // +0x30
     int            crashMultiplier;            // +0x34
     int            cashBonus;            // +0x38
     unsigned char  crashPickups, scoreStolen;      // +0x3C
@@ -335,7 +335,7 @@ struct CNetSession
     int          m_phase;                       // +0x30A84 (0x17 = in a game)
     char         pad30a88[0x30d70 - 0x30a88];
     float        m_clockSamples[4];                    // +0x30D70 clock offset samples
-    int          m_30D80;                       // +0x30D80
+    int          m_numClockReplies;                       // +0x30D80
     char         pad30d84;
     unsigned char m_numClockSamples;                      // +0x30D85 number of samples in m_clockSamples
     char         pad30d86[0x30d98 - 0x30d86];

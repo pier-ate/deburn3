@@ -85,7 +85,7 @@ struct CRacerLayers
     CVec4  m_forward;                   // +0x30
     CVec4  m_pos;                       // +0x40
     char   pad50[0x18FA - 0x50];
-    bool   m_18FA;                      // +0x18FA
+    bool   m_crashing;                      // +0x18FA
     char   pad18FB[0x1920 - 0x18FB];
     int    m_kind;                      // +0x1920
     char   pad1924[0x19BC - 0x1924];
@@ -94,7 +94,7 @@ struct CRacerLayers
 struct CCarLayers
 {
     char pad00[0xBC];
-    float m_bc;                         // +0xBC
+    float m_speed;                         // +0xBC
     char padC0[0x6A0 - 0xC0];
     char m_wheels[6][0xC0];             // +0x6A0 per-wheel records
     char padB20[0x1169 - 0xB20];
@@ -134,28 +134,28 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
     if (m_prevGear != 0 && m_prevGear != -1 && r->m_gearCount > m_prevGear) {
         CgsSoundParams params;
         params.m_volume = m_cfg->m_gearVolume;
-        params.m_sound = m_sound18C;
+        params.m_sound = m_gearSound;
         params.m_x = r->m_soundPos.x;
         params.m_y = r->m_soundPos.y;
         params.m_z = r->m_soundPos.z;
         params.m_priority = 4;
-        m_voice190 = g_soundMgr.m_player.Play(&params);
-        if (m_voice190) {
-            m_voice190->SetMixLevels(1.0f, 1.0f, 0.0f, 0.0f, 0.708f, 0.708f, 1);
-            m_alarmId = m_voice190->m_id;
+        m_gearVoice = g_soundMgr.m_player.Play(&params);
+        if (m_gearVoice) {
+            m_gearVoice->SetMixLevels(1.0f, 1.0f, 0.0f, 0.0f, 0.708f, 0.708f, 1);
+            m_gearVoiceId = m_gearVoice->m_id;
         }
     }
     m_prevGear = r->m_gearCount;
-    if (m_voice190 && m_voice190->IsPlaying() && m_voice190->m_id == m_alarmId) {
+    if (m_gearVoice && m_gearVoice->IsPlaying() && m_gearVoice->m_id == m_gearVoiceId) {
         CgsSoundParams params;
         params.m_x = r->m_soundPos.x;
         params.m_y = r->m_soundPos.y;
         params.m_z = r->m_soundPos.z;
-        m_voice190->SetParams(&params);
+        m_gearVoice->SetParams(&params);
         return;
     }
-    m_voice190 = 0;
-    m_alarmId = 0;
+    m_gearVoice = 0;
+    m_gearVoiceId = 0;
 }
 // The initialised globals 0x3EC07C-0x3EC228 stand in the game's order from here on: the compiler lays them out as defined.
 int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
@@ -1083,8 +1083,8 @@ void CEngineLayers::Update(const CRacer *racer)
     CVec4 left = r->m_right * g_layerScaleB;
     pos[0] = Vec4Add(Vec4Add(r->m_pos, right), r->m_forward * g_layerScaleA);
     pos[1] = Vec4Add(Vec4Sub(r->m_pos, left), r->m_forward * g_layerScaleA);
-    UpdateLayerGroup(wheels[0], this, car->m_bc, &m_voices[0], &pos[0], 1, m_slip, r->m_18FA, noKind, car->m_gear == -1);
-    UpdateLayerGroup(wheels[1], this, car->m_bc, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_18FA, noKind, car->m_gear == -1);
+    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->m_crashing, noKind, car->m_gear == -1);
+    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_crashing, noKind, car->m_gear == -1);
 }
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.

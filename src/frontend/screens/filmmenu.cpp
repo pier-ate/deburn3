@@ -58,8 +58,8 @@ static __forceinline bool AnyUnlocked(int category)
 
 // FUNCTION: 0x0007b970 ?PrepareVideosPage@@YA_NPAUSClassMenu@@@Z
 // Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
-// open when it has an unlocked vehicle), lists them in the menu widget and shows the title. `enabled` is wrong
-// here: it is true when the entry is locked. The button combination of AnyComboHeld opens the last entry.
+// open when it has an unlocked vehicle), lists them in the menu widget and shows the title. An entry is `disabled`
+// when it is locked. The button combination of AnyComboHeld opens the last entry.
 // The pointers `items`, `second` and `third` and the order of the stores must stay.
 bool PrepareVideosPage(SClassMenu *screen)
 {
@@ -80,31 +80,31 @@ bool PrepareVideosPage(SClassMenu *screen)
     // g_textBank->strings must be read again for every item.
     CMenuItem *items = screen->items;
     items->text = g_textBank->strings[0x2F94 / 4];
-    items->highlight = false;
-    items->enabled = none0;
+    items->isNew = false;
+    items->disabled = none0;
     CMenuItem *second = &screen->items[1];
     second->text = g_textBank->strings[0x2F98 / 4];
-    second->highlight = false;
-    second->enabled = none1;
+    second->isNew = false;
+    second->disabled = none1;
     CMenuItem *third = &screen->items[2];
     third->text = g_textBank->strings[0x2F9C / 4];
-    third->enabled = none2;
-    third->highlight = false;
+    third->disabled = none2;
+    third->isNew = false;
     screen->items[3].text = g_textBank->strings[0x2FA0 / 4];
-    screen->items[3].enabled = none3;
-    screen->items[3].highlight = false;
+    screen->items[3].disabled = none3;
+    screen->items[3].isNew = false;
     screen->items[4].text = g_textBank->strings[0x2FA4 / 4];
-    screen->items[4].enabled = none4;
-    screen->items[4].highlight = false;
+    screen->items[4].disabled = none4;
+    screen->items[4].isNew = false;
     screen->items[5].text = g_textBank->strings[0x2FAC / 4];
-    screen->items[5].enabled = no0;
-    screen->items[5].highlight = false;
+    screen->items[5].disabled = no0;
+    screen->items[5].isNew = false;
     screen->items[6].text = g_textBank->strings[0x2FB0 / 4];
-    screen->items[6].enabled = no1;
-    screen->items[6].highlight = false;
+    screen->items[6].disabled = no1;
+    screen->items[6].isNew = false;
     screen->items[7].text = g_textBank->strings[0x2FA8 / 4];
-    screen->items[7].enabled = last;
-    screen->items[7].highlight = false;
+    screen->items[7].disabled = last;
+    screen->items[7].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, items, false,
                               krMenuTotalWidth, false);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
@@ -130,7 +130,7 @@ void CB3MyBurnoutExtrasPage::Update()
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed && !m_items[m_list.pos].locked) {
         m_result = m_list.pos;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

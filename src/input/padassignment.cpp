@@ -40,14 +40,14 @@ void CInput::ReleasePlayers()
     char *pad;
     for (q = 0, pad = padOfPlayer; q < kNumPlayers; q++, pad++) {
         pad[0] = q;                     // padOfPlayer[q]
-        pad[2] = 0;                     // m_b3b[q]: must be a walk over both arrays, not indexing
+        pad[2] = 0;                     // padAssigned[q]: must be a walk over both arrays, not indexing
     }
 }
 
 // CInput::SendRumble for a byte index: the index stays the caller's own variable (no int copy of it).
 static __forceinline void SendPlayerRumble(CInput *input, const char &player)
 {
-    if (input->m_b3b[player] && input->UpdateRumble(player)) {
+    if (input->padAssigned[player] && input->UpdateRumble(player)) {
         int pad = input->padOfPlayer[player];
         if (input->devices[pad].connected) {
             input->devices[pad].SetLargeMotor(input->largeMotor[player] * krLargeMotorScale);
@@ -62,7 +62,7 @@ void CInput::ReleasePlayer(char player)
 {
     stop[player] = true;
     SendPlayerRumble(this, player);
-    m_b3b[player] = 0;
+    padAssigned[player] = 0;
     padOfPlayer[player] = player;
 }
 

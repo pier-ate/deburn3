@@ -37,12 +37,12 @@ public:
     virtual void Update();              // slot 0, 0x0013FB30
     virtual bool Reset(int player);     // slot 1, 0x0013FA60
 
-    float           m_04;               // +0x04 time of the last update
+    float           m_lastTime;               // +0x04 time of the last update
     CListenerData  *m_listener;         // +0x08
-    bool            m_0c;               // +0x0C it follows a fixed camera, not the car
+    bool            m_followsCamera;               // +0x0C it follows a fixed camera, not the car
     CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (network races only)
     int             m_slot;             // +0x14 the player's racer slot
-    float           m_18;               // +0x18
+    float           m_outroRise;               // +0x18
 };
 
 extern CB3SoundListener g_listenerCtl[2];       // 0x00411E80, 0x00411E9C

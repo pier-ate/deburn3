@@ -92,22 +92,22 @@ struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
 void CChaseState::Setup(int slot, int mode)
 {
     m_racerSlot = slot;
-    m_60 = 2.0f;
-    m_64 = 6.0f;
-    m_68 = 0.0f;
+    m_height = 2.0f;
+    m_radius = 6.0f;
+    m_lookHeight = 0.0f;
     m_74 = true;
     CChaseCar *car = (CChaseCar *)g_slotCars[slot].car;
-    CLaneHolder *lane = (CLaneHolder *)car->m_key->m_18C4;
+    CLaneHolder *lane = (CLaneHolder *)car->m_key->m_road;
     float ang;
-    unsigned short idx = car->m_key->m_18C8;
+    unsigned short idx = car->m_key->m_roadNode;
     if (mode == 2) {
         if ((lane->m_table->m_segs[idx].m_type & 7) == 5)
             ang = 90.0f;
         else
             ang = krChaseLargestAngle;
-        m_5c = 60.0f;
+        m_angularSpeed = 60.0f;
     } else {
-        m_5c = 0.0f;
+        m_angularSpeed = 0.0f;
         if (mode == 1)
             ang = 0.0f;
         else

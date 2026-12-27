@@ -66,7 +66,7 @@ struct CB3ChildBody
     SSphereNode   node;             // +0x00
     CFlowCar     *m_car;            // +0x40
     CB3ChildBody *m_closestTo;      // +0x44 the entry of the car it will come closest to
-    float         m_48;             // +0x48 seconds since it was added or touched another car (probably)
+    float         m_sinceContact;             // +0x48 seconds since it was added or touched another car (probably)
     int           m_contactStamp;   // +0x4C SFxContactRec::m_stamp of its last contact
     float         m_closeness;      // +0x50 how close it will come to m_closestTo, 1 = they touch
     float         m_passTime;       // +0x54 and when

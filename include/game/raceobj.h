@@ -22,12 +22,12 @@ class CB3StageLogic;                        // the rules of a game mode (include
 class CLink
 {
 public:
-    virtual void V00();
-    virtual void V01();
-    virtual void V02();
-    virtual void V03();
-    virtual void V04();
-    virtual void V05();
+    virtual void Reset();
+    virtual void Start();
+    virtual void Update();
+    virtual void Render();
+    virtual void Stop();
+    virtual void IsFinished();
     virtual int  GetLapCount();         // slot 6 (+0x18)
 
     // +0x70: the vehicle's CgsID (passed to FindCrashEventIndex by 0x73AE0). Not a CgsID member: an
@@ -54,7 +54,7 @@ struct CEventInfo
 struct CSeriesView
 {
     char        pad[0xC];               // vptr, m_04, m_info
-    CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_0c
+    CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_event
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
     char        pad14[0x50 - 0x14];
     int         totalPoints;            // +0x50 (0x4D5260) burnout points of the player in all its races

@@ -205,8 +205,8 @@ void CSaveJob::Init()
     static_cast<CMemCardMasterView &>(g_memCardMaster).InitFlow((int)this, g_memCardMasterStates, &g_stateClock);
     g_memCardSlave.InitFlow((int)&g_memCardMaster, g_memCardSlaveStates, &g_stateClock);
     m_bytes = 0;
-    m_5C = 0;
-    m_60 = 0;
+    m_blocksEnd = 0;
+    m_block = 0;
     m_68 = 0;
     m_slot = 3;
     m_64 = -1;
@@ -262,8 +262,8 @@ void StopSaveFlow()
 void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 {
     g_saveGame.Save(slot, name, 1, resetProfile);
-    m_5C = &m_5C;
-    m_60 = &m_current;
+    m_blocksEnd = &m_blocksEnd;
+    m_block = &m_current;
     m_slot = slot;
     ChangeState(&g_memCardMaster, kStateMasterSaving, 1);
 }
@@ -274,10 +274,10 @@ void __stdcall LoadGame(int slot, int *loaded)
 {
     MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
     g_saveGame.Load(slot);
-    g_viewModeA = g_options.flag3D ? 2 : 5;
-    g_viewModeB = g_options.flag3E ? 2 : 5;
-    g_steerX = g_options.steerX * 0.0075f;
-    g_graphicsManager.m_screenOffset.y = g_options.steerY * -0.0075f;
+    g_viewModeA = g_options.chaseView1 ? 2 : 5;
+    g_viewModeB = g_options.chaseView2 ? 2 : 5;
+    g_steerX = g_options.screenX * 0.0075f;
+    g_graphicsManager.m_screenOffset.y = g_options.screenY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;
     options->ApplySound();
     g_soundMgr.ApplyOptions(options);

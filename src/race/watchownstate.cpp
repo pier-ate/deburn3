@@ -33,7 +33,7 @@ static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
 #include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
 // FUNCTION: 0x00168bf0
-// Watches the flow's own racer on ENTER (sub-state 8 with m_b80 set), and maps the NOTIFY codes to camera states
+// Watches the flow's own racer on ENTER (sub-state 8 with m_trackSideMode set), and maps the NOTIFY codes to camera states
 // (the order of the inner cases must stay; jump table 0x168CC0).
 void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
 {
@@ -41,9 +41,9 @@ void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (code) {
     case STATEMSG_ENTER: {
-        flow->m_b80 = 1;
+        flow->m_trackSideMode = 1;
         int racer = flow->m_racer;
-        flow->m_b70 = flow->m_b70 = racer;     // ONLY-MATCHING: stored twice
+        flow->m_trackSideRacer = flow->m_trackSideRacer = racer;     // ONLY-MATCHING: stored twice
         flow->SetActiveBehaviour(8);
         break;
     }

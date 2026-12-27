@@ -106,17 +106,17 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     CVec4          m_edgeRight;                // +0x10
     CVec4          m_carPos;                // +0x20
     CVec4          m_acrossDir;                // +0x30
-    signed char    m_a[256];            // +0x40 risk by channel
-    unsigned char  m_b[256];            // +0x140 (0xFF = unused)
-    short          m_c[256];            // +0x240
+    signed char    m_obstacleKind[256];            // +0x40 by channel: AddBox's kind of the nearest obstacle (4 traffic, 5 / 6 racers)
+    unsigned char  m_freeSpace[256];            // +0x140 (0xFF = unused)
+    short          m_coverDist[256];            // +0x240
     unsigned char  m_carChannels;               // +0x440
     unsigned char  m_carHighChannel;               // +0x441
     unsigned char  m_carLowChannel;               // +0x442
     char           m_pad443;
     float          m_roadWidth;               // +0x444
-    float          m_448;               // +0x448
-    float          m_44c;               // +0x44C
-    float          m_450;               // +0x450
+    float          m_carFromLeft;               // +0x448
+    float          m_carFromRight;               // +0x44C
+    float          m_riskFade;               // +0x450
     CAIAvoidRacer *m_racer;             // +0x454
 
     bool Prepare(CAIAvoidRacer *racer);                 // 0x16D200 (this=ECX, racer=EAX)

@@ -91,7 +91,7 @@ void ConnectEventPromptResult(int result)
         break;
     case 1:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
-        MATCH_VOLATILE int *kind = &g_xnetLink.m_18;   // ONLY-MATCHING: volatile
+        MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
@@ -132,7 +132,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
 {
     state->m_mode = 2;
-    int kind = g_xnetLink.m_18;
+    int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 3 && kind != 5) {
         g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
         return;

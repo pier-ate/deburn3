@@ -46,11 +46,11 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
     s->m_list.count = 2;
     CMenuItem *item = s->m_items;
     item->text = g_textBank->strings[0x292];
-    item->enabled = false;
-    item->highlight = false;
+    item->disabled = false;
+    item->isNew = false;
     s->m_items[1].text = g_textBank->strings[0x293];
-    s->m_items[1].enabled = false;
-    s->m_items[1].highlight = false;
+    s->m_items[1].disabled = false;
+    s->m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &s->m_list, s->m_items, false, krScreenWidth, false);
     return true;
 }

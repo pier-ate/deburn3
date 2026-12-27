@@ -105,7 +105,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     body->style = 0x13;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
     v->m_rows[0] = 0;
     int count = 1;
     if (!g_game.IsCrashMode() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
@@ -117,7 +117,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
         v->m_body1.style = 0x13;
         v->m_body1.m_disabled = 0;
         v->m_body1.m_choiceDisabled = 0;
-        v->m_body1.m_04 = 0;
+        v->m_body1.shortened = 0;
         count = 2;
         *row++ = 1;
         if (!g_onlineStage) {
@@ -128,7 +128,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
             v->m_body2.kind = 4;
             v->m_body2.m_disabled = 0;
             v->m_body2.m_choiceDisabled = 0;
-            v->m_body2.m_04 = 0;
+            v->m_body2.shortened = 0;
             *row = 2;
             *(volatile int *)&count = 3;        // ONLY-MATCHING: volatile, stored in its stack slot here
             if (!x)
@@ -216,8 +216,8 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         bool beep = false;
         switch (row) {
         case 2:
-            if (g_options.m_39-- == 0)
-                g_options.m_39 = 1;
+            if (g_options.djOn-- == 0)
+                g_options.djOn = 1;
             beep = true;
             break;
         case 1:
@@ -242,9 +242,9 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         bool beep = false;
         switch (v->m_list.pos) {
         case 2:
-            g_options.m_39++;
-            if (g_options.m_39 > 1)
-                g_options.m_39 = 0;
+            g_options.djOn++;
+            if (g_options.djOn > 1)
+                g_options.djOn = 0;
             beep = true;
             break;
         case 1:
@@ -276,7 +276,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = t;
         g_feFade.m_phase = 4;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeBackSound();
     } else if ((char)pad->Button12(true)) {
         if (v->m_mode == 3) {
@@ -284,7 +284,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             g_feFade.m_phase = 4;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeBackSound();
         } else {
             g_feFade.m_timer = g_feFadeDuration;

@@ -63,7 +63,7 @@ struct CMountCar
 };
 
 // FUNCTION: 0x0015e060 ?Prepare@CB3BehaviourRaceCarFollow@@
-// Mounts the camera on the racer's car: yaw (m_18) and pitch (m_1c) come from the car's pose, the
+// Mounts the camera on the racer's car: yaw (m_yaw) and pitch (m_pitch) come from the car's pose, the
 // shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
 bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 {
@@ -84,8 +84,8 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
     float pitch = ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    m_18 = 0.0f;
-    m_1c = pitch;
+    m_yaw = 0.0f;
+    m_pitch = pitch;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - pitch);
     CMatrix r = b * rot;
@@ -105,7 +105,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     if (m_24)
-        m_18 += ang;
+        m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
     CMatrix r2 = b * rot;
     b = r2;
@@ -125,20 +125,20 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 struct CMountRacer                      // the fields of the racer record Update reads
 {
     char  pad00[0x11AC];
-    float m_11ac;                       // +0x11AC
+    float m_boost;                       // +0x11AC
     char  pad11B0[0x27D0 - 0x11B0];
-    int   m_27d0;                       // +0x27D0 stream index
+    int   m_stream;                       // +0x27D0 stream index
 };
 struct CMountCarFull
 {
     char           pad00[0xBC];
-    float          m_bc;                // +0xBC speed (m/s)
+    float          m_speed;                // +0xBC speed (m/s)
     char           padC0[0x204 - 0xC0];
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
 // FUNCTION: 0x0015e550 ?Update@CB3BehaviourRaceCarFollow@@UAEXPAUCCamOut@@M@Z
-// The damped version of Prepare: the car's pitch (m_1c) and yaw (m_18) follow the car's pose by
+// The damped version of Prepare: the car's pitch (m_pitch) and yaw (m_yaw) follow the car's pose by
 // (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
 // step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
 // mount, a fov that grows when the car is not climbing (+0x11AC), pulled back by the fov; below
@@ -149,7 +149,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     CMountCar *car = (CMountCar *)g_slotCars[m_slot].car;
     CMatrix a;
     a = *car->m_mat;
-    float mph = ((CMountCarFull *)car)->m_bc * 2.2369363f;   // must stay a statement of its own: the game multiplies twice
+    float mph = ((CMountCarFull *)car)->m_speed * 2.2369363f;   // must stay a statement of its own: the game multiplies twice
     float k = mph * 0.02f;
     if (k > 1.0f)
         k = 1.0f;
@@ -180,12 +180,12 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_1c) * pitchBlend + m_1c;
+    m_pitch = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_pitch) * pitchBlend + m_pitch;
     CMatrix rot;
-    rot = CMatrix::Rotation(g_camRight, 0.0f - m_1c);
+    rot = CMatrix::Rotation(g_camRight, 0.0f - m_pitch);
     CMatrix r = b * rot;
     b = r;
-    rot = CMatrix::Rotation(g_camUp, m_18);
+    rot = CMatrix::Rotation(g_camUp, m_yaw);
     CMatrix r1 = b * rot;
     b = r1;
     CVec4 e1;
@@ -206,7 +206,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
         ang *= -1.0f;
     ang *= yawBlend;                // the step turns by the damped angle
     if (m_24)
-        m_18 += ang;
+        m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
     CMatrix r2 = b * rot;
     b = r2;
@@ -214,14 +214,14 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
     CMatrix r3 = rot * b;
     b = r3;
-    float z = racer->m_11ac - 1.0f;
+    float z = racer->m_boost - 1.0f;
     float fov = (1.0f - z * z) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
     out->m_fov = fov;
     float halfFov = fov * 0.5f;         // must stay a statement of its own, or the compiler joins the two factors
     float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_load1_ps(&pull)));   // ONLY-MATCHING: pull through its address
     out->Pose().FromMatrix(b);
-    if (((CMountCarFull *)car)->m_bc * 2.2369363f < g_camMountSpeedMax) {   // the game reads the speed again
+    if (((CMountCarFull *)car)->m_speed * 2.2369363f < g_camMountSpeedMax) {   // the game reads the speed again
         CVec4 d;
         d.v = _mm_sub_ps(out->pos.v, ((CMountCarFull *)car)->m_mat->row[3].v);
         float dist = d.Length();        // computed in the game too, and not used
@@ -234,7 +234,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
         CVec4 ahead;
         ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);
         // `out` itself is the path (its pose is at +0x20), out->m_lens the lens.
-        PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_lens, racer->m_27d0);
+        PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_lens, racer->m_stream);
     }
 }
 

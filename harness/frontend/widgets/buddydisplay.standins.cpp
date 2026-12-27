@@ -66,7 +66,7 @@ PIN_FUNC(Utf8Sink560);
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink560 + g_s560Clob)
 // 0x1C4A60 (sprite=ESI, 8-aligned frame).
-void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m_28 = 0; g_s560Clob(); spr->m_2C = 0; }
+void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->drawData = 0; g_s560Clob(); spr->drawParam = 0; }
 
 
 // Callees and globals of Prepare (0xBAB00) and Slot0 (0xBB320).

@@ -94,7 +94,7 @@ struct SLobbyUser
     char     m_name[0x10];                 // +0x08
     char     m_persona[8];                 // +0x18
     unsigned m_address;                    // +0x20
-    int      m_24;                         // +0x24 EA's code calls it the room; GetPlayerPing returns it as the ping
+    int      m_rank;                         // +0x24 probably; shown under "RANK" (GetPlayerRank). EA's code calls it the room
     char     m_pad28[0x130 - 0x28];
     int      m_gameId;                     // +0x130 0 = in no game
 };
@@ -105,7 +105,7 @@ struct SLobbyGame
     int  m_id;                             // +0x00
     char m_name[0x34];                     // +0x04
     char m_owner[0x10];                    // +0x38
-    int  m_48;                             // +0x48
+    int  m_roomId;                             // +0x48
     char m_pad4c[0x8c - 0x4c];
     char m_params[0x114 - 0x8c];           // +0x8C numbers as text (LobbyParseInts)
     unsigned m_sysFlags;                   // +0x114
@@ -224,7 +224,7 @@ public:
     virtual int  GetErrorText(char *out);   // slot 21, 0x1BBB30 (ret 4)
     virtual int  GetRequestStatus2(int a, int b);   // slot 22, 0x1BBB60 (ret 8)
     virtual bool IsLoggedIn();          // slot 23, 0x1BC810
-    virtual int  GetUserId();           // slot 24, 0x1BC800
+    virtual int  GetGameID();           // slot 24, 0x1BC800
     virtual void StartGame();           // slot 25, 0x1BB920 ('gsta')
     virtual bool HasLaunched();        // slot 26, 0x1BB970 (sysflags bit 19)
     virtual void LaunchComplete();     // slot 27, 0x1BB980 ('gset')
@@ -264,7 +264,7 @@ public:
     void Vfn18(); void Vfn19(); void Vfn28(); void Vfn37(); void Vfn38(); void Vfn39(); void Vfn42(); void Vfn44(); void Vfn45();
     void Vfn46(); void Vfn47(); void Vfn48(); void Vfn50();
 
-    int  CancelRequest();               // 0x1BB020 (this=EAX); returns 0x1B35F0's value (request+0x18, the result count; 0 without a request)
+    int  GetNumGamesFound();               // 0x1BB020 (this=EAX); returns 0x1B35F0's value (request+0x18, the result count; 0 without a request)
     void RegisterAccount(const struct SLobbyAccount *account);   // 0x1BA310 (this=ESI, account=EDI): 'accc' request
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
 
@@ -294,7 +294,7 @@ public:
     void ReportPlayer(const char *persona, int feedback);             // 0x1BD630 (feedback=EAX, this on the stack)
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
-    bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8)
+    bool GetPlayerRank(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8)
     void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text)
     void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; 'TOSAC_URL' of the 'conf' text)
     void SendSpam(bool agreed, bool accepted);                          // 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX); must keep this order of the parameters
@@ -385,7 +385,7 @@ public:
     int         m_4a8;                  // +0x4A8
     char        m_pad4ac[0x4b0 - 0x4ac];
     void       *m_statsTracker;                  // +0x4B0
-    bool        m_4b4;                  // +0x4B4
+    bool        m_statsPending;                  // +0x4B4
     char        m_pad4b5[0x4b8 - 0x4b5];
     const char *m_language;             // +0x4B8 "en"
     ProtoHttpRefT *m_webHttp;           // +0x4BC

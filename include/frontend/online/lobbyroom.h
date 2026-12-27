@@ -37,7 +37,7 @@ public:
     void ResetMenu();                   // 0xA7FF0 (this EDI)
     bool Open();                        // 0xA6EE0 (this EAX; returns true): opens the screen
     void LayoutPlayerTable();                  // 0xA86D0 (this EAX)
-    void PollLeavePrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
+    void PollFriendPrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
     void PollMailSentPrompt();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)
     void RestoreState();                // 0xA7F50 (this EAX)
@@ -99,7 +99,7 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
                            int a7, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
 // Prompt callbacks (cdecl, called through pointers): 0xA9420 and 0xA94C0.
-void OnlinePromptCallbackA(char flag, void *user);   // cb(ok, user) of the buddy client
-void OnlinePromptCallbackB(char flag, void *user);
+void LobbyAddUserCallback(char flag, void *user);   // cb(ok, user) of the buddy client
+void LobbyBanBuddyCallback(char flag, void *user);
 
 #endif

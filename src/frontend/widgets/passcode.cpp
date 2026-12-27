@@ -64,7 +64,7 @@ bool CB3PassCodeComponent::Init()
     for (int i = 0; i < 4; i++)
         m_text.c[i] = '*';
     m_text.c[4] = 0;
-    m_1C = 0;
+    m_numTyped = 0;
     int textLayer = m_layer + 1;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
     m_textSprite = text;

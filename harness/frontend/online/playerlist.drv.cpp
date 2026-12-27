@@ -27,15 +27,15 @@
 #include "render/graphicsmgr.h"
 
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feFade.m_strings.m_next };
+void *volatile g_onlEscapeFr[] = { &g_numFriends, &g_feFade.m_strings.m_next };
 // 0xACB90 (LayoutTable) is the real body in src/frontend/online/playerlist.cpp; the globals and
 // callbacks it uses:
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 CFeUVRect g_iconRects[9];               // 0x005576B0
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-#define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[0x100])  // 0x0057C2F0 the friends' names
-void *volatile g_onlEscapeIcon[] = { &g_sentFriendRequestTexture, g_iconRects, g_fe_57C2F0, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
+#define g_friendNames IN_OBJECT(g_netSession, 0x9970, char (*)[0x100])  // 0x0057C2F0 the friends' names
+void *volatile g_onlEscapeIcon[] = { &g_sentFriendRequestTexture, g_iconRects, g_friendNames, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
 static volatile int g_onlSinkCell[4];
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750
@@ -46,7 +46,7 @@ PIN_FUNC(FeDrawCellText);
 PIN_FUNC(DrawFeIcon);
 PIN_FUNC(FeDrawIconTextAt);
 // 0xCD7F0: this=ECX, kept; calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[12] += *src + a; }
 PIN_FUNC(Utf8Sink);
@@ -107,7 +107,7 @@ PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterSetMark);
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsAsked);
 PIN_FUNC(BuddyRosterIsFriend);
@@ -130,8 +130,8 @@ int BuddyTranslateError(int code)
     default:  return 0x12;
     }
 }
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
-void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void SentMailCallback(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
 void (*volatile g_onlPinCb2)(bool, int, int, void *);
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
 // 0x141480 CSfxPlayer::PlayBack (this=EAX).
@@ -148,31 +148,31 @@ CB3OnlinePlayersMenuPage g_screenC0F0;
 void AlignedCallerA(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_screenC0F0.PollPrompt4();
-    g_screenC0F0.PollTab2();
+    g_screenC0F0.PollMailSent();
+    g_screenC0F0.PollFriendPrompt();
     g_screenC0F0.CloseWidgets();
 }
 void AlignedCallerB(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_screenC0F0.PollPrompt4();
-    g_screenC0F0.PollTab2();
+    g_screenC0F0.PollMailSent();
+    g_screenC0F0.PollFriendPrompt();
     g_screenC0F0.CloseWidgets();
 }
 __declspec(noinline) void AlignedRest(int arg)
 {
     ONL_ALIGNED_FRAME();
     CB3OnlinePlayersMenuPage *s = &g_screenC0F0;
-    s->PollPrompt4();
+    s->PollMailSent();
     s->CloseWidgets();
-    s->PollTab2();
+    s->PollFriendPrompt();
     s->AddItem(arg, true, 0x4e);
     OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
-    g_screenC0F0.ResumeFromState3();
+    g_screenC0F0.OnKeyboardCancel();
     g_screenC0F0.OnKeyboardDone();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
-    ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
-    ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
+    ALIGN_TAKE(g_onlPinCb2 = &SentMailCallback);
+    ALIGN_TAKE((g_alignTaken = (void *)&FriendAddedCallback, g_alignTaken = (void *)&FriendRevokedCallback));
 }
 // The state dispatcher (and so Func_AC170/UpdatePlayerMenu) is not in an aligned chain in the game.
 __declspec(noinline) void PlainSlot()

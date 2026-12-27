@@ -14,8 +14,8 @@ static volatile int g_m5int;
 
 // Real /GL definition of the DVD device (the game's is defined in filedevice.cpp's module). Raw
 // storage + alternatename gave the same WaitDiscReady code (&g_dvdDevice kept in ESI either way).
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int index) { g_m5int = index; return 0; }
 CFile *CDvdDevice::GetFile(int index) { return (CFile *)((char *)m_files + index * sizeof(CDvdFile)); }
 
@@ -55,7 +55,7 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
 {
     m_numFiles = numFiles;
     m_status = 0;
-    m_04 = 1;
+    m_deviceStatus = 1;
     if (drive) {
         if (g_numDrives >= 2) {
             m_status = 1;

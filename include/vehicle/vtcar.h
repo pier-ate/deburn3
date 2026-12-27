@@ -44,13 +44,13 @@ public:
     char          pad04[0x70 - 4];
     CMatrix       m_invMatrix;                                 // +0x70 copy of the world matrix
     char          padB0[0xBC - 0xB0];
-    float         m_BC;                                 // +0xBC
+    float         m_speed;                                 // +0xBC
     CVec4         m_direction;                                 // +0xC0
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                                 // +0xE0
     CVec4         m_impulse;                                 // +0xF0
     char          pad100[0x150 - 0x100];
-    CVec4         m_150;                                // +0x150
+    CVec4         m_carContactPoint;                                // +0x150
     CVec4         m_contactPoint;                                // +0x160 (the 0x60 bytes from here are cleared)
     CVec4         m_contactNormal;                                // +0x170
     char          pad180[0x190 - 0x180];

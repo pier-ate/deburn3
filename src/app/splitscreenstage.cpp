@@ -99,7 +99,7 @@ bool CB3TwoPlayerSplitScreenStage::Start()
         g_graphicsManager.SetView(0);
     else
         g_graphicsManager.SetSplitViews();
-    g_hudManager.m_174 = mode->HudLayout();
+    g_hudManager.hudLayout = mode->HudLayout();
     g_hudManager.SetViews(2);
     g_audioNumPlayers = 2;
     g_initialMenuState = 0x94413FC035B0F871ui64;

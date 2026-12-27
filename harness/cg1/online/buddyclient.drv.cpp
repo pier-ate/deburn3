@@ -49,7 +49,7 @@ PIN_FUNC(BuddyRosterAskedUs); PIN_FUNC(BuddyRosterIsAsked); PIN_FUNC(BuddyRoster
 PIN_FUNC(BuddyRosterIsTemp); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTime); PIN_FUNC(TagFieldGetDate);
 
 // Callback addresses are taken by the library calls and by the front end.
-void *volatile g_callbacks[] = { (void *)BuddyErrorCallback, (void *)BuddyF0Callback, (void *)BuddyF8Callback,
+void *volatile g_callbacks[] = { (void *)BuddySendCallback, (void *)BuddyMuteCallback, (void *)BuddyUnmuteCallback,
                                  (void *)BuddyCompareEntries };
 
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x57C1CC

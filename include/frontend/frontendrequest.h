@@ -56,7 +56,7 @@ struct CFrontEndRequest
     signed char m_player;               // +0xDD whose turn it was
     signed char m_numNewEvents;         // +0xDE events the race opened
     signed char m_titleStyle;           // +0xDF place or outcome drawn by the title (3, 5; 10 draw, 11 won, 12 lost, 13)
-    char m_E0;                          // +0xE0 session +0x80, two-player series only (0x61370)
+    char m_carColour;                          // +0xE0 session +0x80, two-player series only (0x61370)
     unsigned char m_wins[2];            // +0xE1 round won by side 1 / 2 (both on a draw)
     char pad0E3;
 

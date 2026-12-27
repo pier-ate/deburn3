@@ -101,7 +101,7 @@ class IActivateMode
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
     virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
     virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
@@ -112,7 +112,7 @@ public:
     virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
     virtual bool IsTurnBased();                      // +0x98
     virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
-    virtual void V43(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void V46();
+    virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart();
     virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
     virtual void LeaveLobby(); virtual void AllowRestartButton();
     virtual bool CanEndEarly();                      // +0xD4
@@ -155,73 +155,73 @@ bool CB3PausePage::Activate(bool a, bool instant)
     CMenuItem *items = v->m_items;
     if (v->m_local) {
         items[0].text = g_textBank->strings[0x468 / 4];
-        items[0].enabled = false;
-        items[0].highlight = false;
+        items[0].disabled = false;
+        items[0].isNew = false;
         v->m_items[1].text = g_textBank->strings[0x46C / 4];
-        v->m_items[1].enabled = false;
-        v->m_items[1].highlight = false;
+        v->m_items[1].disabled = false;
+        v->m_items[1].isNew = false;
         v->m_items[2].text = g_textBank->strings[0x60C / 4];
-        v->m_items[2].enabled = false;
-        v->m_items[2].highlight = false;
+        v->m_items[2].disabled = false;
+        v->m_items[2].isNew = false;
         v->m_items[3].text = g_textBank->strings[0x2B8 / 4];
-        v->m_items[3].enabled = false;
-        v->m_items[3].highlight = false;
+        v->m_items[3].disabled = false;
+        v->m_items[3].isNew = false;
         v->m_items[4].text = g_textBank->strings[0xBCC / 4];
-        v->m_items[4].enabled = false;
-        v->m_items[4].highlight = false;
+        v->m_items[4].disabled = false;
+        v->m_items[4].isNew = false;
         v->m_items[5].text = g_textBank->strings[0x50 / 4];
-        v->m_items[5].enabled = false;
-        v->m_items[5].highlight = false;
+        v->m_items[5].disabled = false;
+        v->m_items[5].isNew = false;
         v->m_items[6].text = g_textBank->strings[g_buddyClient.m_state == BUDDYSTATE_6 ? 0xD5F : 0xD5E];
-        v->m_items[6].enabled = false;
-        v->m_items[6].highlight = false;
+        v->m_items[6].disabled = false;
+        v->m_items[6].isNew = false;
         v->m_list.pos = count;
         v->m_list.count = 7;
     } else {
         items[0].text = g_textBank->strings[0x468 / 4];
-        items[0].enabled = false;
-        items[0].highlight = false;
+        items[0].disabled = false;
+        items[0].isNew = false;
         v->m_action[0] = 0;
         int n = 1;
         if (!ActivateModeFlag38()) {
             items[n].text = g_textBank->strings[0x474 / 4];
-            items[n].enabled = false;
-            items[n].highlight = false;
+            items[n].disabled = false;
+            items[n].isNew = false;
             v->m_action[n] = n;
             n++;
             if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
                 && g_game.series.stage > 0) {
                 CMenuItem *item = &v->m_items[n];
                 item->text = g_textBank->strings[0x2720 / 4];
-                item->enabled = false;
-                item->highlight = false;
+                item->disabled = false;
+                item->isNew = false;
                 v->m_action[n] = n;
                 n++;
             }
         }
         v->m_items[n].text = g_textBank->strings[0x60C / 4];
-        v->m_items[n].enabled = false;
-        v->m_items[n].highlight = false;
+        v->m_items[n].disabled = false;
+        v->m_items[n].isNew = false;
         v->m_action[n] = 3;
         n++;
         v->m_items[n].text = g_textBank->strings[0x2B8 / 4];
-        v->m_items[n].enabled = false;
-        v->m_items[n].highlight = false;
+        v->m_items[n].disabled = false;
+        v->m_items[n].isNew = false;
         v->m_action[n] = 4;
         n++;
         if (g_session && ActivateMode()->CanEndEarly()) {
             v->m_retireRow = true;
             bool none = *(int *)((char *)&g_raceState + 0x1124) == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
-            v->m_items[n].enabled = !none;
+            v->m_items[n].disabled = !none;
         } else {
             if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
                 v->m_items[n].text = g_textBank->strings[0x480 / 4];
             else
                 v->m_items[n].text = g_textBank->strings[0x47C / 4];
-            v->m_items[n].enabled = false;
+            v->m_items[n].disabled = false;
         }
-        v->m_items[n].highlight = false;
+        v->m_items[n].isNew = false;
         v->m_action[n] = 5;
         n++;
         v->m_list.pos = count;
@@ -272,13 +272,13 @@ struct CExitMenuView
 struct SExitPad
 {
     char  m_pad00[8];
-    bool  m_b8;                         // +0x08
+    bool  m_connected;                         // +0x08
     char  m_pad09[0x15 - 0x09];
-    bool  m_b15;                        // +0x15
+    bool  m_wasDown;                        // +0x15
     char  m_pad16[0x31 - 0x16];
-    bool  m_b31;                        // +0x31
+    bool  m_isDown;                        // +0x31
     char  m_pad32[0x74 - 0x32];
-    float m_stick;                        // +0x74 stick value
+    float m_pressure;                        // +0x74 stick value
 };
 struct SExitPlayer
 {
@@ -312,7 +312,7 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
-// the cursor, a changed headset state rebuilds the voice row, and the control behind m_stick backs out.
+// the cursor, a changed headset state rebuilds the voice row, and the control behind m_pressure backs out.
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
@@ -321,7 +321,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
     const unsigned short **strings;
     if (pl->m_accept != 0) {
         int idx = s->m_list.pos;
-        if (s->m_items[idx].enabled)
+        if (s->m_items[idx].disabled)
             return;
         if (s->m_local) {
             switch (idx) {
@@ -456,9 +456,9 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 padCheck:
     SExitPad *pad = pl->m_pad;
     float v = 0.0f;
-    if (pad->m_b8) {
-        v = pad->m_stick;
-        if (!pad->m_b31 || pad->m_b15)
+    if (pad->m_connected) {
+        v = pad->m_pressure;
+        if (!pad->m_isDown || pad->m_wasDown)
             v = 0.0f;
     }
     if (Abs(v) > 0.15f)
@@ -699,8 +699,8 @@ void BuildVoiceRow(CB3PausePage *screen)
         break;
     }
     view->m_items[5].text = text;
-    view->m_items[5].enabled = false;
-    view->m_items[5].highlight = false;
+    view->m_items[5].disabled = false;
+    view->m_items[5].isNew = false;
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;
@@ -729,8 +729,8 @@ void ToggleOnlinePresence(CB3PausePage *screen)
         text = 0xD5F;
     }
     view->m_items[6].text = g_textBank->strings[text];
-    view->m_items[6].enabled = false;
-    view->m_items[6].highlight = false;
+    view->m_items[6].disabled = false;
+    view->m_items[6].isNew = false;
     list->pos = 0;
     list->count = 7;
     view->m_list.pos = pos;

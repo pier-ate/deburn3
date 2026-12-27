@@ -499,7 +499,7 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
     s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, (const unsigned short *)spr, DrawFeRowText);
     CFeTextScale ts = { kRowTextScale.x / s->size.x, kRowTextScale.y / s->size.y };
     s->textScale = ts;
-    *(int *)&s->m_2C = 0;
+    *(int *)&s->drawParam = 0;
 }
 
 // FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NPAVCB3PostEventComponent@@HHH@Z
@@ -614,9 +614,9 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
 }
 
 // A header has other names for three of this file's constants.
-#pragma comment(linker, "/alternatename:?g_fe_571A54@@3MA=?krLabelPlace@@3MB")             // 0x00571A54
-#pragma comment(linker, "/alternatename:?g_fe_57198C@@3MA=?krPulseRowOutAnchorX@@3MB")     // 0x0057198C
-#pragma comment(linker, "/alternatename:?g_fe_5719D4@@3MA=?krLeftRowsLeftX@@3MB")          // 0x005719D4
+#pragma comment(linker, "/alternatename:?g_labelPlace@@3MA=?krLabelPlace@@3MB")             // 0x00571A54
+#pragma comment(linker, "/alternatename:?g_pulseRowOutAnchorX@@3MA=?krPulseRowOutAnchorX@@3MB")     // 0x0057198C
+#pragma comment(linker, "/alternatename:?g_leftRowsLeftX@@3MA=?krLeftRowsLeftX@@3MB")          // 0x005719D4
 
 
 // FUNCTION: 0x000e46d0 ?AddPromptText@CB3PostEventComponent@@QAEXHMHH@Z
@@ -880,7 +880,7 @@ extern UTF16 g_minusSign;               // 0x003F7B0C
 extern UTF16 g_noTimeText[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
-#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
+#define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
 #define g_netResults IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
 
@@ -1017,7 +1017,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                     break;
                 extra = *(int *)(recB + 0x40);
             } else
-                extra = g_73E118;
+                extra = g_secondCrashScore;
             int money = *(int *)(res + 0x98) + extra;
             if (money == -1)
                 break;
@@ -1583,7 +1583,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             }
             extra = *(int *)(recB + 0x40);
         } else
-            extra = g_73E118;
+            extra = g_secondCrashScore;
         int money = *(int *)(res + 0x98) + extra;
         result = (CFeSpriteDef *)fe->AddMoney(money);
         break;
@@ -2237,7 +2237,7 @@ bool CB3PostEventComponent::PrepareSummary(int mode)
     LayoutRows(n, m_numItems, krRowEndIndent, 0.0f, krPulseRowOutAnchorX);
     return true;
 }
-#define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
+#define g_netCarName IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
 
 // Must stay a helper: written out in FeRowSetNames the copy changes its stack frame.
 static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
@@ -2255,7 +2255,7 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
         second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
         if (g_frontEndRequest.m_twoPlayers) {
             first = second;
-            second = g_fe_74C144;
+            second = g_netCarName;
         }
     } else if (g_frontEndRequest.m_crashParty) {
         int id = g_frontEndRequest.m_player;
@@ -2367,12 +2367,12 @@ void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float scale)
         if (m_rowTypes[i] == 0) {
             CFeSpriteDef *s = m_items[i].m_sprites[2];
             if (s) {
-                s->m_2C = scale;
+                s->drawParam = scale;
                 s->colour = c;
             }
             s = m_items[i].m_sprites[4];
             if (s) {
-                s->m_2C = scale;
+                s->drawParam = scale;
                 s->colour = c;
             }
         }
@@ -2465,7 +2465,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     spr->SetupFontText(size.y, g_graphicsManager.m_font, &anchor, &pivot, &spr->colour, text, DrawFeRowText);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
-    *(int *)&spr->m_2C = 0;
+    *(int *)&spr->drawParam = 0;
 }
 
 // FUNCTION: 0x000e81c0
@@ -2924,7 +2924,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                     }
                     cursor += krLargeFactorValue - kSummaryRowStep;
                 }
-                *(float **)&prev->m_sprites[1]->m_2C = fade;
+                *(float **)&prev->m_sprites[1]->drawParam = fade;
             }
         }
         if (body) {
@@ -2976,7 +2976,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                     SfxPlayInline(g_sfx.m_channelB, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }
         }
-        *(float **)&item->m_sprites[1]->m_2C = fade;
+        *(float **)&item->m_sprites[1]->drawParam = fade;
     }
 
     if (m_nextCarRow > 0) {
@@ -2988,7 +2988,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         colour.w = outB;
         // must be looked up after the call
         CFeRowItem *item = &m_items[m_nextCarRow];
-        item->m_sprites[3]->m_2C = outA;
+        item->m_sprites[3]->drawParam = outA;
         item->m_sprites[3]->colour = colour;
         float g = FeClamp04(clock - cursor) * k;
         cursor += kSummaryRowStep;
@@ -3011,7 +3011,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             angle *= g_k3A1248;
             g_feRowFadeB[1] = (1.0f - Cos(angle)) * kSummaryHalf;
         }
-        *(float **)&item->m_sprites[1]->m_2C = fade;
+        *(float **)&item->m_sprites[1]->drawParam = fade;
         float s1 = ClampF(clock - cursor, 0.0f, kSummarySwapTime);
         float s2 = ClampF(clock - cursor - dt, 0.0f, kSummarySwapTime);
         if (s1 > 0.0f && s2 == 0.0f)

@@ -104,7 +104,7 @@ enum
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
-#define g_mode4D4290 IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
+#define g_carViewerStage IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 #include "world/worldenv.h"
 #include "hud/hudwidget.h"
@@ -157,10 +157,10 @@ SEntityLayout::SEntityLayout()
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
     CAR_SLOT(CB3CollidingBody::UpdateBodyPart), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
-    CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+    CAR_SLOT(CB3CollidingBody::CollideLoosePart), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
     CAR_SLOT(CVehicle::UpdateProp), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
-    CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+    CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
@@ -179,7 +179,7 @@ SEntTypeEBody::SEntTypeEBody()
 }
 
 // FUNCTION: 0x001a9c40
-SVehicleFlags *SVehicleFlags::Func_1A9C40()
+SVehicleFlags *SVehicleFlags::EmptyConstructor()
 {
     return this;
 }
@@ -191,8 +191,8 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank);         // 0x00110280 (src/
 void BuildSkyDome(int pass);                         // 0x00032020 (src/render/skydome.cpp)
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
-extern int   g_effectDrawArg;                           // 0x004A1CFC
-extern int   g_effectDrawArg2;                          // 0x004A1D00
+extern int   g_skyDomeUpperIndexData;                           // 0x004A1CFC
+extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
 extern char  g_45BC18[];                                // 0x0045BC18 (placeholder)
 extern char  g_45C698[];                                // 0x0045C698 (placeholder)
 extern int   g_45D120;                                  // 0x0045D120 (placeholder)
@@ -308,8 +308,8 @@ void CB3World::Construct()
     g_45D120 = 0x540;
     g_45D124 = 0;
     g_effectVB = D3DDevice_CreateVertexBuffer2(0x41C0);
-    g_effectDrawArg = (int)g_45BC18;
-    g_effectDrawArg2 = (int)g_45C698;
+    g_skyDomeUpperIndexData = (int)g_45BC18;
+    g_skyDomeLowerIndexData = (int)g_45C698;
     BuildSkyDome(1);
     BuildSkyDome(0);
     g_effectTarget = D3DDevice_CreateSurface2(0x40, 0x20, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8);
@@ -349,7 +349,7 @@ bool PreparePlayerCamera(void *flow);                     // 0x001674B0 (flow=ES
 void SetUpTrackExtents(CB3World *mgr);                  // 0x001AB1A0
 #define g_racerNameTexts IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
-#define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
+#define g_localOnlineName IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
 struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
 struct IViewPrepare { virtual bool Prepare() = 0; };
 struct IEntResetB { virtual void S0(); virtual void Finish() = 0; };
@@ -413,7 +413,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 6;
     case 6:
         if (Field<CgsID>(m, 0x12B790) == 0) {
-            if (g_currentTask != (void *)g_mode4D4290) {
+            if (g_currentTask != (void *)g_carViewerStage) {
                 char *a = m + 0x130790, *b = m + 0x132C00;
                 Field<char *>(m, 0x12B7AC) = b;
                 Field<char *>(m, 0x12B7A8) = a;
@@ -518,7 +518,7 @@ finish:
         switch (Field<int>(view, 0x1920)) {
         case 0:
             if (g_onlineStage)
-                SetViewName(view, g_name57C398);
+                SetViewName(view, g_localOnlineName);
             else
                 SetRacerName((CB3World *)view, g_racerNameTexts + Field<int>(view, 0x27D0) * 0x12);
             break;

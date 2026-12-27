@@ -23,5 +23,5 @@ int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_a0eClob(); g_a0eSink[3] = error; }
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX; calls out.
 void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_a0eSink[1] = value; g_a0eSink[2] = (int)this; g_a0eClob(); }
-// 0xADF10 PromptCallbackA (cdecl, address stored).
-void PromptCallbackA(char flag, void *user) { g_a0eClob(); g_a0eSink[3] = flag; }
+// 0xADF10 FriendAddedCallback (cdecl, address stored).
+void FriendAddedCallback(char flag, void *user) { g_a0eClob(); g_a0eSink[3] = flag; }

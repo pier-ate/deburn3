@@ -231,9 +231,9 @@ void GetVehicleModelPath(CgsID id, bool high, char *out);
 
 // Tuning floats of the engine-voice jitter (.data, 0x003EC2EC amplitude 250, 0x003EC2F0 period 1.2,
 // 0x003EC2F4 base level 0.5); used by AccumulateVoiceJitter (0x00149150).
-extern float g_voiceJitterAmp;          // 0x003EC2EC
-extern float g_voiceJitterPeriod;       // 0x003EC2F0
-extern float g_voiceJitterBase;         // 0x003EC2F4
+extern float g_rpmModulationAmplitude;          // 0x003EC2EC
+extern float g_rpmModulationPeriod;       // 0x003EC2F0
+extern float g_rpmModulationTime;         // 0x003EC2F4
 struct CRacer;
 struct CVoiceJitter;                    // audio/vehicleaudiomgr.h's CVehicleSoundSet
 // 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).

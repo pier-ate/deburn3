@@ -70,7 +70,7 @@ static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, vo
     b->kind = kind;
     b->m_disabled = m0e;
     b->m_choiceDisabled = 0;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 // Text ids and option codes of the date-of-birth screen's lists (.rdata 0x392C60-0x392D5C).
@@ -117,7 +117,7 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
     b->kind = 5;
     b->m_disabled = 0;
     b->m_choiceDisabled = 0;
-    b->m_04 = 0;
+    b->shortened = 0;
 }
 
 
@@ -219,7 +219,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     s->state = 0;
     s->m_termsArrived = 0;
     StartEaTosDownload();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 
@@ -489,7 +489,7 @@ void CB3CreateAccount2MenuPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)

@@ -148,9 +148,9 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_pad34[0x50 - 0x18 - sizeof(CPlayerFlowPart)];
     CFlowCamera      m_camera;          // +0x50
     char             m_pad60[0xC8 - 0x60];
-    float            m_c8;              // +0xC8
+    float            m_flyOrbitAngle;              // +0xC8
     char             m_padCC[0xF9 - 0xCC];
-    bool             m_f9;              // +0xF9
+    bool             m_flyAutoOrbit;              // +0xF9
     char             m_padFA[0x250 - 0xFA];
     union
     {
@@ -172,12 +172,12 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_padABC[0xAC4 - 0xABC];
     CCamKey         *m_nextKey;             // +0xAC4 key it is moving to
     char             m_padAC8[0xB70 - 0xAC8];
-    int              m_b70;             // +0xB70 racer index (copied from m_racer)
+    int              m_trackSideRacer;             // +0xB70 racer index (copied from m_racer)
     char             m_padB74[0xB80 - 0xB74];
-    int              m_b80;             // +0xB80
+    int              m_trackSideMode;             // +0xB80
     char             m_padB84[0xC18 - 0xB84];
-    bool             m_c18;             // +0xC18
-    bool             m_c19;             // +0xC19
+    bool             m_aftermathReached;             // +0xC18
+    bool             m_aftermathFixed;             // +0xC19
     char             m_padC1A[0xC20 - 0xC1A];
     unsigned __int64 m_flags;           // +0xC20 (cleared by 0x1680E5)
     float            m_time;             // +0xC28
@@ -190,7 +190,7 @@ struct CB3PlayerCameraManager : CStateMachine
     bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
     bool             m_fixedFov;        // +0xC45 the field of view is set back to 90 degrees each frame (only Setup's store, false, is known)
     bool             m_cutThisFrame;             // +0xC46
-    bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
+    bool             m_introRunning;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];
 
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/streaks.cpp)

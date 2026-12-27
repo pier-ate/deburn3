@@ -31,7 +31,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
-bool g_flag3F7B14 = true;       // q31x: cg1/string/utf8tounicode.cpp
+bool g_is60Hz = true;       // q31x: cg1/string/utf8tounicode.cpp
 extern int g_frameInterval;
 extern int g_499E48;
 extern int g_profileResets;
@@ -42,7 +42,7 @@ extern CCarSlots g_carSlots;
 extern CB3EATraxDisplay g_eaTraxDisplay;
 extern SProfileRecord *g_profile;
 extern CValueDB *g_valueDB;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flag3F7B14, g_frameStep, g_frameCountNext
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_is60Hz, g_frameStep, g_frameCountNext
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameInterval, &g_499E48, &g_profileResets, g_profileBuf44CB20, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_valueDB, &g_profile };
 

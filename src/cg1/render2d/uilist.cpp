@@ -64,7 +64,7 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     SUiItemList **listSlot = &m_list;
     *listSlot = list;
     CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
-    m_30 = f;
+    m_speed = f;
     m_invExtent = inv;
     CVec2 off = *scale * ext;
     m_origin = *origin - off;
@@ -100,7 +100,7 @@ void UpdateUiList(SUiState *state, SUiView *view)
 {
     g_uiClock.Update();
     for (int i = 0; i < view->m_list->m_count; i++)
-        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_08, state->m_10, view->m_list->m_0c, view->m_list->m_08);
+        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_texture, state->m_10, view->m_list->m_flatness, view->m_list->m_thickness);
 }
 
 // FUNCTION: 0x001c07f0

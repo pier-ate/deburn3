@@ -573,18 +573,18 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
 // some depth to surfaces with the flags 0x800 and 0x400. Always goes on to the next surface.
 bool CameraRayFilter(CShotPick2 *p, float *range)
 {
-    unsigned short flags = p->m_60->m_flags;
+    unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
     if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
         return true;
-    if (*range > p->m_50) {
-        if ((flags & 0x800) && *range - p->m_50 < 0.5f)
-            *range = p->m_50;
-        else if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
-            *range = p->m_50;
+    if (*range > p->m_fraction) {
+        if ((flags & 0x800) && *range - p->m_fraction < 0.5f)
+            *range = p->m_fraction;
+        else if ((flags & 0x400) && *range - p->m_fraction < 10.0f) {
+            *range = p->m_fraction;
             return true;
         } else if (!(flags & 0x400) && !(flags & 0x800))
-            *range = p->m_50;
+            *range = p->m_fraction;
     }
     return true;
 }
@@ -673,7 +673,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     // the stream must be indexed inside the call, not through `ws`
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     CWorldStream *ws = &g_worldStreams[stream];
-    float l70 = lens->m_70;
+    float l70 = lens->m_windowScale;
     float along = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]);
     float l74 = lens->m_aspect, l84 = lens->m_nearDistance;
     float depth = along - l84;
@@ -700,7 +700,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
         seg[0] = Vec4Add(seg[1], m.row[2] * depth);
         SStreamBlock *block = ws->ReadyB(slot);
         if (block)
-            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))CameraRayFilter, &range);
+            ((CShotTree *)block->collision)->Cast(seg, (bool (*)(CShotPick *, float *))CameraRayFilter, &range);
     }
     if (range != 1.0f) {
         float t = (1.0f - range) * depth;
@@ -720,11 +720,11 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     CShotLiveEye *live = e->m_live;
     if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
         CKeyObj *o = e->m_key;
-        unsigned short idx = o->m_18C8;
-        CKeyHandle *h = (CKeyHandle *)o->m_18C4;
+        unsigned short idx = o->m_roadNode;
+        CKeyHandle *h = (CKeyHandle *)o->m_road;
         float f;
         if (e->m_mode == 1)
-            f = o->m_18CC;
+            f = o->m_roadFraction;
         else
             f = h->Score(idx, (CKeyCtx *)&live->m_pos);
         *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);
@@ -771,11 +771,11 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
 // that is flat enough. range[0] is the camera's height.
 bool GroundRayFilter(CShotPick *p, float *range)
 {
-    unsigned short flags = p->m_60->m_flags;
+    unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
     if (type != 0x22 && type != 0x23 && type != 0x24 && type != 0x20 && !(flags & 0x800)) {
-        float d = p->m_04 - range[0];
-        if (p->m_14 > 0.5f) {
+        float d = p->m_hitY - range[0];
+        if (p->m_normalY > 0.5f) {
             float ad = Abs(d);
             float ar = Abs(range[1]);
             if (ad < ar) {
@@ -808,7 +808,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, GroundRayFilter, range);
+        ((CShotTree *)block->collision)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
     if (best != g_k3B172C)
@@ -834,7 +834,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, GroundRayFilter, range);
+        ((CShotTree *)block->collision)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
     if (best != g_k3B172C)
@@ -854,8 +854,8 @@ unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx,
 // Looks up which part of the key line belongs to ctx now, and puts the nearest point on it into `arg` (a CVec4 *).
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 {
-    unsigned short idx = o->m_18C8;
-    CKeyHandle *h = KeyLookup(idx, o->m_18C4, &idx, ctx);
+    unsigned short idx = o->m_roadNode;
+    CKeyHandle *h = KeyLookup(idx, o->m_road, &idx, ctx);
     float f = h->Score(idx, ctx);
     KeyApply(h, arg, ctx, idx, f);
     return arg;
@@ -1003,10 +1003,10 @@ CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
 void AddPoint(CCamPathObj *path, const CVec4 *p)
 {
     CKey *keys = (CKey *)path;
-    if (0 == path->m_964) {
-        path->m_960 = 0.0f;
+    if (0 == path->m_numKeys) {
+        path->m_length = 0.0f;
     } else {
-        CVec4 d = Vec4Sub((keys + (path->m_964 - 1))->pos, *p);
+        CVec4 d = Vec4Sub((keys + (path->m_numKeys - 1))->pos, *p);
         __m128 sq = _mm_mul_ps(d.v, d.v);
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
         CVec4 t;
@@ -1014,11 +1014,11 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
         t.v = _mm_sqrt_ss(t.v);
         float dist;
         _mm_store_ss(&dist, t.v);
-        (keys + (path->m_964 - 1))->dt = dist;
-        path->m_960 = path->m_960 + keys[path->m_964 - 1].dt;
+        (keys + (path->m_numKeys - 1))->dt = dist;
+        path->m_length = path->m_length + keys[path->m_numKeys - 1].dt;
     }
-    keys[path->m_964].pos = *p;
-    path->m_964++;
+    keys[path->m_numKeys].pos = *p;
+    path->m_numKeys++;
 }
 
 void SmoothTangents(CCamPathObj *path);     // must not be static: the final link needs the name
@@ -1026,11 +1026,11 @@ void SmoothTangents(CCamPathObj *path);     // must not be static: the final lin
 // FUNCTION: 0x00163870 ?BuildTangents@CCamPathObj@@
 // Fills the path's key tangents: interior keys from the unit directions to their neighbours, the end
 // keys from their one segment, then three smoothing passes.
-// Must stay: the end keys in the statements of CKey::Tangent, the last one read through `j` but stored through m_964 - 1.
+// Must stay: the end keys in the statements of CKey::Tangent, the last one read through `j` but stored through m_numKeys - 1.
 void CCamPathObj::BuildTangents()
 {
     CKey *k = (CKey *)this;
-    for (int i = 1; i < m_964 - 1; i++) {
+    for (int i = 1; i < m_numKeys - 1; i++) {
         CVec4 a = Vec4Sub(k[i + 1].pos, k[i].pos);
         CVec4 b = Vec4Sub(k[i - 1].pos, k[i].pos);
         a.Normalise();
@@ -1051,7 +1051,7 @@ void CCamPathObj::BuildTangents()
         k[0].tan = r;
     }
     {
-        int j = m_964 - 1;
+        int j = m_numKeys - 1;
         CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
         d *= 3.0f;
         CVec4 q = d;
@@ -1061,7 +1061,7 @@ void CCamPathObj::BuildTangents()
         __m128 hv = _mm_load1_ps(&h);
         r = Vec4Sub(r, k[j - 1].tan);
         r.v = _mm_mul_ps(r.v, hv);
-        k[m_964 - 1].tan = r;
+        k[m_numKeys - 1].tan = r;
     }
     SmoothTangents(this);
     SmoothTangents(this);
@@ -1091,7 +1091,7 @@ void SmoothTangents(CCamPathObj *path)
     CKey *k = (CKey *)path;
     CVec4 prev;
     prev = k->Tangent(0);
-    for (int i = 1; i < path->m_964 - 1; i++) {
+    for (int i = 1; i < path->m_numKeys - 1; i++) {
         CVec4 a = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
         CVec4 b = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
         float sum = k[i].dt + k[i - 1].dt;
@@ -1100,7 +1100,7 @@ void SmoothTangents(CCamPathObj *path)
         prev.v = _mm_div_ps(_mm_add_ps(b.v, a.v), sv);
     }
     {
-        int j = path->m_964 - 1;
+        int j = path->m_numKeys - 1;
         CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
         d *= 3.0f;
         CVec4 q = d;
@@ -1110,9 +1110,9 @@ void SmoothTangents(CCamPathObj *path)
         __m128 hv = _mm_load1_ps(&h);
         r = Vec4Sub(r, k[j - 1].tan);
         r.v = _mm_mul_ps(r.v, hv);
-        k[path->m_964 - 1].tan = r;
+        k[path->m_numKeys - 1].tan = r;
     }
-    k[path->m_964 - 2].tan = prev;
+    k[path->m_numKeys - 2].tan = prev;
 }
 
 // FUNCTION: 0x00163c90
@@ -1121,7 +1121,7 @@ void SmoothTangents(CCamPathObj *path)
 CVec4 CCamPathObj::PosAt(float t)
 {
     CKey *keys = (CKey *)this;
-    float target = m_960 * t;
+    float target = m_length * t;
     float acc = 0.0f;
     int i = 0;
     while (target > keys[i].dt + acc && i < 50) {

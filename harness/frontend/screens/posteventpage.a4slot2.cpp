@@ -22,7 +22,7 @@ CFeTextRecord g_fe_56C850[9][5];
 SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
 extern UTF16 g_fe_467A28[][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_fe_56D810, &g_feFade.m_caption, &g_fe_56D850, g_fe_56C850, g_fe_467760,
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_fe_56D850, g_fe_56C850, g_fe_467760,
                                 g_fe_467A28, &g_feFade.m_selected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
@@ -64,7 +64,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
-void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
+void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX.
 void CB3TableComponent::DoRelease() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }

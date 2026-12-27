@@ -193,7 +193,7 @@ static __forceinline void CreditsFillList()
 // The number of cars in the row: of the second list (+0x24C) while the row turns to it, else of the first (+0x248).
 static __forceinline int CreditsNumCars()
 {
-    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return RawAt<int>(&g_carousel, 0x24C);
     return RawAt<int>(&g_carousel, 0x248);
 }

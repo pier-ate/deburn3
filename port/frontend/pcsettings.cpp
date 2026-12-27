@@ -191,7 +191,7 @@ public:
     SMenuBody m_body[9];
     const UChar *m_table[9][1];         // T_CHOICE: the one text of each row's table (value 0)
     UChar m_value[9][64];
-    UChar m_cut[9][64];                 // SMenuBody::m_04: the widget's buffer for a text cut with an ellipsis
+    UChar m_cut[9][64];                 // SMenuBody::shortened: the widget's buffer for a text cut with an ellipsis
     UChar m_label[9][40];
     UChar m_caption[24];
     int m_page;
@@ -418,7 +418,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         m_value[i][0] = 0;
         m_table[i][0] = m_value[i];
         b->title = m_label[i];
-        b->m_04 = (int)m_cut[i];
+        b->shortened = (int)m_cut[i];
         // T_TEXT reads its text pointer at +8 itself, T_CHOICE a table of them
         b->items = rows[i].type == T_TEXT ? (void *)m_value[i] : (void *)m_table[i];
         b->style = rows[i].type == T_BAR ? 0x13 : 1;
@@ -580,7 +580,7 @@ void CPcSettingsScreen::OpenPage(int page, bool accept)
 void CPcSettingsScreen::Leave(int code, bool accept)
 {
     g_feFade.m_result = code;
-    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = accept ? 3 : 4;

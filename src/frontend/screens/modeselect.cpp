@@ -47,8 +47,8 @@ bool CB3GenericVSelectPage::Activate()
         bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i]) ? true : false;
         CMenuItem *item = &m_items[i];
         item->text = g_textBank->strings[m_textIds[i]];
-        item->enabled = enabled;
-        item->highlight = false;
+        item->disabled = enabled;
+        item->isNew = false;
     }
     int itemCount = m_count;
     unsigned short cursor = (unsigned short)m_cursor;
@@ -65,8 +65,8 @@ bool CB3GenericVSelectPage::Activate()
 
 // FUNCTION: 0x00076740 ?Update@CB3GenericVSelectPage@@UAEXXZ
 // The per-frame update (as CB3MultiplayerModeSelectPage::Release 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
-// when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item; `enabled` is
-// really a disabled flag), back and up/down.
+// when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item, unless it is
+// disabled), back and up/down.
 void CB3GenericVSelectPage::Update()
 {
     char active = 0;
@@ -81,7 +81,7 @@ void CB3GenericVSelectPage::Update()
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
                 char en = (m_singlePad || m_alwaysEnabled[i]) ? true : false;
-                g_widgetMgr.m_vSelect.Items()[i].enabled = en != 0;
+                g_widgetMgr.m_vSelect.Items()[i].disabled = en != 0;
                 g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
             }
         }
@@ -92,14 +92,14 @@ void CB3GenericVSelectPage::Update()
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i] && pads[i]->menu.rep[4].pressed) {
-            g_game.input.m_b38 = i;
+            g_game.input.acceptPad = i;
             int pos = m_list.pos;
-            if (m_items[pos].enabled)
+            if (m_items[pos].disabled)
                 return;
             if (m_singlePad && m_multiOnly[pos])
                 return;
             m_cursor = pos;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

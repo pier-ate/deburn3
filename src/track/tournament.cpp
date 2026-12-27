@@ -95,11 +95,11 @@ bool CB3TurnBasedCrashChallenge::Prepare()
     return true;
 }
 
-void CB3TurnBasedCrashChallenge::Slot3()
+void CB3TurnBasedCrashChallenge::Destruct()
 {
 }
 
-void CB3TurnBasedCrashChallenge::Slot4()
+void CB3TurnBasedCrashChallenge::Update()
 {
 }
 

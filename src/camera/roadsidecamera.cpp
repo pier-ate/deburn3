@@ -118,31 +118,31 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 
 // FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
 // Activates the shot (CB3PlayerCameraManager::SetActiveBehaviour calls slot 2 with flow+0x250 when it switches to this camera; the
-// race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
+// race finish switches to it). The shot follows racer m_racer's road position (m_road/m_node, the fraction m_fraction from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
 // further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
 // the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
 // with capped steps (as Update), fov 25, then Place(out, 5).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
-    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
-    m_18 = racer->m_roadNode;
-    m_08 = racer->m_road;
-    m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-    switch (m_20) {
+    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_racer];
+    m_node = racer->m_roadNode;
+    m_road = racer->m_road;
+    m_fraction = ((CKeyHandle *)m_road)->Score(m_node, (CKeyCtx *)&racer->m_pos);
+    switch (m_mode) {
     case 1: {
         float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
-        m_18 = racer->m_roadNode;
-        m_08 = racer->m_road;
-        m_0C = 0.0f;
-        unsigned short n = m_18;
-        unsigned char sid = m_08->m_id;
-        RoadFind(m_08, n, 0, &sid, &n, true);
+        m_node = racer->m_roadNode;
+        m_road = racer->m_road;
+        m_fraction = 0.0f;
+        unsigned short n = m_node;
+        unsigned char sid = m_road->m_id;
+        RoadFind(m_road, n, 0, &sid, &n, true);
         CRoadSeg *road = &g_roadSegs[sid];
-        RoadWalk(ahead, &m_0C, &road, &n, 0);
+        RoadWalk(ahead, &m_fraction, &road, &n, 0);
         CVec4 p;
-        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C).v;
-        CRoadNode *nd = m_08->Node(m_18);
+        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_fraction).v;
+        CRoadNode *nd = m_road->Node(m_node);
         CVec4 q;
         if (nd->m_seg[1] == 0xFF) {
             ((CAILaneView *)road)->Right0(n, &q);
@@ -155,7 +155,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         } else {
             unsigned short n2 = n;
             CRoadSeg *seg2 = road->Step(&n2, 1);
-            q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_0C);
+            q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_fraction);
         }
         CMatrix look;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
         look.row[3] = Lerp(p, q, 0.5f);
@@ -171,49 +171,49 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         break;
     }
     case 0: {
-        m_18 = racer->m_roadNode;
-        m_08 = racer->m_road;
-        m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-        unsigned short nA = m_18, nB = m_18;    // both before the first search, as in the game
-        unsigned char sidA = m_08->m_id;
-        RoadFind(m_08, nA, 0, &sidA, &nA, true);
+        m_node = racer->m_roadNode;
+        m_road = racer->m_road;
+        m_fraction = ((CKeyHandle *)m_road)->Score(m_node, (CKeyCtx *)&racer->m_pos);
+        unsigned short nA = m_node, nB = m_node;    // both before the first search, as in the game
+        unsigned char sidA = m_road->m_id;
+        RoadFind(m_road, nA, 0, &sidA, &nA, true);
         CRoadSeg *roadA = &g_roadSegs[sidA];
-        unsigned char sidB = m_08->m_id;
-        RoadFind(m_08, nB, 1, &sidB, &nB, true);
+        unsigned char sidB = m_road->m_id;
+        RoadFind(m_road, nB, 1, &sidB, &nB, true);
         CRoadSeg *roadB = &g_roadSegs[sidB];
-        if (roadA == m_08)
-            m_1C = 0;
-        else if (roadB == m_08)
-            m_1C = 1;
+        if (roadA == m_road)
+            m_lane = 0;
+        else if (roadB == m_road)
+            m_lane = 1;
         else {
             CVec4 da, db;
-            da = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_0C);
-            db = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_0C);
+            da = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_fraction);
+            db = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_fraction);
             da = Vec4Sub(da, racer->m_pos);
             db = Vec4Sub(db, racer->m_pos);
             if (da.Length() > db.Length()) {
-                m_18 = nA;
-                m_08 = roadA;
-                m_1C = 0;
+                m_node = nA;
+                m_road = roadA;
+                m_lane = 0;
             } else {
-                m_18 = nB;
-                m_08 = roadB;
-                m_1C = 1;
+                m_node = nB;
+                m_road = roadB;
+                m_lane = 1;
             }
         }
         float dist = ClampF(racer->m_speed * 2.0f, kShotMinDist, kShotMaxDist);
-        RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
+        RoadWalk(dist, &m_fraction, &m_road, &m_node, m_lane);
         CVec4 w;
-        int entry = m_1C == 0;      // the end of the segment; must be worked out before m_08 is read
-        w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, entry, m_0C).v;
-        CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
+        int entry = m_lane == 0;      // the end of the segment; must be worked out before m_road is read
+        w.v = BlendKeys(m_node, (CKeyIndex *)m_road->m_track, entry, m_fraction).v;
+        CVec4 r = ShotLanePoint(m_lane, m_node, m_road);
         w.v = _mm_add_ps(w.v, (r * krShotSlide).v);
         w.y = w.y + krShotRoadside;
         out->pos = w;
         break;
     }
     }
-    if (m_20 == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
+    if (m_mode == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
         // Mode 0: aim the roadside shot at the racer (the Update steps without the pitch fallback).
         out->m_fov = kShotFovRoadside;
         CMatrix a;
@@ -266,7 +266,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         a.row[3].v = saved.v;
         a.Orthonormalise();
         out->Pose().FromMatrix(a);
-        Place((CCamPath *)out, (int)out->m_lens, 5.0f, m_14);
+        Place((CCamPath *)out, (int)out->m_lens, 5.0f, m_stream);
     }
     return true;
 }
@@ -274,15 +274,15 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
-// Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
+// Re-aims the shot held in `out` at racer m_racer: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_fov, the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
 void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {
-    if (m_20 != 0)
+    if (m_mode != 0)
         return;
     CMatrix rot;
-    CAimRacerBody *racer = (CAimRacerBody *)((char *)g_raceState.racers[m_10] + 0x10);
+    CAimRacerBody *racer = (CAimRacerBody *)((char *)g_raceState.racers[m_racer] + 0x10);
     CQuatPos *pose = (CQuatPos *)&out->quat;
     CMatrix a;
     a = pose->ToMatrix();

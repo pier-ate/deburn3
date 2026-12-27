@@ -54,8 +54,8 @@ bool CB3MultiplayerModeSelectPage::Activate()
         bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i]) ? true : false;
         CMenuItem *item = &m_items[i];
         item->text = g_textBank->strings[m_textIds[i]];
-        item->enabled = enabled;
-        item->highlight = false;
+        item->disabled = enabled;
+        item->isNew = false;
     }
     int itemCount = m_count;
     unsigned short cursor = (unsigned short)m_cursor;
@@ -108,7 +108,7 @@ void CB3MultiplayerModeSelectPage::Update()
                     enabled = 0;
                 else
                     enabled = 1;
-                g_widgetMgr.m_vSelect.Items()[i].enabled = enabled;
+                g_widgetMgr.m_vSelect.Items()[i].disabled = enabled;
                 g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
             }
         }
@@ -130,10 +130,10 @@ void CB3MultiplayerModeSelectPage::Update()
         }
         if (g_game.input.MenuAccept(0)) {
             int pos = m_list.pos;
-            if (!m_items[pos].enabled) {
-                if (!m_items[pos].enabled && (!m_singlePad || !m_multiOnly[pos])) {
+            if (!m_items[pos].disabled) {
+                if (!m_items[pos].disabled && (!m_singlePad || !m_multiOnly[pos])) {
                     m_cursor = pos;
-                    g_feFade.m_pad = g_game.input.m_b38;
+                    g_feFade.m_pad = g_game.input.acceptPad;
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;

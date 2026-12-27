@@ -71,8 +71,8 @@ static __forceinline void ShowHelp(const unsigned short *text)
 static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool enabled, bool highlight)
 {
     item.text = text;
-    item.enabled = enabled;
-    item.highlight = highlight;
+    item.disabled = enabled;
+    item.isNew = highlight;
 }
 
 // FUNCTION: 0x000977d0 ?Activate@CB3OnlineFeedbackPage@@

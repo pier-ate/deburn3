@@ -72,7 +72,7 @@ void CB3MoviePage::Update()
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)fader.m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         fader.FadeTo(-1.0f);
-        fader.Update();
+        fader.LayPattern();
         fader.m_fadeTime = m_fadeTime;
         m_phase = 2;
         break;
@@ -112,7 +112,7 @@ void CB3MoviePage::Update()
         g_feFade.m_texDict.m_layers[hi].mode = 0x10;
         g_feFade.m_texDict.m_layers[lo].mode = 8;
         fader.Start(0);
-        fader.Update();
+        fader.LayPattern();
         // Each arm must do all of its own stores, in this order.
         if (m_phase == 3) {
             g_feFade.m_startFlag = false;
@@ -120,14 +120,14 @@ void CB3MoviePage::Update()
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 2;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
         } else {
             g_feFade.m_startFlag = false;
             g_feFade.m_phase = 3;
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 0;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
         }
         break;
     }

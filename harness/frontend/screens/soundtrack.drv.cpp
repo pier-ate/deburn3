@@ -26,7 +26,7 @@ void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *scree
 void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
-void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);
+void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *screen);
 volatile int g_drvSink;
 
 CB3MyBurnoutSettingsEATraxPage g_screen;
@@ -35,7 +35,7 @@ extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
 extern const int g_songChoiceTextIds[];
 extern UTF16 g_lineBreak[];
-void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_feFade.m_screen, &g_feFade.m_phase,
+void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_musicUsesStreamObj unescaped (game W0 A0) */ &g_feFade.m_screen, &g_feFade.m_phase,
                               &g_feFade.m_startFlag, &g_feFade.m_timer,
                               &g_textBank /* esc411: 0x84570 re-reads it after every inline string copy */ };
 
@@ -66,11 +66,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);
     g_activateCaller();
-    C_vt_003ABED4_Layout(&g_screen);                    // second call site: keeps the single-caller layout out of line
+    LayoutSongList(&g_screen);                    // second call site: keeps the single-caller layout out of line
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
     FillSongRows(&g_screen);                              // 0x837F0: push esi
     ApplySongOptions();
     ApplySoundtrackFlags(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_soundtrack);
-    SelectSoundtrack(((CMusicPreset *)g_screen.m_preset)->m_50, &g_screen);
+    SelectSoundtrack(((CMusicPreset *)g_screen.m_preset)->index, &g_screen);
 }

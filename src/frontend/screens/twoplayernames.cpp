@@ -56,7 +56,7 @@ struct CNameEntryView
     SMenuBody       body[3];            // +0x04, +0x18, +0x2C
     UTF16          *name[2];            // +0x40, +0x44
     SMenuHeader     header;             // +0x48
-    char            m_4c;               // +0x4C keyboard shown
+    char            m_keyboard;               // +0x4C keyboard shown
 };
 
 // The copy WStrNCpy (0x1B2E20) does. Must stay this helper.
@@ -81,7 +81,7 @@ void COption::InitAction(int textId, char b, int c)
     kind = OPTION_ACTION;
     m_disabled = b;
     m_choiceDisabled = c;
-    m_04 = 0;
+    shortened = 0;
 }
 
 // Fills a menu body. Must stay in this order.
@@ -94,7 +94,7 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->kind = kind;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
 }
 
 // FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z
@@ -132,8 +132,8 @@ bool __stdcall NameEntryActivate(void *screen)
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
     g_widgetMgr.m_vOptionsSelect.OpenList(&view->header, 240.0f, &view->body[0]);
-    view->m_4c = 0;
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    view->m_keyboard = 0;
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 
@@ -249,7 +249,7 @@ void CB3MultiplayerNamesPage::Update()
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
-                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 break;
             }

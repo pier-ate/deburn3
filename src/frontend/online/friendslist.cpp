@@ -55,7 +55,7 @@ public:
 #include "frontend/onscreenkeyboard.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
-#include "frontend/online/messagereply.h"              // OnlineShowPrompt
+#include "frontend/online/messagereply.h"              // SentMailCallback
 
 // FUNCTION: 0x00092160 ?AddEntry@CB3OnlineBuddiesMenuPage@@
 inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool enabled)
@@ -97,7 +97,7 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     view->pos = 0;
     view->count = 1;
     g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, view, krBrowseScrollSpanY);
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     m_state = 2;
     g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = true;
     if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
@@ -414,10 +414,10 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
             char text[200];
             m_state = 8;
             UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), text, 200);
-            g_buddyClient.m_110Done = OnlineShowPrompt;
-            g_buddyClient.m_110User = this;
+            g_buddyClient.m_sendDone = SentMailCallback;
+            g_buddyClient.m_sendUser = this;
             int error = BuddyTranslateError(
-                BuddyApiSendText(g_buddyClient.m_ref, m_name, text, BuddyErrorCallback, &g_buddyClient));
+                BuddyApiSendText(g_buddyClient.m_ref, m_name, text, BuddySendCallback, &g_buddyClient));
             if (error == 0) {
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
                 if (g_widgetMgr.m_messageBox.m_active)
@@ -1071,9 +1071,9 @@ void CB3OnlineBuddiesMenuPage::PollMarkPrompt()
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
         if (!ready) {
-            g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
-            g_buddyClient.m_F0User = this;
-            if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient)) == 0) {
+            g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+            g_buddyClient.m_muteUser = this;
+            if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient)) == 0) {
                 entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
                 if (entry)
                     BuddyRosterSetMark(entry, 0);
@@ -1120,9 +1120,9 @@ void CB3OnlineBuddiesMenuPage::PollUninvitePrompt()
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
         if (ready) {
-            g_buddyClient.m_F8Done = (BuddyDoneT)LobbyPromptCb1;
-            g_buddyClient.m_FC = (int)this;
-            if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
+            g_buddyClient.m_unmuteDone = (BuddyDoneT)LobbyPromptCb1;
+            g_buddyClient.m_unmuteUser = (int)this;
+            if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyUnmuteCallback, &g_buddyClient)) == 0) {
                 g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
                 return;
@@ -1165,7 +1165,7 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
         if (entry) {
             ready = BuddyRosterIsAsked(entry) == 1;
             if (ready) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
+                g_buddyClient.m_blockDone = (BuddyDoneT)FriendRevokedCallback;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));

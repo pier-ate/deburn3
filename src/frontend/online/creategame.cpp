@@ -63,7 +63,7 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->kind = kind;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
 }
 
 // An entry over a [min, max] pair of shorts: its style is the span, which must be read through the stored pointer.
@@ -76,7 +76,7 @@ static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, un
     body->kind = kind;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    body->shortened = 0;
 }
 
 // FUNCTION: 0x00098050 ?Activate@CB3OnlineGameCreateOptionsPage@@
@@ -126,7 +126,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     m_invite = m_game.m_word1c & 0xFF;
     m_minPlayers = 2;
     m_maxPlayers = 8;
@@ -148,9 +148,9 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     header->count = 0;
     header->columns = 4;
     SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, 2);
-    m_bodies[0].m_04 = (int) m_nameItemText;
+    m_bodies[0].shortened = (int) m_nameItemText;
     SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, 2);
-    m_bodies[1].m_04 = (int) m_passwordItemText;
+    m_bodies[1].shortened = (int) m_passwordItemText;
     SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // 0x393524
     SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, 5);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
@@ -217,7 +217,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         m_game.m_password = m_passwordUtf8;
         m_game.m_maxPlayers = m_numPlayers;
         ClearLowByteThenOr(&m_game.m_word1c, m_invite);
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

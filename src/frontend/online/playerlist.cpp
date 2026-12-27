@@ -40,7 +40,7 @@ const float krTableTextHeight = 24.0f;
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/messagereply.h"              // OnlineShowPrompt
+#include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/lobbypage.h"                 // OnlineIsController
 #include "frontend/online/friendslist.h"               // LobbyPromptCb0
 #include "net/fesprites.h"
@@ -116,15 +116,15 @@ bool OnlineFriendsActivate(void *screen)
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     view->m_d48 = text;
-    for (int i = 0; i < g_fe_57C390; i++)
+    for (int i = 0; i < g_numFriends; i++)
         Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
     self->LayoutTable();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
-    SetListPos(&self->m_nameList, 0, g_fe_57C390);
-    self->m_state = CB3OnlinePlayersMenuPage::STATE_0;
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
+    SetListPos(&self->m_nameList, 0, g_numFriends);
+    self->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
     self->CloseWidgets();
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2AF]);
     return true;
@@ -147,33 +147,33 @@ void CB3OnlinePlayersMenuPage::Update()
         return;
     }
     switch (m_state) {
-    case STATE_0:
+    case STATE_PLAYERS:
         UpdatePlayerList();
         break;
     case STATE_MENU:
         UpdatePlayerMenu();
         break;
-    case STATE_2:
-        PollTab2();
+    case STATE_ADDING_FRIEND:
+        PollFriendPrompt();
         break;
-    case 3:
+    case STATE_TYPING_MAIL:
         UpdateKeyboard();
         break;
-    case STATE_5:
+    case STATE_BLOCK_QUESTION:
         PollMutePrompt();
         break;
-    case STATE_7:
+    case STATE_REVOKE_QUESTION:
         PollFriendRequestPrompt();
         break;
-    case STATE_4:
-        PollPrompt4();
+    case STATE_MAIL_SENT:
+        PollMailSent();
         break;
     }
 }
 
-// FUNCTION: 0x000abb20 ?PollPrompt4@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000abb20 ?PollMailSent@CB3OnlinePlayersMenuPage@@
 // State 4 (a prompt is up): accepting it rebuilds the menu.
-void CB3OnlinePlayersMenuPage::PollPrompt4()
+void CB3OnlinePlayersMenuPage::PollMailSent()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -200,9 +200,9 @@ struct COnlineMenuKeys
     char  m_pad5A[0xA0 - 0x5A];
     short m_shiftPage;                         // +0xA0 page 1
     char  m_padA2[0xAC - 0xA2];
-    short m_AC;                         // +0xAC page 2
+    short m_capsLock;                         // +0xAC page 2
     char  m_padAE[0xB8 - 0xAE];
-    short m_B8;                         // +0xB8 page 3
+    short m_symbols;                         // +0xB8 page 3
 };
 
 // FUNCTION: 0x000abb90 ?UpdateKeyboard@CB3OnlinePlayersMenuPage@@QAEXXZ
@@ -214,7 +214,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
     COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
     if (in->m_back) {
         g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
-        if (m_state == STATE_3) {
+        if (m_state == STATE_TYPING_MAIL) {
             m_state = STATE_MENU;
             g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
         }
@@ -237,13 +237,13 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
     } else if (in->m_shiftPage) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (in->m_AC) {
+    } else if (in->m_capsLock) {
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         bool page3 = false;
         if (in)
-            page3 = in->m_B8 != 0;
+            page3 = in->m_symbols != 0;
         if (page3) {
             g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
             g_sfx.PlayKbSelect();
@@ -269,7 +269,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 // Back to state 0: closes the widgets and shows the persona list again.
 void CB3OnlinePlayersMenuPage::CloseWidgets()
 {
-    m_state = STATE_0;
+    m_state = STATE_PLAYERS;
     if (g_widgetMgr.m_vSelect.m_active)
         g_widgetMgr.m_vSelect.Release();
     if (g_widgetMgr.m_table.m_active)
@@ -320,8 +320,8 @@ static __forceinline void AddItemInline(CB3OnlinePlayersMenuPage *s, int value, 
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
     item->text = g_textBank->strings[textId];
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
     s->m_values[s->m_numItems] = value;
     s->m_numItems++;
 }
@@ -331,8 +331,8 @@ static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int va
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
     item->text = g_textBank->strings[textId];
-    item->enabled = !online;
-    item->highlight = false;
+    item->disabled = !online;
+    item->isNew = false;
     s->m_values[s->m_numItems] = value;
     s->m_numItems++;
 }
@@ -462,22 +462,22 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
         m_menuList.pos++;
         return;
     }
-    if (nav->m_accept && !m_items[m_menuList.pos].enabled) {
+    if (nav->m_accept && !m_items[m_menuList.pos].disabled) {
         g_sfx.PlaySelect();
         switch (m_values[m_menuList.pos]) {
         case 0:
-            m_state = STATE_2;
-            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)PromptCallbackA, this) == 0)
+            m_state = STATE_ADDING_FRIEND;
+            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)FriendAddedCallback, this) == 0)
                 FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
             else
                 FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
             return;
         case 1:
-            m_state = STATE_7;
+            m_state = STATE_REVOKE_QUESTION;
             FeSetPrompt(7, g_textBank->strings[0x43], 5, false);
             return;
         case 2:
-            m_state = STATE_3;
+            m_state = STATE_TYPING_MAIL;
             g_widgetMgr.m_onScreenKeyboard.Show(true, 1);
             g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
             return;
@@ -485,7 +485,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
             g_feFade.m_result = 0x2C;
             break;
         case 4:
-            m_state = STATE_5;
+            m_state = STATE_BLOCK_QUESTION;
             FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
             return;
         case 5:
@@ -509,8 +509,8 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
     }
 }
 
-// FUNCTION: 0x000ac720 ?PollTab2@CB3OnlinePlayersMenuPage@@
-void CB3OnlinePlayersMenuPage::PollTab2()
+// FUNCTION: 0x000ac720 ?PollFriendPrompt@CB3OnlinePlayersMenuPage@@
+void CB3OnlinePlayersMenuPage::PollFriendPrompt()
 {
     if (PromptState() == 2) {
         if (g_game.input.MenuAccept(0)) {
@@ -519,7 +519,7 @@ void CB3OnlinePlayersMenuPage::PollTab2()
         }
     }
 }
-void PromptCallbackB(char flag, void *user);
+void FriendRevokedCallback(char flag, void *user);
 
 // FUNCTION: 0x000ac760 ?PollFriendRequestPrompt@CB3OnlinePlayersMenuPage@@
 // State 7, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back),
@@ -541,7 +541,7 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
         if (entry) {
             blocked = BuddyRosterIsAsked(entry) == 1;
             if (blocked) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
+                g_buddyClient.m_blockDone = (BuddyDoneT)FriendRevokedCallback;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
@@ -593,8 +593,8 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
     }
 }
 
-// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z
-void PromptCallbackB(char flag, void *user)
+// FUNCTION: 0x000ac920 ?FriendRevokedCallback@@YAXDPAX@Z
+void FriendRevokedCallback(char flag, void *user)
 {
     if (flag) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -619,10 +619,10 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
-        g_buddyClient.m_F0User = this;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
-            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
@@ -661,7 +661,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
-#define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
+#define g_friendNames IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
 struct SOnlineAxis3AC0F0
@@ -875,8 +875,8 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                 t->m_cells[row].m_col[col].data = &t->m_caption;
             } else if (col == 0) {
                 bool blocked = false;
-                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
-                    FriendIsBlocked3AC0F0(g_fe_57C2F0 + (unsigned char)(row - 1) * 16, &blocked);
+                if (g_buddyClient.m_connected && row - 1 < g_numFriends)
+                    FriendIsBlocked3AC0F0(g_friendNames + (unsigned char)(row - 1) * 16, &blocked);
                 if (!blocked) {
                     t->m_cells[row].m_col[col].draw = 0;
                     t->m_cells[row].m_col[col].drawText = 0;
@@ -887,8 +887,8 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                 t->m_cells[row].m_col[col].data = &t->m_icons[row - 1];
             } else if (col == 1) {
                 int message = 0;
-                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390) {
-                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
+                if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
+                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_friendNames + (unsigned char)(row - 1) * 16);
                     if (entry)
                         message = BuddyRosterHasMessage(entry);
                 }
@@ -918,17 +918,17 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
 // result prompt (state 4); an empty text rebuilds the menu.
 void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {
-    if (m_state == STATE_3) {
+    if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
         const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
         if (WStrLen(name) > 0) {
             char text[200];
             UnicodeToUtf8(name, text, 200);
-            m_state = STATE_4;
-            g_buddyClient.m_110Done = OnlineShowPrompt;
-            g_buddyClient.m_110User = this;
+            m_state = STATE_MAIL_SENT;
+            g_buddyClient.m_sendDone = SentMailCallback;
+            g_buddyClient.m_sendUser = this;
             int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
-                                                             BuddyErrorCallback, &g_buddyClient));
+                                                             BuddySendCallback, &g_buddyClient));
             if (error == 0) {
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
@@ -944,19 +944,19 @@ void CB3OnlinePlayersMenuPage::OnKeyboardDone()
     }
 }
 
-// FUNCTION: 0x000adee0 ?ResumeFromState3@CB3OnlinePlayersMenuPage@@
+// FUNCTION: 0x000adee0 ?OnKeyboardCancel@CB3OnlinePlayersMenuPage@@
 // State 3 goes back to the menu and closes the keyboard (g_widgetMgr+0xF40).
-void CB3OnlinePlayersMenuPage::ResumeFromState3()
+void CB3OnlinePlayersMenuPage::OnKeyboardCancel()
 {
-    if (m_state == STATE_3) {
+    if (m_state == STATE_TYPING_MAIL) {
         m_state = STATE_MENU;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
     }
 }
 
-// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z
+// FUNCTION: 0x000adf10 ?FriendAddedCallback@@YAXDPAX@Z
 // The answer to a friend request: shows its result as a prompt. Each branch must make its own FeSetPrompt call.
-void PromptCallbackA(char flag, void *user)
+void FriendAddedCallback(char flag, void *user)
 {
     if (flag) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -973,8 +973,8 @@ void CB3OnlinePlayersMenuPage::AddItem(int value, bool enabled, int textId)
 {
     CMenuItem *item = &m_items[m_numItems];
     item->text = g_textBank->strings[textId];
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
     m_values[m_numItems] = value;
     m_numItems++;
 }

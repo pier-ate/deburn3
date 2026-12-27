@@ -67,11 +67,11 @@ inline float UnplacedConstants306(float r) { return r * krKeyGroupGap + r * krPo
 
 void MeasureSpriteGrid(CFeSpriteDef *spr);        // 0x1C4A60 (sprites.cpp)
 
-// These three must stay wrappers: direct calls change the registers of Prepare (0xCDAD0), MoveCursorRight (0xCFDE0) and
+// These three must stay wrappers: direct calls change the registers of PrepareObjects (0xCDAD0), MoveCursorRight (0xCFDE0) and
 // MoveCursorLeft (0xCFCC0).
 static __forceinline bool KbOpenPanel(CB3OnScreenKeyboardComponent *k, char arg)
 {
-    return k->Prepare(arg);
+    return k->PrepareObjects(arg);
 }
 static __forceinline void KbCursorRight(CB3OnScreenKeyboardComponent *k)
 {
@@ -240,11 +240,11 @@ static __forceinline void GlyphUv(SFeGlyphUv &dst, float x, float y, float w, fl
     dst.max = uv.max;
 }
 
-// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ
+// FUNCTION: 0x000cd7f0 ?Prepare@CB3OnScreenKeyboardComponent@@QAE_NXZ
 // Builds the keyboard glyph UV rects for the current language and carves the widget's text
 // buffers (two 64-char strings and 5 x 15 short key labels) out of the front-end text heap.
 // The last glyph must stay outside the loop.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0()
+bool CB3OnScreenKeyboardComponent::Prepare()
 {
     const CVec2 *o;
     switch (g_language) {
@@ -678,10 +678,10 @@ void CB3OnScreenKeyboardComponent::PlaceTextCursor()
     }
 }
 
-// FUNCTION: 0x000cdad0 ?Prepare@CB3OnScreenKeyboardComponent@@QAE_ND@Z
+// FUNCTION: 0x000cdad0 ?PrepareObjects@CB3OnScreenKeyboardComponent@@QAE_ND@Z
 // Opens the keyboard: a panel of 561 x 184 at (48, 200), or a little higher with `arg`, and on it the table of the keys;
 // then empties the text and builds the keys.
-bool CB3OnScreenKeyboardComponent::Prepare(char arg)
+bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
 {
     float y = krPanelStartY;
     int root = g_feFade.m_texDict.m_textureId;

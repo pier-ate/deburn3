@@ -352,7 +352,7 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
             float nodeValue = *(float *)node->m_speeds[link];
             int index = node->m_links->path[link];
             float p = LinkPath(index)->curve.ParamAt(sch->t);
-            g_trafficSystem.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, LinkPath(index), p,
+            g_trafficSystem.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->trailerIdLo, ev->trailerIdHi, LinkPath(index), p,
                                        nodeValue, node->m_times[link][ev->type], ev->arg[0], ev->arg[1], ev->arg[2]);
             node->m_nextEvent[link]++;
         }
@@ -737,7 +737,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
         do {
             if (endPosF < car->pathParam)
                 break;
-            if (car->m_48 == 0) {
+            if (car->exitOffset == 0) {
                 car->gapTable = (int)TakeTable(node, linkIndex, car);
             } else {
                 car->gapTableSlot = 0xFF;
@@ -775,7 +775,7 @@ void __stdcall CRoadNode::FlushLink(int link)
                 else
                     mask = 0;
                 int c0 = ev->type;
-                g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, path,
+                g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->trailerIdLo, ev->trailerIdHi, path,
                                             path->curve.ParamAt(ev->param), nodeValue, node->m_times[link][c0],
                                             ev->arg[0], ev->arg[1], ev->arg[2]);
                 i++;

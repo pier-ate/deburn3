@@ -76,7 +76,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     float k19 = 19.0f;
     m_racer = (CTimeRacer *)&g_raceState.racerPool[player].progress;
     m_hasTarget = hasBar;
-    m_cd = b;
+    m_inSeries = b;
     m_barY = 14.0f;
     m_timeText = view->AllocSprite(pool, m_root);
     m_timeBar = view->AllocSprite(pool, m_root);
@@ -164,16 +164,16 @@ struct SRaceTimeRacer
 struct SRaceTimeView
 {
     char            pad00[0x28];
-    CHudSprite     *m_28;               // +0x28
-    CHudSprite     *m_2c;               // +0x2C
-    CHudSprite     *m_30;               // +0x30
+    CHudSprite     *label;               // +0x28
+    CHudSprite     *targetText;               // +0x2C
+    CHudSprite     *targetBar;               // +0x30
     SRaceTimeRacer *racer;              // +0x34
     float           shown;              // +0x38
     int             markValue;          // +0x3C
     char            pad40[0x80 - 0x40];
     UTF16           text[32];           // +0x80
     int             icons[5];           // +0xC0 (overlaps text's tail in this view; only read)
-    int             m_d4;               // +0xD4
+    int             shownMarks;               // +0xD4
 };
 
 
@@ -216,7 +216,7 @@ void __stdcall FormatRaceTime(float time, UTF16 *dst);
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
 {
     SRaceTimeRacer *r = w->racer;
-    w->m_d4 = (int)r->marks;            // the marks pointer itself (Update 0x51FE0 compares it with racer+0x7C)
+    w->shownMarks = (int)r->marks;            // the marks pointer itself (Update 0x51FE0 compares it with racer+0x7C)
     int state = 2;
     if (r->marks && w->shown != NO_TIME) {
         state = r->mode;
@@ -266,7 +266,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         showText = true;
     }
     FormatRaceTime(time, w->text);
-    float x = w->m_30->size.x + w->m_30->pos.x - krTimeTextInset;
+    float x = w->targetBar->size.x + w->targetBar->pos.x - krTimeTextInset;
     float y;
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
@@ -276,14 +276,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             pos.x = x;
             y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->m_2c->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->text, 0x61, FLT_MAX);
+            w->targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->text, 0x61, FLT_MAX);
         }
     }
     if (showText) {
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->m_28->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
+        w->label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
     } else {
         // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
@@ -296,7 +296,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         CVec2 size(krTimeMedalSize, krTimeMedalSize);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, 13.5f);
-        w->m_28->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
+        w->label->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
     }
 }
 
@@ -411,7 +411,7 @@ static __forceinline CVec4 HudColour(float x, float y, float z, float w)
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
-    m_174 = 0;
+    hudLayout = 0;
     g_positionWidgetHdr0.owner = this;
     g_positionWidgetHdr0.next = 0;
     g_lapWidgetHdr0.owner = this;
@@ -477,16 +477,16 @@ void CB3HUDManager::Construct()
         players[i].rectMin.Set(0.0f, 0.0f);
         i++;
     } while (i < 2);
-    colourF0 = HudByteColour(255.0f, 255.0f, 220.0f, 255.0f);
+    cream = HudByteColour(255.0f, 255.0f, 220.0f, 255.0f);
     textColour = HudByteColour(249.0f, 249.0f, 128.0f, 255.0f);
     colourHi = HudByteColour(240.0f, 120.0f, 0.0f, 255.0f);
-    colour160 = HudColour(0.0f, 0.0f, 0.0f, 0.75f);
+    shadowColour = HudColour(0.0f, 0.0f, 0.0f, 0.75f);
     barColour = HudColour(1.0f, 1.0f, 1.0f, 1.0f);
-    white = HudByteColour(141.0f, 185.0f, 255.0f, 255.0f);
+    lightBlue = HudByteColour(141.0f, 185.0f, 255.0f, 255.0f);
     colourMid = HudByteColour(194.0f, 41.0f, 35.0f, 255.0f);
     colourLo = HudByteColour(249.0f, 240.0f, 40.0f, 255.0f);
     HudResetSigns();
-    m_178 = 1;
+    setupStage = 1;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

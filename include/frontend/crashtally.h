@@ -24,13 +24,13 @@ public:
     bool Open();                        // 0xB5770 (this=EDI)
     void ResetTally();                  // 0xB69A0 (this=EAX)
     void FreeRows();                    // 0xB69E0 (this=EAX)
-    int  GetCount(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
+    int  BonusTexture(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
     int  AddPoints(int mode, int idx);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX; mode must stay first)
     void AddTallyRow(bool first, int count, int points);   // 0xB6D00 (first=AL, this=ECX, ret 8)
 
     char          m_0c[4];
     CFeTally      m_tally;              // +0x10
-    CGt2dFrame   *m_root;               // +0x70 the node of the big texts and icons (CFeTallyObj::m_layerW)
+    CGt2dFrame   *m_root;               // +0x70 the node of the big texts and icons (CFeTallyObj::m_root)
     CGt2dFrame   *m_rowNodes[2];        // +0x74 the node of each player's row of small icons
     CFeSprite    *m_rows[2][5];         // +0x7C
     CTexture     *m_textures[8];        // +0xA4 HUD_crash_*: bonuses 1 to 7, and the one of a stolen score
@@ -41,7 +41,7 @@ public:
     int           m_countedIcon;        // +0xDC the small icon that was counted last, -1 = none
 };
 
-typedef char CheckSize_C_vt_003AB488[sizeof(CB3AftermathComponent) == 0xe0 ? 1 : -1];
+typedef char CheckSize_CB3AftermathComponent[sizeof(CB3AftermathComponent) == 0xe0 ? 1 : -1];
 
 // 0xB5D80 (widgets/crashtallysprites): starts a tally row of type `type` on w (type=EAX, arg=ECX, w=EDX, extra
 // on the stack, ret 4). The parameters must stay in this order.

@@ -155,7 +155,7 @@ bool CB3OnlineStage::Start()
         g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
         g_hudManager.layoutMode = 1;
         g_audioNumPlayers = 1;
-        g_hudManager.m_174 = hudLayout;
+        g_hudManager.hudLayout = hudLayout;
         g_hudManager.players[1].rectMin.x = 0.0f;
         g_hudManager.players[1].rectMin.y = 0.0f;
         g_hudManager.players[1].rectMax.x = 0.0f;

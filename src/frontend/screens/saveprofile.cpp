@@ -90,7 +90,7 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x109, 3);
-        g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+        g_widgetMgr.m_onScreenKeyboard.Prepare();
         return true;
     }
     s->m_step = 0;
@@ -100,7 +100,7 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     StartPreSaveCheck();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);

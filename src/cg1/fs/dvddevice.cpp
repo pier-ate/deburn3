@@ -42,7 +42,7 @@ CDvdFile *CDvdDevice::NextRequest()
 }
 
 // FUNCTION: 0x001b3d40
-int CFileDevice::Slot0(int)
+int CFileDevice::Exists(int)
 {
     return 1;
 }
@@ -50,7 +50,7 @@ int CFileDevice::Slot0(int)
 // FUNCTION: 0x001b3d50
 int CFileDevice::GetStatus()
 {
-    return m_04;
+    return m_deviceStatus;
 }
 
 // FUNCTION: 0x001b3d60

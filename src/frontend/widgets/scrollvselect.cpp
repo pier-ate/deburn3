@@ -223,7 +223,7 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
     if (index >= 0 && index < m_list->count) {
         CMenuItem *item = &m_items[index];
         text = item->text;
-        if (m_showGreyed && item->enabled)
+        if (m_showGreyed && item->disabled)
             colour = g_feFade.m_highlight;
     } else {
         text = kSpaceText;
@@ -238,7 +238,7 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
     spr->SetupFontText(height, font, &anchor, &pivot, &colour, text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
 }
 
 // FUNCTION: 0x000e32f0
@@ -388,7 +388,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
             return;
         m_pulseTime += dt;
         float f = FlashValue(m_pulseTime);
-        m_labels[m_centreRow]->m_2C = f;
+        m_labels[m_centreRow]->drawParam = f;
         return;
     }
     case 3:
@@ -399,7 +399,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
             m_shown = -1;
             for (int i = 0; i < m_rows; i++) {
                 if (i == keep)
-                    m_labels[i]->m_2C = -1.0f;
+                    m_labels[i]->drawParam = -1.0f;
             }
         }
         float a, b;

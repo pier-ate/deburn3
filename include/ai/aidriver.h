@@ -37,7 +37,7 @@ public:
     char    m_pad19E0[0x1A00 - 0x19E0];
     CAIPlanner m_planner;                       // +0x1A00
     char    m_pad21A0[0x2410 - 0x21A0];
-    unsigned char m_2410;                       // +0x2410
+    unsigned char m_checkpoint;                       // +0x2410
     char    m_pad2411[0x2440 - 0x2411];
     struct CCarEntity *m_car;                       // +0x2440
     char    m_pad2444[0x245E - 0x2444];

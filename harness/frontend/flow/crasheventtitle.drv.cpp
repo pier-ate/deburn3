@@ -14,7 +14,7 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 extern "C" char g_viewSlotStorage[0x100];
 char g_viewSlotStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_viewSlot4CFAD0_@@3VCViewSlot@@A=_g_viewSlotStorage")
+#pragma comment(linker, "/alternatename:?g_viewSlot0@@3VCViewSlot@@A=_g_viewSlotStorage")
 extern "C" char g_widgetMgrStorage[0x10000];
 char g_widgetMgrStorage[0x10000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

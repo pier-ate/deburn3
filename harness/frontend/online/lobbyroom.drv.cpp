@@ -49,7 +49,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void CB3ChatDisplayComponent::Prepare(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
 bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
@@ -107,7 +107,7 @@ void AlignedCaller(int n)
 {
     ONL_ALIGNED_FRAME();
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
-    menu->PollLeavePrompt();
+    menu->PollFriendPrompt();
     menu->PollMailSentPrompt();
     menu->LeaveState();
     menu->PollLobbyRequest();
@@ -118,7 +118,7 @@ void AlignedCaller2(int n)
     CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     g_widgetMgr.m_prompts.Prepare((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
-    menu->PollLeavePrompt();
+    menu->PollFriendPrompt();
     menu->PollMailSentPrompt();
     menu->LeaveState();
     menu->PollLobbyRequest();
@@ -139,7 +139,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     menu->ShowPlayerMenu();
     menu->UpdateSendingMail();         // 0xA718D (Update state 5)
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
-    ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
+    ALIGN_TAKE((g_alignTaken = (void *)&LobbyAddUserCallback, g_alignTaken = (void *)&LobbyBanBuddyCallback));
 }
 
 // Other game callers of WStrFormat (0x2C0B8 style, as in wstring.drv.cpp) pass real %1..%4

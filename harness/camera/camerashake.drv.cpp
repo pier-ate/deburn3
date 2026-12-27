@@ -9,9 +9,9 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
 
-void CFlowSink::V00() {}
-void CFlowSink::V01() {}
-void CFlowSink::Notify(void *what) { g_sink = (int)what; g_fp(); }
+void CFlowSink::Construct() {}
+void CFlowSink::Destruct() {}
+void CFlowSink::Prepare(void *what) { g_sink = (int)what; g_fp(); }
 
 CB3BehaviourEffect g_blends[2];
 
@@ -61,7 +61,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, CFlowBlend *b, float t
     g_blends[i].Start(0, 1);            // 0x1680db: add eax,0x500; mov edx,1; xor ecx,ecx
     g_blends[i].Start(1, 1);
     // 0x15B7F7: push [ebx+0xC]; mov esi, 0x3F7140; call; the results are summed.
-    g_waveOut = BlendWaveValue(&g_waves[0], b->m_0C) + BlendWaveValue(&g_waves[1], b->m_0C) * 2.0f;
+    g_waveOut = BlendWaveValue(&g_waves[0], b->m_time) + BlendWaveValue(&g_waves[1], b->m_time) * 2.0f;
     b->Update(g_obj, t);
     b->Reset();
     if (b->Begin(t))

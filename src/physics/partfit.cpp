@@ -88,8 +88,8 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     def = def_;
     model = def_->model;
     PartProbeExtents((const SPartMesh *)((char *)def_->model + 0x1060), (CPartProbe *)this, m_028);
-    CopyAnchorRow(&m_050, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
-    CopyAnchorRow(&m_060, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
+    CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
+    CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
     def = 0;
     model = 0;
     m_047 = 0;

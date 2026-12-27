@@ -12,8 +12,8 @@ public:
     virtual void Construct();               // 0x0002D780 reset
     virtual bool Prepare() { return true; }   // start (0x00029800)
     virtual void Release();
-    virtual void Slot3();
-    virtual void Slot4();
+    virtual void Destruct();
+    virtual void Update();
     virtual void OnEndOfChallenge();               // 0x0002D790 next
     virtual void OnChallengeRestart();               // 0x0002D7A0 restart
     virtual void OnChallengeFinishDriving();
@@ -37,8 +37,8 @@ public:
     virtual void Construct();               // 0x0002D7B0 reset (also slot 2)
     virtual bool Prepare();               // 0x0002D880 start
     virtual void Release();
-    virtual void Slot3();               // NullFunction
-    virtual void Slot4();               // NullFunction
+    virtual void Destruct();               // NullFunction
+    virtual void Update();               // NullFunction
     virtual void OnEndOfChallenge();               // 0x0002D9F0 next race
     virtual void OnChallengeRestart();               // 0x0002DAB0 restart
     virtual void OnChallengeFinishDriving();               // 0x0002D8F0 race finished

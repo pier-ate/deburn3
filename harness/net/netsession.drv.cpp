@@ -21,8 +21,8 @@ int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 extern CNetSession g_netSession;
 // 0x1A9C40, the element constructor Func_FC3D0 passes to ??_H (0x11000): defined so that it does not
 // resolve to the same /FORCE:UNRESOLVED address as ??_H itself (esc245: that alone scored 2).
-struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
-SVehicleFlags *SVehicleFlags::Func_1A9C40() { return this; }
+struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
+SVehicleFlags *SVehicleFlags::EmptyConstructor() { return this; }
 
 static int CrtSink(const char *s) { return *s; }
 static int (*volatile g_crt)(const char *) = CrtSink;

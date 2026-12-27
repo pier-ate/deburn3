@@ -17,20 +17,20 @@ static __forceinline void U2Right(float *f)
     f[25] = f[21] * f[20] - f[23] * f[18];
     f[26] = f[22] * f[18] - f[21] * f[19];
 }
-// 0x1CA080: this=ECX, up=EAX.
-void CListenerRef::SetUp(const CVec3f *up)
+// 0x1CA080: this=ECX, at=EAX.
+void CListenerRef::SetAt(const CVec3f *at)
 {
     float *f = (float *)m_data;
-    CVec3f v = {up->x, up->y, up->z};
+    CVec3f v = {at->x, at->y, at->z};
     *(CVec3f *)(f + 21) = v;
     U2Right((float *)m_data);
     ((unsigned *)m_data)[27] |= 4;
 }
-// 0x1CA130: this=ECX, front=EAX.
-void CListenerRef::SetFront(const CVec3f *front)
+// 0x1CA130: this=ECX, up=EAX.
+void CListenerRef::SetUpVector(const CVec3f *up)
 {
     float *f = (float *)m_data;
-    CVec3f v = {front->x, front->y, front->z};
+    CVec3f v = {up->x, up->y, up->z};
     *(CVec3f *)(f + 18) = v;
     U2Right((float *)m_data);
     ((unsigned *)m_data)[27] |= 8;

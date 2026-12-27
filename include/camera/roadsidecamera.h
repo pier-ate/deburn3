@@ -18,16 +18,16 @@ public:
     virtual void Update(CCamOut *out, float dt);   // 0x160080 (callee-pop 8)
 
     char    m_pad04[0x08 - 4];
-    struct CRoadSeg *m_08;      // +0x08 road segment of the shot (from racer +0x18C4)
-    float   m_0C;               // +0x0C fraction along node m_18
-    int     m_10;               // +0x10 racer index into g_raceState.racers
-    int     m_14;               // +0x14 passed to Place
-    unsigned short m_18;        // +0x18 road node of the shot (from racer +0x18C8)
+    struct CRoadSeg *m_road;      // +0x08 road segment of the shot (from racer +0x18C4)
+    float   m_fraction;               // +0x0C fraction along node m_node
+    int     m_racer;               // +0x10 racer index into g_raceState.racers
+    int     m_stream;               // +0x14 passed to Place
+    unsigned short m_node;        // +0x18 road node of the shot (from racer +0x18C8)
     char    m_pad1A[0x1C - 0x1A];
-    int     m_1C;               // +0x1C lane side (0/1) the shot stands on
-    int     m_20;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
+    int     m_lane;               // +0x1C lane side (0/1) the shot stands on
+    int     m_mode;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
                                 //       aiming in Update), other: nothing
 };
-typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(CB3BehaviourTrackSide, m_20) == 0x20 ? 1 : -1];
+typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(CB3BehaviourTrackSide, m_mode) == 0x20 ? 1 : -1];
 
 #endif

@@ -178,7 +178,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     m_pending.m_next->m_prev = &e->node.m_link;
     m_pending.m_next = &e->node.m_link;
     *(float *)&e->m_contactStamp = 0.0f;    // must be stored as a float
-    e->m_48 = 0.0f;
+    e->m_sinceContact = 0.0f;
     e->m_score = 0.0f;
     e->m_closeness = 0.0f;
     e->m_passTime = 0.0f;
@@ -306,13 +306,13 @@ void CB3CrashAnalyser::ApplyContacts()
                     if (car == c->e1->owner) {
                         e->m_contactStamp = c->m_stamp;
                         e->m_passTime = 0.0f;
-                        e->m_48 = e->m_closeness = 0.0f;
+                        e->m_sinceContact = e->m_closeness = 0.0f;
                         e->m_closestTo = 0;
                         e->m_touched = true;
                     }
                 } else {
                     e->m_contactStamp = c->m_stamp;
-                    e->m_closeness = e->m_48 = 0.0f;
+                    e->m_closeness = e->m_sinceContact = 0.0f;
                     e->m_passTime = 0.0f;
                     e->m_closestTo = 0;
                     e->m_touched = true;
@@ -621,7 +621,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
 struct CFlowMsgSrc
 {
     char  pad00[0x0C];
-    float m_0C;                         // +0x0C
+    float m_radius;                         // +0x0C
 };
 struct CFlowMsgArg
 {
@@ -637,7 +637,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
         *out = *out + krFlowFullWeight;
         return true;
     }
-    *out = arg->m_20 / (src->m_0C * 2.0f) + *out;
+    *out = arg->m_20 / (src->m_radius * 2.0f) + *out;
     return true;
 }
 
@@ -730,11 +730,11 @@ float CFlowRay::Reach(const void *dir, const void *pos)
 // A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
 struct CFlowCarVt
 {
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
+    virtual void Update() = 0;
+    virtual void Release() = 0;
+    virtual void StartCrashing() = 0;
+    virtual void StopCrashing() = 0;
+    virtual void PreStep() = 0;
     virtual bool Slot5() = 0;
     char          pad04[0x204 - 4];
     const CMatrix *m_matrix;            // +0x204
@@ -776,7 +776,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)
             e->m_score = FlowEntryScore((CFlowEntryS *)e, (CFlowRecordS *)this);
             if (!car->m_atRest)
                 FlowMoveLeaf(&car->m_matrix->row[3], this, &e->node);
-            e->m_48 = e->m_48 + dt;
+            e->m_sinceContact = e->m_sinceContact + dt;
         }
     } while (++i < m_numEntries);
     Update();

@@ -46,8 +46,8 @@ struct CRaceObjMainView
     char pad0[0x2E1D8];
     bool quit;                          // +0x2E1D8 (0x4D5378)
     char pad2E1D9[0x2E1FC - 0x2E1D9];
-    int  m_2E1FC;                       // +0x2E1FC (0x4D539C)
-    int  m_2E200;                       // +0x2E200 (0x4D53A0)
+    int  textBankBuf;                       // +0x2E1FC (0x4D539C)
+    int  headBankBuf;                       // +0x2E200 (0x4D53A0)
     char pad2E204[0x2E214 - 0x2E204];
     int  state;                         // +0x2E214 (0x4D53B4)
     int  mode;                          // +0x2E218 (0x4D53B8)
@@ -81,8 +81,8 @@ int main()
     g_netSession.Release();
     g_soundMgr.Shutdown();
     g_memoryManager.m_globalText.busy = 2;
-    race->m_2E1FC = 0;
-    race->m_2E200 = 0;
+    race->textBankBuf = 0;
+    race->headBankBuf = 0;
     race->mode = 2;
     race->state = 2;
     g_game.ShutdownRace();

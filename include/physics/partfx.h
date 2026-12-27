@@ -50,8 +50,8 @@ struct CPartFx
     SPartPose  *m_pose;                 // +0x14
     SPartModel *m_model;                // +0x18
     char        pad1C[0x50 - 0x1C];
-    CVec4       m_50;                   // +0x50
-    CVec4       m_60;                   // +0x60
+    CVec4       m_part2Pos;                   // +0x50
+    CVec4       m_part3Pos;                   // +0x60
 
     void  MarkPart(int id);                                     // 0x128830 (this=ESI, id=EDI)
     CMatrix *ModelPartMatrix(CMatrix *out, int part);           // 0x128680 (this=EAX, part=ECX, out=EBX, returns out)
@@ -170,7 +170,7 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     float          m_wearBefore[6];            // +0x160
     float          m_nearestDist;               // +0x178
     float          m_hitStrength;               // +0x17C
-    float          m_180;               // +0x180
+    float          m_fullHitStrength;               // +0x180
     signed char    m_nearestPartA;               // +0x184 (part kind of the first pair member)
     signed char    m_nearestPartB;               // +0x185
     char           pad186[2];

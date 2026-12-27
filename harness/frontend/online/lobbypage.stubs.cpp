@@ -45,8 +45,8 @@ extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag)
     return (LobbyInfoT *)g_f34Esc2[4];
 }
 PIN_FUNC(LobbyApiGetInfo);
-// 0x1BB530 CLobbyClient::GetPlayerPing: this=EDI (kept), name and out on the stack, ret 8; calls out.
-bool CLobbyClient::GetPlayerPing(const char *name, int *out)
+// 0x1BB530 CLobbyClient::GetPlayerRank: this=EDI (kept), name and out on the stack, ret 8; calls out.
+bool CLobbyClient::GetPlayerRank(const char *name, int *out)
 {
     CONV_STACK(name);
     CONV_STACK(out);
@@ -105,7 +105,7 @@ void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char flag, bool a, bool b)
     g_f34Clob();
     g_f34Sink[8] = a + b;
 }
-// 0xF1DB0 CB3VSelectComponent::Func_F1DB0 and 0xE2CE0 CB3ScrollBarComponent::Release: this=ECX.
+// 0xF1DB0 CB3VSelectComponent::DoRelease and 0xE2CE0 CB3ScrollBarComponent::Release: this=ECX.
 void CB3VSelectComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
 void CB3ScrollBarComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
 void CB3ScrollBarComponent::UpdateFrame(int arg) {}

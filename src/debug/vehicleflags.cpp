@@ -10,15 +10,15 @@
 #include "debug/entitymgr.h"
 
 // FUNCTION: 0x001a98c0
-bool SVehicleFlags::Func_1A98C0()
+bool SVehicleFlags::IsOutsideStream()
 {
-    return m_216 == -1;
+    return m_streamSection == -1;
 }
 
 // FUNCTION: 0x001a98d0
 int SVehicleFlags::Func_1A98D0()
 {
-    if (m_216 != -1 && m_1352)
+    if (m_streamSection != -1 && m_wheelsCollided)
         return 0;
     return 1;
 }

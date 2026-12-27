@@ -197,11 +197,11 @@ void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pa
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
 {
     int   m_20;
-    float m_24;                         // blink triangle waves (0xD7730)
-    float m_28;
-    float m_2c;
-    float m_30;
-    unsigned char m_34, m_35, m_36;     // bytes: 0xD7610's callers push 0x40 / 0x40 / 0xFF
+    float m_pulse;                         // blink triangle waves (0xD7730)
+    float m_outlinePhase;
+    float m_scale;
+    float m_angle;
+    unsigned char m_icon, m_outlineIcon, m_number;     // bytes: 0xD7610's callers push 0x40 / 0x40 / 0xFF
     char  m_37;
 };
 
@@ -237,8 +237,8 @@ struct SPickList5
 struct SPickList2 { struct SUiItem *items; int count; };
 extern SPickList5 g_crashEventPaths[];        // 0x00419B90
 extern SPickList2 g_eventPaths[];        // 0x0041A360
-extern float g_fe_39F530[];             // 0x0039F530 per track (const data in the game)
+extern float g_trackOutlineSides[];             // 0x0039F530 per track (const data in the game)
 
-typedef char CheckSize_C_vt_003AB4D0[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];
+typedef char CheckSize_CB3SatNavComponent[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];
 
 #endif

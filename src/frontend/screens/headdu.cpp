@@ -47,7 +47,7 @@ struct CTextBankFile
 
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
-#include "game/eventrequest.h"          // g_eventRequest.m_176 (0x463C66)
+#include "game/eventrequest.h"          // g_eventRequest.m_languagePicked (0x463C66)
 
 enum { TEXT_LANGUAGE_PROMPT = 0x97C };
 
@@ -170,8 +170,8 @@ void CB3LanguageSelectPage::Update()
             g_game.SetTextBank(m_globalBuf);
             g_game.SetHeadBank(m_headBuf);
             m_state = 0x17;
-            g_feFade.m_pad = g_game.input.m_b38;
-            g_eventRequest.m_176 = true;
+            g_feFade.m_pad = g_game.input.acceptPad;
+            g_eventRequest.m_languagePicked = true;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

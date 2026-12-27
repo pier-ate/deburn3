@@ -1,7 +1,7 @@
 // Shared stand-ins for the p23_fe screen harnesses (include after screen_standins.h and the screenviews.h
 // header). Select the pieces with P23_* before including.
 //   P23_ICONSETUP 0xCB470 CB3ImageRowComponent::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
-//   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
+//   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / LayPattern (this=ESI)
 //   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
 //   P23_C9F50     0xC9F50 CB3HelpBarComponent::Prepare (this=ECX)
 //   P23_D5DD0     0xD5DD0 CB3ReplaySymbolComponent::Prepare (this=EBX)
@@ -40,7 +40,7 @@ void CB3BackgroundComponent::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     SS_NEED();
     g_ssClob();

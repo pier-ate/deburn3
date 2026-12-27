@@ -19,7 +19,7 @@ __forceinline void OnlineScreenAccept()
 {
     g_feFade.m_result = 1;
     g_feFade.m_startFlag = false;
-    g_feFade.m_pad = g_game.input.m_b38;
+    g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = 3;
     PlayFeStartSound();

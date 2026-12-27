@@ -65,23 +65,23 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad1DA[0x1DC - 0x1DA];
     float           m_targetAcross;     // +0x1DC how far across the lane m_targetPoint lies, 0..1 (0x178190)
     float           m_carAcross;        // +0x1E0 the same for the car (0x175B10)
-    float           m_1e4;              // +0x1E4
-    float           m_1e8;              // +0x1E8
+    float           m_oncomingWait;              // +0x1E4
+    float           m_oncomingTimeLeft;              // +0x1E8
     float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
-    bool            m_1f0;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
+    bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
     bool            m_1f1;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2
-    char            m_1f3;              // +0x1F3
+    char            m_wideApex;              // +0x1F3
     int             m_cornerSide;              // +0x1F4
     int             m_cornerStage;              // +0x1F8
     int             m_cornerKind;              // +0x1FC
     CVec4           m_targetPoint;              // +0x200
-    short           m_node210;          // +0x210
+    short           m_targetNode;          // +0x210
     char            m_driftCorner;      // +0x212
     char            m_213;              // +0x213 the corner's speed is raised by 2 % (0x176150)
     short           m_cornerStartNode;              // +0x214
     short           m_cornerApexNode;              // +0x216
-    short           m_node218;          // +0x218
+    short           m_cornerEndNode;          // +0x218
     char            m_pad21A[0x220 - 0x21A];
     CVec4           m_cornerStart;              // +0x220
     CVec4           m_cornerApex;              // +0x230
@@ -152,7 +152,7 @@ struct __declspec(align(16)) CAIPlanner
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)
     void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX)
-    void UpdateBrakeDistance();         // 0x176150 (ai/aiplanner; this=EDI; called from CB3AITarget::Update 0x175B10)
+    void UpdateRoadSpeed();         // 0x176150 (ai/aiplanner; this=EDI; called from CB3AITarget::Update 0x175B10)
     void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (CB3AITarget; node=EAX, this on the stack; ret 0x14)
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
     void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,

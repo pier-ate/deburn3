@@ -381,13 +381,13 @@ void CFixupHeader::Fixup()
 {
     if (m_20)
         m_20 += (int)this;
-    if (m_24)
-        m_24 = (CFixupRecord *)((int)m_24 + (int)this);
+    if (m_records)
+        m_records = (CFixupRecord *)((int)m_records + (int)this);
     unsigned short i = 0;
     if (m_2C != 0) {
         if (i < m_count) {
             do {
-                CFixupRecord *r = &m_24[i];
+                CFixupRecord *r = &m_records[i];
                 r->a += (int)r;
                 i++;
                 r->b += (int)r;
@@ -397,7 +397,7 @@ void CFixupHeader::Fixup()
     }
     if (m_count > 0) {
         do {
-            CFixupRecord *r = &m_24[i];
+            CFixupRecord *r = &m_records[i];
             r->a += (int)r;
             i++;
             r->b += (int)r;

@@ -27,6 +27,6 @@ public:
     char       m_251[7];
 };
 
-typedef char CheckSize_C_vt_003AB4B8[sizeof(CB3ControllerRemovedComponent) == 0x258 ? 1 : -1];
+typedef char CheckSize_CB3ControllerRemovedComponent[sizeof(CB3ControllerRemovedComponent) == 0x258 ? 1 : -1];
 
 #endif

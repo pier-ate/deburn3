@@ -70,6 +70,6 @@ struct CRaceResult
 
 // 0x00197750 (result=EAX, progress on the stack, ret 4). Really a member of CRaceProgress
 // (game/racers.h) with `this` on the stack, declared as the equivalent __stdcall function.
-void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress);
+void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progress);
 
 #endif

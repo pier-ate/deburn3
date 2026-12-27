@@ -47,8 +47,8 @@ int MakePath(char *dst, const char *root, int size, const char *path, char sep)
 
 // Base-class virtuals (filedevice.cpp); distinct bodies so ICF keeps them apart.
 int g_base;
-int CFileDevice::Slot0(int) { return 1; }
-int CFileDevice::GetStatus() { return m_04; }
+int CFileDevice::Exists(int) { return 1; }
+int CFileDevice::GetStatus() { return m_deviceStatus; }
 CFile *CFileDevice::GetFile(int) { g_base = 9; return 0; }
 
 CHddFile   g_files[4];

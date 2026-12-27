@@ -61,13 +61,13 @@ CB3OnlineLoginToLobbyPage g_screenTos;
 void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
-    g_screenTos.PollAccept();           // this in ESI
+    g_screenTos.PollNewsQuestion();           // this in ESI
     g_screenTos.ShowLoadFailedPrompt(); // this in EAX
 }
 void AlignedCaller2()
 {
     ONL_ALIGNED_FRAME();
-    g_screenTos.ShowDeclinePrompt();
+    g_screenTos.AskShareInfo();
     g_screenTos.ShowLoadFailedPrompt();
 }
 // esc45: a second Init (0xE2880) call site with another pivot, so LTCG cannot fold ShowTermsText's
@@ -93,7 +93,7 @@ __declspec(noinline) void AlignedEntry()
     g_screenTos.HandleLobbyStatus();
     // PollDownload: reached through vs->Update() only (esc45: a direct call from this aligned entry padded
     // ShowTermsText 0xA59A0 and moved its this to the stack).
-    g_screenTos.PollTermsPrompt();
+    g_screenTos.PollShareInfoQuestion();
     StartTosDownload();
     AlignedCaller1();
     AlignedCaller2();

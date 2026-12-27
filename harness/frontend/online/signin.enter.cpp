@@ -96,7 +96,7 @@ bool CB3PassCodeComponent::Init()
     int keep = g_enSink[3];   // esc363: a second value live across the call takes ESI (the game's ESI is a callee arg)
     g_enSink[4] = keep;
     g_enLib(9);
-    m_1C = 0;
+    m_numTyped = 0;
     m_panel = 0;
     g_enSink[5] = keep;
     g_enSink[6] = keep;

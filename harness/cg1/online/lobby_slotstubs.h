@@ -15,7 +15,7 @@ int   CLobbyClient::AbortRequest() { return 3; }
 int   CLobbyClient::GetErrorText(char *out) { *out = 0; return 4; }
 int   CLobbyClient::GetRequestStatus2(int a, int b) { return a + b; }
 bool  CLobbyClient::IsLoggedIn() { return m_loggedIn; }
-int   CLobbyClient::GetUserId() { return m_gameId; }
+int   CLobbyClient::GetGameID() { return m_gameId; }
 void  CLobbyClient::StartGame() { g_lobbySlotSink = 5; }
 bool  CLobbyClient::HasLaunched() { return m_busy; }
 void  CLobbyClient::LaunchComplete() { g_lobbySlotSink = 6; }

@@ -69,7 +69,7 @@ extern int g_language;                          // 0x0045B9BC
 
 // Session fields without names in net/netsession_min.h.
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
-#define g_fe_57C390 IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 g_netSession+0x9A10 (a count)
+#define g_numFriends IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 g_netSession+0x9A10 (a count)
 
 
 

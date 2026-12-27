@@ -147,9 +147,9 @@ void CWaveBank::Init()
         g_esmId2 = 0;
     if (g_esmRegistered)
         return;
-    g_valueDB->m_registry.RegisterFloat("Rpm Modulation Max Amplitude", g_esmGroup, &g_voiceJitterAmp, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Oscillator period", g_esmGroup, &g_voiceJitterPeriod, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Total Modulation Time (seconds)", g_esmGroup, &g_voiceJitterBase, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Rpm Modulation Max Amplitude", g_esmGroup, &g_rpmModulationAmplitude, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Oscillator period", g_esmGroup, &g_rpmModulationPeriod, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Total Modulation Time (seconds)", g_esmGroup, &g_rpmModulationTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Time Till Full Air Saturation", g_esmGroup, &g_esmAirSatTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Full Air Saturation Scalar", g_esmGroup, &g_esmAirSatScalar, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Time to modulate on landing", g_esmGroup, &g_esmLandModTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
@@ -240,17 +240,17 @@ void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
     if (car->m_engineOff) {
         if (car->m_gear > (signed char)set->m_gear) {
             float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
-            set->m_shiftShakeTime = g_voiceJitterBase - rnd * (g_voiceJitterBase * 0.5f);
+            set->m_shiftShakeTime = g_rpmModulationTime - rnd * (g_rpmModulationTime * 0.5f);
         }
     }
     if (set->m_shiftShakeTime > 0.0f && !car->m_engineOff) {
         float ratio;
-        if (g_voiceJitterBase >= set->m_shiftShakeTime)
-            ratio = set->m_shiftShakeTime / g_voiceJitterBase;
+        if (g_rpmModulationTime >= set->m_shiftShakeTime)
+            ratio = set->m_shiftShakeTime / g_rpmModulationTime;
         else
             ratio = 1.0f;
-        float wobble = Sin((float)(unsigned)g_frameCount / g_voiceJitterPeriod);
-        float amp = g_voiceJitterAmp * ratio;
+        float wobble = Sin((float)(unsigned)g_frameCount / g_rpmModulationPeriod);
+        float amp = g_rpmModulationAmplitude * ratio;
         *acc = *acc + amp * wobble;
         set->m_shiftShakeTime = set->m_shiftShakeTime - g_frameTime;
     }
@@ -556,7 +556,7 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
 #define SRC ((const SrcView *)src)
     CB3SoundListener *ctl = (CB3SoundListener *)g_soundMgr.m_listeners.m_listeners[0];
-    if (!ctl->m_0c) {
+    if (!ctl->m_followsCamera) {
         *gainOut = 1.0f;
         *pitchOut = 1.0f;
         return;

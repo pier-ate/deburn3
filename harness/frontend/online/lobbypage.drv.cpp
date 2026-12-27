@@ -97,7 +97,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
             return m_players[i];
     return 0;
 }
-#include "gamemodes/modec.h"            // g_localPlayerKey (its m_32 was g_fe_57C3CA, esc132)
+#include "gamemodes/modec.h"            // g_localPlayerKey (its m_onRedTeam was g_fe_57C3CA, esc132)
 // ---- 0x9FA60's callees ----
 // EA's voice module (non-LTCG, cdecl; pointer arguments escape).
 extern "C" int VoipLocal(VoipRefT *v) { g_onlEsc2[3] = v; g_onlClob(); return g_onlSink[24]; }
@@ -174,8 +174,8 @@ int BuddyTranslateError(int code)
 int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
 PIN_FUNC(BuddyApiSendText);
-void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
-void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void SentMailCallback(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
 // 0xBC490 CB3BuddyDisplayComponent::GetSelectedName: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
 bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
@@ -196,7 +196,7 @@ bool CLobbyClient::SendChat(const char *text)
     g_chatEsc = text;
     return true;
 }
-void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
+void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 
 // The row helpers are `inline` in the game (ClearRow inlines them): keep every call below out of line.
@@ -256,7 +256,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.AddEntry(0x1f, 0xa, false);
     g_screenLobby.ScrollBack();
     g_screenLobby.SetRowCallbacks(a);
-    g_onlSink[6] = OnlineAveragePing();
+    g_onlSink[6] = OnlineAverageRank();
     OnlineLoadGameInfo();
     g_screenLobby.SetRowStyle(a, b);
     g_screenLobby.SetRowBars(a, b);
@@ -272,10 +272,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.UpdateKeyboard();
     g_screenLobby.HandleError(c);
     g_screenLobby.BuildGameOptionsText();
-    if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL
+    if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_onRedTeam))     // callers test AL
         g_onlSink[13] = 1;
-    g_screenLobby.SetRowLabel(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
-    g_screenLobby.SetPlayerHeadsetStatus(g_screenLobby.m_numRows, c, a != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetRowName(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetRowRank(g_screenLobby.m_numRows, c, a != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowIcon(a, (CgsID)b * c, c);
     OnlineCheckLobbyReady();
     g_onlSink[12] = g_screenLobby.GetCarClass((CgsID)b * c);

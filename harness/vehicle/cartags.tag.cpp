@@ -21,7 +21,7 @@ static void (*volatile g_tagFp)() = TagClob;
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB
-void *volatile g_tagEscape[] = { &g_onlineStage, &g_graphicsManager.m_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
+void *volatile g_tagEscape[] = { &g_onlineStage, &g_graphicsManager.m_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.lightBlue, &g_hudManager.colourLo };
 
 // esc676: Set2DTexelBias = the real batch2d.cpp body (r2d6 case file).
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
@@ -35,7 +35,7 @@ static volatile int g_tagFlat, g_tagMet, g_tagEvent;
 // w9b: the real bodies of 0x1941C0 (score.cpp) and 0x19A030 (score_006.cpp), plain (inlinable) as in the game's
 // whole-program link: the game callee writes no XMM register, so the caller keeps values in XMM across the call
 // (the opaque stand-ins clobbered them all).
-bool CRaceProgress::EitherMet(CRaceProgress *other)
+bool CRaceProgress::CheckIfNeedRevenge(CRaceProgress *other)
 {
     signed char otherSlot = *(signed char *)(*(char **)((char *)other + 0xC8) + 0x19BC);
     if (*((char *)this + 0x5B9 + otherSlot) == 0) {

@@ -83,7 +83,7 @@ void CVehicleModelSet::GetStats(int *a, int *b, int *c) const
 struct CAIVoiceView
 {
     char pad00[0xC5];
-    bool m_c5;
+    bool m_inUse;
     char pad_c6[0x168 - 0xC6];
 };
 // What 0x18C2C0 resets of the model object: the input record at +0x19C0 (CPlayerInput's layout).
@@ -160,8 +160,8 @@ bool CB3NetworkCar::PrepareSound()
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
-                if (!((CAIVoiceView *)&set->m_ai[i])->m_c5) {
-                    ((CAIVoiceView *)&set->m_ai[i])->m_c5 = true;
+                if (!((CAIVoiceView *)&set->m_ai[i])->m_inUse) {
+                    ((CAIVoiceView *)&set->m_ai[i])->m_inUse = true;
                     found = &set->m_ai[i];
                     goto have;
                 }

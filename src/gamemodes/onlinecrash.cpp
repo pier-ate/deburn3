@@ -243,7 +243,7 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 void CModeCRacing::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
-        g_raceState.racers[i]->progress.startTimer = krStartCountdown;
+        g_raceState.racers[i]->progress.timeLimit = krStartCountdown;
     CB3StageLogic::OnWorldPrepared();
 }
 

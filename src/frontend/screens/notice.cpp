@@ -43,7 +43,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
-#define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
+#define g_acceptPad IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
 // Update must call ButtonAPressed through this helper: called directly, it takes its parameters in other registers.
@@ -111,7 +111,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         g_widgetMgr.m_promptBar.Refresh();
         FeFaderBegin(w, 4);
         w->Start(0);
-        w->Update();
+        w->LayPattern();
         if (s->needButton)
             g_widgetMgr.m_prompts.Prepare(0x10, 3);
     } else {
@@ -178,7 +178,7 @@ void CB3PlayVideoPage::Update()
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
             w->FadeTo(-1.0f);
-            w->Update();
+            w->LayPattern();
             w->m_fadeTime = s->value;
         } else {
             g_widgetMgr.m_loadingBar.Release();
@@ -211,14 +211,14 @@ void CB3PlayVideoPage::Update()
             g_feFade.m_timer = 0.0f;     // must be set before m_progress
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 2;
-            g_feFade.m_pad = g_fe_4AED44;
+            g_feFade.m_pad = g_acceptPad;
         } else {
             g_feFade.m_startFlag = false;
             g_feFade.m_phase = 3;
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 0;
-            g_feFade.m_pad = g_fe_4AED44;
+            g_feFade.m_pad = g_acceptPad;
         }
         return;
     }

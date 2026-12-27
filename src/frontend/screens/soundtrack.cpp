@@ -35,7 +35,7 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
-#include "input/options.h"            // g_sfxAltMixer
+#include "input/options.h"            // g_musicUsesStreamObj
 #include "cg1/wstring.h"
 #include "cg1/fenode.h"                 // FeTextCellSize, FeDrawIconTextAt
 #include "frontend/fedraw.h"            // DrawFeIcon
@@ -51,7 +51,7 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
 extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids by song choice)
 extern UTF16 g_lineBreak[2];                    // 0x003EAFE0 (.data, the line break)
 int SongFlagsToChoice(unsigned flags);
-void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x837F0
+void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x837F0
 void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x84570 (defined below)
 
 static __forceinline void ResetSoundtrackFader()
@@ -110,12 +110,12 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
         fader.FadeTo(1.0f);
     else
         fader.FadeTo(0.8f);
-    fader.Update();
+    fader.LayPattern();
     g_widgetMgr.m_promptBar.Refresh();
     g_musicPlayer.SetMode(3);
-    SelectSoundtrack(((CMusicPreset *)m_preset)->m_50, this);
+    SelectSoundtrack(((CMusicPreset *)m_preset)->index, this);
     RestartSongPreview(this, m_song);
-    C_vt_003ABED4_Layout(this);
+    LayoutSongList(this);
     return true;
 }
 
@@ -236,7 +236,7 @@ void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);      // 0x8
 
 // FUNCTION: 0x000837f0
 // Lays the song list out: three visible songs, the middle one selected (see the note above SSongLabel).
-void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *s)
+void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
 {
     SSongView *v = (SSongView *)s;
     v->m_song = 0;
@@ -510,11 +510,11 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
         CMusicEntry entry;
         if (((CSoundtrackInfo *)screen->m_preset)->m_isBuiltIn) {
             ((CSoundtrackInfo *)screen->m_preset)->GetSong(song, &entry, 0, 0);
-            WStrCpy(line1, g_textBank->strings[entry.albumId]);
+            WStrCpy(line1, g_textBank->strings[entry.artistNameId]);
             AppendLineBreak(line1);
             WStrCat(line1, g_textBank->strings[entry.titleId]);
             AppendLineBreak(line1);
-            WStrCat(line1, g_textBank->strings[entry.artistId]);
+            WStrCat(line1, g_textBank->strings[entry.albumNameId]);
             WStrCpy(line2, g_textBank->strings[g_songChoiceTextIds[SongChoiceInline(*(unsigned char *)&entry.flags)]]);
         } else {
             WStrCpy(line1, g_lineBreak);
@@ -620,7 +620,7 @@ void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *scree
         *preset = g_musicPreset;
     } else {
         player->LoadSoundtrack(index - 1, preset);
-        preset->m_50 = index;
+        preset->index = index;
     }
     if (*(int *)&screen->m_960[4]) {
         ((CMusicPlayerImpl *)screen->m_player)->SetSoundtrack(preset, 0, screen->m_playOrder);
@@ -687,13 +687,13 @@ void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
     unsigned char *saved = (unsigned char *)&g_options;
     CMusicEntry e;
     for (unsigned i = 0; i < preset.count; i++) {
-        if (*(unsigned char *)&preset.m_54) {
+        if (*(unsigned char *)&preset.isBuiltIn) {
             e = preset.entries[i];
         } else {
-            XGetSoundtrackSongInfo(preset.m_00, i, (PDWORD)&e.m_00, (PDWORD)&e.m_04, 0, 0);
+            XGetSoundtrackSongInfo(preset.id, i, (PDWORD)&e.songId, (PDWORD)&e.length, 0, 0);
             e.titleId = 0xF90;
-            e.artistId = 0xF90;
-            e.albumId = 0xF90;
+            e.albumNameId = 0xF90;
+            e.artistNameId = 0xF90;
         }
         saved[i] = (unsigned char)e.flags;
     }

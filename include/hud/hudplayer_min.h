@@ -13,7 +13,7 @@ struct CB3HUDManager
 {
     CB3HUD players[3];
     char       pad150[0x174 - 0x150];
-    int        m_174;                   // 0x174 the game mode's HUD layout (hudwidget.h)
+    int        hudLayout;                   // 0x174 the game mode's HUD layout (hudwidget.h)
     bool Setup();                       // 0x00052AB0 (this=EBX; hudwidget.h)
 };
 typedef char CheckSize_CHudMin[sizeof(CB3HUDManager) == 0x178 ? 1 : -1];

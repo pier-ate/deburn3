@@ -27,12 +27,12 @@ struct STableTrack                      // 0xC bytes: one row or one column
 {
     float gap;                          // +0x00 in front of it
     float size;                         // +0x04 its height or width
-    bool  m_08;                         // +0x08 true for the rows of the result boards and the captions of the leaderboards
+    bool  flexible;                         // +0x08 true for the rows of the result boards and the captions of the leaderboards
 };
 
 struct STable                           // 0x20 bytes
 {
-    CVec2        m_00;                  // +0x00 always (-1, -1) here
+    CVec2        maxSize;                  // +0x00 always (-1, -1) here
     int          numRows;               // +0x08
     int          numCols;               // +0x0C
     STableTrack *rows;                  // +0x10

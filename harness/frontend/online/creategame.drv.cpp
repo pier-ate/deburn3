@@ -66,7 +66,7 @@ char g_netSessionStorageBE54[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorageBE54")
 void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE54, &g_feFade.m_screen, &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_startFlag, &g_feFade.m_loading, &g_textBank };
 // 0xCD7F0: this=ECX (kept), calls out.
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {

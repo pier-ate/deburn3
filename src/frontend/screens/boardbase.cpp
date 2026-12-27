@@ -89,11 +89,11 @@ extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board'
 void InitBoardLayout()
 {
     SFeGrid *grid = &g_feBoardGrid;
-    grid->m_00 = CVec2(-1.0f, -1.0f);
+    grid->maxSize = CVec2(-1.0f, -1.0f);
     grid->numCols = BOARD_COLS;
     grid->workText = (UTF16 *)g_fe_468678;
     for (int i = 0; i < BOARD_MAX_ROWS; i++) {
-        g_fe_467980[i].m_08 = true;
+        g_fe_467980[i].flexible = true;
         g_fe_467980[i].size = 0.0f;
         g_fe_467980[i].gap = 0.0f;
         for (int j = 0; j < BOARD_COLS; j++) {
@@ -103,7 +103,7 @@ void InitBoardLayout()
         }
     }
     for (int i = BOARD_MAX_ROWS; i < BOARD_MAX_ROWS + BOARD_COLS; i++) {
-        g_fe_467980[i].m_08 = false;
+        g_fe_467980[i].flexible = false;
         g_fe_467980[i].size = 0.0f;
         g_fe_467980[i].gap = 0.0f;
     }
@@ -132,7 +132,7 @@ void InitBoardLayout()
 
 // FUNCTION: 0x0008a2b0
 // Adds a row to the first free place of the board.
-void CB3OnlineCrashResultsPage::ApplyDecrease(int arg)
+void CB3OnlineCrashResultsPage::StoreRow(int arg)
 {
     const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
     for (int i = 0; i < 8; i++) {       // the rows of g_onlineBoard

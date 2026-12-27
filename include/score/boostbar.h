@@ -31,8 +31,8 @@ struct __declspec(align(16)) CBoostFlame
 struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 {
     CBoostBar *m_self;                  // +0x00 points at itself after Reset
-    float      m_04;
-    float      m_08;
+    float      m_speedBlur;
+    float      m_blurStrength;
     float      m_0c;
     float      m_10;
     float      m_flame;                 // +0x14 flame strength: 2.0 when a boost starts, then decays
@@ -42,7 +42,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_startTime;             // +0x24 race time the current boost started (-1)
     float      m_endTime;               // +0x28 race time the last boost ended (-1)
     int        m_2c;
-    int        m_30;
+    int        m_level;
     float      m_size;                  // +0x34 capacity (g_boostBarSizes[level])
     float      m_fill;                  // +0x38
     float      m_earned;                // +0x3C total ever added
@@ -53,10 +53,10 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     bool       m_full;                  // +0x50 keeps the bar full
     bool       m_infinite;              // +0x51 keeps the bar full too
     bool       m_boosting;              // +0x52
-    bool       m_53;
+    bool       m_boostRelease;
     bool       m_54;
-    bool       m_55;
-    bool       m_56;
+    bool       m_locked;
+    bool       m_usedWhileLocked;
     char       m_pad57;
 
     bool Reset();                       // 0x17A3C0 (this=ESI)

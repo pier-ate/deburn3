@@ -429,7 +429,7 @@ void CPartFx::MarkPart(int id)
 
 #pragma inline_depth(0)                 // the game calls CVec4::Length (0x13C10) out of line here
 // FUNCTION: 0x00128860
-// The pose matrix of a part type: types 2 and 3 are an identity basis at the anchor (m_50 / m_60) with
+// The pose matrix of a part type: types 2 and 3 are an identity basis at the anchor (m_part2Pos / m_part3Pos) with
 // its x pulled towards the model's reference point by the pose's scale; the rest are pose slots.
 CMatrix CPartFx::PartMatrix(int part)
 {
@@ -440,7 +440,7 @@ CMatrix CPartFx::PartMatrix(int part)
         m.row[0].v = g_vecX.v;
         m.row[1].v = g_vecY.v;
         m.row[2].v = g_vecZ.v;
-        memcpy(&m.row[3], &m_50, sizeof(CVec4));
+        memcpy(&m.row[3], &m_part2Pos, sizeof(CVec4));
         float len = m_pose->mats[0x1F].row[0].Length();
         float ref = m_model->slot[3].pos.x;
         // Must be a reference: it keeps the calls of PartMatrix whose result SidewaysDeformation does not use.
@@ -453,7 +453,7 @@ CMatrix CPartFx::PartMatrix(int part)
         m.row[0].v = g_vecX.v;
         m.row[1].v = g_vecY.v;
         m.row[2].v = g_vecZ.v;
-        memcpy(&m.row[3], &m_60, sizeof(CVec4));
+        memcpy(&m.row[3], &m_part3Pos, sizeof(CVec4));
         float len = m_pose->mats[0x1F].row[0].Length();
         float ref = m_model->slot[3].pos.x;
         float &x = m.row[3].x;
@@ -473,9 +473,9 @@ CVec4 CPartFx::PartPos(int part)
     CONV_STACK_THIS();
     switch (part) {
     case 2:
-        return m_50;
+        return m_part2Pos;
     case 3:
-        return m_60;
+        return m_part3Pos;
     default:
         return m_model->slot[g_partSlotTable[part]].pos;
     }
@@ -762,8 +762,8 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
     case 2:
     case 3:
     {
-        CVec4 a = m_50;
-        CVec4 b = m_60;                 // must be reused for the other end's position below
+        CVec4 a = m_part2Pos;
+        CVec4 b = m_part3Pos;                 // must be reused for the other end's position below
         float d = a.x - b.x;
         float other, num;
         if (part == 2) {
@@ -993,9 +993,9 @@ static __forceinline CVec4 WheelPartPos(CPartDyn *dyn, int part)
 {
     CPartFx *fx = (CPartFx *)dyn;
     if (part == 2)
-        return fx->m_50;
+        return fx->m_part2Pos;
     if (part == 3)
-        return fx->m_60;
+        return fx->m_part3Pos;
     return fx->m_model->slot[g_partSlotTable[part]].pos;
 }
 
@@ -1754,7 +1754,7 @@ struct SSkinModel                       // the skin tables of the part model (SC
 // 2/3/6 and whose rest x (model +0xD30 + 0x40i) exceeds 0.1 are mirrored: the mirrored position (x negated,
 // through the pair bones g_partPairTable) is compared with the blended one, and the difference direction becomes
 // the part's basis (type 6: MakeBasis 0x121C00 with the old up row; kind 2: LookBasis about the cross product).
-// Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
+// Unless the effects object is flagged (+0x47) the six wheels do the same from wheelRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
 
@@ -1883,10 +1883,10 @@ void __stdcall BlendPartSkin(void *record)
         }
         float rest = 1.0f - sum;
         AddScaled(ab.a, axes, rest);
-        pos.v = fx->model->bodyRest[k].row[3].v;
-        float oldY = fx->damage->body[k].row[3].y;
-        fx->damage->body[k].row[3] = TransformPoint(ab.a, pos);
-        float &y = fx->damage->body[k].row[3].y;
+        pos.v = fx->model->wheelRest[k].row[3].v;
+        float oldY = fx->damage->wheelMatrix[k].row[3].y;
+        fx->damage->wheelMatrix[k].row[3] = TransformPoint(ab.a, pos);
+        float &y = fx->damage->wheelMatrix[k].row[3].y;
         float delta = y - pos.y;
         y = oldY;
         SCarBody *&car = (SCarBody *&)fx->car;    // must be a reference
@@ -2596,7 +2596,7 @@ void SidewaysDeformation(SCarPartFx *fx)
     }
     for (int k = 0; k < count; k++, first++) {
         if (fx->damage->wheelState[first] == 0)
-            CopyMatrixRows(&fx->damage->body[first], RotateAbout(&fx->damage->body[first], &rotFull, &fx->damage->body[first].row[3]));
+            CopyMatrixRows(&fx->damage->wheelMatrix[first], RotateAbout(&fx->damage->wheelMatrix[first], &rotFull, &fx->damage->wheelMatrix[first].row[3]));
     }
     if (wide) {
         int types[2] = {0, 1};
@@ -2785,7 +2785,7 @@ void CPartDyn::WorkInHit()
             PosePart((CPartFx *)fx, g_partPairTable[ka]);
             PosePart((CPartFx *)fx, g_partPairTable[kb]);
             BlendPartSkin(fx);
-            HitPartLoad(this, fx->hitStrength, fx->m_180);
+            HitPartLoad(this, fx->hitStrength, fx->fullHitStrength);
         }
         // CSkinData::flags bit 1, tested as a byte after the shift
         if ((unsigned char)(*(unsigned int *)&fx->def->model->hull[0x14] >> 1) & 1) {
@@ -2860,8 +2860,8 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
     w = w + f3 * 0.35f;
     w = w + f2 * 0.35f;
     w = w + f1 * 0.35f;
-    fx->m_070 = w;
-    fx->m_070 = MinF(w, 1.0f);
+    fx->totalWear = w;
+    fx->totalWear = MinF(w, 1.0f);
     SCarDamage *dm = fx->damage;
     if (dm->level != 2) {
         float v = f5 * 3.0f + f2 + f1;
@@ -2915,7 +2915,7 @@ void CPartDyn::Update()
             m_hitStrength = MinF(step, h->dirTime.w);
             *(CVec4 *)m_hitDir = h->dirTime;
             m_hitPos = h->pos;
-            m_180 = 0.0f;
+            m_fullHitStrength = 0.0f;
             h->dirTime.w -= step;
             RunHitStep(this);
             h->kind--;
@@ -3125,7 +3125,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
     clamped = fx->hitStrength < 0.0f ? 0.0f : (fx->hitStrength > 1.0f ? 1.0f : fx->hitStrength);
 #endif
     fx->hitStrength = clamped;
-    fx->m_180 = clamped;
+    fx->fullHitStrength = clamped;
     if (!one2) {
         float lim = g_frameTime * g_k3A7950;
         if (clamped > lim) {
@@ -3197,7 +3197,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     int i;
     for (i = 0; i < 6; i++)
         if (def->model)
-            damage->body[i] = def->model->bodyRest[i];
+            damage->wheelMatrix[i] = def->model->wheelRest[i];
     damage->deformed = 0;
     for (i = 0; i < def->model->numParts; i++)
         damage->partFlags[i] = 0;
@@ -3223,7 +3223,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     fx->model = 0;
     fx->weightClass = 0;
     fx->m_044 = 0;
-    fx->m_070 = 0.0f;
+    fx->totalWear = 0.0f;
     fx->m_03c = 8;
     fx->m_040 = 4;
     fx->m_045 = 0;
@@ -3233,7 +3233,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     fx->pairA = 4;
     fx->pairB = 4;
     fx->hitStrength = 0.0f;
-    fx->m_180 = 0.0f;
+    fx->fullHitStrength = 0.0f;
     fx->hitPos.v = _mm_setzero_ps();
     ((CVec4 *)fx->hitDir)->v = _mm_setzero_ps();
     for (i = 0; i < 4; i++) {

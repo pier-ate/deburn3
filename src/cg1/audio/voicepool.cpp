@@ -43,7 +43,7 @@ inline float UnplacedConstants584(float r) { return r * krStreamStart + r * krSt
 
 // A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
 struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
-struct SVoiceRaw { char pad00[0x134]; int slotId; int m_138; };      // +0x134 slot in the pool's table
+struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
 struct SVoiceFree { char pad[0x10]; SVoiceNode *head; };
 struct SPoolSlot { int id; bool used; char pad05[3]; };
 struct SPoolRaw
@@ -52,11 +52,11 @@ struct SPoolRaw
     SVoiceFree *free;                   // +0x14
     SVoiceNode *head;                   // +0x18
     int         count;                  // +0x1C
-    int         m_20;                   // +0x20 per-slot size (Acquire)
+    int         sliceSize;                   // +0x20 per-slot size (Acquire)
     SPoolSlot  *slots;                  // +0x24
-    int         m_28;                   // +0x28
+    int         wholeSlotId;                   // +0x28
     char        pad2c[4];
-    int         m_30;                   // +0x30 nonzero: every slot is released together
+    int         soleVoice;                   // +0x30 nonzero: every slot is released together
 };
 
 static __forceinline SVoiceNode *PopFreeNode(SPoolRaw *p)
@@ -93,11 +93,11 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
                 }
             }
         }
-        size = p->m_20 * p->count;
-        id = p->m_28;
-        p->m_30 = (int)v;
+        size = p->sliceSize * p->count;
+        id = p->wholeSlotId;
+        p->soleVoice = (int)v;
     } else {
-        size = p->m_20;
+        size = p->sliceSize;
         for (int j = 0; j < p->count; j++) {
             if (!p->slots[j].used) {
                 p->slots[j].used = true;
@@ -108,7 +108,7 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
         id = 0;
       done:;
     }
-    v->m_138 = size;
+    v->memorySize = size;
     v->slotId = id;
     return (CStreamVoice *)v;
 }

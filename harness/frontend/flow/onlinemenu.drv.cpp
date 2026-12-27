@@ -74,7 +74,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool b)
 }
 // 0xADD60 / 0xADEE0: this=EAX.
 void CB3OnlinePlayersMenuPage::OnKeyboardDone() { g_sink[6] = (int)this; g_clob(); }
-void CB3OnlinePlayersMenuPage::ResumeFromState3() { g_sink[7] = (int)this; g_clob(); }
+void CB3OnlinePlayersMenuPage::OnKeyboardCancel() { g_sink[7] = (int)this; g_clob(); }
 
 void CB3OnlineMenuPage::Update() {}
 void CB3OnlineMenuPage::Release() {}

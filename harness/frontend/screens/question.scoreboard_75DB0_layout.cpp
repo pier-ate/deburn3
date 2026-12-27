@@ -95,13 +95,13 @@ extern float g_fe_56AA74;  extern float g_fe_56AA6C;  extern float g_fe_56AA44; 
 extern UTF16 g_fe_467A28[9][5][35];    // f40b: defined in scoreboard.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 pivot; CVec2 scale; float height; int font; const UTF16 *text; int style, m_30; };
 extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
-#define g_fe_56D730 IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
+#define g_feBoardScoreStyle IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
 SFeStyle g_fe_56D660;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SFeStep g_fe_467760[9][5];             // esc491: the shared type (frontend/online/boardinput.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
 // m15w: 0x56D890 is g_fe_56D850.m_40 (scoreboard.drv.cpp), no global of its own
-void *volatile g_lyEscape[] = { g_fe_467A28, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
+void *volatile g_lyEscape[] = { g_fe_467A28, &g_feBoardScoreStyle, g_fe_467760, &g_numLocalRacers,
                                 &g_fe_467738 };
 // The board box metrics are written by name elsewhere in the game, never through a pointer: the game loads
 // each once in 0x759F0 and keeps it across the stores through `screen`. Written here so they aren't constants

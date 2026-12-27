@@ -62,7 +62,7 @@ struct CRacerVtView
 {
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
     virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void Slot8(bool restart);
+    virtual void OnSetActive(bool restart);
 };
 
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
@@ -80,7 +80,7 @@ void CB3OfflineLapEliminatorLogic::Update()
         if (racer->progress.finishReason == FINISH_OUT && !racer->progress.crashing && racer->progress.active &&
             racer->progress.kind == RACERKIND_AI) {
             racer->progress.active = false;
-            ((CRacerVtView *)racer)->Slot8(false);
+            ((CRacerVtView *)racer)->OnSetActive(false);
         }
     }
     if (g_raceState.numActiveRacers == 1) {

@@ -217,7 +217,7 @@ void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
         FriendsScreen()->OnKeyboardDone();
         break;
     case 0x1a:
-        FriendsScreen()->ResumeFromState3();
+        FriendsScreen()->OnKeyboardCancel();
         break;
     case 0x19:
         return;

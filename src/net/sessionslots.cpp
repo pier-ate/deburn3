@@ -170,7 +170,7 @@ void CNetSession::ResetSlots()
         slot->time = 0.0f;
         slot->bestLapTime = 0.0f;
         slot->takedowns = 0;
-        slot->m_30 = 0;
+        slot->carsCrashed = 0;
         slot->crashDamage = 0;
         slot->crashMultiplier = 0;
         slot->cashBonus = 0;
@@ -248,7 +248,7 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
 static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
 {
     float sum = 0.0f;
-    if (s->m_30D80 < 8)
+    if (s->m_numClockReplies < 8)
         return false;
     unsigned char n = s->m_numClockSamples;
     for (unsigned char i = 0; i < n; i++)

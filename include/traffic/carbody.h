@@ -42,8 +42,8 @@ public:
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A;
-    char          m_116B;               // +0x116B
-    float         m_116C;               // +0x116C
+    char          m_crashSteering;               // +0x116B
+    float         m_crashStartHeight;               // +0x116C
 
     CTrailState *Trail() { return (CTrailState *)((char *)this + 0x220); }
 };
@@ -54,9 +54,9 @@ public:
 class CB3TrafficPhysics
 {
 public:
-    virtual void V00();
-    virtual void V01();
-    virtual void V02();
+    virtual void Update();
+    virtual void Release();
+    virtual void StartCrashing();
     virtual void V03();
     // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
     void ReleaseCrashed();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])

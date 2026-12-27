@@ -202,7 +202,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
         PlayFeBackSound();
     }
     if (screen->m_canAccept && player->m_accept != 0) {
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -212,7 +212,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
     float t = screen->m_shownTime + g_timeStep;
     screen->m_shownTime = t;
     if (t > 115.0f) {                   // krPromptScrollDelay's value; must be a plain number
-        int player0 = g_game.input.m_b38;
+        int player0 = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -384,7 +384,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
             ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
             return;
         }
-        int pad = g_game.input.m_b38;
+        int pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -422,7 +422,7 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
             BoardShow2();
             return;
         }
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

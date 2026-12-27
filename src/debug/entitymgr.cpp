@@ -194,8 +194,8 @@ extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cp
 
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
-extern int   g_effectDrawArg;                           // 0x004A1CFC
-extern int   g_effectDrawArg2;                          // 0x004A1D00
+extern int   g_skyDomeUpperIndexData;                           // 0x004A1CFC
+extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
 extern char  g_45BC18[];                                // 0x0045BC18 (placeholder)
 extern char  g_45C698[];                                // 0x0045C698 (placeholder)
 extern int   g_45D120;                                  // 0x0045D120 (placeholder)
@@ -319,9 +319,9 @@ struct SRacerRoadView
     float          frac;                // +0x18CC fraction from the previous split to the next
     int            split;               // +0x18D0
     char           pad18D4[0x18FA - 0x18D4];
-    bool           m_18FA;
+    bool           m_crashing;
 };
-typedef char CheckOff_RacerRoad[offsetof(SRacerRoadView, m_18FA) == 0x18FA ? 1 : -1];
+typedef char CheckOff_RacerRoad[offsetof(SRacerRoadView, m_crashing) == 0x18FA ? 1 : -1];
 
 // A CVec4 built from four stores (the wall colours are set up by the function, not by data).
 struct SWallColour : CVec4
@@ -615,7 +615,7 @@ measured:
         fadeIn = false;
     } else {
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
-        fadeIn = rec->m_18FA == 0;
+        fadeIn = rec->m_crashing == 0;
     }
     // Walk to the end of the first link chain, then back 15 nodes.
     CRoadSeg *rs = seg;
@@ -901,7 +901,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
             RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
         SetViewTransforms((SWaterView *)&g_graphicsManager);
     }
-    SetTrailPassStates();
+    SetWaterPassStates();
     for (i = 0; i < list->count; i++) {
         if (mask & (1u << i)) {
             CMeshGroup *g = &list->groups[i];

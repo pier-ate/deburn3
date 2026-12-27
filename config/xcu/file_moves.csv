@@ -245,11 +245,11 @@ va,name,from,to,row,confidence,kind
 0x1BD870,CLobbyClient::UnlockGame,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD8F0,CLobbyClient::LockGame,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD970,CLobbyClient::FindListEntry,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
-0x1BDF00,BuddyErrorCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
+0x1BDF00,BuddySendCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BDF50,CBuddyClient::FindUser,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BDF80,BuddyAddCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
-0x1BDFD0,BuddyF0Callback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
-0x1BE020,BuddyF8Callback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
+0x1BDFD0,BuddyMuteCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
+0x1BE020,BuddyUnmuteCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BE060,CBuddyClient::RemoveFriend,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BE0F0,CBuddyClient::RemoveBuddy,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BE190,CBuddyClient::Unmute,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge

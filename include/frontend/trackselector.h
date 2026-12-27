@@ -41,6 +41,6 @@ public:
     CFeSprite *m_name;                  // +0x688 text
     int    m_68C;
 };
-typedef char CheckSize_C_vt_003AB568[sizeof(CB3HSelectComponent) == 0x690 ? 1 : -1];
+typedef char CheckSize_CB3HSelectComponent[sizeof(CB3HSelectComponent) == 0x690 ? 1 : -1];
 
 #endif

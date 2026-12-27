@@ -94,7 +94,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 break;
             case 1:
-                g_game.input.m_b3b[0] = 1;
+                g_game.input.padAssigned[0] = 1;
                 g_onlineActivePlayer = (signed char)c;
                 g_netComms.SetVoicePort(c);
                 switch (g_screenMgr.m_multiplayerModeSelect.m_cursor) {

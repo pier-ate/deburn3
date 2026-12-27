@@ -4,23 +4,23 @@
 #define CAMERA_FLOWBLEND_H
 #include "core/matrix.h"
 
-// The CB3PlayerCameraManager (race/playerflow.h) fields these objects touch: SFlowView, and what its m_2DC points to.
+// The CB3PlayerCameraManager (race/playerflow.h) fields these objects touch: SFlowView, and what its m_shakeState points to.
 class CFlowSink
 {
 public:
-    virtual void V00();
-    virtual void V01();
-    virtual void Notify(void *what);    // slot 2
+    virtual void Construct();
+    virtual void Destruct();
+    virtual void Prepare(void *what);    // slot 2
 };
 struct SFlowView
 {
     char             pad000[0x250];
-    char             m_250[0x2DC - 0x250];
-    CFlowSink       *m_2DC;             // +0x2DC
+    char             m_pose[0x2DC - 0x250];
+    CFlowSink       *m_shakeState;             // +0x2DC
     char             pad2E0[0xC20 - 0x2E0];
     unsigned __int64 m_flags;           // +0xC20
     char             padC28[0xC44 - 0xC28];
-    bool             m_C44;             // +0xC44
+    bool             m_live;             // +0xC44
 };
 
 // The interface.
@@ -35,7 +35,7 @@ public:
 
     bool       m_04;                    // +0x04
     SFlowView *m_owner;                 // +0x08
-    float      m_0C;                    // +0x0C
+    float      m_time;                    // +0x0C
     float      m_from;                  // +0x10
     float      m_to;                    // +0x14
     int        m_mode;                  // +0x18
@@ -68,7 +68,7 @@ struct CBlendWave
 struct CFlowPoseObj
 {
     char     pad00[0x10];
-    float    m_10;                      // +0x10 (advanced by the blend)
+    float    m_fov;                      // +0x10 (advanced by the blend)
     char     pad14[0x20 - 0x14];
     CQuatPos m_pose;                    // +0x20
 };

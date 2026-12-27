@@ -10,13 +10,13 @@
 class CEnvFile
 {
 public:
-    virtual void V00();
-    virtual void V01();
-    virtual void V02();
-    virtual void V03();
-    virtual void V04();
-    virtual void V05();
-    virtual void V06();
+    virtual void Open();
+    virtual void Close();
+    virtual void Read();
+    virtual void Write();
+    virtual void Seek();
+    virtual void Update();
+    virtual void Cancel();
     virtual int  Poll();                // slot 7
 };
 
@@ -157,8 +157,8 @@ public:
     int         m_value;                  // +0x580
     int         m_mode;                 // +0x584 (1..0x18; see 0x18B250)
     bool        m_588;
-    bool        m_589;
-    bool        m_58A;
+    bool        m_trackSet;
+    bool        m_eventSet;
     bool        m_sharedTraffic;
 
     void Shutdown();                    // 0x0018BD60 (this EAX; pickups.cpp)

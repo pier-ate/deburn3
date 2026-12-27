@@ -332,7 +332,7 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     ((CGraphicsManager *)self)->m_fullView.fov = -1.0f;
     ((CGraphicsManager *)self)->m_halfViews[0].fov = -1.0f;
     ((CGraphicsManager *)self)->m_halfViews[1].fov = -1.0f;
-    ((CGraphicsManager *)self)->m_80 = 1;
+    ((CGraphicsManager *)self)->m_setupStage = 1;
 }
 
 // FUNCTION: 0x0002f260
@@ -368,7 +368,7 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_hudOn = 1;
     gm->m_coronaPassOn = 1;
     gm->m_viewHasWorld = true;
-    gm->m_80 = 0x17;
+    gm->m_setupStage = 0x17;
     return true;
 }
 

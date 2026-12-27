@@ -24,7 +24,7 @@ struct CGearbox
     float m_engineSpeed;                // +0x54 engine speed, rad/s
     float m_shiftTime;                         // +0x58
     int   m_shifting;                         // +0x5C
-    int   m_60;                         // +0x60 wheels slipping or in the air
+    int   m_wheelsSlipping;                         // +0x60 wheels slipping or in the air
     char  pad64[4];
     unsigned m_randomA;                      // +0x68 low half of a 64-bit id
     unsigned m_randomB;                      // +0x6C high half
@@ -34,8 +34,8 @@ struct CGearbox
     int   m_shiftDownHeld;                         // +0x7C
     int   m_gear;                         // +0x80 -1 = reverse
     int   m_count;                      // +0x84
-    float m_88;                         // +0x88
-    float m_8C;                         // +0x8C
+    float m_shiftUpDelay;                         // +0x88
+    float m_shiftDownDelay;                         // +0x8C
     CCarView *m_owner;                     // +0x90 owning car
     // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
     bool Init(CCarView *owner);
@@ -47,7 +47,7 @@ struct CGearbox
         m_engineSpeed = 0.0f;
         m_shiftTime = 0.0f;
         m_shifting = 0;
-        m_60 = 0;
+        m_wheelsSlipping = 0;
         m_currentMaxRpm = m_maxRpm;
         m_randomB = 0x02B9D6F8;
         m_randomA = 0xFD462907;

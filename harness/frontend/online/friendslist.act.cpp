@@ -110,4 +110,4 @@ bool CB3PromptBarComponent::Refresh()
 struct CAcPinned { __declspec(noinline) void Touch() { g_acSink[11] = (int)this; g_acClob(); } };
 typedef void (CAcPinned::*PFN_AcTouch)();
 PIN_METHOD(CAcPinned, Touch, PFN_AcTouch);
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; return true; }

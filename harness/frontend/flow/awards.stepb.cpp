@@ -42,9 +42,9 @@ void CB3FrontEnd::CloseMovie()
     g_sbSink[31] = v;
 }
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
-// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
+// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 LayPattern: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
-void CB3BackgroundComponent::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
+void CB3BackgroundComponent::LayPattern() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
 bool CB3CreditsComponent::Prepare(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).

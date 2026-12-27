@@ -34,8 +34,8 @@ void FeFreeRootSprite(CFeSpriteDef *node)
 {
     g_sk[0] = (int)node;
     g_clob();
-    g_sk[1] = node->m_28;
-    g_sk[2] = node->m_28 + 1;
+    g_sk[1] = node->drawData;
+    g_sk[2] = node->drawData + 1;
     for (int i = 0; i < g_sk[3]; i++) {
         g_clob();
         g_sk[4] = i;

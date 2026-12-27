@@ -25,9 +25,9 @@ struct SModeSlot
     float          time;                // +0x04 (-1 = unset)
     int            player;              // +0x08 local player index
     bool           armed;               // +0x0C
-    bool           m_0d;                // +0x0D
+    bool           targetShown;                // +0x0D
     bool           active;              // +0x0E
-    bool           m_0f;                // +0x0F
+    bool           wasBoosting;                // +0x0F
     void Release();                     // 0x000279C0 (this=EDX)
     bool Check();                       // 0x00027A60 (this=EDX)
     void Activate();                    // 0x00027920 (this=ESI)
@@ -93,8 +93,8 @@ public:
     virtual bool CanRestart() { return true; }      // folded into 0x29800
 
     char  m_pad44;
-    bool  m_45;                         // +0x45
-    bool  m_46;                         // +0x46
+    bool  m_secondHitPossible;                         // +0x45
+    bool  m_slamCount;                         // +0x46
     char  m_pad47;
     float m_48;                         // +0x48
 };
@@ -263,7 +263,7 @@ public:
     bool  m_4d;                                         // +0x4D
     char  m_pad4E[0x50 - 0x4E];
     float m_nextResetTime[6];                           // +0x50 per racer slot: not before this may a rival be put back near the player
-    char  m_68[2];                                      // +0x68 per player: made a takedown while boostBar.m_55; at the player's
+    char  m_lockedBoostTakedown[2];                                      // +0x68 per player: made a takedown while boostBar.m_locked; at the player's
     char  m_pad6A[0x6C - 0x6A];                         //       next crash all rivals get difficultyType 2
     int   m_shownMedal[2];                              // +0x6C per player: the medal last announced (EMedal)
 };

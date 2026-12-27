@@ -1074,7 +1074,7 @@ bool CEventRequest::Reset()
     m_171 = true;
     *((char *)this + 0x173) = 0;
     m_twoPlayers = false;
-    m_177 = false;
+    m_leaveLobby = false;
     float one = 1.0f;
     *(float *)((char *)this + 0x164) = one;
     *(float *)((char *)this + 0x168) = one;

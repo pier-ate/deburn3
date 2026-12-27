@@ -22,19 +22,19 @@ struct CB3AIDriver
     float   m_earliestTime;             // +0xA00 and at the earliest
     float   m_timeError;                // +0xA04 how far outside the two it was: < 0 late, > 0 early
     float   m_targetSpeed;              // +0xA08 the speed it aims for (UpdateTargetSpeed)
-    float   m_a0c;                      // +0xA0C
+    float   m_catchupAllowedTime;                      // +0xA0C
     unsigned char m_checkpoint;         // +0xA10 CRaceProgress::nextCheckpoint as last seen, 0xFF = none
     unsigned char m_difficulty;         // +0xA11 CalcDifficultyIndex result
-    bool    m_a12, m_a13, m_a14, m_a15, m_a16;   // +0xA12..0xA16
-    bool    m_a17;                      // +0xA17
-    bool    m_a18;                      // +0xA18
-    bool    m_a19;                      // +0xA19
+    bool    m_goodStart, m_driftRight, m_driftLeft, m_driftHeld, m_a16;   // +0xA12..0xA16
+    bool    m_wantsBoost;                      // +0xA17
+    bool    m_boostGranted;                      // +0xA18
+    bool    m_boostHeld;                      // +0xA19
     char    m_padA1A[0xA1C - 0xA1A];
     int     m_matchedCar;                      // +0xA1C
-    float   m_a20, m_a24, m_a28;        // +0xA20..0xA28
-    float   m_a2c;                      // +0xA2C world time at which the boost is granted (-1 = none)
-    bool    m_a30;                      // +0xA30
-    bool    m_a31;                      // +0xA31
+    float   m_a20, m_a24, m_nextGrantTime;        // +0xA20..0xA28
+    float   m_boostGrantTime;                      // +0xA2C world time at which the boost is granted (-1 = none)
+    bool    m_wasTargetAhead;                      // +0xA30
+    bool    m_catchupOver;                      // +0xA31
 
     bool Prepare();                     // 0x1718A0 (this=ESI; the planner at driver+0x1A00, called from CB3AICar::Prepare 0x1706A0)
     void GenerateProfile();             // 0x172870 (this=EAX)
@@ -49,7 +49,7 @@ struct CB3AIDriver
     float CalcCatchupSpeed(float speed);    // 0x1734C0 (this and speed on the stack, ret 8; result XMM0; called from CalculateDesiredSpeed 0x1724F0)
     void CalculateSteerAngle();         // 0x171E30 (this=ESI)
     void CalculateDesiredSpeed();       // 0x1724F0 (this=EAX)
-    void CheckForDrift();               // 0x171BE0 (this=ESI; sets m_a13/m_a14/m_a15 from the steering angle and the racer's heading)
+    void CheckForDrift();               // 0x171BE0 (this=ESI; sets m_driftRight/m_driftLeft/m_driftHeld from the steering angle and the racer's heading)
 };
 
 #endif

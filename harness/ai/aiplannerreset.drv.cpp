@@ -10,10 +10,10 @@ void CAIPlanner::ResetLanes()
 {
     m_cornerStage = 2;
     m_cornerKind = 2;
-    m_node218 = m_node;
-    m_node210 = m_node;
+    m_cornerEndNode = m_node;
+    m_targetNode = m_node;
     m_cornerSide = 5;
-    m_1f3 = 0;
+    m_wideApex = 0;
     m_cornerStartNode = -1;
     m_cornerApexNode = -1;
     m_2a4 = -1;

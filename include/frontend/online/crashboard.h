@@ -66,7 +66,7 @@ public:
     void UpdateInput(const struct COnlinePlayerInput *player);   // 0x8AC70 (this EAX, player on the stack, ret 4)
     void ResetDetail(const struct COnlinePlayerInput *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
     // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
-    void ApplyDecrease(int arg);
+    void StoreRow(int arg);
     void ApplyIncrease(int arg);
     void PollPromptsReady();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
     void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down

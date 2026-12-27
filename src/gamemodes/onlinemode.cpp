@@ -203,8 +203,8 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
     }
     BarSetFull(car->m_racer->progress.boostBar, false);
     CBoostBar &bar = car->m_racer->progress.boostBar;
-    if (bar.m_30 > 0) {
-        int level = --bar.m_30;
+    if (bar.m_level > 0) {
+        int level = --bar.m_level;
         bar.m_size = g_boostBarSizes[level];
         bar.m_rate = g_boostRate[level];
         bar.m_multiplier = g_boostEarningMult[level];
@@ -223,13 +223,13 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
-    if (b->progress.boostBar.m_30 < 3) {
+    if (b->progress.boostBar.m_level < 3) {
         // Must stay: written through `bar`, the level read back through the racer.
         CBoostBar *bar = &b->progress.boostBar;
-        int lvl = ++bar->m_30;
+        int lvl = ++bar->m_level;
         bar->m_size = g_boostBarSizes[lvl];
-        bar->m_rate = g_boostRate[b->progress.boostBar.m_30];
-        bar->m_multiplier = g_boostEarningMult[b->progress.boostBar.m_30];
+        bar->m_rate = g_boostRate[b->progress.boostBar.m_level];
+        bar->m_multiplier = g_boostEarningMult[b->progress.boostBar.m_level];
         // ONLY-MATCHING: the volatile read, as in CBoostBar::Reset 0x17A3C0
         b->progress.boostBar.m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * b->progress.boostBar.m_rate;
     } else if (!b->progress.boostBar.m_full) {
@@ -260,8 +260,8 @@ bool CModeCOnline::OnRaceCarCollision(int eventKind, CCarEntity *carA, CCarEntit
     bool result;
     switch (eventKind) {
     case 1:
-        ScoreMarkMet(&carA->m_racer->progress, carB->m_racer);
-        ScoreMarkMet(&carB->m_racer->progress, carA->m_racer);
+        ScoreMarkTouching(&carA->m_racer->progress, carB->m_racer);
+        ScoreMarkTouching(&carB->m_racer->progress, carA->m_racer);
         break;
     case 2:
         return ConfirmGrinding(carA->m_racer, carB->m_racer);
@@ -314,7 +314,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
             return true;
         }
     } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[4].pressed != 0
-               || (!g_race_4D0767 && !g_race_4D13B7)) {
+               || (!g_introRunning1 && !g_introRunning2)) {
         g_game.state = 4;
         g_crashSceneActive = g_game.loading = false;
         m_loadingTrack = true;
@@ -569,7 +569,7 @@ class CGmLinkView
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
     virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
     virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
@@ -578,8 +578,8 @@ public:
     virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
     virtual int  Kind();                                // slot 37 (+0x94)
     virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage();
-    virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage();
+    virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
     virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
     virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera();
     virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4)
@@ -997,14 +997,14 @@ static __forceinline void MarkPlayers(unsigned char state)
         CNetPlayerCtl *p = reinterpret_cast<CNetPlayerCtl *>(g_netSession.m_players[i]);
         if (p && !(p->m_flags & 1)) {
             unsigned short stamp = (unsigned short)g_netClock;
-            p->m_1650 = state;
+            p->m_event = state;
             if (stamp == 0xFFFF)
                 stamp = 0;
             if (p->m_flags & 2)
                 p->m_flags &= ~2;
             p->m_stamp = stamp;
-            p->m_1643 = 0x14;
-            p->m_1642 = 1;
+            p->m_type = 0x14;
+            p->m_reliable = 1;
             p->m_flags |= 1;
         }
     }

@@ -99,7 +99,7 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
     m_5B = zero;
     m_5C = zero;
     m_5D = zero;
-    m_5E = zero;
+    m_tellOwner = zero;
     m_04 = -1;
     m_08 = -1;
     m_0C = -1;
@@ -308,7 +308,7 @@ void CNetPlayer::Reset(int owner)
 
 struct SPlayerVtable                    // CNetPlayer's virtual functions (that class has a plain pointer to them)
 {
-    virtual void Slot0();
+    virtual void Prepare();
     virtual void Release();             // slot 1
 };
 
@@ -338,7 +338,7 @@ static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
 // has a WORD port, which would be zero-extended at the call).
 struct CNetTransportRaw
 {
-    virtual void Slot0();
+    virtual void Disconnect();
     virtual void SendTo(const void *buf, int len, DWORD addr, DWORD port);
 };
 
@@ -726,7 +726,7 @@ void CNetSession::ClearAllPlayers()
             for (int j = 0; j < NET_PEER_SLOTS; j++) {
                 if (m_peerLink.table.slots[j].id == id) {
                     SPeerSlot *slot = &m_peerLink.table.slots[j];
-                    unsigned char *flag = &slot->m_5E;
+                    unsigned char *flag = &slot->m_tellOwner;
                     if (*flag) {
                         ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
                         *flag = 0;
@@ -1155,7 +1155,7 @@ void CNetSession::FinalisePlayerList()
             for (int j = 0; j < NET_PEER_SLOTS; j++) {
                 if (m_peerLink.table.slots[j].id == id) {
                     SPeerSlot *slot = &m_peerLink.table.slots[j];
-                    unsigned char *flag = &slot->m_5E;
+                    unsigned char *flag = &slot->m_tellOwner;
                     if (*flag) {
                         ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
                         *flag = 0;

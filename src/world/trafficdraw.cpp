@@ -384,7 +384,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
                 CVec4 lp;
-                const CVec4 *box = &d->m_body->boxMin;
+                const CVec4 *box = &d->m_body->boxMax;
                 bb.hi.v = box[0].v;
                 bb.lo.v = box[1].v;
                 lp = TransformPoint(m, eye);
@@ -410,9 +410,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                     list.n++;
                 }
             }
-            d->m_17a &= 0xFD;
+            d->m_placeFlags &= 0xFD;
         } else {
-            d->m_17a |= 2;
+            d->m_placeFlags |= 2;
         }
     }
 
@@ -463,7 +463,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         CB3TrafficVehicle *d = list.e[i].d;
         cars[i] = d;
         lods[i] = list.e[i].lod;
-        stream->SampleLight(d->m_streamSection, &d->m_matrix.row[3], (SLight *)d->m_cc,
+        stream->SampleLight(d->m_streamSection, &d->m_matrix.row[3], (SLight *)d->m_light,
                             DRIVER_DEF(d)->model->boundRadius);
     }
     int nf = flow.n;
@@ -500,19 +500,19 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             CMatrix wheel;
             switch (j) {
             case 0:
-                wheel = (spinA * steer) * model->bodyRest[0];
+                wheel = (spinA * steer) * model->wheelRest[0];
                 break;
             case 1:
-                wheel = (spinB * steer) * model->bodyRest[1];
+                wheel = (spinB * steer) * model->wheelRest[1];
                 break;
             default:
                 if (j % 2 == 0)
-                    wheel = spinA * model->bodyRest[j];
+                    wheel = spinA * model->wheelRest[j];
                 else
-                    wheel = spinB * model->bodyRest[j];
+                    wheel = spinB * model->wheelRest[j];
                 break;
             }
-            DRAW_POSE->body[j] = wheel;
+            DRAW_POSE->wheelMatrix[j] = wheel;
         }
         DRAW_POSE->payloadDropped = 0;
         if (model->numPayloads > 0)

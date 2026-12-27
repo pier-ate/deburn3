@@ -115,7 +115,7 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_torque;         // +0x120
     CVec4         m_pushOut;            // +0x130
     CVec4         m_contactAxis;    // +0x140 the direction of the push, with m_fixedAxis
-    CVec4         m_150;            // +0x150 a point near the last contact
+    CVec4         m_carContactPoint;            // +0x150 a point near the last contact
     CVec4         m_contactPoint;   // +0x160
     CVec4         m_contactNormal;  // +0x170
     CVec4         m_contactPush;    // +0x180
@@ -141,7 +141,7 @@ struct CCarFieldsAfter : public CBefore
     bool          m_atRest;            // +0x20E
     char          pad20F[1];
     char          m_crashed;            // +0x210
-    char          m_211;            // +0x211
+    char          m_touchingCar;            // +0x211
     char          m_touching;            // +0x212
     char          m_pushedBack;     // +0x213
     char          m_fixedAxis;      // +0x214
@@ -174,15 +174,15 @@ struct CCarFieldsAfter : public CBefore
     char          m_inAir;          // +0x1168
     signed char   m_numWheels;      // +0x1169
     char          m_116A;           // +0x116A set to 4 with m_numWheels
-    char          m_116B;           // +0x116B
-    float         m_116C;           // +0x116C
+    char          m_crashSteering;           // +0x116B
+    float         m_crashStartHeight;           // +0x116C
     char          m_1170[0x40];     // +0x1170
-    char          m_11B0[0x20];     // +0x11B0
+    char          m_scrapeEmitter[0x20];     // +0x11B0
     CMatrix       m_hullFaces[6];   // +0x11D0
     char          m_frontFacesOn;   // +0x1350
     char          m_allFacesOn;     // +0x1351
     char          m_wheelsCollided; // +0x1352
-    unsigned char m_flags1353;      // +0x1353
+    unsigned char m_collisionOff;      // +0x1353
     signed char   m_settleFrames;   // +0x1354
     char          pad1355[0x1360 - 0x1355];
     // Copied from the car's tuning record by CopyTuning (0x134710); see physics/vehicletuning.h.
@@ -231,7 +231,7 @@ struct CCarFieldsAfter : public CBefore
     float         m_throttle;           // +0x1400
     float         m_brake;           // +0x1404
     float         m_steer;           // +0x1408
-    float         m_140C;           // +0x140C CCarControls::aux
+    float         m_stickY;           // +0x140C CCarControls::aux
     int           m_1410;           // +0x1410
     float         m_pedal;           // +0x1414
     int           m_1418;           // +0x1418
@@ -261,11 +261,11 @@ struct CCarFieldsAfter : public CBefore
     float         m_invincibleTime; // +0x152C
     float         m_boost;          // +0x1530 also the time since the crash
     float         m_crashResistance;    // +0x1534 scales the impact that counts as a crash
-    float         m_153FTime;       // +0x1538 world time at which m_153F was set
+    float         m_trafficInvulnerableTime;       // +0x1538 world time at which m_trafficInvulnerable was set
     char          m_steerAwaySide;  // +0x153C
     char          m_153D;           // +0x153D
     char          m_behindPlayer;   // +0x153E
-    char          m_153F;           // +0x153F
+    char          m_trafficInvulnerable;           // +0x153F
     char          m_1540;           // +0x1540 touched a surface of type 0x26
     char          pad1541[0x1550 - 0x1541];
 

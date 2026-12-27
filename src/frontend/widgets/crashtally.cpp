@@ -310,7 +310,7 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
 
 // The tally sub-object of the widget (+0x10), and the node its sprites go under (w+0x70; not a layer).
 static __forceinline CFeTallyObj *TallyOf(CB3AftermathComponent *w) { return (CFeTallyObj *)&w->m_tally; }
-static __forceinline int TallyLayer(CB3AftermathComponent *w) { return TallyOf(w)->m_layerW; }
+static __forceinline int TallyLayer(CB3AftermathComponent *w) { return TallyOf(w)->m_root; }
 
 // The tally's sprites go under `parent`; its own sprite is allocated on first use.
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
@@ -414,7 +414,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         g_feFade.m_strings.m_next += 0x10;
         FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
         CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         TallyShowCentre(t, parent, text);
         int row = ++w->m_countedIcon;
@@ -442,7 +442,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             textR = 0;
         }
         CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         TallyShowPair(t, parent, textL, textR);
         int &rowIdx = w->m_countedIcon;
@@ -463,12 +463,12 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         }
         CFeTallyObj *t = TallyOf(w);
         if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
-            int parent = t->m_layerW;
+            int parent = t->m_root;
             TallySetParent(t, parent);
             TallyShowPair(t, parent, 0, 0);
             return;
         }
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         TallyShowCentre(t, parent, 0);
         g_sfx.PlayCashBonus();
@@ -483,9 +483,9 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 9: {
-        int n = w->GetCount(arg);
+        int n = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
         t->Rebuild(parent, n);
@@ -493,10 +493,10 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     }
     case 10: {
-        int a = w->GetCount(extra);
-        int b = w->GetCount(arg);
+        int a = w->BonusTexture(extra);
+        int b = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
         t->RebuildPair(b, parent, a);
@@ -505,10 +505,10 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     }
     case 11: {
-        int a = w->GetCount(extra);
-        int b = w->GetCount(arg);
+        int a = w->BonusTexture(extra);
+        int b = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
+        int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
         t->RebuildPair(b, parent, a);
@@ -520,8 +520,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 12: {
         CFeTallyObj *t = TallyOf(w);
         if (arg == extra && arg && extra) {
-            int n = w->GetCount(arg);
-            TallySetParent(t, t->m_layerW);
+            int n = w->BonusTexture(arg);
+            TallySetParent(t, t->m_root);
             int i = 0;
             if (n) {
                 do {
@@ -539,7 +539,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             }
             g_sfx.PlayCount();
         } else {
-            TallySetParent(t, t->m_layerW);
+            TallySetParent(t, t->m_root);
             int i = 0;
             do {
                 STallySprite *s = (STallySprite *)t->m_extra[i];
@@ -566,7 +566,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
                 g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, true);
         }
         CFeTallyObj *t = TallyOf(w);
-        TallySetParent(t, t->m_layerW);
+        TallySetParent(t, t->m_root);
         int i = 0;
         do {
             RestartSprite((CFeSprite *)t->m_extra[i], 1);
@@ -687,9 +687,9 @@ void CB3AftermathComponent::FreeRows()
 void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
 {
     if (modeA)
-        w->AddTallyRow(true, w->GetCount(modeA), FeTallyPoints(modeA));
+        w->AddTallyRow(true, w->BonusTexture(modeA), FeTallyPoints(modeA));
     if (modeB)
-        w->AddTallyRow(false, w->GetCount(modeB), FeTallyPoints(modeA));
+        w->AddTallyRow(false, w->BonusTexture(modeB), FeTallyPoints(modeA));
     g_sfx.Play(g_sfx.m_channelB, 0x59515E7D68200000ui64, 1.0f, 1.0f, false, 0.2f);
     switch (modeA) {
     case 4:
@@ -759,7 +759,7 @@ void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
 
 // FUNCTION: 0x000b6dc0
 // The texture of bonus `mode` (1-7), despite the name.
-int CB3AftermathComponent::GetCount(int mode)
+int CB3AftermathComponent::BonusTexture(int mode)
 {
     int *textures = (int *)m_textures;
     switch (mode) {

@@ -276,7 +276,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->m_owner = 0xFF;
     c->m_24 = 0.0f;
     c->exitSide = 0;
-    c->m_48 = 0;
+    c->exitOffset = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -342,7 +342,7 @@ struct CRouteView
     CDistanceTable *m_gapTable;               // +0x38
     char            m_pad3C[0x47 - 0x3C];
     unsigned char   m_gapTableSlot;               // +0x47
-    unsigned char   m_48;               // +0x48
+    unsigned char   m_exitOffset;               // +0x48
     char            m_pad49[2];
     unsigned char   m_flags;            // +0x4B
     bool            m_exitSide;               // +0x4C direction (read as a byte, passed on as a bool)
@@ -638,7 +638,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                 if (lat < -3.5f || lat > krRoadWidth)
                     m_owner = TRAFFICCAR_NONE;
             }
-            if (lead->m_17a & 1)
+            if (lead->m_placeFlags & 1)
                 m_owner = 0;
         }
     }
@@ -925,7 +925,7 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
 {
     CTrafficPath *path = GetTrafficPath(m_path);
     unsigned cur = (unsigned) m_pathParam;
-    unsigned end = keep ? cur + 1 : (m_48 > 1 ? cur + 1 : cur + 3);
+    unsigned end = keep ? cur + 1 : (m_exitOffset > 1 ? cur + 1 : cur + 3);
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
     unsigned short last = (unsigned short) end;
@@ -1015,12 +1015,12 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
         }
         if (!scripted && !flags) {
             int offset = node->PickOffset((unsigned char *) & r->m_exitSide, r->m_type, junction->links[LINK_POINT][i], &r->m_24);
-            r->m_48 = offset;
+            r->m_exitOffset = offset;
             r->m_gapTable = node->NextTable(r->m_exitSide, junction->links[LINK_POINT][i], offset, &r->m_gapTableSlot);
         }
         bool minus = r->m_exitSide != 0;
         int pt = junction->links[LINK_POINT][i];
-        int off = r->m_48;
+        int off = r->m_exitOffset;
         const int k = minus ? pt - off : pt + off;
         r->m_laneSpeed = *(float *) node->m_speeds[k];
         CDistanceTable *table = r->m_gapTable;
@@ -1044,7 +1044,7 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
     for (int i = 0; i < path->numLanes; i++) {
         const CLaneEntry *entry = &g_laneEntries[path->lane[i]];
         if (entry->info->key == (int)car->pathParam + 4 + offset) {
-            if (CarCheckLane(car, car->type, &car->exitSide, &car->m_48, entry))
+            if (CarCheckLane(car, car->type, &car->exitSide, &car->exitOffset, entry))
                 car->m_flags |= CARFLAG_PENDING_LINK;
             else
                 car->m_flags &= ~CARFLAG_PENDING_LINK;

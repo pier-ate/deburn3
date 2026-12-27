@@ -345,7 +345,7 @@ public:
     int   m_totalScore;                                         // +0x70
     char  m_pad74[0xF4 - 0x74];
     int   m_deliveredIds[8];                                      // +0xF4 (-1: free)
-    bool  m_114[8];                                     // +0x114
+    bool  m_delivered[8];                                     // +0x114
     bool  m_clearUpRequested, m_hudWasHidden, m_allResultsAreIn, m_nextRoundOrdered, m_firstContinueDone, m_secondContinueDone;     // +0x11C..+0x121
     char  m_pad122[2];
 };
@@ -358,9 +358,9 @@ void ResetCarDamage(CRacer *racer);
 class CRacerSlotObject
 {
 public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
+    virtual void Update();
+    virtual void Release();
+    virtual void StartCrashing();
     virtual void OnBoostRefilled();     // slot 3 (called by 0x241A0)
 };
 

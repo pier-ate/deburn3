@@ -361,7 +361,7 @@ int CrashedCarValue(CBreakerState *state, int car)
     if (i == -1) {
         return 0;
     }
-    float f = ((SFxCar *)car)->m_damage->fx.m_070;
+    float f = ((SFxCar *)car)->m_damage->fx.totalWear;
     if (f < 0.1f) {
         f = 0.1f;
     }

@@ -15,7 +15,7 @@ static volatile char g_lpByte;
 
 // 0x1B6F0 (this=EAX, amount=ECX), a leaf.
 struct SLpClampView { char pad[0x40]; int value; };
-void AddClamped(SProfileRecord *record, int amount)
+void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount)
 {
     SLpClampView *view = (SLpClampView *)record;
     view->value += amount;

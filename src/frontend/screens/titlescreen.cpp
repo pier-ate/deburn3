@@ -147,7 +147,7 @@ void CB3TitleScreenPage::Update()
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         break;
     case 0:
         if (!g_game.input.ButtonAPressed(true, -1))
@@ -167,7 +167,7 @@ void CB3TitleScreenPage::Update()
             *state = 1;
             return;
         }
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         break;
     default:
         return;

@@ -32,7 +32,7 @@ static volatile int g_tickSink;
 bool CInput::ActivePadsConnected()
 {
     for (char i = 0; i < kNumPlayers; i++) {
-        if (m_b3b[i] && pads[padOfPlayer[i]].device->port == -1)
+        if (padAssigned[i] && pads[padOfPlayer[i]].device->port == -1)
             return false;
     }
     return true;

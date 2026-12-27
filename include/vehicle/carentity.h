@@ -40,7 +40,7 @@ struct CCarEntity
     char     padCC8[0x1160 - 0xCC8];
     unsigned short m_surface;           // +0x1160 the kind of road under the car
     char     pad1162[0x1353 - 0x1162];
-    unsigned char m_flags1353;          // +0x1353
+    unsigned char m_collisionOff;          // +0x1353
     char     pad1354[0x13D4 - 0x1354];
     float    m_maxSpeedInBoost; // +0x13D4 a player's or an AI's car
     char     pad13D8[0x13F4 - 0x13D8];
@@ -61,11 +61,11 @@ struct CCarEntity
     int      m_powerslide;      // +0x1524 0 none, 1 left, 2 right, 3 along a wall
     char     pad1528[0x1534 - 0x1528];
     float    m_crashResistance;            // +0x1534 scales the impact it takes to crash the car (1 at the start)
-    float    m_153FTime;        // +0x1538 world time at which m_153F was set
+    float    m_trafficInvulnerableTime;        // +0x1538 world time at which m_trafficInvulnerable was set
     char     m_steerAwaySide;         // +0x153C the side of the last slam (the message on the screen shows it)
     bool     m_153D;            // +0x153D
     char     pad153E;
-    bool     m_153F;            // +0x153F
+    bool     m_trafficInvulnerable;            // +0x153F
     char     pad1540[0x1550 - 0x1540];
     bool     m_fullPhysics;            // +0x1550 (read by CAIDriver::IsCarFlag1550)
     // The next ones only in the cars of the AI drivers.

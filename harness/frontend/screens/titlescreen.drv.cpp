@@ -38,7 +38,7 @@ bool CInput::MenuAccept(char player)
 {
     g_ssSink[10] = player;
     g_ssClob();
-    m_b38 = (char)g_ssSink[11];
+    acceptPad = (char)g_ssSink[11];
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }
@@ -48,7 +48,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
     g_ssSink[14] = player;
     g_ssClob();
     g_ssSink[15] = (int)edge + *(int *)this;
-    m_b38 = (char)edge;
+    acceptPad = (char)edge;
     return g_ssSink[15] != 0;
 }
 

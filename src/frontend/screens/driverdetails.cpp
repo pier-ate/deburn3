@@ -394,10 +394,10 @@ struct SGoalScreenView
     SGoalColumn    columns[5];          // +0x638
     float          col0Gap;               // +0x674
     float          col0Size;               // +0x678
-    bool           m_67C;               // +0x67C
+    bool           col0Flexible;               // +0x67C
     float          col1Gap;               // +0x680
     float          col1Size;               // +0x684
-    bool           m_688;               // +0x688
+    bool           col1Flexible;               // +0x688
     SGoalHook      hooks[5][2];         // +0x68C per row: the description's, the name's; must have two dimensions
     char           m_pad704[0x72C - 0x704];
 };
@@ -424,11 +424,11 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
     v->gridWorkText = v->workText;
     *(CVec2 *)v->gridExtent = CVec2(-1.0f, -1.0f);
     v->col0Gap = 48.0f;
-    v->m_67C = false;
+    v->col0Flexible = false;
     v->col0Size = 304.0f;
     v->col1Size = 136.0f;
     v->col1Gap = 0.0f;
-    v->m_688 = false;
+    v->col1Flexible = false;
     for (int i = 0; i < 5; i++) {
         if (i == 0)
             v->columns[i].x = 0.0f;

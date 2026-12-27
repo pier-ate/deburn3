@@ -54,7 +54,7 @@ void CB3HUDEscapeDistance::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 labelPos(0.0f, krHudTextTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.white, &g_hudManager.white, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_DISTANCE], 9, FLT_MAX);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_DISTANCE], 9, FLT_MAX);
     CVec2 barSize(krDistanceBarWidth, krHudPanelGap);
     CVec2 barPos(30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];

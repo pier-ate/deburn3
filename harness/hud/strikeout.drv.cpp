@@ -167,12 +167,12 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
 
 // 0x1585A0 IsBonusEvent (cdecl) and the mode link's vtable.
 bool IsBonusEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
-void CLink::V00() {}
-void CLink::V01() {}
-void CLink::V02() {}
-void CLink::V03() {}
-void CLink::V04() {}
-void CLink::V05() {}
+void CLink::Reset() {}
+void CLink::Start() {}
+void CLink::Update() {}
+void CLink::Render() {}
+void CLink::Stop() {}
+void CLink::IsFinished() {}
 int  CLink::GetLapCount() { return 0; }
 CB3HUDScore g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)

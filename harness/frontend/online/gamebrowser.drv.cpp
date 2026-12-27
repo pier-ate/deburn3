@@ -156,7 +156,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
     ResultsCaller();
     Slot0Caller();
     JoinPanelCaller((CFeSpriteSetup *)&g_screenBrowser);
-    g_screenBrowser.SetRowHeader(row, b);
-    g_screenBrowser.SetRowLabel(row, a);
+    g_screenBrowser.SetRowMode(row, b);
+    g_screenBrowser.SetRowCarClass(row, a);
     g_screenBrowser.SetRowCount(a, b, row);
 }

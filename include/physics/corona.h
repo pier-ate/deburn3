@@ -305,7 +305,7 @@ struct SFxSteamPts { char pad00[0x168C]; SFxGlowPoint *pts; char pad1690[0x16B6 
 struct SFxSteamDef { CMatrix m; SFxSteamPts *steam; };   // the car def: matrix at +0, points block at +0x40
 struct SFxSteamDmg { char pad00[0x1016]; unsigned char mask; };   // +0x1016: one bit per point
 #include "core/vec4init.h"
-extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
+extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 // 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28): spawns one steam puff.
 void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
                             const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one);

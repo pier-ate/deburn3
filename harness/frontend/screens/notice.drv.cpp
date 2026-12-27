@@ -28,7 +28,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     CONV_STACK(colour);
     const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = camera;
+    *(const CFeCamera **)&out->vehicleId = camera;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -80,7 +80,7 @@ void CB3BackgroundComponent::Start(int mode)
     m_style = (char)mode;
     g_ssSink[8] = (int)this;
 }
-void CB3BackgroundComponent::Update()
+void CB3BackgroundComponent::LayPattern()
 {
     ALIGN_NEED();                           // EBP frame without `and` in the original: W
     g_ssClob();

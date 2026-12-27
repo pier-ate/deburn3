@@ -87,12 +87,12 @@ extern "C" const void *const vtbl_3AAE18[] = { (void *)0x3AAE18 };
 
 // Stand-ins for globals owned by other (not yet decompiled) TUs.
 // CLink's virtuals (g_special needs its vtable).
-void CLink::V00() {}
-void CLink::V01() { pad004[1] = 1; }
-void CLink::V02() { pad004[2] = 2; }
-void CLink::V03() { pad004[3] = 3; }
-void CLink::V04() { pad004[4] = 4; }
-void CLink::V05() { pad004[5] = 5; }
+void CLink::Reset() {}
+void CLink::Start() { pad004[1] = 1; }
+void CLink::Update() { pad004[2] = 2; }
+void CLink::Render() { pad004[3] = 3; }
+void CLink::Stop() { pad004[4] = 4; }
+void CLink::IsFinished() { pad004[5] = 5; }
 int  CLink::GetLapCount() { return pad004[6]; }
 
 float g_sfxVolumeScale, g_soundPitchScale;
@@ -114,7 +114,7 @@ int g_rwXbRenderStateNumDirty;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_pal50Hz, g_netClock
 // (esc305 also listed g_entityClockFlag here; that name is retired: 0x60EA28 is g_raceClock.m_running, escaped below with &g_raceClock)
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
-// nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_flag3F7B14 costs 0x15F10
+// nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_is60Hz costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
 // esc329: re-escaped g_feFade.m_loading, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,

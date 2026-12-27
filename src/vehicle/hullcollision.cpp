@@ -91,10 +91,10 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBod
     pair->flag = flag;
     pair->hullA = a->hull;
     pair->matrixA = *a->matrix;
-    pair->prevMatrixA = a->prevMatrix;
+    pair->invMatrixA = a->invMatrix;
     pair->hullB = b->hull;
     pair->matrixB = *b->matrix;
-    pair->prevMatrixB = b->prevMatrix;
+    pair->invMatrixB = b->invMatrix;
     return GenerateContacts(pair);
 }
 
@@ -103,7 +103,7 @@ bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 {
     pair->hullA = body->hull;
     pair->matrixA = *body->matrix;
-    pair->prevMatrixA = body->prevMatrix;
+    pair->invMatrixA = body->invMatrix;
     pair->dataB = body->shapeData;
     pair->hullB = (CHull *)body->shape;
     if (!body->fixedAxis)
@@ -141,18 +141,18 @@ bool CollideHulls(CCollisionPair *pair)
     CMatrix relA;
     CMatrix relB;
     {
-        CMatrix t = pair->matrixA * pair->prevMatrixB;
+        CMatrix t = pair->matrixA * pair->invMatrixB;
         relA = t;
     }
     CMatrix *matB = &pair->matrixB;
     {
-        CMatrix t = *matB * pair->prevMatrixA;
+        CMatrix t = *matB * pair->invMatrixA;
         relB = t;
     }
     CVec4 c1;
     CVec4 c2;
-    c1 = TransformPoint(pair->prevMatrixB, pair->matrixA.row[3]);
-    c2 = TransformPoint(pair->prevMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A)
+    c1 = TransformPoint(pair->invMatrixB, pair->matrixA.row[3]);
+    c2 = TransformPoint(pair->invMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A)
 
     // Must be plain floats, not arrays of CVec4 (their constructor would be called).
     __declspec(align(16)) float xvABuf[22 * 4];
@@ -197,9 +197,9 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 centre;
     HullPointsCentre(&centre, clipped, total);
     CVec4 posA;                 // the contact centre in each hull's space
-    posA = TransformPoint(pair->prevMatrixA, centre);
+    posA = TransformPoint(pair->invMatrixA, centre);
     CVec4 posB;
-    posB = TransformPoint(pair->prevMatrixB, centre);
+    posB = TransformPoint(pair->invMatrixB, centre);
 
     CVec4 tmpA;
     CVec4 tmpB;
@@ -424,7 +424,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     w->m_1368 = pair;
     ((CManifoldOut *)pair)->push.v = _mm_setzero_ps();
     CFaceSet *hullB = (CFaceSet *)w->m_1368->hullB;
-    xf = w->m_pair->prevMatrixA;
+    xf = w->m_pair->invMatrixA;
     sumPoint.v = _mm_setzero_ps();
     unsigned int used = 0;
     sumPush.v = _mm_setzero_ps();

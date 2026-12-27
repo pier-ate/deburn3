@@ -341,68 +341,68 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     DrawTitleArc(spr, s);
 }
 
-#define g_feScr_559680 IN_OBJECT(g_screenMgr, 0x2f0, char (*)[])  // 0x00559680
-#define g_feScr_55A2A4 IN_OBJECT(g_screenMgr, 0xf14, char (*)[])  // 0x0055A2A4
-#define g_feScr_55A388 IN_OBJECT(g_screenMgr, 0xff8, char (*)[])  // 0x0055A388
-#define g_feScr_55C624 IN_OBJECT(g_screenMgr, 0x3294, char (*)[])  // 0x0055C624
-#define g_feScr_55A394 IN_OBJECT(g_screenMgr, 0x1004, char (*)[])  // 0x0055A394
-#define g_feScr_55A3C0 IN_OBJECT(g_screenMgr, 0x1030, char (*)[])  // 0x0055A3C0
-#define g_feScr_55A3F8 IN_OBJECT(g_screenMgr, 0x1068, char (*)[])  // 0x0055A3F8
-#define g_feScr_55A408 IN_OBJECT(g_screenMgr, 0x1078, char (*)[])  // 0x0055A408
-#define g_feScr_55A420 IN_OBJECT(g_screenMgr, 0x1090, char (*)[])  // 0x0055A420
-#define g_feScr_55A430 IN_OBJECT(g_screenMgr, 0x10a0, char (*)[])  // 0x0055A430
-#define g_feScr_55AB60 IN_OBJECT(g_screenMgr, 0x17d0, char (*)[])  // 0x0055AB60
-#define g_feScr_55AB68 IN_OBJECT(g_screenMgr, 0x17d8, char (*)[])  // 0x0055AB68
-#define g_feScr_55AB74 IN_OBJECT(g_screenMgr, 0x17e4, char (*)[])  // 0x0055AB74
-#define g_feScr_55AB9C IN_OBJECT(g_screenMgr, 0x180c, char (*)[])  // 0x0055AB9C
-#define g_feScr_55ABA0 IN_OBJECT(g_screenMgr, 0x1810, char (*)[])  // 0x0055ABA0
-#define g_feScr_55ABC4 IN_OBJECT(g_screenMgr, 0x1834, char (*)[])  // 0x0055ABC4
-#define g_feScr_55ABEC IN_OBJECT(g_screenMgr, 0x185c, char (*)[])  // 0x0055ABEC
-#define g_feScr_55AC44 IN_OBJECT(g_screenMgr, 0x18b4, char (*)[])  // 0x0055AC44
-#define g_feScr_55AC80 IN_OBJECT(g_screenMgr, 0x18f0, char (*)[])  // 0x0055AC80
-#define g_feScr_55B650 IN_OBJECT(g_screenMgr, 0x22c0, char (*)[])  // 0x0055B650
-#define g_feScr_55B6B0 IN_OBJECT(g_screenMgr, 0x2320, char (*)[])  // 0x0055B6B0
-#define g_feScr_55B6B4 IN_OBJECT(g_screenMgr, 0x2324, char (*)[])  // 0x0055B6B4
-#define g_feScr_55CBA0 IN_OBJECT(g_screenMgr, 0x3810, char (*)[])  // 0x0055CBA0
-#define g_feScr_55DF50 IN_OBJECT(g_screenMgr, 0x4bc0, char (*)[])  // 0x0055DF50
-#define g_feScr_55DF8C IN_OBJECT(g_screenMgr, 0x4bfc, char (*)[])  // 0x0055DF8C
-#define g_feScr_55E07C IN_OBJECT(g_screenMgr, 0x4cec, char (*)[])  // 0x0055E07C
-#define g_feScr_55E0B0 IN_OBJECT(g_screenMgr, 0x4d20, char (*)[])  // 0x0055E0B0
-#define g_feScr_55FBD0 IN_OBJECT(g_screenMgr, 0x6840, char (*)[])  // 0x0055FBD0
-#define g_feScr_55FBDC IN_OBJECT(g_screenMgr, 0x684c, char (*)[])  // 0x0055FBDC
-#define g_feScr_55FF70 IN_OBJECT(g_screenMgr, 0x6be0, char (*)[])  // 0x0055FF70
-#define g_feScr_55FFCC IN_OBJECT(g_screenMgr, 0x6c3c, char (*)[])  // 0x0055FFCC
-#define g_feScr_55FFEC IN_OBJECT(g_screenMgr, 0x6c5c, char (*)[])  // 0x0055FFEC
-#define g_feScr_56014C IN_OBJECT(g_screenMgr, 0x6dbc, char (*)[])  // 0x0056014C
-#define g_feScr_560184 IN_OBJECT(g_screenMgr, 0x6df4, char (*)[])  // 0x00560184
-#define g_feScr_5601B0 IN_OBJECT(g_screenMgr, 0x6e20, char (*)[])  // 0x005601B0
-#define g_feScr_5601D0 IN_OBJECT(g_screenMgr, 0x6e40, char (*)[])  // 0x005601D0
-#define g_feScr_561100 IN_OBJECT(g_screenMgr, 0x7d70, char (*)[])  // 0x00561100
-#define g_feScr_562890 IN_OBJECT(g_screenMgr, 0x9500, char (*)[])  // 0x00562890
-#define g_feScr_5628A8 IN_OBJECT(g_screenMgr, 0x9518, char (*)[])  // 0x005628A8
-#define g_feScr_5628E0 IN_OBJECT(g_screenMgr, 0x9550, char (*)[])  // 0x005628E0
-#define g_feScr_564230 IN_OBJECT(g_screenMgr, 0xaea0, char (*)[])  // 0x00564230
-#define g_feScr_564284 IN_OBJECT(g_screenMgr, 0xaef4, char (*)[])  // 0x00564284
-#define g_feScr_564438 IN_OBJECT(g_screenMgr, 0xb0a8, char (*)[])  // 0x00564438
-#define g_feScr_564490 IN_OBJECT(g_screenMgr, 0xb100, char (*)[])  // 0x00564490
-#define g_feScr_564900 IN_OBJECT(g_screenMgr, 0xb570, char (*)[])  // 0x00564900
+#define g_screenMyBurnout IN_OBJECT(g_screenMgr, 0x2f0, char (*)[])  // 0x00559680
+#define g_screenMyBurnoutDevelopment IN_OBJECT(g_screenMgr, 0xf14, char (*)[])  // 0x0055A2A4
+#define g_screenMyBurnoutRecords IN_OBJECT(g_screenMgr, 0xff8, char (*)[])  // 0x0055A388
+#define g_screenRecordsSelect IN_OBJECT(g_screenMgr, 0x3294, char (*)[])  // 0x0055C624
+#define g_screenMyBurnoutProgress IN_OBJECT(g_screenMgr, 0x1004, char (*)[])  // 0x0055A394
+#define g_screenMyBurnoutRewards IN_OBJECT(g_screenMgr, 0x1030, char (*)[])  // 0x0055A3C0
+#define g_screenMyBurnoutRewardsTrophies IN_OBJECT(g_screenMgr, 0x1068, char (*)[])  // 0x0055A3F8
+#define g_screenMyBurnoutRewardsCar IN_OBJECT(g_screenMgr, 0x1078, char (*)[])  // 0x0055A408
+#define g_screenMyBurnoutRewardsHeadlines IN_OBJECT(g_screenMgr, 0x1090, char (*)[])  // 0x0055A420
+#define g_screenMyBurnoutRewardsStats IN_OBJECT(g_screenMgr, 0x10a0, char (*)[])  // 0x0055A430
+#define g_screenMyBurnoutProfile IN_OBJECT(g_screenMgr, 0x17d0, char (*)[])  // 0x0055AB60
+#define g_screenMyBurnoutProfileLoad IN_OBJECT(g_screenMgr, 0x17d8, char (*)[])  // 0x0055AB68
+#define g_screenMyBurnoutProfileSave IN_OBJECT(g_screenMgr, 0x17e4, char (*)[])  // 0x0055AB74
+#define g_screenMyBurnoutProfileRename IN_OBJECT(g_screenMgr, 0x180c, char (*)[])  // 0x0055AB9C
+#define g_screenMyBurnoutProfileCreateNew IN_OBJECT(g_screenMgr, 0x1810, char (*)[])  // 0x0055ABA0
+#define g_screenMyBurnoutSettings IN_OBJECT(g_screenMgr, 0x1834, char (*)[])  // 0x0055ABC4
+#define g_screenMyBurnoutSettingsAudio IN_OBJECT(g_screenMgr, 0x185c, char (*)[])  // 0x0055ABEC
+#define g_screenMyBurnoutSettingsGameplay IN_OBJECT(g_screenMgr, 0x18b4, char (*)[])  // 0x0055AC44
+#define g_screenMyBurnoutSettingsEATrax IN_OBJECT(g_screenMgr, 0x18f0, char (*)[])  // 0x0055AC80
+#define g_screenMyBurnoutSettingsController IN_OBJECT(g_screenMgr, 0x22c0, char (*)[])  // 0x0055B650
+#define g_screenMyBurnoutAutoSave IN_OBJECT(g_screenMgr, 0x2320, char (*)[])  // 0x0055B6B0
+#define g_screenMyBurnoutTraining IN_OBJECT(g_screenMgr, 0x2324, char (*)[])  // 0x0055B6B4
+#define g_screenOnlineLobby IN_OBJECT(g_screenMgr, 0x3810, char (*)[])  // 0x0055CBA0
+#define g_screenOnlineMenu IN_OBJECT(g_screenMgr, 0x4bc0, char (*)[])  // 0x0055DF50
+#define g_screenOnlineGameCreateOptions IN_OBJECT(g_screenMgr, 0x4bfc, char (*)[])  // 0x0055DF8C
+#define g_screenOnlineGameCreate IN_OBJECT(g_screenMgr, 0x4cec, char (*)[])  // 0x0055E07C
+#define g_screenOnlineJoinGame IN_OBJECT(g_screenMgr, 0x4d20, char (*)[])  // 0x0055E0B0
+#define g_screenOnlineConnecting IN_OBJECT(g_screenMgr, 0x6840, char (*)[])  // 0x0055FBD0
+#define g_screenOnlineSignIn IN_OBJECT(g_screenMgr, 0x684c, char (*)[])  // 0x0055FBDC
+#define g_screenOnlineFeedback IN_OBJECT(g_screenMgr, 0x6be0, char (*)[])  // 0x0055FF70
+#define g_screenOnlineLoginToLobby IN_OBJECT(g_screenMgr, 0x6c3c, char (*)[])  // 0x0055FFCC
+#define g_screenOnlineBuddiesMenu IN_OBJECT(g_screenMgr, 0x6c5c, char (*)[])  // 0x0055FFEC
+#define g_screenOnlineRankingsMenu IN_OBJECT(g_screenMgr, 0x6dbc, char (*)[])  // 0x0056014C
+#define g_screenOnlineReadMailMenu IN_OBJECT(g_screenMgr, 0x6df4, char (*)[])  // 0x00560184
+#define g_screenOnlineCrashRecordsMenu IN_OBJECT(g_screenMgr, 0x6e20, char (*)[])  // 0x005601B0
+#define g_screenOnlineRecordsDisplayMenu IN_OBJECT(g_screenMgr, 0x6e40, char (*)[])  // 0x005601D0
+#define g_screenOnlineLobbySelect IN_OBJECT(g_screenMgr, 0x7d70, char (*)[])  // 0x00561100
+#define g_screenOnlineTrackRecordsMenu IN_OBJECT(g_screenMgr, 0x9500, char (*)[])  // 0x00562890
+#define g_screenOnlineNewsMenu IN_OBJECT(g_screenMgr, 0x9518, char (*)[])  // 0x005628A8
+#define g_screenOnlineOptimatchMenu IN_OBJECT(g_screenMgr, 0x9550, char (*)[])  // 0x005628E0
+#define g_screenOnlineOptimatchOptions IN_OBJECT(g_screenMgr, 0xaea0, char (*)[])  // 0x00564230
+#define g_screenCreateAccount1Menu IN_OBJECT(g_screenMgr, 0xaef4, char (*)[])  // 0x00564284
+#define g_screenOnlineDupNameMenu IN_OBJECT(g_screenMgr, 0xb0a8, char (*)[])  // 0x00564438
+#define g_screenOnlineOpenLobby IN_OBJECT(g_screenMgr, 0xb100, char (*)[])  // 0x00564490
+#define g_screenOnlineGameOptions IN_OBJECT(g_screenMgr, 0xb570, char (*)[])  // 0x00564900
 #define g_feScr_565008 IN_OBJECT(g_screenMgr, 0xbc78, char (*)[])  // 0x00565008
 #define g_feScr_56500C IN_OBJECT(g_screenMgr, 0xbc7c, char (*)[])  // 0x0056500C
-#define g_feScr_565010 IN_OBJECT(g_screenMgr, 0xbc80, char (*)[])  // 0x00565010
-#define g_feScr_565060 IN_OBJECT(g_screenMgr, 0xbcd0, char (*)[])  // 0x00565060
-#define g_feScr_565130 IN_OBJECT(g_screenMgr, 0xbda0, char (*)[])  // 0x00565130
-#define g_feScr_565D50 IN_OBJECT(g_screenMgr, 0xc9c0, char (*)[])  // 0x00565D50
-#define g_feScr_5663B0 IN_OBJECT(g_screenMgr, 0xd020, char (*)[])  // 0x005663B0
-#define g_feScr_55B6D0 IN_OBJECT(g_screenMgr, 0x2340, char (*)[])  // 0x0055B6D0
-#define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
-#define g_feScr_559648 IN_OBJECT(g_screenMgr, 0x2b8, char (*)[])  // 0x00559648
-#define g_feScr_55C694 IN_OBJECT(g_screenMgr, 0x3304, char (*)[])  // 0x0055C694
-#define g_feScr_55A070 IN_OBJECT(g_screenMgr, 0xce0, char (*)[])  // 0x0055A070
-#define g_feScr_55BD98 IN_OBJECT(g_screenMgr, 0x2a08, char (*)[])  // 0x0055BD98
-#define g_feScr_55C460 IN_OBJECT(g_screenMgr, 0x30d0, char (*)[])  // 0x0055C460
-#define g_feScr_55C524 IN_OBJECT(g_screenMgr, 0x3194, char (*)[])  // 0x0055C524
-#define g_feScr_559ED0 IN_OBJECT(g_screenMgr, 0xb40, char (*)[])  // 0x00559ED0
-#define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
+#define g_screenOnlineCrashResults IN_OBJECT(g_screenMgr, 0xbc80, char (*)[])  // 0x00565010
+#define g_screenOnlineUploadResults IN_OBJECT(g_screenMgr, 0xbcd0, char (*)[])  // 0x00565060
+#define g_screenOnlinePlayerStats IN_OBJECT(g_screenMgr, 0xbda0, char (*)[])  // 0x00565130
+#define g_screenOnlineSelectTrack IN_OBJECT(g_screenMgr, 0xc9c0, char (*)[])  // 0x00565D50
+#define g_screenOnlinePlayersMenu IN_OBJECT(g_screenMgr, 0xd020, char (*)[])  // 0x005663B0
+#define g_screenSingleEventGameOptions IN_OBJECT(g_screenMgr, 0x2340, char (*)[])  // 0x0055B6D0
+#define g_screenGenericVSelect IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
+#define g_screenCarSelect IN_OBJECT(g_screenMgr, 0x2b8, char (*)[])  // 0x00559648
+#define g_screenCrashJunctionSelect IN_OBJECT(g_screenMgr, 0x3304, char (*)[])  // 0x0055C694
+#define g_screenCrashNav IN_OBJECT(g_screenMgr, 0xce0, char (*)[])  // 0x0055A070
+#define g_screenMultiplayerGameOptions IN_OBJECT(g_screenMgr, 0x2a08, char (*)[])  // 0x0055BD98
+#define g_screenMultiplayerModeSelect IN_OBJECT(g_screenMgr, 0x30d0, char (*)[])  // 0x0055C460
+#define g_screenMultiplayerNames IN_OBJECT(g_screenMgr, 0x3194, char (*)[])  // 0x0055C524
+#define g_screenPartyCrashSetup IN_OBJECT(g_screenMgr, 0xb40, char (*)[])  // 0x00559ED0
+#define g_screenGenericVSelect IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
 // FUNCTION: 0x000c8710
 // The caption at the left of the heading for the active front-end screen, as a text id in the second text bank
 // (10 = none). It goes by group of screens; the race-setup screens choose by game mode and sub-mode.
@@ -411,70 +411,70 @@ int FeTitleEventTextId()
     void *screen = g_feFade.m_screen;
     int textId = 10;
     if (
-        screen == g_feScr_559680 ||
-        screen == g_feScr_55A2A4 ||
-        screen == g_feScr_55A388 ||
-        screen == g_feScr_55C624 ||
-        screen == g_feScr_55A394 ||
-        screen == g_feScr_55A3C0 ||
-        screen == g_feScr_55A3F8 ||
-        screen == g_feScr_55A408 ||
-        screen == g_feScr_55A420 ||
-        screen == g_feScr_55A430 ||
-        screen == g_feScr_55AB60 ||
-        screen == g_feScr_55AB68 ||
-        screen == g_feScr_55AB74 ||
-        screen == g_feScr_55AB9C ||
-        screen == g_feScr_55ABA0 ||
-        screen == g_feScr_55ABC4 ||
-        screen == g_feScr_55ABEC ||
-        screen == g_feScr_55AC44 ||
-        screen == g_feScr_55AC80 ||
-        screen == g_feScr_55B650 ||
-        screen == g_feScr_55B6B0 ||
-        screen == g_feScr_55B6B4)
+        screen == g_screenMyBurnout ||
+        screen == g_screenMyBurnoutDevelopment ||
+        screen == g_screenMyBurnoutRecords ||
+        screen == g_screenRecordsSelect ||
+        screen == g_screenMyBurnoutProgress ||
+        screen == g_screenMyBurnoutRewards ||
+        screen == g_screenMyBurnoutRewardsTrophies ||
+        screen == g_screenMyBurnoutRewardsCar ||
+        screen == g_screenMyBurnoutRewardsHeadlines ||
+        screen == g_screenMyBurnoutRewardsStats ||
+        screen == g_screenMyBurnoutProfile ||
+        screen == g_screenMyBurnoutProfileLoad ||
+        screen == g_screenMyBurnoutProfileSave ||
+        screen == g_screenMyBurnoutProfileRename ||
+        screen == g_screenMyBurnoutProfileCreateNew ||
+        screen == g_screenMyBurnoutSettings ||
+        screen == g_screenMyBurnoutSettingsAudio ||
+        screen == g_screenMyBurnoutSettingsGameplay ||
+        screen == g_screenMyBurnoutSettingsEATrax ||
+        screen == g_screenMyBurnoutSettingsController ||
+        screen == g_screenMyBurnoutAutoSave ||
+        screen == g_screenMyBurnoutTraining)
         textId = 3;
     else if (
-        screen == g_feScr_55CBA0 ||
-        screen == g_feScr_55DF50 ||
-        screen == g_feScr_55DF8C ||
-        screen == g_feScr_55E07C ||
-        screen == g_feScr_55E0B0 ||
-        screen == g_feScr_55FBD0 ||
-        screen == g_feScr_55FBDC ||
-        screen == g_feScr_55FF70 ||
-        screen == g_feScr_55FFCC ||
-        screen == g_feScr_55FFEC ||
-        screen == g_feScr_56014C ||
-        screen == g_feScr_560184 ||
-        screen == g_feScr_5601B0 ||
-        screen == g_feScr_5601D0 ||
-        screen == g_feScr_561100 ||
-        screen == g_feScr_562890 ||
-        screen == g_feScr_5628A8 ||
-        screen == g_feScr_5628E0 ||
-        screen == g_feScr_564230 ||
-        screen == g_feScr_564284 ||
-        screen == g_feScr_564438 ||
-        screen == g_feScr_564490 ||
-        screen == g_feScr_564900 ||
+        screen == g_screenOnlineLobby ||
+        screen == g_screenOnlineMenu ||
+        screen == g_screenOnlineGameCreateOptions ||
+        screen == g_screenOnlineGameCreate ||
+        screen == g_screenOnlineJoinGame ||
+        screen == g_screenOnlineConnecting ||
+        screen == g_screenOnlineSignIn ||
+        screen == g_screenOnlineFeedback ||
+        screen == g_screenOnlineLoginToLobby ||
+        screen == g_screenOnlineBuddiesMenu ||
+        screen == g_screenOnlineRankingsMenu ||
+        screen == g_screenOnlineReadMailMenu ||
+        screen == g_screenOnlineCrashRecordsMenu ||
+        screen == g_screenOnlineRecordsDisplayMenu ||
+        screen == g_screenOnlineLobbySelect ||
+        screen == g_screenOnlineTrackRecordsMenu ||
+        screen == g_screenOnlineNewsMenu ||
+        screen == g_screenOnlineOptimatchMenu ||
+        screen == g_screenOnlineOptimatchOptions ||
+        screen == g_screenCreateAccount1Menu ||
+        screen == g_screenOnlineDupNameMenu ||
+        screen == g_screenOnlineOpenLobby ||
+        screen == g_screenOnlineGameOptions ||
         screen == g_feScr_565008 ||
         screen == g_feScr_56500C ||
-        screen == g_feScr_565010 ||
-        screen == g_feScr_565060 ||
-        screen == g_feScr_565130 ||
-        screen == g_feScr_565D50 ||
-        screen == g_feScr_5663B0)
+        screen == g_screenOnlineCrashResults ||
+        screen == g_screenOnlineUploadResults ||
+        screen == g_screenOnlinePlayerStats ||
+        screen == g_screenOnlineSelectTrack ||
+        screen == g_screenOnlinePlayersMenu)
         textId = 0;
     else if (
-        screen == g_feScr_55B6D0 ||
-        screen == g_feScr_5595A4 ||
-        screen == g_feScr_559648 ||
-        screen == g_feScr_55C694) {
+        screen == g_screenSingleEventGameOptions ||
+        screen == g_screenGenericVSelect ||
+        screen == g_screenCarSelect ||
+        screen == g_screenCrashJunctionSelect) {
         switch (g_gameMode) {
         case 0: textId = 2; break;
         case 1:
-            if (screen == g_feScr_5595A4)
+            if (screen == g_screenGenericVSelect)
                 textId = 8;
             else
                 switch (g_gameSubMode) {
@@ -488,13 +488,13 @@ int FeTitleEventTextId()
         case 3: textId = 0; break;
         case 4: textId = 8; break;
         }
-    } else if (screen == g_feScr_55A070)
+    } else if (screen == g_screenCrashNav)
         textId = 2;
     else if (
-        screen == g_feScr_55BD98 ||
-        screen == g_feScr_55C460 ||
-        screen == g_feScr_55C524 ||
-        screen == g_feScr_559ED0)
+        screen == g_screenMultiplayerGameOptions ||
+        screen == g_screenMultiplayerModeSelect ||
+        screen == g_screenMultiplayerNames ||
+        screen == g_screenPartyCrashSetup)
         textId = 4;
     return textId;
 }

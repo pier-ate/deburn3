@@ -53,7 +53,7 @@ struct CLobbySlot
     int   type;                         // +0x08
 };
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_fe_463C08 IN_OBJECT(g_eventRequest, 0x118, CLobbySlot **)  // 0x00463C08
+#define g_pickedSeriesSlot IN_OBJECT(g_eventRequest, 0x118, CLobbySlot **)  // 0x00463C08
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 

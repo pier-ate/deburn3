@@ -65,12 +65,12 @@ bool CB3MyBurnoutTrainingPage::Activate()
     *count = 2;
     CMenuItem *items = &v->m_item0;
     items->text = g_textBank->strings[2434];      // +0x2608
-    items->enabled = false;
-    items->highlight = false;
+    items->disabled = false;
+    items->isNew = false;
     v->m_item1.text = g_textBank->strings[2435];      // +0x260C
     int widthBits = *(int *)&krMenuTotalWidth;
-    v->m_item1.enabled = false;
-    v->m_item1.highlight = false;
+    v->m_item1.disabled = false;
+    v->m_item1.isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, *(float *)&widthBits, false);
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[220]);     // +0x370
     g_widgetMgr.m_background.Open(0);
@@ -99,7 +99,7 @@ void CB3MyBurnoutTrainingPage::Update()
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed) {
         m_selection = At<CFeListPos>(this, 8).pos;
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

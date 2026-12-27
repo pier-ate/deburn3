@@ -62,11 +62,11 @@ void CRaceTaskBase::OnChallengeRestart()
 }
 
 // Slots 3 and 4 are empty (the linker folds them into NullFunction, 0x20CD0).
-void CB3ChampionshipChallenge::Slot3()
+void CB3ChampionshipChallenge::Destruct()
 {
 }
 
-void CB3ChampionshipChallenge::Slot4()
+void CB3ChampionshipChallenge::Update()
 {
 }
 
@@ -76,10 +76,10 @@ void CB3ChampionshipChallenge::Construct()
     m_type = 1;
     m_started = false;
     m_info = 0;
-    m_0c = 0;
+    m_event = 0;
     m_stage = -1;
-    m_50 = 0;
-    m_54 = 0;
+    m_totalPoints = 0;
+    m_totalTakedowns = 0;
 }
 
 // FUNCTION: 0x0002d3a0
@@ -118,7 +118,7 @@ bool CB3ChampionshipChallenge::Prepare()
         }
     }
     m_info = g_seriesInfo;
-    m_0c = g_seriesTable[m_stage];
+    m_event = g_seriesTable[m_stage];
     m_started = true;
     return true;
 }
@@ -127,7 +127,7 @@ bool CB3ChampionshipChallenge::Prepare()
 void CB3ChampionshipChallenge::Release()
 {
     m_info = 0;
-    m_0c = 0;
+    m_event = 0;
     m_stage = -1;
     m_started = false;
 }
@@ -246,11 +246,11 @@ void CB3SingleChallenge::Release()
 {
 }
 
-void CB3SingleChallenge::Slot3()
+void CB3SingleChallenge::Destruct()
 {
 }
 
-void CB3SingleChallenge::Slot4()
+void CB3SingleChallenge::Update()
 {
 }
 

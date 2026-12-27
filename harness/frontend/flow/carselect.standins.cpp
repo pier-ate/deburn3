@@ -48,14 +48,14 @@ void CInput::ReleasePlayer(char player)
 {
     int p = player;
     stop[p] = true;
-    if (m_b3b[p] && g_c1b8Sink[12]) {
+    if (padAssigned[p] && g_c1b8Sink[12]) {
         int pad = padOfPlayer[p];
         g_c1b8Clob();
         g_c1b8Sink[13] = pad + (int)this;
         g_c1b8Clob();
         g_c1b8Sink[14] = pad + p;
     }
-    m_b3b[p] = 0;
+    padAssigned[p] = 0;
     padOfPlayer[p] = player;
 }
 

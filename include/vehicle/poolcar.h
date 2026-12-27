@@ -18,7 +18,7 @@ struct CPoolCar
     unsigned char  m_driver;            // +0x2429 index in g_trafficDrivers
     unsigned char  m_modelIndex;        // +0x242A index in g_trafficCarIds and g_vehicleStats
     signed char    m_racerSlot;         // +0x242B slot of the racer that hit it
-    char           m_242C;              // +0x242C it is in the loaded part of the world (m_streamSection is not -1)
+    char           m_sectionLoaded;              // +0x242C it is in the loaded part of the world (m_streamSection is not -1)
 };
 CARDAMAGE_OFFSET_CHECK(CPoolCar, m_ownDef, 0x1360);
 CARDAMAGE_OFFSET_CHECK(CPoolCar, m_ownDamage, 0x13E0);

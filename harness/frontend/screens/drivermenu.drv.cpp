@@ -105,17 +105,17 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
     return true;
 }
 // 0x7C210 is now real source (src/frontend/screens/drivermenu.cpp); its callees and data follow.
-extern CVec4F g_fe_4A2C70;
-CVec2 g_fe_403698, g_fe_4036A0;
-CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
+extern CVec4F g_driverStatsHiddenColour;
+CVec2 g_driverStatsSize, g_driverStatsIconSize;
+CVec2 g_driverStatsIconUV0[5], g_driverStatsIconUV1[5];
 #define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
-void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
-                                  g_fe_4036A8, g_fe_4036D0, &g_driverIconsTexture, &g_graphicsManager.m_font };
+void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_driverStatsHiddenColour, &g_driverStatsSize, &g_driverStatsIconSize,
+                                  g_driverStatsIconUV0, g_driverStatsIconUV1, &g_driverIconsTexture, &g_graphicsManager.m_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
 const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };

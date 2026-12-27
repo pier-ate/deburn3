@@ -228,9 +228,9 @@ public:
     CVoice            *m_voices[4];                 // +0x164
     int                m_ids[4];                    // +0x174
     float              m_smooth[2];                 // +0x184 smoothed slip of the first two wheels (UpdateEngine)
-    CSound            *m_sound18C;                  // +0x18C
-    CVoice            *m_voice190;                  // +0x190
-    int                m_alarmId;                     // +0x194
+    CSound            *m_gearSound;                  // +0x18C
+    CVoice            *m_gearVoice;                  // +0x190
+    int                m_gearVoiceId;                     // +0x194
     bool               m_boostBoosted;              // +0x198
     char               pad199[0x1A0 - 0x199];
 };

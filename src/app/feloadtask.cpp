@@ -324,7 +324,7 @@ bool CB3FrontEnd::Start()
     default:
         break;
     }
-    if (g_netSession.m_link.m_40)
+    if (g_netSession.m_link.m_connected)
         g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))PlayerListChangedCallback, &g_netSession,
                                          (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
     if (g_netSession.m_state0 == 0x17)
@@ -393,7 +393,7 @@ void CB3FrontEnd::Stop()
     g_memoryManager.m_moviePackets.busy = 2;
     d->m_moviePackets = 0;
     d->m_buffer.Release();
-    if (g_netSession.m_link.m_40)
+    if (g_netSession.m_link.m_connected)
         g_netSession.m_lobby.Release();
     g_memoryManager.m_frontEndTextures.busy = 2;
     d->m_frontEndTextures = 0;
@@ -551,7 +551,7 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
             v->state = 5;
             RwStreamSetState(v->handle, 1);
         }
-        v->m_196 = 0;
+        v->m_wasPlaying = 0;
         slot->Close();
         g_soundMgr.m_voicePool.Release(slot);
         slot = NULL;

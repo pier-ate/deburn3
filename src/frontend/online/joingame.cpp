@@ -128,7 +128,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x41, 0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     LayoutTable();
 
     const unsigned short *help = g_textBank->strings[0x1BC / 4];
@@ -384,10 +384,10 @@ static __forceinline int LobbyTotalGames()
     return LobbyRequestGetId(g_netSession.m_lobby.m_searchList);
 }
 
-// UpdateList must call SetRowLabel (0x9E740) through this: called directly it takes `this` on the stack.
+// UpdateList must call SetRowCarClass (0x9E740) through this: called directly it takes `this` on the stack.
 static __forceinline void UpdateListSetRowLabel(CB3OnlineJoinGamePage *s, int row, int textIndex)
 {
-    s->SetRowLabel(row, textIndex);
+    s->SetRowCarClass(row, textIndex);
 }
 
 // The button hints at the bottom of the screen. UpdateList and Update must call through these helpers: called directly
@@ -516,7 +516,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
             m_labels[i + 1][COL_NAME].colour = g_feFade.colour;
         else
             m_labels[i + 1][COL_NAME].colour = g_feFade.m_highlight;
-        SetRowHeader(i, m_listB[i].m_kind);
+        SetRowMode(i, m_listB[i].m_kind);
         UpdateListSetRowLabel(this, i, m_listB[i].m_carClass);
         SetRowCount(m_listB[i].m_numPlayers, i, m_listB[i].m_maxPlayers);
     }
@@ -760,7 +760,7 @@ void CB3OnlineJoinGamePage::Update()
                 return;
             if (!cursor->Next()) {
                 int first = m_first;
-                if ((int)m_cursor.pos >= g_netSession.m_lobby.CancelRequest() - first - 1)
+                if ((int)m_cursor.pos >= g_netSession.m_lobby.GetNumGamesFound() - first - 1)
                     return;
                 first++;
                 m_first = first;
@@ -781,12 +781,12 @@ void CB3OnlineJoinGamePage::Update()
         }
         {
             int pos = m_cursor.pos;
-            if (m_first + pos >= g_netSession.m_lobby.CancelRequest()) {
-                int total = g_netSession.m_lobby.CancelRequest();
-                m_scroll.pos = (short)(g_netSession.m_lobby.CancelRequest() - 1);
+            if (m_first + pos >= g_netSession.m_lobby.GetNumGamesFound()) {
+                int total = g_netSession.m_lobby.GetNumGamesFound();
+                m_scroll.pos = (short)(g_netSession.m_lobby.GetNumGamesFound() - 1);
                 m_scroll.count = (short)total;
             } else {
-                short total = (short)g_netSession.m_lobby.CancelRequest();
+                short total = (short)g_netSession.m_lobby.GetNumGamesFound();
                 m_scroll.pos = (short)(m_first + pos);
                 m_scroll.count = total;
             }
@@ -830,7 +830,7 @@ void CB3OnlineJoinGamePage::Update()
             goto lobbyError;
         case 2:
             if (RawAt<char>(&g_netSession, 5) && g_netSession.FindFreeSlot() > -1) {
-                g_feFade.m_pad = g_game.input.m_b38;
+                g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_result = 1;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -1036,32 +1036,32 @@ void CB3OnlineJoinGamePage::LayoutTable()
     m_table.cols = m_colTracks;
     m_table.cells = m_cells[0];
     m_table.workText = m_workText;
-    m_table.m_00 = CVec2(-1.0f, -1.0f);
+    m_table.maxSize = CVec2(-1.0f, -1.0f);
     m_colTracks[COL_LOCK].gap = 7.0f;
     m_colTracks[COL_LOCK].size = krArrowIconWidth;
-    m_colTracks[COL_LOCK].m_08 = false;
+    m_colTracks[COL_LOCK].flexible = false;
     m_colTracks[COL_NAME].gap = 5.0f;
     m_colTracks[COL_NAME].size = 238.0f;
-    m_colTracks[COL_NAME].m_08 = false;
+    m_colTracks[COL_NAME].flexible = false;
     m_colTracks[COL_MODE].gap = 10.0f;
     m_colTracks[COL_MODE].size = 105.0f;
-    m_colTracks[COL_MODE].m_08 = false;
+    m_colTracks[COL_MODE].flexible = false;
     m_colTracks[COL_CAR_CLASS].gap = 5.0f;
     m_colTracks[COL_CAR_CLASS].size = 78.0f;
-    m_colTracks[COL_CAR_CLASS].m_08 = false;
+    m_colTracks[COL_CAR_CLASS].flexible = false;
     m_colTracks[COL_PLAYERS].gap = 5.0f;
     m_colTracks[COL_PLAYERS].size = 70.0f;
-    m_colTracks[COL_PLAYERS].m_08 = false;
+    m_colTracks[COL_PLAYERS].flexible = false;
     m_rowTracks[0].gap = 5.0f;
     m_rowTracks[0].size = krTableTextHeight;
-    m_rowTracks[0].m_08 = false;
+    m_rowTracks[0].flexible = false;
     m_rowTracks[1].gap = krFirstColumnLeft;
     m_rowTracks[1].size = krTableTextHeight;
-    m_rowTracks[1].m_08 = false;
+    m_rowTracks[1].flexible = false;
     for (int k = 2; k < 1 + ROWS; k++) {
         m_rowTracks[k].gap = krColumnGap;
         m_rowTracks[k].size = krTableTextHeight;
-        m_rowTracks[k].m_08 = false;
+        m_rowTracks[k].flexible = false;
     }
     for (int i = 0; i < 1 + ROWS; i++) {
         for (int j = 0; j < COLS; j++) {
@@ -1130,10 +1130,10 @@ void CB3OnlineJoinGamePage::SetRowIcon(bool on, int row)
         m_lockIcons[row].colour = g_feFade.m_highlight;
 }
 
-// FUNCTION: 0x0009e600 ?SetRowHeader@CB3OnlineJoinGamePage@@
+// FUNCTION: 0x0009e600 ?SetRowMode@CB3OnlineJoinGamePage@@
 // Sets the caption of column 2 of a table row (one of five texts, or nothing) and tints it by
 // whether the entry can be joined.
-void CB3OnlineJoinGamePage::SetRowHeader(int row, int kind)
+void CB3OnlineJoinGamePage::SetRowMode(int row, int kind)
 {
     Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeDrawCellText;
     Cell(row * 5 + 5 + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
@@ -1170,8 +1170,8 @@ void CB3OnlineJoinGamePage::SetRowHeader(int row, int kind)
         Label(row * 5 + 5 + COL_MODE).colour = g_feFade.m_highlight;
 }
 
-// FUNCTION: 0x0009e740 ?SetRowLabel@CB3OnlineJoinGamePage@@
-void CB3OnlineJoinGamePage::SetRowLabel(int row, int textIndex)
+// FUNCTION: 0x0009e740 ?SetRowCarClass@CB3OnlineJoinGamePage@@
+void CB3OnlineJoinGamePage::SetRowCarClass(int row, int textIndex)
 {
     if (textIndex == -1) {
         Cell(row * 5 + 5 + COL_CAR_CLASS).measure = 0;

@@ -1,6 +1,6 @@
 // Stand-ins for src/frontend/online/nameentry.cpp's Activate (p513_fe; 0x90FC0): the text box and panel
 // callees (as in reportplayer.activate.cpp), the roster list widget's callees (as in
-// friendslist.roster.cpp), CFeFade::Reset, Func_CD7F0 and the globals Activate touches.
+// friendslist.roster.cpp), CFeFade::Reset, Prepare and the globals Activate touches.
 #include "frontend/online/nameentry.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
@@ -158,8 +158,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
         cursor = next;
     } while (*next != 0);
     CVec2 sz(height, boxH);
-    m_28 = (int)text;
-    *(const void **)&m_2C = params;
+    drawData = (int)text;
+    *(const void **)&drawParam = params;
     *(float *)((char *)this + 0x34) = scale;
     CVec2 *inv = &invSize;
     *inv = CVec2(1.0f, 1.0f) / sz;
@@ -221,4 +221,4 @@ CFeUVRect g_iconRects[32];              // 0x005576B0
 struct CActPinned { __declspec(noinline) void Touch() { g_actSink[13] = (int)this; g_actLib(0); } };
 typedef void (CActPinned::*PFN_ActTouch)();
 PIN_METHOD(CActPinned, Touch, PFN_ActTouch);
-bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CActPinned *)this)->Touch(); g_actSink[14] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Prepare() { ALIGN_NEED(); ((CActPinned *)this)->Touch(); g_actSink[14] = 1; return true; }

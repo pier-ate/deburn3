@@ -108,7 +108,7 @@ public:
     char          m_205[0x208 - 0x205];
 };
 
-typedef char CheckSize_C_vt_003AB500[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];
+typedef char CheckSize_CB3PostEventComponent[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];
 
 void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
 
@@ -138,8 +138,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
-extern float g_fe_57198C;                 // 0x0057198C
-extern float g_fe_5719D4;                 // 0x005719D4
-extern float g_fe_571A54;                 // 0x00571A54
+extern float g_pulseRowOutAnchorX;                 // 0x0057198C
+extern float g_leftRowsLeftX;                 // 0x005719D4
+extern float g_labelPlace;                 // 0x00571A54
 
 #endif

@@ -152,7 +152,7 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     float w = HudFontTextWidth(font, text);
     // the font and the text must go through one pointer, the other two through one of their own
     void **slots = (void **)&spr->invSize;
-    float *invWidth = (float *)&spr->m_28;
+    float *invWidth = (float *)&spr->drawData;
     PFN_FeSpriteDraw *drawSlot = &spr->draw;
     slots[0] = font;
     slots[1] = (void *)text;
@@ -173,7 +173,7 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
     float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
     y += (float)index * 32.0f;
     int style = (flag != 0);
-    if (self->m_showGreyed && self->m_items[index].enabled)
+    if (self->m_showGreyed && self->m_items[index].disabled)
         style = 2;
     float height;
     if (flag) {
@@ -189,7 +189,7 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
                    self->m_items[index].text, DrawFeMenuText, height);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
 }
 
 static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, float t)
@@ -335,7 +335,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
             return;
         m_pulseTime += dt;
         float v = MsgBoxPulse(m_pulseTime);
-        m_labels[m_shownItem]->m_2C = v;
+        m_labels[m_shownItem]->drawParam = v;
         return;
     }
     case 3:
@@ -347,7 +347,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
             for (i = 0; i < n; i++) {
                 if (i == sel) {
                     LayoutLabel(true, i, 320.0f);
-                    m_labels[i]->m_2C = -1.0f;
+                    m_labels[i]->drawParam = -1.0f;
                 } else {
                     LayoutLabel(false, i, 320.0f);
                 }
@@ -371,7 +371,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
                     drawData[3] = pulse + 2.0f;
             } else {
                 CVec4 c = m_labels[i]->colour;
-                if (m_showGreyed && m_items[i].enabled)
+                if (m_showGreyed && m_items[i].disabled)
                     c = g_feFade.m_highlight;
                 c.w = a;
                 m_labels[i]->colour = c;
@@ -481,7 +481,7 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
             }
             break;
         case 6:
-            if (m_items[idx].enabled)
+            if (m_items[idx].disabled)
                 break;
             switch (idx) {
             case 0: return 9;
@@ -505,7 +505,7 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
     float y = m_panel->pos.y + m_itemsTop + 15.0f;
     y += (float)index * 32.0f;
     int style = (flag != 0);
-    if (m_showGreyed && m_items[index].enabled)
+    if (m_showGreyed && m_items[index].disabled)
         style = 2;
     float height;
     if (flag) {
@@ -520,7 +520,7 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
     spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], m_items[index].text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
 }
 
 // FUNCTION: 0x000d1930
@@ -563,16 +563,16 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         if (sel <= 1)
             cur = sel;
         m_items[0].text = g_textBank->strings[0x680 / 4];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        m_items[0].disabled = false;
+        m_items[0].isNew = false;
         m_items[1].text = g_textBank->strings[0x684 / 4];
-        m_items[1].enabled = false;
-        m_items[1].highlight = false;
+        m_items[1].disabled = false;
+        m_items[1].isNew = false;
         break;
     case 2:
         m_items[0].text = g_textBank->strings[0x6a0 / 4];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        m_items[0].disabled = false;
+        m_items[0].isNew = false;
         break;
     case 3:
         count = 2;
@@ -580,11 +580,11 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         if (sel <= 1)
             cur = sel;
         m_items[0].text = g_textBank->strings[0x6a0 / 4];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        m_items[0].disabled = false;
+        m_items[0].isNew = false;
         m_items[1].text = g_textBank->strings[0x6b4 / 4];
-        m_items[1].enabled = false;
-        m_items[1].highlight = false;
+        m_items[1].disabled = false;
+        m_items[1].isNew = false;
         break;
     case 4:
         count = 2;
@@ -594,18 +594,18 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         if (g_feFade.m_screen == &g_screenMgr.m_bootMemoryCard) {
             int saves = g_saveDevice.CountSaves(0);
             m_items[0].text = g_textBank->strings[0x648 / 4];
-            m_items[0].enabled = !saves;
-            m_items[0].highlight = false;
+            m_items[0].disabled = !saves;
+            m_items[0].isNew = false;
             if (!saves)
                 cur = 1;
         } else {
             m_items[0].text = g_textBank->strings[0x648 / 4];
-            m_items[0].enabled = false;
-            m_items[0].highlight = false;
+            m_items[0].disabled = false;
+            m_items[0].isNew = false;
         }
         m_items[1].text = g_textBank->strings[0x65c / 4];
-        m_items[1].enabled = false;
-        m_items[1].highlight = false;
+        m_items[1].disabled = false;
+        m_items[1].isNew = false;
         break;
     case 5:
         count = 4;
@@ -613,20 +613,20 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         if (sel <= 3)
             cur = sel;
         m_items[0].text = g_textBank->strings[0x648 / 4];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        m_items[0].disabled = false;
+        m_items[0].isNew = false;
         m_items[1].text = g_textBank->strings[0x64c / 4];
-        m_items[1].enabled = false;
-        m_items[1].highlight = false;
+        m_items[1].disabled = false;
+        m_items[1].isNew = false;
         if (((const char *)&g_options)[0x3F])       // must stay a store per arm
             m_items[2].text = g_textBank->strings[0x654 / 4];
         else
             m_items[2].text = g_textBank->strings[0x658 / 4];
-        m_items[2].enabled = false;
-        m_items[2].highlight = false;
+        m_items[2].disabled = false;
+        m_items[2].isNew = false;
         m_items[3].text = g_textBank->strings[0x65c / 4];
-        m_items[3].enabled = false;
-        m_items[3].highlight = false;
+        m_items[3].disabled = false;
+        m_items[3].isNew = false;
         break;
     case 6: {
         count = 3;
@@ -652,8 +652,8 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
                 item.text = label;
-                item.enabled = ok;
-                item.highlight = false;
+                item.disabled = ok;
+                item.isNew = false;
             }
         } else if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
             for (i = 0; i < kNumSaveSlots; i++) {
@@ -679,8 +679,8 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
                 item.text = label;
-                item.enabled = ok;
-                item.highlight = false;
+                item.disabled = ok;
+                item.isNew = false;
             }
         }
         break;
@@ -791,8 +791,8 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
 {
     CVec2 *inv = &p->invSize;           // +0x20..+0x2C must go through one pointer
     *inv = CVec2(1.0f / size->x, 1.0f / size->y);
-    ((int *)inv)[2] = a;                // m_28
-    ((int *)inv)[3] = b;                // m_2C
+    ((int *)inv)[2] = a;                // drawData
+    ((int *)inv)[3] = b;                // drawParam
     p->pos = *anchor - *pivot * *size;
     p->size = *size;
     p->colour = g_feFade.m_white;

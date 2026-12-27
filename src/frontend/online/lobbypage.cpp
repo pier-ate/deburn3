@@ -1,4 +1,4 @@
-// The online lobby screen (CB3OnlineLobbyPage): the players of the joined game with ping, car and voice state, the
+// The online lobby screen (CB3OnlineLobbyPage): the players of the joined game with rank, car and voice state, the
 // pop-up menus for the game and for one player, and the start of the race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -53,7 +53,7 @@ const float krRowTextHeight    = 24.0f;
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/friendslist.h"               // LobbyPromptCb0
-#include "frontend/online/messagereply.h"              // OnlineShowPrompt
+#include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/boardinput.h"                // RawAt, g_feFade.m_strings.m_next
 #include "render/graphicsmgr.h"
 
@@ -179,7 +179,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
         g_widgetMgr.m_chatDisplay.Prepare(2);
     else
         g_widgetMgr.m_chatDisplay.Prepare(3);
-    g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
+    g_widgetMgr.m_onScreenKeyboard.Prepare();
     SetNameCallback(this);
     m_scroll.pos = 0;
     m_scroll.count = 1;
@@ -213,7 +213,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     s.name = m_gameName;
     WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);
     g_widgetMgr.m_chatDisplay.AddNewMessage(s.out, "");
-    player->m_72 = 0;
+    player->m_cycleVoice = 0;
     return true;
 }
 
@@ -232,7 +232,7 @@ void CB3OnlineLobbyPage::HandleError(int code)
     if (g_widgetMgr.m_scrollBar.m_active)
         g_widgetMgr.m_scrollBar.Release();
     if (g_widgetMgr.m_vSelect.m_active)
-        g_widgetMgr.m_vSelect.Func_F1DB0();
+        g_widgetMgr.m_vSelect.DoRelease();
     FeReleaseBlockWidget(g_widgetMgr.m_tableSelect);
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
@@ -246,7 +246,7 @@ void CB3OnlineLobbyPage::HandleError(int code)
     g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
-unsigned OnlineAveragePing();
+unsigned OnlineAverageRank();
 void OnlineCheckLobbyReady();
 
 // 0x102610 / 0x102730 (src/net/networkplayer.cpp).
@@ -266,7 +266,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     g_feFade.m_timer = restart;
     g_feFade.m_phase = 3;
     if (result < 3)
-        g_feFade.m_pad = g_game.input.m_b38;
+        g_feFade.m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -363,9 +363,9 @@ void CB3OnlineLobbyPage::Update()
             *((char *)&g_netSession + 0x9A56) = 0;
             if (g_netSession.IsGameOwner()) {
                 lobby->CLobbyClient::GetGameInfo(&m_gameInfo);
-                int ping = OnlineAveragePing();
-                if (ping != m_gameInfo.m_10) {
-                    m_gameInfo.m_10 = ping;
+                int rank = OnlineAverageRank();
+                if (rank != m_gameInfo.m_rank) {
+                    m_gameInfo.m_rank = rank;
                     g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&m_gameInfo);
                     m_returnToChat = m_state == STATE_CHAT;
                     m_state = STATE_UPDATING_MEAN;
@@ -413,7 +413,7 @@ void CB3OnlineLobbyPage::Update()
             }
         }
         if (m_state != STATE_CAR_NOT_ALLOWED && lobby->GetLobbyStatus() == 2 &&
-            !CheckCarClassLimit(*(CgsID *)&g_onlineCarId, g_localPlayerKey.m_32)) {
+            !CheckCarClassLimit(*(CgsID *)&g_onlineCarId, g_localPlayerKey.m_onRedTeam)) {
             m_state = STATE_CAR_NOT_ALLOWED;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
@@ -524,9 +524,9 @@ struct COnlineButtons
     char  m_pad36[0x58 - 0x36];
     short m_back;                         // +0x58
     char  m_pad5A[0xA0 - 0x5A];
-    short m_A0;                         // +0xA0
+    short m_shift;                         // +0xA0
     char  m_padA2[0xAC - 0xA2];
-    short m_AC;                         // +0xAC
+    short m_capsLock;                         // +0xAC
 };
 
 // FUNCTION: 0x0009f7d0
@@ -560,10 +560,10 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
-    } else if (in->m_A0) {
+    } else if (in->m_shift) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (in->m_AC) {
+    } else if (in->m_capsLock) {
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
@@ -626,9 +626,9 @@ void CB3OnlineLobbyPage::UpdateVoIP()
         g_netComms.m_voiceMode = VOICE_HEADSET;
     }
     g_netComms.ForEachTalker((CNetComms::TalkerCb)OnPlayerListEvent, this);
-    if (input->m_72 != 0) {
+    if (input->m_cycleVoice != 0) {
         g_netComms.CycleVoiceMode();
-        input->m_72 = 0;
+        input->m_cycleVoice = 0;
     }
     int count = g_netSession.m_numPlayers;
     for (int i = 0; i < count; i++) {
@@ -733,7 +733,7 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
 {
     m_state = STATE_MENU;
     if (g_widgetMgr.m_vSelect.m_active)
-        g_widgetMgr.m_vSelect.Func_F1DB0();
+        g_widgetMgr.m_vSelect.DoRelease();
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_scrollBar.m_active)
@@ -758,51 +758,51 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x3A5];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
         m_ids[m_count] = ENTRY_START_GAME;
         m_count++;
     }
     item = &m_items[m_count];
     item->text = g_textBank->strings[0x39C];
-    item->enabled = false;
-    item->highlight = false;
+    item->disabled = false;
+    item->isNew = false;
     m_ids[m_count] = ENTRY_CHANGE_VEHICLE;
     m_count++;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x39B];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
         m_ids[m_count] = ENTRY_GAME_OPTIONS;
         m_count++;
     }
     if (info.m_mode == 1) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x147];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
         m_ids[m_count] = ENTRY_SWITCH_TEAMS;
         m_count++;
     }
     item = &m_items[m_count];
     item->text = g_textBank->strings[0x14];
-    item->enabled = false;
-    item->highlight = false;
+    item->disabled = false;
+    item->isNew = false;
     m_ids[m_count] = ENTRY_VOICE_OUTPUT;
     m_count++;
     if (g_buddyClient.m_connected) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x99];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
         m_ids[m_count] = ENTRY_FRIENDS;
         m_count++;
     }
     item = &m_items[m_count];
     item->text = g_textBank->strings[0x3A6];
-    item->enabled = false;
-    item->highlight = false;
+    item->disabled = false;
+    item->isNew = false;
     m_ids[m_count] = ENTRY_LEAVE_GAME;
     m_count++;
 
@@ -827,20 +827,20 @@ static __forceinline void OnlineAddItem(CB3OnlineLobbyPage *page, int text, int 
 {
     CMenuItem *item = &page->m_items[page->m_count];
     item->text = g_textBank->strings[text];
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
     page->m_ids[page->m_count] = id;
     page->m_count++;
 }
 
-// The same with the opposite flag: `enabled` is set when `off` is 0. The parameter must be a `char`: it keeps the
+// The same with the opposite flag: the entry is greyed when `on` is 0. The parameter must be a `char`: it keeps the
 // compare although the caller has just tested the byte.
-static __forceinline void OnlineAddItemOff(CB3OnlineLobbyPage *page, int text, int id, char off)
+static __forceinline void OnlineAddItemOff(CB3OnlineLobbyPage *page, int text, int id, char on)
 {
     CMenuItem *item = &page->m_items[page->m_count];
     item->text = g_textBank->strings[text];
-    item->enabled = off == 0;
-    item->highlight = false;
+    item->disabled = on == 0;
+    item->isNew = false;
     page->m_ids[page->m_count] = id;
     page->m_count++;
 }
@@ -852,7 +852,7 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
 {
     m_state = STATE_PLAYER_MENU;
     if (g_widgetMgr.m_vSelect.m_active)
-        g_widgetMgr.m_vSelect.Func_F1DB0();
+        g_widgetMgr.m_vSelect.DoRelease();
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_scrollBar.m_active)
@@ -899,8 +899,8 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
     if (!player) {
         CMenuItem *item = &m_items[m_count];
         item->text = g_textBank->strings[0x4F];
-        item->enabled = false;
-        item->highlight = false;
+        item->disabled = false;
+        item->isNew = false;
         m_ids[m_count] = ENTRY_VIEW_PROFILE;
         m_count++;
     } else {
@@ -915,8 +915,8 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
         if (g_netSession.IsGameOwner()) {
             CMenuItem *item = &m_items[m_count];
             item->text = g_textBank->strings[0x398];
-            item->enabled = false;
-            item->highlight = false;
+            item->disabled = false;
+            item->isNew = false;
             m_ids[m_count] = ENTRY_KICK;
             m_count++;
         }
@@ -1049,7 +1049,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
     }
     if (OnlineConfirmPressed()) {
         unsigned short pos = list.pos;
-        if (!m_items[pos].enabled) {
+        if (!m_items[pos].disabled) {
             g_sfx.PlaySelect();
             switch (m_ids[pos]) {
             case ENTRY_START_GAME:
@@ -1076,7 +1076,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
             case ENTRY_SWITCH_TEAMS: {
                 lobby->CLobbyClient::GetGameParams(&m_params);
                 unsigned flags;
-                if (g_localPlayerKey.m_32)
+                if (g_localPlayerKey.m_onRedTeam)
                     flags = m_params.m_params[2] & ~PARAM_RED_TEAM;
                 else
                     flags = m_params.m_params[2] | PARAM_RED_TEAM;
@@ -1188,7 +1188,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             FeSetPrompt(7, g_textBank->strings[0x64], 5, false);
         else
             FeSetPrompt(7, g_textBank->strings[0x3A1], 5, false);
-    } else if (input->m_88 != 0) {
+    } else if (input->m_openMenu != 0) {
         ShowLobbyMenu();
     }
     unsigned short sel = m_cursor.pos;
@@ -1204,7 +1204,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 }
 bool OnlineConfirmPressed();
 
-void PromptCallbackA(char flag, void *user);        // 0xADF10 (src/frontend/online/playerlist.cpp)
+void FriendAddedCallback(char flag, void *user);        // 0xADF10 (src/frontend/online/playerlist.cpp)
 
 // FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@CB3OnlineLobbyPage@@
 // The input of one player's pop-up (the player's name is at +0x50): up / down move the selection,
@@ -1230,12 +1230,12 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
             }
         }
         if (OnlineConfirmPressed()) {
-            if (!m_items[list.pos].enabled) {
+            if (!m_items[list.pos].disabled) {
                 g_sfx.PlaySelect();
                 switch (m_ids[list.pos]) {
                 case ENTRY_ADD_FRIEND: {
                     m_state = STATE_ADDING_FRIEND;
-                    int busy = g_buddyClient.AskFriend(m_playerName, (BuddyDoneT)PromptCallbackA, this);
+                    int busy = g_buddyClient.AskFriend(m_playerName, (BuddyDoneT)FriendAddedCallback, this);
                     if (busy == 0)
                         FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
                     else
@@ -1308,10 +1308,10 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
-        g_buddyClient.m_F0User = this;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
-            BuddyApiMute(g_buddyClient.m_ref, m_playerName, BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, m_playerName, BuddyMuteCallback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
             if (entry)
@@ -1377,7 +1377,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
-        if (player->m_7C != 0 && m_allCarsAllowed && m_allLinked &&
+        if (player->m_start != 0 && m_allCarsAllowed && m_allLinked &&
             g_netSession.m_numPlayers > 1 && m_state != STATE_UPDATING_GAME && m_state != STATE_UPDATING_MEAN && m_state != STATE_UPDATING_PLAYER) {
             g_netSession.m_lobby.LockGame();
             m_state = STATE_LOCKING;
@@ -1533,46 +1533,46 @@ void CB3OnlineLobbyPage::LayoutScreen()
     m_table.cols = m_colTracks;
     m_table.cells = &m_cells[0][0];
     m_table.workText = m_workBuffer;
-    m_table.m_00 = CVec2(-1.0f, -1.0f);
+    m_table.maxSize = CVec2(-1.0f, -1.0f);
     m_colTracks[PLAYER_COL_FRIEND].gap = 5.0f;
     m_colTracks[PLAYER_COL_FRIEND].size = krColumnTextHeight;
-    m_colTracks[PLAYER_COL_FRIEND].m_08 = false;
+    m_colTracks[PLAYER_COL_FRIEND].flexible = false;
     m_colTracks[PLAYER_COL_NAME].gap = 10.0f;
     m_colTracks[PLAYER_COL_NAME].size = 310.0f;
-    m_colTracks[PLAYER_COL_NAME].m_08 = false;
+    m_colTracks[PLAYER_COL_NAME].flexible = false;
     m_colTracks[PLAYER_COL_RANK].gap = 5.0f;
     m_colTracks[PLAYER_COL_RANK].size = 74.0f;
-    m_colTracks[PLAYER_COL_RANK].m_08 = false;
+    m_colTracks[PLAYER_COL_RANK].flexible = false;
     m_colTracks[PLAYER_COL_VOICE].gap = 10.0f;
     m_colTracks[PLAYER_COL_VOICE].size = 21.0f;
-    m_colTracks[PLAYER_COL_VOICE].m_08 = false;
+    m_colTracks[PLAYER_COL_VOICE].flexible = false;
     m_colTracks[PLAYER_COL_CAR].gap = 5.0f;
     m_colTracks[PLAYER_COL_CAR].size = 32.0f;
-    m_colTracks[PLAYER_COL_CAR].m_08 = false;
+    m_colTracks[PLAYER_COL_CAR].flexible = false;
     m_colTracks[PLAYER_COL_SIGNAL].gap = 5.0f;
     m_colTracks[PLAYER_COL_SIGNAL].size = krHostPixelWidthPixels + 5.0f;
-    m_colTracks[PLAYER_COL_SIGNAL].m_08 = false;
+    m_colTracks[PLAYER_COL_SIGNAL].flexible = false;
     m_rowTracks[0].gap = 0.0f;
     m_rowTracks[0].size = 24.0f;
-    m_rowTracks[0].m_08 = false;
+    m_rowTracks[0].flexible = false;
     m_rowTracks[1].gap = 1.0f;
     m_rowTracks[1].size = 24.0f;
-    m_rowTracks[1].m_08 = false;
+    m_rowTracks[1].flexible = false;
     m_rowTracks[2].gap = 1.0f;
     m_rowTracks[2].size = 24.0f;
-    m_rowTracks[2].m_08 = false;
+    m_rowTracks[2].flexible = false;
     m_rowTracks[3].gap = 1.0f;
     m_rowTracks[3].size = 24.0f;
-    m_rowTracks[3].m_08 = false;
+    m_rowTracks[3].flexible = false;
     m_rowTracks[4].gap = 1.0f;
     m_rowTracks[4].size = 24.0f;
-    m_rowTracks[4].m_08 = false;
+    m_rowTracks[4].flexible = false;
     m_rowTracks[5].gap = 1.0f;
     m_rowTracks[5].size = 24.0f;
-    m_rowTracks[5].m_08 = false;
+    m_rowTracks[5].flexible = false;
     m_rowTracks[6].gap = 1.0f;
     m_rowTracks[6].size = 24.0f;
-    m_rowTracks[6].m_08 = false;
+    m_rowTracks[6].flexible = false;
 
     // The heading.
     for (int i = 0; i < PLAYER_COLS; i++) {
@@ -1741,12 +1741,12 @@ static __forceinline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x000a2640 ?SetRowLabel@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a2640 ?SetRowName@CB3OnlineLobbyPage@@
 // Sets the label of the visible row `row` to `name` and its colour: the highlighted row of the
 // list state, else by `flagA` (the player may not race: no car, or one the game does not allow) and `flagB` (the
 // second side's row colours). Two of the six colour copies are expanded in the game, the others are calls: hence the
 // two forms.
-inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flagA, bool flagB)
+inline void CB3OnlineLobbyPage::SetRowName(int row, const char *name, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(name, m_nameBuffers[row], 0x10);
@@ -1769,8 +1769,8 @@ inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flag
     }
 }
 
-// SetRowLabel(row, name, flagA, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
-// colour copy, in SetRowLabel's own body four of the six are calls.
+// SetRowName(row, name, flagA, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
+// colour copy, in SetRowName's own body four of the six are calls.
 static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, const char *name, bool flagA)
 {
     if (row >= p->m_top && (row -= p->m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1784,17 +1784,17 @@ static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, co
     }
 }
 
-// IntToWStr must be called through this helper: called directly in SetPlayerHeadsetStatus it changes how IntToWStr takes
+// IntToWStr must be called through this helper: called directly in SetRowRank it changes how IntToWStr takes
 // its first parameter in the whole program.
 static __forceinline void LobbyValueDigits(UTF16 *p, unsigned n)
 {
     IntToWStr(p, n, 0, 0);
 }
 
-// FUNCTION: 0x000a2760 ?SetPlayerHeadsetStatus@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a2760 ?SetRowRank@CB3OnlineLobbyPage@@
 // Sets the value text of the visible row `row` (-1: none; 0: a dash; negative values get a minus
-// sign) and its colour like SetRowLabel's.
-inline void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, int value, bool flagA, bool flagB)
+// sign) and its colour like SetRowName's.
+inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (value == -1) {
@@ -1968,7 +1968,7 @@ static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
     if (row != -1) {
-        // SetRowLabel(row, "", false, false), written out
+        // SetRowName(row, "", false, false), written out
         if (row >= m_top) {
             int r = row - m_top;
             if (r < ONLINE_VISIBLE_ROWS) {
@@ -1979,7 +1979,7 @@ void CB3OnlineLobbyPage::ClearRow(int row)
                     OnlineCopyColour(&m_nameTexts[r].colour, g_feFade.colour);
             }
         }
-        SetPlayerHeadsetStatus(row, -1, false, false);
+        SetRowRank(row, -1, false, false);
         SetRowIcon(row, (CgsID)-1, 0);
         OnlineClearStyle(this, row);
         OnlineNoBars(this, row);
@@ -2013,10 +2013,10 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, text, 200);
             m_state = STATE_MAIL_SENT;
-            g_buddyClient.m_110Done = OnlineShowPrompt;
-            g_buddyClient.m_110User = this;
+            g_buddyClient.m_sendDone = SentMailCallback;
+            g_buddyClient.m_sendUser = this;
             int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_playerName, text,
-                                                             BuddyErrorCallback, &g_buddyClient));
+                                                             BuddySendCallback, &g_buddyClient));
             if (error == 0) {
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
                 if (g_widgetMgr.m_messageBox.m_active)
@@ -2061,7 +2061,7 @@ void CB3OnlineLobbyPage::ShowDetail()
         g_widgetMgr.m_table.DoRelease();
         FeReleaseBlockWidget(g_widgetMgr.m_tableSelect);
         if (g_widgetMgr.m_vSelect.m_active)
-            g_widgetMgr.m_vSelect.Func_F1DB0();
+            g_widgetMgr.m_vSelect.DoRelease();
         if (g_widgetMgr.m_scrollBar.m_active)
             g_widgetMgr.m_scrollBar.Release();
     }
@@ -2088,7 +2088,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     } else {
         mask = 0x100;
         kind = 3;
-        if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].enabled) || m_state != STATE_MENU)
+        if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].disabled) || m_state != STATE_MENU)
             mask = 0x104;
         if (m_state == STATE_PLAYERS) {
             mask |= 0x1000000000ui64;
@@ -2099,8 +2099,8 @@ void CB3OnlineLobbyPage::UpdateHints()
                 int item = FindEntry(ENTRY_LEAVE_GAME);
                 if (item != -1) {
                     int status = lobby->GetLobbyStatus();
-                    if (m_items[item].enabled == (status == 2))
-                        g_widgetMgr.m_vSelect.SetItemDisabled(item, lobby->GetLobbyStatus() == 2);
+                    if (m_items[item].disabled == (status == 2))
+                        g_widgetMgr.m_vSelect.SetItemEnabled(item, lobby->GetLobbyStatus() == 2);
                 }
             }
             mask |= 1;
@@ -2114,13 +2114,13 @@ void CB3OnlineLobbyPage::UpdateHints()
         g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xBEE, 28.0f);
         idx = FindEntry(ENTRY_START_GAME);
         if (idx != -1) {
-            bool enabled = m_items[idx].enabled;
+            bool enabled = m_items[idx].disabled;
             if (enabled && m_state == STATE_MENU && m_time > krHintDelay) {
-                g_widgetMgr.m_vSelect.Items()[idx].enabled = false;
+                g_widgetMgr.m_vSelect.Items()[idx].disabled = false;
                 goto refresh;
             }
             if (krHintDelay > m_time && m_state == STATE_MENU && !enabled) {
-                g_widgetMgr.m_vSelect.Items()[idx].enabled = true;
+                g_widgetMgr.m_vSelect.Items()[idx].disabled = true;
                 goto refresh;
             }
         }
@@ -2132,8 +2132,8 @@ void CB3OnlineLobbyPage::UpdateHints()
         else
             g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xBFF, 28.0f);
         idx = FindEntry(ENTRY_START_GAME);
-        if (idx != -1 && !m_items[idx].enabled && m_state == STATE_MENU) {
-            g_widgetMgr.m_vSelect.Items()[idx].enabled = true;
+        if (idx != -1 && !m_items[idx].disabled && m_state == STATE_MENU) {
+            g_widgetMgr.m_vSelect.Items()[idx].disabled = true;
         refresh:
             g_widgetMgr.m_vSelect.RefreshItem(idx, g_widgetMgr.m_vSelect.Selected() == idx, g_widgetMgr.m_vSelect.Width());
         }
@@ -2174,11 +2174,11 @@ struct SLobbyEntry
 {
     char  m_name[0x20];                 // +0x00
     CgsID m_id;                         // +0x20 the vehicle
-    int   m_28;                         // +0x28
+    int   m_colour;                         // +0x28
     char  m_2c[4];
     unsigned char m_style;              // +0x30
     bool  m_valid;                      // +0x31
-    bool  m_flag;                       // +0x32
+    bool  m_redTeam;                       // +0x32
 };
 
 // The first empty player slot of the session, -1 if none.
@@ -2225,7 +2225,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 }
 
 // FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@
-// Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
+// Rebuilds every visible row of the lobby list from the session's players: name, rank,
 // vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
 // scroll widget.
 void CB3OnlineLobbyPage::RebuildList()
@@ -2247,17 +2247,17 @@ void CB3OnlineLobbyPage::RebuildList()
         CNetPlayer *player = g_netSession.m_players[i];
         bool flagA = false;
         SLobbyEntry *e;
-        int ping;
+        int rank;
         if (player != 0) {
             e = (SLobbyEntry *)((char *)player + 0x4B8);
-            if (!g_netSession.m_lobby.GetPlayerPing(e->m_name, &ping))
-                ping = 0;
+            if (!g_netSession.m_lobby.GetPlayerRank(e->m_name, &rank))
+                rank = 0;
         } else {
             e = (SLobbyEntry *)&g_localPlayerKey;
-            ping = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66)->m_ping;
+            rank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66)->m_rank;
             m_ownRow = i;
         }
-        if (!e->m_valid || !CheckCarClassLimit(e->m_id, e->m_flag)) {
+        if (!e->m_valid || !CheckCarClassLimit(e->m_id, e->m_redTeam)) {
             m_allCarsAllowed = false;
             flagA = true;
         }
@@ -2265,19 +2265,19 @@ void CB3OnlineLobbyPage::RebuildList()
             foundSelf = true;
         int iconParam;
         if (info.m_mode == 1) {
-            if (e->m_flag) {
+            if (e->m_redTeam) {
                 m_redTeamHasPlayer = true;
                 iconParam = 6;
             } else {
                 m_blueTeamHasPlayer = true;
                 iconParam = 7;
             }
-            SetRowLabel(m_numRows, e->m_name, flagA, e->m_flag);
-            SetPlayerHeadsetStatus(m_numRows, ping, flagA, e->m_flag);
+            SetRowName(m_numRows, e->m_name, flagA, e->m_redTeam);
+            SetRowRank(m_numRows, rank, flagA, e->m_redTeam);
         } else {
             LobbySetRowLabelOff(this, m_numRows, e->m_name, flagA);
-            SetPlayerHeadsetStatus(m_numRows, ping, flagA, false);
-            iconParam = e->m_28;
+            SetRowRank(m_numRows, rank, flagA, false);
+            iconParam = e->m_colour;
             m_blueTeamHasPlayer = true;
             m_redTeamHasPlayer = true;
         }
@@ -2459,7 +2459,7 @@ bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
     unsigned char limit2 = info.m_redTeamSeriesLock;
     unsigned char limit = info.m_seriesLock;
     if (!owner && ((limit == 0 && m_seriesLock != 0) ||
-                   (limit2 == 0 && m_redTeamSeriesLock != 0 && mode == 1 && g_localPlayerKey.m_32))) {
+                   (limit2 == 0 && m_redTeamSeriesLock != 0 && mode == 1 && g_localPlayerKey.m_onRedTeam))) {
         m_seriesLock = limit;
         m_redTeamSeriesLock = limit2;
         return false;
@@ -2550,7 +2550,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         *m_optionsText = 0;
         mode = info.m_mode;
         if (mode == 1) {
-            if (g_localPlayerKey.m_32)
+            if (g_localPlayerKey.m_onRedTeam)
                 p = AppendText(m_optionsText, g_textBank->strings[0xEC4 / 4]);
             else
                 p = AppendText(m_optionsText, g_textBank->strings[0xEC0 / 4]);
@@ -2600,7 +2600,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             }
             p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         }
-        if (mode == 1 && g_localPlayerKey.m_32)
+        if (mode == 1 && g_localPlayerKey.m_onRedTeam)
             limit = (unsigned char)info.m_redTeamSeriesLock;
         else
             limit = (unsigned char)info.m_seriesLock;
@@ -2715,19 +2715,19 @@ void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx)
     out->x = w + 2.0f;
 }
 
-// FUNCTION: 0x000a4800 ?OnlineAveragePing@@
-// The mean ping over the session's players (an empty slot is the local player).
-unsigned OnlineAveragePing()
+// FUNCTION: 0x000a4800 ?OnlineAverageRank@@
+// The mean rank of the session's players (an empty slot is the local player).
+unsigned OnlineAverageRank()
 {
     unsigned total = 0;
-    int ping;
+    int rank;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         if (g_netSession.m_players[i] == 0) {
-            ping = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_ping;
-        } else if (!g_netSession.m_lobby.GetPlayerPing(g_netSession.m_players[i]->Name4B8(), &ping)) {
-            ping = 0;
+            rank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_rank;
+        } else if (!g_netSession.m_lobby.GetPlayerRank(g_netSession.m_players[i]->LobbyName(), &rank)) {
+            rank = 0;
         }
-        total += ping;
+        total += rank;
     }
     return total / g_netSession.m_numPlayers;
 }
@@ -2738,8 +2738,8 @@ void CB3OnlineLobbyPage::AddEntry(int text, int id, bool enabled)
 {
     CMenuItem *item = &m_items[m_count];
     item->text = g_textBank->strings[text];
-    item->enabled = enabled;
-    item->highlight = false;
+    item->disabled = enabled;
+    item->isNew = false;
     m_ids[m_count] = id;
     m_count++;
 }

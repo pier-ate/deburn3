@@ -120,7 +120,7 @@ void CGameOptions::ApplySound()
     g_clob();
     g_sink[6] = musicVolume + x;
     g_clob();
-    g_sink[7] = stereo + x;
+    g_sink[7] = djOn + x;
     g_sink[1] = x * 3;
     g_sink[2] = x * 5;
 }

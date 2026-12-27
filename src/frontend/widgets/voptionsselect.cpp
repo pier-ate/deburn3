@@ -292,7 +292,7 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
     spr->SetupFontText(height, font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
 }
 
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
@@ -751,7 +751,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             return;
         AdvanceTimer(m_flashTime, dt);
         float f = OptionsFlash(m_flashTime);
-        m_labels[sel]->m_2C = f;
+        m_labels[sel]->drawParam = f;
         CFeSpriteDef *la = m_leftArrow;
         if (la == 0)
             return;
@@ -782,7 +782,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             for (int i = 0; i < ListOf(this)->count; i++) {
                 if (i == keep) {
                     LayoutLabel(i, labelBits, true);
-                    m_labels[i]->m_2C = -1.0f;
+                    m_labels[i]->drawParam = -1.0f;
                 } else {
                     LayoutLabel(i, labelBits, false);
                 }

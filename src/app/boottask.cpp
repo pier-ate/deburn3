@@ -43,7 +43,7 @@
 
 // The file's own constants, in the game's order.
 const float krBootStartHeight = 5.0f;
-const float krBootStartSpin   = 40.0f;
+const float krBootStartFov   = 40.0f;
 const float krBootStartTurn   = 0.0f;
 const float krBootTurnRate    = 2.5f;
 const float krBootZoomRate    = 0.05f;
@@ -427,7 +427,7 @@ void CCarViewer::Update()
         d->m_cameraDistance = (model->anchorA.z - model->anchorB.z) * krBootLengthScale;
         CChildGroup *sub = &m_sub;
         if (m_sub.Activate()) {
-            d->m_viewFov = krBootStartSpin;
+            d->m_viewFov = krBootStartFov;
             d->m_view14 = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)sub;
             sub->m_40 = (int)&g_viewCamera;
@@ -513,7 +513,7 @@ void CCarViewer::Update()
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
     {
-        CMatrix *wheel = damage->body;
+        CMatrix *wheel = damage->wheelMatrix;
         for (int i = 0; i < car->model->numWheels; i++) {
             float ang = (i & 1) ? d->m_wheelSpin : -d->m_wheelSpin;
             CMatrix rot;

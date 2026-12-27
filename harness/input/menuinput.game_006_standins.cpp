@@ -16,7 +16,7 @@ static int __fastcall RumbleSink(int player, CInput *in)
 {
     g_fp();
     g_sinkA = player;
-    return in->m_b38;
+    return in->acceptPad;
 }
 PIN_FUNC(RumbleSink);
 

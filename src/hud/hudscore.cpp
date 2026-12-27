@@ -481,7 +481,7 @@ afterRank:
 
     if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
         g_game.current->mode == &g_roadRage2PLogic) {
-        bool low = widget->m_progress->boost < 0.1f;
+        bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
             if (low)
                 boostLow = true;
@@ -942,7 +942,7 @@ void CB3HUDScore::UpdateScoreObject(float dt)
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(krRankTextInset, krRankRowTop - 22.0f);
-            ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
+            ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(krRankBarSizeX, krSafeMarginHeight);     // krRankBarSizeX is at 0x003897A8
@@ -957,7 +957,7 @@ void CB3HUDScore::UpdateScoreObject(float dt)
         bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.barColour, DrawSplitBar);
     }
     {
-        CVec4 c = g_hudManager.white;
+        CVec4 c = g_hudManager.lightBlue;
         c.w = a;
         ((CHudSprite *)m_scoreLabel)->colour = c;
     }

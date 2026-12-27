@@ -229,7 +229,7 @@ void CB3MyBurnoutProfilePage::Update()
         switch (r) {
         default:
             m_selection = r;
-            g_feFade.m_pad = g_game.input.m_b38;
+            g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

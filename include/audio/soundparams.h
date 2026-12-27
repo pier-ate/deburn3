@@ -95,7 +95,7 @@ struct CSoundParams
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
     float          m_2c;
     float          m_30;
-    float          m_34;                // +0x34
+    float          m_fadeTime;                // +0x34
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
     unsigned int   m_voice;             // +0x40 start offset in samples (-1 = none); must stay unsigned
@@ -118,7 +118,7 @@ struct CSoundParams
         m_pitch = -1.0f;
         m_frequency = -1.0f;
         m_pan = 1.175494351e-38f;
-        m_34 = 0.0f;
+        m_fadeTime = 0.0f;
         m_maxDistance = 50.0f;
         m_minDistance = 15.0f;
         m_voice = -1;

@@ -28,11 +28,11 @@ struct SEaDate
 struct SEaEntry
 {
     const unsigned short *text;         // +0x00
-    int            m_04;
-    int            m_08;
-    char           m_0c;
+    int            shortened;
+    int            items;
+    char           style;
     char           kind;                // +0x0D (6)
-    char           m_0e;
+    char           disabled;
     char           m_0f;
     int            value;               // +0x10
     void Init(int textId, char flag, int v);    // 0x8DC60 (this EAX, three stack arguments, ret 0xC)

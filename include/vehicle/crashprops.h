@@ -61,8 +61,8 @@ void SetPartTarget(const CPartVec3 *target, CVehicle *car);
 // An object with a vtable whose slot 2 (+8) the 0x10E580 reset calls with (index, 0).
 struct ICrashSlotOwner
 {
-    virtual void V0();
-    virtual void V1();
+    virtual void Update();
+    virtual void Release();
     virtual void ResetSlot(int index, int zero);        // slot 2
 };
 // One flow-car mark of the record table (12 bytes at +0x278 + 12 * g_hudCarCount).
@@ -115,7 +115,7 @@ struct SCrashCar
     char          pad1529[0x2424 - 0x1529];
     CSlotCar     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
-    unsigned char m_2429;               // +0x2429 its driver in g_trafficDrivers
+    unsigned char m_driver;               // +0x2429 its driver in g_trafficDrivers
     char          pad242A;
     signed char   m_ownerSlot;          // +0x242B the slot of the player whose crash moves this traffic car
 

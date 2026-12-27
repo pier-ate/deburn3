@@ -19,13 +19,13 @@ enum { kBlockReady = 2 };
 class CStreamFile
 {
 public:
-    virtual void V00();
+    virtual void Open();
     virtual void Release();                                     // slot 1 (+0x04)
     virtual void Read(void *dst, unsigned size);                // slot 2 (+0x08)
-    virtual void V03();
+    virtual void Write();
     virtual void Seek(unsigned offset, int a, int b);           // slot 4 (+0x10)
-    virtual void V05();
-    virtual void V06();
+    virtual void Update();
+    virtual void Cancel();
     virtual int  Poll();                                        // slot 7 (+0x1C) 1 = idle
 };
 
@@ -49,8 +49,8 @@ struct SStreamBlock
     char  geometry[0x14];               // +0x50 (fixed up by 0x19B440)
     int   relocated;                         // +0x64 1 = relocated
     char  pad68[0xA0 - 0x68];
-    int   m_A0;                         // +0xA0 offset, then pointer
-    int   m_A4;                         // +0xA4 offset, then pointer
+    int   collision;                         // +0xA0 offset, then pointer
+    int   lightTable;                         // +0xA4 offset, then pointer
     int   m_A8[2];                      // +0xA8 table header (FixupTable)
 
     void Fixup(int count);                                      // 0x19D7A0 (this=ESI, count=EDI)

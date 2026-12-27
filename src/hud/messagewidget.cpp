@@ -58,12 +58,12 @@ void CMessageWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000508b0
-// Picks the text and its style by the mode m_174 of the HUD: the text of the racer's place (2), or, once both players have
+// Picks the text and its style by the mode hudLayout of the HUD: the text of the racer's place (2), or, once both players have
 // finished, one of three texts by which of the two finished for reason 5 (8). false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;
-    switch (m_owner->m_174) {
+    switch (m_owner->hudLayout) {
     case 2: {
         text = g_textBank->strings[m_result->rank + 0x318];
         m_flag = 1;

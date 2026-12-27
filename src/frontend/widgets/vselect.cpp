@@ -90,7 +90,7 @@ void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float
 
 // FUNCTION: 0x000f1160 ?RefreshItem@CB3VSelectComponent@@QAEXH_NM@Z
 // Redraws item `index`: its label (colour by state, shrunk to fit width maxTextWidth) and, if the item has
-// one, the "NEW" above it. `width` is really the x position. (`enabled` of an item means greyed out.)
+// one, the "NEW" above it. `width` is really the x position.
 void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
@@ -98,7 +98,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     float y = (m_itemHeight + krItemGap) * (float)index + m_y;
     int style;
     float height;
-    if (m_items[index].enabled) {
+    if (m_items[index].disabled) {
         style = 2;
     } else if (selected) {
         style = 1;
@@ -123,7 +123,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
-    spr->m_2C = -1.0f;
+    spr->drawParam = -1.0f;
     if (m_newLabels[index]) {
         wchar_t *buf = (wchar_t *)m_newText;
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[0xF4], 0x20, false);
@@ -207,9 +207,9 @@ void CB3VSelectComponent::Release()
 }
 
 // FUNCTION: 0x000f1f90
-void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
+void CB3VSelectComponent::SetItemEnabled(int index, bool enabled)
 {
-    m_items[index].enabled = !disabled;
+    m_items[index].disabled = !enabled;
     RefreshItem(index, m_shown == index, m_x);
 }
 
@@ -267,7 +267,7 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 // FUNCTION: 0x000f0ea0 ?Setup@CB3VSelectComponent@@QAE_NMMMMPAUCFeListPos@@PAUCMenuItem@@_NM2@Z
 // Opens the menu: a line per entry, `y` is the height of its middle, `gap` the text height of the selected line (`itemH`
 // of the others), `width` the longest a line may be. With `b1C` the lines are centred on `x`, with `flag` they slide in
-// from the right. An entry with `highlight` gets the word "NEW" above it.
+// from the right. An entry with `isNew` gets the word "NEW" above it.
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
@@ -306,7 +306,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
         m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, l2);
         CFeSpriteDef *&title = m_newLabels[i];
         CFeSpriteDef *old = title;      // must be read before the test
-        if (m_items[i].highlight && !old) {
+        if (m_items[i].isNew && !old) {
             title = g_feFade.m_texDict.Alloc((int)m_root, l3);
         } else if (old) {
             g_feFade.m_texDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
@@ -352,7 +352,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
             do {
                 if (i == keep) {
                     w->RefreshItem(i, true, w->m_x);
-                    w->m_labels[i]->m_2C = -1.0f;
+                    w->m_labels[i]->drawParam = -1.0f;
                 } else {
                     w->RefreshItem(i, false, w->m_x);
                 }
@@ -551,7 +551,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
             return;
         m_pulseTime = dt + m_pulseTime;
         float flash = m_pulseTime;           // must be a local
-        m_labels[sel]->m_2C = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
+        m_labels[sel]->drawParam = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
         return;
     }
     case 3:

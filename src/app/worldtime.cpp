@@ -112,7 +112,7 @@ bool CB3OnePlayerStage::Start()
     g_hudManager.players[0].rectMin.y = 22.0f;
     g_hudManager.players[0].rectMax.x = g_hudSafeRight;
     g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
-    g_hudManager.m_174 = layout;
+    g_hudManager.hudLayout = layout;
     g_hudManager.layoutMode = 1;
     g_audioNumPlayers = 1;
     g_hudManager.players[1].rectMin.x = 0.0f;

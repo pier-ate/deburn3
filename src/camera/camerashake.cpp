@@ -42,15 +42,15 @@ void CB3BehaviourEffect::Start(int mode, int a)
     SFlowView *owner = m_owner;
     m_mode = mode;
     m_1C = a;
-    if (owner->m_C44)
-        owner->m_2DC->Notify(owner->m_250);
+    if (owner->m_live)
+        owner->m_shakeState->Prepare(owner->m_pose);
     owner->m_flags |= 0x8000;
 }
 
 // FUNCTION: 0x0015b6d0 ?Begin@CB3BehaviourEffect@@
 bool CB3BehaviourEffect::Begin(float t)
 {
-    m_0C = 0.0f;
+    m_time = 0.0f;
     switch (m_mode) {
     case 0:
         m_from = g_blendFrom0;
@@ -76,7 +76,7 @@ bool CB3BehaviourEffect::Begin(float t)
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
-// to the object's pose. A sixth value is added to m_10, the camera's field of view.
+// to the object's pose. A sixth value is added to m_fov, the camera's field of view.
 // Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.
 void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
 {
@@ -87,34 +87,34 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     float a18 = 0.0f;
     float a1c = 0.0f;
     if (m_1C == 0) {
-        m_0C = dt + m_0C;
+        m_time = dt + m_time;
     } else if (m_1C == 1) {
         dt = (float)g_lastStepFrames * g_timeStep;
-        m_0C = dt + m_0C;
+        m_time = dt + m_time;
     }
-    if (m_mode != 2 && m_0C >= m_from) {
+    if (m_mode != 2 && m_time >= m_from) {
         ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(0xF);
         return;
     }
     switch (m_mode) {
     case 0:
-        a14 = BlendWaveValue(&g_blendWaves[0], m_0C);
-        a28 = BlendWaveValue(&g_blendWaves[1], m_0C);
-        a20 = BlendWaveValue(&g_blendWavesB[0], m_0C);
-        a24 = BlendWaveValue(&g_blendWavesB[1], m_0C);
-        a1c = BlendWaveValue(&g_blendWavesB[2], m_0C);
+        a14 = BlendWaveValue(&g_blendWaves[0], m_time);
+        a28 = BlendWaveValue(&g_blendWaves[1], m_time);
+        a20 = BlendWaveValue(&g_blendWavesB[0], m_time);
+        a24 = BlendWaveValue(&g_blendWavesB[1], m_time);
+        a1c = BlendWaveValue(&g_blendWavesB[2], m_time);
         break;
     case 1:
-        a1c = BlendWaveValue(&g_blendWaves[2], m_0C);
+        a1c = BlendWaveValue(&g_blendWaves[2], m_time);
         break;
     case 2:
-        a14 = BlendWaveValue(&g_blendWaves[3], m_0C);
-        a20 = BlendWaveValue(&g_blendWaves[4], m_0C);
-        a18 = BlendWaveValue(&g_blendWaves[5], m_0C);
+        a14 = BlendWaveValue(&g_blendWaves[3], m_time);
+        a20 = BlendWaveValue(&g_blendWaves[4], m_time);
+        a18 = BlendWaveValue(&g_blendWaves[5], m_time);
         break;
     case 3:
-        a28 = BlendWaveValue(&g_blendWaves[7], m_0C);
-        a18 = BlendWaveValue(&g_blendWaves[6], m_0C);
+        a28 = BlendWaveValue(&g_blendWaves[7], m_time);
+        a18 = BlendWaveValue(&g_blendWaves[6], m_time);
         break;
     }
     float rx = m_to * a14;
@@ -152,7 +152,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     q = obj->m_pose.ToMatrix();
     CMatrix r = m * q;
     q = r;
-    obj->m_10 += a1c;
+    obj->m_fov += a1c;
     obj->m_pose.FromMatrix(q);
 }
 

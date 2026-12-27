@@ -51,8 +51,8 @@ void CAppState::Init()
     m_25f2 = false;
     m_25f3 = false;
     m_25f4 = true;
-    g_appCallback = AppCallback14470;
-    m_2608 = true;
+    g_appCallback = DebugReadout;
+    m_showRatioBars = true;
     m_25fc = -1;
 }
 
@@ -324,13 +324,13 @@ static __forceinline void AppDebugAlign16()
     (void)aligned16;
 }
 
-// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z
+// FUNCTION: 0x00014470 ?DebugReadout@@YAXPBDMMM_N@Z
 // Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
 // of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
 #define APP_DEBUG_X g_app.m_textX
 #define APP_DEBUG_Y g_app.m_textY
 #pragma inline_depth(0)
-void AppCallback14470(const char *text, float a, float b, float c, bool flag)
+void DebugReadout(const char *text, float a, float b, float c, bool flag)
 {
 #pragma inline_depth(1)     // must be 1 for this statement only
     AppDebugAlign16();
@@ -354,7 +354,7 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
     sprintf(buf, "%.03f", (double)c);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
     DrawFontString(g_graphicsManager.m_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, &colour.r);
-    if (g_app.m_2608 && c > 0.0f) {
+    if (g_app.m_showRatioBars && c > 0.0f) {
         int n = Clamp(1 - (int)((1.0f - b / c) * -10.0f), 0, 10);
         if (n > 0) {
             buf[n] = 0;

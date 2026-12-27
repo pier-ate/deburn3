@@ -196,7 +196,7 @@ void CB3PlayerCameraManager::Setup(int index)
     ((CB3CrashCameraDirector *)&m_part)->Init(this);
     m_live = false;
     m_fixedFov = false;
-    m_c47 = false;
+    m_introRunning = false;
     m_flags = 0;
     if (m_index == 0) {
         g_47A134 = 0;
@@ -330,21 +330,21 @@ struct CFlowIndexState : CFlowState
 };
 
 // The state at +0xBD0: the player's race record (0x737710, stride 0x1050) and the camera data block's table at
-// +0x2F70. CB3PlayerCameraManager::m_c18 / m_c19 are its +0x48 / +0x49.
+// +0x2F70. CB3PlayerCameraManager::m_aftermathReached / m_aftermathFixed are its +0x48 / +0x49.
 struct CFlowKeyState : CFlowState
 {
     char *m_table;                      // +0x08 (flow +0xBD8)
     char  m_pad0c[0x30 - 0x0C];
     char *m_record;                     // +0x30 (flow +0xC00)
     char  m_pad34[0x48 - 0x34];
-    bool  m_48;                         // +0x48 (flow +0xC18)
-    bool  m_49;                         // +0x49 (flow +0xC19)
+    bool  m_reached;                         // +0x48 (flow +0xC18)
+    bool  m_fixed;                         // +0x49 (flow +0xC19)
 
     void Attach(int index, char *table)
     {
         m_record = g_raceRec737710 + index * 0x1050;
         m_posed = false;
-        m_49 = false;
+        m_fixed = false;
         m_table = table;
     }
 };
@@ -360,7 +360,7 @@ struct CPlayerFlowMembers : CStateMachine
     CMvpFlowContext  m_context;         // +0x250
     char             m_pad294[0x2A0 - 0x294];
     CFlowState      *m_states[kPlayerFlowNumStates];   // +0x2A0
-    CFlowState       m_2f0;             // +0x2F0 state 1
+    CFlowState       m_rotate;             // +0x2F0 state 1
     char             m_pad2F8[0x370 - 0x2F8];
     CFlowChaseShot   m_chaseA;          // +0x370 state 2
     CFlowChaseShot   m_chaseB;          // +0x398 state 3
@@ -374,27 +374,27 @@ struct CPlayerFlowMembers : CStateMachine
     char             m_pad4B0[0x10];
     CFlowReplayShot  m_replay1;         // +0x4C0 state 4
     char             m_pad4F0[0x10];
-    CFlowOwnedState  m_500;             // +0x500 state 15
+    CFlowOwnedState  m_shake;             // +0x500 state 15
     char             m_pad50C[0x520 - 0x50C];
-    CFlowState       m_520;             // +0x520 state 16
+    CFlowState       m_secondShake;             // +0x520 state 16
     char             m_pad528[0x540 - 0x528];
-    CFlowState       m_540;             // +0x540 state 6
+    CFlowState       m_crashCamera;             // +0x540 state 6
     char             m_pad548[0x730 - 0x548];
-    CFlowState       m_730;             // +0x730 state 7
+    CFlowState       m_lastCrashCamera;             // +0x730 state 7
     char             m_pad738[0x920 - 0x738];
     CFlowTimerState  m_timer;           // +0x920 state 10
     char             m_padA84[0xAB0 - 0xA84];
-    CFlowState       m_ab0;             // +0xAB0 state 11
+    CFlowState       m_keyCamera;             // +0xAB0 state 11
     char             m_padAB8[0xABC - 0xAB8];
-    CFlowState       m_abc;             // +0xABC state 12
+    CFlowState       m_nextKeyCamera;             // +0xABC state 12
     char             m_padAC4[0xAD0 - 0xAC4];
     CB3BehaviourFlyAround    m_playerCam2;      // +0xAD0 state 14
     char             m_padAD0[0xB60 - 0xAD0 - sizeof(CB3BehaviourFlyAround)];
-    CFlowIndexState  m_b60;             // +0xB60 state 8
+    CFlowIndexState  m_trackSide;             // +0xB60 state 8
     char             m_padB78[0xB90 - 0xB78];
     CFlowState       m_b90;             // +0xB90 state 9
     char             m_padB98[0xBD0 - 0xB98];
-    CFlowKeyState    m_bd0;             // +0xBD0 state 13
+    CFlowKeyState    m_aftermath;             // +0xBD0 state 13
     char             m_padC1C[0xC20 - 0xC1C];
     unsigned __int64 m_flags;           // +0xC20
     float            m_time;             // +0xC28
@@ -407,11 +407,11 @@ struct CPlayerFlowMembers : CStateMachine
     bool             m_live;             // +0xC44
     char             m_padC45;
     bool             m_cutThisFrame;             // +0xC46
-    bool             m_c47;             // +0xC47
+    bool             m_introRunning;             // +0xC47
     char             m_padC48[0xC50 - 0xC48];
 };
 typedef char CheckSize_CPlayerFlowMembers[sizeof(CPlayerFlowMembers) == 0xC50 ? 1 : -1];
-typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_bd0) == 0xBD0
+typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_aftermath) == 0xBD0
                                          && offsetof(CPlayerFlowMembers, m_timer) == 0x920
                                          && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
 
@@ -432,18 +432,18 @@ bool PreparePlayerCamera(void *flowp)
     g_flow47A105 = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
     // Slot 0 (reset) of each plain sub-state. Must be called through the member's address, without a pointer variable, here
-    // and for m_context below: `m_ab0.v0()` would not be a virtual call.
-    (&flow->m_ab0)->v0();
-    (&flow->m_abc)->v0();
-    (&flow->m_2f0)->v0();
-    (&flow->m_540)->v0();
-    (&flow->m_730)->v0();
+    // and for m_context below: `m_keyCamera.v0()` would not be a virtual call.
+    (&flow->m_keyCamera)->v0();
+    (&flow->m_nextKeyCamera)->v0();
+    (&flow->m_rotate)->v0();
+    (&flow->m_crashCamera)->v0();
+    (&flow->m_lastCrashCamera)->v0();
     (&flow->m_b90)->v0();
-    (&flow->m_520)->v0();
+    (&flow->m_secondShake)->v0();
     flow->m_timer.Attach((CB3PlayerCameraManager *)flow);
-    flow->m_500.Attach((CB3PlayerCameraManager *)flow);
-    flow->m_b60.m_index = flow->m_index;
-    flow->m_bd0.Attach(flow->m_index, g_flow47A134 + 0x2F70);
+    flow->m_shake.Attach((CB3PlayerCameraManager *)flow);
+    flow->m_trackSide.m_index = flow->m_index;
+    flow->m_aftermath.Attach(flow->m_index, g_flow47A134 + 0x2F70);
 
     CFlowChaseShot *chaseA = &flow->m_chaseA;
     chaseA->Setup(flow->m_racer, false);
@@ -462,23 +462,23 @@ bool PreparePlayerCamera(void *flowp)
     replay7->Setup(flow->m_racer, 7);
 
     // The sub-state table. Must be filled in this order.
-    flow->m_states[1] = &flow->m_2f0;
-    flow->m_states[15] = &flow->m_500;
-    flow->m_states[16] = &flow->m_520;
+    flow->m_states[1] = &flow->m_rotate;
+    flow->m_states[15] = &flow->m_shake;
+    flow->m_states[16] = &flow->m_secondShake;
     flow->m_states[5] = replay0;
     flow->m_states[4] = &flow->m_replay1;
     flow->m_states[3] = chaseB;
     flow->m_states[2] = chaseA;
     flow->m_states[0] = (CFlowState *)&flow->m_playerCam;
     flow->m_states[14] = (CFlowState *)&flow->m_playerCam2;
-    flow->m_states[6] = &flow->m_540;
-    flow->m_states[7] = &flow->m_730;
+    flow->m_states[6] = &flow->m_crashCamera;
+    flow->m_states[7] = &flow->m_lastCrashCamera;
     flow->m_states[10] = &flow->m_timer;
-    flow->m_states[11] = &flow->m_ab0;
-    flow->m_states[12] = &flow->m_abc;
+    flow->m_states[11] = &flow->m_keyCamera;
+    flow->m_states[12] = &flow->m_nextKeyCamera;
     flow->m_states[9] = &flow->m_b90;
-    flow->m_states[13] = &flow->m_bd0;
-    flow->m_states[8] = &flow->m_b60;
+    flow->m_states[13] = &flow->m_aftermath;
+    flow->m_states[8] = &flow->m_trackSide;
     flow->m_states[17] = &flow->m_replay5;
     flow->m_states[18] = &flow->m_replay6;
     flow->m_states[19] = replay7;
@@ -674,14 +674,14 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 bool FlowsPaused()
 {
     if (g_playerFlows[0].m_flags & PLAYERFLOW_FLAG_2000)
-        return g_playerFlows[0].m_c18;
-    return (g_playerFlows[1].m_flags & PLAYERFLOW_FLAG_2000) ? g_playerFlows[1].m_c18 : true;
+        return g_playerFlows[0].m_aftermathReached;
+    return (g_playerFlows[1].m_flags & PLAYERFLOW_FLAG_2000) ? g_playerFlows[1].m_aftermathReached : true;
 }
 
 // FUNCTION: 0x00167df0
 int NoFlowActive()
 {
-    if (!g_playerFlows[0].m_c47 && !g_playerFlows[1].m_c47)
+    if (!g_playerFlows[0].m_introRunning && !g_playerFlows[1].m_introRunning)
         return 1;
     return 0;
 }

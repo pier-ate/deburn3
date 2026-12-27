@@ -73,8 +73,8 @@ class CFileDevice
 public:
     enum { STATUS_DISC_ERROR = 6 };                 // GetStatus() after a failed DVD read
 
-    virtual int     Slot0(int);                     // 0x1B3D40 (returns 1)
-    virtual int     GetStatus();                    // 0x1B3D50 (returns m_04)
+    virtual int     Exists(int);                     // 0x1B3D40 (returns 1)
+    virtual int     GetStatus();                    // 0x1B3D50 (returns m_deviceStatus)
     virtual CFile  *GetFile(int index) = 0;         // slot 2
 
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
@@ -84,7 +84,7 @@ public:
     int             Init(unsigned int numFiles, const char *drive);
 
 public:
-    int             m_04;           // +0x04 device status (STATUS_DISC_ERROR)
+    int             m_deviceStatus;           // +0x04 device status (STATUS_DISC_ERROR)
     int             m_status;       // +0x08 last open/read error; shown by the disc-error screen
     unsigned int    m_numFiles;     // +0x0C
 };

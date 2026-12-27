@@ -94,16 +94,16 @@ void ShowExtrasPicture(int page);
 // The record passed by the flow state (0x6F0E0): the rows' starting values.
 struct SLobbyFilter
 {
-    int   kind;                         // +0x00 one of the 11 values of the third row
-    short a;                            // +0x04 first value of the second row
-    short b;                            // +0x06 value of the first row
+    int   language;                         // +0x00 one of the 11 values of the third row
+    short rankLimit;                            // +0x04 first value of the second row
+    short gameMode;                            // +0x06 value of the first row
 };
 struct CScreenView0B8
 {
     void         *vptr;                 // +0x00
-    int           m_04;                 // +0x04 third row's index (0..10)
-    int           m_08;                 // +0x08 second row's value (0..3)
-    int           m_0c;                 // +0x0C first row's value (0..5)
+    int           m_languageRow;                 // +0x04 third row's index (0..10)
+    int           m_rankLimit;                 // +0x08 second row's value (0..3)
+    int           m_gameMode;                 // +0x0C first row's value (0..5)
     SMenuHeader   m_header;             // +0x10 count = the selected row, columns = 3
     SMenuBody     m_body[3];            // +0x14 stride 0x14
     const SLobbyFilter *m_filter;       // +0x50

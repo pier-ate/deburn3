@@ -43,7 +43,7 @@ bool CInput::Init()
 {
     CONV_STACK_THIS();
     g_clob();
-    m_b38 = false;
+    acceptPad = false;
     return true;
 }
 

@@ -49,7 +49,7 @@ public:
     int   m_E4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
     CgsID m_events[5];                  // +0xF0 the crash events in order (m_numEvents)
-    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo, flowscreens.h's g_fe_463C08)
+    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo, flowscreens.h's g_pickedSeriesSlot)
     int   m_11C[4];                     // +0x11C
     struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
@@ -62,8 +62,8 @@ public:
     bool  m_sameCar;                    // +0x173 team crash: the car picked first is used in all rounds
     bool  m_twoPlayers;                 // +0x174 a second local player
     bool  m_redTeamInfiniteBoost;       // +0x175
-    bool  m_176;                        // +0x176 set when a language is picked (0x463C66)
-    bool  m_177;                        // +0x177 (online: the mode's slot 51 is called once)
+    bool  m_languagePicked;                        // +0x176 set when a language is picked (0x463C66)
+    bool  m_leaveLobby;                        // +0x177 (online: the mode's slot 51 is called once)
 
     int  &NumPlayers() { return m_numPlayers; }
     int  &NumEvents() { return m_numEvents; }
@@ -97,11 +97,11 @@ public:
 
     int   m_vtbl;                       // +0x00
     int   m_id;                         // +0x04
-    int   m_08;                         // +0x08
-    int   m_0C;                         // +0x0C
+    int   m_trackLo;                         // +0x08
+    int   m_trackHi;                         // +0x0C
     SCarId m_cars[12];                  // +0x10 team A from [0], team B from [2] (12 as SRaceSetupData: 0x17450 reads [7 + i])
-    int   m_70;                         // +0x70
-    int   m_74;                         // +0x74
+    int   m_eventLo;                         // +0x70
+    int   m_eventHi;                         // +0x74
     int   m_colours[12];                // +0x78
     int   m_numA;                       // +0xA8
     int   m_numB;                       // +0xAC
@@ -109,8 +109,8 @@ public:
     // Added for 0x5FB20/0x5FD30 (the set-ups are CLink-like tasks: game/raceobj.h).
     class CB3StageLogic *m_mode;            // +0x1B8 the mode's rules object
     void       *m_owner;                // +0x1BC the owning task
-    // m_08..padB0 are an SRaceSetupData.
-    SRaceSetupData *Data() { return (SRaceSetupData *)&m_08; }
+    // m_trackLo..padB0 are an SRaceSetupData.
+    SRaceSetupData *Data() { return (SRaceSetupData *)&m_trackLo; }
 };
 
 // One entry of the directory of Data\LoadScrn.bin, the pictures of the loading screen.
