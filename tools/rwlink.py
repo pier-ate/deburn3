@@ -472,8 +472,8 @@ class Plan:
                       not n.startswith("__imp_"))
 
     def unused(self):
-        """Public functions of ours nothing in the game's image refers to: /OPT:REF would drop them. There are two in all of RenderWare, 0x204670 and 0x1F3EC0;
-        the game has them because of something that is not in the image. Our link names them in a section imagebld throws away, or on its command line."""
+        """Public functions of ours nothing in the game's image refers to: /OPT:REF would drop them. There is one in all of RenderWare, 0x204670;
+        the game has it because of something that is not in the image. Our link names them in a section imagebld throws away, or on its command line."""
         used = {t for _s, _y, t in relocs()}
         return sorted(n for p in self.files for n, va in p.public().items() if p.in_run(va) == ".text" and va not in used and
                       any(va == a and p.obj.secs[i - 1]["ch"] & 0x1000 for i, a in p.at.items()))
