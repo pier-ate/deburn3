@@ -59,7 +59,7 @@ void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
             }
             return;
         }
-        OpenDetail(&DetailScreen(), ChoiceScreen().m_choiceA, ChoiceScreen().m_choiceB);
+        OpenDetail(&g_screenMgr.m_myBurnoutRecords, ChoiceScreen().m_choiceA, ChoiceScreen().m_choiceB);
         m_mode = 1;
         return;
     }

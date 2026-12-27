@@ -68,7 +68,8 @@ struct CFeFade;
 void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
                                     // 0x61570
 
-void ResetCarSlots(CFrontEndRequest *req);            // 0x62B40 (req=EAX)
+class CCarSlots;
+void ResetCarSlots(CCarSlots *slots);                  // 0x62B40 (slots=EAX)
 void FillOnlineTeamResult(CFrontEndRequest *request);                // 0x61F20 (request=EBX)
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur);   // 0x62A60 (plain=AL, req=EBX, cls=EDI, cur on the stack)
 

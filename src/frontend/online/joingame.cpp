@@ -75,7 +75,6 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 inline float UnplacedConstants257(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
 #include "frontend/fesprite.h"                          // g_feFade.m_text
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 #include "core/vec2init.h"
@@ -96,7 +95,7 @@ static __forceinline void BrowseListGames(int first, void *screen)
 bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char *roomName, int value)
 {
     CONV_STACK_THIS();
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }

@@ -56,7 +56,6 @@ void FeExitScreen()
 
 
 UTF16 *__fastcall FormatCrashEventText(int unused, int index);   // 0x00074680
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // Start contains the whole set-up of the scrolling menu (CB3ScrollVSelectComponent::Setup 0xE2D80, with the sprite
 // allocation 0x1C1580 and SetupBar 0xFB810) as inlined code. The Start... helpers below are those functions written
@@ -212,7 +211,7 @@ static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const 
 // `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
 bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }

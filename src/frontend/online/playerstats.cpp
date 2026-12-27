@@ -68,25 +68,15 @@ const float krValueRise = krTilePixels * 1.5f;                          // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants267(float r) { return r * krPopupWidth; }
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
-
-// The part of the screen that the menu uses.
-struct SListMenuView
-{
-    char       pad[0xC04];
-    CFeListPos list;                    // +0xC04
-    CMenuItem  items[2];                // +0xC08
-};
-typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
 
 // FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
 // Opens the screen for the player `name`: menu of two entries, help bar, button hints and a "please wait" prompt, and
 // asks the server for the player's values; the prompt becomes an error message when that fails at once.
 bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 {
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }
@@ -94,7 +84,8 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    unsigned short **slots = &RawAt<unsigned short *>(screen, 0x5C);
+    CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
+    unsigned short **slots = page->m_buf;
     int left = 6;
     do {
         unsigned short *text = g_feFade.m_strings.m_next;
@@ -102,7 +93,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         *slots = text;
         slots++;
     } while (--left);
-    slots = &RawAt<unsigned short *>(screen, 0x860);
+    slots = page->m_text;               // slots[-0x95] below is m_other
     left = 7;
     do {
         unsigned short *text = g_feFade.m_strings.m_next;
@@ -115,20 +106,19 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     } while (--left);
     unsigned short *nameText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    RawAt<unsigned short *>(screen, 0xC18) = nameText;
+    page->m_name = nameText;
     Utf8ToUnicode(name, nameText, 0x20);
 
-    SListMenuView *view = (SListMenuView *)screen;
-    CFeListPos *list = &view->list;
-    CMenuItem *items = view->items;
+    CFeListPos *list = &page->m_pos;
+    CMenuItem *items = page->m_items;
     list->pos = 0;
     list->count = 2;
     items[0].text = g_textBank->strings[0x6D4 / 4];
     items[0].enabled = false;
     items[0].highlight = false;
-    view->items[1].text = g_textBank->strings[0x140 / 4];
-    view->items[1].enabled = false;
-    view->items[1].highlight = false;
+    page->m_items[1].text = g_textBank->strings[0x140 / 4];
+    page->m_items[1].enabled = false;
+    page->m_items[1].highlight = false;
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
 
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x338 / 4]);
@@ -152,7 +142,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
     g_widgetMgr.m_messageBox.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
 
-    RawAt<char>(screen, 0xC1C) = 0;
+    page->m_state = 0;
     int status = 1;                         // 1 = failed
     if (LobbyTrackerGetRows(g_netSession.m_lobby.m_statsTracker) > 0) {
         if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_statsTracker, 0, name) == 0) {
@@ -169,7 +159,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         }
     }
     if (status == 1) {
-        RawAt<char>(screen, 0xC1C) = 3;
+        page->m_state = 3;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         if (g_widgetMgr.m_vSelect.m_active)
@@ -311,7 +301,7 @@ void CB3OnlinePlayerStatsPage::Update()
             if (g_widgetMgr.m_vSelect.m_active)
                 g_widgetMgr.m_vSelect.Release();
             g_widgetMgr.m_prompts.SetPrompts(0x105, 3);
-            g_widgetMgr.m_vSelect.SetupDefault(&m_pos, (CMenuItem *)m_menuItems, krMenuTotalWidth);
+            g_widgetMgr.m_vSelect.SetupDefault(&m_pos, m_items, krMenuTotalWidth);
             ShowSummary();
             return;
         }
@@ -357,7 +347,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     m_buf[0][0] = 0;
     m_caption[1] = g_textBank->strings[0x199];
     {
-        const UTF16 *src = *(const UTF16 *const *)(m_menuItems + 0x10);
+        const UTF16 *src = m_name;
         UTF16 *dst = m_buf[1];
         *dst = *src;
         while (*src != 0) {

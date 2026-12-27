@@ -113,11 +113,23 @@ public:
     SRaceSetupData *Data() { return (SRaceSetupData *)&m_08; }
 };
 
+// One entry of the directory of Data\LoadScrn.bin, the pictures of the loading screen.
+struct SLoadScrnEntry
+{
+    int m_00;                           // +0x00
+    int m_04;                           // +0x04
+    int m_size;                         // +0x08 bytes to read
+    int m_offset;                       // +0x0C file offset (without the 0x800 bytes of the header)
+};
+
 // The car slots of the race being set up (0x00464018).
 class CCarSlots
 {
 public:
-    char pad000[0x6BC];
+    SLoadScrnEntry m_directory[0x40];                    // +0x000 m_numEntries entries
+    char  pad400[0x6B4 - 0x400];                         // +0x400 the menu's and the race displays' pictures (SCarSlotTextures)
+    int   m_loadStep;                                    // +0x6B4 step of LoadDirectory
+    int   m_pictureStep;                                 // +0x6B8 step of UpdateLoadPicture
     struct CPackedTexture *m_tex[8];                     // +0x6BC packed copy of each slot's car texture
     int   m_colour[8];                                   // +0x6DC colour index, wrapped to the texture's surface count
     struct CPackedTable *m_table;                        // +0x6FC the loaded LoadScrn.bin image
@@ -129,6 +141,7 @@ public:
     bool LoadDirectory();                                   // 0x62BD0 (this=EDI; loadscreen.cpp)
     bool UpdateLoadPicture();                                   // 0x62EE0 (this=EDI; loadscreen.cpp)
 };
+typedef char CheckOffset_CCarSlots_m_tex[(unsigned)&((CCarSlots *)0)->m_tex == 0x6BC ? 1 : -1];
 
 // The online lobby's event list (g_eventList 0x4D41D4 points at it).
 struct SEventEntry                      // 0x3E0 bytes

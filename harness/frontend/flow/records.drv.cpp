@@ -37,7 +37,7 @@ static __declspec(noinline) void OdEdiCallee(OdThing *t) { W4A_NEEDS_ALIGNED(); 
 static __declspec(noinline) void OdCallee(int a, int b) { g_sink[2] = a; g_sink[3] = b; g_clob(); }
 
 // 0x80730: screen on the stack (ret 4), a=EAX, b=EBX (kept across calls).
-bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
+bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();
@@ -56,7 +56,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 
 CB3MyBurnoutRecordsState g_state2C8;
 CChoiceView *volatile g_otherChoice;   // a second `this`, so the stand-in keeps it as a parameter
-CDetailView *volatile g_otherDetail;
+CB3MyBurnoutRecordsPage *volatile g_otherDetail;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

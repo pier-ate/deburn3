@@ -81,7 +81,7 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int cap
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();
-    *(int *)((char *)&g_game + 0x2D0A8) = tag;                                      // 0x4D4248
+    g_frontEnd.m_movieNumber = tag;
     g_widgetMgr.m_prompts.Prepare(0x10, 3);
     MOVIESCREEN->m_skippable = true;
     if (MOVIESCREEN->m_keepMusic)

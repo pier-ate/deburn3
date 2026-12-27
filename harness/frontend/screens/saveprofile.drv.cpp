@@ -18,10 +18,8 @@
 #include "gamemodes/savestate.h"
 #include "score/scoremessage.h"
 
-struct SScreenState;
-void SaveMenuKey(SScreenState *s, int key);
-struct SNameEntryFlow;
-void ShowSaveMessage(SNameEntryFlow *s, int kind);
+void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key);
+void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 CSaveGame g_saveGame;           // 0x420C88
 void *volatile g_escapeS19[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice };
 // 0x18790 StartLoad: no arguments, calls out.
@@ -38,11 +36,10 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 void ShowPrompt6On();
 void ShowPrompt6Off();
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
-void ScreenFinishLoadStep(SScreenState *s);
+void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);
 void ShowHintForKind(int kind);
 void HideHintWidget();
-struct SNameEntryFlow;
-bool OpenNameEntry(SNameEntryFlow *s);
+bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
 void StartPreSaveCheck();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
@@ -156,8 +153,7 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)th
 SProfileRecord *g_profile;
 CSaveJob g_saveJob;
 void *volatile g_drvEscape[] = { &g_feFade.m_strings.m_next, &g_profile, &g_options, &g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4) };
-struct SNameEntryFlow;
-void ConfirmNameEntry(SNameEntryFlow *s);
+void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
 static void __fastcall SsSinkEdx(int dummy, int b) { g_ssSink[16] = b + dummy; g_ssClob2(); }
 PIN_FUNC(SsSinkEdx);
@@ -188,24 +184,24 @@ __declspec(noinline) void CallP9C()
 }
 __declspec(noinline) void CallConfirm()
 {
-    ConfirmNameEntry((SNameEntryFlow *)g_ssSink[5]);       // 0x68f37: mov esi,0x55AB74
-    OpenNameEntry((SNameEntryFlow *)g_ssSink[5]);          // 0x68fa2
+    ConfirmNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[5]);       // 0x68f37: mov esi,0x55AB74
+    OpenNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[5]);          // 0x68fa2
 }
 __declspec(noinline) void CallP118()
 {
     ShowPrompt6On();
     ShowPrompt6Off();
     FormatUnsigned((const unsigned *)g_ssSink[0], (UTF16 *)g_ssSink[1], (const UTF16 *)g_ssSink[2]);
-    ScreenFinishLoadStep((SScreenState *)g_ssSink[3]);
+    ScreenFinishLoadStep((CB3MyBurnoutProfileSavePage *)g_ssSink[3]);
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }
-void NameEntryKey(SNameEntryFlow *s, int key);
+void NameEntryKey(CB3MyBurnoutProfileSavePage *s, int key);
 __declspec(noinline) void CallKeys()
 {
-    SaveMenuKey((SScreenState *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
-    ShowSaveMessage((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
-    NameEntryKey((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);    // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
+    SaveMenuKey((CB3MyBurnoutProfileLoadPage *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
+    ShowSaveMessage((CB3MyBurnoutProfileSavePage *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
+    NameEntryKey((CB3MyBurnoutProfileSavePage *)g_ssSink[5], g_ssSink[6]);    // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

@@ -479,7 +479,7 @@ void CB3PausePage::UpdateRestartPrompt(int player)
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        *(int *)((char *)this + 0x40) = 6;
+        ((CActivateView *)this)->m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -512,7 +512,7 @@ void CB3PausePage::UpdateLeavePrompt(int player)
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        *(int *)((char *)this + 0x40) = 6;
+        ((CActivateView *)this)->m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -545,7 +545,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
 {
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        *(int *)((char *)this + 0x40) = 6;
+        ((CActivateView *)this)->m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -557,7 +557,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         break;
     case 4:
         if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
-            && *(int *)((char *)this + 0x40) == 2)
+            && ((CActivateView *)this)->m_state == 2)
             g_feFade.m_result = 8;
         else
             g_feFade.m_result = 7;
@@ -585,7 +585,7 @@ void CB3PausePage::UpdateRetirePrompt(int player)
     const int kResultBack = 5;
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case kResultBack:
-        *(int *)((char *)this + 0x40) = 6;
+        ((CActivateView *)this)->m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;

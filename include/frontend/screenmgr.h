@@ -403,9 +403,12 @@ public:
     bool Activate();                    // 0x6FCF0 (this=ESI)
     void Restart();                  // 0x709E0 (this=EAX)
     void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
-private:
-    char m_data[0xc];
+
+    int   m_state;                      // +0x04 the step: 0 asks for autosave, 2 loads, ... (Update)
+    float m_stateTime;                  // +0x08 seconds since the step began
+    unsigned short *m_text;             // +0x0C 0x100 characters
 };
+typedef char CheckSize_CB3AutoSavePage[sizeof(CB3AutoSavePage) == 0x10 ? 1 : -1];
 
 // size <= 0xf0
 class CB3OnlineGameCreateOptionsPageStorage : public CScreen
@@ -535,9 +538,12 @@ public:
     void Release();
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
     bool BuildGoalList();                  // 0x82010 (this ESI)
-private:
-    char m_data[0x72c];
+
+    char m_list[0x71C];                 // +0x004 the list's cells and texts (SGoalScreenView, driverdetails.cpp)
+    int  m_firstRow;                    // +0x720 the first goal shown
+    char m_pad724[0x730 - 0x724];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewardsStatsPage) == 0x730 ? 1 : -1];
 // 0x82290: refreshes the five visible goal names and texts of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
@@ -604,8 +610,14 @@ public:
     void Release();
     bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
-    char m_04[0x938 - 0x04];
-    int  m_song;                         // +0x938 (cleared on entry; the song previewed)
+    unsigned short m_rowNumber[3][3];   // +0x004 the texts of the three rows shown: the song's number,
+    char m_pad16[0x110 - 0x16];
+    unsigned short m_rowText[3][0x80];  // +0x110 its album, title and artist,
+    char m_pad410[0x580 - 0x410];
+    unsigned short m_rowChoice[3][0x20];    // +0x580 and where it may play
+    char m_pad640[0x92C - 0x640];
+    struct CFeSprite *m_rowSprites[3];  // +0x92C
+    int  m_song;                        // +0x938 (cleared on entry; the song previewed)
     int  m_soundtrack;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];
@@ -680,9 +692,15 @@ class CB3MyBurnoutProfileCreateNewPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x20];
+
+    int             m_state;            // +0x04
+    int             m_slot;             // +0x08 the chosen save slot (0-2; -1 at the start)
+    unsigned short *m_text;             // +0x0C buffer for a message (0x100 characters)
+    unsigned short *m_rows[3];          // +0x10 (0x12 characters each)
+    int             m_oldAutosave;      // +0x1C g_options.autosave before the save
+    float           m_messageTime;      // +0x20 seconds the "saving" message has been shown
 };
+typedef char CheckSize_ProfileCreateNewPage[sizeof(CB3MyBurnoutProfileCreateNewPage) == 0x24 ? 1 : -1];
 
 // size <= 0x10
 // Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
@@ -720,9 +738,12 @@ class CB3TitleScreenPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x18];
+
+    char  m_pad04[0x14 - 0x04];
+    int   m_state;                      // +0x14 1: the prompt about a pending Xbox Live invitation is up
+    float m_startTime;                  // +0x18 g_audioTime when the screen opened
 };
+typedef char CheckSize_CB3TitleScreenPage[sizeof(CB3TitleScreenPage) == 0x1C ? 1 : -1];
 
 // The layout shared by the two event set-up screens (CB3SingleEventGameOptionsPage, CB3MultiplayerGameOptionsPage): the
 // player picks a region, a track and the number of opponents, or a crash event. "Random" is the first entry of the
@@ -831,9 +852,17 @@ class CB3MyBurnoutProfileSavePage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x24];
+
+    bool            m_askFirst;         // +0x04 ask first, and switch autosave on when it has worked
+    char            pad05[3];
+    int             m_step;             // +0x08
+    int             m_slot;             // +0x0C the chosen slot (0-2)
+    unsigned short *m_text;             // +0x10 buffer for a message (0x100 characters)
+    unsigned short *m_rows[3];          // +0x14 (0x12 characters each)
+    int             m_oldAutosave;      // +0x20 g_options.autosave before the save
+    float           m_messageTime;      // +0x24 seconds the "saving" message has been shown
 };
+typedef char CheckSize_ProfileSavePage[sizeof(CB3MyBurnoutProfileSavePage) == 0x28 ? 1 : -1];
 
 // size <= 0x18
 class CB3MyBurnoutRewardsCarPage : public CScreen
@@ -841,10 +870,14 @@ class CB3MyBurnoutRewardsCarPage : public CScreen
 public:
     void Update();
     void Release();
-    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the lobby is idle
-private:
-    char m_data[0x14];
+    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the row stands still
+
+    int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
+    int  m_08, m_0C;                    // +0x08 cleared by Show
+    bool m_showName;                    // +0x10 the car's name has to be shown again
+    char m_pad11[0x18 - 0x11];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
 
 // size <= 0x70
 class CB3RecordsSelectPage : public CScreen
@@ -917,9 +950,11 @@ class CB3MyBurnoutRecordsPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x8];
+
+    int  m_kind;                        // +0x04 what the records are of: 0 tracks, 1 and 2 vehicles
+    int  m_index;                       // +0x08 the entry it was opened on
 };
+typedef char CheckSize_CB3MyBurnoutRecordsPage[sizeof(CB3MyBurnoutRecordsPage) == 0xC ? 1 : -1];
 
 // size <= 0x84
 // The debug unlock menu ("Unlock All" / "Lock All" / "Show All Race Awards").
@@ -1020,15 +1055,18 @@ public:
 typedef char CheckSize_CB3MainMenuPage[sizeof(CB3MainMenuPage) == 0x54 ? 1 : -1];
 
 // size <= 0x10
-// The movie / music volume screen.
+// The car-unlock screen: the new car in the showroom (src/frontend/screens/moviegains.cpp).
 class CB3CarAwardPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0xc];
+
+    class CAudioStream *m_stream;       // +0x04 plays once the intro is over (volume "Movie Gain")
+    class CAudioStream *m_introStream;  // +0x08 plays during the camera's intro (volume "Intro Gain")
+    int m_streamsInit;                  // +0x0C 999 once the two pointers have been cleared
 };
+typedef char CheckSize_CB3CarAwardPage[sizeof(CB3CarAwardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
 class C_vt_003ABFFC : public CScreen
@@ -1117,9 +1155,11 @@ public:
     bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8; was CExtrasMode::Show)
     void SetCollection(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
     void ShowEntry(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
-private:
-    char m_data[0xc];
+
+    int  m_collection;                  // +0x04 which collection is shown (0..2)
+    char m_pad08[0x10 - 0x08];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsHeadlinesPage[sizeof(CB3MyBurnoutRewardsHeadlinesPage) == 0x10 ? 1 : -1];
 
 // size <= 0x38
 // The car selection: a carousel of cars, the car on its stage and its stats.
@@ -1280,15 +1320,17 @@ private:
 };
 
 // size <= 0xc
-// Asks whether to delete a saved profile.
+// The LOAD PROFILE screen.
 class CB3MyBurnoutProfileLoadPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x8];
+
+    int             m_state;            // +0x04
+    unsigned short *m_text;             // +0x08 buffer for a message (0x100 characters)
 };
+typedef char CheckSize_ProfileLoadPage[sizeof(CB3MyBurnoutProfileLoadPage) == 0xC ? 1 : -1];
 
 // size <= 0x54
 class CB3OnlineOptimatchOptionsPage : public CScreen

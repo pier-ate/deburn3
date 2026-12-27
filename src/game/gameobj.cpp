@@ -550,7 +550,7 @@ void CB3Game::Init()
     g_idBlock[7] = 0;
     g_idBlock[8] = 0;
     g_idBlock[10] = 0;
-    ResetCarSlots(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
+    ResetCarSlots(&g_carSlots);
     textBank = 0;
     headBank = 0;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();

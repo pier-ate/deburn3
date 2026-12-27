@@ -63,7 +63,6 @@ const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants255(float r) { return r * krPopupWidth; }
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 extern CVec2 g_feOpenPivot;                     // 0x004A2F70
@@ -86,7 +85,8 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     CONV_STACK(screen);
     // `request` must be read again at each use: with a copy, WStrFormat takes its parameters in other registers.
 #define params ((SLobbyCreateParams *)request)
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+#define page ((CB3OnlineGameCreatePage *)screen)
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }
@@ -96,7 +96,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    RawAt<unsigned short *>(screen, 4) = text;
+    page->m_text = text;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x105C / 4]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
@@ -104,22 +104,22 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     struct { UTF16 buf[0x40]; UTF16 empty[0x1E]; UTF16 *name; } s;
     Utf8ToUnicode(params->m_name, s.buf, 0x40);
     const UTF16 *fmt = g_textBank->strings[0x1C0 / 4];
-    UTF16 *dst = RawAt<UTF16 *>(screen, 4);
+    UTF16 *dst = page->m_text;
     s.empty[0] = 0;
     s.name = s.buf;
     WStrFormat(dst, fmt, s.name ? s.name : s.empty, 0, 0, 0);
 
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feOpenPivot,
-                                      &kPanelSize, (int)RawAt<unsigned short *>(screen, 4), krMessageTextHeight, true,
+                                      &kPanelSize, (int)page->m_text, krMessageTextHeight, true,
                                       krBoxPixelWidth, 0x67, 0);
 
-    const unsigned short *help = RawAt<unsigned short *>(screen, 4);
+    const unsigned short *help = page->m_text;
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 
-    RawAt<char>(screen, 0x2C) = 0;
+    page->m_state = 0;
     g_netSession.ClearBufferedMessages();
     g_titleKeySet = false;
     g_netSession.ResetNATStatusData();
@@ -142,8 +142,9 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     SplitId(p->m_params[7], p->m_params[6], g_tourEvent);
     RawAt<char>(&g_netSession, 0x9A56) = 0;
     g_netSession.m_lobby.CreateIdentGame(p);
-    strncpy((char *)screen + 0xC, p->m_name, 0x20);
+    strncpy(page->m_gameName, p->m_name, 0x20);
     return true;
+#undef page
 #undef params
 }
 CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
@@ -238,7 +239,7 @@ void CB3OnlineGameCreatePage::Update()
                 g_feFade.m_pad = g_game.input.m_b38;
                 PlayFeStartSound();
 
-                BuddyLoginAs((const char *)this + 0x0c, g_textBank->strings[0xBF2]);
+                BuddyLoginAs(m_gameName, g_textBank->strings[0xBF2]);
             }
             return;
         }

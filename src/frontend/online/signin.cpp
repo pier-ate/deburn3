@@ -375,7 +375,7 @@ void CB3OnlineSignInPage::UpdateAccountList()
             *(unsigned *)(req + 0x18) = (flags & 0xFF01FFFF) | 0x10000;
             strcpy((char *)this + 4, v->m_users.m_names[list->pos - 2]);
             g_xnetLink.SelectUser((const char *)this + 4);
-            *(int *)((char *)this + 0x374) = list->pos - 2;
+            m_account = list->pos - 2;
             m_state = 2;
             OnlineEnterWait();
         }
@@ -705,9 +705,9 @@ int OnlineReadPadChar()
 void CB3OnlineSignInPage::UpdatePasscode()
 {
     int c = OnlineReadPadChar();
-    int &count = *(int *)((char *)this + 0x38C);
+    int &count = m_passcodeLength;
     if (count < 4 && c != 0) {
-        ((char *)this + 0x384)[count] = (char)c;
+        m_passcode[count] = (char)c;
         count++;
         if (g_widgetMgr.m_passCode.m_1C < 4) {
             g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = '*';
@@ -719,7 +719,7 @@ void CB3OnlineSignInPage::UpdatePasscode()
         g_widgetMgr.m_prompts.Prepare(0x4001, 0);
     }
     if (count == 4 && g_game.input.MenuAccept(0)) {
-        g_xnetLink.SendPassCode((char *)this + 0x384);
+        g_xnetLink.SendPassCode(m_passcode);
         m_state = 2;
         OnlineEnterWait();
         return;
@@ -732,7 +732,7 @@ back:
                 g_widgetMgr.m_prompts.Prepare(1, 0);
             }
             count--;
-            ((char *)this + 0x384)[count] = 0;
+            m_passcode[count] = 0;
             if (g_widgetMgr.m_passCode.m_1C > 0) {
                 g_widgetMgr.m_passCode.m_1C--;
                 g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_1C] = ' ';

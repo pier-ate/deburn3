@@ -143,7 +143,7 @@ bool CB3HSelectComponent::Init(int mode, int region, int index)
     return true;
 }
 
-static CDetailView g_detail;
+static CB3MyBurnoutRecordsPage g_detail;
 static volatile int g_inA, g_inB;
 void *volatile g_p20Escape[] = { g_fe_559F8C, &g_detail };
 

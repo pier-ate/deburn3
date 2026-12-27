@@ -1,5 +1,5 @@
 // A screen of the driver details that shows one of three collections as a row of pictures with a text
-// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_mode (+4) says which. g_carousel is that row, not a lobby.
+// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_collection says which. g_carousel is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,9 +37,6 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 
-// This screen's member at +4 (the class has only m_data there).
-static inline int &Mode(CB3MyBurnoutRewardsHeadlinesPage *s) { return *(int *)((char *)s + 4); }
-
 // 0xD6160 / 0xD61E0 (rewardimage.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
 const unsigned short *ModeTextOn(int index, int mode);
 const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget);
@@ -63,7 +60,7 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
     g_widgetMgr.m_prompts.Prepare(0x103, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
-    g_widgetMgr.m_carousel.Prepare(0, 1, Mode(this), 1);
+    g_widgetMgr.m_carousel.Prepare(0, 1, m_collection, 1);
     ShowEntry(0);
     return true;
 }
@@ -118,7 +115,7 @@ void CB3MyBurnoutRewardsHeadlinesPage::Release()
 // Sets the collection and its title.
 void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 {
-    Mode(this) = mode;
+    m_collection = mode;
     switch (mode) {
     case 2:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1753]);    // +0x1B64
@@ -143,11 +140,11 @@ void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
         flag = g_carousel.m_entries[index].flag;
     const unsigned short *text;
     if (flag) {
-        g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, Mode(this));
-        text = ModeTextOn(index, Mode(this));
+        g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);
+        text = ModeTextOn(index, m_collection);
     } else {
-        g_widgetMgr.m_rewardImage.ShowReward(0, index, 1, Mode(this));
-        text = ModeTextOff(index, Mode(this), &g_widgetMgr.m_rewardImage);
+        g_widgetMgr.m_rewardImage.ShowReward(0, index, 1, m_collection);
+        text = ModeTextOff(index, m_collection, &g_widgetMgr.m_rewardImage);
     }
     g_widgetMgr.m_helpBar.SetText(text, 1, 0, krPopupTop);
 }

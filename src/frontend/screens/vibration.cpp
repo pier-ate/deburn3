@@ -41,7 +41,6 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern char g_vibrationTextIds[];              // 0x003EAFD8 the item records of the vibration menu
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
@@ -59,7 +58,7 @@ static inline void SetPadMenuBody(SMenuBody *b, int style)
 // otherwise four entries, one per player. Both callers ignore the result.
 bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 {
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }

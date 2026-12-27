@@ -134,7 +134,8 @@ public:
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites
     int     m_index;                    // +0xC00 the selected caption
     CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
-    char    m_menuItems[0x14];                // +0xC08 the menu items 0xAE320 hands to SetupDefault
+    CMenuItem m_items[2];               // +0xC08 the menu
+    UTF16  *m_name;                     // +0xC18 the player's name
     signed char m_state;                  // +0xC1C the screen's state (0xAE320 switches on it; movsx)
     char    m_pad0c1d[0xc20 - 0xc1d];
 };

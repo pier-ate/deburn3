@@ -128,7 +128,7 @@ void CB3LoadingScreenPage::Update()
         }
     }
     if (g_eventState == 0) {
-        int count = *(int *)((char *)&g_game + 0x2D0A0);
+        int count = g_frontEnd.m_loadState;
         float f = (float)count * 0.142857149f;
         f = f * g_k3A69B4;
         f = f + g_k3A5600;

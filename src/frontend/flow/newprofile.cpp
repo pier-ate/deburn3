@@ -30,8 +30,6 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 
-#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
-
 // FUNCTION: 0x00068620 ?OnMessage@CB3MyBurnoutProfileCreateNewState@@UAEXHHHH@Z
 // Enter: starts the profile screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after
 // a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the keyboard was left / the name
@@ -39,29 +37,28 @@
 void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_myBurnoutProfileCreateNew;
-    SProfileScreenView *view = (SProfileScreenView *)screen;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            if (!g_race_2D09C)
+            if (!g_frontEnd.m_profileResetPending)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
                 g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             return;
         case 4:
-            g_race_2D09C = false;
+            g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
         case 0x31:
-            switch (view->state) {
+            switch (screen->m_state) {
             case 0: case 5: case 0xD: case 0x10:
-                view->state = 2;
+                screen->m_state = 2;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 return;
             case 3: case 0xC:
-                view->state = 2;
+                screen->m_state = 2;
                 FeProfileMenuSetup(2, screen);
                 return;
             // These do nothing but must stay, as 0x19 below: the game's jump tables (0x68958, 0x688CC) have an entry

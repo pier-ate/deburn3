@@ -73,13 +73,7 @@ inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 
 // The screen at g_screenMgr+0xFF8 (CB3MyBurnoutRecordsPage). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
-struct CDetailView
-{
-    void *vptr;                         // +0x00
-    char  pad04[8];
-};
-inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_myBurnoutRecords; }
-bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true)
+bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b);   // 0x00080730 (returns true)
 
 
 // ---- screens of the 0x1030..0x1090 group (the extras menu, 0x692B0) ------------------------------

@@ -81,19 +81,19 @@ bool CB3OnlineConnectingPage::Activate()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    *(unsigned short **)((char *)this + 8) = heap;
+    m_text = heap;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     m_state = 0;
     m_phase = 1;
-    *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
+    m_text = g_textBank->strings[0x69];
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     if (g_widgetMgr.m_helpBar.m_active) {
-        g_widgetMgr.m_helpBar.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+        g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
-        ShowHelpOne(*(const unsigned short **)((char *)this + 8));
+        ShowHelpOne(m_text);
     }
     return true;
 }
@@ -112,7 +112,7 @@ bool CB3OnlineConnectingPage::Activate2()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    *(unsigned short **)((char *)this + 8) = heap;
+    m_text = heap;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
@@ -144,11 +144,11 @@ bool CB3OnlineConnectingPage::StartConnect()
     UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
     UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
     g_buddyClient.Create(user, password, g_onlineLocales[g_language], g_language);
-    *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
+    m_text = g_textBank->strings[0x69];
     if (g_widgetMgr.m_helpBar.m_active) {
-        g_widgetMgr.m_helpBar.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+        g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
-        ShowHelpOne(*(const unsigned short **)((char *)this + 8));
+        ShowHelpOne(m_text);
     }
     return true;
 }

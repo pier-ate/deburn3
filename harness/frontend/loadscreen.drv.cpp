@@ -196,7 +196,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     FillTwoPlayerRaceResults(&g_lsBlock);
     FillTwoPlayerRoadRageResults(&g_lsBlock);
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, b, g_hudPlainMode);
-    ResetCarSlots(&g_frontEndRequest);
+    ResetCarSlots(&g_carSlots);
     FillOnlineTeamResult(&g_frontEndRequest);
     g_frontEndRequest.CacheSessionFlags();
     Call63590();

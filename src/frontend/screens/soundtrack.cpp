@@ -474,11 +474,11 @@ static __forceinline void AppendLineBreak(UTF16 *s)
 }
 
 // Empties row i's three texts. ONLY-MATCHING: it must work the addresses out again, not take the caller's pointers.
-static __forceinline void ClearSongRow(char *base, int i)
+static __forceinline void ClearSongRow(CB3MyBurnoutSettingsEATraxPage *screen, int i)
 {
-    *(UTF16 *)(base + 0x04 + 6 * i) = 0;
-    *(UTF16 *)(base + 0x110 + 0x100 * i) = 0;
-    *(UTF16 *)(base + 0x580 + 0x40 * i) = 0;
+    screen->m_rowNumber[i][0] = 0;
+    screen->m_rowText[i][0] = 0;
+    screen->m_rowChoice[i][0] = 0;
 }
 
 // FUNCTION: 0x00084570
@@ -487,23 +487,22 @@ static __forceinline void ClearSongRow(char *base, int i)
 // menu/race setting, and the row colour fading out with the distance from the selected row.
 __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen)
 {
-    char *base = (char *)screen;
     for (int i = 0; i < 3; i++) {
-        UTF16 *number = (UTF16 *)(base + 0x04 + 6 * i);
-        UTF16 *line1 = (UTF16 *)(base + 0x110 + 0x100 * i);
-        UTF16 *line2 = (UTF16 *)(base + 0x580 + 0x40 * i);
+        UTF16 *number = screen->m_rowNumber[i];
+        UTF16 *line1 = screen->m_rowText[i];
+        UTF16 *line2 = screen->m_rowChoice[i];
         int song = screen->m_song + i - 1;
         CSoundtrackInfo *info;
         if (song < 0 || (unsigned)song >= (info = (CSoundtrackInfo *)screen->m_preset)->m_songCount) {
-            ClearSongRow(base, i);
-            void *row = *(void **)(base + 0x92C + 4 * i);
+            ClearSongRow(screen, i);
+            CFeSprite *row = screen->m_rowSprites[i];
             if (row) {
                 CVec4 clear;
                 clear.x = 0.0f;
                 clear.y = 0.0f;
                 clear.z = 0.0f;
                 clear.w = 0.0f;
-                *(CVec4 *)((char *)row + 0x10) = clear;
+                row->colour = clear;
             }
             continue;
         }
@@ -527,9 +526,9 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
         color.y = kVec4One;
         color.z = kVec4One;
         color.w = kVec4One - AbsInt(i - 1) * 0.4f;
-        void *row = *(void **)(base + 0x92C + 4 * i);
+        CFeSprite *row = screen->m_rowSprites[i];
         if (row)
-            *(CVec4 *)((char *)row + 0x10) = color;
+            row->colour = color;
     }
 }
 
@@ -601,7 +600,7 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
         player->m_isIdle = true;
         player->m_564_0 = true;
         if (player->m_isBuiltIn) {
-            if (*(int *)((char *)player + 0x544) == 6)
+            if (((CMusicPlayerImpl *)player)->m_streamState == 6)
                 player->PrepareSong();
         } else {
             ((CMusicPlayerImpl *)player)->m_stream.Resume();
@@ -652,9 +651,9 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
     } while (*(int *)((char *)&preset + 4) == 0);
     if (index != screen->m_soundtrack) {
         screen->m_soundtrack = index;
-        *(int *)((char *)screen + 0x938) = 0;
+        screen->m_song = 0;
         SelectSoundtrack(index, screen);
-        RestartSongPreview(screen, *(int *)((char *)screen + 0x938));
+        RestartSongPreview(screen, screen->m_song);
         g_widgetMgr.m_heading.Release();
         int style;
         if (((CSoundtrackInfo *)screen->m_preset)->m_isBuiltIn) {
@@ -704,7 +703,7 @@ void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
     else
         mode = 1;
     ((CMusicPlayerImpl *)screen->m_player)->m_playMode = mode;
-    ((CMusicPlayerImpl *)screen->m_player)->SetNextSong(*(int *)((char *)screen + 0x938));
+    ((CMusicPlayerImpl *)screen->m_player)->SetNextSong(screen->m_song);
 }
 
 // FUNCTION: 0x00084dd0 ApplySongOptions

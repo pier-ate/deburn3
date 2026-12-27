@@ -17,8 +17,17 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     bool StreamReady();                 // 0x151D0 (this ESI)
     void CloseMovie();                  // 0x154A0
     void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1))
-    char pad1C4[0x260 - 0x1C4];
+    // The movie's own fields are in SFeLoaderData (app/feloadtask.h).
+    char pad1C4[0x234 - 0x1C4];
+    bool m_profileResetPending;         // +0x234 (0x004D423C) the profile was reset: the menus go straight to making a new one
+    bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step
+    char pad236[0x238 - 0x236];
+    int  m_loadState;                   // +0x238 step of Start and Stop
+    int  m_movieState;                  // +0x23C (0x004D4244) step of the movie; 0x18: closed
+    int  m_movieNumber;                 // +0x240 (0x004D4248) which movie
+    char pad244[0x260 - 0x244];
 };
+typedef char CB3FrontEnd_check[(sizeof(CB3FrontEnd) == 0x260 && (unsigned)&((CB3FrontEnd *)0)->m_movieNumber == 0x240) ? 1 : -1];
 #include "core/inobject.h"
 #define g_frontEnd IN_OBJECT(g_game, 0x2ce68, CB3FrontEnd *)  // 0x004D4008
 

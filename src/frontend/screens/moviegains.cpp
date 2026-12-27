@@ -43,14 +43,6 @@ inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (the single help entry)
 
-// This screen's members: the two streams it plays (+4, +8).
-struct CMovieGainsView
-{
-    void          *vptr;                // +0x00
-    CAudioStream  *m_stream4;           // +0x04
-    CAudioStream  *m_stream8;           // +0x08
-};
-
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // The stream pool's Free (0x1CE180), inlined here.
@@ -122,15 +114,6 @@ struct CCarUnlockScreen
     bool Show(CgsID car, int colour, int kind);
 };
 
-// The stream view's third member: the 999 sentinel that says "streams not allocated yet".
-struct CCarUnlockView
-{
-    void          *vptr;                // +0x00
-    CAudioStream  *m_stream4;           // +0x04 intro stream
-    CAudioStream  *m_stream8;           // +0x08 movie stream
-    int            m_0c;                // +0x0C 999 once the streams are (re)allocated
-};
-
 // ONLY-MATCHING: Show must copy the colour through this helper, and CVec4::operator= (0x116A0) must stay a call here,
 // which the pragma ensures.
 #pragma inline_depth(0)
@@ -150,15 +133,14 @@ SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/Val
 bool g_feGainsRegistered = false;       // 0x004A1D45 (g_showAllAwards+1: the two gains are registered once)
 
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
 // Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
-// starts both unlock streams (intro bank song 1, movie bank song 0x21), then sets up the showroom car view
+// starts both streams (songs 1 and 0x21 of the movie bank), then sets up the showroom car view
 // (m_carView), the name help line, the description text and the fader.
 bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 {
-    CCarUnlockView *v = (CCarUnlockView *)this;
+    CB3CarAwardPage *v = (CB3CarAwardPage *)this;
     if (!g_feGainsRegistered) {
         g_valueDB->m_registry.RegisterFloat("Intro Gain", s_movieGainData.group, &s_movieGainData.introGain, s_movieGainData.cfg,
                                             0, 0, 0, 0);
@@ -168,23 +150,23 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     }
     SetMusicMode(3);
     g_musicPlayer.Stop();
-    if (v->m_0c != 999) {
-        v->m_stream4 = 0;
-        v->m_stream8 = 0;
-        v->m_0c = 999;
+    if (v->m_streamsInit != 999) {
+        v->m_stream = 0;
+        v->m_introStream = 0;
+        v->m_streamsInit = 999;
     }
-    if (!v->m_stream4)
-        v->m_stream4 = g_audioStreamPool.Allocate();
-    if (!v->m_stream8)
-        v->m_stream8 = g_audioStreamPool.Allocate();
+    if (!v->m_stream)
+        v->m_stream = g_audioStreamPool.Allocate();
+    if (!v->m_introStream)
+        v->m_introStream = g_audioStreamPool.Allocate();
     do {
         g_soundMgr.Service();
-    } while (!v->m_stream4->Play(s_movieGainData.bank, 1, 0));
+    } while (!v->m_stream->Play(s_movieGainData.bank, 1, 0));
     do {
         g_soundMgr.Service();
-    } while (!v->m_stream8->Play(s_movieGainData.bank, 0x21, 0));
+    } while (!v->m_introStream->Play(s_movieGainData.bank, 0x21, 0));
 
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }
@@ -234,22 +216,22 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 }
 
 // FUNCTION: 0x000714a0
-// Per-frame update: plays the second stream while m_carView.m_0c is 0 and the first one after that; once the
+// Per-frame update: plays the intro's stream while m_carView.m_0c is 0 and the other one after that; once the
 // texts have run their time it shows the accept prompt, and accept leaves.
 void CB3CarAwardPage::Update()
 {
-    CMovieGainsView *v = (CMovieGainsView *)this;
+    CB3CarAwardPage *v = this;
     if (!g_widgetMgr.m_carView.m_0c) {
-        if (v->m_stream8) {
-            v->m_stream8->Resume();
-            v->m_stream8->m_volume = s_movieGainData.introGain;
+        if (v->m_introStream) {
+            v->m_introStream->Resume();
+            v->m_introStream->m_volume = s_movieGainData.introGain;
         }
     } else {
-        if (v->m_stream8)
-            v->m_stream8->Stop();
-        if (v->m_stream4) {
-            v->m_stream4->Resume();
-            v->m_stream4->m_volume = s_movieGainData.movieGain;
+        if (v->m_introStream)
+            v->m_introStream->Stop();
+        if (v->m_stream) {
+            v->m_stream->Resume();
+            v->m_stream->m_volume = s_movieGainData.movieGain;
         }
     }
     if (g_feFade.m_phase == 5 && g_widgetMgr.m_awardText.m_time > At<float>(&g_widgetMgr.m_awardText, 0x74)) {
@@ -276,14 +258,14 @@ void CB3CarAwardPage::Update()
 // Leaving: stops and releases both streams and puts the music back to mode 1.
 void CB3CarAwardPage::Release()
 {
-    CMovieGainsView *v = (CMovieGainsView *)this;
-    v->m_stream4->Stop();
-    v->m_stream4->Close();
-    FreeStream(v->m_stream4);
-    v->m_stream4 = 0;
-    v->m_stream8->Stop();
-    v->m_stream8->Close();
-    FreeStream(v->m_stream8);
-    v->m_stream8 = 0;
+    CB3CarAwardPage *v = this;
+    v->m_stream->Stop();
+    v->m_stream->Close();
+    FreeStream(v->m_stream);
+    v->m_stream = 0;
+    v->m_introStream->Stop();
+    v->m_introStream->Close();
+    FreeStream(v->m_introStream);
+    v->m_introStream = 0;
     SetMusicMode(1);
 }

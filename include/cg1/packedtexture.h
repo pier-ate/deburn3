@@ -19,7 +19,8 @@ struct CPackedTexture : public D3DTexture
     int           m_width;              // +0x38
     int           m_height;             // +0x3C
     int           m_paletteBits;        // +0x40 (4: 16-entry palette, else 256)
-    char          m_pad44[0x24];
+    char          m_pad44[4];
+    char          m_name[0x20];         // +0x48
     unsigned char m_mipLevels;          // +0x68
     unsigned char m_numSurfaces;        // +0x69
 };

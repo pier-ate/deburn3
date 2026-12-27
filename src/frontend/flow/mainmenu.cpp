@@ -38,7 +38,7 @@ void MainMenuNextPage(int c);                                 // 0x00067B40, bel
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);             // 0x00077DC0 (screens/mainmenu.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
-// On enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set: the profile was reset) or
+// On enter, stamps the time and either goes on to the memory card check (the profile was reset) or
 // releases the pads, enables all the entries and opens the main menu.
 void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
@@ -51,7 +51,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         m_shownTime = g_audioTime;
         g_game.input.MarkActive(-1);
-        if (*(bool *)((char *)&g_game + 0x2D09C)) {
+        if (g_frontEnd.m_profileResetPending) {
             g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
         } else {
             g_game.input.ReleasePlayers();
