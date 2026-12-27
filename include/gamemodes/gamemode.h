@@ -107,8 +107,9 @@ public:
 
     bool  m_finished;                         // +0x04
     bool  m_worldPrepared;                         // +0x05
-    char  m_pad06[2];
-    float m_timerA[2];                  // +0x08 (0x241E0: 0 per local player)
+    bool  m_scoresSwapped;              // +0x06 a score stealer has swapped the crash scores (CRacerEndBlock::SwapStolenScores)
+    char  m_pad07;
+    float m_timerA[2];                 // +0x08 (0x241E0: 0 per local player)
     float m_timerB[2];                  // +0x10 (10.0)
     float m_timerC[2];                  // +0x18 (4.0)
 

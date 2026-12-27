@@ -330,8 +330,8 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
             }
         }
         if (any) {
-            racer->progress.message = 0x91;
-            racer->progress.messageTime = 1.0f;
+            racer->progress.combo.m_nextAward = 0x91;
+            racer->progress.combo.m_nextAwardTimer = 1.0f;
         }
     }
 }

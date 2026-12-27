@@ -24,12 +24,12 @@
 #include "gamemodes/racestats.h"
 
 // FUNCTION: 0x00027cc0
-// The opponent gets the result; whichever of the first two racers isn't the opponent has its
-// result cleared.
+// The crashed car's racer gets the result; the other one of the first two racers has its result cleared.
+// `racer` is really the car (CCarEntity).
 void CB3Offline2PCrashPartyLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &racer->progress.opponent->progress);
-    if (g_raceState.racers[0] == racer->progress.opponent)
+    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    if (g_raceState.racers[0] == ((CCarEntity *)racer)->m_racer)
         SetRaceResult(0, &g_raceState.racers[1]->progress);
     else
         SetRaceResult(0, &g_raceState.racers[0]->progress);

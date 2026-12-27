@@ -383,7 +383,7 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
     CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
-    HandleNonFatalCollision(&racer->progress.opponent->progress, arg);
+    HandleNonFatalCollision(&((CCarEntity *)racer)->m_racer->progress, arg);
     unsigned char flags = RawField<unsigned char>(other, 0x174);
     if ((flags & 8) && !(flags & 2)) {
         unsigned char state = RawField<unsigned char>(racer, 0x1353) | 2;
@@ -419,8 +419,8 @@ void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBa
 // Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
 void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &racer->progress.opponent->progress);
-    m_numCrashes[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
+    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = RacerPoints(((CCarEntity *)racer)->m_racer);
 }
 
 // FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z

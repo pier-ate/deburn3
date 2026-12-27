@@ -354,30 +354,28 @@ int CB3OfflineRoadRageLogic::GetTitleType()
 // Slot 25: racer A has hit racer B in the way `kind`; B's car takes the damage for it, and hard hits also knock a part off.
 bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
 {
-    CRacer *a = (CRacer *)racerA;           // slot 25 hands the offline modes racers
-    CRacer *b = (CRacer *)racerB;
     bool ok = CModeRaceSlots::OnRaceCarCollision(kind, racerA, racerB, c);
     if (ok) {
         switch (kind) {
         case 1:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 5);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 5);
             break;
         case 2:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 4);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 4);
             break;
         case 3:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 2);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 2);
             break;
         case 4:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 3);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 3);
             break;
         case 5:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 0);
-            DetachNextPart(b->progress.opponent);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 0);
+            DetachNextPart(racerB->m_racer);
             break;
         case 6:
-            DamageRaceCar(b->progress.opponent, (int)a->progress.opponent, 1);
-            DetachNextPart(b->progress.opponent);
+            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 1);
+            DetachNextPart(racerB->m_racer);
             break;
         }
     }

@@ -529,11 +529,12 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 }
 
 // FUNCTION: 0x0002bfe0
-// A racer's result arrives: forward it to the opponent's progress and remember its value per slot.
+// A car's crash starts (`racer` is really the car, CCarEntity): the racer who drives it gets the result, and the road
+// node where they are is remembered per slot.
 void CModeCRacing::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &racer->progress.opponent->progress);
-    m_numCrashes[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
+    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = RacerPoints(((CCarEntity *)racer)->m_racer);
 }
 
 // FUNCTION: 0x0002c020

@@ -63,8 +63,7 @@ bool SCarPartFx::Prepare(SCarDefinition *def, SCarDamage *damage)
     return true;
 }
 // 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI) and 0x192D70 CB3FinishedScore::Prepare (this=EAX, id on the stack, ret 4).
-struct CB3Score { bool Prepare(int slot); };
-struct CB3FinishedScore { bool Prepare(short id); };
+#include "game/racers.h"
 bool CB3Score::Prepare(int slot)
 {
     ALIGN_NEED();

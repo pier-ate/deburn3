@@ -328,15 +328,15 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 {
     CONV_STACK(player);
     CONV_STACK(flags);
-    const char *racer = (const char *)&g_raceState.racerPool[player];
+    const CRacer *racer = &g_raceState.racerPool[player];
     if (flags & 1)
-        InsertTime(&tracks->tables[0], 0, *(float *)(racer + 0x170C), player);
+        InsertTime(&tracks->tables[0], 0, racer->progress.finalScore.bestLapTime, player);
     if (flags & 2)
-        InsertRecord(&tracks->tables[1], *(int *)(racer + 0x1738), player, 3);
+        InsertRecord(&tracks->tables[1], racer->progress.finalScore.takedowns, player, 3);
     if (flags & 4)
-        InsertTime(&tracks->tables[2], 3, *(float *)(racer + 0x1734), player);
+        InsertTime(&tracks->tables[2], 3, racer->progress.finalScore.driftBest, player);
     if (flags & 8)
-        InsertTime(&tracks->tables[3], 3, *(float *)(racer + 0x172C), player);
+        InsertTime(&tracks->tables[3], 3, racer->progress.finalScore.oncomingBest, player);
     for (int t = 0; t < 4; t++) {
         for (int i = 0; i < 5; i++) {
             if (tracks->tables[t].rows[i].player == player)
@@ -350,7 +350,7 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 static inline int TeamScore(int player)
 {
     CRacer *me = &g_raceState.racerPool[player];
-    return me->progress.score + g_raceState.racers[me->progress.slot == 0]->progress.score;
+    return me->progress.finalScore.crashTotal + g_raceState.racers[me->progress.slot == 0]->progress.finalScore.crashTotal;
 }
 
 // A racer of the pool by its byte offset. SubmitEventResult must reach the pool this way.
@@ -369,13 +369,13 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
             return false;
         // The team score: this player's racer and the one in the other slot.
         CRacer *team[2] = { RacerAtOffset(offset), g_raceState.racers[RacerAtOffset(offset)->progress.slot == 0] };
-        InsertResult((SResultTableV *)&ev->results, team[1]->progress.score + team[0]->progress.score, player, 3);
+        InsertResult((SResultTableV *)&ev->results, team[1]->progress.finalScore.crashTotal + team[0]->progress.finalScore.crashTotal, player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.score, player, 3);
+    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
     for (int i = 0; i < 5; i++)
         if (ev->times.rows[i].player == player)
             return true;

@@ -89,6 +89,8 @@ struct CNetPlayer
     int          m_grid[8];                     // +0xD40
     char         padd60[0x4d8c - 0xd60];
     bool         m_dropped;                     // +0x4D8C
+    unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
+    unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
 
     char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby
     void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93
