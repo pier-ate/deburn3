@@ -22,7 +22,9 @@ public:
     void CheckSunkBelowRoad();                         // 0x1712E0 (this=EAX; called from Update 0x170820)
     void UpdateAICheckpoint();                         // 0x1711B0 (this=ECX; called from Update 0x170820 and CModelSlot1 0x18C66E)
 
-    char    m_pad04[0x18FA - 4];
+    char    m_pad04[0x10 - 4];
+    float   m_matrix[4][4];                         // +0x10 where the car is drawn (a CMatrix)
+    char    m_pad50[0x18FA - 0x50];
     bool    m_crashing;                             // +0x18FA
     bool    m_stoppedCrashing;                             // +0x18FB
     char    m_pad18FC[0x1920 - 0x18FC];
@@ -36,7 +38,11 @@ public:
     CAIPlanner m_planner;                       // +0x1A00
     char    m_pad21A0[0x2410 - 0x21A0];
     unsigned char m_2410;                       // +0x2410
-    char    m_pad2411[0x2464 - 0x2411];
+    char    m_pad2411[0x2440 - 0x2411];
+    struct CCarEntity *m_car;                       // +0x2440
+    char    m_pad2444[0x245E - 0x2444];
+    bool    m_skipNextUpdate;                       // +0x245E
+    char    m_pad245F[0x2464 - 0x245F];
     int     m_loadState;                             // +0x2464
 };
 typedef char CheckSize_CB3AICar[sizeof(CB3AICar) == 0x2470 ? 1 : -1];

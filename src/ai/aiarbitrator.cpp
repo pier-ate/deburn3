@@ -223,7 +223,7 @@ void CAIPlanner::CruiseSteering()
 // Steer straight at m_target (distance in seconds once the car moves), or along the path.
 void CAIPlanner::TargetSteering()
 {
-    m_wantsDrift = (char)m_driftCorner;
+    m_wantsDrift = m_driftCorner;
     m_steering = true;
     CVec4 *dir = &m_steerDir;
     if (m_aimAtTarget) {

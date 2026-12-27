@@ -742,12 +742,12 @@ void CPlannedCar::OnSetActive(bool restart)
         car->m_lastDriveDir.v = _mm_setzero_ps();
         car->m_planner.Reset();
         CB3AICar::PutBackOnRoad(car, RaceState16());
-        *((bool *)this + 0x245E) = true;
+        car->m_skipNextUpdate = true;
         return;
     }
-    SMat4 *m = (SMat4 *)((char *)this + 0x10);
+    SMat4 *m = (SMat4 *)car->m_matrix;
     m->r[3].y = -100000.0f;
-    SetMasterMatrix(*(SMatHolder **)((char *)this + 0x2440), m);
+    SetMasterMatrix((SMatHolder *)car->m_car, m);
 }
 
 // FUNCTION: 0x001716d0

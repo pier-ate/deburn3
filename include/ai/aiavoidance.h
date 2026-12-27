@@ -13,12 +13,6 @@
 
 // A racer as the avoidance map reads it (the racer is also a car object: its world matrix is at
 // +0x10, its collision body at +0x50). The same object as game/racers.h's CRacer.
-struct CAIAvoidProgress                 // CRaceProgress at racer+0x10D0 (game/racers.h)
-{
-    char           m_pad0[0xC8];
-    CAIRacerBack  *m_racer;             // +0xC8
-};
-
 struct __declspec(align(16)) CAIAvoidRacer
 {
     char           m_pad00[0x10];
@@ -37,18 +31,29 @@ struct __declspec(align(16)) CAIAvoidRacer
     char           m_pad1658[0x18C4 - 0x1658];
     CAISegHolder  *m_lane;              // +0x18C4
     unsigned short m_seg;               // +0x18C8
-    char           m_pad18CA[0x18FA - 0x18CA];
+    char           m_pad18CA[2];
+    float          m_roadFrac;          // +0x18CC how far from that node to the next, 0..1
+    char           m_pad18D0[0x18E0 - 0x18D0];
+    CVec4          m_roadDir;           // +0x18E0 direction of the road
+    char           m_pad18F0[0x18FA - 0x18F0];
     bool           m_crashing;              // +0x18FA
     char           m_pad18FB[0x1920 - 0x18FB];
     int            m_kind;              // +0x1920 0 = human player
     char           m_pad1924[0x19BC - 0x1924];
     signed char    m_slot;              // +0x19BC
-    char           m_pad19BD[0x1AF0 - 0x19BD];
-    CVec4          m_1af0;              // +0x1AF0
-    CVec4          m_1b00;              // +0x1B00
+    // The planner (+0x1A00, ai/aiplanner.h); the four vectors are its spline's (ai/aispline.h's CAISplineBlock at +0x1A10).
+    char           m_pad19BD[0x1AD0 - 0x19BD];
+    CVec4          m_lastDir;           // +0x1AD0
+    CVec4          m_lastRight;         // +0x1AE0
+    CVec4          m_firstDir;          // +0x1AF0
+    CVec4          m_firstRight;        // +0x1B00
     char           m_pad1B10[0x1BB8 - 0x1B10];
     CAIAvoidRacer *m_chasedRacer;              // +0x1BB8
-    char           m_pad1BBC[0x2440 - 0x1BBC];
+    char           m_pad1BBC[0x1BF4 - 0x1BBC];
+    int            m_cornerSide;        // +0x1BF4
+    int            m_cornerStage;       // +0x1BF8
+    int            m_cornerKind;        // +0x1BFC 0 = the next corner is known
+    char           m_pad1C00[0x2440 - 0x1C00];
     CCarEntity    *m_car;               // +0x2440
     float          m_carWidth;              // +0x2444
     float          m_carLength;              // +0x2448
@@ -81,7 +86,8 @@ struct __declspec(align(16)) CAIFlowCar
 {
     char     pad00[0xB0];
     CVec4    m_vel;                     // +0xB0 (w = speed at +0xBC)
-    char     padC0[0x204 - 0xC0];
+    CVec4    m_direction;               // +0xC0 of the velocity (CCarFields::m_direction)
+    char     padD0[0x204 - 0xD0];
     CMatrix *m_matrix;                  // +0x204
     char     pad208[0x242B - 0x208];
     signed char m_slot;                 // +0x242B
@@ -150,12 +156,12 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
     float          m_rightRisk;               // +0x494
     float          m_leftRiskSum;               // +0x498
     float          m_rightRiskSum;               // +0x49C
-    char           m_pad4a0[0x4A4 - 0x4A0];
+    struct CAIPlanner *m_planner;       // +0x4A0 the planner this is part of
     CAIAvoidRacer *m_owner;             // +0x4A4
     char           m_pad4a8[0x4AC - 0x4A8];
     unsigned char  m_side;               // +0x4AC
-    bool           m_4ad;               // +0x4AD
-    bool           m_4ae;               // +0x4AE
+    unsigned char  m_rightChannel;      // +0x4AD edges of the gap found by GenerateTarget
+    unsigned char  m_leftChannel;       // +0x4AE
     unsigned char  m_tick;              // +0x4AF
 
     bool Prepare();                                     // 0x16C3B0 (this=ECX)

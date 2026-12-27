@@ -194,7 +194,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     case 3:
         b->m_matchSpeed = b->m_canMatchSpeed;
         if (expired) {
-            *((char *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car + 0x153d) = 0;
+            ((CCarEntity *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car)->m_153D = 0;
         slam:
             dur = g_aiTuning.m_slamTimeSeconds;
             b->m_state = 4;
@@ -365,7 +365,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
         if (bestGap > 50.0f) {
             if (g_raceState.numLocal == 0)
                 return false;
-            candidate = &g_raceState.racerPool[*((signed char *)((CAIRacerView *)behaviour->m_owner)->m_car + 0x1554)];
+            candidate = &g_raceState.racerPool[((CAIRacerView *)behaviour->m_owner)->m_car->m_nearestPlayer];
         }
     }
     if (!candidate)
@@ -422,7 +422,7 @@ bool IsLinedUp(CAIBehaviour *b)
     if (!close)
         return false;
     CAIRacerView *ow = (CAIRacerView *)b->m_owner;
-    float dot = Check169D70Dot(*(CVec4 *)((char *)ow + 0x30), *(CVec4 *)((char *)ow + 0x18E0));
+    float dot = Check169D70Dot(ow->m_forward, ow->m_roadDir);
     if (g_aiTuning.m_maxCosAngleOffLaneStop > dot)
         return false;
     if (b->m_sideGap > 10.0f)
@@ -459,8 +459,8 @@ void AIBehaviour_Steer(CAIBehaviour *b)
         return;
     }
     CAIRacerView *t = (CAIRacerView *) b->m_target;
-    CVec4 d = Vec4Sub(*(CVec4 *)((char *) o + 0x40), *(CVec4 *)((char *) t + 0x40));   // must go through Vec4Sub
-    float side = d.Dot(*(CVec4 *)((char *) o + 0x10));
+    CVec4 d = Vec4Sub(((CAIRacerView *) o)->m_pos, t->m_pos);   // must go through Vec4Sub
+    float side = d.Dot(((CAIRacerView *) o)->m_right);
     float cur = b->m_side;
     MATCH_VOLATILE union { float f; unsigned int u; } s;   // must be one volatile union for both signs, as in 0x16A4E0
     s.f = cur;
@@ -487,7 +487,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
         dur = o->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
     } else {
         float s = car->velocity.w * 0.1f;
-        b->m_aimPoint.v = _mm_add_ps(((CVec4 *)((char *) t + 0x40))->v, _mm_mul_ps(((CVec4 *)((char *) t + 0x30))->v, _mm_load1_ps(&s)));
+        b->m_aimPoint.v = _mm_add_ps(t->m_pos.v, _mm_mul_ps(t->m_forward.v, _mm_load1_ps(&s)));
         b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
         return;
     }
@@ -536,9 +536,9 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
         return false;
     }
     CVec4 tp;
-    tp.v = ((CVec4 *)((char *)t + 0x40))->v;
+    tp.v = t->m_pos.v;
     CVec4 d;
-    d.v = _mm_sub_ps(((CVec4 *)((char *)o + 0x40))->v, tp.v);
+    d.v = _mm_sub_ps(o->m_pos.v, tp.v);
     d.NormaliseLength();
     float ahead = ((CRacer *)t)->progress.LapDistance() + tc->velocity.w * 0.25f;
     float behind = ((CRacer *)o)->progress.LapDistance() + oc->velocity.w * 0.25f;
@@ -551,19 +551,19 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     s.f = b->m_side;
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     // The side vector: up x the target's heading. The order of the shuffles must stay.
-    __m128 b1 = _mm_shuffle_ps(((CVec4 *)((char *)t + 0x18E0))->v, ((CVec4 *)((char *)t + 0x18E0))->v, 0xD2);
+    __m128 b1 = _mm_shuffle_ps(t->m_roadDir.v, t->m_roadDir.v, 0xD2);
     __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
     __m128 a1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xC9);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
     CVec4 side;
     side.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     CVec4 cr = side * s.f;
-    b->m_aimPoint = Vec4Add(tp, *(CVec4 *)((char *)o + 0x18E0) * gap);
+    b->m_aimPoint = Vec4Add(tp, o->m_roadDir * gap);
     b->m_aimPoint += cr * 5.0f;
     bool ov = AIBehaviour_CanOvertake(0, b);
     b->m_aimAtTarget = ov;
     ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
-    b->m_side = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
+    b->m_side = d.Dot(((CAIRacerView *)b->m_owner)->m_right);
     return true;
 }
 
@@ -657,22 +657,22 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     }
     CAIRacerView *target = (CAIRacerView *) behaviour->m_target;
     CVec4 targetPos;
-    targetPos.v = ((CVec4 *)((char *) target + 0x40))->v;
+    targetPos.v = target->m_pos.v;
     CAIRacerView *owner = (CAIRacerView *) behaviour->m_owner;
     CVec4 toOwner;
-    toOwner.v = _mm_sub_ps(((CVec4 *)((char *) owner + 0x40))->v, targetPos.v);
+    toOwner.v = _mm_sub_ps(owner->m_pos.v, targetPos.v);
     toOwner.NormaliseLength();
     MATCH_VOLATILE union { float f; unsigned int u; } sideBits;   // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
-    sideBits.f = toOwner.Dot(*(CVec4 *)((char *) owner + 0x10));
+    sideBits.f = toOwner.Dot(owner->m_right);
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
     float side = sideBits.f;
     float lead = (0.0f - ((((CRacer *) target)->progress.LapDistance()) - ((CRacer *) owner)->progress.LapDistance())) / (owner->m_carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters);
     lead *= 15.0f;
     lead += 15.0f;
     CVec4 aim;
-    aim.v = _mm_add_ps(targetPos.v, (*(CVec4 *)((char *) target + 0x30) * lead).v);
+    aim.v = _mm_add_ps(targetPos.v, (target->m_forward * lead).v);
     behaviour->m_aimPoint = aim;
-    behaviour->m_aimPoint += *(CVec4 *)((char *) behaviour->m_target + 0x10) * (0.0f - side);
+    behaviour->m_aimPoint += ((CAIRacerView *) behaviour->m_target)->m_right * (0.0f - side);
     behaviour->m_aimAtTarget = AIBehaviour_CanOvertake(0, behaviour);
     return true;
 }

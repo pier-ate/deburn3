@@ -10,8 +10,12 @@ struct CAIDriver
 {
     char        m_pad0000[0x40];
     CVec4       m_pos;                  // +0x40 (ai/aiarbitrator 0x16AE20)
-    char        m_pad0050[0x2440 - 0x50];
-    CCarEntity *m_car;                  // +0x2440
+    char        m_pad0050[0x1920 - 0x50];
+    int         m_kind;                 // +0x1920 CRaceProgress::kind
+    char        m_pad1924[0x2408 - 0x1924];
+    float       m_targetSpeed;          // +0x2408 CB3AIDriver::m_targetSpeed (ai/b3aidriver.h)
+    char        m_pad240C[0x2440 - 0x240C];
+    CCarEntity *m_car;                // +0x2440
 
     bool IsCarFlag1550();               // 0x171880 (ai/aigaps; this=EAX, ret AL)
 };

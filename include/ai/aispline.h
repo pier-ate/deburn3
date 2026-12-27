@@ -18,9 +18,17 @@ struct CAISplineBlock
 {
     CVec4            m_pts[6];          // +0x00
     CVec4            m_pts2[6];         // +0x60
-    char             pad0C0[0x150 - 0xC0];
+    CVec4            m_lastDir;         // +0xC0 direction through the last four points (AISplineEval's p7)
+    CVec4            m_lastRight;       // +0xD0 to its right
+    CVec4            m_firstDir;        // +0xE0 direction through the first four points (p5)
+    CVec4            m_firstRight;      // +0xF0
+    CVec4            m_splinePoint;     // +0x100 the point between the middle points (p8)
+    CVec4            m_direction;       // +0x110 the way to follow: copies of m_lastDir and m_splinePoint when not diverted
+    CVec4            m_point;           // +0x120
+    CVec4            m_divertedDir;     // +0x130 the same from the second spline
+    CVec4            m_divertedPoint;   // +0x140
     bool             m_second;          // +0x150
-    bool             m_diverted;        // +0x151 (CalculateSplineVectors: the second spline m_130/m_140 is valid)
+    bool             m_diverted;        // +0x151 (CalculateSplineVectors: m_divertedDir/m_divertedPoint are valid)
     char             pad152[2];
     CAISplineRacer  *m_racer;           // +0x154
     void CalculateSplineVectors();      // 0x178E10 (ai/aiplanner; this=EBX; the block is planner+0x10)

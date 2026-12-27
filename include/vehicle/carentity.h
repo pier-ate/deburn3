@@ -39,9 +39,20 @@ struct CCarEntity
     int      m_engineOff;       // +0x14A4
     char     pad14A8[0x14C8 - 0x14A8];
     int      m_gear;            // +0x14C8
-    char     pad14CC[0x1550 - 0x14CC];
+    char     pad14CC[0x1524 - 0x14CC];
+    int      m_powerslide;              // +0x1524 CVehicle::m_powerslide
+    char     pad1528[0x153D - 0x1528];
+    bool     m_153D;                    // +0x153D
+    char     pad153E[0x1550 - 0x153E];
     bool     m_fullPhysics;            // +0x1550 (read by CAIDriver::IsCarFlag1550)
-    char     pad1551[0x18E0 - 0x1551];
+    // The next ones only in the cars of the AI drivers.
+    char     pad1551[2];
+    bool     m_1553;                    // +0x1553 set while the driver is past its catch-up laps and ahead of its time (0x171A10)
+    signed char m_nearestPlayer;        // +0x1554 the human racer it is measured against (index into racerPool)
+    char     pad1555[3];
+    int      m_playerPlace;             // +0x1558 2, 3 = where that player is; 3 lets the driver catch up (0x1734C0)
+    float    m_155C;                    // +0x155C scales the extra catch-up speed (0x1734C0)
+    char     pad1560[0x18E0 - 0x1560];
     CVec4    m_velocity;        // +0x18E0 (player-car class, 0x4AD0 bytes)
 
     // Header inline; out-of-line copy at 0x001064B0 (this=ESI, impulse=EAX, point on the stack).
