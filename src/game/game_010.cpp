@@ -39,7 +39,8 @@ const float krPromptGlyphRaiseC    = 0.0f;
 const float krPromptGlyphRaiseD    = 0.0f;
 const float krPromptHalfC          = 0.5f;
 const float krGradientBand1        = 0.48f;
-const float krGradientBand2        = 0.51f;
+extern const float g_k389DD0       = 0.51f;                             // 0x00389DD0 (q37x: the copy all code reads)
+#define krGradientBand2 g_k389DD0
 const float krPromptSwellRadius    = 1.6f;
 const float krPromptSwellScale     = 1.5f;
 const float krPromptHalfD          = 0.5f;
@@ -183,8 +184,7 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
 // 0x5AC20, 0x5B670 and 0x5C380 all read 0.036f from there (0x389D9C), the others from the literal pool.
 // The list also has the far shadow's 0.1 and 0.5 (0x389DA0) and the swell's radius 1.6 (0x389DD4); they stay literals or kPromptHalf here: every name with file scope that is
 // used in this file moves the index of g_2dScratch by one, and 0x5C380's two loads at the loop end stand in the game's order only while (index & 3Fh) is 2Ah..3Fh.
-static const float kPromptShadow = 0.036f;          // 0x389D9C: the drop shadow's distance
-static const float kPromptSwell = 1.5f;             // 0x389DD8
+// (q37x) krPromptShadowDistance (0x389D9C) and krPromptSwellScale (0x389DD8) of the list itself, no second pair of names.
 
 // FUNCTION: 0x0005c380 StrikeSpriteDraw (m10h 122 -> MATCH: the two colours are two vectors, not one struct. Slots of locals with equal
 // use counts per byte are ordered by an unstable sort, so one more or one fewer local in memory permutes all of them. History:
@@ -233,7 +233,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     lo = LerpCall(lo, g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
 
     const CVec2 &size = spr->size;
-    CVec2 edge(view->scale * kPromptShadow, kPromptShadow);     // i2d: a vector, 137 -> 124
+    CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);     // i2d: a vector, 137 -> 124
     CVec2 s2(size.x * edge.x, size.y * edge.y);
     CVec2 e2 = s2 * 2.77777791f;            // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
     float shear = spr->size.x / spr->size.y;
@@ -573,22 +573,13 @@ void DrawFadeQuads(const CVec4 *base, const CVec4 *from, const CVec4 *to, const 
 
 // The tables of MeasurePromptText are filled at run time in the game (guard bits 1 and 2 of 0x75481C):
 // a const float is no constant expression, so these keep the initialisers dynamic.
-static const float kPromptScale0 = 0.5f;
-static const float kPromptScale1 = 0.625f;
-static const float kPromptScale2 = 0.8f;
-static const float kPromptScale3 = 1.0f;
-static const float kPromptOffset0 = -0.175f;
-static const float kPromptOffset2 = 0.0f;
+// (q37x) They are the file's krPromptGlyphScaleA..D and krPromptGlyphRaiseA..D (0x389DB0 on), as krPromptShearShare, krPromptHalfA and krPromptSpaceShare are the
+// function's 0.4, 0.5 and -0.2: they stand in the list at the top in the order of this function's statements.
 
 // m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads of
 // glyphScale.x and pen.x behind Find (6 to 11 names 0, 5 names or literals 6). kPromptUnit and kPromptFullLine are two
 // names on purpose (one name for both leaves 5).
-static const float kPromptShear = 0.4f;
-static const float kPromptHalf = 0.5f;
-static const float kPromptSpaceAdvance = 0.2f;
-static const float kPromptUnit = 1.0f;
-static const float kPromptZero = 0.0f;
-static const float kPromptFullLine = 1.0f;
+// (q37x) Those that are not in the file's list are names of the function.
 
 // FUNCTION: 0x0005dfd0 MeasurePromptText (m20r 34 -> 0: `adv` one variable, `* one`, constants named. m12r 34 unchanged, 59 forms: 6 with `adv` as one variable, `pen.x += (glyphScale.x * one) * adv` and equal arms on `glyphScale.x > pen.x` around the next `text++`; left the order of two reloads at +0x557 (game glyphScale.x, pen.x);m9r unchanged, 9 forms: pen.x read into a local (volatile) behind the quad block, with equal arms or steps on the product, 293-296 (any added local moves the frame); m10h 34 unchanged, 10 forms: `* one` or split steps on pen.x 102-201. m8h 34 unchanged, 27 forms: the step through `* one`, equal arms, volatile, named copies 67-294; no form makes the
 // copy of glyphScale.x. h17d 34 unchanged, 17 forms of the pen.x step (34 at best). h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
@@ -606,6 +597,9 @@ static const float kPromptFullLine = 1.0f;
 // glyphs with uv.x < 0 only advance the pen, and the quads are sheared by `scale`.
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 {
+    static const float kPromptUnit = 1.0f;
+    static const float kPromptZero = 0.0f;
+    static const float kPromptFullLine = 1.0f;
     const unsigned short *text = (const unsigned short *)view->text;
     ((CPromptFont *)view->font)->Find(*text);
     CVec2 *c = g_2dCorners;
@@ -614,11 +608,11 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     float sy = scale->y;
     float spread = scale->x / scale->y;
     spread *= view->scale;
-    spread *= kPromptShear;
-    float half = scale->y * kPromptHalf;
-    static float kScale[4] = { kPromptScale0, kPromptScale1, kPromptScale2, kPromptScale3 };
-    static float kOffset[4] = { kPromptOffset0, kPromptOffset0, kPromptOffset2, kPromptOffset2 };
-    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * -kPromptSpaceAdvance;
+    spread *= krPromptShearShare;
+    float half = scale->y * krPromptHalfA;
+    static float kScale[4] = { krPromptGlyphScaleA, krPromptGlyphScaleB, krPromptGlyphScaleC, krPromptGlyphScaleD };
+    static float kOffset[4] = { krPromptGlyphRaiseA, krPromptGlyphRaiseB, krPromptGlyphRaiseC, krPromptGlyphRaiseD };
+    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * krPromptSpaceShare;
     CVec2 size;
     {
         CVec2 texSize = ((CPromptFont *)view->font)->texSize;
@@ -684,7 +678,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
             return n;
         float adv = g->advance + spaceAdv;
         if (!(g->uv.x >= kPromptZero) && text[1] == 0x5c)
-            adv *= kPromptHalf;
+            adv *= krPromptHalfA;
         pen.x += (glyphScale.x * one) * adv;
         if (ch == 0x5c && view->m_13 == 0) {
             text++;
@@ -774,7 +768,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CPromptTextView *view = (CPromptTextView *)ctx;
     // (esc497: ex and shear as one statement per product: one-expression chains got reassociated,
     // `scale * size.x` CSE'd between them; the game multiplies strictly left to right)
-    CVec2 edge(view->scale * 0.036f, 0.036f);   // i2d: a vector, 132 -> 113
+    CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);   // i2d: a vector, 132 -> 113
     CVec2 offB(spr->size.x * edge.x, spr->size.y * edge.y);
     CVec2 far2 = offB * 2.777778f;
     float shear = offB.y / spr->size.y;
@@ -973,18 +967,18 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     mid.v = LerpCall(g_colourWhite, mid, view->m_0c).v;
     lo.v = LerpCall(g_colourWhite, lo, view->m_0c).v;
-    CVec2 offB(view->scale * kPromptShadow, kPromptShadow);
+    CVec2 offB(view->scale * krPromptShadowDistance, krPromptShadowDistance);
     offB *= spr->size;
-    CVec2 far2 = offB * 2.777778f;          // 0.1f / kPromptShadow; written as the division it takes one symbol number too many (76)
+    CVec2 far2 = offB * 2.777778f;          // 0.1f / krPromptShadowDistance; written as the division it takes one symbol number too many (76)
     float shear = view->scale / spr->size.y * spr->size.x;
-    shear = shear * YOf(offB) * -kPromptShear;
+    shear = shear * YOf(offB) * -krPromptShearShare;
     CVec2 offA(shear - XOf(offB), YOf(offB));
     AddX(offB, shear);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
-    CVec4 halfBlack = black * kPromptHalf;
-    float t15 = view->m_0c * kPromptSwell;
+    CVec4 halfBlack = black * krPromptHalfC;
+    float t15 = view->m_0c * krPromptSwellScale;
     float grow;
     grow = MinF(1.0f, t15);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
@@ -1011,14 +1005,14 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 float r2 = SquaredLength(d);
                 if (r2 < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
                     float f = 1.0f - r2 * 0.390625f;
-                    f = f * f * kPromptSwell + 1.0f;
+                    f = f * f * krPromptSwellScale + 1.0f;
                     CVec2 s = wh * f;
                     s *= d;
                     *p = s + c;
                 }
                 CVec2 uv = MulInv(*p, inv);
                 CVec4 ang;
-                ang.x = PromptEase(view->m_0c) * 23.0f + XOf(uv) * kPromptSwell;
+                ang.x = PromptEase(view->m_0c) * 23.0f + XOf(uv) * krPromptSwellScale;
                 ang.y = view->m_0c * 9.0f + YOf(uv) * 4.0f;
                 ang.z = view->m_0c * 7.0f + XOf(uv) * 2.5f;
                 ang.w = PromptEase(view->m_0c) * 19.0f + YOf(uv);
@@ -1162,7 +1156,6 @@ bool CEventRequest::Reset()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k389DD0 = 0.51f;                    // 0x00389DD0   // q6x: until rdataconst.h read krGradientBand2
 SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
     SVec4Init(0.9f, 0.85f, 0.0f, 1.0f), SVec4Init(0.9f, 0.85f, 0.8f, 1.0f), SVec4Init(0.58f, 0.48f, 0.08f, 1.0f),
     SVec4Init(0.9f, 0.85f, 0.2f, 1.0f), SVec4Init(0.7f, 0.7f, 0.7f, 1.0f), SVec4Init(0.95f, 0.95f, 0.95f, 1.0f),

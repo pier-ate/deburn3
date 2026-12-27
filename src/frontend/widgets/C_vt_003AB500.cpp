@@ -55,7 +55,8 @@
 const float krRowInset         = 40.0f;
 const float krWideRowWidth     = 480.0f;
 const float krMediumRowWidth   = 380.0f;
-const float krRowEndIndent     = 340.0f;
+extern const float g_k398378   = 340.0f;                 // 0x00398378 (q37x: the copy all code reads)
+#define krRowEndIndent g_k398378
 const float krNarrowRowWidth   = 300.0f;
 const float krRowBarHeight     = 30.0f;
 const float krPromptIndent     = 30.0f;
@@ -72,7 +73,8 @@ const float krHiddenRowX       = -190.0f;
 const float krRaceIconX        = 410.0f;
 const float krRoadRageIconX    = 370.0f;
 const float krMedalIconX       = 270.0f;
-const float krScoreColumnX     = 294.0f;
+extern const float g_k3983BC   = 294.0f;                 // 0x003983BC (q37x: the copy all code reads)
+#define krScoreColumnX g_k3983BC
 const float krScoreInset       = 60.0f;
 const float krUnusedColumn     = 0.0f;
 const float krRowSlideTime     = 0.4f;
@@ -2751,17 +2753,7 @@ void CB3PostEventComponent::SwapRows(int a, int b)
 // after the m_134 block, ours keeps it in XMM2/XMM0; dt exposed or pinned, a separate `t`, a `past` local: no change.
 // m38x: named, not literals: each name is one symbol more, and with 8 or more of them (8 to 22 tried) dt's register is loaded again BEHIND the
 // 0.25 constant after Func_E8260, as in the game (rule 200); with fewer in front of it.
-static const float kPulseDegrees = 360.0f;
-static const float kPulseTop = 1.0f;
-static const float kPulseHalf = 0.5f;
-static const float kStartTime = 0.0f;
-static const float kIntroStart = 0.0f;
-static const float kIntroEndPhase = 0.0f;
-static const float kIntroDegrees = 360.0f;
-static const float kIntroTop = 1.0f;
-static const float kIntroHalf = 0.5f;
-static const float kFadeTime = 1.0f;
-static const float kSwapTime = 0.25f;
+// (q37x) They are names of the function: the game's file has none of them among its constants, and a function's name leaves none.
 // FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (m38x 45 -> 0, 70 builds: m18w's split reload after the first E8A70 call; the
 // two registers it exchanged came from the constant 1 (tools/regorder.py: its saving fell from 1 to 0, two arms each making it again), which the
 // doubled `m_134 != 1` test in the row loop repairs; then the names above. HISTORY: m31w 45 unchanged, 18 builds: 1 to 14 named constants on m18w's 7 form, with and without the link's literal pool: all 7. m22w 45 unchanged, 31 builds: never-run copies of the helpers in front change neither m18w's 7 form nor the 59 form. m20w 45 unchanged, 47 builds: arms that keep dt's reload below the xorps give the row pointers EBX. m18w 45 unchanged, 50 builds; not applied, 7: m13w's row-loop form with the clock sum left plain, and
@@ -2788,6 +2780,17 @@ static const float kSwapTime = 0.25f;
 // rows in and slides the tail rows past each other (m_1c8[0x30..0x35] = the flag bytes at +0x1F8..+0x1FD).
 void CB3PostEventComponent::Func_E84E0(float dt)
 {
+    static const float kPulseDegrees = 360.0f;
+    static const float kPulseTop = 1.0f;
+    static const float kPulseHalf = 0.5f;
+    static const float kStartTime = 0.0f;
+    static const float kIntroStart = 0.0f;
+    static const float kIntroEndPhase = 0.0f;
+    static const float kIntroDegrees = 360.0f;
+    static const float kIntroTop = 1.0f;
+    static const float kIntroHalf = 0.5f;
+    static const float kFadeTime = 1.0f;
+    static const float kSwapTime = 0.25f;
     if (g_feFade.m_phase < 2)
         return;
     if (g_feFade.m_phase > 4) {
@@ -3003,16 +3006,9 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 // m28w (m20r's lead, rule 200): named constants, not literals: each name moves the pool constants' symbols and with them
 // the order of the reloads behind the calls. The number counts, 11 of them: in the whole-program link 11 to 14 names give 0,
 // 9 give 40 and 0 to 8 give 18; in the harness (with g_k3A69BC defined as in the link) 10 and 11 give 0, 9 give 40, 12 give 12.
-static const float kSummaryFirstRow = 0.4f;         // when the second row starts
-static const float kSummaryIdleHalf = 0.5f;         // the idle pulse of the type 11 rows
-static const float kSummaryDegrees = 360.0f;
-static const float kSummaryHalf = 0.5f;
-static const float kSummaryRowStep = 0.4f;          // from one row to the next
-static const float kSummaryPulseEnd = 2.0f;
 // p8x: 8 names and three plain numbers (cue volume, cue end, cue pitch): with 11 names 12 since the colours, the phase and the
 // timer are parts of g_feFade; 8 or 9 names give 0 in the harness.
-static const float kSummarySwapTime = 0.25f;        // the old car shrinks, the new one grows
-static const float kSummaryNoFade = -1.0f;
+// (q37x) They are names of the function: the game's file has none of them among its constants, and a function's name leaves none.
 
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (MATCH m28w 18 -> 0: the named constants above. Older: m22w 18 unchanged, 46 builds: one or four never-run ClampF in front put 0.4's load before the reload, but 0.0's comes along (28). m18w 18 unchanged, 7 builds: volatile re-reads of the three floats after the calls 18-130. m15w 18 unchanged, 11 builds: 0.4 from the pool object g_k3B16E8 at any of the six sites 24-157. m13w 18 unchanged, 8 builds: clamp helpers with the zero as a local inside 20-53, MinF / MaxF 83. l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
@@ -3063,6 +3059,14 @@ static const float kSummaryNoFade = -1.0f;
 // end, +0x204 is set (the screen's A then leaves) and the clock restarts for the idle pulse of type-11 rows.
 void CB3PostEventComponent::Func_E8BC0(int arg)
 {
+    static const float kSummaryFirstRow = 0.4f;     // when the second row starts
+    static const float kSummaryIdleHalf = 0.5f;     // the idle pulse of the type 11 rows
+    static const float kSummaryDegrees = 360.0f;
+    static const float kSummaryHalf = 0.5f;
+    static const float kSummaryRowStep = 0.4f;      // from one row to the next
+    static const float kSummaryPulseEnd = 2.0f;
+    static const float kSummarySwapTime = 0.25f;    // the old car shrinks, the new one grows
+    static const float kSummaryNoFade = -1.0f;
     struct Pair { float x, y; };    // an item's sprite position, copied whole (the game's stack round trip)
     Pair p;
     float dt = *(float *)&arg;
@@ -3455,7 +3459,5 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const float g_k398378 = 340.0f;                   // 0x00398378   // q6x: until rdataconst.h read krRowEndIndent
-extern const float g_k3983BC = 294.0f;                   // 0x003983BC   // q6x: until rdataconst.h read krScoreColumnX
 CVec4F g_fe_4A3490(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490
 // ==== end of data ====

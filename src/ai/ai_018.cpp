@@ -109,7 +109,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         m_pending = 0.0f;
     }
     if (boostHeld || m_self->m_boosting)
-        { m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f); }
+        { m_flame = m_flame - dt * krFlameHeldDrop; m_flame = MaxF(m_flame, 1.0f); }
     else
         { m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f); }
 

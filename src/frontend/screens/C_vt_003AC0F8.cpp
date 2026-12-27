@@ -734,7 +734,3 @@ void CMenuScreen::Reset()
     }
     m_singlePad = false;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k398CC0 = 240.0f;                   // 0x00398CC0
-// ==== end of data ====

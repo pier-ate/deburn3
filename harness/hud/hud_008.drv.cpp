@@ -8,7 +8,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 extern const float g_k388F08;
-extern const float g_k3A2928;
+extern const float g_k3A2928 = 100.0f;      // (q37x: no longer defined in hud_008.cpp)
 
 static void (*volatile g_fp)();
 static volatile int g_sink;

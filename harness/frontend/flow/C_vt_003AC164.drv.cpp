@@ -87,6 +87,7 @@ char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 void *volatile g_flow164Escape[] = { g_buddyClientStorage, &g_textBank };
 #include "../../../src/cg1/string/unicode.cpp"
+#include "common/utf8tables.h"
 static void *volatile g_bdEsc[8];
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
 extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)

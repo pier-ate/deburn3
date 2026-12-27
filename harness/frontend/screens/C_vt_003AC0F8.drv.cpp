@@ -3,7 +3,7 @@
 // call sites of the two initialisers.
 #include "frontend/menuoption.h"
 #include "core/rdataconst.h"
-extern const float g_k398CC0;
+extern const float g_k398CC0 = 240.0f;      // (q37x: no longer defined in C_vt_003AC0F8.cpp)
 #include "core/textbank.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"

@@ -2,6 +2,7 @@
 #define SS_GLOBALS
 #define SS_PLAY
 #define SS_ALIGNED_CALLEE
+extern const float g_k3A1A00 = 120.0f;      // 0x003A1A00 (q37x: race/race_002.cpp has it, no longer widgets_007.cpp)
 #include "../screens/screen_standins.h"
 #include "widgets_007.febar.inc"      // w52b: 0xB52A0 CFeBarSprite::Setup, the real body, linked before the TU
 // CFeTexDict::Alloc 0x1C6850, Free 0x1C68C0 and SetupGradientRect 0x1C5F40: widgets_007.r2d6.cpp (j1x: the real render2d_006.cpp).

@@ -455,7 +455,6 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
         m_removedRingPos = 0;
 }
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
-extern const float kTrafficFixedStep;        // 0x003B1770
 #define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
@@ -1923,7 +1922,6 @@ void TrafficUpdate_1A20F0(void *traffic)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float kTrafficFixedStep = 45.0f;            // 0x003B1770
 int g_loadMarks3F7630[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (q27x: nothing reads them, nor those behind the next)
 int g_btvLoadMark = -1;                                  // 0x003F7644
 int g_loadMarks3F7648[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648

@@ -17,7 +17,7 @@
 void *volatile g_escape5A8 = &g_fe_411C18;
 CB3OnScreenKeyboardComponent g_w5A8;
 
-// 0x3973C4: the key ids (g_fePageIds) are defined in the TU.
+// 0x3973C4: the key ids (kFeKeyShift on) are defined in the TU.
 
 // p389_fron: 0xCED80 is decompiled (src); the text bank it reads.
 #include "core/textbank.h"

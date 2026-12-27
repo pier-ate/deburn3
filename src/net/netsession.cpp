@@ -324,7 +324,6 @@ float g_net468924;                                       // 0x00468924
 void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API, cdecl; not decompiled)
 extern "C" void BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (EA buddy API, cdecl; stores into the roster entry)
-static const float kNetDefaultRange = 50.0f;            // 0x003B16B8
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC (the session's buddy client, named directly)
 
 // Services NetConn and stamps the link (+0x10) with the 16-bit net clock; returns the link status (+0x14).
@@ -353,6 +352,7 @@ static inline int NetLinkPoll(CXNetLink *link)
 // update, the buddy API's flush and the headset presence, and the lobby peer sync.
 void CNetSession::Func_FC710()
 {
+    static const float kNetDefaultRange = 50.0f;        // 0x003B16B8, the pool's (q37x: a name of the function leaves no constant in the file)
     if (m_phase != 0x17)
         return;
     VoipRefT *voip = g_netComms.m_voip;

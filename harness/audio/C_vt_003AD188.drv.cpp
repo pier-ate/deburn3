@@ -5,7 +5,7 @@
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "core/rdataconst.h"
-extern const float g_k387C04;
+extern const float g_k387C04 = 0.06f;       // (q37x: no longer defined in C_vt_003AD188.cpp)
 extern const float g_k3A69BC = 0.05f;
 #include "debug/entitymgr.h"
 #include "vehicle/carentity.h"

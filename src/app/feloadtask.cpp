@@ -119,6 +119,14 @@ extern const int g_feMovieSizes[82] = {                  // 0x00383C18
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants7(float r) { return r * krPopupWidth; }
 
+// The file's own data (q37x: in front of the code; its texts 0x3A8428-0x3A8470 are the first the file writes, those of its functions lie in front of them).
+const char *g_feMovieBank = "ovid\\movie.xwb";           // 0x003C8378
+const char *g_feVoiceFile = "tracks\\_femain.rws";       // 0x003C837C
+float g_feMovieGain = 1.0f;                              // 0x003C8380
+const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg"; // 0x003C8384
+const char *g_feMovieGroup = "Sound/Front End";          // 0x003C8388
+char g_feMovieName[36];                                  // 0x00420C64
+
 // FUNCTION: 0x00014730
 void FixupTextureTable(CPackedTable *table)
 {
@@ -667,12 +675,3 @@ void CB3FrontEnd::Slot7()
 {
     *(int *)((char *)this + 0x238) = 0x19;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-const char *g_feMovieBank = "ovid\\movie.xwb";           // 0x003C8378
-const char *g_feVoiceFile = "tracks\\_femain.rws";       // 0x003C837C
-float g_feMovieGain = 1.0f;                              // 0x003C8380
-const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg"; // 0x003C8384
-const char *g_feMovieGroup = "Sound/Front End";          // 0x003C8388
-char g_feMovieName[36];                                  // 0x00420C64
-// ==== end of data ====

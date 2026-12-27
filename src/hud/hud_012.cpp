@@ -1023,7 +1023,7 @@ void CB3HUDScore::Refresh(float dt)
             ((CHudSprite *)m_20)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
-        CVec2 size(krRankBarSizeX, 27.0f);
+        CVec2 size(krRankBarSizeX, krSafeMarginHeight);     // (q37x) 0x003897A8 by name: final-link.md "q37x"
         CVec2 anchor(0.0f, krSafeBorderX - 22.0f);
         float inv = 1.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f);
         m_28 = (int)bar;

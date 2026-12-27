@@ -1,5 +1,8 @@
 // Session vote count (provisional; config/tu_split.csv tu 360, 0xFEE80-0xFEEE0, .CRT$XCU segment
 // 341; header blocks H1 H2 H3 H5 H4 H6 H7).
+// (q37x) All code reads this file's copy of the header's pi/2 (0x0039A25C): its name for the other files.
+#define krHalfPi g_k39A25C
+extern const float g_k39A25C;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

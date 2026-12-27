@@ -3,6 +3,9 @@
 // 0x43920 (16 callers), 0x43BF0 (texture-bind helper, texture in EAX, 18 callers), 0x43D40,
 // 0x43DF0, 0x43EC0 (needs a SetVertexShaderConstant4 stand-in: register in ECX, data in EDX) and
 // 0x43EF0.
+// (q37x) All code reads this file's copy of the header's -3 (0x003879E4): its name for the other files.
+#define krMinusThree g_k3879E4
+extern const float g_k3879E4;
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

@@ -5,6 +5,7 @@
 #define Utf8ToUnicode Utf8ToUnicode_real
 #define Utf8ToUnicodeChecked Utf8ToUnicodeChecked_real
 #include "../../../src/cg1/string/unicode.cpp"
+#include "common/utf8tables.h"
 #undef Utf8ToUnicode
 #undef Utf8ToUnicodeChecked
 #include "core/conv.h"

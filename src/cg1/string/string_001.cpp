@@ -193,10 +193,6 @@ fail:
     return dst;
 }
 
-extern const unsigned char kBoxFaces[6][4] = {           // 0x003A674C the corners of a box's six sides (q27x: nothing reads it)
-    { 1, 0, 3, 2 }, { 5, 1, 2, 6 }, { 3, 7, 6, 2 }, { 0, 4, 7, 3 }, { 1, 5, 4, 0 }, { 4, 5, 6, 7 },
-};
-
 // FUNCTION: 0x001b3150
 // esc164: the game's loop is not rotated (test at the top, `jmp` back) because it is a do-while whose
 // condition `c <= d` is already known true at the bottom (the `c > d` return precedes it): c2 folds the

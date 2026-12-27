@@ -28,7 +28,8 @@
 #include "frontend/feheaploop.h"        // FreeInLoop
 
 // The file's own constants, in the game's order (row 325 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krListCentreY  = 240.0f;
+extern const float g_k398CC0 = 240.0f;                   // 0x00398CC0 (q37x: the copy all code reads; from C_vt_003AC0F8.cpp)
+#define krListCentreY g_k398CC0
 const float krListTextSize = 30.0f;
 
 const float krRowRise = krTilePixels * 2.0f;                            // 0x00571FD4 32

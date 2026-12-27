@@ -26,6 +26,9 @@
 #include "core/startvalue.h"
 #include "core/vec2.h"
 
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file (q37x).
+inline float UnplacedConstants273(float r) { return r * krListWidth + r * krPopupWidth; }
+
 const float krPanelSpan = StartValue(384.0f);                           // 0x0056F6C4
 const CVec2 kUpperPanelCentre(krMenuTotalWidth * 0.5f, 168.0f);         // 0x00405F70
 const CVec2 kLowerPanelCentre(krMenuTotalWidth * 0.5f, 368.0f);         // 0x00405F90

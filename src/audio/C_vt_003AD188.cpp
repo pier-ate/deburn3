@@ -862,11 +862,6 @@ void CSfxPlayer::PlaySpeedUp()
     SfxPlayInline(m_channelA, 0xB894EB49168A0000ui64, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-extern const float g_k387C04 = 0.06f;                    // 0x00387C04
-// ==== end of data ====
-
 // ---- audio_005.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x001419f0
 // The CgsID is declared before the CSoundParams, so its two stores come before the parameter-block defaults.

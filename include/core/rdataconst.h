@@ -21,7 +21,6 @@ extern const float g_k3A69BC;   // 0x003A69BC  0.05f
 extern const float g_k3A69B8;  // 0x003A69B8  0.95f
 extern const float g_k39B2B0;   // 0x0039B2B0  0.35f
 extern const float g_k387C04;   // 0x00387C04  0.06f
-extern const float g_k3B03EC;   // 0x003B03EC  1.8f
 extern const float g_k3B172C;   // 0x003B172C  FLT_MAX (opaque to LTCG: SnapToGroundShort 0x1631E0 compares from memory, esc150)
 // 0x003B168C 1.0f (LTCG pool). An incomplete array, not a scalar: SetupVehicleIcon 0xF9320 matches only with
 // `g_k3B168C[0]` (a scalar const object or the literal 1.0f moves its pos.x store after a spill, score 8; esc240).

@@ -2,7 +2,6 @@
 // functions are decompiled so far.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
-#include "core/consts/unitscale.h"
 #include "cg1/fenode.h"
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -850,23 +849,14 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);         // 0x1C2BC0
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);   // 0x1C2D90
 void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);  // 0x1C3020
-void HudDrawFontText(CHudSprite *spr, void *ctx);                   // 0x1C5330
-extern PFN_FeSpriteDraw const g_2dTextDraw[] = {        // 0x003A7ADC: text by style (plain, shadow, outline); SetupText 0x1C1BF0 picks one
-    (PFN_FeSpriteDraw)Draw2DTextA,              // 0x1C2080
-    (PFN_FeSpriteDraw)Draw2DTextShadowA,        // 0x1C2110
-    (PFN_FeSpriteDraw)Draw2DTextOutlineA,       // 0x1C2210
-};
+// (q37x) g_2dTextDraw 0x3A7ADC, g_2dEllipsis 0x3A7B60 and g_2dTextDrawB 0x3A7B80 stand in render2d_r559.cpp, _r562.cpp and _r563.cpp, the files whose constants they lie among
 extern const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f }; // 0x003A7B08
 extern PFN_FeSpriteDraw const g_2dTextBoxDraw[] = {     // 0x003A7B18: text boxes by style (SetupTextBox)
     (PFN_FeSpriteDraw)Draw2DTextBoxA,
     (PFN_FeSpriteDraw)Draw2DTextBoxShadowA,
     (PFN_FeSpriteDraw)Draw2DTextBoxOutlineA,
 };
-extern PFN_FeSpriteDraw const g_2dTextDrawB[] = {       // 0x003A7B80: the second set (the font-text set-up); slot 2 is also read alone as g_hudFontTextDraw 0x3A7B88
-    (PFN_FeSpriteDraw)Draw2DTextB,              // 0x1C51A0
-    (PFN_FeSpriteDraw)Draw2DTextShadowB,        // 0x1C5230
-    (PFN_FeSpriteDraw)HudDrawFontText,
-};
+extern const unsigned short g_2dEllipsis[];             // 0x003A7B60 (render2d_r562.cpp)
 // 0x001C28E0 (not decompiled; scale=EAX, font=ECX, size=XMM0, scale=XMM3, then spr, cursor, align
 // factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
 int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
@@ -1264,14 +1254,14 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         float textWidth = HudFontTextWidth(font, buf);
         float w = textWidth * cell->height;
         if (limit->x < w) {
-            float dots = HudFontTextWidth(font, (const unsigned short *)L"\x2026") * cell->height;
+            float dots = HudFontTextWidth(font, g_2dEllipsis) * cell->height;
             int n = WStrLen(buf);
             w = HudFontTextWidth(cell->font, buf) * cell->height;
             while ((1 < n) && dots + w > limit->x) {
                 buf[--n] = 0;
                 w = HudFontTextWidth(cell->font, buf) * cell->height;
             }
-            WStrCat(buf, (const unsigned short *)L"\x2026");
+            WStrCat(buf, g_2dEllipsis);
         }
     } else {
         text = cell->text;
@@ -1328,14 +1318,14 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         float textWidth = HudFontTextWidth(font, buf);
         float w = textWidth * cell->height;
         if (limit->x < w) {                 // esc371: the DrawPromptText 0x8A340 (MATCH) fit-loop form
-            float dots = HudFontTextWidth(font, (const unsigned short *)L"\x2026") * cell->height;
+            float dots = HudFontTextWidth(font, g_2dEllipsis) * cell->height;
             int n = WStrLen(buf);
             w = HudFontTextWidth(cell->font, buf) * cell->height;
             while ((0 < n) && dots + w > limit->x) {
                 buf[--n] = 0;
                 w = HudFontTextWidth(cell->font, buf) * cell->height;
             }
-            WStrCat(buf, (const unsigned short *)L"\x2026");
+            WStrCat(buf, g_2dEllipsis);
         }
     } else {
         text = cell->text;
@@ -1458,7 +1448,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
         CFont *font = ((const CFeTextBoxLayout *)cell->params)->font;
         float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
         if (w > limit->x) {             // esc596: w declared before the test (keeps `dots + w` in a fresh register)
-            const unsigned short *ellipsis = (const unsigned short *)L"\x2026"; // .rdata 0x3A7B60
+            const unsigned short *ellipsis = g_2dEllipsis;  // .rdata 0x3A7B60
             float dots = HudFontTextWidth(font, ellipsis) * ((const CFeTextBoxLayout *)cell->params)->size;
             int n = WStrLen(buf);
             w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;

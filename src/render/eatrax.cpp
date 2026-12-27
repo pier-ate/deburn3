@@ -171,6 +171,8 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
         float segWidth = Get(spr->size.x) * krBarCapWidthShare;
         if (barWidth > segWidth) {
             SetV(corner, x, 0.0f);
+            // (q37x) The game reads the file's eight texture coordinates (0x003865E0-0x00386608) by name. Here every pair of them can be read by name, but no
+            // larger set that was tried (33 of 219; all eight: 103), so they stay numbers for now.
             SetV(uv, 0.6796875f, krBarFirstEdgeV);
             x = (barWidth - segWidth) + x;
             SetV(corner, x, Get(spr->size.y));

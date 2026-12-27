@@ -1,5 +1,8 @@
 // camera_r439. Part of cameratuning.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+// (q37x) All code reads this file's copy of the header's pi/180 (0x003A1248): its name for the other files.
+#define krDegToRad g_k3A1248
+extern const float g_k3A1248;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

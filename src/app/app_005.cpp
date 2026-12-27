@@ -22,7 +22,6 @@
 #include "game/input.h"
 
 // The file's own constants, in the game's order (row 28 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-extern const float g_k384208 = 0.000015258789f; // 0x00384208: 2^-16 (q34x: LTCG keeps this one copy for the program; no reader is known between game_009 and here)
 extern const float g_k384A80 = 0.15f; // 0x00384A80: the dead zone of the sticks, the only one the code reads
 
 // FUNCTION: 0x00021030

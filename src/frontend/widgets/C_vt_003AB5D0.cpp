@@ -875,9 +875,3 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 flags, int c)
         Release();
     Func_D4700(flags, c);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/startvalue.h"
-#include "core/vec2init.h"
-extern const float g_k3A35C4 = 24.0f;                    // 0x003A35C4
-// ==== end of data ====

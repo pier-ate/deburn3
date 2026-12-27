@@ -282,8 +282,8 @@ struct SScrapeVertex
     float        u, v;
 };
 
-// Start of the texture strip per trail variant (.rdata 0x00387E94, shared literal pool).
-static const float s_scrapeV[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+// Start of the texture strip per trail variant (.rdata 0x00387E94) and the end of the last one (q37x: the game's table has the 1.0 too).
+static const float s_scrapeV[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
 
 // ARGB from four float components: each is passed by value (the game spills them to stack slots and
 // converts with cvttss2si [mem]); alpha is not masked.

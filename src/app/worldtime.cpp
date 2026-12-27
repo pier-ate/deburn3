@@ -3,6 +3,9 @@
 // base class's shared slots. include/app/racetask.h describes the classes.
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
+// (q37x) All code reads this file's copy of the header's 1/65536 (0x00384208): its name for the other files.
+#define krFixed16ToFloat g_k384208
+extern const float g_k384208;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,6 +65,20 @@ const float krWorldTimeValue40 = 0.4f;                                  // no re
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants13(float r) { return r * krWorldTimeValue40; }
+
+// The file's own data (q37x: in front of the code, because the game has its texts behind those of the functions, and the text a file writes last comes first).
+// (q27x) English praise texts, four grades each for jumps, drifts, driving in the oncoming lane and near misses. Nothing reads them; the retail
+// game shows texts of the language file instead.
+extern class CSaveGame g_saveGame;                       // 0x00420C88 game/savegame.cpp
+extern char *g_slotData;
+char *g_slotData = (char *)&g_saveGame;                  // 0x003C838C (q31x: from profile/profiles.cpp; its readers are there and in gameobj.cpp)
+const char *g_praiseTexts[4][4] = {                      // 0x003C8390
+    { "GOOD AIR!", "GREAT AIR!", "FANTASTIC AIR!", "AWESOME AIR!" },
+    { "GOOD DRIFT!", "GREAT DRIFT!", "FANTASTIC DRIFT!", "AWESOME DRIFT!" },
+    { "GOOD ONCOMING!", "GREAT ONCOMING!", "FANTASTIC ONCOMING!", "AWESOME ONCOMING!" },
+    { "GOOD NEAR MISS!", "GREAT NEAR MISS!", "FANTASTIC NEAR MISS!", "AWESOME NEAR MISS!" },
+};
+int g_3C83D0 = 1;                                        // 0x003C83D0 nothing reads it
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -391,16 +408,3 @@ int CTaskLink::GetLapCount()
         laps = g_735524->laps;
     return laps;
 }
-
-// (q27x) English praise texts, four grades each for jumps, drifts, driving in the oncoming lane and near misses. Nothing reads them; the retail
-// game shows texts of the language file instead.
-extern class CSaveGame g_saveGame;                       // 0x00420C88 game/savegame.cpp
-extern char *g_slotData;
-char *g_slotData = (char *)&g_saveGame;                  // 0x003C838C (q31x: from profile/profiles.cpp; its readers are there and in gameobj.cpp)
-const char *g_praiseTexts[4][4] = {                      // 0x003C8390
-    { "GOOD AIR!", "GREAT AIR!", "FANTASTIC AIR!", "AWESOME AIR!" },
-    { "GOOD DRIFT!", "GREAT DRIFT!", "FANTASTIC DRIFT!", "AWESOME DRIFT!" },
-    { "GOOD ONCOMING!", "GREAT ONCOMING!", "FANTASTIC ONCOMING!", "AWESOME ONCOMING!" },
-    { "GOOD NEAR MISS!", "GREAT NEAR MISS!", "FANTASTIC NEAR MISS!", "AWESOME NEAR MISS!" },
-};
-int g_3C83D0 = 1;                                        // 0x003C83D0 nothing reads it

@@ -7,7 +7,7 @@ extern const float g_k3A3364;   // 0x003A3364
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928
 extern const float g_k3A3408;   // 0x003A3408
 extern const float g_k3A340C;  // 0x003A340C
-extern const float g_k3A35E4;  // 0x003A35E4
+extern const float g_k3A35E4 = 20000.0f;  // 0x003A35E4 (q37x: no longer defined in C_vt_003B122C.cpp)
 #include "common/pin.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

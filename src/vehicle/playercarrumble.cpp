@@ -1,4 +1,7 @@
 // Player car simulation, small members (provisional; config/tu_split.csv tu 379, 0x117240-0x120800).
+// (q37x) All code reads this file's copy of the header's 0.35 (0x0039B2B0): its name for the other files.
+#define krFadeLevel g_k39B2B0
+extern const float g_k39B2B0;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -129,7 +132,6 @@ extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
 float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C (q31x: from core/gamedata.cpp)
 int g_3EBF60 = -1;                                       // 0x003EBF60
-extern const float g_k39B2B0 = 0.35f;                    // 0x0039B2B0
 
 
 
@@ -2250,10 +2252,10 @@ int CVehicle::Func_11AEF0()
             CMvpWallCrash rec;          // (declared outside its if: it has a stack slot of its own in the game)
             bool crash;
             if (g_game.IsShowingReplay())
-                crash = jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * 0.303f;
+                crash = jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * krFlipGlancing;
             else
                 crash = CarAt<char>(c, 0x190) != 0x20 && !(CarAt<unsigned char>(c, 0x1353) & 8)
-                        && jm > CarAt<float>(c, 0x1534) * 27.5f && head > CarAt<float>(c, 0x1534) * 0.707f;
+                        && jm > CarAt<float>(c, 0x1534) * krFlipImpactHigh && head > CarAt<float>(c, 0x1534) * 0.707f;
             if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x1920) != 2 && crash) {
                 unsigned short sf = CarAt<unsigned short>(c, 0x190);
                 rec.b1 = 0;
@@ -2802,25 +2804,6 @@ static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc
 // dumped from the original at the race start; the .data image holds 0). h18v: not const: the game reads .data (0x11E0D4);
 // its dynamic initialiser 0x2BA3C0 copies the folded value from .rdata 0x3B2338.
 
-// n15x: the constants of Func_11D460's wheel model. That they have names is part of the match in the whole-program link (see the
-// note there); the names themselves are ours.
-static const float kMvpMpsToMph = 2.2374146f;
-static const float kMvpMphToMps = 0.44704f;
-static const float kMvpRadsToRpm = 9.549296f;
-static const float kMvpSlipRange = 0.8f;                    // from +0.4 to -0.4
-static const float kMvpFrontSlipForce = 60.0f;              // front and rear wheels: force that uses the whole curve, stiffness, grip
-static const float kMvpRearSlipForce = 12.0f;
-static const float kMvpFrontStiffness = 150000.0f;
-static const float kMvpRearStiffness = 500000.0f;
-static const float kMvpRearSpeedScale = 0.025f;             // the rear tyres are at their full stiffness from 40 m/s
-static const float kMvpFrontGrip = 2.3f;
-static const float kMvpFrontGripGain = 2.5f;
-static const float kMvpRearGrip = 6.0f;
-static const float kMvpRearGripGain = 7.0f;
-static const float kMvpDriftPush = 4200.0f;
-static const float kMvpDriftPushGain = 6400.0f;
-static const float kMvpDriftLoss = 0.6666667f;
-
 // The powerslide's yaw target from the steer input (slide grip left after the blend, +0x1440, times the tuning
 // +0x13A4); the game expands the grip at every use.
 static __forceinline float MvpSlideTarget(char *c, const float &steer, float k)
@@ -2901,6 +2884,24 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 // The game's xyz dots are the CVec4::Dot expansion (mulps, shufps/addss chain, result stored through a slot).
 void __stdcall Func_11D460(CVehicle *car, float dt)
 {
+    // n15x: the constants of the wheel model. That they have names is part of the match in the whole-program link (see the note above); the names
+    // themselves are ours. (q37x) They are the function's, not the file's: the game's file has none of them among its constants.
+    static const float kMvpMpsToMph = 2.2374146f;
+    static const float kMvpMphToMps = 0.44704f;
+    static const float kMvpRadsToRpm = 9.549296f;
+    static const float kMvpSlipRange = 0.8f;                // from +0.4 to -0.4
+    static const float kMvpFrontSlipForce = 60.0f;          // front and rear wheels: force that uses the whole curve, stiffness, grip
+    static const float kMvpRearSlipForce = 12.0f;
+    static const float kMvpFrontStiffness = 150000.0f;
+    static const float kMvpRearStiffness = 500000.0f;
+    static const float kMvpRearSpeedScale = 0.025f;         // the rear tyres are at their full stiffness from 40 m/s
+    static const float kMvpFrontGrip = 2.3f;
+    static const float kMvpFrontGripGain = 2.5f;
+    static const float kMvpRearGrip = 6.0f;
+    static const float kMvpRearGripGain = 7.0f;
+    static const float kMvpDriftPush = 4200.0f;
+    static const float kMvpDriftPushGain = 6400.0f;
+    static const float kMvpDriftLoss = 0.6666667f;
     char *c = (char *)car;
     CCarEntity *ent = (CCarEntity *)car;
     float pull = 0.0f;                          // m43y: the slip formula's sum and its scale, first used here: VC numbers them

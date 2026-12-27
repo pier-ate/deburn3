@@ -26,6 +26,11 @@ const float krLodNearDistance = 25.0f;
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
+#include "core/consts/constvector.h"
+
+// The axes a set of blurred parts is tilted about (q37x: constant vectors of the file behind the headers', not data of the function).
+const CConstVector kTiltAxisX(1.0f, 0.0f, 0.0f);                        // 0x003FB770
+const CConstVector kTiltAxisZ(0.0f, 0.0f, 1.0f);                        // 0x003FB780
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants62(float r)
@@ -269,13 +274,11 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         MvpF<char *>(state, 0x334) = 0;
     }
     SetPartMode(MvpF<SBlurSet *>(lo, 0), MvpF<unsigned char>(blk, 0x1014));
-    static const __declspec(align(16)) float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };   // 0x3FB780
-    static const __declspec(align(16)) float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };   // 0x3FB770
     CMatrix rot;
-    rot = BuildDirectionMatrix((const CVec4 *)kAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
+    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
     CMatrix T;
     T = MatMul(rot, M);
-    rot = BuildDirectionMatrix((const CVec4 *)kAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
+    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
     T = MatMul(rot, T);
     M = T;
     if (MvpF<signed char>(pl, 0x5B)) {

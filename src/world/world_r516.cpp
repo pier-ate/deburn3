@@ -44,7 +44,6 @@ inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJu
 // 0x004D2408 (pairs) / 0x004D2A08: lookup of a lane value by a two-word key.
 #define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0's network view (this is dropped by FindLinkAfter)
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
-extern const float kTrafficFixedStep;        // 0x003B1770
 #include "game/gameobj.h"
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
@@ -182,7 +181,6 @@ static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTraff
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float kTrafficFixedStep;
 extern unsigned char g_edgeBits[4000];
 void __stdcall AdvanceLink(CRoadNode *node, int link, float t);
 CSpawnEntry *PickSpawnEntry(int kind);
@@ -246,7 +244,7 @@ void CRoadNode::UpdateLinks(bool all, int a, unsigned short b, float c, bool fla
     if (all) {
         for (int i = 0; i < m_links->numLinks; i++) {
             if (g_trafficFrozenFlag) {
-                AdvanceLink(this, i, kTrafficFixedStep);
+                AdvanceLink(this, i, 45.0f);            // (q37x) a number: the game reads the pool's (0x003B1770), like every other 45
             } else {
                 AdvanceLink(this, i, c);
             }

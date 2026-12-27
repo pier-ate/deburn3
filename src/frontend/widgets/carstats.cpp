@@ -3,6 +3,9 @@
 //
 // Not decompiled yet: 0xBFB50/0xBFBE0 (header inline matrix helpers), 0xBFCB0 (Open), 0xC0080,
 // 0xC0230, 0xC07E0, 0xC0960, 0xC1350, 0xC14D0 (Update), 0xC1530 (Release).
+// (q37x) All code reads this file's copy of the header's 180/pi (0x00395D78): its name for the other files.
+#define krRadToDeg g_k395D78
+extern const float g_k395D78;
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

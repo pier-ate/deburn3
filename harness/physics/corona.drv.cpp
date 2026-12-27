@@ -4,6 +4,7 @@
 // and TransformPoint in the loop of 0x17FB10 (27 / 366), T56 that it calls operator- in 0x187E40 (40 / 180);
 // T54 shows all three and loses no match (T52 calls more than the link does in 0x1807C0).
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
+extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (q37x: world/worldstream.cpp has it, no longer corona.cpp)
 #include "render/sparkpool.h"
 #include "world/environment.h"
 #include "render/trails.h"

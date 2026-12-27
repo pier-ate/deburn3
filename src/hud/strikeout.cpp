@@ -137,19 +137,7 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
 // m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads
 // behind the trail's second draw. m31w: every literal of the function has a name (13). Whole-program link: 12 to 18 names 0,
 // 10 or 11 names 3, fewer 8; the harness agrees since its literal pool is filled as in the link (common/litpool.h).
-static const float kPipFull = 1.0f;
-static const float kPipZero = 0.0f;
-static const float kPipLife = 1.5f;
-static const float kPipTrailEnd = 0.8f;             // also the fade from one copy to the next
-static const float kPipHalf = 0.5f;
-static const float kPipTrailAlpha = 0.6f;
-static const float kPipCopies = 7.0f;
-static const float kPipBothSides = 2.0f;
-static const float kPipSideA = 3.125f;
-static const float kPipSideB = 6.25f;
-static const float kPipPopRate = 1.6f;              // m31w: how fast the shrink-back's factor falls
-static const float kPipPopScale = 3.0f;             // m31w: size factor the shrink-back starts from
-static const float kPipIconTime = 0.95f;            // m31w: from here on the finishing icon is drawn
+// (q37x) They are names of the function: the game's file has none of them among its constants, and a function's name leaves none.
 
 // FUNCTION: 0x00054d90 (m31w: 0 in the whole-program link too, all 13 constants named. m20r 8 -> 0, constants named. m18r 8 unchanged, 24 forms: reload order after the calls (game u, alpha, t, 0; ours 0, t, u, alpha) the same with
 // real earlier definitions, references, structs, inline arguments and the other link order; m9h 8 unchanged, 15 forms 8-110 (equal-arm float stores). m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
@@ -170,6 +158,19 @@ static const float kPipIconTime = 0.95f;            // m31w: from here on the fi
 // copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
 void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 {
+    static const float kPipFull = 1.0f;
+    static const float kPipZero = 0.0f;
+    static const float kPipLife = 1.5f;
+    static const float kPipTrailEnd = 0.8f;         // also the fade from one copy to the next
+    static const float kPipHalf = 0.5f;
+    static const float kPipTrailAlpha = 0.6f;
+    static const float kPipCopies = 7.0f;
+    static const float kPipBothSides = 2.0f;
+    static const float kPipSideA = 3.125f;
+    static const float kPipSideB = 6.25f;
+    static const float kPipPopRate = 1.6f;          // m31w: how fast the shrink-back's factor falls
+    static const float kPipPopScale = 3.0f;         // m31w: size factor the shrink-back starts from
+    static const float kPipIconTime = 0.95f;        // m31w: from here on the finishing icon is drawn
     static float sideA = StaticInit(-kPipSideA);
     static float sideB = StaticInit(kPipSideB);
     CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
@@ -541,15 +542,6 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-static const float kSpinRiseRate = 4.0f;            // 1 / 0.25
-static const float kSpinFull = 1.0f;
-static const float kSpinFadeRate = 5.0f;            // 1 / 0.2
-static const float kSpinPlateRate = 0.6666667f;     // 1 / 1.5
-static const float kSpinSpiralRate = 14.285714f;    // 10 / 0.7
-static const float kSpinAngleX = 53.4070778f;       // 17 pi (0x3B20E0; esc208)
-static const float kSpinAngleY = 59.6902618f;       // 19 pi (0x3B20E4)
-static const float kSpinScoreEnd = 0.75f;
-
 // FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (m20r 6 -> 0: the constants are named `static const float`s, see below. Before that: m18r unchanged, 31 forms: reload order game 0.5, t, 1.0, ours t, 0.5, 1.0 in all of them; m15r unchanged, 13 forms: t read again through volatile at the arm's end, after k or in a local, with and without equal arms 16-81; m9r unchanged, 21 forms: with 0.5f in a real local (volatile read of a pool object, 22) the reloads come in the game's order half, t, 1.0f, but the local then has a slot of its own; read from an opaque const object 0.5f is reloaded last (t, 1.0f, 0.5f: 7). A local that VC knows to be 0.5f (equal arms, if / else, steps, static const array) is folded: 6; m10h 6 unchanged, 9 forms: the ramp, the test or the half through inline helpers, a second t, 0.5f named 6; the whole score block as a helper 56. m9h 6 unchanged, 14 forms: equal-arm compound floats 6-87, the reload order never moves. m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
 // f3a (10 forms, none kept): the three reloads are ordinary instructions scheduled into the middle of the call
 // block (after the k product), so the order is the one they were inserted in. Tested whether a later-created
@@ -566,6 +558,15 @@ static const float kSpinScoreEnd = 0.75f;
 // symbols and with them the order of the reloads behind SinCosVec2 (9 to 13 names 0, 1 name or literals 6).
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
 {
+    // (q37x: names of the function, not of the file: the game's file has none of them among its constants)
+    static const float kSpinRiseRate = 4.0f;            // 1 / 0.25
+    static const float kSpinFull = 1.0f;
+    static const float kSpinFadeRate = 5.0f;            // 1 / 0.2
+    static const float kSpinPlateRate = 0.6666667f;     // 1 / 1.5
+    static const float kSpinSpiralRate = 14.285714f;    // 10 / 0.7
+    static const float kSpinAngleX = 53.4070778f;       // 17 pi (0x3B20E0; esc208)
+    static const float kSpinAngleY = 59.6902618f;       // 19 pi (0x3B20E4)
+    static const float kSpinScoreEnd = 0.75f;
     float t = icon->time;
     float rise = 0.0f;
     if (t < krSpinRiseTime) {

@@ -14,6 +14,11 @@ enum EConvertResult
     CONVERT_SOURCEILLEGAL   = 3
 };
 
+// (q37x) the tables of ConvertUTF.c; they are defined among the constants of row 539, src/cg1/input/pad.cpp
+extern const UTF8 kTrailingBytesForUTF8[256];                       // 0x003A6868
+extern const unsigned long kOffsetsFromUTF8[6];                     // 0x003A6968
+extern const UTF8 kFirstByteMark[7];                                // 0x003A6980
+
 void UnicodeToUtf8(const UTF16 *src, char *dst, int size);         // 0x1B2B90 (src=EAX, dst=ECX)
 // The source comes first (as in UnicodeToUtf8): callers set up register arguments right to left,
 // so the game's `lea eax,dst` before `lea edx,src` is (src, dst) order (hud_012 0x589E0, esc4).

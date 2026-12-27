@@ -43,7 +43,7 @@ inline float UnplacedConstants186(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-#define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
+extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (q37x: the last of the file's constants; C_vt_003AC10C.cpp reads it too)
 
 // The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
 // MERGE ITEM: name it in the class (unsigned short *m_text).

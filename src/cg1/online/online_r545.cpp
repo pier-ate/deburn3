@@ -1,5 +1,8 @@
 // online_r545: the game's source file of row 545 of config/xcu/header_profiles.csv. Part of online_008.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+// (q37x) All code reads this file's copy of the header's 25 (0x003A795C): its name for the other files.
+#define krTwentyFive g_k3A795C
+extern const float g_k3A795C;
 #include "core/consts/barrier.h"
 
 const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float

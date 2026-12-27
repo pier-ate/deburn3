@@ -690,7 +690,7 @@ int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *p
         bool dup = false;
         for (unsigned int j = 0; j < kept; j++) {
             CVec4 d = Vec4Sub(*p, out[j]);
-            float e = 1e-7f;
+            float e = krClipEpsilon;
             d.v = _mm_sub_ps(AbsOfV(d).v, _mm_load1_ps(&e));
             if (d.x < 0.0f && d.y < 0.0f && d.z < 0.0f) {
                 dup = true;

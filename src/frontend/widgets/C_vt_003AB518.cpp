@@ -55,7 +55,6 @@ const float krFadeInTime      = 1.0f;
 const float krShowTime        = 3.0f;
 const float krFullFade        = 1.0f;
 const float krFadeOutTime     = 0.1f;
-extern const float g_k395D78  = 57.29578f;                              // 0x00395D78 degrees per radian (q34x: LTCG keeps this one copy for the program)
 extern const float krHintTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
 extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
 

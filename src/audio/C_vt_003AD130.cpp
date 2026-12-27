@@ -66,6 +66,11 @@ const float krGearVolumeScale     = 1.2f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants388(float r) { return r * krEngineMixFrontLeft + r * krEngineMixFrontRight + r * krEngineMixCentre + r * krEngineMixSub + r * krEngineMixRearLeft + r * krEngineMixRearRight; }
 
+// The file's own data (q37x: in front of the code, as its texts stand behind those of the functions in the game).
+const char *g_engineMiscCfg = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC06C (q27x: this copy of the two names is not read)
+const char *g_engineMiscGroup = "Sound/Misc";       // 0x003EC070
+float g_engineStepForward = 5.5f;                   // 0x003EC074
+float g_engineStepRight = 5.5f;                     // 0x003EC078
 
 // Takes a free sound set: the wave-dictionary bank first, then the five slots (inlined at 0x135F40).
 static __forceinline CVehicleSoundSet *AllocSoundSet()
@@ -324,10 +329,6 @@ static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int ro
     vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
     pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
 }
-const char *g_engineMiscCfg = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC06C (q27x: this copy of the two names is not read)
-const char *g_engineMiscGroup = "Sound/Misc";       // 0x003EC070
-float g_engineStepForward = 5.5f;                   // 0x003EC074
-float g_engineStepRight = 5.5f;                     // 0x003EC078
 
 // FUNCTION: 0x00136610 (NONMATCHING 28; k1a unchanged, 8 wrappers of the bank lookup (bank before the id, references): 28 or 88; i3a unchanged, 127 generated forms; h12a unchanged, 9 forms: bank sound from a helper / local / wrapper 28, `i > 1` first 40; h9a 68 -> 28: the no-slip test indexes the wheel table with `i & 1` again instead of
 // `w` (the game reloads the pointer; ~120 climbed forms, nothing else of them counts; left: the first `push 1` of the second

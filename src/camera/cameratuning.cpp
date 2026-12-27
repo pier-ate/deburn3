@@ -174,7 +174,7 @@ void InitSlot(CReplaySlot *s)
     float *spring = &f[32];
     spring[0] = g_k387C04; spring[1] = g_k3A69C4; spring[2] = 5.0f;
     float *down = &f[36];
-    *down = g_k3B03EC;
+    *down = 1.8f;                                       // 0x003B03EC, the 1.8 of DoVehicleFire 0x181780 (q37x)
     RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);
     RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
     RegisterVector("Spring Coeff", "Camera/Follow/", spring, cfg);
@@ -1216,7 +1216,6 @@ CVec4 CKey::Tangent(int i)
     r.v = _mm_mul_ps(r.v, hv);
     return r;
 }
-extern const float g_k3B03EC = 1.8f;                     // 0x003B03EC
 float g_camAimLimit = 0.2f;                              // 0x003F7228
 float g_camAimStep = 0.3f;                               // 0x003F722C
 // (q27x) Names for the camera editor of the developers, which the retail game does not have: nothing reads them.

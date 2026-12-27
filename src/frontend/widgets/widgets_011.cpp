@@ -69,7 +69,7 @@ inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * k
 // own score in the link is not measured). p8x: the font as a member of g_graphicsManager counts as one name more (29), so the row
 // text's height 27.0f is a plain number now (0); with g_feFade as one object the bars' height 28.0f too.
 // (q15x) krHintTitleHeight, krHintTitleWidth, krHintBarWidth and krHintCapWidth are among the constants above.
-static const float kHintTitleSpacing = 1.5f;
+// (q37x) kHintTitleSpacing is a name of the function: the game's file has no 1.5 among its constants, and a function's name leaves none.
 
 // FUNCTION: 0x000eddc0 (matched m35x 9 -> 0, 13 builds: the dead read of s_textStep.x in front. Older: m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
 // x (game a copy of i times s_textStep.x from memory, ours the step loaded first). With 9 or more names x is right and y turns (29). m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
@@ -97,6 +97,7 @@ static const float kHintTitleSpacing = 1.5f;
 // (textId) as header plus two lines, each with a bar behind it and an end cap.
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
+    static const float kHintTitleSpacing = 1.5f;
     // m35x, needed for the match: a dead read, no code. It gives s_textStep.x a lower symbol number than the row loop would, so the
     // row's `x * i` takes i first and `y * i` takes y first, as in the game (operand order follows these numbers).
     { float z = kHintTextStep.x; }

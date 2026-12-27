@@ -452,9 +452,7 @@ extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 // its library name so that the whole-program link binds it (f41b / f41c).
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
-// One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
-struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
-extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
+#include "render/flareghost.h"           // g_flareGhostTab (render_r065.cpp)
 struct SFlareUVSet { CVec2 uv[4]; };                // the four corners' uv pairs (0x20 bytes)
 extern SFlareUVSet g_flareGhostUV[8];               // 0x003FB9E0
 
@@ -1046,12 +1044,6 @@ void *g_flareTex2;                                       // 0x0045d164
 // ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const SFlareGhost g_flareGhostTab[12] = {         // 0x00386A70
-    { 1.48f, 0.12f, 0.25f, 0.2f, 0.25f, 2 }, { 1.4f, 0.09f, 0.18f, 0.27f, 0.38f, 2 }, { 0.5f, 0.2f, 0.18f, 0.15f, 0.13f, 0 },
-    { 0.3f, 0.12f, 0.22f, 0.21f, 0.19f, 2 }, { 0.11f, 0.16f, 0.18f, 0.15f, 0.13f, 0 }, { 0.05f, 0.25f, 0.18f, 0.15f, 0.13f, 1 },
-    { -0.16f, 0.12f, 0.18f, 0.15f, 0.13f, 0 }, { -0.3f, 0.1f, 0.18f, 0.15f, 0.13f, 2 }, { -0.4f, 0.2f, 0.18f, 0.15f, 0.13f, 0 },
-    { -0.55f, 0.12f, 0.15f, 0.18f, 0.19f, 2 }, { -0.7f, 0.4f, 0.09f, 0.15f, 0.19f, 1 }, { -1.0f, 0.8f, 0.16f, 0.1f, 0.07f, 0 },
-};
 // (q33x: from core/gamedata.cpp; vectors with their constructor, not const: they lie among the constant vectors of .data)
 SFlareUVSet g_flareGhostUV[8] = {                        // 0x003FB9E0
     { CVec2(0.0f, 0.5f), CVec2(0.5f, 0.5f), CVec2(0.5f, 0.75f), CVec2(0.0f, 0.75f) },

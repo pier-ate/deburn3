@@ -20,9 +20,9 @@
 #include <string.h>
 #include "gamemodes/statustable_aae48.h"
 
-// Config path prefix (char *, 0x003F762C) and the config path buffer (0x004A1E30), placeholder names.
-extern const char *g_cfgPathPrefix;
-extern char g_cfgPath[100];
+// Config path prefix and the config path buffer, placeholder names (q37x: in front of the code, as the text stands behind the functions' in the game).
+const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
+char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
 // The three per-owner lock/buffer slots (g_statusTable.m_rec934, g_statusTable.m_rec494, g_statusTable.m_rec174 are their first words).
 static inline CLock *BloomLock()
@@ -125,8 +125,3 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
     UnregisterValue(&bloom->m_value1);
     bloom->m_state = 0x18;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
-char g_cfgPath[100] = { 0 };                             // 0x004A1E30
-// ==== end of data ====

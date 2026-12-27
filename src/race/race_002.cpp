@@ -10,7 +10,8 @@
 #include "game/raceobj.h"
 
 // The file's own constants, in the game's order (row 449 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krPlacementAngle = 120.0f;                                  // no reader found in this file
+extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00 (q37x: the copy all code reads, none of it in this file; from widgets_007.cpp)
+#define krPlacementAngle g_k3A1A00
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants449(float r) { return r * krPlacementAngle; }

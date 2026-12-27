@@ -195,22 +195,22 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
     CVec4 unused;
     struct SMat16 { float f[16]; } irradiance;
     unused.v = _mm_setzero_ps();
-    irradiance.f[0] = 0.429043f * L[8];
-    irradiance.f[1] = 0.429043f * L[4];
-    irradiance.f[2] = 0.429043f * L[7];
-    irradiance.f[3] = 0.511664f * L[3];
-    irradiance.f[4] = 0.429043f * L[4];
-    irradiance.f[5] = -0.429043f * L[8];
-    irradiance.f[6] = 0.429043f * L[5];
-    irradiance.f[7] = 0.511664f * L[1];
-    irradiance.f[8] = 0.429043f * L[7];
-    irradiance.f[9] = 0.429043f * L[5];
-    irradiance.f[10] = 0.743125f * L[6];
-    irradiance.f[11] = 0.511664f * L[2];
-    irradiance.f[12] = 0.511664f * L[3];
-    irradiance.f[13] = 0.511664f * L[1];
-    irradiance.f[14] = 0.511664f * L[2];
-    irradiance.f[15] = 0.886227f * L[0] - 0.247708f * L[6];
+    irradiance.f[0] = krIrradianceC1 * L[8];
+    irradiance.f[1] = krIrradianceC1 * L[4];
+    irradiance.f[2] = krIrradianceC1 * L[7];
+    irradiance.f[3] = krIrradianceC2 * L[3];
+    irradiance.f[4] = krIrradianceC1 * L[4];
+    irradiance.f[5] = -krIrradianceC1 * L[8];
+    irradiance.f[6] = krIrradianceC1 * L[5];
+    irradiance.f[7] = krIrradianceC2 * L[1];
+    irradiance.f[8] = krIrradianceC1 * L[7];
+    irradiance.f[9] = krIrradianceC1 * L[5];
+    irradiance.f[10] = krIrradianceC3 * L[6];
+    irradiance.f[11] = krIrradianceC2 * L[2];
+    irradiance.f[12] = krIrradianceC2 * L[3];
+    irradiance.f[13] = krIrradianceC2 * L[1];
+    irradiance.f[14] = krIrradianceC2 * L[2];
+    irradiance.f[15] = krIrradianceC4 * L[0] - krIrradianceC5 * L[6];     // (q37x) the header's constants by name: final-link.md "q37x"
     *(SMat16 *) out = irradiance;
     return out;
 }
@@ -505,9 +505,6 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const DWORD g_blurVSDecl[7] = {                   // 0x00387CD4
-    0x20000000, 0x40320000, 0x50010000, 0x40220009, 0x40440003, 0x50010000, 0xffffffff,
-};
 const char *g_globalFontName = "GlobalFont";             // 0x003C84C8
 const char *g_headFontName = "HeadFont";                 // 0x003C84CC
 // The three linked-in bitmap fonts (render/bitmapfonts.h). The fonts themselves lie in front of these words, 0x3C84D8-0x3E7B98;

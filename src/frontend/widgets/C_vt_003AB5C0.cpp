@@ -1,6 +1,9 @@
 // Widget C_vt_003AB5C0 (g_widgetMgr+0xF08) (config/tu_split.csv tu 303, 0xCB5F0-0xCBDE0,
 // .CRT$XCU segment 288: headers H1 H2 H3 H5 H4 H6). The two CFeListPos helpers at the end
 // (0xCBDA0, 0xCBDC0) are defined here; of the widget itself only Release is decompiled so far.
+// (q37x) All code reads this file's copy of the header's 320 (0x00396EB0): its name for the other files.
+#define krMenuCentreX g_k396EB0
+extern const float g_k396EB0;
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

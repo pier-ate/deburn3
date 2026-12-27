@@ -149,7 +149,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
             Raw<bool>(0x1FA1) = true;
         }
         FeSpriteFunc_1C4A60(m_4C);
-        CFeIdPair pageId = g_fePageIds.done;
+        CFeIdPair pageId = kFeKeyDone;
         m_page = pageId;
         Func_CF0D0(true, pageId);
         if (g_widgetMgr.m_w0D80.m_active) {
@@ -218,7 +218,7 @@ extern inline __declspec(noinline) bool FeVec4Equal(const CVec4 &b, const CVec4 
 
 // FUNCTION: 0x000cd7d0
 bool CFeIdPair::Is(CFeIdPair o) const
-{   // m55x: one by-value pair: 0xCF2E0 pushes the entries of g_fePageIds from memory, never folded
+{   // m55x: one by-value pair: 0xCF2E0 pushes the named pairs (kFeKeyShift ..) from memory, never folded
     return type == o.type && index == o.index;     // h13w: `return a && b` of a bool gives the game's `mov eax,1` (an if form `mov al,1`)
 }
 
@@ -299,33 +299,33 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 // FUNCTION: 0x000cdf80
 void CB3OnScreenKeyboardComponent::Func_CDF80()
 {
-    Func_CF2E0(g_fePageIds.shift);
+    Func_CF2E0(kFeKeyShift);
     if (m_page.type != 1 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds.shift);
+        Func_CF0D0(false, kFeKeyShift);
 }
 
 // FUNCTION: 0x000cdfc0
 void CB3OnScreenKeyboardComponent::SelectPage2()
 {
-    Func_CF2E0(g_fePageIds.capsLock);
+    Func_CF2E0(kFeKeyCapsLock);
     if (m_page.type != 2 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds.capsLock);
+        Func_CF0D0(false, kFeKeyCapsLock);
 }
 
 // FUNCTION: 0x000ce000
 void CB3OnScreenKeyboardComponent::SelectPage3()
 {
-    Func_CF2E0(g_fePageIds.symbols);
+    Func_CF2E0(kFeKeySymbols);
     if (m_page.type != 3 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds.symbols);
+        Func_CF0D0(false, kFeKeySymbols);
 }
 
 // FUNCTION: 0x000ce040
 void CB3OnScreenKeyboardComponent::SelectPage4()
 {
-    Func_CF2E0(g_fePageIds.accents);
+    Func_CF2E0(kFeKeyAccents);
     if (m_page.type != 4 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds.accents);
+        Func_CF0D0(false, kFeKeyAccents);
 }
 
 // Shows (or hides) the key at (type, index): Func_CF0D0 with the id put together from its two words.
@@ -872,7 +872,7 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
     if (!kb->m_1A) {
         if (kb->m_18) {
             kb->m_18 = false;
-            kb->Func_CF0D0(false, g_fePageIds.shift);
+            kb->Func_CF0D0(false, kFeKeyShift);
         }
     }
 }
@@ -913,16 +913,16 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
     } else if (page.type == 3 && page.index == 1) {
         m_1A = !altState;
         m_1B = false;
-    } else if (page.Is(g_fePageIds.accents)) {
+    } else if (page.Is(kFeKeyAccents)) {
         m_1B = !symState;
         m_1A = false;
-    } else if (page.Is(g_fePageIds.left)) {
+    } else if (page.Is(kFeKeyLeft)) {
         if (Raw<int>(0x0C) > 0) {
             KbCursorLeft(this);
             Raw<bool>(0x1E) = true;
             Raw<float>(0x20) = 0.0f;
         }
-    } else if (page.Is(g_fePageIds.right)) {
+    } else if (page.Is(kFeKeyRight)) {
         if (Raw<int>(0x0C) < WStrLen(Raw<UTF16 *>(0x30D4))) {
             KbCursorRight(this);
             Raw<bool>(0x1E) = true;
@@ -1001,7 +1001,6 @@ extern SVec4Init g_feKbIconColourData;  // 0x00407950 (white)
 #include "core/vec2init.h"
 extern SVec2Init g_feKbIconSizeData[];  // 0x00407A40 (21x23.8, 21x23.8, 21x21, 21x21)
 #define g_feKbIconSize ((CVec2 *)g_feKbIconSizeData)
-extern const char g_feKbCursor[];               // 0x003AC6C8 "|"
 
 static __forceinline SFeKeyCell &KeyCell(CB3OnScreenKeyboardComponent *w, int i)
 {
@@ -1051,7 +1050,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
         rec = cell->text;
         UTF16 cursor[2];
         rec.m_text = (const char *)cursor;
-        Utf8ToUnicode(g_feKbCursor, cursor, 2);
+        Utf8ToUnicode("|", cursor, 2);                  // 0x003AC6C8 (q37x: a string of the function, it stands among the strings)
         DrawFeCellFitB(&p, size, (unsigned short *)arg, xf, (CFeStyledCell *)&rec);
     }
 }
@@ -1129,15 +1128,22 @@ struct SKbLayout
 };
 typedef char CheckOffs_SKbLayout[offsetof(SKbLayout, keys) == 0x5D0 && offsetof(SKbLayout, labels) == 0x30DC ? 1 : -1];
 
-// m55x: the button icons' cells are named pairs too, like g_fePageIds' (compared with plain numbers the compiler folds the whole cell index away).
+// m55x: the button icons' cells are named pairs too, like the special keys (compared with plain numbers the compiler folds the whole cell index away).
 static const CFeIdPair kKbShiftIcon = { 1, 0 };
 static const CFeIdPair kKbCapsLockIcon = { 2, 0 };
 static const CFeIdPair kKbSymbolsIcon = { 3, 0 };
 static const CFeIdPair kKbAccentsIcon = { 4, 0 };
 // (q18x) both tables behind the pairs, in the game's order
-extern const SFeKeyIds g_fePageIds = {                   // 0x003973C4
-    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 }, { 4, 2 }, { 4, 8 }, { 4, 12 }, { 4, 14 }, { 2, 11 },
-};
+extern const CFeIdPair kFeKeyShift = { 1, 1 };           // 0x003973C4
+extern const CFeIdPair kFeKeyCapsLock = { 2, 1 };
+extern const CFeIdPair kFeKeySymbols = { 3, 1 };
+extern const CFeIdPair kFeKeyAccents = { 4, 1 };
+extern const CFeIdPair kFeKeyBackspace = { 3, 9 };
+extern const CFeIdPair kFeKeySpace = { 4, 2 };
+extern const CFeIdPair kFeKeyDone = { 4, 8 };
+extern const CFeIdPair kFeKeyLeft = { 4, 12 };
+extern const CFeIdPair kFeKeyRight = { 4, 14 };
+extern const CFeIdPair kFeKey2_11 = { 2, 11 };
 extern const char kKbIconTexture[4][9] = { "TButton", "TButton", "Buttons", "Buttons" };     // 0x00397414
 
 static __forceinline int KeyIndex(const CFeIdPair &key) { return key.type * 15 + key.index; }
@@ -1224,7 +1230,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             else
                 k.keys[KeyIndex(key)].enabled = false;
 
-            if (KeyIs(key, g_fePageIds.left) || KeyIs(key, g_fePageIds.right)) {
+            if (KeyIs(key, kFeKeyLeft) || KeyIs(key, kFeKeyRight)) {
                 k.cells[KeyIndex(key)].draw = (void *)FeDrawArrowCell;
                 if (key.index == 12) {
                     k.cells[KeyIndex(key)].data = &k.arrows[0];
@@ -1269,13 +1275,13 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
                 } else {
                     k.keys[KeyIndex(key)].box.size = CVec2(76.0f, 29.0f);
                 }
-            } else if (KeyIs(key, g_fePageIds.space)) {
+            } else if (KeyIs(key, kFeKeySpace)) {
                 k.keys[KeyIndex(key)].box.size = CVec2(194.0f, 29.0f);
                 k.keys[KeyIndex(key)].fixedSize = true;
-            } else if (KeyIs(key, g_fePageIds.done)) {
+            } else if (KeyIs(key, kFeKeyDone)) {
                 k.keys[KeyIndex(key)].box.size = CVec2(128.0f, 29.0f);
                 k.keys[KeyIndex(key)].fixedSize = true;
-            } else if (KeyIs(key, g_fePageIds.backspace)) {
+            } else if (KeyIs(key, kFeKeyBackspace)) {
                 k.keys[KeyIndex(key)].box.size = CVec2(95.0f, 29.0f);
                 k.keys[KeyIndex(key)].fixedSize = true;
             } else {
@@ -1296,7 +1302,6 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
 SVec4Init g_feKeyHighlightData(0.39215687f, 0.07058824f, 0.101960786f, 1.0f); // 0x00407930
 SVec4Init g_feKbIconColourData(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00407950
 CVec2 g_feGlyphOrigins[5][4] = {                         // 0x00407960

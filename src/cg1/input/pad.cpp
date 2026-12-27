@@ -9,14 +9,42 @@
 #include "core/rdataconst.h"
 
 // The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// (q37x) From here to the powers of ten they are not this file's by their use: the first number is read by math_001.cpp's triangle tests, the tables by
+// unicode.cpp. The original's file may have been one of several of them (config/xcu/row_functions.csv gives row 539 the pad's functions, "low").
+#include "cg1/unicode.h"
+extern const float g_k3A6860 = 1e-8f;                    // 0x003A6860 the copy all code reads
+extern const float g_k3A6864 = 1e-5f;                    // 0x003A6864 nothing reads it
+extern const UTF8 kTrailingBytesForUTF8[256] = {         // 0x003A6868
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2, 3,3,3,3,3,3,3,3,4,4,4,4,5,5,5,5
+};
+extern const unsigned long kOffsetsFromUTF8[6] = {       // 0x003A6968
+    0x00000000UL, 0x00003080UL, 0x000E2080UL, 0x03C82080UL, 0xFA082080UL, 0x82082080UL
+};
+extern const UTF8 kFirstByteMark[7] = { 0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC };  // 0x003A6980
 extern const float kPowersOfTen[10] = { 1.0f, 10.0f, 100.0f, 1e3f, 1e4f, 1e5f, 1e6f, 1e7f, 1e8f, 1e9f }; // 0x003A6988 (q27x: nothing reads it)
-extern const float g_k3A69B4 = 0.2f;                     // 0x003A69B4
-extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
-extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC
-extern const float g_k3A69C0 = 0.9f;                     // 0x003A69C0
-extern const float g_k3A69C4 = 0.1f;                     // 0x003A69C4
-const float krStickMaximum   = 0.9f;                                    // CXInputPad::Init has the numbers: names there made a whole-program link differ (p576)
+extern const char *const g_dvdRoot = "D:\\";             // 0x003A69B0 (q37x) nothing reads it
+// (q37x) Init reads these numbers by name, so every other function of the program reads them here, as in the game. They must have internal linkage:
+// the same reads of an `extern const float` move loads in about twenty functions of other files (p576, q28x).
+const float krPressThreshold = 0.2f;                     // 0x003A69B4
+const float krButtonMaximum  = 0.95f;                    // 0x003A69B8
+const float krButtonMinimum  = 0.05f;                    // 0x003A69BC
+const float krTriggerMaximum = 0.9f;                     // 0x003A69C0
+const float krTriggerMinimum = 0.1f;                     // 0x003A69C4
+const float krStickMaximum   = 0.9f;
 const float krStickDeadZone  = 0.2f;
+// Names of the same numbers for other files. The linker drops a selectany object whose address nobody takes; C_vt_003B1188.cpp takes that of g_k3A69B4.
+extern __declspec(selectany) const float g_k3A69B4 = 0.2f;
+extern __declspec(selectany) const float g_k3A69B8 = 0.95f;
+extern __declspec(selectany) const float g_k3A69BC = 0.05f;
+extern __declspec(selectany) const float g_k3A69C0 = 0.9f;
+extern __declspec(selectany) const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -32,15 +60,13 @@ void CXInputPad::Init()
         m_value[i] = 0.0f;
     }
     memset(&m_feedback, 0, sizeof(m_feedback));
-    // The game loads 0x3A69B4 .. C4 here. Names instead of the numbers made 20 functions of other files that read 0.9, 0.2, 0.1 or 0.05
-    // (0x132950, 0x13FE10, 0x14A710, ..) and this one differ in the whole-program link (p576; measured again in q28x).
-    m_pressThreshold = 0.2f;
-    m_buttonMax = 0.95f;
-    m_buttonMin = 0.05f;
-    m_triggerMax = 0.9f;
-    m_triggerMin = 0.1f;
-    m_stickMax = 0.9f;
-    m_stickDeadZone = 0.2f;
+    m_pressThreshold = krPressThreshold;
+    m_buttonMax = krButtonMaximum;
+    m_buttonMin = krButtonMinimum;
+    m_triggerMax = krTriggerMaximum;
+    m_triggerMin = krTriggerMinimum;
+    m_stickMax = krStickMaximum;
+    m_stickDeadZone = krStickDeadZone;
     m_ports = NULL;
     m_port = -1;
     m_type = 2;

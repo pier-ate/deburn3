@@ -1,6 +1,9 @@
 // Streamed world geometry (config/tu_split.csv tu 507, 0x19C640-0x19DBF0, .CRT$XCU segment 488).
 // The pool reads blocks of "<track>streamed.dat" into status-table locks; each streamer keeps a
 // ring of geometry (A) and lighting (B) blocks around its view. Placeholder names.
+// (q37x) All code reads this file's copy of the header's 0.8 (0x003A5600): its name for the other files.
+#define krLightLimit g_k3A5600
+extern const float g_k3A5600;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -20,9 +20,8 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/conv.h"
-#include "core/loadqueue.h"
-#include <string.h>
+// No header that brings D3D8.h (q37x): the game has its tables (D3DDIRTYFROMTEXTURESTATE 0x3A8088 ..) behind the named constants, so they are a later file's.
+// Those of the first file on the link line would stand in front of the constants.
 
 typedef void *(__fastcall *PFNELEMENTCTOR)(void *);   // the element constructor: `this` in ECX (a __thiscall pointer type does not compile)
 

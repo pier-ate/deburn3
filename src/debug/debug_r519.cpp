@@ -348,7 +348,6 @@ void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr
 #define g_racerNames4CFAD4 IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
 #define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
-extern char  g_name3B1268[];                                    // 0x003B1268
 struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
 struct IViewPrepare { virtual bool Prepare() = 0; };
 struct IEntResetB { virtual void S0(); virtual void Finish() = 0; };
@@ -537,7 +536,7 @@ finish:
             SetViewName(view, Field<IViewOwner *>(view, 0x1A98)->Name());
             break;
         case 3:
-            SetViewName(view, g_name3B1268);
+            SetViewName(view, "Ghost car");             // 0x003B1268
             break;
         }
     }

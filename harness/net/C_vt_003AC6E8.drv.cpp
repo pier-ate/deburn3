@@ -7,7 +7,7 @@
 #include "core/conv.h"
 #include "core/rdataconst.h"
 extern const float g_k39A34C;
-extern const float g_k39BF24;
+extern const float g_k39BF24 = 3.1415927f;  // (q37x: no longer defined in C_vt_003AC6E8.cpp)
 extern const float g_k3A7ED8 = 0.01f;
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"

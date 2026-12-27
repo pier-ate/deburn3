@@ -363,14 +363,7 @@ static __forceinline int TextLen(const unsigned short *s)
 
 // m28w (rule 200): named constants, not literals: each name moves the pool constants' symbols and with them the order of
 // the reloads behind IntToWStr (0.5, xr, y). 6 to 12 names give 0, 5 or fewer 7 to 11.
-static const float kValueRowHeight = 32.0f;
-static const float kValueTextInset = 5.0f;
-static const float kVolumeFrameU = 0.9375f;         // the volume bar's frame in "volumebar"
-static const float kVolumeStepU = 0.046875f;        // one volume step, also the width of the balance mark
-static const float kVolumeBarHeight = 16.0f;
-static const float kBalanceFrameU = 0.890625f;      // the frame of type 8
-static const float kBalanceSteps = 9.0f;            // steps left of the middle
-static const float kValueTextMargin = 10.0f;
+// (q37x) They are names of the function: the game's file has none of them among its constants, and a function's name leaves none.
 
 // FUNCTION: 0x000ef600 (MATCH m28w 11 -> 0: the named constants above, and in the harness storage for three undefined names. Older: m18w 11 unchanged, 22 builds: a BLOCK_BORDER after the text load 10 (not applied); equal arms on that load on `(int)this > item` put 0.5 first, but y before xr and their slots exchanged 21; equal-arm re-reads of a float 56-108. m15w 11 unchanged, 27 builds: dead 0.5 assignments, half locals, pool-object literals 11 or worse. m13w 11 unchanged, 22 builds: after IntToWStr the game reloads 0.5, xr, y, ours xr, y, 0.5; xr later
 // 191, equal arms on each of the three 11-226, 0.5 from the pool object 80. i3w 44 -> 14, frame 0x40 = game: uv0 is shared by the function and by the two value-box
@@ -384,6 +377,14 @@ static const float kValueTextMargin = 10.0f;
 // Long text is cut with an ellipsis into the item's buffer at +4.
 void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
+    static const float kValueRowHeight = 32.0f;
+    static const float kValueTextInset = 5.0f;
+    static const float kVolumeFrameU = 0.9375f;     // the volume bar's frame in "volumebar"
+    static const float kVolumeStepU = 0.046875f;    // one volume step, also the width of the balance mark (the game reads g_k399524's 3/64)
+    static const float kVolumeBarHeight = 16.0f;
+    static const float kBalanceFrameU = 0.890625f;  // the frame of type 8
+    static const float kBalanceSteps = 9.0f;        // steps left of the middle
+    static const float kValueTextMargin = 10.0f;
     CONV_STACK_THIS();
     CONV_STACK_ASM(item);
     CONV_STACK_ASM(value);

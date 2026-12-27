@@ -2903,7 +2903,6 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
 int g_3EBDBC = -1;                                       // 0x003EBDBC (q27x: nothing reads it)

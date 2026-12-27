@@ -100,8 +100,6 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     g_sink = ((int *)car)[2];
     g_sink = ((int *)car)[3];
 }
-extern const float kTrafficFixedStep;
-extern const float kTrafficFixedStep;      // the game's value at 0x3B1770 (esc62: tools/datacheck.py compares it)
 #define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 void (*volatile g_addfn)(CB3TrafficVehicle *, int, CDriverBatch *) = AddDriverToBatch;

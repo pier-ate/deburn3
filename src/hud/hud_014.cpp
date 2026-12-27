@@ -1,4 +1,7 @@
 // Speedometer widget (provisional; config/tu_split.csv tu 108, 0x59850-0x59D20, .CRT$XCU seg 102).
+// (q37x) All code reads this file's copy of the header's 2.2369363 (0x0038994C, m/s to mph): its name for the other files.
+#define krMpsToMph g_k38994C
+extern const float g_k38994C;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

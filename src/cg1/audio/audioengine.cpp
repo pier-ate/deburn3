@@ -35,7 +35,6 @@ extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 
 // ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
 #include "cg1/spheretree.h"     // CPool
-extern const float g_k3A7ED8 = 0.01f;                    // 0x003A7ED8
 
 
 

@@ -41,7 +41,8 @@
 #include "frontend/fefade.h"
 
 // The file's own constants, in the game's order (row 331 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krGlobePoleLatitude = 0.875f;                               // the globe's points stop short of the poles, as a share of 90 degrees
+extern const float g_k39922C    = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees (q37x: the copy all code reads)
+#define krGlobePoleLatitude g_k39922C
 const float krGlobeWidth        = 260.0f;                               // no reader is known for these three
 const float krGlobeHeight       = 260.0f;
 const float krGlobeDistance     = 500.0f;
@@ -775,7 +776,6 @@ SVec4Init g_unitYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00408F20
 SVec4Init g_unitZData(0.0f, 0.0f, 1.0f, 0.0f);           // 0x00408F30
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k39922C = 0.875f;                   // 0x0039922C   // q6x: until rdataconst.h read krGlobePoleLatitude
 unsigned char g_fe_4A1D2B = 0;                           // 0x004A1D2B
 unsigned char g_fe_4A1D2C = 0;                           // 0x004A1D2C
 CGlobeMesh *g_globeMesh = 0;                             // 0x004A1D80 (q33x: from C_vt_003AB530.cpp, by its place in the block)

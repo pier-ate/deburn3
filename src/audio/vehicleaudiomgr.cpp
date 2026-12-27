@@ -41,6 +41,20 @@
 // The file's own constants, in the game's order (row 385 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krSoundOptionScale = 0.889f;
 
+// The file's own values (q37x: in front of the code, as their texts stand behind those of the functions in the game).
+const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
+float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
+extern float g_audio3EBFD0;
+float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
+const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg"; // 0x003EBFD4
+const char *g_sfxVolumeGroup = "Sound/Voice";            // 0x003EBFD8
+int g_soundEngineTable[33] = {                           // 0x003EBFE0
+    0, 8192, 0, 0, 4096, 0, 0, 4096, 0, 0, 8192, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048,
+    0, 0, 2048, 0,
+};
+float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
+int g_vehicleAudioAIMark = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
+
 // FUNCTION: 0x00134ed0
 // Car in EAX, record in ECX. The first two wheels take the front value, the rest the rear one.
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
@@ -244,16 +258,4 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 CSoundMgr g_soundMgr;                                    // 0x0040B310 (q33x: with the next one from core/objdata.cpp, the data of row 385)
 C_vt_003AD188 g_listenerCtl[2];                          // 0x00411E80
-const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
-float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
-extern float g_audio3EBFD0;
-float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
-const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg"; // 0x003EBFD4
-const char *g_sfxVolumeGroup = "Sound/Voice";            // 0x003EBFD8
-int g_soundEngineTable[33] = {                           // 0x003EBFE0
-    0, 8192, 0, 0, 4096, 0, 0, 4096, 0, 0, 8192, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048,
-    0, 0, 2048, 0,
-};
-float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
-int g_vehicleAudioAIMark = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
 // ==== end of data ====

@@ -43,7 +43,8 @@
 #include "fx/fxtypes.h"
 
 // The file's own constants, in the game's order (row 469 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krFarGap      = 100.0f;
+extern const float g_k3A2928 = 100.0f;                   // 0x003A2928 (q37x: the copy all code reads; from hud_008.cpp)
+#define krFarGap g_k3A2928
 const float krFarthestGap = 200.0f;
 const float krFullPace    = 1.0f;
 const float krFastGap     = 75.0f;

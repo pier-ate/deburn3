@@ -67,7 +67,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
         thumb = krThumbWidth;                  // clamp first, then step back by perEntry * the clamped size
         m_step -= perEntry * thumb;
     }
-    m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + 16.0f), CVec2(0.0f, 0.0f),
+    m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + krTilePixels), CVec2(0.0f, 0.0f),
                    CVec2(krThumbWidth, thumb), g_feFade.m_highlight, Draw2DSprite);
     return true;
 }

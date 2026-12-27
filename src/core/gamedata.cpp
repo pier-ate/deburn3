@@ -10,16 +10,7 @@ typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/render2d_005.cpp
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// Literals of the compiler's constant pool that src/ reads by name (their values must be visible: 0x14DDF0, 0xD6600).
-extern const float g_k3879E4 = -3.0f;                    // 0x003879E4
-extern const float g_k39A25C = 1.5707964f;               // 0x0039A25C
-HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88
-extern const float g_boostSideRows[10][6] = {            // 0x003AB038
-    { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },
-    { 0.32f, 0.7f, 0.97f, 0.0f, 0.2f, 0.9f }, { 0.28f, 0.6f, 0.99f, 0.3f, 0.0f, 0.4f },
-    { 0.15f, 0.5f, 0.95f, 1.0f, 0.0f, 0.1f }, { 0.08f, 0.6f, 0.94f, 0.2f, 0.8f, 0.0f },
-    { 0.02f, 0.48f, 1.0f, 0.0f, 0.4f, 0.2f }, { 0.05f, 0.57f, 0.97f, 0.7f, 0.0f, 0.0f },
-    { 0.04f, 0.45f, 0.98f, 1.0f, 0.0f, 0.8f }, { 0.0f, 0.5f, 1.0f, 0.1f, 0.3f, 1.0f },
-};
-char g_name3B1268[10] = { "Ghost car" };                 // 0x003B1268
+// (q37x) Gone from here: the -3 and the pi/2 (headers' constants of render/shadow.cpp and net/net_016.cpp), the boost flame's rows (a static of
+// BoostFlameSide0, render/C_vt_003AB368.cpp) and "Ghost car" (a plain text in debug/debug_r519.cpp).
+HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88: in the game slot 2 of g_2dTextDrawB (cg1/render2d/render2d_r563.cpp)
 // ==== end of data ====

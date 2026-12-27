@@ -532,8 +532,6 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v);                        
 
 // (BoostFlameSide0 0x496E0 below is harness-visible, p555)
 
-extern const float g_boostSideRows[][6];   // 0x003AB038 rows: y top/mid/bottom, colour mix top/mid/bottom
-
 // Triangle wave of period 1: 0 at whole numbers, 1 at halves.
 static inline float BoostTriWave(float a)
 {
@@ -544,11 +542,19 @@ static inline float BoostTriWave(float a)
 }
 
 // FUNCTION: 0x000496e0 BoostFlameSide0 (h2f 80 -> MATCH: `overhang` read once, `span` named before the product with size.x, tStep first, base before ly, `t` declared outside the loop and tested as `0.999f > t`; found by a hill climb over statement order and expression forms, no single change showed it. esc536: `const float *row = g_boostSideRows[k]` gives the game's loop pointer &rows[k][2])
-// The flame's body behind the bar: two coloured strips (rows top-mid and mid-bottom of g_boostSideRows) along x
+// The flame's body behind the bar: two coloured strips (rows top-mid and mid-bottom of kRows) along x
 // from -g424 widths in steps of (2 g424 + 1) / 9 widths, one row per step until k / (9 y) reaches 1, the colour
 // mixed from ColA to ColB by the row's mix plus a 0.4 triangle wave moving with v * 1.8. cdecl.
 void BoostFlameSide0(CHudSprite *spr, float y, float v)
 {
+    // 0x003AB038 rows: y top/mid/bottom, colour mix top/mid/bottom. (q37x) The function's own table: the game has it among the strings.
+    static const float kRows[10][6] = {
+        { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },
+        { 0.32f, 0.7f, 0.97f, 0.0f, 0.2f, 0.9f }, { 0.28f, 0.6f, 0.99f, 0.3f, 0.0f, 0.4f },
+        { 0.15f, 0.5f, 0.95f, 1.0f, 0.0f, 0.1f }, { 0.08f, 0.6f, 0.94f, 0.2f, 0.8f, 0.0f },
+        { 0.02f, 0.48f, 1.0f, 0.0f, 0.4f, 0.2f }, { 0.05f, 0.57f, 0.97f, 0.7f, 0.0f, 0.0f },
+        { 0.04f, 0.45f, 0.98f, 1.0f, 0.0f, 0.8f }, { 0.0f, 0.5f, 1.0f, 0.1f, 0.3f, 1.0f },
+    };
     CVec2 pts1[20], pts2[20], uvs1[20], uvs2[20];
     CVec4 cols1[20], cols2[20];
     const float inv9 = 0.11111111f;
@@ -569,7 +575,7 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
         float fk = (float)k;
         t = fk * tStep;
         float u = t * 0.2421875f + krBodyLeftU;
-        const float *row = g_boostSideRows[k];
+        const float *row = kRows[k];
         float yA = row[0] * ly + base;
         float yB = row[1] * ly + base;
         float yC = row[2] * ly + base;
@@ -1041,9 +1047,9 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
             pts[1] = b + centre;
             SetPoint(uvs[1], 0.4921875f, 0.001953125f);
             pts[2] = centre - b;
-            SetPoint(uvs[2], 0.0078125f, 0.123046875f);
+            SetPoint(uvs[2], 0.0078125f, krSparkBottomV);
             pts[3] = centre - a;
-            SetPoint(uvs[3], 0.4921875f, 0.123046875f);
+            SetPoint(uvs[3], 0.4921875f, krSparkBottomV);
             Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
         }
         i++;

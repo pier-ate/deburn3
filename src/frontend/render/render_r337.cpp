@@ -9,6 +9,11 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
+
+const float krIconSheetWidth  = 32.0f;                   // 0x00399748 (q37x) the texture of the windows below; no reader is known
+const float krIconSheetHeight = 32.0f;
+inline float UnplacedConstants337(float r) { return r * krIconSheetWidth + r * krIconSheetHeight; }     // only keeps them in the file, like the headers' ones
+
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/irradiance.h"

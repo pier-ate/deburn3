@@ -56,6 +56,9 @@
 const float krHintTextTop        = 340.0f;
 const float krSessionWaitSeconds = 115.0f;
 
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file (q37x).
+inline float UnplacedConstants236(float r) { return r * krSessionWaitSeconds; }
+
 
 // The button-prompt bar of the screen: SetPrompt (0xCBDE0) open-coded.
 static __forceinline void SetPromptBar(int textId, int style)

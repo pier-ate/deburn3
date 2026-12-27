@@ -81,9 +81,9 @@ void CB3ConnectionAnimationComponent::Init()
     g_feFade.m_widgets = this;
     Raw<CVec4>(0x70) = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
     Raw<CVec4>(0x80) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
-    Raw<CVec4>(0x90) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
-    Raw<CVec4>(0xa0) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
-    Raw<CVec4>(0xb0) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
+    Raw<CVec4>(0x90) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    Raw<CVec4>(0xa0) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    Raw<CVec4>(0xb0) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
     Raw<CVec4>(0xc0) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
     Raw<CVec4>(0xd0) = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
     Raw<float>(0xe0) = 0.0f;

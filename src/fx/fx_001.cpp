@@ -830,13 +830,12 @@ void SFxObj::UpdateTilt()
 #pragma inline_depth()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_fxMsgTable[7] = { 31, 23, 19, 21, 20, 22, 22 }; // 0x003B03C0
-
 // FUNCTION: 0x0017bb60
 void CFxSlot::Expire()
 {
+    static const int s_messages[7] = { 31, 23, 19, 21, 20, 22, 22 };    // 0x003B03C0 (q37x: the function's own, it stands among the strings)
     if (m_198 && m_1d8 >= krCrashFxHoldTime) {
-        int msg = g_fxMsgTable[m_198];
+        int msg = s_messages[m_198];
         CFxRecord *r = NewRecord();
         r->b = msg;
         r->a = 0;

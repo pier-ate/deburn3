@@ -17,9 +17,11 @@
 const float krBonusHalf     = 0.5f;
 const float krBonusDouble   = 2.0f;
 const float krBonusFourfold = 4.0f;
-const float krBonusStep1    = 5000.0f;
-const float krBonusStep2    = 10000.0f;
+const float krBonusStep1    = 5000.0f;                   // 0x003A3408 (q37x: the copy all code reads, like the next; internal linkage: see cg1/input/pad.cpp)
+const float krBonusStep2    = 10000.0f;                  // 0x003A340C
 const float krBonusStep3    = 20000.0f;
+extern __declspec(selectany) const float g_k3A3408 = 5000.0f;       // names of the same numbers for other files (C_vt_003B1188.cpp reads this object)
+extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -440,9 +442,6 @@ void BreakerRefresh(CBreakerState *state)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec4init.h"
-extern const float g_k3A3408 = 5000.0f;                  // 0x003A3408   // q6x: until C_vt_003B1188.cpp, race_001.cpp, rdataconst.h, trafficmodels.cpp, vehiclestats.h read krBonusStep1
-extern const float g_k3A340C = 10000.0f;                 // 0x003A340C   // q6x: until profile_001.cpp, race_001.cpp, radialblur.cpp, rdataconst.h read krBonusStep2
-extern const float g_k3A35E4 = 20000.0f;                 // 0x003A35E4
 SVec4Init g_fxModelExtentData(0.0f, 1.4f, 0.0f, 0.0f);   // 0x00415EC0
 SModelFxUVInit g_fxModelUV[3] = {                        // 0x00415ED0
     SModelFxUVInit(1.0f, 1.0f), SModelFxUVInit(0.0f, 1.0f), SModelFxUVInit(1.0f, 0.0f),

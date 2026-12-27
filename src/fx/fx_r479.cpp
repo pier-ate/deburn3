@@ -50,8 +50,10 @@ const float krLargeUp      = 3.0f;
 const float krLargeWidth   = 4.0f;
 const float krTiltedHeight = 7.0f;
 const float krTiltedUpNear = 1.0f;
-const float krTiltedUpFar  = 3.2f;
-const float krTiltedWidth  = 2.55f;
+extern const float g_k3A3360 = 3.2f;                     // 0x003A3360 (q37x: the copy all code reads, like the next)
+#define krTiltedUpFar g_k3A3360
+extern const float g_k3A3364 = 2.55f;                    // 0x003A3364
+#define krTiltedWidth g_k3A3364
 
 // The listener an environment channel follows (its position and a mode at +0x40).
 struct CEnvTarget
@@ -216,7 +218,5 @@ void CModelFx2::Update(int texture)
     ResetAlphaBlend();
 }
 #include "core/vec4init.h"
-extern const float g_k3A3360 = 3.2f;                     // 0x003A3360   // q6x: until rdataconst.h read krTiltedUpFar
-extern const float g_k3A3364 = 2.55f;                    // 0x003A3364   // q6x: until rdataconst.h read krTiltedWidth
 extern SVec4Init g_fxModel2ColourData;
 extern float g_debugQuadAlpha;

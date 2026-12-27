@@ -44,7 +44,8 @@ const float krGlassConeRise       = 8.0f;
 const float krSteamNear           = 700.0f;
 const float krSteamFar            = 20000.0f;
 const float krFxValue95           = 9.5f;
-const float krFxValue24           = 24.0f;
+extern const float g_k3A35C4      = 24.0f;               // 0x003A35C4 (q37x: the copy all code reads; from C_vt_003AB5D0.cpp)
+#define krFxValue24 g_k3A35C4
 const float krWheelPointShare     = 0.8f;
 const float krScrapeSparkScale    = 5.0f;
 const float krFxHalfB             = 0.5f;
@@ -52,7 +53,8 @@ const float krWheelPointHigh      = 0.9f;
 const float krFxValue8            = 8.0f;
 const float krWheelPointFar       = 0.9f;
 const float krSteamMiddle         = 1500.0f;
-const float krFxValue20000        = 20000.0f;
+extern const float g_k3A35E4      = 20000.0f;            // 0x003A35E4 (q37x: the copy all code reads; from C_vt_003B122C.cpp)
+#define krFxValue20000 g_k3A35E4
 const float krScrapeSpeedScale    = 10.0f;
 const float krSteamRateFar        = 25.0f;
 const float krSmokeLifetime       = 1.5f;
@@ -204,7 +206,7 @@ SFxFireSys g_fxFireSys;                                  // 0x0060E200
 // as in QuatRight, plain sums. Earlier notes: w20a 22 -> 14: written as CQuat::ToMatrix's third row (matrix.h, matched 0x13D10): product locals xx, yz, wx, xz, wy, yy in that order, then `CVec4 r` with r.x = wy + xz, r.y = yz - wx, r.z = 1 - xx - yy (w left unset, as QuatUp); left only x and y swapped between xmm1/xmm2 (game x=xmm1, y=xmm2, z=xmm3, w=xmm0); w20a variants 10-41: yy first 41, wy/xz first 24, xx last 31, locals x,y,z,w first 44, yy before xx 31, wx/xz/wy order 23; the old in-place form was 22; older: z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23; esc586 23 -> 22: declaring the locals y, w, x, z (the only lever: other declaration orders 23-50); operand orders, product/sum temporaries, `w *= x`, s.y first all 22 (canonicalised); permuter --gen mix 540 s nothing)
 CVec4 PlacementDirection(const CQuatPos &qp)
 {
-    CVec4 s = qp.rot * 1.4142135f;
+    CVec4 s = qp.rot * krSqrtTwo;
     CVec4 r;
     r.x = s.GetX() * s.GetZ() + s.GetY() * s.GetW();
     r.y = s.GetY() * s.GetZ() - s.GetW() * s.GetX();
@@ -930,14 +932,19 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
     if (1 == car->m_215) {
         if (car->racer->m_18fa)
             return;
+        // (q37x) The function's own constants: these three, and the like in five more functions of the file, stand among the strings (0x3B03E4-0x3B0408),
+        // the last one written first.
+        static const float kSmokeMinSpeed = 8.938889f;      // 0x003B0408 krLowSparkMaxSpeed's value, 20 mph
+        static const float kSmokeMaxSpeed = 62.572224f;     // 0x003B0404 140 mph
+        static const float kSmokeMaxRate = 210.0f;          // 0x003B0400
         float speed = car->vel.w;
-        if (8.938889f > speed)              // krLowSparkMaxSpeed, 20 mph; a number, because the value's address is the pool's (0x3B0408, q27x)
+        if (kSmokeMinSpeed > speed)
             return;
         float k;
-        if (62.572224f > speed)
-            k = (speed - 8.938889f) * 1.6780609f + 120.0f;
+        if (kSmokeMaxSpeed > speed)
+            k = (speed - kSmokeMinSpeed) * 1.6780609f + 120.0f;
         else
-            k = 210.0f;
+            k = kSmokeMaxRate;
         CMatrix m;
         float n = fx->m_dt * k;
         CVec4 p;
@@ -1330,8 +1337,10 @@ static __forceinline CVec4 FxTransformDirectionExpand(const CMatrix &m, const CV
 void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
     CONV_STACK_ASM(fx); CONV_STACK_ASM(pts);    // esc693: both on the stack in the game (ret 8); the whole-program link passed one in EDI (0x1803C0)
+    static const float kBurnTime = 9.0f;                // 0x003B03FC (q37x, like the next one: the function's own, among the strings)
+    static const float kBurnRate = 14.1f;               // 0x003B03F8
     const SFxRacerSmoke *r = (const SFxRacerSmoke *)racer;
-    if (r->m_64 >= 9.0f || r->m_10bc >= 9999)
+    if (r->m_64 >= kBurnTime || r->m_10bc >= 9999)
         return;
     CMatrix m;
     m = r->m;
@@ -1343,7 +1352,7 @@ void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoint
     float intensity = 1.0f - u * u;
     const SFxSmokeBlock *b = r->block;
     const SFxGlowPoint *pt = b->pts;
-    float k = (d * 11.0f + 14.1f) * dt;
+    float k = (d * 11.0f + kBurnRate) * dt;
     unsigned char count = b->count;
     static unsigned char s_phase;               // 0x007547D9: how far the last segment got, carried to the next one
     for (; count; count--, pt++) {
@@ -1408,7 +1417,8 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxGlassCar *car, const S
     if (count) {
         float inv = 1.0f / (float)count;
         float size = MinF(inv * 180.0f, krLargestSpark);
-        float mist = MinF(inv * 125.0f, 40.0f);
+        static const float kMistShare = 125.0f;         // 0x003B03F4 (q37x: the function's own, among the strings)
+        float mist = MinF(inv * kMistShare, 40.0f);
         const SFxGlowPoint *pt = car->def->block->glass;
         do {
             CVec4 pos = TransformPoint(m, CVec4(pt->pos.v));
@@ -1457,7 +1467,8 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
     m.row[1].v = ((const SFxSteamDef *)def)->m.row[1].v;
     m.row[2].v = ((const SFxSteamDef *)def)->m.row[2].v;
     m.row[3].v = ((const SFxSteamDef *)def)->m.row[3].v;
-    float k = *(float *)((char *)fx + 0x6457C) * 9.87f;
+    static const float kSteamRate = 9.87f;              // 0x003B03F0 (q37x: the function's own, among the strings)
+    float k = *(float *)((char *)fx + 0x6457C) * kSteamRate;
     const SFxSteamPts *s = sd->steam;
     const SFxGlowPoint *pt = s->pts;
     unsigned char count = s->count;
@@ -1486,9 +1497,10 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
 // A flame at every point of the car's fire list (bits 4..) whose damage bit is set, until it has burnt out.
 void SFxCrashCarEx::DoVehicleFire(CB3EffectsManager *fx, float intensity)
 {
+    static const float kBurntOut = 1.8f;                // 0x003B03EC (q37x: the function's own, it stands among the strings)
     const SFxFireDmg *dmg = (const SFxFireDmg *)damage;
     float heat = dmg->heat;
-    if (heat >= g_k3B03EC)
+    if (heat >= kBurntOut)
         return;
     CMatrix m;
     m = ((const SFxFireDef *)def)->m;
@@ -2185,8 +2197,10 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
     lo.x = 0.001f; lo.y = 0.001f; lo.z = 0.001f;
     rA.base = lo;
     rA.scale.v = _mm_sub_ps(hi.v, lo.v);
-    lo.x = 5.0f; lo.y = 0.905006f; lo.z = pts->a; lo.w = 1.0f;
-    hi.x = 0.8f; hi.y = 0.66874f; hi.z = 0.0f; hi.w = 0.75f;
+    static const float kBurstDragHigh = 0.66874f;       // 0x003B03E8 (q37x, like the next one: the function's own, among the strings)
+    static const float kBurstDragLow = 0.905006f;       // 0x003B03E4
+    lo.x = 5.0f; lo.y = kBurstDragLow; lo.z = pts->a; lo.w = 1.0f;
+    hi.x = 0.8f; hi.y = kBurstDragHigh; hi.z = 0.0f; hi.w = 0.75f;
     rC.base = hi;
     rC.scale.v = _mm_sub_ps(lo.v, hi.v);
     int n = (int)count;
@@ -3031,12 +3045,12 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
     bool flag = *(const bool *)&car->partsLocked;
     int count = 0;
     if (surf->sparks && ((SFxCarEffRacer *)car->racer)->m_18fa) {
-        if (t <= 700.0f)
+        if (t <= krSteamNear)
             count = 0;
         else if (t >= 20000.0f)
             count = 24;
         else
-            count = (int)((t - 700.0f) * 0.00075129536f);
+            count = (int)((t - krSteamNear) * 0.00075129536f);
     }
     float sv = *(float *)(f + 0x6457C) * car->vel.w;
     SFxPoints pts;
@@ -4033,7 +4047,6 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 #endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A5600 = 0.8f;                     // 0x003A5600
 int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (q27x: nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C

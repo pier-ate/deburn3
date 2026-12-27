@@ -5,7 +5,7 @@
 #include "widget_standins.h"
 #include "../../../src/frontend/render/render_001.cpp"      // the real CFeSpriteDef::SetupButton
 
-extern const float g_k3A35C4;   // .rdata object at 0x3A35C4 (rdataconst.h)
+extern const float g_k3A35C4 = 24.0f;   // .rdata object at 0x3A35C4 (rdataconst.h; q37x: no longer defined in C_vt_003AB5D0.cpp)
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 // Real shape (widget_standins.h FE_FONTTEXT) but clobbering XMM0-XMM3 like the original.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)

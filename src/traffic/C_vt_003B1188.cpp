@@ -677,7 +677,6 @@ extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
 extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 extern float g_crashPartSwing;          // 0x003EBF7C (.data, 0.05)
 extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
-static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
 // FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (f35a 2 -> MATCH: the impulse is transformed in place like point and
 // pushv, and each kind arm writes axis.y itself (x, y, z per arm). VC merges the three identical y stores into the one store
@@ -709,6 +708,7 @@ static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 // above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
 void CVehicle::Func_126D40(int part)
 {
+    static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC, the pool's (q37x: a name of the function leaves no constant in the file)
     char *c = (char *)this;
     char *body = c + 0xCE0 + part * 0xC0;
     if (CarField<CRumbleHead *>(c, 0x200)->m_0 == 0)

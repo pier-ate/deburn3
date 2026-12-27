@@ -56,7 +56,7 @@ __declspec(noinline) void FlowPickNext()
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-#define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
+extern const unsigned short kFeBlankText[];             // 0x0038E8A8 (screens/C_vt_003ABE4C.cpp)
 static const CgsID kFlowSaveIdle   = 0x93CB4D00AA95607Fui64;    // g_saveFlow
 static const CgsID kFlowMasterIdle = 0x93D12267889D607Fui64;    // g_saveFlowMaster
 #define g_flowSaveScr g_screenMgr.m_s3174

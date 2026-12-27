@@ -63,7 +63,6 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "core/startvalue.h"
 
 // The file's own constants, in the game's order (row 512 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-extern const float g_k3A5A58 = 0.28f;                                   // 0x003A5A58 (q34x) the largest lane offset as a share of the segment's width
 const float krLaneStepUp     = 0.08f;                                  // the names from here on are guesses: no reader is known in this file
 const float krLaneStepDown   = -0.1f;
 const float krLaneSpreadUp   = 0.12f;
@@ -87,7 +86,8 @@ const float krRoadWidth      = 3.5f;
 const float krRoadWidthScale = 1.5f;
 const float krRoadLength     = 15.0f;
 const float krRoadWidthB     = 3.5f;
-const float krRoadSlope      = 0.28f;
+extern const float g_k3A5A58 = 0.28f;                                   // 0x003A5A58 the largest lane offset as a share of the segment's width (q37x: the copy all code reads)
+#define krRoadSlope g_k3A5A58
 const float krRoadEdgeD      = 0.15f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -566,14 +566,14 @@ bool CTrafficCar::SettleOnLane()
 // called out of line as in the game 414 (the call alone 400), 396 after a climb of about 100 builds; c still takes EBX there,
 // the game keeps drv in EBX and c in ESI. h12c 505 -> 371: one `d` for the function, the racer count kept in numFlow, the lateral
 // Dot calls out of line, and the car behind read as g_trafficFrames[behind] (0x19FA31: the frame of that index, not of its
-// m_49). Three climbs ended at 371. w49y: wrapping BOTH Func_111750 calls in `static __forceinline void BrakeForRacer(CRacer *, CB3TrafficVehicle *)` (esc568) gives the stand-in the game's convention (racer=EBX, mgr=ESI, ret 8; one wrapped site alone changes nothing), but the score goes 505 -> 599: c then coalesces with the precoloured EBX (game: c in ESI + `mov ebx,esi`, drv kept in EBX through the loop, i and fr in stack slots, frame 0x58 vs 0x48). `inline __declspec(noinline) float LengthOf(const CVec4 &)` on the racer loop's d.Length() (the game calls 0x13C10 out of line there, expands it in the flow loop) takes the wrapped form 599 -> 531 (557 insns, game 531) but is still 26 worse than this 505 (LengthOf alone on the direct calls: 518); tsweep -inlT 40..64: only T40 moves it (521) and loses 3 MATCHes. Reverted to the direct calls; variants in build/agent_w49y/tm_wrap_lenof.cpp. esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * 0.44704f` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
+// m_49). Three climbs ended at 371. w49y: wrapping BOTH Func_111750 calls in `static __forceinline void BrakeForRacer(CRacer *, CB3TrafficVehicle *)` (esc568) gives the stand-in the game's convention (racer=EBX, mgr=ESI, ret 8; one wrapped site alone changes nothing), but the score goes 505 -> 599: c then coalesces with the precoloured EBX (game: c in ESI + `mov ebx,esi`, drv kept in EBX through the loop, i and fr in stack slots, frame 0x58 vs 0x48). `inline __declspec(noinline) float LengthOf(const CVec4 &)` on the racer loop's d.Length() (the game calls 0x13C10 out of line there, expands it in the flow loop) takes the wrapped form 599 -> 531 (557 insns, game 531) but is still 26 worse than this 505 (LengthOf alone on the direct calls: 518); tsweep -inlT 40..64: only T40 moves it (521) and loses 3 MATCHes. Reverted to the direct calls; variants in build/agent_w49y/tm_wrap_lenof.cpp. esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * krMphToMps` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
     if (mode == 0)
         return;
     CB3TrafficVehicle *drv = &g_trafficDrivers[m_4A];
     if ((drv->m_174 & 4) && drv->m_type != 8) {
-        m_18 = m_00 * 0.44704f - m_2C;
+        m_18 = m_00 * krMphToMps - m_2C;
         m_2C = m_18 + m_2C;
         m_2C = MaxF(m_2C, 0.0f);
         return;
@@ -682,7 +682,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             if (((unsigned char *)lead)[0x5E] != path) {
                 d.v = _mm_sub_ps(((CVec4 *)((char *)lead + 0x30))->v, frame->m.row[3].v);
                 float lat = DotCall(d, frame->m.row[0]);
-                if (lat < -3.5f || lat > 3.5f)
+                if (lat < -3.5f || lat > krRoadWidth)
                     m_owner = TRAFFICCAR_NONE;
             }
             if (lead->m_17a & 1)
@@ -720,12 +720,12 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         m_18 = m_1C;
         break;
     case 6: {
-        float mps = m_00 * 0.44704f;
+        float mps = m_00 * krMphToMps;
         m_18 = (mps * 0.55f - m_2C) * 0.153846160f;
         break;
     }
     case 7: {
-        float mps = m_00 * 0.44704f;
+        float mps = m_00 * krMphToMps;
         float f = mps * 1.45f - m_2C;
         if (!(m_flags & CARFLAG_PENDING_LINK))
             m_18 = f * 0.153846160f;
@@ -734,7 +734,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         break;
     }
     default:
-        m_18 = m_00 * 0.44704f - m_2C;
+        m_18 = m_00 * krMphToMps - m_2C;
         if (!g_trafficFrozen && m_47 != 0xFF && m_38 != 0)
             m_18 = TrafficCarLaneOffset(this) + m_18;
         m_18 = ClampF(m_18, -0.1f, 0.08f);
@@ -751,7 +751,7 @@ float TrafficCarJitter(const CTrafficCar *car)
         return car->m_1C;
     unsigned u = g_trafficRandom.Int();
     float r = (float)u * g_breakerRandScale * 5.0f - 2.0f;
-    return ClampF(r, -0.15f, 0.12f);
+    return ClampF(r, krLaneSpreadDown, krRoadEdgeC);      // (q37x) the file's constants by name: final-link.md "q37x"
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -865,7 +865,7 @@ bool CTrafficRoute::Place(CTrafficPath *path, float param, float offset, int mod
     } else {
         self->m_20 = path->curve.m_table->entries[idx].distance;
     }
-    self->m_2C = self->m_00 * 0.44704f;
+    self->m_2C = self->m_00 * krMphToMps;
     unsigned char c = laneCars[path->laneBase + idx];
     if (c != 0xFF) {
         CTrafficCar *other = &g_trafficCars[c];
@@ -1139,8 +1139,8 @@ float TrafficCarLaneOffset(CTrafficCar *car)
         float dist = path->curve.DistanceBetween(n->pathParam, car->pathParam);
         float own = *limit;
         if (own > Abs(dist)) {
-            float va = Abs(car->m_2C - car->m_00 * 0.447039992f);
-            if (va > Abs(n->m_2C - n->m_00 * 0.447039992f)) {
+            float va = Abs(car->m_2C - car->m_00 * krMphToMps);
+            if (va > Abs(n->m_2C - n->m_00 * krMphToMps)) {
                 count = 1;
                 float m;
                 CLaneLimits *nl = (CLaneLimits *) n->m_38;
@@ -1150,7 +1150,7 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                     m = (nl->limit[n->m_47] + own) * 0.5f;
                 }
                 float over = Abs(dist) - m;
-                if (Abs(over) > m * 0.119999997f) {
+                if (Abs(over) > m * krRoadEdgeC) {
                     result = UnitSignOf(dist) * over * 0.150000006f;
                     done = true;
                 } else {
@@ -1222,7 +1222,7 @@ float TrafficCarLaneOffset(CTrafficCar *car)
     if (count == 0) {
         return 0.0f;
     }
-    float hi = car->m_00 * 0.119999997f;
+    float hi = car->m_00 * krRoadEdgeC;
     float lo = 0.0f - hi;
     return ClampF(result / count, lo, hi);
 }
@@ -1239,6 +1239,6 @@ float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
     if (type == 3 || type == 5)
         gap -= 1.5f;
     else if (type == 4)
-        gap -= 3.5f;
+        gap -= krRoadWidth;
     return gap;
 }

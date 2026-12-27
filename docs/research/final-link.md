@@ -508,7 +508,8 @@ differing `.text` byte stays at `0x11031` (CLoadQueue ctor, harness differs). Da
 code difference. B and C have the original `.rdata` + `.data` raw bytes at their VAs for 162,834 of 179,192 dwords. The
 rest are code pointers, because code moved.
 
-**What the linker allows (the B layout).** Data has no `/ORDER`. Within one section group, non-LTCG contributions come
+**What the linker allows (the B layout).** Data has no `/ORDER` (q37x: not quite: `/ORDER` takes strings, class tables and
+float literals, which are COMDATs, but puts them in FRONT of all of .rdata). Within one section group, non-LTCG contributions come
 in command-line order and LTCG's data comes after all of them (ltcg-data-layout.md §1). So **no object or section
 order can put a src (/GL) data item inside or between blob pieces**: "split the blob around src globals and let our
 definitions fill the gaps" is impossible while src data is LTCG output. What does work is one contiguous blob at the
@@ -3185,6 +3186,7 @@ call `[eax + 8]` at 0xFC914, so CNetSession's frame function matched, while in a
 **3. A named constant in the first reader is not always right.** pad.cpp's CXInputPad::Init is the first reader of 0.2, 0.05, 0.9 and 0.1, and the game reads all four at pad.cpp's 0x3A69B4 to 0x3A69C4. With the names in it, about 20 functions
 of other files lose in the relink (0x132950, 0x13FE10, 0x14A710, 0x14B3D0, 0x16AFD0, 0x1B5000 itself), probably because a named value is ordered among the loads by its symbol's number and not as a literal (not traced). So
 our Init keeps numbers, and how the game's readers get that address is open. Test such a change with a relink; the harness shows nothing.
+**Solved in "q37x" (rule 9): the names were `extern const float`. With `const float` (internal linkage) the same reads change no function, and Init has them now.**
 
 ## q30x: every virtual slot of our linked game against the original's (2026-12-27)
 
@@ -3491,5 +3493,85 @@ to be compared (final link, or the offsets of the relocations). The game probabl
 - Prediction: such a function depends on the chains of its 64 symbols alone. In the link they are first named by two objects, in the harness by others, so the harness row at 64 pads does not carry over. `learn_startup` rebuilds the link's distances in the
   harness (one object per symbol, a pad of the right size in front of each) and tries all 64 chains, 11 s. For four finished links the prediction was the real state (two right, two wrong). No pad goes between its two objects.
 - Traces were kept under the folder's last name, so the links of two trees named `tiepads` shared one. A trace now names its folder.
+
+## q37x: strings and float literals: what the source decides and what only the link line can set (2026-12-27)
+
+Question: can the linker place the blocks of .rdata that LTCG makes itself, S (class tables, strings, `static const` of functions; 0x3A8300-0x3B1684) and P (float literals; 0x3B1684-0x3B2354), without tools/placerun.py?
+**Answer.** K (named constants) and the strings of S follow from the source: which file holds a definition, in which order, in which form. The order of the class tables of ONE file does not (a hash of the compiler's own addresses), and P does not follow from
+S, K or the order in a file either, but from the order in which LTCG generates the functions, so from the call graph. Both can be set from outside by files whose code nobody calls (tools/steerdata.py; **steers only, no fact about the original**).
+What keeps the whole block from standing in place is in front of ours: the library constants 0x36B7C0-0x3830E0 (5).
+
+Objects that the linker sets right by itself (tools/dataplan.py on final links from nothing; i46own = the sources without this batch):
+
+| block | i45own | i46own | q37t | of these still `form` / `move` |
+|---|---|---|---|---|
+| K | 306 of 403 | 307 of 402 | 339 of 408 | 68 / 1 (i46own: 88 / 7) |
+| S | 1,378 of 1,821 | 1,384 of 1,821 | 1,426 of 1,809 | 19 / 364 (i46own: 33 / 404) |
+| P | 494 of 788 | 494 of 788 | 494 of 788 | 6 / 288 |
+
+A constant with internal linkage has no name in the map and so no row: 29 rows of i46own's K are gone for that reason (22 were not in place), 19 are new (all in place). One row was in place and is not now: 0x3A3408 (rule 9b).
+The rows of all other blocks are the same in i46own and q37t. The first block is still set by tools/placerun.py as a whole (about 503,000 bytes in all blocks, 502,000 in i46own), and will be until 5 is done. The final link `build/finallink_q37t` has the original's SHA-1,
+with the parts that are copied from the original as in i46own (its log lists them).
+
+**1. Rules** (each measured on small programs, `/GL /LTCG`, VC 7.1; the generation order is ltcg-data-layout.md 5's, confirmed)
+
+| # | rule | consequence |
+|---|---|---|
+| 1 | A file with one function that nobody calls still decides order and leaves nothing behind under `/OPT:REF`. Texts: a file in FRONT of the owner, written in reverse. Class tables: one file per table in front. Float literals: a file at the END of the link line, in reverse | the mechanism of steerdata.py |
+| 2 | `/ORDER` moves data COMDATs (`??_C@`, `??_7`, `__real@`) but to the front of all of .rdata, and never a plain named constant (LNK4065) | unusable for S and P |
+| 3 | `#pragma const_seg` moves strings and named constants, not class tables or float literals | likewise |
+| 4 | A number among the strings is always a `static const` INSIDE a function. No other form writes one there | eleven floats and two tables of S (corona, environment, BoostFlameSide0, 0x3B03C0) |
+| 5 | A text belongs to the file that has the function's definition, also when the function is expanded in another one | a text in the wrong file = a function (or header) in the wrong file |
+| 6 | Class tables of one file: order of a hash of the compiler's record addresses | not derivable from the source: 215 rows |
+| 7 | Generation order = order of P: functions without callees left to generate first, the last file to the first, in a file the last function first; then their callers, again from the end. Where a call stands in its caller, and where the caller stands, does not matter. Exported functions and those in tables come last. A function nobody calls is generated too | P depends on the call graph of the WHOLE program |
+| 8 | One address per value: the first generated function that reads a value decides for all. It read a named constant: every literal of that value in the program uses the constant. It read a literal: the pool's | why P holds values that the game reads from K, and K's readers sit in the wrong place |
+| 9 | **The constant must have INTERNAL linkage** (`const float krX = 0.1f;`, own or a header's) and the function of ITS OWN file that needs the number must read it by name. With an `extern const float` the same reads move loads in other functions | **the form for "needs a named constant" that changes no other function**; it settles p576 and q28x |
+| 9b | A name for other files: `extern __declspec(selectany) const float g_kADDR = 0.1f;` in the owner's file. Reads of it are reads of the value (rule 8), and the linker drops an object whose address nobody takes: in q37t 5 of 7. The volatile reads `*(const MATCH_VOLATILE float *)&g_kADDR` of 0x122500 (src/traffic/C_vt_003B1188.cpp) take it, so g_k3A3408 and g_k3A69B4 stay as 4 bytes outside K and 0x122500 reads those: open. (The older way, `#define krX g_kADDR` and `extern const float g_kADDR;` in front of the includes, keeps the file's run too, but makes the constant external) | |
+| 10 | Under rule 8 a `static const float` at FILE scope that nobody reads stays in K all the same; inside a function it leaves nothing | a name that only a match needs and that the game's K does not have belongs inside the function |
+| 11 | An array or struct of 64 bytes or more stands on 8 bytes in K, a smaller one on 4 (measured 16-260 bytes) | a run of numbers that starts at 4 mod 8 is not one big object: 0x3973C4 (ten pairs), 0x3A0A64, 0x3A0B5C |
+| 12 | `selectany` tables of a header (D3D8.h) stand with the first file that includes it. COMDATs of the FIRST object stand in front of K | D3D8.h is not in core/core_r000.cpp |
+| 13 | `struct __declspec(novtable) C;` in front of a header holds for the class defined there | a dead class table can be emitted without its base's |
+| 14 | 0.0f comes from the pool in `*f > 0.0f`, -0.0f in `*f > -1.0f * 0.0f`; an assignment makes no literal of either | |
+
+**2. S: 443 of 1,821 objects were not in place. Causes**
+
+| cause | rows | state |
+|---|---|---|
+| Class tables: rule 6, and behind them everything of the file that needs its tables first | 215 | steered only |
+| Definitions with texts at the bottom of our file that stood at the top: feloadtask, worldtime, audio_015 (41 texts), C_vt_003AD130, vehicleaudiomgr, trackbloom, `"D:\\"` (0x3A69B0, now cg1/input/pad.cpp) | 47 | source repaired |
+| One file of ours is several of the game's: audio/vehicleaudio.cpp (rows 389-391), audio_014.cpp (397), camera/cameratuning.cpp (443-445), profile/profiles.cpp (31), audio_020.cpp (411) | 97 | open: tools/filesplit.py |
+| Two files of ours are one: row 544 (cg1/online/online_005, 006, 008 with C_vt_003AC6F8), row 543 (online_001 with C_vt_003AC7CC) | with the next two | open: tools/filemerge.py |
+| A text also stands in an earlier file: an inline function of a header, or a function that was dropped: `%s/%s` 0x3AA4F4, `None` 0x3AAE64, `.cfg` 0x3AAEDC, VehicleMaterial's 0x3AAEE4/0x3AAF14, COMPCAR1 0x3AB404, `%s` 0x3AB410, `Normal` 0x3AC8DC, ` ` 0x3AC8D8, `%s%s%s%s` 0x3AF1A0, `%d,` 0x3B12F8 | ~14 | evidence for a function there, not written |
+| A text that only the EA libraries of ours read and a game file had first: `F` 0x3AC3EC, `l*` 0x3B1454, CPAT 0x3B1500, DUPL 0x3B1644, `unknown` 0x3B167C, four of the UPnP client | 9 | open; they also stand in the library block now |
+| Our text stands in an earlier file than the game's: `%d.%d.%d.%d` (0xFBDD0), `0.0.0.0` (0x102470), `GtCommVa%04d` (0x10C5B0), TOS (0xA5AA0), PERS (0x97EE0), Offline (0xBBB10), .. | ~20 | open: those functions stand in the wrong file or their text comes from another function |
+| Form: function statics, plain texts (`"|"`, `"Ghost car"`), car class tables written as const structs (0x3B1108-0x3B1240) | 33 | source repaired but for the 8 car tables |
+
+**3. P: 294 of 788 not in place.** The game's functions are all ours and equal, so the order differs only where the call graph does: functions the game dropped, our file cuts, and rule 8 (86 values of our pool that the game reads from K or S: gone when the
+constants are named at their place). A right S, K and file order alone cannot give P. With one function per literal at the end of the link line 766 of 781 stood right; the 15 others were zeros and doubles (rule 14, now handled).
+
+**4. K: 97 of 403 not in place.** The rows "needs a named constant" (88) are rule 8, not a missing definition: the constant is there, but every reader uses the pool's copy, because the owner's function has a number in the source. p576 and q28x had named such constants and lost
+about 20 functions elsewhere; the cause is the linkage (rule 9). Whole-program relinks:
+
+| relink | constants read by name | functions lost besides ties |
+|---|---|---|
+| q37n | all 92 that were wrong, through external constants (a function at the end of the link line) | 21 (0x19900, 0x54D90, 0x56300, 0x56570, 0x63050, 0xC24E0, 0xE7C40, 0x11AC30, 0x11ECF0, 0x1239C0, 0x132950, 0x13FE10, 0x1434E0, 0x14A710, 0x14B3D0, 0x16AFD0, 0x16D420, 0x176AF0, 0x1A03F0, 0x1A7210, 0x1B5000) |
+| q37p | the same, with a pad of 20 symbols in front of cg1/input/pad.cpp | the same 21, so it is no load-order tie |
+| q37b | 5000 (0x3A3408) through an external constant, read in CBreakerState::AwardTotal | 3 (0x132950, 0x14A710, 0x176AF0) |
+| q37i | the five of cg1/input/pad.cpp in CXInputPad::Init and 5000 / 10000 in AwardTotal, internal | 0; 0x132950 and 0x1B5000 read the constants, as in the game |
+| q37j | 24 more in 15 files (radialblur's irradiance, world_013, corona, hud_012, hud_013, game_010, C_vt_003AB4F0 / 4E0 / 5B8 / 5D8, C_vt_003AB368, playercarrumble, vehicle_004, audio_015, ai_018), internal | 0 |
+
+`python -X utf8 tools/namedconsts.py SNAP` lists what is left with the source lines to change. Of 73 values after q37j: 18 stand as numbers in the owner's function (extern constants of older batches, and render/eatrax.cpp: in DrawEATrax 0x2DF00 all 28 pairs of its eight texture coordinates can be read by
+name, but none of the 33 larger sets tried, of 219; reason unknown); 21 are read by name but not by the first function (not traced which one); 34 are read by no function of their file in the game: the original's reader was dropped or expanded elsewhere.
+A leaf function nobody calls that reads them by name would set the address (rule 1); that is a stand-in and must be called one.
+20 files were added for rows that had none (app_r003, render_r060, ..; their constants only). `python -X utf8 tools/krows.py SNAP` compares every file's constants with its row, dword by dword (seconds; `--src` compiles the files again, minutes): 519 of 621 files
+right before, 591 of 641 after.
+
+**5. The library block 0x36B7C0-0x3830E0 (697 objects, 96,544 bytes): what is missing before OUR first byte can stand in place by the linker alone.** 613 objects follow in the game's order, but only the first 2,624 bytes are at their address. In order of effort:
+1. five native floats of core/pooldata.cpp stand among the libraries' (g_k386EF4, g_k3B168C, g_k3B172C, g_k3B1A20, g_k3B1A54): matches need their values hidden, so they must go behind the last library object;
+2. ~24 holes of 4 bytes (0x36C2B0 0.8, 0x36C2B4 2.5, .. 0x3731FC, 0x373BB8): library copies of a value that the game's libraries share with K under rule 8;
+3. the five EA texts of the table above;
+4. a 0x10-byte table that ours keeps in dsapi.obj, the game in mcpvoice.obj (0x36C17C); xvoice's hawk2 (0x3710D4) and networkqueue (0x3710F0) in front of nciscmr3200 (config/library_order.txt);
+5. xvoice is another QFE in the game: com_wmsrom.obj, wmsdecrom.obj and com_wmsapf.obj have single sections with the tables in reverse order, 9,536 bytes of other content (0x374CDC, 0x374ECF, 0x376068, 0x37E058). `libplace.qfe_parts()` takes only objects whose
+   code differs; it would have to take these. 21,534 bytes are copied from the original there today.
 
 

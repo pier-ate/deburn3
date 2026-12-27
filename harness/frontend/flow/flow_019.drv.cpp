@@ -270,6 +270,7 @@ extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 #include "../../../src/cg1/string/unicode.cpp"
+#include "common/utf8tables.h"
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x27D20 CFeFade::CloseScreen: this=EAX.

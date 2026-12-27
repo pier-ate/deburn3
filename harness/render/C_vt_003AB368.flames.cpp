@@ -54,13 +54,6 @@ C2DTexture *g_boostFlameTex;
 void *volatile harness_escape_frame[] = { 0  };
 // 0x496E0 BoostFlameSide0 is real source now (p555); its data (0x54F3B0/424/460, rows 0x3AB038, colours 0x3FCAC0/D0):
 
-extern const float g_boostSideRows[][6];
-extern const float g_boostSideRows[20][6] = {
-    { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },
-    { 0.32f, 0.7f, 0.97f, 0.0f, 0.2f, 0.9f }, { 0.28f, 0.6f, 0.99f, 0.3f, 0.0f, 0.4f },
-    { 0.15f, 0.5f, 0.95f, 1.0f, 0.0f, 0.1f }, { 0.08f, 0.6f, 0.94f, 0.2f, 0.8f, 0.0f },
-    { 0.02f, 0.48f, 1.0f, 0.0f }
-};
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf460, g_bf3B0, g_bf424
 void *volatile harness_escape_side0[] = { 0  };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
 // 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):

@@ -1,5 +1,8 @@
 // HUD manager (provisional; config/tu_split.csv tu 102, 0x52AB0-0x53BE0): mode widget set-up and the
 // per-view update / render / free loops. The set-up function at 0x52AB0 is not attempted here.
+// (q37x) All code reads this file's copy of the header's 22 (0x00388F08): its name for the other files.
+#define krBottomMargin g_k388F08
+extern const float g_k388F08;
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

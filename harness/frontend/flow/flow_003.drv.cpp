@@ -12,6 +12,7 @@
 #include "gamemodes/savestate.h"
 #include "frontend/C_vt_003AB4C0.h"
 
+extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (screens/C_vt_003ABE4C.cpp)
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

@@ -11,7 +11,7 @@
 bool FeVec4Equal(const CVec4 &b, const CVec4 &a);   // 0xCD780 (a=EAX, b=ECX): true when b - a is all zero
 
 // r2_fe (added): a {type, index} pair identifying a page. The game keeps the five pairs at
-// 0x3973C4 (g_fePageIds: (1,1) (2,1) (3,1) (4,1) then (3,9) (4,2) (4,8) (4,12) (4,14) (2,11)).
+// 0x3973C4 (kFeKeyShift on: (1,1) (2,1) (3,1) (4,1) then (3,9) (4,2) (4,8) (4,12) (4,14) (2,11)).
 struct CFeIdPair
 {
     int type;
@@ -20,20 +20,17 @@ struct CFeIdPair
 };
 // m55x: the special keys are separate named pairs, not an array: a load of an array element waits for every earlier store
 // through a pointer, a load of a named object (or of a member of one) does not, and 0xCF2E0 stores m_18 behind the loads.
-struct SFeKeyIds
-{
-    CFeIdPair shift;                    // +0x00 (1,1)
-    CFeIdPair capsLock;                 // +0x08 (2,1)
-    CFeIdPair symbols;                  // +0x10 (3,1)
-    CFeIdPair accents;                  // +0x18 (4,1)
-    CFeIdPair backspace;                // +0x20 (3,9)
-    CFeIdPair space;                    // +0x28 (4,2)
-    CFeIdPair done;                     // +0x30 (4,8)
-    CFeIdPair left;                     // +0x38 (4,12)
-    CFeIdPair right;                    // +0x40 (4,14)
-    CFeIdPair key2_11;                  // +0x48 (2,11)
-};
-extern const SFeKeyIds g_fePageIds;     // 0x003973C4
+// (q37x) Ten objects, not one struct of ten: the run begins at 4 mod 8, and an object of 64 bytes or more stands on 8 bytes.
+extern const CFeIdPair kFeKeyShift;     // 0x003973C4 (1,1)
+extern const CFeIdPair kFeKeyCapsLock;  // 0x003973CC (2,1)
+extern const CFeIdPair kFeKeySymbols;   // 0x003973D4 (3,1)
+extern const CFeIdPair kFeKeyAccents;   // 0x003973DC (4,1)
+extern const CFeIdPair kFeKeyBackspace; // 0x003973E4 (3,9)
+extern const CFeIdPair kFeKeySpace;     // 0x003973EC (4,2)
+extern const CFeIdPair kFeKeyDone;      // 0x003973F4 (4,8)
+extern const CFeIdPair kFeKeyLeft;      // 0x003973FC (4,12)
+extern const CFeIdPair kFeKeyRight;     // 0x00397404 (4,14)
+extern const CFeIdPair kFeKey2_11;      // 0x0039740C (2,11)
 
 // p367_fron (added; placeholder names): the cell drawn by 0xCF820 (an image/text box at +0, then a
 // tint, the arrow offset and two flags). +0x10/+0x18 are the SFeScaledText / CFeImageBox view.

@@ -10,6 +10,9 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
+
+extern const float g_k387EF8 = 0.0254f;                  // 0x00387EF8 (q37x: an inch in metres; the copy all code reads, sparks.cpp too)
+
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 #include "core/consts/irradiance.h"

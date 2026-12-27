@@ -85,11 +85,11 @@ extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
 struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
 
-// mvp_loop52 draft constants (.rdata of 0x15F5E0).
-static const float kShotMinDist = 15.0f;        // 0x003B16B4
-static const float kShotMaxDist = 50.0f;        // 0x003B16B8
+// The numbers of 0x15F5E0 (q37x: literals, the file has no constants with these values among its own).
+#define kShotMinDist    15.0f                   // 0x003B16B4
+#define kShotMaxDist    50.0f                   // 0x003B16B8
 #define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
-static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
+#define kShotFovAhead   60.0f                   // 0x003B17E8 (mode 1)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
 // (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
@@ -357,8 +357,6 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A795C = 25.0f;                    // 0x003A795C
-extern const float g_k3A7F34 = 10.0f;                    // 0x003A7F34
 float g_fovMax = 60.0f;                                  // 0x003F7224
 extern float g_camAimLimit;
 extern float g_camAimStep;

@@ -351,7 +351,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
 
             const UTF16 *unitText;
             if (g_language == 0 || g_language == 1) {
-                distance *= 0.000621371204f;
+                distance *= krMetresToMiles;
                 unitText = g_textBank->strings[TEXT_UNIT_MILES];
             } else {
                 distance *= 0.001f;

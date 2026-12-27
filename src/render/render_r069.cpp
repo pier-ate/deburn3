@@ -24,6 +24,9 @@
 #include "core/startvalue.h"
 #include "render/trails.h"
 
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file (q37x).
+inline float UnplacedConstants69(float r) { return r * krTwoPi + r * krHalfFrame; }
+
 extern const float kTrailValues[5] = { 0.53125f, 16777215.0f, 0.9f, 0.87f, 1.25f }; // 0x00386D78 the file's literal constants (q27x: five single ones; nothing reads them)
 const float krTrailRangeA =StartValue(511.984375f);        // 0x004D9428 512 less a 64th; nothing reads it (our name, like the next one's)
 const float krTrailRangeB = StartValue(511.984375f);        // 0x00549248

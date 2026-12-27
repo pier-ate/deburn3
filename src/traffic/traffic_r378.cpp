@@ -173,7 +173,6 @@ extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 // p566: harness-visible (Func_126520 below uses these)
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
-static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 // esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80
 // 0x14FC80 lost its EBX `pos` to the stack in the whole-program link (hubscan: this object, depth 1).
@@ -722,6 +721,7 @@ void Func_125E20(CVehicle *car)
 // and the basis rebuilt about the axis row from before the step.
 void __stdcall Func_126520(CVehicle *car, int part, float dt)
 {
+    static const float kPartBangVolume = 100.0f;    // 0x003A2928, g_k3A2928's (q37x: a name of the function leaves no constant in the file)
     char *c = (char *)car;
     char *body = c + 0xCE0 + part * 0xC0;
     char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);

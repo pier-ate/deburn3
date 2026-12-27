@@ -152,7 +152,7 @@ bool CB3BackgroundComponent::Open(int mode)
         g_fe_4D4248 = 0x1A;
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
         if (g_fe_4D4244 == 0x17) {
-            CVec2 size(krMenuTotalWidth, 352.0f);
+            CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
@@ -160,7 +160,7 @@ bool CB3BackgroundComponent::Open(int mode)
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            CVec2 size(krMenuTotalWidth, 352.0f);
+            CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
@@ -177,7 +177,7 @@ bool CB3BackgroundComponent::Open(int mode)
         }
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
         if (g_fe_4D4244 == 0x17) {
-            CVec2 size(krMenuTotalWidth, 352.0f);
+            CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
@@ -185,7 +185,7 @@ bool CB3BackgroundComponent::Open(int mode)
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            CVec2 size(krMenuTotalWidth, 352.0f);
+            CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
@@ -199,7 +199,7 @@ bool CB3BackgroundComponent::Open(int mode)
         m_66 = true;
         m_fade = 0.0f;
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        CVec2 size(krMenuTotalWidth, 352.0f);
+        CVec2 size(krMenuTotalWidth, krBoxHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
@@ -505,7 +505,7 @@ static __forceinline bool IconStreamReady()
 static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
 {
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 size(krMenuTotalWidth, 352.0f);
+    CVec2 size(krMenuTotalWidth, krBoxHeight);
     CVec2 anchor(0.0f, 64.0f);
     FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
 }

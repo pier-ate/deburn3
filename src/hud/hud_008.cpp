@@ -500,8 +500,6 @@ void CB3HUDManager::Construct()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const float g_k388F08 = 22.0f;                    // 0x00388F08 krBottomMargin of row 109 (q9x: kept for C_vt_003AB500.cpp only)
-extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
 void *g_hudViewMem[2] = { g_hudViewBlock0, g_hudViewBlock1 }; // 0x003EAF28
 char g_hudViewBlock1[0x1880];                            // 0x00460950
 char g_hudViewBlock0[0x1880];                            // 0x004621D0

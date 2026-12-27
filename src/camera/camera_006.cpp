@@ -11,7 +11,9 @@
 #include "audio/enginesoundcfg.h"
 
 // The file's own constants, in the game's order (row 426 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-extern const int g_trackNumbers3A0B5C[18] = { 39, 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B5C: no reader found
+// (q37x) At least two objects: the numbers begin at 4 mod 8, and an array of 64 bytes or more stands on 8 bytes. Where they are divided is not known.
+extern const int g_trackNumber3A0B5C = 39;               // 0x003A0B5C
+extern const int g_trackNumbers3A0B60[17] = { 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B5C: no reader found
 void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out);
 
 // FUNCTION: 0x00158e30

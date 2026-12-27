@@ -504,8 +504,9 @@ void CEnvironment::PrepareView()
     float u0;
     {
         float angle;
+        static const float kStripMiddle = 15.5f;        // 0x003B0438 (q37x: the function's own, among the strings)
         EnvDirToAngle(&angle, (const float *)&sunDir, &radial);
-        u0 = 15.5f - angle;
+        u0 = kStripMiddle - angle;
     }
     int k = 0;
     float u1 = u0 + 1.0f;
@@ -704,7 +705,8 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
             } else {
                 static float dx = EnvIdentity(33.0f);
                 static float dz = EnvIdentity(-35.0f);
-                t = ((z - 796.0f) * dz + (x - 1500.0f) * dx) / (dz * dz + dx * dx);
+                static const float kBorderZ = 796.0f;   // 0x003B0434 (q37x: the function's own, among the strings)
+                t = ((z - kBorderZ) * dz + (x - 1500.0f) * dx) / (dz * dz + dx * dx);
             }
         } else {
             t = (x - 1100.0f) * 0.001f;

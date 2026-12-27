@@ -14,6 +14,7 @@
 #include "../../assets/vehiclelist.cgsid.cpp"
 #define Utf8ToUnicode Utf8ToUnicode_Unused
 #include "../../../src/cg1/string/unicode.cpp"
+#include "common/utf8tables.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"

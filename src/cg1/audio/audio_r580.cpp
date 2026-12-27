@@ -1,5 +1,8 @@
 // audio_r580: the game's source file of row 580 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
+// (q37x) All code reads this file's copy of the header's 10 (0x003A7F34): its name for the other files.
+#define krTen g_k3A7F34
+extern const float g_k3A7F34;
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"

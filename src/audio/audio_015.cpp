@@ -78,7 +78,8 @@ const float krTrackHalf         = 0.5f;
 const float krVolumeStep        = 0.01f;
 const float krAlarmRange        = 15.0f;
 const float krTrackThree        = 3.0f;
-const float krPropVolumeShare   = 0.85f;
+extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (q37x: the copy all code reads)
+#define krPropVolumeShare g_k39CC00
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
 static const CgsID kRockIdE[17] = {
@@ -178,7 +179,8 @@ const float krPropMixFrontRight = 0.63f;
 const float krPropMixCentre     = 0.31f;
 const float krPropMixSub        = 0.5f;
 const float krPropMixRearLeft   = 0.42f;
-const float krPropMixRearRight  = 0.42f;
+extern const float g_k39D074    = 0.42f;                 // 0x0039D074 (q37x: the copy all code reads; from audio_017.cpp)
+#define krPropMixRearRight g_k39D074
 const float krNearMixFrontLeft  = 0.8f;
 const float krNearMixFrontRight = 0.8f;
 const float krNearMixCentre     = 1.0f;
@@ -197,6 +199,48 @@ const float krFullMixRightRear = krFullMixLevel;                        // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants405(float r) { return r * krTrackHalf + r * krTrackThree + r * krCarAlarmVolume; }
 
+// The file's own values (q37x: in front of the code, as their texts stand behind those of the functions in the game).
+const char *g_soundCrashCfg = "../export/ValueDB/Sound/Crash.cfg"; // 0x003EC328 (q27x: nothing reads it)
+const char *g_cfg3EC32C = "../export/ValueDB/Sound/Payload.cfg"; // 0x003EC32C
+// (q27x) Groups of crash sound tunables; nothing reads these 22, the code names its groups itself.
+const char *g_soundCrashGroups[22] = {                   // 0x003EC330
+    "Sound", "Sound/Scrape/Low", "Sound/Scrape/High", "Sound/Scrape", "Sound/Crash", "Sound/Component/Glass",
+    "Sound/Component/Large/Deform", "Sound/Component/Small/Deform", "Sound/Component/Large/Remove", "Sound/Component/Small/Remove",
+    "Sound/World/Nudge", "Sound/Traffic/World", "Sound/Car/Nudge", "Sound/World/Crash", "Sound/Car/Crash",
+    "Sound/Prop/BodyPart/Large", "Sound/Prop/BodyPart/Small", "Sound/Prop/BodyPart/Wheel",
+    "Sound/Particulate Glass/", "Sound/Kerb/", "Sound/Crash Extra/", "Sound/Explosion/",
+};
+const char *g_trkPropGroup3EC388 = "Sound/Prop/Cone/";   // 0x003EC388
+const char *g_trkPropGroup3EC38C = "Sound/Prop/Card Box/"; // 0x003EC38C
+const char *g_trkPropGroup3EC390 = "Sound/Prop/Metal Box/"; // 0x003EC390
+const char *g_trkPropGroup3EC394 = "Sound/Prop/Woodbox/"; // 0x003EC394
+const char *g_trkPropGroup3EC398 = "Sound/Prop/Signpost/"; // 0x003EC398
+const char *g_trkPropGroup3EC39C = "Sound/Prop/Barrier/"; // 0x003EC39C
+const char *g_trkPropGroup3EC3A0 = "Sound/Prop/Metal Barrier/"; // 0x003EC3A0
+const char *g_trkGroup3EC3A4 = "Sound/Prop/Barrel/";     // 0x003EC3A4
+const char *g_trkGroup3EC3A8 = "Sound/Prop/Crate/";      // 0x003EC3A8
+const char *g_trkGroup3EC3AC = "Sound/Prop/Boat/";       // 0x003EC3AC
+const char *g_trkGroup3EC3B0 = "Sound/Prop/Hay Bale/";   // 0x003EC3B0
+const char *g_trkGroup3EC3B4 = "Sound/Prop/Hay Drum/";   // 0x003EC3B4
+const char *g_trkGroup3EC3B8 = "Sound/Prop/Cable Drum/"; // 0x003EC3B8
+const char *g_trkGroup3EC3BC = "Sound/Prop/Container/";  // 0x003EC3BC
+const char *g_trkGroup3EC3C0 = "Sound/Prop/Log/";        // 0x003EC3C0
+const char *g_soundCrashStreamGroup = "Sound/Crash Stream/"; // 0x003EC3C4 (q27x: nothing reads it)
+const char *g_trkStreamName3EC3C8 = "crash3.rws";        // 0x003EC3C8
+float g_crashSoundTuning[14] = {                         // 0x003EC3CC (q27x: nothing reads them)
+    1.0f, 7.0f, 15.0f, 0.8f, 7.0f, 35.0f, 2.0f, 0.01f, 0.99f, 0.01f, 15.0f, 0.01f, 0.3f, 0.5f,
+};
+unsigned int g_audio3EC404 = 12;                         // 0x003EC404
+float g_audio3EC408 = 0.48f;                             // 0x003EC408
+float g_audio3EC40C = 0.4f;                              // 0x003EC40C volume of the alarm loop
+float g_audio3EC410 = 0.8f;                              // 0x003EC410 volume of the track loops
+float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
+float g_audio3EC418 = 0.7f;                              // 0x003EC418
+float g_audio3EC41C = 2.0f;                              // 0x003EC41C
+float g_audio3EC420 = 1.0f;                              // 0x003EC420 (q27x: nothing reads it)
+float g_sfxGainCScale = 0.3f;                            // 0x003EC424
+int g_audio3EC428 = 1;                                   // 0x003EC428
+int g_audio3EC42C = -1;                                  // 0x003EC42C
 
 // FUNCTION: 0x0014a6a0
 // Virtual slot 4 of the sound manager (vtable 0x3AD174).
@@ -326,7 +370,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x710) = 0.75f;
     Fld<float>(this, 0x70C) = 1.0f;
     Fld<float>(this, 0x7B8) = 0.67f;
-    Fld<float>(this, 0x7C0) = 0.55f;
+    Fld<float>(this, 0x7C0) = krCarAlarmVolume;
     // 0x640
     Fld<float>(this, 0x640) = 8e+02f;
     Fld<float>(this, 0x644) = 1.5e+03f;
@@ -2951,48 +2995,3 @@ void CTrackAudio::Func_151D30()
         }
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k39CC00 = 0.85f;                    // 0x0039CC00   // q6x: until audio_014.cpp, rdataconst.h, vehicleaudio.cpp read krPropVolumeShare
-const char *g_soundCrashCfg = "../export/ValueDB/Sound/Crash.cfg"; // 0x003EC328 (q27x: nothing reads it)
-const char *g_cfg3EC32C = "../export/ValueDB/Sound/Payload.cfg"; // 0x003EC32C
-// (q27x) Groups of crash sound tunables; nothing reads these 22, the code names its groups itself.
-const char *g_soundCrashGroups[22] = {                   // 0x003EC330
-    "Sound", "Sound/Scrape/Low", "Sound/Scrape/High", "Sound/Scrape", "Sound/Crash", "Sound/Component/Glass",
-    "Sound/Component/Large/Deform", "Sound/Component/Small/Deform", "Sound/Component/Large/Remove", "Sound/Component/Small/Remove",
-    "Sound/World/Nudge", "Sound/Traffic/World", "Sound/Car/Nudge", "Sound/World/Crash", "Sound/Car/Crash",
-    "Sound/Prop/BodyPart/Large", "Sound/Prop/BodyPart/Small", "Sound/Prop/BodyPart/Wheel",
-    "Sound/Particulate Glass/", "Sound/Kerb/", "Sound/Crash Extra/", "Sound/Explosion/",
-};
-const char *g_trkPropGroup3EC388 = "Sound/Prop/Cone/";   // 0x003EC388
-const char *g_trkPropGroup3EC38C = "Sound/Prop/Card Box/"; // 0x003EC38C
-const char *g_trkPropGroup3EC390 = "Sound/Prop/Metal Box/"; // 0x003EC390
-const char *g_trkPropGroup3EC394 = "Sound/Prop/Woodbox/"; // 0x003EC394
-const char *g_trkPropGroup3EC398 = "Sound/Prop/Signpost/"; // 0x003EC398
-const char *g_trkPropGroup3EC39C = "Sound/Prop/Barrier/"; // 0x003EC39C
-const char *g_trkPropGroup3EC3A0 = "Sound/Prop/Metal Barrier/"; // 0x003EC3A0
-const char *g_trkGroup3EC3A4 = "Sound/Prop/Barrel/";     // 0x003EC3A4
-const char *g_trkGroup3EC3A8 = "Sound/Prop/Crate/";      // 0x003EC3A8
-const char *g_trkGroup3EC3AC = "Sound/Prop/Boat/";       // 0x003EC3AC
-const char *g_trkGroup3EC3B0 = "Sound/Prop/Hay Bale/";   // 0x003EC3B0
-const char *g_trkGroup3EC3B4 = "Sound/Prop/Hay Drum/";   // 0x003EC3B4
-const char *g_trkGroup3EC3B8 = "Sound/Prop/Cable Drum/"; // 0x003EC3B8
-const char *g_trkGroup3EC3BC = "Sound/Prop/Container/";  // 0x003EC3BC
-const char *g_trkGroup3EC3C0 = "Sound/Prop/Log/";        // 0x003EC3C0
-const char *g_soundCrashStreamGroup = "Sound/Crash Stream/"; // 0x003EC3C4 (q27x: nothing reads it)
-const char *g_trkStreamName3EC3C8 = "crash3.rws";        // 0x003EC3C8
-float g_crashSoundTuning[14] = {                         // 0x003EC3CC (q27x: nothing reads them)
-    1.0f, 7.0f, 15.0f, 0.8f, 7.0f, 35.0f, 2.0f, 0.01f, 0.99f, 0.01f, 15.0f, 0.01f, 0.3f, 0.5f,
-};
-unsigned int g_audio3EC404 = 12;                         // 0x003EC404
-float g_audio3EC408 = 0.48f;                             // 0x003EC408
-float g_audio3EC40C = 0.4f;                              // 0x003EC40C volume of the alarm loop
-float g_audio3EC410 = 0.8f;                              // 0x003EC410 volume of the track loops
-float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
-float g_audio3EC418 = 0.7f;                              // 0x003EC418
-float g_audio3EC41C = 2.0f;                              // 0x003EC41C
-float g_audio3EC420 = 1.0f;                              // 0x003EC420 (q27x: nothing reads it)
-float g_sfxGainCScale = 0.3f;                            // 0x003EC424
-int g_audio3EC428 = 1;                                   // 0x003EC428
-int g_audio3EC42C = -1;                                  // 0x003EC42C
-// ==== end of data ====

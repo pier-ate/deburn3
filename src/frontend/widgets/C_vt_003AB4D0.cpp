@@ -78,7 +78,8 @@ const float krListMargin       = 16.0f;
 const float krListSpare        = 0.0f;
 const float krListLeft         = -48.0f;
 const float krBarTileWidth     = 64.0f;
-const float krFirstEntryY      = 144.0f;
+extern const float g_k397EE0   = 144.0f;                 // 0x00397EE0 (q37x: the copy all code reads)
+#define krFirstEntryY g_k397EE0
 const float krEntryIconPixels  = 26.0f;
 const float krEntryIconGap     = 5.0f;
 const float krEntrySpare0      = 19.0f;
@@ -385,7 +386,7 @@ struct SSlideToSlot
     CFeSpriteDef *spr[3];               // +0x00
     signed char   dir;                  // +0x0C
 };
-extern const float g_k396EB0 = 320.0f;                   // 0x00396EB0
+extern const float g_k396EB0;                            // 0x00396EB0 320 (C_vt_003AB5C0.cpp)
 
 // FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
 // Slides the picker's text sprite out (u 0..1 = how far): beside the layout point p (a fraction of
@@ -701,7 +702,6 @@ extern bool  g_fe4A1D54;                        // 0x004A1D54
 struct CTexture;
 extern bool  g_fe4A1D54;                // 0x004A1D54 (placeholder name: flag next to the texture-heap blocks)
 struct CTexture;
-extern const float g_k397EE0 = 144.0f;                   // 0x00397EE0   // q6x: until rdataconst.h read krFirstEntryY
 
 // FUNCTION: 0x000d6d20 (MATCH m50x 2 -> 0, 17 builds, plain C++: the search is NextEvent, and the class count is a variable that NextEvent sees in front of its event counter n, which turns the two reloads behind the vehicle loop; c is set before the count is read. The rest is history. m35x 2 unchanged, 4 builds: dead reads of n, numGroups or a constant in front of the function or of n's first store. m22w 2 unchanged, 13 builds: never-run copies of its inlined helpers in front, all 2. m18w 2 unchanged, 6 builds: a named count with a volatile re-read 8-179. m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
 // class loop; j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,

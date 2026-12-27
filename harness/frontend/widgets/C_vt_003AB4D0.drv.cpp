@@ -6,7 +6,7 @@ extern const float g_k384A80 = 0.15f;
 extern const float g_k3A69B4 = 0.2f;        // q18x: cg1/input/pad.cpp has it
 extern const float g_k397EE0;
 extern const float g_k3A69C0 = 0.9f;
-extern const float g_k396EB0;
+extern const float g_k396EB0 = 320.0f;      // (q37x: no longer defined in C_vt_003AB4D0.cpp)
 extern const float g_k3A7950 = 20.0f;
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

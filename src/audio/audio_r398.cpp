@@ -30,7 +30,8 @@
 #include "audio/listener.h"
 
 // The file's own constants, in the game's order (row 398 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const float krSkidMaxRpm = 1360.0f;                                     // its reader is AmbientLoop's skid (0x142E70, audio_014)
+extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 (q37x: the copy all code reads): AmbientLoop's skid (0x142E70, audio_014)
+#define krSkidMaxRpm g_k39C514
 // enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -351,7 +352,6 @@ void CAudioGame1A90::Init()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k39C514 = 1360.0f;                  // 0x0039C514   // q6x: until rdataconst.h read krSkidMaxRpm
 extern const char *g_trafficCfgPath;
 extern const char *g_trafficGroup;
 extern const char *g_trafficGroupLarge;

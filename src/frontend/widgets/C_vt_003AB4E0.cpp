@@ -46,7 +46,8 @@ const float krPanelWidth        = 600.0f;
 const float krNarrowPanelX      = 32.0f;
 const float krWidePanelX        = 96.0f;
 const float krPanelY            = 72.0f;
-const float krMenuRowPitch      = 128.0f;
+extern const float g_k395BE0    = 128.0f;                // 0x00395BE0 (q37x: the copy all code reads)
+#define krMenuRowPitch g_k395BE0
 const float krSlideDistance     = 96.0f;
 const float krWidePanelHeight   = 312.0f;
 const float krNarrowPanelHeight = 344.0f;
@@ -276,7 +277,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     float x, w, y, h;
     if (sel == 1) {
         x = krWidePanelX;
-        w = 96.0f;
+        w = krSlideDistance;        // (q37x) 0x00395BE4 by name: final-link.md "q37x"
         h = krWidePanelHeight;
         y = h;
     } else {
@@ -1159,7 +1160,6 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern const float g_k395BE0 = 128.0f;                   // 0x00395BE0 (q34x: LTCG keeps this one copy for the program)
 extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
 CVec2 g_fe_406900(0.5f, 0.5f);                           // 0x00406900 (q31x: with the next eleven, from core/vecdata.cpp)
 CVec2 g_fe_406908(96.0f, 97.0f);                         // 0x00406908
