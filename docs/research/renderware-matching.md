@@ -825,8 +825,8 @@ orders of its declarations before anything else. `0x205AD0`, `0x207820` and `0x2
 changes the registers and frees the parameters' places for locals: `0x207760`, `0x207900`, `0x2067D0`, `0x207820`. The reverse also exists:
 `targetData = (RwUInt8 *)targetData + *targetPosition;` on the parameter itself, behind the early return (`0x207110`, `0x207430`, `0x207A40`).
 
-**The order of two steps at the end of a loop is visible.** `from += blockSize; to += numChannels * blockSize;` matched `0x207A40`; the
-reverse was three rows.
+**The order of two independent steps is visible.** `0x207A40` needed `from += blockSize;` in front of `to += numChannels * blockSize;` (the
+other way round: 17 rows), and in its other half the step of `targetData` in front of that of `data` (3 rows).
 
 **`static` shows in the convention.** The compiler gives a `static` function register arguments, and its callers know what it clobbers. A
 function that takes everything on the stack, though only its own file calls it, was not `static` (`GameCubeDecode` `0x206600` and others).
