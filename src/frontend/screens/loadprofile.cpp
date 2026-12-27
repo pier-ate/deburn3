@@ -52,7 +52,7 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
     int &state = screen->m_state;
     if (state != 0x11)
         return;
-    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
     if (WStrLen(name) == 0)
         return;
     WStrNCpy(g_profile->name, name, 9);

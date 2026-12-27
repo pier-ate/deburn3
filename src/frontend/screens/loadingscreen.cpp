@@ -39,6 +39,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include "frontend/scrollbar.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
+#include "track/texdict.h"              // CTexture
 #include <string.h>
 #include <stdlib.h>
 
@@ -183,7 +184,7 @@ void ShowLoadPicture()
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
     w->FadePatternTo(-1.0f);
-    const char *name = (const char *)g_carSlots.m_image + 0x48;
+    const char *name = ((CTexture *)g_carSlots.m_image)->name;
     int textId, arg;
     if (strncmp(name, "GNRL", 4) == 0) {
         if (g_feRandom.Int() & 1) {

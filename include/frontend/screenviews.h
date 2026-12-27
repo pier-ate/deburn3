@@ -11,8 +11,6 @@
 #include "frontend/helpbar.h"
 #include "frontend/online/lobbypage.h"
 
-template <class T> inline T &P23Raw(void *base, int offset) { return *(T *)((char *)base + offset); }
-
 // 0x76430 (this=screen on the stack, mode on the stack, ret 8): opens the CB3EventPointsPage screen
 // (g_screenMgr+0x37E0) for a mode 0..2; the mode picks the title text.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode);

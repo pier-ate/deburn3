@@ -36,6 +36,7 @@
 #include "core/conv.h"
 #include "frontend/online/lobbypage.h"                  // g_onlinePlayers
 #include "app/racetask.h"
+#include "track/racetasks.h"            // g_turnBasedChallenge
 #include "race/playerflow.h"
 #include "frontend/fecommon.h"
 #include "frontend/helpbar.h"
@@ -75,13 +76,33 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
+// CB3CrashAftermathPage's fields: the queue of the rows that the screen shows one after the other. A row has a kind and one
+// or two figures.
+struct CRowQueue
+{
+    void *vptr;
+    int  kind[29];                      // +0x004 0x15 = none
+    int  arg[29];                       // +0x078
+    int  value[29];                     // +0x0EC
+    int  pos[2];                        // +0x160
+    int  limit[2];                      // +0x168 (the pair is indexed 0/1 with pos)
+    float m_170;                        // +0x170 -1 at the start
+    unsigned char count;                // +0x174 rows queued
+    unsigned char next;                 // +0x175 next row to start
+    unsigned char phase;                // +0x176 0 = waiting, 1 = playing the rows out, 2 = done
+    bool started;                       // +0x177
+    char splitScreen;                   // +0x178 (not a bool: 0x72A30 sets it with byte moves)
+    char m_179;                         // +0x179
+};
+static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
+
 // FUNCTION: 0x00072a30 PrepareCrashAftermathPage
-// Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
+// Makes the results screen (g_screenMgr.m_crashAftermath) current (phase 2), opens the fader and the prompt
 // widgets, shows the caption for the local result (a second one in split screen) and clears the row
-// queue (fields: CRowQueue below).
+// queue.
 bool __stdcall PrepareCrashAftermathPage(void *screen)
 {
-    char *screenBytes = (char *)screen;
+    CRowQueue *rows = Q(screen);
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -90,7 +111,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    screenBytes[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
+    rows->splitScreen = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int layer = FeFaderBegin(&fader, 8);
@@ -105,26 +126,26 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     int textOffset;
     CModeBoolView38 *mode;
     bool hasMode = false;
-    if (g_session && (mode = *(CModeBoolView38 **)((char *)g_session + 0x1B8)) != 0)
+    if (g_session && (mode = (CModeBoolView38 *)g_session->m_mode) != 0)
         hasMode = mode->IsTurnBased();
     if (hasMode)
-        textOffset = *(unsigned char *)((char *)&g_game + 0x2E181);
+        textOffset = g_turnBasedChallenge.m_race;
     else
         textOffset = 0;
-    if (screenBytes[0x178]) {
+    if (rows->splitScreen) {
         textOffset *= 2;
         g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], g_textBank->strings[0x2F5 + textOffset]);
     } else
         g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], 0);
 
-    *(float *)(screenBytes + 0x170) = -1.0f;
-    screenBytes[0x176] = 0;
-    screenBytes[0x177] = 0;
-    screenBytes[0x179] = 0;
-    int *row = (int *)(screenBytes + 0x78);
-    int *pos = (int *)(screenBytes + 0x168);
+    rows->m_170 = -1.0f;
+    rows->phase = 0;
+    rows->started = false;
+    rows->m_179 = 0;
+    int *row = rows->arg;               // then value
+    int *pos = rows->limit;
     for (int player = 2; player != 0; player--) {
-        pos[-2] = 0;
+        pos[-2] = 0;                    // rows->pos
         pos[0] = 0;
         int *cells = row;
         for (int j = 0; j < 29; j++)
@@ -132,37 +153,21 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
         pos++;
         row += 29;
     }
-    int *kind = (int *)(screenBytes + 4);
+    int *kind = rows->kind;
     for (int j = 0; j < 29; j++)
         kind[j] = 0x15;
-    screenBytes[0x175] = 0;
-    screenBytes[0x174] = 0;
+    rows->next = 0;
+    rows->count = 0;
     return true;
 }
 
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
-// The fields behind CB3CrashAftermathPage's raw m_data; the three row columns in front of them are reached through Kind, Arg and
-// Value below.
-struct CRowQueue
-{
-    char pad000[0x160];
-    int  pos[2];                        // +0x160
-    int  limit[2];                      // +0x168 (the pair is indexed 0/1 with pos)
-    char pad170[4];
-    unsigned char count;                // +0x174 rows queued
-    unsigned char next;                 // +0x175 next row to start
-    unsigned char phase;                // +0x176 0 = waiting, 1 = playing the rows out, 2 = done
-    bool started;                       // +0x177
-    bool splitScreen;                   // +0x178
-};
-
-static inline int *Kind(void *s)  { return (int *)((char *)s + 0x04); }
-static inline int *Arg(void *s)   { return (int *)((char *)s + 0x78); }
-static inline int *Value(void *s) { return (int *)((char *)s + 0xEC); }
-static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
+static inline int *Kind(void *s)  { return Q(s)->kind; }
+static inline int *Arg(void *s)   { return Q(s)->arg; }
+static inline int *Value(void *s) { return Q(s)->value; }
 typedef int RowColumn[29];              // Kind, Arg and Value are columns [0..2] of one table at +0x04
-static inline RowColumn *Columns(void *s) { return (RowColumn *)((char *)s + 0x04); }
+static inline RowColumn *Columns(void *s) { return (RowColumn *)Q(s)->kind; }
 
 // TallyStartRow 0xB5D80 (widgets/crashtallysprites) is declared in frontend/crashtally.h.
 
@@ -179,7 +184,7 @@ void CB3CrashAftermathPage::Update()
 {
     CRowQueue *rows = Q(this);
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (rows->phase == 1 && *(short *)((char *)player + 0x40) != 0 && rows->next < rows->count - 2) {
+    if (rows->phase == 1 && player->m_accept != 0 && rows->next < rows->count - 2) {
         rows->next = rows->count - 2;
         g_widgetMgr.m_aftermath.ResetTally();
         g_widgetMgr.m_aftermath.FreeRows();
@@ -187,14 +192,14 @@ void CB3CrashAftermathPage::Update()
         rows->pos[0] = 0;
         g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
         if (rows->splitScreen) {
-            int secondRow = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            int secondRow = g_raceState.racerPool[1].progress.finalScore.crashTotal;
             rows->pos[1] = 0;
             g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
         }
     }
     switch (rows->phase) {
     case 0: {
-        if (*(short *)((char *)player + 0x40) != 0)
+        if (player->m_accept != 0)
             rows->started = true;
         if (!rows->started && !FlowsPaused()) {
             UpdateCrashScore();
@@ -216,18 +221,18 @@ void CB3CrashAftermathPage::Update()
         rows->phase = 1;
         rows->started = false;
         int firstRacer, secondRacer;
-        if (*((char *)&g_breakerState + 0x4fb)) {
+        if (g_breakerState.m_scoreStealer) {
             firstRacer = 1;
             secondRacer = 0;
         } else {
             firstRacer = 0;
             secondRacer = 1;
         }
-        int firstRow = *(int *)((char *)&g_raceState.racerPool[firstRacer] + 0x1754);
+        int firstRow = g_raceState.racerPool[firstRacer].progress.finalScore.crashDamage;
         rows->pos[0] = 0;
         g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
         if (rows->splitScreen) {
-            int secondRow = *(int *)((char *)&g_raceState.racerPool[secondRacer] + 0x1754);
+            int secondRow = g_raceState.racerPool[secondRacer].progress.finalScore.crashDamage;
             rows->pos[1] = 0;
             g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
         }
@@ -331,7 +336,7 @@ void CB3CrashAftermathPage::QueueRows()
     bool anyFlag8 = false;
     CRacer *racer = g_raceState.racerPool;
     for (int i = 0; i < numPlayers; i++) {
-        unsigned char flags = *((unsigned char *)racer + 0x1764);
+        unsigned char flags = racer->progress.finalScore.crashPickups;
         int numSet = 0;
         if (flags & 1)
             numSet++;
@@ -442,7 +447,7 @@ void CB3CrashAftermathPage::QueueCrashBreakerRows()
 
 static __forceinline unsigned char RacerFlags(int i)
 {
-    return *((unsigned char *)&g_raceState.racerPool[i] + 0x1764);
+    return g_raceState.racerPool[i].progress.finalScore.crashPickups;
 }
 
 // The row a player's takedown flags select (4..6, or 9 for none); `m` = the breaker state flag.
@@ -625,7 +630,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
 void CB3CrashAftermathPage::QueueSeriesRow()
 {
     CRowQueue *q = Q(this);
-    switch (*(int *)((char *)&g_raceState + 0x1794)) {
+    switch (g_raceState.racerPool[0].progress.finalScore.crashMedal) {
     case 0:
         Kind(this)[q->count] = 0x11;
         Arg(this)[q->count] = 0xB;

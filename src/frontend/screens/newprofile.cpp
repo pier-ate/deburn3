@@ -100,7 +100,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,    // m_capsLock must come first
                                     g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
     g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
-    g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 9;
+    g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x104, 0xF);
@@ -120,7 +120,7 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     kb.Show(true, 0);
     kb.SetAllowableCharacters(0x27E);
     kb.SetText(g_profile->name, true);
-    kb.Raw<int>(0x320C) = 9;
+    kb.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x104, 0xF);

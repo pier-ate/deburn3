@@ -112,7 +112,7 @@ void CB3RecordsSelectPage::Update()
     CChoiceSlotView *view = (CChoiceSlotView *)this;
     if (g_feFade.m_phase == 5) {
         COnlinePlayerInput *pad = &g_onlinePlayers[g_onlineActivePlayer];
-        if (P23Raw<short>(pad, 0x40)) {
+        if (pad->m_accept) {
             view->m_openRow = view->m_listPos;
             switch (view->m_page) {
             case 1:
@@ -154,12 +154,12 @@ void CB3RecordsSelectPage::Update()
             }
         } else {
             CFeListPos *list = (CFeListPos *)&view->m_listPos;
-            if ((P23Raw<short>(pad, 0x28) && ChoiceListPrev(list))
-                || (P23Raw<short>(pad, 0x34) && ChoiceListNext(list))) {
+            if ((pad->m_up && ChoiceListPrev(list))
+                || (pad->m_down && ChoiceListNext(list))) {
                 view->m_openRow = view->m_listPos;
                 return;
             }
-            if (!P23Raw<short>(pad, 0x58))
+            if (!pad->m_back)
                 return;
             switch (view->m_page) {
             case 1:
@@ -260,7 +260,7 @@ void LayoutChoicePage(CChoiceView *self)
         }
     }
     if (g_widgetMgr.m_heading.m_active)
-        g_widgetMgr.m_heading.Raw<unsigned short>(0x24) = (unsigned short)title;
+        g_widgetMgr.m_heading.m_newTextId = (unsigned short)title;
     else
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[title]);
 }
@@ -326,7 +326,7 @@ void CB3ReplayPage::Update()
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         } else if (view->m_showText) {
-            ISessionText *obj = *(ISessionText **)((char *)g_session + 0x1B8);
+            ISessionText *obj = (ISessionText *)g_session->m_mode;
             const unsigned short *text = obj->Text();
             if (view->m_shownText != text) {
                 view->m_shownText = text;

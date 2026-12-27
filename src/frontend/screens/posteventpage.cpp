@@ -386,7 +386,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // Must be a helper: the `ready || m_loadingShown` value is then made once and stored once.
-static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_prompts, 0xAC) = b; }
+static __forceinline void HidePrompts(bool b) { g_widgetMgr.m_prompts.m_hidden = b; }
 
 // FUNCTION: 0x00087de0
 // Per frame while the screen runs (phase 5): shows or hides the help text when the status flag changes. While the
@@ -397,14 +397,14 @@ void CB3PostEventPage::Update()
     const unsigned short **bank;        // ONLY-MATCHING: set but never used
     CONV_ALIGN_NEED();
     CMaskScreenView *view = this;
-    bool ready = g_widgetMgr.m_postEvent.m_active && !RawAt<bool>(&g_widgetMgr.m_postEvent, 0x204);
-    SetW0D80Flag(ready || view->m_loadingShown);
+    bool ready = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
+    HidePrompts(ready || view->m_loadingShown);
     if (g_feFade.m_phase != 5)
         return;
     if (view->m_loadingShown != g_feFade.m_loading) {
         view->m_loadingShown = g_feFade.m_loading;
         if (view->m_loadingShown) {
-            RawAt<short>(&g_widgetMgr.m_heading, 0x24) = 0xC1;
+            g_widgetMgr.m_heading.m_newTextId = 0xC1;
             bank = g_textBank->strings;
             const unsigned short *help = g_textBank->strings[0xC1];
             g_singleHelp.list.pos = 0;
@@ -412,16 +412,16 @@ void CB3PostEventPage::Update()
             g_singleHelp.list.count = 1;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
         } else {
-            RawAt<const unsigned short *>(&g_widgetMgr.m_heading, 0x20) = view->m_caption;
+            g_widgetMgr.m_heading.m_newText = view->m_caption;
             g_widgetMgr.m_helpBar.Release();
         }
-        RawAt<bool>(&g_widgetMgr.m_vSelect, 0xD0) = view->m_loadingShown;
+        g_widgetMgr.m_vSelect.m_glowFading = view->m_loadingShown;
     }
     if (view->m_loadingShown)
         return;
     if (ready) {
         if (g_game.input.MenuAccept(0))
-            RawAt<float>(&g_widgetMgr.m_postEvent, 0x13C) = krPopupWidth;
+            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
         return;
     }
     if (view->m_medalPending) {

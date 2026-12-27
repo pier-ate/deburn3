@@ -72,7 +72,7 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 void CB3EventPointsPage::Update()
 {
     bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
-    g_widgetMgr.m_prompts.Raw<bool>(0xAC) = b;
+    g_widgetMgr.m_prompts.m_hidden = b;
     if (g_feFade.m_phase == 5) {
         if (b) {
             if (g_game.input.MenuAccept(0))

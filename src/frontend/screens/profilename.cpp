@@ -60,7 +60,7 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,
                                     g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
     g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
-    g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 9;
+    g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
@@ -134,11 +134,11 @@ void CB3MyBurnoutProfileRenamePage::Update()
 void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
 {
     unsigned length = 0;
-    while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
+    while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
         length++;
     if (length == 0)
         return;
-    WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 9);
+    WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.m_text, 9);
     PlayFeStartSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_feFade.m_result = 3;

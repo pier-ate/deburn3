@@ -38,6 +38,7 @@
 #include "score/scoremessage.h"
 #include "gamemodes/modetext.h"
 #include "app/racetask.h"
+#include "track/racetasks.h"            // g_turnBasedChallenge
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -237,7 +238,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
     InitBoardLayout();
     CB3StageLogic *mode = g_game.current->mode;
     if (mode->IsTurnBased() && !mode->IsCrashBattle() && !g_onlineStage) {
-        g_feBoardGrid.numRows = *((unsigned char *)&g_game + 0x2E183) + 1;     // the number of players
+        g_feBoardGrid.numRows = g_turnBasedChallenge.m_numRaces + 1;    // the number of players
     } else {
         int n = 0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++)

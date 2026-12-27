@@ -86,7 +86,7 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     m_player = (int)&g_musicPlayer;
-    m_preset = (int)((char *)&g_musicPlayer + 0x4E4);
+    m_preset = (int)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
     int mode;
     if (g_options.customSoundtrack) {
         m_playOrder = 2;
@@ -286,7 +286,7 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
         }
         v->label[g].lab.scale = CVec2(1.0f, 0.5f);
         v->label[g].lab.colour = colour;
-        v->label[g].lab.parent = (char *)s + 4 + g * 6;
+        v->label[g].lab.parent = s->m_rowNumber[g];
         v->label[g].lab.height = 40.0f;
         v->label[g].lab.font = g_graphicsManager.m_font;
         v->label[g].lab.mode = 2;
@@ -373,7 +373,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
     if (g_game.input.MenuAccept(0)) {
         g_options.customSoundtrack = (m_playOrder == 2);
         ApplySoundtrackFlags(this);
-        *(int *)((char *)&g_musicPlayer + 0x568) = m_soundtrack;   // 0x411B50
+        ((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrackIndex = m_soundtrack;   // 0x411B50
     } else if (g_game.input.MenuBack(0)) {
         ApplySongOptions();
     } else {
@@ -622,9 +622,9 @@ void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *scree
         player->LoadSoundtrack(index - 1, preset);
         preset->index = index;
     }
-    if (*(int *)&screen->m_960[4]) {
+    if (((CMusicPreset *)&screen->m_960)->count) {
         ((CMusicPlayerImpl *)screen->m_player)->SetSoundtrack(preset, 0, screen->m_playOrder);
-        screen->m_preset = screen->m_player + 0x4E4;
+        screen->m_preset = (int)&((CMusicPlayerImpl *)screen->m_player)->m_soundtrack;
     } else {
         screen->m_preset = (int)preset;
     }
@@ -638,7 +638,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
     int index = screen->m_soundtrack;
     CMusicPreset preset;
     do {
-        int count = *(int *)((char *)screen->m_player + 0x558);
+        int count = ((CMusicPlayerImpl *)screen->m_player)->m_numSoundtracks;
         index++;
         if (index >= count) {
             index = 0;
@@ -648,7 +648,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
         } else {
             ((CMusicPlayer *)screen->m_player)->LoadSoundtrack(index - 1, &preset);
         }
-    } while (*(int *)((char *)&preset + 4) == 0);
+    } while (preset.count == 0);
     if (index != screen->m_soundtrack) {
         screen->m_soundtrack = index;
         screen->m_song = 0;

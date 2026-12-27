@@ -212,7 +212,7 @@ static __forceinline const UTF16 *GoalBankText(int id)
 bool FormatGoalText(int goal, int mode, UTF16 *out)
 {
     CONV_STACK(out);
-    const char *rec = (const char *)g_profile;
+    const SProfileRecord *rec = g_profile;
     if (mode == 0) {
         const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
         if (text) {
@@ -226,16 +226,16 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     int value;
     const UTF16 *text;
     switch (goal) {
-    case 1: value = *(const int *)(rec + 0x40); goto fmt;
-    case 2: value = *(const int *)(rec + 0x44); goto fmt;
+    case 1: value = rec->burnoutPoints; goto fmt;
+    case 2: value = rec->crashDamage; goto fmt;
     case 3: value = g_calculatedData.m_offlineTakedowns; goto fmt;
-    case 4: value = *(const int *)(rec + 0x200); goto fmt;
-    case 5: value = *(const int *)(rec + 0x204); goto fmt;
-    case 6: value = *(const int *)(rec + 0x208); goto fmt;
-    case 7: value = *(const int *)(rec + 0x33C); goto fmt;
-    case 8: value = *(const int *)(rec + 0x334); goto fmt;
-    case 9: value = *(const int *)(rec + 0x340); goto fmt;
-    case 10: value = *(const int *)(rec + 0x338);
+    case 4: value = rec->onlineTakedowns; goto fmt;
+    case 5: value = rec->offlineSlams; goto fmt;
+    case 6: value = rec->onlineSlams; goto fmt;
+    case 7: value = rec->offlineRaces; goto fmt;
+    case 8: value = rec->onlineRaces; goto fmt;
+    case 9: value = rec->offlineCrashes; goto fmt;
+    case 10: value = rec->onlineCrashes;
     fmt:
         FormatSigned(out, value);
         return true;

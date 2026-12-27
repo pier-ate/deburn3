@@ -39,39 +39,27 @@ const float krHalfIconSizeX = krIconSpan * 0.5f;                        // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants232(float r) { return r * krPopupWidth; }
 
-template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
-
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-
-struct CPickView
-{
-    void      *vptr;                    // +0x00
-    int        m_selection;             // +0x04
-    CFeListPos m_list;                  // +0x08
-    CMenuItem  m_item0;                 // +0x0C
-    CMenuItem  m_item1;                 // +0x14
-};
 
 // FUNCTION: 0x00085440
 // Becomes the current screen and builds the menu. Called by CB3MyBurnoutTrainingState::OnMessage (0x69B35).
 // ONLY-MATCHING: the count set through a pointer of its own, the width copied as an int.
 bool CB3MyBurnoutTrainingPage::Activate()
 {
-    CPickView *v = (CPickView *)this;
     SetCurrentScreen(this);
-    v->m_list.pos = (unsigned short)v->m_selection;
-    unsigned short *count = (unsigned short *)&v->m_list.count;
+    m_list.pos = (unsigned short)m_selection;
+    unsigned short *count = (unsigned short *)&m_list.count;
     *count = 2;
-    CMenuItem *items = &v->m_item0;
+    CMenuItem *items = m_items;
     items->text = g_textBank->strings[2434];      // +0x2608
     items->disabled = false;
     items->isNew = false;
-    v->m_item1.text = g_textBank->strings[2435];      // +0x260C
+    m_items[1].text = g_textBank->strings[2435];      // +0x260C
     int widthBits = *(int *)&krMenuTotalWidth;
-    v->m_item1.disabled = false;
-    v->m_item1.isNew = false;
-    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, *(float *)&widthBits, false);
+    m_items[1].disabled = false;
+    m_items[1].isNew = false;
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, *(float *)&widthBits, false);
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[220]);     // +0x370
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
@@ -98,7 +86,7 @@ void CB3MyBurnoutTrainingPage::Update()
         return;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed) {
-        m_selection = At<CFeListPos>(this, 8).pos;
+        m_selection = m_list.pos;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -116,12 +104,12 @@ void CB3MyBurnoutTrainingPage::Update()
         return;
     }
     if (pad->menu.rep[MENU_UP].pressed) {
-        unsigned short p = At<CFeListPos>(this, 8).pos;
+        unsigned short p = m_list.pos;
         if (p) {
-            At<CFeListPos>(this, 8).pos = p - 1;
+            m_list.pos = p - 1;
             return;
         }
     }
     if (pad->menu.rep[MENU_DOWN].pressed)
-        At<CFeListPos>(this, 8).Next();
+        m_list.Next();
 }

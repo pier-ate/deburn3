@@ -518,7 +518,7 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         out.size = tint->size * out.size;
         CVec4 lit = out.colour * tint->colour;
         out.colour = Vec4Min(lit, one);
-        spr.draw((CFeSprite *)&out, (char *)&spr + 0x20);
+        spr.draw((CFeSprite *)&out, spr.context);
     }
 }
 SBoardIconSlot g_fe_56DB60[8];                           // 0x0056DB60

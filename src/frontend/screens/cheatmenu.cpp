@@ -252,8 +252,8 @@ void CB3InGameCheatPage::BuildList()
         m_shown[m_numShown++] = &m_ltMessages;
 }
 
-// The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
-#define RACER0_AT(T, off) (*(T *)((char *)&g_raceState.racerPool[0] + (off)))
+// The local racer's running score.
+#define RACER0 g_raceState.racerPool[0].progress
 
 // FUNCTION: 0x00076fd0
 // "FORCE COMPLETION": copies the entered results (time, score, takedowns, position,
@@ -264,16 +264,16 @@ void ForceCompletion(int screen)
     CB3InGameCheatPage *menu = (CB3InGameCheatPage *)screen;
     switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
     case 0:
-        RACER0_AT(float, 0x110C) = menu->m_finTime.m_value;
-        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
+        RACER0.bestLapTime = menu->m_finTime.m_value;
+        RACER0.points = menu->m_finScore.m_value;
+        RACER0.takedowns = menu->m_finTakedowns.m_value;
         g_raceState.racerPool[0].Retire(1);
         *(short *)&g_localFinishedScore = (short)menu->m_finPosition.m_value;
         break;
     case 1:
-        RACER0_AT(float, 0x110C) = menu->m_finTime.m_value;
-        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
+        RACER0.bestLapTime = menu->m_finTime.m_value;
+        RACER0.points = menu->m_finScore.m_value;
+        RACER0.takedowns = menu->m_finTakedowns.m_value;
         if (menu->m_finPosition.m_value == 1)
             g_raceState.racerPool[0].Retire(5);
         else
@@ -282,37 +282,37 @@ void ForceCompletion(int screen)
         break;
     // Types 2 and 5 copy nothing (the game's table is at 0x771B0).
     case 3: {
-        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
-        RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;    // twice in the game
-        if (RACER0_AT(int *, 0x1150)) {
+        RACER0.points = menu->m_finScore.m_value;
+        RACER0.takedowns = menu->m_finTakedowns.m_value;
+        RACER0.takedowns = menu->m_finTakedowns.m_value;    // twice in the game
+        if (RACER0.takedownTargets) {
             int i = 3;
             do {
-                if (RACER0_AT(int, 0x1138) >= RACER0_AT(int *, 0x1150)[--i] &&
-                    (i > RACER0_AT(int, 0x1144) || RACER0_AT(int, 0x1144) == 4)) {
-                    RACER0_AT(int, 0x1144) = i;
+                if (RACER0.takedowns >= RACER0.takedownTargets[--i] &&
+                    (i > RACER0.takedownMedal || RACER0.takedownMedal == 4)) {
+                    RACER0.takedownMedal = i;
                     break;
                 }
             } while (i != 0);
         }
-        if (RACER0_AT(int, 0x1144) == 4)
-            g_raceState.racerPool[0].Retire(RACER0_AT(int, 0x1144));
+        if (RACER0.takedownMedal == 4)
+            g_raceState.racerPool[0].Retire(RACER0.takedownMedal);
         else
             g_raceState.racerPool[0].Retire(5);
         break;
     }
     case 4: {
-        RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
+        RACER0.points = menu->m_finScore.m_value;
         float time = menu->m_finTime.m_value;
-        float *thresholds = RACER0_AT(float *, 0x114C);
-        RACER0_AT(float, 0x110C) = time;
-        RACER0_AT(float, 0x10DC) = menu->m_finTime.m_value;
+        const float *thresholds = RACER0.lapTimeTargets;
+        RACER0.bestLapTime = time;
+        RACER0.time = menu->m_finTime.m_value;
         if (thresholds) {
-            int rank = RACER0_AT(int, 0x1140);
+            int rank = RACER0.lapTimeMedal;
             int i = 3;
             do {
                 if (thresholds[--i] >= time && (i > rank || rank == 4)) {
-                    RACER0_AT(int, 0x1140) = i;
+                    RACER0.lapTimeMedal = i;
                     break;
                 }
             } while (i != 0);

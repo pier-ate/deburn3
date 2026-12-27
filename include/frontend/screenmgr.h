@@ -823,11 +823,10 @@ public:
     void Update();
     void Release();
     bool Show();                        // 0x80290 (this on the stack, ret 4)
-    void RefreshPrompts();                  // 0x806D0 (this on the stack, ret 4): re-opens the +0xD80 prompt for the cursor item at +8
-public:
-    int  m_selection;                   // +0x04, cleared by state CB3MyBurnoutProgressState's init
-private:
-    char m_data[0x24];
+    void RefreshPrompts();                  // 0x806D0 (this on the stack, ret 4): opens the prompts again for the cursor's item
+    int        m_selection;             // +0x04, cleared by state CB3MyBurnoutProgressState's init
+    CFeListPos m_list;                  // +0x08
+    CMenuItem  m_items[4];              // +0x0C
 };
 
 // size <= 0x4
@@ -1024,9 +1023,9 @@ public:
     void Release();
     bool Activate();                    // 0x85440 (this in EAX): becomes the current screen
 
-    int  m_selection;                   // +0x04
-private:
-    char m_data[0x14];
+    int        m_selection;             // +0x04
+    CFeListPos m_list;                  // +0x08
+    CMenuItem  m_items[2];              // +0x0C
 };
 
 // size <= 0x54

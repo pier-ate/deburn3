@@ -103,7 +103,7 @@ void CB3CrashNavPage::ShowTexts(bool state, bool title)
     }
     if (title) {
         if (g_widgetMgr.m_heading.m_active) {
-            g_widgetMgr.m_heading.Raw < const unsigned short * > (0x20) = a;
+            g_widgetMgr.m_heading.m_newText = a;
         } else {
             g_widgetMgr.m_heading.SetText(0xE, a);
         }
@@ -278,10 +278,10 @@ void CB3CrashNavPage::Update()
             g_sfx.PlaySelect();
             g_widgetMgr.m_globe.m_stateTime = 0.0f;
             g_widgetMgr.m_globe.m_state = 5;
-            if (g_widgetMgr.m_vSelect.Raw<float>(0xC4) < 0.0f)
-                g_widgetMgr.m_vSelect.Raw<float>(0xC4) = 0.0f;
-            g_widgetMgr.m_vSelect.Raw<char>(0xD2) = 1;
-            g_widgetMgr.m_vSelect.Raw<char>(0xD3) = 1;
+            if (g_widgetMgr.m_vSelect.m_slideTime < 0.0f)
+                g_widgetMgr.m_vSelect.m_slideTime = 0.0f;
+            g_widgetMgr.m_vSelect.m_slidingOut = true;
+            g_widgetMgr.m_vSelect.m_keepSelected = true;
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
@@ -337,7 +337,7 @@ void CB3CrashNavPage::Update()
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
-                *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
+                g_frontEnd.m_232 = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -513,10 +513,10 @@ void CB3CrashNavPage::Update()
             g_sfx.PlaySelect();
             g_widgetMgr.m_globe.m_stateTime = 0.0f;
             g_widgetMgr.m_globe.m_state = 5;
-            if (g_widgetMgr.m_vSelect.Raw<float>(0xC4) < 0.0f)
-                g_widgetMgr.m_vSelect.Raw<float>(0xC4) = 0.0f;
-            g_widgetMgr.m_vSelect.Raw<char>(0xD2) = 1;
-            g_widgetMgr.m_vSelect.Raw<char>(0xD3) = 1;
+            if (g_widgetMgr.m_vSelect.m_slideTime < 0.0f)
+                g_widgetMgr.m_vSelect.m_slideTime = 0.0f;
+            g_widgetMgr.m_vSelect.m_slidingOut = true;
+            g_widgetMgr.m_vSelect.m_keepSelected = true;
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
@@ -582,13 +582,13 @@ void CB3CrashNavPage::Update()
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
                 g_feFade.m_pad = g_game.input.acceptPad;
-                *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
+                g_frontEnd.m_232 = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 if (g_sfx.m_started) {
-                    *((char *)&g_game + 0x2D09A) = 0;   // 0x004D423A
+                    g_frontEnd.m_232 = false;   // 0x004D423A
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = 3;
                     g_feFade.m_result = 0;

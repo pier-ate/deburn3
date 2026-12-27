@@ -99,7 +99,7 @@ static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 static __forceinline int CarShowNumCars()
 {
     if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        return *(int *)((char *)&g_widgetMgr.m_carousel + 0x24C);   // 0x55633C
+        return g_widgetMgr.m_carousel.m_countB;                    // 0x55633C
     return g_widgetMgr.m_carousel.m_count;                         // 0x556338
 }
 
@@ -139,7 +139,7 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isT
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_background.m_handle = 0;
-    CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_background + 0x10), g_feFade.m_white);
+    CarShowCopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_promptBar.Refresh();
@@ -381,8 +381,8 @@ void CB3CarSelectPage::RefreshPrompts()
         m_helpStale = false;
     }
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
-    unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
-    int old = w.Raw<int>(0x18);
+    unsigned __int64 mask = w.m_prompts;
+    int old = w.m_flagBoxFlags;
     int flags = 0;
     if (g_widgetMgr.m_carousel.m_state == 0) {
         if (g_widgetMgr.m_carousel.m_pos < g_widgetMgr.m_carousel.m_count - 1)

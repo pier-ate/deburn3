@@ -324,7 +324,11 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 // signed byte at 0x4AED45). Only the fields the lobby screen reads.
 struct COnlinePlayerInput
 {
-    char  m_pad00[0x28];
+    char  m_pad00[0x10];
+    short m_left;                       // +0x10 left
+    char  m_pad12[0x1c - 0x12];
+    short m_right;                      // +0x1C right
+    char  m_pad1e[0x28 - 0x1e];
     short m_up;                         // +0x28 up (0xA0BF0)
     char  m_pad2a[0x34 - 0x2a];
     short m_down;                         // +0x34 down
