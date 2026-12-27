@@ -1213,7 +1213,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
             nx = s->m_track->m_nodes[nx].m_next[1];
         }
     }
-    if (*((unsigned char *)m_racer + 0x1B90))
+    if (m_racer->m_aimAtTarget)
         return;
     for (i = 0; i < 1; i++) {
         CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;

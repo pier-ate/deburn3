@@ -329,7 +329,7 @@ __forceinline void CPlayerCar::UnpackControls()
     m_brake = (float)(in->m_netPedals >> 5) * 0.14285715f;
     m_steer = (float)in->m_netSteer * 0.007874016f;
     m_buttons = 0;
-    if (*((char *)&g_graphicsManager + 0xC))
+    if (g_graphicsManager.m_mirrored)
         m_steer = 0.0f - m_steer;
     if ((in->m_netButtons & 8) && m_gearbox.m_gear > 0)
         m_buttons = 4;

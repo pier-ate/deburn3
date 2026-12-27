@@ -10,7 +10,10 @@ struct CAIDriver
 {
     char        m_pad0000[0x40];
     CVec4       m_pos;                  // +0x40 (ai/aiarbitrator 0x16AE20)
-    char        m_pad0050[0x1920 - 0x50];
+    char        m_pad0050[0x18C4 - 0x50];
+    struct CRoadSeg *m_roadSegment;     // +0x18C4 the road under it (CRaceProgress::roadSegment, roadNode)
+    unsigned short m_roadNode;          // +0x18C8
+    char        m_pad18CA[0x1920 - 0x18CA];
     int         m_kind;                 // +0x1920 CRaceProgress::kind
     char        m_pad1924[0x2408 - 0x1924];
     float       m_targetSpeed;          // +0x2408 CB3AIDriver::m_targetSpeed (ai/b3aidriver.h)

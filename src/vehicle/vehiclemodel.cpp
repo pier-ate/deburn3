@@ -224,11 +224,16 @@ struct CPosHolder
 // The effect sub-object at model+0x2480.
 struct CModelFx
 {
-    char  pad000[0x11A];
+    char  pad000[0x118];
+    char  m_hasNewRecord;                  // +0x118
+    char  pad119;
     char  m_active;                        // +0x11A
     char  pad11B[0x224 - 0x11B];
     void *m_racer;                        // +0x224 back pointer to the model
     int   m_car;                        // +0x228
+    char  pad22C[0x334 - 0x22C];
+    int   m_itemsLeft;                     // +0x334
+    char  pad338[0x34C - 0x338];
 };
 struct CModelView
 {
@@ -308,9 +313,9 @@ struct CModelStateView
     char          pad0000[0x134C];
     int           m_raceState;               // +0x134C
     char          pad1350[0x2440 - 0x1350];
-    char         *m_car;                // +0x2440 (speed at +0xBC)
+    struct { char pad00[0xBC]; float m_speed; } *m_car;     // +0x2440
     char          pad2444[0x2480 - 0x2444];
-    char          m_fx[0x34C];          // +0x2480 (bytes +0x118, +0x11A, dword +0x334)
+    CModelFx      m_fx;                 // +0x2480
     char          pad27cc[0x27D0 - 0x2480 - 0x34C];
     int           m_playerIndex;               // +0x27D0
     float         m_stuckTime;               // +0x27D4
@@ -376,16 +381,16 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
 void CB3PlayerCar::Update()
 {
     CModelStateView *s = (CModelStateView *)this;
-    char *fx = s->m_fx;
-    if (fx[0x11A]) {
-        fx[0x118] = 0;
-        UpdateCrashCombo(fx);
-        *(int *)(fx + 0x334) = 0;
+    CModelFx *fx = &s->m_fx;
+    if (fx->m_active) {
+        fx->m_hasNewRecord = 0;
+        UpdateCrashCombo((char *)fx);
+        fx->m_itemsLeft = 0;
     }
     if (s->m_aiControlled) {
         ((CB3AICar *)this)->CB3AICar::Update();
         if (!m_crashing && ((CModelSlot1View *)this)->m_speedSpread < 0.5f
-            && 5.0f > *(float *)(s->m_car + 0xBC) * 2.2369363f
+            && 5.0f > s->m_car->m_speed * 2.2369363f
             && g_session && ((CSessionView *)g_session)->m_mode
             && ((CSessionView *)g_session)->m_mode->PlayerWaiting(m_playerIndex)) {
             if (s->m_stuckTime == -1.0f) {
@@ -600,7 +605,7 @@ void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
 CVec4 CB3PlayerCar::GetPosition()
 {
     if (m_watching)
-        return *(CVec4 *)(g_playerFlows[m_playerIndex].m_context + 0x30);
+        return *(CVec4 *)((SFlowPose *)g_playerFlows[m_playerIndex].m_context)->m_position;
     return m_pos;
 }
 
@@ -1140,9 +1145,9 @@ bool CB3RaceCar::Prepare()
         v->m_speedSample = 0;
         v->m_speedSpread = 0.0f; v->m_speedSample0 = 0.0f; v->m_speedSample1 = 0.0f; v->m_speedSample2 = 0.0f; v->m_speedSample3 = 0.0f;
         if (g_raceState.f10 | g_raceState.f0c) {    // f10 must stay first
-            ((CB3Score *)((char *)v + 0x10D0))->Prepare(v->m_slot);
+            ((CB3Score *)&((CRacer *)v)->progress)->Prepare(v->m_slot);
             if (!g_raceOver)
-                ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare((short)(unsigned)v->m_slot);
+                ((CB3FinishedScore *)&((CRacer *)v)->progress.finalScore)->Prepare((short)(unsigned)v->m_slot);
         }
         v->m_stoppedCrashing = true;
         v->m_keepBlur = false;
@@ -1462,16 +1467,16 @@ void DrawModel(CModelDrawView *m)
     CVec4 d;
     d.v = _mm_sub_ps(m->m_matrix.row[3].v, view->m_target->m_placement.pos.v);
     float distSq = LengthSq(d);
-    float t0 = g_graphicsManager.m_carLodDistances[2] * *(float *)((char *)view + 0x90);
+    float t0 = g_graphicsManager.m_carLodDistances[2] * ((SRenderView *)view)->lodScale;
     int lod;
     if (distSq > t0 * t0) {
         lod = 0;
     } else {
-        float t1 = g_graphicsManager.m_carLodDistances[1] * *(float *)((char *)view + 0x90);
+        float t1 = g_graphicsManager.m_carLodDistances[1] * ((SRenderView *)view)->lodScale;
         if (distSq > t1 * t1) {
             lod = 1;
         } else {
-            float t2 = g_graphicsManager.m_carLodDistances[0] * *(float *)((char *)view + 0x90);
+            float t2 = g_graphicsManager.m_carLodDistances[0] * ((SRenderView *)view)->lodScale;
             lod = distSq > t2 * t2 ? 2 : 3;
         }
     }
@@ -1546,7 +1551,7 @@ void CRacer::Retire(int reason)
     if (!g_64B30C) {
         *(CProgressCopy *)&progress.finalScore = *(CProgressCopy *)&progress;
         if (reason == 1) {
-            int *counter = (int *)((char *)&g_raceState + 8);
+            int *counter = &g_raceState.numFinished;
             ++*counter;
             progress.finalScore.rank = (short)*counter;
         }

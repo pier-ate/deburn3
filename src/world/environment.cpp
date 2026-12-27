@@ -39,6 +39,7 @@
 
 // The block at m_sunTexA is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
+#include "render/radialblur.h"
 #include "game/raceobj.h"               // g_race.trackList
 #include "gamemodes/memorytable.h"
 
@@ -303,7 +304,7 @@ void CEnvironment::Update(float dt)
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);
-        *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = *(const int *)&m_entries[i].m_fogEnd;
+        *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->f90 = *(const int *)&m_entries[i].m_fogEnd;
     }
 }
 
@@ -443,7 +444,7 @@ void CEnvironment::RenderBackdropTexture()
     C2DTexture *tex = (C2DTexture *)g_sunTexA;
     if (tex) {
         g_2dBoundTexture = tex;
-        if (*((unsigned char *)tex + 0x69) > 0)
+        if (((CPackedTexture *)tex)->m_numSurfaces > 0)
             D3DDevice_SetPalette(0, tex->palette);
     } else {
         g_2dBoundTexture = 0;

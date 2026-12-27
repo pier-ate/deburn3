@@ -23,6 +23,7 @@
 #include "vehicle/playercar.h"
 #include "traffic/carbody.h"
 #include "vehicle/poolcar.h"
+#include "game/racers.h"
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krTowRestLength     = 0.3f;
@@ -317,8 +318,6 @@ static __forceinline float RandStep(CRandom *r)
     return (float)(unsigned)r->a * g_breakerRandScale;
 }
 
-template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
-
 // FUNCTION: 0x00121560
 // Engine and gearbox for one frame: changes gear, moves the engine speed towards what the wheels turn it at (with the
 // rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle, `wheel` the wheels'
@@ -326,8 +325,8 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // `w` must be made in two statements, products must have the parameter first, and the cases must keep their order.
 float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 {
-    float &revCur = At<float>(this, 0x40);      // m_modelAndTilt / m_38 hold floats here (rev limit current / base)
-    const float &revMax = At<float>(this, 0x38);
+    float &revCur = m_currentMaxRpm;
+    const float &revMax = m_maxRpm;
     if (boost && pedal < 0.9f)
         pedal = 0.9f;
     int gear = m_gear;
@@ -445,10 +444,10 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
         load = (limit - m_engineSpeed) / limit;
     if (boost) {
         CCarView *car = m_owner;
-        if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
-            char *state = At<char *>(car, 0x13F4) + 0x10D0;    // the racer's member object at +0x10D0
-            float gap = At<float>(state, 0xC) - At<float>(state, 0xF0);
-            if (At<char>(state, 0x121))
+        if (car->m_speed * 2.2369363f < car->m_maxSpeedInBoost) {
+            CRaceProgress *state = &car->m_racer->progress;
+            float gap = state->time - state->boostBar.m_startTime;
+            if (state->boostBar.m_locked)
                 load = m_boost + 1.0f;
             else if (gap < m_boostRange)
                 load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;

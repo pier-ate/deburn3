@@ -1097,11 +1097,11 @@ float TrafficCarLaneOffset(CTrafficCar *car)
     }
     if (car->m_flags & 1) {
         int i = (int) car->pathParam;
-        const char *row = (const char *) path->curve.m_table->lanePoints + i * 18;
-        car->sidePathA = row[0xE];
-        car->sidePathB = row[0xF];
-        car->sidePointA = *(const unsigned short *)(row + 4);
-        car->sidePointB = *(const unsigned short *)(row + 6);
+        const CLanePoint *row = (const CLanePoint *) path->curve.m_table->lanePoints + i;
+        car->sidePathA = row->link[2];
+        car->sidePathB = row->link[3];
+        car->sidePointA = row->offset[2];
+        car->sidePointB = row->offset[3];
     }
     if (!done) {
         {

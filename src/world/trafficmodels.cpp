@@ -1629,7 +1629,7 @@ void UpdateTrafficSystem(void *traffic)
             rcs[r] = rc;
             unsigned short p = ((CRacerCalls *)rc)->Progress();
             progress[r] = p;
-            float v = *(float *)((char *)rc + 0x1358);
+            float v = rc->progress.cleanDistance;
             if (v > best) {
                 leadProgress = p;
                 leadLap = (unsigned char)(rc->progress.lap + 1);

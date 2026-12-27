@@ -197,7 +197,7 @@ static __forceinline unsigned char ViewVisible(SCarDefinition *def)
 static __forceinline float LodDist2(float lod)
 {
     float d = lod;
-    d *= *(float *)((char *)g_graphicsManager.m_currentView + 0x90);    // behind the camera: the view's scale of the distances
+    d *= ((SRenderView *)g_graphicsManager.m_currentView)->lodScale;
     return d * d;
 }
 #include "world/trafficjunction.h"

@@ -253,8 +253,8 @@ void RegisterScoreTuning()
     RegisterScoreInt(g_nearMissAwards, "Near Miss Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_positionPoints,"Take Race Position BP", "Score/Burnout Points", 5);
     RegisterScoreInt(g_takedownChainPoints, "Double Takedown BP", "Score/Burnout Points", 4);
-    RegisterScoreInt((char *)g_takedownChainPoints + 0x10, "Takedown Spree BP", "Score/Burnout Points", 4);
-    RegisterScoreInt((char *)g_takedownChainPoints + 0x20, "Double Revenge BP", "Score/Burnout Points", 2);
+    RegisterScoreInt(&g_takedownChainPoints[4], "Takedown Spree BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(&g_takedownChainPoints[8],"Double Revenge BP", "Score/Burnout Points", 2);
     RegisterScoreInt(g_roadRageTakedownPoints, "Road Rage Takedown BP", "Score/Burnout Points", 8);
 
     RegisterScoreFloat(g_airMinima, "Air Category Minima (Metres)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
@@ -491,8 +491,8 @@ void UnregisterScoreTuning()
     UnregisterValue(g_nearMissAwards);
     UnregisterValue(g_positionPoints);
     UnregisterValue(g_takedownChainPoints);
-    UnregisterValue((char *)g_takedownChainPoints + 0x10);
-    UnregisterValue((char *)g_takedownChainPoints + 0x20);
+    UnregisterValue(&g_takedownChainPoints[4]);
+    UnregisterValue(&g_takedownChainPoints[8]);
     UnregisterValue(g_roadRageTakedownPoints);
     UnregisterValue(g_airMinima);
     UnregisterValue(g_oncomingMinima);

@@ -78,7 +78,11 @@ struct CCarView
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
     unsigned char m_collisionOff;          // +0x1353
-    char          pad1354[0x2424 - 0x1354];
+    char          pad1354[0x13D4 - 0x1354];
+    float         m_maxSpeedInBoost;    // +0x13D4
+    char          pad13D8[0x13F4 - 0x13D8];
+    struct CRacer *m_racer;             // +0x13F4 (game/racers.h)
+    char          pad13F8[0x2424 - 0x13F8];
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
     char          pad2429[3];

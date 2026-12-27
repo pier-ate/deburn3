@@ -358,7 +358,7 @@ struct CTagView
     float        farZ;                  // +0x88
 };
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
-#define TAG_CLIP_MATRIX (*(const CMatrix *)((const char *)&g_graphicsManager + 0x580))
+#define TAG_CLIP_MATRIX (*(const CMatrix *)g_graphicsManager.m_viewProjMatrix)
 struct CTagV3 { float x, y, z; };       // a point without w (RwV3d-like)
 struct CTagV4 { float x, y, z, w; };    // an unaligned 4-vector (movups store)
 

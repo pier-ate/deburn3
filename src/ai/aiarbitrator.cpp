@@ -140,7 +140,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         m_steerDist = m_cruiseDist;
         return;
     }
-    if (*((char *)m_racer + 0x1B61)) {
+    if (((CAIAvoidRacer *)m_racer)->m_diverted) {
         RiskAlong(map, view, (char *)m_racer, &a, &b, &c);
         x = a * 0.5f;
         y = b * 0.5f;

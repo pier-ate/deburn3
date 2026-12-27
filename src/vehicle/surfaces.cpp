@@ -533,7 +533,7 @@ bool ResetEntityTable(CVehicleBank *bank)
     for (int i = 0; i < bank->m_numCars[2]; i++) {
         CNetRacerSlot *net = &NetRacerSlots()[i];
         table->InitRacerSlot((CRacer *)net, i);
-        *(CBankCarB **)((char *)g_netPlayers[net->m_player] + 0x6F4) = &bank->m_groupB[i];
+        ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_groupB[i];
         bank->m_numSlots++;
     }
     if (!((CSessionView *)g_session)->m_peer->Active()) {
@@ -1325,8 +1325,8 @@ void __stdcall CarPropResponse(void *world, CSlotContact *pair)
     CONV_STACK(pair);
     CCarObject *objA = pair->a->obj;
     CEntitySlot *const *slots = &pair->a;       // the pair's two slots as an array: a, b; must stay
-    int hullA = *(int *)((char *)slots[0] + 8);
-    void *hullB = *(void **)((char *)slots[1] + 8);
+    int hullA = (int)slots[0]->box;
+    void *hullB = (void *)slots[1]->box;
     if (CrashedPairHulls(slots[1], objA, hullB, hullA)) {
         if (SlotIsRacer(pair->a))
             HandlePropHit(&objA->racer->progress);

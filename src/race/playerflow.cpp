@@ -243,7 +243,7 @@ static inline unsigned __int64 MvpRacerId(int racer)
 // The chase shots at CB3PlayerCameraManager+0x370 and +0x398 (0x28 bytes each).
 struct CFlowChaseShot : CFlowState
 {
-    char            *m_placement;              // +0x08 the racer's replay slot, +0x60
+    char            *m_placement;       // +0x08 the third placement (0x30 bytes each) in the racer's replay slot
     unsigned __int64 m_id;              // +0x10
     char             m_pad18[8];
     int              m_racer;           // +0x20

@@ -108,7 +108,6 @@ static __forceinline void DetachSound(int part, CCarView *other)
     g_trackAudio.PlayPartRemove(part, &other->m_matrix->row[3], 100.0f);
 }
 
-static inline int &FlowCounter(CB3CrashAnalyser &r) { return *(int *)((char *)&r + 0x1038); }
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/carentity.h"
@@ -417,12 +416,12 @@ void CB3VehiclePhysics::Arm(char value, int)
         m_armed = true;
         m_atRest = false;
         if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
-            FlowCounter(g_flowRecords[0])++;
+            g_flowRecords[0].m_1038++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
         }
         if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
-            FlowCounter(g_flowRecords[1])++;
+            g_flowRecords[1].m_1038++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
         }

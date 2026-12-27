@@ -1040,7 +1040,7 @@ void CVehicle::GetDrivingControls()
         c->m_buttons |= 2;
     if (pad->Button18() > 0.1f)
         c->m_buttons |= 0x10;
-    if (*((char *)&g_graphicsManager + 0xC))
+    if (g_graphicsManager.m_mirrored)
         c->m_steer = 0.0f - c->m_steer;
     bool boosting = c->m_autoBoost;
     if (c->m_racer->m_boostLocked && c->m_racer->m_boosting)
@@ -1183,9 +1183,9 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
     if (!g_noFrontEndReturn) {
         int slot = car->m_racer->m_playerIndex;
 #if defined(_M_IX86) && _MSC_VER < 1400
-        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();
+        const CMatrix *m = &((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();
 #else
-        const CMatrix &mRef = ((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();     // the reference keeps the temporary alive
+        const CMatrix &mRef = ((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();     // the reference keeps the temporary alive
         const CMatrix *m = &mRef;
 #endif
         CMatrix m2;

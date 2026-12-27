@@ -130,7 +130,7 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     BindDrawTexture((void *)material);
     g_debugQuadAlpha = 0.25f;
     RwXbSetRenderState(0x3D, 0x3F);
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(6, 4, (int)verts, 0x20);
     ResetAlphaBlend();
 }

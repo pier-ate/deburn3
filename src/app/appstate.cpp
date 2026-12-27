@@ -125,7 +125,7 @@ void CAppState::DrawDebug()
     if (g_420C60 > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
         ResetAlphaBlend();
         g_420C60 = 0;
@@ -145,7 +145,7 @@ void CLine3D::Draw(const CColourF *colour)
             g_420C60--;
         BeginDebugDraw();
         BindDrawTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
         ResetAlphaBlend();
         g_420C60 = 0;

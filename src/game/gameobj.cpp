@@ -1446,7 +1446,7 @@ bool CTaskLink::Start()
             g_gameData.m_eventSet = true;
         }
         SetWorldTrackID(&g_world, data->track);
-        float *view = (float *)((char *)&g_graphicsManager + 0x68);
+        float *view = g_graphicsManager.m_carLodDistances;
         view[0] = 15.0f;
         view[1] = 30.0f;
         view[2] = 60.0f;

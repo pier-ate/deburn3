@@ -44,6 +44,7 @@ const float krBrakeMargin    = 1.02f;
 #include "core/assign.h"
 #include "ai/aispline.h"
 #include "ai/aicar.h"
+#include "ai/aidriver.h"
 #include "audio/sound3d.h"
 #include "core/normaliseone.h"
 #include <math.h>
@@ -669,20 +670,20 @@ static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsi
 }
 
 // The driver's road position (CB3AIDriver +0x18C4 segment, +0x18C8 node), read fresh at each use as the game does.
-static __forceinline CRoadSeg *DriverRoadSeg(const char *drv)
+static __forceinline CRoadSeg *DriverRoadSeg(const CAIDriver *drv)
 {
-    return *(CRoadSeg *const *)(drv + 0x18C4);
+    return drv->m_roadSegment;
 }
-static __forceinline unsigned short DriverRoadNode(const char *drv)
+static __forceinline unsigned short DriverRoadNode(const CAIDriver *drv)
 {
-    return *(const unsigned short *)(drv + 0x18C8);
+    return drv->m_roadNode;
 }
 
 // UpdateCurrentSegment's view of the planner: the road position it keeps.
 struct SPlannerRoad
 {
     char           pad0[0x04];
-    const char    *m_driver;            // +0x004
+    const CAIDriver *m_driver;          // +0x004
     char           pad8[0x1D4 - 0x08];
     CRoadSeg      *m_seg;               // +0x1D4
     unsigned short m_node;              // +0x1D8
@@ -734,9 +735,9 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
 {
     SPlannerRoad &road = *(SPlannerRoad *)pl;
-    const char *drv = road.m_driver;
-    const char *car = *(const char *const *)(drv + 0x2440);
-    CVec4 carPos = *(const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
+    const CAIDriver *drv = road.m_driver;
+    const CCarEntity *car = drv->m_car;
+    CVec4 carPos = car->m_matrix->row[3];
     if (road.m_node == 0xFFFF) {
         // The driver's segment/node are read again where the game reads them (no local copies).
         CRoadSeg *dseg = DriverRoadSeg(drv);
@@ -767,7 +768,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     const CVec4 *P = (const CVec4 *)g_pickupState[4];
                     CVec4 c = Vec4Add(Vec4Add(Vec4Add(P[w[0]], P[w[1]]), P[w[2]]), P[w[3]]);
                     c *= 0.25f;
-                    c = Vec4Sub(*(const CVec4 *)(drv + 0x40), c);
+                    c = Vec4Sub(drv->m_pos, c);
                     CVec4 right;
                     dseg->GetRightVector(dnode, &right);
                     if (c.Dot(right) > 0.0f) {
@@ -823,8 +824,8 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     road.m_node = next;
                 } else {
                     road.m_node = 0xFFFF;
-                    const char *ent = *(const char *const *)(road.m_driver + 0x2440);
-                    CVec4 pos = *(const CVec4 *)(*(const char *const *)(ent + 0x204) + 0x30);
+                    const CCarEntity *ent = road.m_driver->m_car;
+                    CVec4 pos = ent->m_matrix->row[3];
                     FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_lane, &pos, (signed char)road.m_lane);
                 }
             }
@@ -861,7 +862,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     road.m_node = 0xFFFF;
                     // The returned position must be passed directly, without a local.
                     FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_lane,
-                                                      &(const CVec4 &)(*(CCarEntity *const *)(road.m_driver + 0x2440))->GetPosition(),
+                                                      &(const CVec4 &)road.m_driver->m_car->GetPosition(),
                                                       (signed char)road.m_lane);
                 }
             }
@@ -2211,8 +2212,8 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     return true;
 }
 
-// The planner of a spline block's driver (CB3AICar::m_planner).
-#define PLANNER_OF(block) ((CAIPlanner *)((char *)((CAISplineBlock *)(block))->m_racer + 0x1A00))
+// The planner of a spline block's driver.
+#define PLANNER_OF(block) (&((CB3AICar *)((CAISplineBlock *)(block))->m_racer)->m_planner)
 
 // FUNCTION: 0x00178b80
 // Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)

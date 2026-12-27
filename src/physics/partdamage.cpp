@@ -2102,7 +2102,7 @@ void CPartDyn::WearByHit(float a)
         {
             {
                 int i = 0;
-                while (i < *(signed char *)(src + 0xc)) {
+                while (i < ((SCarPartModel *)src)->numParts) {
                     {
                         float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int)m_pose + (i << 1) * 2 * 16 + 0x1b0));
                         if (d < 0.0f)
@@ -2113,10 +2113,10 @@ void CPartDyn::WearByHit(float a)
                 }
             }
         }
-        if ((*(float *)((char *)m_owner->m_model + 0xe94) + *(float *)((char *)m_owner->m_model + 0xe84)) * krPartHalf > *(float *)((char *)this + 0x144)) {
+        if ((((SCarPartModel *)m_owner->m_model)->anchorB.y + ((SCarPartModel *)m_owner->m_model)->anchorA.y) * krPartHalf > *(float *)((char *)this + 0x144)) {
             {
                 int i = 0;
-                if (i < *(signed char *)((char *)m_owner->m_model + 0xd)) {
+                if (i < ((SCarPartModel *)m_owner->m_model)->numWheels) {
                     do {
                         d2 = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
                         if (d2 < 0.0f) {
@@ -2128,7 +2128,7 @@ void CPartDyn::WearByHit(float a)
                             }
                         }
                         i++;
-                    } while (i < *(signed char *)((char *)m_owner->m_model + 0xd));
+                    } while (i < ((SCarPartModel *)m_owner->m_model)->numWheels);
                 }
             }
         }

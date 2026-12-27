@@ -286,7 +286,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
 {
     CONV_STACK(table);
     CONV_STACK(unused);
-    BlendPartSkin((char *)g_raceState.racers[index] + 0x390);
+    BlendPartSkin(&g_raceState.racers[index]->Damage().fx);
     SPropCar *car = (SPropCar *)g_slotCars[index].car;
     CMatrix *m = car->m_matrix;
     int bare = 0;
@@ -399,7 +399,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
         if ((&tbl->rec[i])->f[0] > 0.0f) {
             CRacer *racer = g_raceState.racers[i];
             SCarBody *car = (SCarBody *)g_slotCars[i].car;
-            ((CPartDyn *)((char *)car->damage + 0x300))->Update();
+            ((CPartDyn *)&car->damage->fx)->Update();
             (&tbl->rec[i])->f[0] = t = (&tbl->rec[i])->f[0] - step;
             if ((&tbl->rec[i])->f[2] > 0.0f)
                 (&tbl->rec[i])->f[2] = ((&tbl->rec[i])->f[2]) - dt;

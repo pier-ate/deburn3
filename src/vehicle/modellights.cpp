@@ -44,9 +44,6 @@ public:
     virtual unsigned int LightFlags();  // slot 15
 };
 
-// CRaceProgress+0x2DC (racer+0x13AC), for which game/racers.h has no field.
-static inline int RacerLapsToGo(const CRaceProgress &p) { return *(const int *)((const char *)&p + 0x2DC); }
-
 enum
 {
     kLightBrake     = 0x01,
@@ -81,7 +78,7 @@ void CVehicleModelSet::UpdateLights(int player)
         numRear = 0;
     }
     CRaceProgress &p = racer->progress;
-    if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
+    if ((flags & kLightLastLap) && p.numGatesPassed > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
         lastLap = true;
     if (kLightBrake & flags) {
         if (p.lap < 0 || (g_game.IsCrashMode() && !RacerNoAwards(racer))) {
@@ -96,7 +93,7 @@ void CVehicleModelSet::UpdateLights(int player)
             }
         }
     }
-    if ((flags & kLightAlt) && RacerLapsToGo(p) > 0 && p.lap >= 0) {
+    if ((flags & kLightAlt) && p.numGatesPassed > 0 && p.lap >= 0) {
         if (p.numLaps > 0 && p.lap >= p.numLaps - 1)
             flags = (flags & ~kLightAlt) | kLightLastLap;
     } else if (!lastLap) {

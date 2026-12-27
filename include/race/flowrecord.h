@@ -91,7 +91,7 @@ struct CB3CrashAnalyser : CSphereTree
     float       m_weights[10];      // +0x1008 the weight of each tree node (CFlowLeaf::m_weightSum)
     int         m_numEntries;       // +0x1030
     int         m_nextEntry;             // +0x1034
-    int         m_1038;             // +0x1038 0 at the start; below 3 the crash camera may come closer. Where it changes is not known.
+    int         m_1038;             // +0x1038 cars that this racer's crash set off (counted by CB3VehiclePhysics::Arm); below 3 the crash camera may come closer
     int         m_slot;             // +0x103C
     float       m_sinceAward;       // +0x1040 seconds since a car of the flow camera's path was counted
     int         m_ownerSlice;       // +0x1044 CRaceProgress::slice of the owner at the start

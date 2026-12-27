@@ -1455,7 +1455,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_app.DrawDebug();
     if (g_game.pausedBy == -1)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
-                    Field<unsigned char>(&g_game, 0x295C6 + flag * 0xC50));
+                    *(unsigned char *)&g_playerFlows[flag].m_cutThisFrame);
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740): the sun-flare quads.
     if (g_environment.m_loaded && g_environment.m_hasFlare)
@@ -1600,7 +1600,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     g_environment.SpawnSunFlare();
     if (g_game.pausedBy == -1)
         LobbyBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
-                   Field<unsigned char>(&g_game, 0x295C6));
+                   *(unsigned char *)&g_playerFlows[0].m_cutThisFrame);
     g_environment.SpawnFlareA();
     if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
