@@ -7,6 +7,7 @@
 #include "net/netmsg.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/xnetlink.h"           // CNetTransport
+#include "cg1/netpeers.h"           // SPeerLink
 
 enum
 {
@@ -23,7 +24,38 @@ struct SNetMsgSlot
     int            state;       // +0x00 (2: in use)
     int            size;
     CNetMsgHeader *msg;         // +0x08
-    int            pad[3];
+    // Of the messages that arrive only (m_outSlots); functions and argument as RegisterMessageType got them.
+    int            handler;     // +0x0C called with a reliable message
+    int            ackHandler;  // +0x10 called when the other console took or refused ours
+    int            arg;         // +0x14 the last argument of both
+};
+
+// A reliable message that is sent again until the other console confirms it (0x14 bytes).
+struct SNetOutEntry
+{
+    int            playerId;    // +0x00 who gets it, -1 = none
+    int            size;        // +0x04
+    int            sentStamp;   // +0x08 the network clock when it was sent last, -1 = not yet
+    CNetMsgHeader *msg;         // +0x0C buffer slot of this entry
+    bool           done;        // +0x10 nothing to send again
+    char           pad11[3];
+
+    void Reset(CNetMsgHeader *m)
+    {
+        playerId = -1;
+        size = 0;
+        sentStamp = -1;
+        msg = m;
+        done = true;
+    }
+};
+
+// A reliable message that has come: keeps a second copy from being handled (12 bytes).
+struct SNetSeen
+{
+    int seq;
+    int stamp;
+    int type;
 };
 
 enum
@@ -69,8 +101,8 @@ struct SRingEntry;              // the same file: a received message that waits 
 struct CNetPlayer
 {
     void        *vtable;                        // +0x00 0x003AC6E8
-    int          pad4;
-    int          id;                            // +0x08
+    CNetTransport *m_transport;                 // +0x04 the session's
+    int          id;                          // +0x08
     struct CNetSession *m_session;              // +0x0C the session this player belongs to
     int          m_clock;                       // +0x10 the network clock at the last update
     char         m_addressText[16];             // +0x14 "a.b.c.d"
@@ -256,21 +288,33 @@ struct CNetSession
 {
     int            m_state0;                    // +0x00 (0x17 = in a game)
     bool           m_active;                    // +0x04
-    char           pad5[3];
+    bool           m_playersFinal;              // +0x05 the player list is complete (FinalisePlayerList)
+    char           pad6[2];
     CNetPlayer    *m_players[NET_MAX_PLAYERS];  // +0x08
     int            m_numPlayers;                // +0x28
-    char           pad2c[0x50 - 0x2c];
+    CNetPlayer    *m_unusedPlayers[NET_MAX_PLAYERS];    // +0x2C the player objects that nobody uses
+    int            m_numUnusedPlayers;          // +0x4C
     CNetPlayer    *m_previousPlayers[NET_MAX_PLAYERS];  // +0x50 the players before the list was made anew
     int            m_numPreviousPlayers;        // +0x70
-    char           pad74[4];
-    int            m_localPlayerId;             // +0x78
+    int            m_maxPlayers;                // +0x74 number of player objects
+    int            m_localPlayerId;            // +0x78
     CNetTransport *m_transport;                 // +0x7C
     int            m_hostPlayerId;              // +0x80
-    char           pad84[0x88 - 0x84];
+    int            m_outMsgSize;                // +0x84 size of one message buffer of m_out
     int            m_clockStart;                // +0x88 (low 16 bits of g_netClock when the game starts)
-    char           pad8c[0x3a0 - 0x8c];
+    unsigned char  m_gameId;                    // +0x8C stamped on every message; others are thrown away (SetGameID)
+    char           pad8d[3];
+    void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);     // +0x90 a player's address changed
+    void         (*m_ackHook)(int seq, int type, int stamp);    // +0x94 a reliable message was confirmed
+    char          *m_outMsgPool;                // +0x98 the message buffers of m_out
+    int            m_outMsgPoolSize;            // +0x9C
+    SNetOutEntry   m_out[32];                   // +0xA0 reliable messages on their way
+    int            m_nextOut;                   // +0x320 where the search for a free one starts
+    SNetSeen       m_seen[10];                  // +0x324 the last reliable messages that came
+    int            m_nextSeen;                  // +0x39C next one to be overwritten
     CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
-    char           pad4e0[0x91b8 - 0x4e0];      // SPeerLink at +0x4E0, CNetComms (g_netComms) at +0xFAC
+    SPeerLink      m_peerLink;                  // +0x4E0
+    char           padfac[0x91b8 - 0xfac];      // CNetComms (g_netComms) at +0xFAC
     struct VoipRefT *m_voip;                    // +0x91B8 CNetComms::m_voip
     char           pad91bc[0x92a8 - 0x91bc];
     CXNetLink   m_link;                        // +0x92A8 the Xbox Live link (g_xnetLink)
@@ -367,7 +411,7 @@ struct CNetSession
     void ConstructManager(const int *ids, int base, int total, int stride, int count);   // 0x1B7460 (this=EDI, count=EAX, ids=ECX, 3 stack args, ret 0xC): resets the session for `count` players and the 32 entries, then 0x4E0 link Init
     void DestructManager();                         // 0x1B79C0 (this=EAX): clears the player tables, state 0x19
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
-    bool IsOnlineFlag5() const { return pad5[0] != 0; }   // byte +0x05
+    bool IsOnlineFlag5() const { return m_playersFinal != 0; }   // byte +0x05
     void SetGameID(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4)
     void UpdateHostKeepAlive(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8)
     void SetNewHost(int id);                    // 0x0FCD60 (this=ESI, id=EAX)

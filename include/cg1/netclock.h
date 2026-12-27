@@ -61,7 +61,8 @@ public:
 
     SNetTimeMsg   m_request;            // +0x00
     SNetTimeMsg   m_reply;              // +0x20
-    char          m_pad40[0x10];
+    CNetSession  *m_session;            // +0x40
+    char          m_pad44[0x0C];
     float         m_roundTrip[4];       // +0x50
     float         m_offset[4];          // +0x60
     int           m_replies;            // +0x70

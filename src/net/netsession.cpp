@@ -455,8 +455,8 @@ void CNetSession::Release()
     bool linkClosed;
     do {
         m_transport = 0;
-        *(int *)(base + 0x94) = 0;
-        if (!((SPeerLink *)(base + 0x4E0))->Close()) {
+        m_ackHook = 0;
+        if (!m_peerLink.Close()) {
             linkClosed = false;
         } else {
             m_state0 = 0x18;
@@ -917,7 +917,7 @@ void CNetSession::RebuildPlayerList()
         m_numPreviousPlayers++;
         m_players[i] = 0;
     }
-    pad5[0] = m_numPlayers = 0;
+    m_playersFinal = m_numPlayers = 0;
     ((SLobbySlot19View *)(&m_lobby))->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
 }
 
@@ -1000,7 +1000,6 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 // parsed-address state, and frees the block at +0x30E1C.
 void CNetSession::ResetNATStatusData()
 {
-    char *self = (char *)this;
     for (int i = 0; i < m_numPlayers; i++) {
         CNetPlayer *p = m_players[i];
         if (p) {
@@ -1008,7 +1007,7 @@ void CNetSession::ResetNATStatusData()
             p->m_lookupState = 0;
         }
     }
-    SPeerSlot *slot = (SPeerSlot *)(self + 0x4E0);
+    SPeerSlot *slot = m_peerLink.table.slots;
     for (int n = 8; n != 0; n--, slot++)
         slot->Reset(-1);
     void *block = m_probe;

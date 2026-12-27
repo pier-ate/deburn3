@@ -60,7 +60,7 @@ PIN_FUNC(strncpy);
 // 0x1B6DB0 CNetPlayer::Reset (netpeers.cpp, matching): the real body (this=ESI, owner=EAX).
 void CNetPlayer::Reset(int owner)
 {
-    pad4 = 0;
+    m_transport = 0;
     id = -1;
     ((int *)this)[3] = owner;
     strncpy((char *)this + 0x14, "0.0.0.0", 16);
@@ -220,9 +220,9 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
     outSlot->size = size;
     outSlot->state = id;
     outSlot->msg = out;
-    player->m_outSlots[player->m_numMsgSlots].pad[0] = a;
-    player->m_outSlots[player->m_numMsgSlots].pad[1] = b;
-    player->m_outSlots[player->m_numMsgSlots].pad[2] = c;
+    player->m_outSlots[player->m_numMsgSlots].handler = a;
+    player->m_outSlots[player->m_numMsgSlots].ackHandler = b;
+    player->m_outSlots[player->m_numMsgSlots].arg = c;
     in->Reset();
     if (out)
         out->Reset();
