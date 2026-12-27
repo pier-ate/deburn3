@@ -136,7 +136,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     r->Refresh();
     r->Resume(a);                       // 0x15a01b / 0x159e72
     g_sink = ((CB3BehaviourCluster *)r)->Prepare(o);     // virtual slot 2
-    r->Start(g_sink, (CRigOwner *)o, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
+    r->Start(g_sink, (CRigOwner *)o, &r->m_offset, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }
 
 

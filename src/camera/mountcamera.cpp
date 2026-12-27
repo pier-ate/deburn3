@@ -239,10 +239,10 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
 }
 
 // FUNCTION: 0x0015ef00
-// Releases the mount shot's replay camera slot (the 64-bit id at +0x10).
+// Releases the mount shot's replay camera slot.
 void CB3BehaviourRaceCarFollow::Destruct()
 {
-    ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x10));
+    ReleaseSlot(m_replaySlot);
 }
 float g_camFramesPerSec = 60.0f;                         // 0x003F720C
 float g_camMountFovHigh = 110.0f;                        // 0x003F7210

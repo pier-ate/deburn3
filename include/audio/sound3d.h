@@ -7,6 +7,7 @@
 #include <float.h>
 
 #include "core/vec4.h"
+#include "core/matrix.h"
 #include "game/racers.h"
 
 #include "audio/soundparams.h"         // CVec3f
@@ -64,8 +65,11 @@ struct CSound3D
 // The car object of a racer slot (g_racerSlots, 0x64B380): only its velocity is read here.
 struct CSlotCar
 {
-    char  pad00[0xB0];
-    CVec4 velocity;                     // +0xB0
+    char     pad00[0x70];
+    CMatrix  invMatrix;                 // +0x70 world to car
+    CVec4    velocity;                  // +0xB0
+    char     padC0[0x204 - 0xC0];
+    CMatrix *matrix;                    // +0x204 car to world (row 3 = position)
     // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
     void StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA);

@@ -90,67 +90,50 @@ static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
 // the ground (through the key line when `flag` is set); then hands `b` on.
-struct CRigOwner { char pad00[0x40]; CShotSubject *m_40; };
-struct CRigStartView                    // the fields Start writes that CCamRig does not name
+struct CRigCar                          // the car the rig looks at
 {
-    char        pad00[0x84];
-    CRigOwner *MATCH_VOLATILE m_owner;  // +0x84 (ONLY-MATCHING: volatile, it is read again after the stores)
-    char        pad88[0xC4 - 0x88];
-    int         m_c4;                   // +0xC4 flow record / stream index
-    int         m_c8;                   // +0xC8
-    char        padCC[0xD0 - 0xCC];
-    bool        m_d0;                   // +0xD0 use the key line
+    char     pad00[0x204];
+    CMatrix *m_matrix;                  // +0x204 (row 3 = position)
+    char     pad208[0x13F4 - 0x208];
+    CKeyObj *m_racer;                   // +0x13F4
 };
+struct CRigOwner { char pad00[0x40]; CRigCar *m_car; };     // CB3ChildBody (race/flowrecord.h)
+// ONLY-MATCHING: CCamRig::m_owner as a volatile, so that it is read again where it is used.
+#define OWNER_READ_LATE (*(CRigOwner *MATCH_VOLATILE *)&m_owner)
 void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(f); CONV_STACK(b); CONV_STACK(c); CONV_STACK(flag);
-    CRigStartView *v = (CRigStartView *)this;
     m_mode = mode;
-    v->m_owner = owner;
-    m_a0 = *pos;
-    m_b8 = f;
-    v->m_c8 = a;
-    v->m_c4 = c;
-    v->m_d0 = flag;
-    ((CCamCtl *)this)->Select(v->m_owner->m_40);
+    OWNER_READ_LATE = owner;
+    m_offset = *pos;
+    m_fov = f;
+    m_aim = a;
+    m_stream = c;
+    m_onKeyLine = flag;
+    ((CCamCtl *)this)->Select((CShotSubject *)OWNER_READ_LATE->m_car);
     CMatrix *m = &m_mat;
     m->row[0].v = g_vecX.v;
     m->row[1].v = g_vecY.v;
     m->row[2].v = g_vecZ.v;
     m->row[3].v = g_vecOrigin.v;
-    m_mat.row[3] = TransformPoint(m_look, m_a0);
+    m_mat.row[3] = TransformPoint(m_look, m_offset);
     CVec4 *p = &m_mat.row[3];           // must be taken behind the assignment
-    int c4 = v->m_c4;
+    int stream = m_stream;
     CVec4 r;
-    if (v->m_d0) {
-        CB3CrashAnalyser *rec = &g_flowRecords[c4];
+    if (m_onKeyLine) {
+        CB3CrashAnalyser *rec = &g_flowRecords[stream];
         CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
         r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
     } else {
-        r.v = SnapToGround(p, c4).v;
+        r.v = SnapToGround(p, stream).v;
     }
-    m_mat.row[3].y = m_a0.y + r.y;
+    m_mat.row[3].y = m_offset.y + r.y;
     Resume(*(float *)&b);
 }
 
 struct CB3ChildBody;
 struct CFlowShotCtl;
-
-struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
-struct CRefreshCar { char pad00[0x204]; CRefreshLive *m_live; char pad208[0x13F4 - 0x208]; CKeyObj *m_key; };
-struct CRefreshSubj { char pad00[0x40]; CRefreshCar *m_40; };
-struct CRigAimView                      // the fields Resume/Prepare read that CCamRig does not name
-{
-    char        pad00[0x84];
-    CRefreshSubj *m_owner;              // +0x84
-    char        pad88[0xB8 - 0x88];
-    float       m_b8;                   // +0xB8 smoothed pitch (degrees)
-    float       m_bc;                   // +0xBC
-    float       m_c0;                   // +0xC0
-    char        padC4[0xC8 - 0xC4];
-    int         m_c8;                   // +0xC8 camera kind
-};
 
 // Sign of x as +-1.0 (sign bit with the exponent of 1.0).
 static __forceinline float UnitSign(float x)
@@ -161,28 +144,27 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 // 0x0015A030; described at its FUNCTION line below. The number of named locals must stay as it is.
-void CCamRig::Resume(float dt)
+void CCamRig::Resume(float aspect)
 {
-    CRigAimView *v = (CRigAimView *)this;
-    if (v->m_c8 != 1 && v->m_c8 != 2 && v->m_c8 != 3) {
+    if (m_aim != RIGAIM_CHASE && m_aim != RIGAIM_CHASE_FAST && m_aim != RIGAIM_CHASE_PITCH) {
         CVec4 eye;
-        switch (v->m_c8) {
-        case 0:
-        case 4:
-            eye = v->m_owner->m_40->m_live->m_pos;
+        switch (m_aim) {
+        case RIGAIM_CAR_ONCE:
+        case RIGAIM_CAR:
+            eye = m_owner->m_car->m_matrix->row[3];
             break;
-        case 5: {
+        case RIGAIM_MIRROR: {
             CVec4 p;
-            p = m_a0;
+            p = m_offset;
             p.x = 0.0f - p.x;
             p.z = 0.0f - p.z;
             eye = TransformPoint(m_look, p);
             break;
         }
-        case 6: {
-            CVec4 dir = m_90;
-            dir.w = v->m_bc;
-            Solve(&eye, &dir, &m_look, v->m_c0, 0.0f);
+        case RIGAIM_POINT: {
+            CVec4 dir = m_carPos;
+            dir.w = m_aimDistance;
+            Solve(&eye, &dir, &m_look, m_aimAngle, 0.0f);
             break;
         }
         }
@@ -190,7 +172,7 @@ void CCamRig::Resume(float dt)
         return;
     }
     CVec4 d;
-    d.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
+    d.v = _mm_sub_ps(m_owner->m_car->m_matrix->row[3].v, m_mat.row[3].v);
     float len = d.Length();
     float yaw = ATan2(d.x, d.GetZ()) * RAD_TO_DEG;
     float s = d.y / len;
@@ -200,24 +182,24 @@ void CCamRig::Resume(float dt)
     else
         pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
     pitch = 0.0f - pitch;
-    if (v->m_c8 == 1 || v->m_c8 == 2) {
-        float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
-        Vec4Sub(v->m_owner->m_40->m_live->m_pos, m_mat.row[3]).Length();     // the game computes this distance too, and does not use it
-        v->m_b8 = (ClampF(AtanDeg(speed / Vec4Sub(v->m_owner->m_40->m_live->m_pos, m_mat.row[3]).Length()), g_camSlopeMin, g_camSlopeMax) - v->m_b8) * g_camSlopeBlend + v->m_b8;
+    if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
+        float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;     // metres the picture shows at the car
+        Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length();     // the game computes this distance too, and does not use it
+        m_fov = (ClampF(AtanDeg(shown / Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length()), g_camSlopeMin, g_camSlopeMax) - m_fov) * g_camSlopeBlend + m_fov;
     }
     float lim, step;
-    if (v->m_c8 == 2) {
-        lim = v->m_b8 * g_camLimitB;
-        step = v->m_b8 / dt * g_camStepB;
+    if (m_aim == RIGAIM_CHASE_FAST) {
+        lim = m_fov * g_camLimitB;
+        step = m_fov / aspect * g_camStepB;
     } else {
-        lim = v->m_b8 * g_camLimitA;
-        step = v->m_b8 / dt * g_camStepA;
+        lim = m_fov * g_camLimitA;
+        step = m_fov / aspect * g_camStepA;
     }
     if (Abs(pitch) > step)
         pitch = pitch - UnitSign(pitch) * step;
     else
         pitch = 0.0f;
-    if (v->m_c8 == 1 || v->m_c8 == 2) {
+    if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
         if (m_look.row[0].Dot(d) > 0.0f)
             yaw = yaw - lim;
         else
@@ -251,8 +233,9 @@ void CCamRig::Resume(float dt)
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
-// out: the rig, six: the camera kind (m_c8), e: its subject's owner, a: height, b: distance, c: pitch, ctl: the shot's basis,
-// idx: the flow record, one1: use the key line (d0), one2: `noGround`.
+// fov: really the angle round the car, out: the rig, six: what it looks at (ERigAim), e: the entry of its car, a: height,
+// b: distance, c: field of view, d: distance of the point looked at, ctl: the shot's basis, x74: the lens's aspect ratio (raw
+// bits), idx: the crash record, one1: use the key line, one2: `noGround`.
 void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
@@ -260,28 +243,28 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
     CCamRig *rig = (CCamRig *)out;
-    CRigStartView *v = (CRigStartView *)((CCamRig *)out);
+    CCamRig *v = (CCamRig *)out;        // must stay a second pointer
     CB3CrashAnalyser *rec;
-    rig->m_b0 = fov;
-    rig->m_b8 = c;
+    rig->m_angle = fov;
+    rig->m_fov = c;
     rig->m_mode = mode;
-    rig->m_b4 = a;
+    rig->m_height = a;
     v->m_owner = (CRigOwner *)e;
-    ((float *)rig)[0xbc / 4] = d;
-    ((float *)rig)[0xc0 / 4] = 180.0f + fov;
+    rig->m_aimDistance = d;
+    rig->m_aimAngle = 180.0f + fov;
     int shot = *(MATCH_VOLATILE int *)&idx;     // ONLY-MATCHING: volatile, read before the matrix copy
     rig->m_look = *(CMatrix *)ctl;
     {
-        *(&v->m_c8) = six;          // must stay in a block of its own
+        *(&v->m_aim) = six;         // must stay in a block of its own
     }
-    v->m_d0 = one1;
-    v->m_c4 = shot;
+    v->m_onKeyLine = one1;
+    v->m_stream = shot;
 
-    CVec4 *dir = &rig->m_90;
+    CVec4 *dir = &rig->m_carPos;
     dir->x = pos->x;
     dir->y = pos->y;
     dir->z = pos->z;
-    rig->m_90.w = b;
+    rig->m_carPos.w = b;
     {
         CMatrix *m = &rig->m_mat;
         m->row->v = g_vecX.v;
@@ -291,19 +274,19 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     }
     {
         CVec4 *p = &rig->m_mat.row[3];
-        Solve(p, dir, &rig->m_look, rig->m_b0, rig->m_b4);
-        rig->m_a0.v = TransformPoint(*look, *p).v;
+        Solve(p, dir, &rig->m_look, rig->m_angle, rig->m_height);
+        rig->m_offset.v = TransformPoint(*look, *p).v;
         if (!one2) {
             CVec4 r;
-            if (v->m_d0 != 0) {
-                rec = &g_flowRecords[v->m_c4];
+            if (rig->m_onKeyLine != 0) {
+                rec = &g_flowRecords[rig->m_stream];
                 CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
                 CVec4 tmp;
                 r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
             } else {
-                r.v = SnapToGround(p, v->m_c4).v;
+                r.v = SnapToGround(p, rig->m_stream).v;
             }
-            rig->m_mat.row[3].y = rig->m_a0.y;
+            rig->m_mat.row[3].y = rig->m_offset.y;
             rig->m_mat.row[3].y += r.y;
         }
     }
@@ -311,14 +294,13 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
 }
 
 // FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
-// Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
-// 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
+// Re-aims the rig matrix at what m_aim says; the three chasing kinds turn after the car: the yaw is turned
 // toward it by a capped step, the pitch toward its slope, then the roll is levelled. (The body stands behind Start above.)
 #pragma inline_depth()
 #pragma inline_depth(0)
 
 // FUNCTION: 0x0015a710
-// Puts the rig at its angle and distance from the subject, and keeps that place relative to the subject (m_a0).
+// Puts the rig at its angle and distance from the subject, and keeps that place relative to the subject (m_offset).
 void CCamRig::UpdateLookPoint()
 {
     CMatrix look;
@@ -326,8 +308,8 @@ void CCamRig::UpdateLookPoint()
         look.row[i].v = m_look.row[i].v;
     NormaliseLook(&look);
     CVec4 *p = &m_mat.row[3];
-    Solve(p, &m_90, &m_look, m_b0, m_b4);
-    m_a0.v = TransformPoint(look, *p).v;
+    Solve(p, &m_carPos, &m_look, m_angle, m_height);
+    m_offset.v = TransformPoint(look, *p).v;
 }
 
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
@@ -337,41 +319,40 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
-// line in mode 0 when d0 is set, snapped otherwise); in mode 1 the drop below the key line is capped
+// line in mode 0 when m_onKeyLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
 // (45 for the 100th vehicle of the tour, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()
 {
-    CRigStartView *v = (CRigStartView *)this;
     {
         CVec4 eye;
         if (m_mode == 0) {
-            CShotSubject *s = (CShotSubject *)((CRefreshSubj *)v->m_owner)->m_40;
+            CShotSubject *s = (CShotSubject *)OWNER_READ_LATE->m_car;
             SubjectEye(s, &eye);
         } else {
-            eye.v = ((CRefreshSubj *)v->m_owner)->m_40->m_live->m_pos.v;
+            eye.v = m_owner->m_car->m_matrix->row[3].v;
         }
         m_look.row[3].v = eye.v;
-        m_90.x = eye.x;
-        m_90.y = eye.y;
-        m_90.z = eye.z;
+        m_carPos.x = eye.x;
+        m_carPos.y = eye.y;
+        m_carPos.z = eye.z;
     }
     UpdateLookPoint();
-    m_mat.row[3] = TransformPoint(m_look, m_a0);
+    m_mat.row[3] = TransformPoint(m_look, m_offset);
     CVec4 *p = &m_mat.row[3];
     if (m_mode == 0) {
         CVec4 r;
-        if (v->m_d0) {
-            CB3CrashAnalyser *rec = &g_flowRecords[v->m_c4];
+        if (m_onKeyLine) {
+            CB3CrashAnalyser *rec = &g_flowRecords[m_stream];
             r.v = KeyPoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {
-            r.v = SnapToGround(p, v->m_c4).v;
+            r.v = SnapToGround(p, m_stream).v;
         }
-        m_mat.row[3].y = m_a0.y + r.y;
+        m_mat.row[3].y = m_offset.y + r.y;
     } else if (m_mode == 1) {
         int idx = FindCrashEventIndex(g_tourEvent) + 1;
         CVec4 r;
-        r.v = KeyPoint(((CRefreshSubj *)v->m_owner)->m_40->m_key, p);
+        r.v = KeyPoint(m_owner->m_car->m_racer, p);
         float d = m_mat.row[3].y - r.y;
         if (idx == 100)
             d = MinF(d, g_camDropMaxTour);
@@ -383,22 +364,22 @@ void CCamRig::Refresh()
 #pragma inline_depth(0)
 
 // FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z
-// Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
-// kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
-// smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised (0xFF270).
+// Brings the rig matrix up to date for this frame: the fixed kinds look at their point like Resume;
+// the chasing kinds turn after the car by steps: the yaw and pitch towards it are capped by shares of the
+// field of view, the roll is levelled, and the basis is re-orthonormalised (0xFF270).
 // Must stay: the products in blocks of their own, and the angles through q and ang.
 #pragma inline_depth()
-void CCamRig::Prepare(float f)
+void CCamRig::Prepare(float aspect)
 {
-    CRigAimView *v = (CRigAimView *)this;
-    if (v->m_c8 == 0)
+    CCamRig *rig = this;                // must stay a second pointer
+    if (m_aim == RIGAIM_CAR_ONCE)
         return;
-    if (v->m_c8 == 1 || v->m_c8 == 2 || v->m_c8 == 3) {
-        CRefreshLive *live = v->m_owner->m_40->m_live;
+    if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST || m_aim == RIGAIM_CHASE_PITCH) {
+        CMatrix *car = m_owner->m_car->m_matrix;
         CMatrix look;
         look = m_mat;
         NormaliseLook(&look);
-        CVec4 *lp = &live->m_pos;
+        CVec4 *lp = &car->row[3];
         CVec4 d;
         d.v = TransformPoint(look, *lp).v;
         float len = d.Length();
@@ -407,18 +388,18 @@ void CCamRig::Prepare(float f)
         float pdeg = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
         float pn = 0.0f - pdeg;     // must stay a statement of its own, or the compiler folds the sign into the factor
         float lim, step;
-        if (v->m_c8 == 2) {
-            lim = g_camLimitB * v->m_b8;
-            step = g_camStepB * (v->m_b8 / f);
+        if (m_aim == RIGAIM_CHASE_FAST) {
+            lim = g_camLimitB * rig->m_fov;
+            step = g_camStepB * (rig->m_fov / aspect);
         } else {
-            lim = g_camLimitA * v->m_b8;
-            step = g_camStepA * (v->m_b8 / f);
+            lim = g_camLimitA * rig->m_fov;
+            step = g_camStepA * (rig->m_fov / aspect);
         }
-        if (v->m_c8 == 1 || v->m_c8 == 2) {
-            float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
+        if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
+            float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;
             CVec4 d3;
             d3.v = _mm_sub_ps(lp->v, m_mat.row[3].v);
-            v->m_b8 = (SlopeAngle(speed, d3.Length()) - v->m_b8) * g_camSlopeBlend + v->m_b8;
+            m_fov = (SlopeAngle(shown, d3.Length()) - m_fov) * g_camSlopeBlend + m_fov;
             if (Abs(yaw) > lim)
                 yaw = yaw - UnitSign(yaw) * lim;
             else
@@ -473,22 +454,22 @@ void CCamRig::Prepare(float f)
         m_mat.Orthonormalise();
     } else {
         CVec4 eye;
-        switch (v->m_c8) {
-        case 4:
-            eye = v->m_owner->m_40->m_live->m_pos;
+        switch (m_aim) {
+        case RIGAIM_CAR:
+            eye = m_owner->m_car->m_matrix->row[3];
             break;
-        case 5: {
+        case RIGAIM_MIRROR: {
             CVec4 p;
-            p = m_a0;
+            p = m_offset;
             p.x = 0.0f - p.x;
             p.z = 0.0f - p.z;
             eye = TransformPoint(m_look, p);
             break;
         }
-        case 6: {
-            CVec4 dir = m_90;
-            dir.w = v->m_bc;
-            Solve(&eye, &dir, &m_look, v->m_c0, 0.0f);
+        case RIGAIM_POINT: {
+            CVec4 dir = m_carPos;
+            dir.w = m_aimDistance;
+            Solve(&eye, &dir, &m_look, m_aimAngle, 0.0f);
             break;
         }
         }
@@ -505,7 +486,7 @@ static __forceinline void CamExportAlign16()
 }
 
 // FUNCTION: 0x0015b100
-// Brings the rig up to date and writes its pose and pitch to `out`. Must stay under inline_depth(1): FromMatrix is expanded,
+// Brings the rig up to date and writes its pose and field of view to `out`. Must stay under inline_depth(1): FromMatrix is expanded,
 // the GetQuat inside it is called.
 void CCamRig::Export(CCamOut *out)
 {
@@ -514,7 +495,7 @@ void CCamRig::Export(CCamOut *out)
     if (m_mode == 0 || m_mode == 1)
         Refresh();
     Prepare(out->m_40->m_74);
-    out->m_10 = m_b8;
+    out->m_10 = m_fov;
     out->Pose().FromMatrix(m_mat);
 }
 #pragma inline_depth(0)
@@ -524,23 +505,23 @@ void CCamRig::Export(CCamOut *out)
 // along its view direction by the distance to the target.
 bool CB3BehaviourCluster::Prepare(CCamOut *out)
 {
-    CMatrix *m = &m_mat;
+    CMatrix *m = &m_rig.m_mat;
     GetQuatOf(out->quat, *m);
     out->pos.v = m->row[3].v;
-    out->m_10 = m_c8;
-    if (m_dc == 0) {
-        m_1d0.v = _mm_setzero_ps();
+    out->m_10 = m_rig.m_fov;
+    if (m_rig.m_mode == 0) {
+        m_glideVelocity.v = _mm_setzero_ps();
         CVec4 d;
-        d.v = _mm_sub_ps(m_target.v, m_mat.row[3].v);
-        __m128 sq = _mm_mul_ps(m_mat.row[2].v, d.v);      // Dot, expanded by hand (inline_depth(0))
+        d.v = _mm_sub_ps(m_rig.m_look.row[3].v, m_rig.m_mat.row[3].v);
+        __m128 sq = _mm_mul_ps(m_rig.m_mat.row[2].v, d.v);      // Dot, expanded by hand (inline_depth(0))
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
         __m128 len = _mm_add_ss(sq, yzwx);
         __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
         len = _mm_add_ss(len, zwxy);
         float dist;
         _mm_store_ss(&dist, len);
-        m_1e1 = false;
-        m_1e0 = Place((CCamPath *)out, (int)out->m_40, dist, m_d4);
+        m_hasGoal = false;
+        m_moved = Place((CCamPath *)out, (int)out->m_40, dist, m_rig.m_stream);
     }
     return true;
 }
@@ -566,27 +547,27 @@ struct SSnapView
     char  last;                 // +0xD0
 };
 // FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVCB3BehaviourCluster@@M@Z
-// Critically damped step (Game Programming Gems 4's SmoothCD) of the pose (m_ac, m_c0, m_c4, m_c8) towards the
-// goal (m_18c, m_1a0, m_1a4, m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within
+// Critically damped step (Game Programming Gems 4's SmoothCD) of the rig's distance, angle, height and field of view towards
+// those of m_goal, with velocity m_glideVelocity; without a goal the movement dies away. The angle goal is wrapped to within
 // 180 degrees of the current angle. `step` must be one variable that is set twice, and `wrap` a statement of its own.
 void CamReseed(CB3BehaviourCluster *cam, float dt)
 {
     CVec4 cur;
-    cur.x = cam->m_ac;
-    cur.y = cam->m_c0;
-    cur.z = cam->m_c4;
-    cur.w = cam->m_c8;
+    cur.x = cam->m_rig.m_carPos.w;
+    cur.y = cam->m_rig.m_angle;
+    cur.z = cam->m_rig.m_height;
+    cur.w = cam->m_rig.m_fov;
     CVec4 goal;
-    if (cam->m_1e1) {
-        float d = cam->m_1a0 - cam->m_c0;
+    if (cam->m_hasGoal) {
+        float d = cam->m_goal.m_angle - cam->m_rig.m_angle;
         if (Abs(d) >= 180.0f) {
             float wrap = UnitSign(d) * -360.0f;
             d = wrap + d;
         }
-        goal.x = cam->m_18c;
-        goal.y = cam->m_c0 + d;
-        goal.z = cam->m_1a4;
-        goal.w = cam->m_1a8;
+        goal.x = cam->m_goal.m_carPos.w;
+        goal.y = cam->m_rig.m_angle + d;
+        goal.z = cam->m_goal.m_height;
+        goal.w = cam->m_goal.m_fov;
     } else {
         goal.v = cur.v;
     }
@@ -602,34 +583,31 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
     float decay = 1.0f / poly;
     CVec4 change = Vec4Sub(cur, goal);
     CVec4 step = change * omega;
-    step = Vec4Add(cam->m_1d0, step) * dt;
-    cam->m_1d0 = Vec4Sub(cam->m_1d0, step * omega) * decay;
+    step = Vec4Add(cam->m_glideVelocity, step) * dt;
+    cam->m_glideVelocity = Vec4Sub(cam->m_glideVelocity, step * omega) * decay;
     CVec4 pose = Vec4Add(goal, Vec4Add(change, step) * decay);
-    cam->m_ac = pose.x;
-    cam->m_c0 = pose.y;
-    cam->m_c4 = pose.z;
-    cam->m_c8 = pose.w;
+    cam->m_rig.m_carPos.w = pose.x;
+    cam->m_rig.m_angle = pose.y;
+    cam->m_rig.m_height = pose.z;
+    cam->m_rig.m_fov = pose.w;
 }
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0015b540 ?Update@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
 // Updates the camera for one frame: exports the rig pose, re-places the output along its view
-// direction by the distance to the followed car's eye (stored in m_1e0), and while following (mode 3) pulls
+// direction by the distance to the followed car's eye, and while following (mode 3) pulls
 // the rig position to the output position (0.1 m along the line to it unless it is already there).
 // The maths is written out because the function stands under inline_depth(0): CVec4::Normalise and IsNearZero are called.
-struct CRigEyeLive { char pad00[0x30]; CVec4 m_pos; };
-struct CRigEyeSubj { char pad00[0x204]; CRigEyeLive *m_live; };
-struct CRigEyeOwner { char pad00[0x40]; CRigEyeSubj *m_40; };
 void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 {
-    if (m_dc == 0) {
+    if (m_rig.m_mode == 0) {
         CamReseed(this, dt);
-        m_1e1 = false;
+        m_hasGoal = false;
     }
-    ((CCamRig *)((char *)this + 0x10))->Export(out);
-    const CVec4 *eye = &(*(CRigEyeOwner **)((char *)this + 0x94))->m_40->m_live->m_pos;
+    m_rig.Export(out);
+    const CVec4 *eye = &m_rig.m_owner->m_car->m_matrix->row[3];
     CVec4 d;
-    d.v = _mm_sub_ps(m_mat.row[3].v, eye->v);
+    d.v = _mm_sub_ps(m_rig.m_mat.row[3].v, eye->v);
     __m128 sq = _mm_mul_ps(d.v, d.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 len = _mm_add_ss(sq, yzwx);
@@ -639,19 +617,19 @@ void CB3BehaviourCluster::Update(CCamOut *out, float dt)
     t.v = _mm_sqrt_ss(t.v);
     float dist;
     _mm_store_ss(&dist, t.v);
-    m_1e0 = Place((CCamPath *)out, (int)out->m_40, dist, m_d4);
-    if (m_1e0 && m_dc == 3) {
+    m_moved = Place((CCamPath *)out, (int)out->m_40, dist, m_rig.m_stream);
+    if (m_moved && m_rig.m_mode == 3) {
         CVec4 pos;
         pos.v = out->pos.v;
         CVec4 diff;
-        diff.v = _mm_sub_ps(pos.v, m_mat.row[3].v);
+        diff.v = _mm_sub_ps(pos.v, m_rig.m_mat.row[3].v);
         if (IsNearZero(diff)) {
-            m_mat.row[3].v = pos.v;
+            m_rig.m_mat.row[3].v = pos.v;
         } else {
             diff.Normalise();
             float step = g_k3A69C4;
             __m128 s = _mm_load1_ps(&step);
-            m_mat.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(diff.v, s));
+            m_rig.m_mat.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(diff.v, s));
         }
     }
 }

@@ -724,7 +724,7 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
         CKeyHandle *h = (CKeyHandle *)o->m_18C4;
         float f;
         if (e->m_mode == 1)
-            f = *(float *)((char *)o + 0x18CC);
+            f = o->m_18CC;
         else
             f = h->Score(idx, (CKeyCtx *)&live->m_pos);
         *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);

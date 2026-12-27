@@ -59,7 +59,12 @@ struct CFlowCameraTrack : CFlowCamera
 // object as CB3BehaviourInterpolate (camera/flowtimercamera.h). Elapsed() (0x0015D6C0, this=ECX, result in XMM0) switches on `mode`.
 struct CFlowTimer
 {
-    char  pad000[0x160];
+    char  pad000[0x10];
+    char  startPose[0x50];              // +0x010 the pose of the camera left (a CCamOut, as the next three)
+    char  endPose[0x50];                // +0x060 the pose of the camera entered
+    char  beforePose[0x50];             // +0x0B0 of the camera before the one left (curve 2)
+    char  afterPose[0x50];              // +0x100 of the camera after the one entered (curve 2)
+    float followVelocityRaw[4];         // +0x150 a CVec4 (must stay an array: an aligned member would move the fields)
     char *owner;                        // +0x160
     float startTime;                         // +0x164
     float duration;                         // +0x168 (CB3PlayerCameraManager+0xA88)
@@ -141,7 +146,7 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_padC1A[0xC20 - 0xC1A];
     unsigned __int64 m_flags;           // +0xC20 (cleared by 0x1680E5)
     float            m_time;             // +0xC28
-    char             m_padC2C[0xC30 - 0xC2C];
+    float            m_timeNoSlowMo;    // +0xC2C the same without the slow motion
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
     char             m_padC38[0xC40 - 0xC38];

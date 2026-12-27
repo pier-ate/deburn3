@@ -83,7 +83,18 @@ static __forceinline float UnitSignF(float x)
 
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
-struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
+struct CAimRacer                        // the racer the camera follows
+{
+    char           pad00[0x10];
+    CVec4          m_right;             // +0x10 row 0 of its matrix
+    char           pad20[0x40 - 0x20];
+    CVec4          m_pos;               // +0x40 row 3
+    char           pad50[0x64 - 0x50];
+    float          m_speed;             // +0x64
+    char           pad68[0x18C4 - 0x68];
+    CRoadSeg      *m_road;              // +0x18C4 the road segment it is on
+    unsigned short m_roadNode;          // +0x18C8 the node of the segment
+};
 
 // The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
@@ -115,15 +126,14 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
-    char *rc = (char *)racer;
-    m_18 = *(unsigned short *)(rc + 0x18C8);
-    m_08 = *(CRoadSeg **)(rc + 0x18C4);
+    m_18 = racer->m_roadNode;
+    m_08 = racer->m_road;
     m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
     switch (m_20) {
     case 1: {
-        float ahead = ClampF(*(float *)(rc + 0x64), kShotMinDist, kShotMaxDist);
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
+        m_18 = racer->m_roadNode;
+        m_08 = racer->m_road;
         m_0C = 0.0f;
         unsigned short n = m_18;
         unsigned char sid = m_08->m_id;
@@ -161,8 +171,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         break;
     }
     case 0: {
-        m_18 = *(unsigned short *)(rc + 0x18C8);
-        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        m_18 = racer->m_roadNode;
+        m_08 = racer->m_road;
         m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
         unsigned short nA = m_18, nB = m_18;    // both before the first search, as in the game
         unsigned char sidA = m_08->m_id;
@@ -191,7 +201,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
                 m_1C = 1;
             }
         }
-        float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
+        float dist = ClampF(racer->m_speed * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
         int entry = m_1C == 0;      // the end of the segment; must be worked out before m_08 is read
@@ -231,7 +241,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         else
             pn = 0.0f;
         const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
-        yaw = (((CVec4 *)(rc + 0x10))->Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
+        yaw = (racer->m_right.Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
         CVec4 saved;
         saved.v = a.row[3].v;
         a.row[3].v = _mm_setzero_ps();
