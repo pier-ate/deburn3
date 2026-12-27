@@ -12,7 +12,7 @@ extern "C" char g_menuFlowStorage[0x970];
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_menuFlowStorage[0x970];
 char g_screenMgrStorage[0xDD70];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 
 extern "C" int __cdecl _purecall() { return 0; }
@@ -21,7 +21,7 @@ int          g_language;
 void        *g_currentScreen;           // 0x557A70
 
 // 0x85440 stand-in: this in EAX in the game; makes itself the current screen.
-bool C_vt_003ABFE4::Activate()
+bool CB3MyBurnoutTrainingPage::Activate()
 {
     if (g_currentScreen == this)
         m_data[0] = 0;
@@ -38,7 +38,7 @@ int  g_screenFadeState;
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC). The original
 // has a 16-byte-aligned EBP frame; this mimics it with an aligned local.
-bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
     CONV_STACK(style);
     CONV_STACK(arg);
@@ -67,8 +67,8 @@ void SetRect(float *r) { g_flowMessage.value = r[0] + r[1]; }
 
 
 // Instances so the states' vtables (and so their standard convention) exist.
-C_vt_003AC158 g_state478;
-C_vt_003AC140 g_state490;
+CB3MyBurnoutTrainingState g_state478;
+CB3MyBurnoutVideosState g_state490;
 
 // Other SetState callers, as in the game (270 sites, various owners and args).
 extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)

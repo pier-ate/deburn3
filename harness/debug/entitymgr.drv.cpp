@@ -26,7 +26,7 @@
 CFeFade g_feFade;                     // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char

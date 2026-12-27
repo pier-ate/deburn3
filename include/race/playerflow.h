@@ -1,4 +1,4 @@
-// CPlayerFlow: the camera director of a local player. It owns twenty camera states (behind the car, crash shots, replay shots, moves
+// CB3PlayerCameraManager: the camera director of a local player. It owns twenty camera states (behind the car, crash shots, replay shots, moves
 // between two cameras, ...) and switches between them as messages come in. There are two, 0xC50 bytes each, at g_game+0x28980
 // (0x004CFB20, vtable 0x3AA0E0, constructed by 0x15900). The states get it as the context of their messages (0x167F50).
 #ifndef RACE_PLAYERFLOW_H
@@ -7,14 +7,14 @@
 #include "core/inobject.h"
 #include "cg1/statemachine.h"
 
-struct CPlayerFlow;
+struct CB3PlayerCameraManager;
 struct CVec4;
 
-// The crash camera's state, embedded at CPlayerFlow+0x18; race/flowrecord.h's CFlowPartState is the full view of it.
+// The crash camera's state, embedded at CB3PlayerCameraManager+0x18; race/flowrecord.h's CB3CrashCameraDirector is the full view of it.
 struct CPlayerFlowPart
 {
     char         m_pad00[0x0C];
-    CPlayerFlow *m_flow;                // +0x0C
+    CB3PlayerCameraManager *m_flow;                // +0x0C
     char         m_pad10[0x33 - 0x10];
     bool         m_33;                  // +0x33
 
@@ -30,9 +30,9 @@ struct CCamKey
     char           pad18[0x20 - 0x18];
 };
 
-// A track of camera keys (which camera when) at CPlayerFlow+0x50. The first 16 bytes are the
+// A track of camera keys (which camera when) at CB3PlayerCameraManager+0x50. The first 16 bytes are the
 // request the flow states fill in (keys, count, mode, live flag); the runtime state follows it
-// (CFlowCameraTrack, 0x20 bytes in all, overlaying CPlayerFlow's padding at +0x60).
+// (CFlowCameraTrack, 0x20 bytes in all, overlaying CB3PlayerCameraManager's padding at +0x60).
 struct CFlowCamera
 {
     int  target;                        // +0x00 really CCamKey *keys
@@ -46,7 +46,7 @@ struct CFlowCamera
 
 struct CFlowCameraTrack : CFlowCamera
 {
-    CPlayerFlow *flow;                  // +0x10
+    CB3PlayerCameraManager *flow;                  // +0x10
     float        now;                   // +0x14
     int          index;                 // +0x18 current key
     bool         pending;               // +0x1C the current key still has to be entered
@@ -55,17 +55,17 @@ struct CFlowCameraTrack : CFlowCamera
     bool Advance();                     // 0x167150 (this=EDI)
 };
 
-// The move from one camera to another, at CPlayerFlow+0x920: how long it lasts, how far it is, and the poses it blends. The same
-// object as CFlowTimerCamera (camera/flowtimercamera.h). Elapsed() (0x0015D6C0, this=ECX, result in XMM0) switches on `mode`.
+// The move from one camera to another, at CB3PlayerCameraManager+0x920: how long it lasts, how far it is, and the poses it blends. The same
+// object as CB3BehaviourInterpolate (camera/flowtimercamera.h). Elapsed() (0x0015D6C0, this=ECX, result in XMM0) switches on `mode`.
 struct CFlowTimer
 {
     char  pad000[0x160];
     char *owner;                        // +0x160
     float f164;                         // +0x164
-    float f168;                         // +0x168 (CPlayerFlow+0xA88)
+    float f168;                         // +0x168 (CB3PlayerCameraManager+0xA88)
     float f16C;                         // +0x16C
-    int   i170;                         // +0x170 (CPlayerFlow+0xA90)
-    int   i174;                         // +0x174 (CPlayerFlow+0xA94)
+    int   i170;                         // +0x170 (CB3PlayerCameraManager+0xA90)
+    int   i174;                         // +0x174 (CB3PlayerCameraManager+0xA94)
     int   i178;                         // +0x178
     int   i17c;                         // +0x17C
     int   i180;                         // +0x180
@@ -75,7 +75,7 @@ struct CFlowTimer
 
     float Elapsed();                    // 0x0015D6C0
     float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
-    // Expands in CFlowTimerCamera::V02 (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
+    // Expands in CB3BehaviourInterpolate::V02 (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
     // +0xB0, +0x100) and hands them to the flow's camera states.
     __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
@@ -84,7 +84,7 @@ struct CFlowTimer
     // 0x0015D7C0: this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
-    // 0x0015D340 (expands in CFlowTimerCamera::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
+    // 0x0015D340 (expands in CB3BehaviourInterpolate::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
     // records at +0x10 and +0x60 into `out`.
     __forceinline void Update(struct CCamOut *out, float dt);
 };
@@ -95,7 +95,7 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t);
 extern float g_camFollowGain;       // 0x3F7204 (1.0)
 extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 
-// Bits of CPlayerFlow::m_flags: bit n is set while sub-state n (CPlayerFlow::m_states[n]) is active.
+// Bits of CB3PlayerCameraManager::m_flags: bit n is set while sub-state n (CB3PlayerCameraManager::m_states[n]) is active.
 enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
 
 enum { kPlayerFlowNumStates = 20 };
@@ -113,7 +113,7 @@ public:
 };
 
 // The camera director. CB3Game holds two at +0x28980 (game/raceobj.h).
-struct CPlayerFlow : CStateMachine
+struct CB3PlayerCameraManager : CStateMachine
 {
     CPlayerFlowPart  m_part;            // +0x18
     char             m_pad34[0x50 - 0x18 - sizeof(CPlayerFlowPart)];
@@ -164,8 +164,8 @@ struct CPlayerFlow : CStateMachine
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
     void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)
 };
-typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
+typedef char CheckSize_CPlayerFlow[sizeof(CB3PlayerCameraManager) == 0xC50 ? 1 : -1];
 
-#define g_playerFlows IN_OBJECT(g_game, 0x28980, CPlayerFlow (*)[2])  // 0x004CFB20 (g_game+0x28980)
+#define g_playerFlows IN_OBJECT(g_game, 0x28980, CB3PlayerCameraManager (*)[2])  // 0x004CFB20 (g_game+0x28980)
 
 #endif

@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF94::Activate (0x921A0); conventions from convprobe on
+// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::Activate (0x921A0); conventions from convprobe on
 // the original (copies of the shapes in terms.stubs.cpp and messagereply.state1.cpp).
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
@@ -96,7 +96,7 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_acSink[g_acSink[6]];

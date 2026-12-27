@@ -1,10 +1,10 @@
-// Widget C_vt_003AB5B0 (g_widgetMgr+0x6ED0, size 0x20): a row of up to four icon sprites.
+// Widget CB3ImageRowComponent (g_widgetMgr+0x6ED0, size 0x20): a row of up to four icon sprites.
 #ifndef FRONTEND_PICTURES_H
 #define FRONTEND_PICTURES_H
 
 #include "frontend/feheap.h"
 
-class C_vt_003AB5B0 : public CFeWidget
+class CB3ImageRowComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)

@@ -9,5 +9,5 @@ const char *g_slotDefaultName;
 char g_slotNameBuf[32];
 
 static volatile int g_peSink;
-void C_vt_003AAE00::Init(int context, const CStateEntry *, CStateClock *) { g_peSink = context; }
-void C_vt_003AADEC::OnMessage(int msg, int, int, int) { g_peSink = msg; }
+void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *, CStateClock *) { g_peSink = context; }
+void CB3MCSlaveFormattingState::OnMessage(int msg, int, int, int) { g_peSink = msg; }

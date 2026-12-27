@@ -252,5 +252,5 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
 
 // ==== data this file owns (values and order from the XBE) ====
 CSoundMgr g_soundMgr;                                    // 0x0040B310
-C_vt_003AD188 g_listenerCtl[2];                          // 0x00411E80
+CB3SoundListener g_listenerCtl[2];                          // 0x00411E80
 // ==== end of data ====

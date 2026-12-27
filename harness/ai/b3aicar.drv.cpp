@@ -36,18 +36,18 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // Virtual slots (placeholders; the vtable must stay alive).
-void CModelBase::Slot3(int a) { g_fp(); g_sink = a; }
-CVec4 CModelBase::Slot5() { g_fp(); g_sink = 5; return ((CB3AICar *)this)->m_19c0; }
-int CModelBase::Slot6() { g_fp(); g_sink = 2; return g_sink; }
+void CB3RaceCar::Slot3(int a) { g_fp(); g_sink = a; }
+CVec4 CB3RaceCar::Slot5() { g_fp(); g_sink = 5; return ((CB3AICar *)this)->m_19c0; }
+int CB3RaceCar::Slot6() { g_fp(); g_sink = 2; return g_sink; }
 // 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
-void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
+void CB3NetworkCar::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
 // 0xFFBF0: src=ECX, h=EDX.
 static void __fastcall FSinkMM(int a, int b) { g_sink = a; g_sink = b; }
 static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
 // 0x18DD20: this=ECX, caller-pop (the family base's own slot 2, virtual: esc56).
-void CModelBase::Slot2() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
+void CB3RaceCar::Slot2() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
 
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: node=ECX, this=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
 // esc293: an unpinned member (`this` set up last, as at the game's 3 call sites); the pinned __fastcall sink homes
@@ -98,7 +98,7 @@ void CAIPlanner::ResetLanes()
 CAITuning g_aiTuning;                   // 0x0047A140
 void *volatile harness_escape8[] = { &g_frameTime };
 // esc680: 0x18D790 is the family base's own slot 1 (virtual, so thiscall without a pin).
-void CModelBase::Slot1() { g_sink = (int)this; g_fp(); }
+void CB3RaceCar::Slot1() { g_sink = (int)this; g_fp(); }
 volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
@@ -149,8 +149,8 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
 extern "C" __declspec(dllexport) void HarnessEntry8(CB3AICar *d) { d->Slot1(); }
 
 // Slot0 (0x1706A0) callees: 0x18D0E0 (this=ECX, bool in AL) and 0x1718A0 (this=ESI, bool in AL).
-// esc680: 0x18D0E0 is CModelBase::Slot0 (virtual: no pin needed).
-bool CModelBase::Slot0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
+// esc680: 0x18D0E0 is CB3RaceCar::Slot0 (virtual: no pin needed).
+bool CB3RaceCar::Slot0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 static void *volatile g_prepEsc;
 // this=ESI: kept live over the opaque call.
 bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }
@@ -179,7 +179,7 @@ void __stdcall NormaliseLook(CMatrix *m)
     g_fp();
     m->row[0].x = 1.0f;
 }
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_70 = *m;

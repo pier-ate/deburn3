@@ -57,10 +57,10 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants256(float r) { return r * krPopupWidth; }
 
-// FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
+// FUNCTION: 0x00099510 ?BuildOptionList@CB3OnlineGameOptionsPage@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
 // that has at least one unlocked vehicle (category 8 is hidden in modes 0 and 1).
-void COnlineScreen3ABECC::BuildOptionList()
+void CB3OnlineGameOptionsPage::BuildOptionList()
 {
     m_count = 0;
     m_textIds[m_count] = 0x3bf;
@@ -115,7 +115,7 @@ static __forceinline CgsID OnlGameVehicle(void *game)
 }
 
 // The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
-static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
+static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 {
     if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
@@ -131,14 +131,14 @@ static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
 }
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
-void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);
+void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id);
 
 // FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
 // Opens the options screen for the lobby game record `request`, whose earlier choices are selected again. `flag`
 // picks one of two captions and starts from random choices instead. Returns true.
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
 {
-    COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
+    CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
     // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves. The four
     // stores must go through references.
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -270,9 +270,9 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     return true;
 }
 
-// FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@
+// FUNCTION: 0x00099b20 ?Slot0@CB3OnlineGameOptionsPage@@
 // The screen's update: hands the pad to the input routine for the current race type.
-void COnlineScreen3ABECC::Slot0()
+void CB3OnlineGameOptionsPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (m_f4) {
@@ -294,11 +294,11 @@ void COnlineScreen3ABECC::Slot0()
     }
 }
 
-// FUNCTION: 0x00099b90 ?Func_99B90@COnlineScreen3ABECC@@
+// FUNCTION: 0x00099b90 ?Func_99B90@CB3OnlineGameOptionsPage@@
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
 // leaves, up/down move the cursor, left/right change the value (0x9A3A0).
 // The accept part is OnlineScreenAccept written out: g_feFade.m_pad must be stored last. Same in 0x9A0D0.
-void COnlineScreen3ABECC::Func_99B90()
+void CB3OnlineGameOptionsPage::Func_99B90()
 {
     if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
@@ -340,10 +340,10 @@ void COnlineScreen3ABECC::Func_99B90()
         Func_9A3A0();
 }
 
-// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@
+// FUNCTION: 0x00099e20 ?Func_99E20@CB3OnlineGameOptionsPage@@
 // Option list input (modes 2-4): like 0x99B90, but the accept stores the picked event and that event's
 // track; left/right change the value (0x9A8D0). The locals `ev` and `sink` must stay.
-void COnlineScreen3ABECC::Func_99E20()
+void CB3OnlineGameOptionsPage::Func_99E20()
 {
     if (g_game.input.MenuAccept(0)) {
         int amode = m_mode;
@@ -391,9 +391,9 @@ void COnlineScreen3ABECC::Func_99E20()
         Func_9A8D0();
 }
 
-// FUNCTION: 0x0009a0d0 ?Func_9A0D0@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009a0d0 ?Func_9A0D0@CB3OnlineGameOptionsPage@@
 // Option list input (mode 1): like 0x99B90 with two more selection fields (m_6f8, m_6fc) in the sink.
-void COnlineScreen3ABECC::Func_9A0D0()
+void CB3OnlineGameOptionsPage::Func_9A0D0()
 {
     if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
@@ -557,12 +557,12 @@ extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 
-// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009a3a0 ?Func_9A3A0@CB3OnlineGameOptionsPage@@
 // Left/right on one option of the track page (the row picked by m_list.pos, seven of them): steps the
 // value with wrap-around, redraws the item and, on the first two rows, rebuilds the dependent track
 // list. For a race type that cannot be chosen it shows the text box saying so and takes the select hint away.
 // The `profile` local must come before `region`.
-void COnlineScreen3ABECC::Func_9A3A0()
+void CB3OnlineGameOptionsPage::Func_9A3A0()
 {
     int *sel;
     int hi;
@@ -735,10 +735,10 @@ void COnlineScreen3ABECC::Func_9A3A0()
 }
 CgsID PickRandomTrackB();
 
-// FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009a8d0 ?Func_9A8D0@CB3OnlineGameOptionsPage@@
 // Left/right on one option of the event page (modes 2-4, four rows): as Func_9A3A0, but on the second row the
 // value 0 ("random") rolls a new random event.
-void COnlineScreen3ABECC::Func_9A8D0()
+void CB3OnlineGameOptionsPage::Func_9A8D0()
 {
     int *sel;
     int hi;
@@ -970,13 +970,13 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     return id;
 }
 
-// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009afe0 ?Func_9AFE0@CB3OnlineGameOptionsPage@@
 // Rebuilds the five-row option menu of the track page (mode 0): the region list (one entry per region that
 // has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five bodies, then redraws the item
 // values and sets the hint.
 // The row and body 0 must be written through one pointer (`p + 8`) and read through another (`body`), here and in
 // the two builders below.
-void COnlineScreen3ABECC::Func_9AFE0()
+void CB3OnlineGameOptionsPage::Func_9AFE0()
 {
     CONV_STACK_THIS();
     char *p = (char *)this;
@@ -1082,10 +1082,10 @@ void COnlineScreen3ABECC::Func_9AFE0()
     }
 }
 
-// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009b530 ?Func_9B530@CB3OnlineGameOptionsPage@@
 // Rebuilds the seven-row option menu of the track page (mode 1; region list as in 0x9AFE0, then the header and
 // the seven bodies, the item values and the hint). The column count must be stored in both arms.
-void COnlineScreen3ABECC::Func_9B530()
+void CB3OnlineGameOptionsPage::Func_9B530()
 {
     char *p = (char *)this;
     *(int *)(p + 0xfc) = 3;
@@ -1190,11 +1190,11 @@ void COnlineScreen3ABECC::Func_9B530()
     }
 }
 
-// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@
+// FUNCTION: 0x0009bba0 ?Func_9BBA0@CB3OnlineGameOptionsPage@@
 // Rebuilds the four-row option menu of the event page (modes 2-4): the table of unlocked events, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.
 // The column count must be stored in both arms.
-void COnlineScreen3ABECC::Func_9BBA0()
+void CB3OnlineGameOptionsPage::Func_9BBA0()
 {
     char *p = (char *)this;
     bool mode2 = false;
@@ -1291,11 +1291,11 @@ static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
     return false;
 }
 
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
 // Selects the screen's entries for one id. In modes 0/1 it is a track: finds the track's region (m_6e8), then
 // rebuilds the list of listed, open tracks of that region (ids at +0x120, text ids at +0x1c0, count at +0x210) and
 // selects the entry holding `id`. In the other modes it is an event, looked up in the table at +0x218 (count +0x6e0).
-void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
+void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
 {
     char *p = (char *)screen;
     if (screen->m_mode != 0 && screen->m_mode != 1) {

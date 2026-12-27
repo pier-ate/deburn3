@@ -213,7 +213,7 @@ struct CAIVoiceView
 #include "physics/cardamage.h"
 #endif
 
-// ---- views of the model object (CB3PlayerCar / CB3AICar / C_vt_003B11C8 share one layout) ----
+// ---- views of the model object (CB3PlayerCar / CB3AICar / CB3NetworkCar share one layout) ----
 
 // What the position holder at +0x1798 exposes.
 struct CPosHolder
@@ -270,7 +270,7 @@ bool CB3PlayerCar::Slot0()
     return ok;
 }
 
-// ---- C_vt_003B11C8 ----
+// ---- CB3NetworkCar ----
 
 // 0x10A960 (src/vehicle/rigidbody.cpp): re-seeds the car's force accumulators.
 extern void Func_10A960(CPlayerCar *car);
@@ -316,7 +316,7 @@ struct CModelStateView
     float         m_27d4;               // +0x27D4
     bool          m_27d8;               // +0x27D8
 };
-// The model object as CModelBase::Slot1 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields.
+// The model object as CB3RaceCar::Slot1 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields.
 // 0x18D790 is the base class's own slot 1; the overrides 0x18C3B0, 0x18C510 and 0x170820 call it. It must stay virtual
 // and must always be called qualified.
 struct CModelSlot1
@@ -406,7 +406,7 @@ void CB3PlayerCar::Slot1()
             s->m_27d4 = -1.0f;
         }
     } else {
-        CModelBase::Slot1();
+        CB3RaceCar::Slot1();
         ((CB3AICar *)this)->Func_1711B0();
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
@@ -530,7 +530,7 @@ void CB3PlayerCar::Slot4()
         m_18fa = false;
         ((CB3AICar *)this)->m_18fb = true;
     }
-    CPlayerFlow *flow = &g_playerFlows[m_27d0];
+    CB3PlayerCameraManager *flow = &g_playerFlows[m_27d0];
     if (CurrentStateId(&g_playerFlows[m_27d0]) != 0xBA38E7C8878337FFui64) {
         if (!g_noFrontEndReturn && ((CSlot4View *)this)->m_10d8 != 1 && ((CSlot4View *)this)->m_10d8 != 5)
             flow->Notify(0x11, 0);
@@ -880,7 +880,7 @@ struct CBgvData
 struct CKeyRecs { char pad00[8]; unsigned char *m_8; };
 struct CKeyHandleView { char pad00[4]; CKeyRecs *m_4; };
 struct CKeyPosHolder { char pad00[0x30]; };
-// What 0x18D0E0 touches of the model object. The offsets are the game's; the object is a C_vt_003B11C8.
+// What 0x18D0E0 touches of the model object. The offsets are the game's; the object is a CB3NetworkCar.
 struct CBgvModelView
 {
     void             *vptr;                 // +0x00
@@ -949,7 +949,7 @@ typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 
 struct CB3Score { bool Prepare(int slot); };            // 0x192EA0
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70
 bool FixupLoadedModel(void *buffer);    // 0x000310F0
-// CModelBase::Slot0 (0x18D0E0) must make its calls to FixupLoadedModel, Func_1318F0 and GetVehiclePath through the
+// CB3RaceCar::Slot0 (0x18D0E0) must make its calls to FixupLoadedModel, Func_1318F0 and GetVehiclePath through the
 // helpers below, with these parameters: called directly, functions further down change.
 static __forceinline void FixupModelData(CBgvModelView *v) { FixupLoadedModel(v->m_50); }
 // The body is compiled with inline_depth(0), so each statement that uses a helper is wrapped in inline_depth(1).
@@ -974,7 +974,7 @@ static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 // for it, then sets every field of the racer to its start value. Returns false until it is done (then Slot7's result).
 // The base class's own slot 0; the overrides 0x18C2C0 and 0x1706A0 call it. The matrix rows are copied one by one
 // because CMatrix::operator= would become a call here.
-bool CModelBase::Slot0()
+bool CB3RaceCar::Slot0()
 {
     CBgvModelView *v = (CBgvModelView *)this;
 #pragma inline_depth(1)                 // for this statement only
@@ -1156,7 +1156,7 @@ bool CModelBase::Slot0()
         break;
     }
     }
-    return ((C_vt_003B11C8 *)this)->Slot7();    // virtual (the view base only declares slots 0-2)
+    return ((CB3NetworkCar *)this)->Slot7();    // virtual (the view base only declares slots 0-2)
 }
 #pragma inline_depth()
 
@@ -1184,7 +1184,7 @@ void __stdcall UpdateRacerGaps(CRacer *me);
 // The per-frame update every racer shares: follows the car along the road graph (segment, node and direction), puts a
 // car that has left the road back on it, notes the end of a point-to-point race, and refreshes the gaps to the other
 // racers and the speed spread.
-void CModelBase::Slot1()
+void CB3RaceCar::Slot1()
 {
     CModelSlot1 *m = (CModelSlot1 *)this;
     if (*m->m_1798 == 0)
@@ -1372,7 +1372,7 @@ void Func_18DA00(void *racer)
 // FUNCTION: 0x0018dd20
 // Unloads the model: cancels a load that still runs, stops the engine voice, frees the model's slot and its part
 // effects. The base class's own slot 2 (vehicle/modelbase.h).
-void CModelBase::Slot2()
+void CB3RaceCar::Slot2()
 {
     {
         CModelResetView *v = (CModelResetView *)this;
@@ -1501,22 +1501,22 @@ void DrawModel(CModelDrawView *m)
         m->m_10 = saved;
 }
 
-// FUNCTION: 0x0018dfd0 ?Slot5@CModelBase@@
+// FUNCTION: 0x0018dfd0 ?Slot5@CB3RaceCar@@
 // The position (+0x40), returned through the hidden result pointer.
-CVec4 CModelBase::Slot5()
+CVec4 CB3RaceCar::Slot5()
 {
     return *(const CVec4 *)((const char *)this + 0x40);
 }
 
-// FUNCTION: 0x0018e000 ?Slot6@CModelBase@@
+// FUNCTION: 0x0018e000 ?Slot6@CB3RaceCar@@
 // Returns the int at +0x18D0.
-int CModelBase::Slot6()
+int CB3RaceCar::Slot6()
 {
     return *(int *)((char *)this + 0x18D0);
 }
 
 // FUNCTION: 0x0018e010
-void CModelBase::Slot3(int a)
+void CB3RaceCar::Slot3(int a)
 {
     ((CAIDriverView2 *)this)->m_19ab = false;
     CAIDriverView *v = (CAIDriverView *)this;
@@ -1527,8 +1527,8 @@ void CModelBase::Slot3(int a)
     ((CB3AICar *)this)->m_18fa = true;
 }
 
-// FUNCTION: 0x0018e040 ?Slot4@C_vt_003B11C8@@
-void C_vt_003B11C8::Slot4()
+// FUNCTION: 0x0018e040 ?Slot4@CB3NetworkCar@@
+void CB3NetworkCar::Slot4()
 {
     CB3AICar *d = (CB3AICar *)this;
     d->m_18fa = false;
@@ -1741,7 +1741,7 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
     m->m_18e0 = road.row[2];
     CMatrix mat = UprightBasis(road.row[2]);
     mat.row[3] = Lerp(a, b, progress);
-    CVtCar *car = (CVtCar *)g_slotCars[m->m_slot].car;
+    CB3CollidingBody *car = (CB3CollidingBody *)g_slotCars[m->m_slot].car;
     *((CPlayerCar *)car)->m_matrix = mat;
     // Must be copied row by row through a pointer, as in CEntityTable::InitRacerSlot.
     CMatrix *look = &car->m_70;
@@ -1753,7 +1753,7 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
 }
 
 // FUNCTION: 0x0018e6b0
-void C_vt_003B11C8::Slot8(bool restart)
+void CB3NetworkCar::Slot8(bool restart)
 {
     CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
     if (restart) {

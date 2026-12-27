@@ -161,9 +161,9 @@ void CSfxPlayer::Func_142450() { char *p = (char *)this; g_ssClob(); g_ssSink[4]
 
 // 0xC1530 / 0xBF860: this=ECX.
 __declspec(noinline) void CB3CarViewComponent::Release() { g_ssSink[25] <<= (int)this; g_ssClob(); }
-__declspec(noinline) void C_vt_003AB578::Release() { g_ssSink[26] <<= (int)this; g_ssClob(); }
-C_vt_003AC044 g_slot0Screen;            // keeps the vtable (and Slot0) alive
-C_vt_003AC044 *volatile g_pScreen = &g_slot0Screen;
+__declspec(noinline) void CB3CarStatsComponent::Release() { g_ssSink[26] <<= (int)this; g_ssClob(); }
+CB3CarSelectPage g_slot0Screen;            // keeps the vtable (and Slot0) alive
+CB3CarSelectPage *volatile g_pScreen = &g_slot0Screen;
 extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst, int mode, CgsID id)
 {
     FeSetScreenHeader(mode, id);
@@ -181,7 +181,7 @@ char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[41]; }   // w49t: both halves (stack +4,+8)
 // 0xD3AF0: this=EDI (w49t: a second value live across the call takes ESI, so this lands in EDI; filmmenu.drv.cpp form).
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     int keep = g_ssSink[50];
     g_ssSink[42] = (int)this;
@@ -224,11 +224,11 @@ void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f
     m_234 = b + c + d + g;          // this live across the call: this=ESI
 }
 // esc355: 0xB9D10 / 0xBA1C0 this=ESI, the float on the stack, ret 4 (declarations right; the bodies made it
-// this=EAX + XMM0): C_vt_003AC014's form.
+// this=EAX + XMM0): CB3LoadingScreenPage's form.
 void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
 void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[46] = (int)this; }
 // esc357: 0xBEC10 this=ESI (stores at entry, used after the call), b on the stack, ret 4 (ours was EAX/ECX).
-bool C_vt_003AB578::Open(bool b)
+bool CB3CarStatsComponent::Open(bool b)
 {
     CONV_STACK(b);
     ((char *)this)[0xA] = 1;

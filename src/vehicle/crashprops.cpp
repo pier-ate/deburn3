@@ -303,7 +303,7 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
     CVec4 contact = car->m_C0;
     if (table->rec[index].f[6] > 0.1f) {
         if (g_session) {
-            CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+            CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
             if (mode) {
                 if (mode->V36() == 6)
                     return;
@@ -359,7 +359,7 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
 }
 
 // ---- 0x10D1C0 ----
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/crashcamera.cpp)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x00164830 (src/race/crashcamera.cpp)
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 #pragma inline_depth(0)
@@ -383,7 +383,7 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
     if (!g_session) {
         skip = false;
     } else {
-        CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+        CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
         if (!mode) {
             skip = false;
         } else {

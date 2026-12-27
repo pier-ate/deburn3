@@ -1,4 +1,4 @@
-// Widget C_vt_003AB578 (g_widgetMgr+0x6428, size 0x40): two sprites (the lobby's grid cursors)
+// Widget CB3CarStatsComponent (g_widgetMgr+0x6428, size 0x40): two sprites (the lobby's grid cursors)
 // whose size and texture window ease towards a target that comes from the lobby state.
 #ifndef FRONTEND_CARSTATBARS_H
 #define FRONTEND_CARSTATBARS_H
@@ -8,7 +8,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "core/vec2.h"
 
-class C_vt_003AB578 : public CFeWidget
+class CB3CarStatsComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xBF7F0 (the arg is a float frame time)

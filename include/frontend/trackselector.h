@@ -1,4 +1,4 @@
-// Widget C_vt_003AB568 (g_widgetMgr+0x6EF0 = 0x556E20, size 0x690): a "< name >" selector that
+// Widget CB3HSelectComponent (g_widgetMgr+0x6EF0 = 0x556E20, size 0x690): a "< name >" selector that
 // cycles through the tracks of a region (mode 0) or the vehicles of a region (modes 1 and 2),
 // drawn as two "CarArrow" sprites around a text sprite. Code in
 // src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Driven by the screen at 0x80790.
@@ -9,7 +9,7 @@
 #include "frontend/feheap.h"            // CFeWidget
 #include "frontend/scrollbar.h"         // CFeSprite
 
-class C_vt_003AB568 : public CFeWidget
+class CB3HSelectComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
@@ -41,6 +41,6 @@ public:
     CFeSprite *m_name;                  // +0x688 text
     int    m_68C;
 };
-typedef char CheckSize_C_vt_003AB568[sizeof(C_vt_003AB568) == 0x690 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB568[sizeof(CB3HSelectComponent) == 0x690 ? 1 : -1];
 
 #endif

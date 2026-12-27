@@ -32,10 +32,10 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
-void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
-void C_vt_003ABF04::Slot3(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
-void COnlineScreen3ABF84::Slot1() {}
-COnlineScreen3ABF84 g_screenBF84;
+void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
+void CB3RoadRageResultsPage::Slot3(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
+void CB3OnlineCrashResultsPage::Slot1() {}
+CB3OnlineCrashResultsPage g_screenBF84;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -45,17 +45,17 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // ---- the driver of C_vt_003AC084.cpp before the merge (tools/filemerge.py) ----
-void COnlineScreen3AC084::Slot1() {}    // 0x20CD0, the shared empty function
-COnlineScreen3AC084 g_screen6E20;
-COnlineScreen3ABF84 g_screen9500;
+void CB3OnlineCrashRecordsMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+CB3OnlineCrashRecordsMenuPage g_screen6E20;
+CB3OnlineCrashResultsPage g_screen9500;
 extern "C" char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 struct COnlinePlayerInput { char pad[0x188]; };
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 extern const float g_k395D54 = 140.0f;  // 0x00395D54
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 volatile int g_sinkP;
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
     ALIGN_NEED();
     g_sinkP = (int)screen;

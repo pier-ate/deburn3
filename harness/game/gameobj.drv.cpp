@@ -32,7 +32,7 @@ extern CStateMachine g_menuFlowSM;      // 0x567170
 
 #include "frontend/toursetup.h"
 
-STORAGE(CMenuFlow, g_menuFlow, 0x100)
+STORAGE(CB3MenuFlowFSM, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
 extern CAppState g_app;
 extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
@@ -142,45 +142,45 @@ void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_si
 // esc20: the other tiny slot bodies are virtual overrides. A qualified (direct) call keeps each
 // one in the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CB3GameMode *m, CModeCOnline *o, CModeCStates *st,
-    C_vt_003A9280 *c80, C_vt_003A98A0 *c98, C_vt_003A9EA0 *cea, C_vt_003A9B18 *b18, C_vt_003A9528 *c528,
-    C_vt_003AA240 *a240, C_vt_003A9048 *c48, CModeSlots *sl, C_vt_003A9170 *c170, C_vt_003A93E8 *e8)
+extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CModeCOnline *o, CModeCStates *st,
+    CB3OnlineCompCrashLogic *c80, CB3OnlineTurnBasedCrashLogic *c98, CB3OnlineCoOpCrashLogic *cea, CB3Offline2PRoadRageLogic *b18, CB3OnlineSingleRaceLogic *c528,
+    CB3OnlineRoadRageRaceLogic *a240, CB3OfflineBurningLapLogic *c48, CModeSlots *sl, CB3OfflineSingleCrashLogic *c170, CB3Offline2PCrashPartyLogic *e8)
 {
-    g_slotSink += e8->C_vt_003A93E8::V38();
-    g_slotSink += m->CB3GameMode::ScoreFlags();
-    g_slotSink += (int)m->CB3GameMode::GetBoostEarnScale();
-    g_slotSink += m->CB3GameMode::V37();
-    g_slotSink += m->CB3GameMode::V15();
+    g_slotSink += e8->CB3Offline2PCrashPartyLogic::V38();
+    g_slotSink += m->CB3StageLogic::ScoreFlags();
+    g_slotSink += (int)m->CB3StageLogic::GetBoostEarnScale();
+    g_slotSink += m->CB3StageLogic::V37();
+    g_slotSink += m->CB3StageLogic::V15();
     g_slotSink += sl->CModeSlotsBase::BothKindZero((CRacer *)o, (CRacer *)st);
     g_slotSink += o->CModeCOnline::SlotActive(g_slotSink);
     g_slotSink += o->CModeCOnline::V36();
     o->CModeCOnline::V54();
     o->CModeCOnline::V55();
     g_slotSink += st->CModeCStates::V58();
-    g_slotSink += c80->C_vt_003A9280::V10();
-    g_slotSink += c80->C_vt_003A9280::Slot13();
-    g_slotSink += c80->C_vt_003A9280::V62();
-    g_slotSink += c98->C_vt_003A98A0::Slot13();
-    g_slotSink += c98->C_vt_003A98A0::V58();
-    g_slotSink += c98->C_vt_003A98A0::V61();
-    g_slotSink += c98->C_vt_003A98A0::V62();
-    g_slotSink += cea->C_vt_003A9EA0::V10();
-    g_slotSink += b18->C_vt_003A9B18::V10();
-    g_slotSink += c528->C_vt_003A9528::Slot13();
-    g_slotSink += a240->C_vt_003AA240::Slot13();
-    g_slotSink += c48->C_vt_003A9048::V15();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::V10();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::Slot13();
+    g_slotSink += c80->CB3OnlineCompCrashLogic::V62();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::Slot13();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V58();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V61();
+    g_slotSink += c98->CB3OnlineTurnBasedCrashLogic::V62();
+    g_slotSink += cea->CB3OnlineCoOpCrashLogic::V10();
+    g_slotSink += b18->CB3Offline2PRoadRageLogic::V10();
+    g_slotSink += c528->CB3OnlineSingleRaceLogic::Slot13();
+    g_slotSink += a240->CB3OnlineRoadRageRaceLogic::Slot13();
+    g_slotSink += c48->CB3OfflineBurningLapLogic::V15();
     g_slotSink += sl->CModeSlots::V66();
-    g_slotSink += c170->C_vt_003A9170::V66();
-    g_slotSink += c170->C_vt_003A9170::V41();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::V66();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::V41();
     st->CModeCStates::V59(g_slotSink);
-    c98->C_vt_003A98A0::V59(g_slotSink);
+    c98->CB3OnlineTurnBasedCrashLogic::V59(g_slotSink);
 }
-// CPlayerFlow::Init (0x15560) is virtual: CPlayerFlow's vtable keeps it.
+// CB3PlayerCameraManager::Init (0x15560) is virtual: CB3PlayerCameraManager's vtable keeps it.
 static volatile int g_sinkSm;
 void CStateMachine::Notify(int a, int) { g_sinkSm = a; }
 void CStateMachine::OnLeave(CState *, int arg) { g_sinkSm = arg + 1; }
 void CStateMachine::OnEnter(CState *, int arg) { g_sinkSm = arg + 2; }
-CPlayerFlow g_flowVtKeep;
+CB3PlayerCameraManager g_flowVtKeep;
 
 CTaskLink *volatile g_taskLink;
 extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng, const UTF16 *src,

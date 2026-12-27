@@ -1,4 +1,4 @@
-// A single text of the menus (C_vt_003AB550, g_widgetMgr+0x4A30), with or without a panel behind it. +0x30 is the text,
+// A single text of the menus (CB3TextComponent, g_widgetMgr+0x4A30), with or without a panel behind it. +0x30 is the text,
 // +0x34 the panel.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -35,9 +35,9 @@
 #include <float.h>
 #include "render/graphicsmgr.h"
 
-// FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@
+// FUNCTION: 0x000eda80 ?Func_EDA80@CB3TextComponent@@
 // Shows a text (see 0xEDAF0) with a panel behind it.
-bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+bool CB3TextComponent::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool mode, float unused, int a9, int a10)
 {
@@ -49,10 +49,10 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
     return ok;
 }
 
-// FUNCTION: 0x000edaf0 ?Func_EDAF0@C_vt_003AB550@@
+// FUNCTION: 0x000edaf0 ?Func_EDAF0@CB3TextComponent@@
 // Shows a text alone: with `mode` one of several lines, at most `a8` wide; with `a10` one with effects; else a plain line.
 // The order of the statements must stay.
-bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
+bool CB3TextComponent::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                                float height, float a8, int a9, int a10)
 {
     m_active = true;
@@ -84,10 +84,10 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
     return true;
 }
 
-// FUNCTION: 0x000edc70 ?Func_EDC70@C_vt_003AB550@@
+// FUNCTION: 0x000edc70 ?Func_EDC70@CB3TextComponent@@
 // Shows text `textId` in another way, drawn by DrawFeCaptionText: probably with a black shadow, whose colour (+0x10),
 // distance (+0x20) and scale (+0x28) are kept here. Can be called again to change the text.
-bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
+bool CB3TextComponent::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
     int root = g_feFade.m_texDict.m_textureId;
     if (!m_active) {
@@ -114,7 +114,7 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
 }
 
 // FUNCTION: 0x000edd80
-void C_vt_003AB550::Release()
+void CB3TextComponent::Release()
 {
     void *a = Raw<void *>(0x30);
     m_active = false;

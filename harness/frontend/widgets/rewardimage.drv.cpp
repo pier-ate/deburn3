@@ -5,8 +5,8 @@
 #define FE_ALLOC
 #include "widget_standins.h"
 
-void C_vt_003AB570::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
-C_vt_003AB570 g_widget;
+void CB3RewardImageComponent::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
+CB3RewardImageComponent g_widget;
 #include "core/textbank.h"
 extern const int g_modeTextIdsOn0[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_modeTextIdsOff2[], g_modeTextIds3[], g_messageTextIds[];
 const int g_modeTextIdsOn0[16] = { 1, 2 };
@@ -15,13 +15,13 @@ const int g_modeTextIdsOff1[10] = { 1818, 1820, 1821, 1822, 2460, 2461, 1824, 18
 const int g_modeTextIdsOff2[20] = { 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796, 1797 };  // camera/tracklookup.cpp
 const int g_modeTextIds3[16] = { 9, 10 };
 const int g_messageTextIds[16] = { 11, 12 };
-extern const unsigned g_milestoneNeed[10] = { 2 };typedef void (C_vt_003AB570::*PFN_BuildMilestoneTexts)();
-PIN_METHOD(C_vt_003AB570, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
+extern const unsigned g_milestoneNeed[10] = { 2 };typedef void (CB3RewardImageComponent::*PFN_BuildMilestoneTexts)();
+PIN_METHOD(CB3RewardImageComponent, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
 int g_modeArg[2];
 const unsigned short *volatile g_modeOut[2];
 void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_feFade.m_strings.m_next };
 const unsigned short *ModeTextOn(int index, int mode);
-const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget);
+const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget);
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

@@ -1,4 +1,4 @@
-// The screen for changing the profile's name on the on-screen keyboard (C_vt_003AC09C).
+// The screen for changing the profile's name on the on-screen keyboard (CB3MyBurnoutProfileRenamePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,7 +48,7 @@ inline float UnplacedConstants218(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0007eb60
 // Opens the name-entry screen: the title text, the keyboard widget with the profile name, the hint.
-bool C_vt_003AC09C::Show()
+bool CB3MyBurnoutProfileRenamePage::Show()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_w0000.Open(1);
@@ -67,10 +67,10 @@ bool C_vt_003AC09C::Show()
     return true;
 }
 
-// FUNCTION: 0x0007ec80 ?Slot0@C_vt_003AC09C@@UAEXXZ
+// FUNCTION: 0x0007ec80 ?Slot0@CB3MyBurnoutProfileRenamePage@@UAEXXZ
 // The keyboard's input (screen phase 5): the d-pad moves the cursor, accept types, the page buttons switch
 // pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
-void C_vt_003AC09C::Slot0()
+void CB3MyBurnoutProfileRenamePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -131,7 +131,7 @@ void C_vt_003AC09C::Slot0()
 
 // FUNCTION: 0x0007ee90
 // Stores the typed name (when there is one) in the profile, hides the keyboard and leaves the screen.
-void C_vt_003AC09C::Func_7EE90()
+void CB3MyBurnoutProfileRenamePage::Func_7EE90()
 {
     unsigned length = 0;
     while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
@@ -150,7 +150,7 @@ void C_vt_003AC09C::Func_7EE90()
 
 // FUNCTION: 0x0007ef80
 // Backs out of the name entry: the back cue, the keyboard hidden, the screen left.
-void C_vt_003AC09C::Func_7EF80()
+void CB3MyBurnoutProfileRenamePage::Func_7EF80()
 {
     PlayFeBackSound();
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

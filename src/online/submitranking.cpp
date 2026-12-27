@@ -41,11 +41,11 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 
-// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ
+// FUNCTION: 0x000b4b10 ?Func_B4B10@CB3OnlineUploadResultsPage@@QAEXXZ
 // Collects the result of the finished game and the player's career into a record of named fields and submits it. Which
 // fields it has depends on the mode (g_fe_463B00): 0 and 1 races, 2 a crash event, 3 crash without a record, 4 a crash
 // event as a team of two.
-void C_vt_003ABE64::Func_B4B10()
+void CB3OnlineUploadResultsPage::Func_B4B10()
 {
     char name[12];
     char *results = (char *)g_onlineAlloc(0x428, 0);

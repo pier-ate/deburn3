@@ -1,4 +1,4 @@
-// The driver details menu (C_vt_003ABEE4, g_screenMgr+0x2F0): seven entries; beside the menu it shows the profile's
+// The driver details menu (CB3MyBurnoutPage, g_screenMgr+0x2F0): seven entries; beside the menu it shows the profile's
 // totals, what has been collected, or a picture for the selected entry.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -59,7 +59,7 @@ void FormatBankText(unsigned short *out, ...)
     FormatTextArgs(args, out, g_textBank->strings[0x3B5], args + 1);
 }
 
-static inline CFeListPos *EntryList(C_vt_003ABEE4 *s) { return (CFeListPos *)((char *)s + 0x80C); }
+static inline CFeListPos *EntryList(CB3MyBurnoutPage *s) { return (CFeListPos *)((char *)s + 0x80C); }
 
 // CFeListPos::Prev (0xCBDA0) is inlined here; Next (0xCBDC0) is called.
 static inline bool ListPrev(CFeListPos *l)
@@ -77,7 +77,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 
 // FUNCTION: 0x0007be00
 // Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
-bool C_vt_003ABEE4::Activate()
+bool CB3MyBurnoutPage::Activate()
 {
     SetCurrentScreen(this);
     CONV_STACK_THIS();
@@ -132,7 +132,7 @@ bool C_vt_003ABEE4::Activate()
 // FUNCTION: 0x0007c060
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
 // selection and rebuild the panel beside the menu.
-void C_vt_003ABEE4::Slot0()
+void CB3MyBurnoutPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -200,7 +200,7 @@ struct SStatsView                                                    // the scre
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
 extern CVec4F g_fe_4A2C70;              // 0x004A2C70 shadow colour
-// The picture row the widget at 0x556E00 (C_vt_003AB5B0::Setup) gets from 0x7CB90.
+// The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
 extern CVec4F g_fe_403680;
 extern CVec2 g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690;
 #include "core/vec2init.h"
@@ -278,12 +278,12 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
     StatsIntToWStr(dst, value, 1, separator);
 }
 
-// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z
+// FUNCTION: 0x0007c210 ?Func_7C210@CB3MyBurnoutPage@@QAEXH@Z
 // Fills the five label/value rows of the stats list for entry `sel`: 0 is the
 // profile summary (percent complete, events, score, takedowns, money), 1 what has been collected (cars, signature
 // takedowns, headlines ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
 // Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
-void C_vt_003ABEE4::Func_7C210(int sel)
+void CB3MyBurnoutPage::Func_7C210(int sel)
 {
 #define v ((SStatsView *)this)          // must not be a local variable
     SProfileRecord *rec = g_profile;
@@ -396,7 +396,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
 // FUNCTION: 0x0007cb90
 // Rebuilds the panel beside the menu for entry `sel` (0..7): closes the two widgets and, for the entries
 // that show a picture (2..5), sets that up; 0, 1 and 7 go to the stats list (0x7C210).
-void C_vt_003ABEE4::Func_7CB90(int sel)
+void CB3MyBurnoutPage::Func_7CB90(int sel)
 {
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();

@@ -1,4 +1,4 @@
-// The online friends list (C_vt_003ABF94): the list itself, the menu of what can be done with one friend, the keyboard for
+// The online friends list (CB3OnlineBuddiesMenuPageStorage): the list itself, the menu of what can be done with one friend, the keyboard for
 // messages and for adding a friend by name, and the prompts of each request.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -57,8 +57,8 @@ public:
 #include "cg1/wstring.h"
 #include "frontend/online/messagereply.h"              // OnlineShowPrompt
 
-// FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
-inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
+// FUNCTION: 0x00092160 ?AddEntry@CB3OnlineBuddiesMenuPage@@
+inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool enabled)
 {
     SEntry *entry = &m_entries[m_numEntries];
     entry->text = g_textBank->strings[textId];
@@ -67,11 +67,11 @@ inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
     m_numEntries++;
 }
 
-// FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@
+// FUNCTION: 0x000921a0 ?Activate@CB3OnlineBuddiesMenuPage@@
 // Makes this the current screen: the text buffers, the title widgets and the list, then either
 // shows the "connecting" prompt and connects to the buddy server (when not connected yet) or
 // just shows the list.
-bool COnlineScreen3ABF94::Activate()
+bool CB3OnlineBuddiesMenuPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -143,7 +143,7 @@ static __forceinline void LeaveWithBackCue()
 }
 
 // State 0x13. The original had this second function equal to PollDialog4: the linker folded both into 0x93890.
-void COnlineScreen3ABF94::PollDialog19()
+void CB3OnlineBuddiesMenuPage::PollDialog19()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -151,11 +151,11 @@ void COnlineScreen3ABF94::PollDialog19()
     }
 }
 
-// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@
+// FUNCTION: 0x000923f0 ?Slot0@CB3OnlineBuddiesMenuPage@@
 // The screen's per-frame update: leaves when the lobby's game starts, reconnects to the buddy server, takes the size of
 // the list, then polls the input of the current state.
 // Cases 0 and 1 must end with `break`, not `return`.
-void COnlineScreen3ABF94::Slot0()
+void CB3OnlineBuddiesMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -364,11 +364,11 @@ void COnlineScreen3ABF94::Slot0()
     }
 }
 
-// FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@
+// FUNCTION: 0x00092b30 ?PollNameEntry@CB3OnlineBuddiesMenuPage@@
 // The keyboard was confirmed. State 9: looks the typed name up, to add it as a friend; 7: sends the text as a message;
 // 6: takes it as the password of the game to join.
 // The `return` of state 9 and the `break` of state 7 must stay, and so must the equal stores of both arms of the name test.
-void COnlineScreen3ABF94::PollNameEntry()
+void CB3OnlineBuddiesMenuPage::PollNameEntry()
 {
     switch (m_state) {
     case 9: {
@@ -439,9 +439,9 @@ void COnlineScreen3ABF94::PollNameEntry()
     }
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@CB3OnlineBuddiesMenuPage@@
 // Closes the keyboard without using the text. Each case must have its own copy.
-void COnlineScreen3ABF94::CloseBusyDialog()
+void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
 {
     switch (m_state) {
     case 7:
@@ -455,10 +455,10 @@ void COnlineScreen3ABF94::CloseBusyDialog()
     }
 }
 
-// FUNCTION: 0x00092ea0 ?PollRosterList@COnlineScreen3ABF94@@
+// FUNCTION: 0x00092ea0 ?PollRosterList@CB3OnlineBuddiesMenuPage@@
 // The friends list: moving in it refreshes the button help, accept opens the menu for the selected friend, back leaves,
 // one more button switches between online and appearing offline, another opens the keyboard to add a friend.
-void COnlineScreen3ABF94::PollRosterList()
+void CB3OnlineBuddiesMenuPage::PollRosterList()
 {
     // The two pad arrays must stay in scopes of their own.
     char name[16];
@@ -550,9 +550,9 @@ void COnlineScreen3ABF94::PollRosterList()
     }
 }
 
-// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@
+// FUNCTION: 0x000931b0 ?PollBrowseInput@CB3OnlineBuddiesMenuPage@@
 // The menu for the selected friend: accept runs the entry, back returns to the list, up / down move.
-void COnlineScreen3ABF94::PollBrowseInput()
+void CB3OnlineBuddiesMenuPage::PollBrowseInput()
 {
     if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
         g_sfx.Func_141440();
@@ -577,9 +577,9 @@ void COnlineScreen3ABF94::PollBrowseInput()
     if (g_game.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
         m_pos++;
 }
-bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB, unsigned flags, COnlineScreen3ABF94 *screen);
+bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB, unsigned flags, CB3OnlineBuddiesMenuPage *screen);
 void LobbyPromptCb6(bool ok, void *user);
-void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);
+void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen);
 
 // The text must come in by value.
 static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out, const unsigned short *format)
@@ -587,10 +587,10 @@ static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out
     FormatWithText(presence, out, format);
 }
 
-// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ
+// FUNCTION: 0x000932b0 ?Func_932B0@CB3OnlineBuddiesMenuPage@@QAEXXZ
 // Runs the selected entry of a friend's menu: starts the friends or lobby request that belongs to its value and opens
 // its prompt.
-void COnlineScreen3ABF94::Func_932B0()
+void CB3OnlineBuddiesMenuPage::Func_932B0()
 {
     bool joinable;
     switch (m_values[m_pos]) {
@@ -735,8 +735,8 @@ void COnlineScreen3ABF94::Func_932B0()
     }
 }
 
-// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::PollDialog4()
+// FUNCTION: 0x00093890 ?PollDialog4@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollDialog4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -744,9 +744,9 @@ void COnlineScreen3ABF94::PollDialog4()
     }
 }
 
-// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@
+// FUNCTION: 0x000938c0 ?PollPageInput@CB3OnlineBuddiesMenuPage@@
 // State 7: the keyboard for a message; back closes it. Must be one if / else if chain without `return` in the arms.
-void COnlineScreen3ABF94::PollPageInput()
+void CB3OnlineBuddiesMenuPage::PollPageInput()
 {
     CONV_STACK_THIS();
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -813,8 +813,8 @@ void COnlineScreen3ABF94::PollPageInput()
     }
 }
 
-// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::PollDialog8()
+// FUNCTION: 0x00093af0 ?PollDialog8@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollDialog8()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -823,11 +823,11 @@ void COnlineScreen3ABF94::PollDialog8()
     }
 }
 
-// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@
+// FUNCTION: 0x00093b60 ?PollDialog10@CB3OnlineBuddiesMenuPage@@
 // State 0xA: once the server has looked the typed name up, it is matched (ignoring case) against the friends list and
 // a prompt says whether it was found; then the menu for that player opens, or the list is shown again. State 9: the
 // keyboard for the name.
-void COnlineScreen3ABF94::PollDialog10()
+void CB3OnlineBuddiesMenuPage::PollDialog10()
 {
     CONV_STACK_THIS();
     char rosterName[0x10];
@@ -936,11 +936,11 @@ void COnlineScreen3ABF94::PollDialog10()
     }
 }
 
-// FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@
+// FUNCTION: 0x00093f40 ?PollBuddyPrompt@CB3OnlineBuddiesMenuPage@@
 // Removing a friend, in steps (SubState): a yes to the prompt starts an unmute, remove or remove-friend request, each
 // answer starts the next one that applies, 4 shows the result.
 // Original bug kept: when no request is started, case 0 tests r uninitialised.
-void COnlineScreen3ABF94::PollBuddyPrompt()
+void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
 {
     CONV_STACK_THIS();
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -1051,9 +1051,9 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
     }
 }
 
-// FUNCTION: 0x000942b0 ?PollMarkPrompt@COnlineScreen3ABF94@@
+// FUNCTION: 0x000942b0 ?PollMarkPrompt@CB3OnlineBuddiesMenuPage@@
 // State 12, "mute this player?": yes sends the request.
-void COnlineScreen3ABF94::PollMarkPrompt()
+void CB3OnlineBuddiesMenuPage::PollMarkPrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1100,9 +1100,9 @@ void COnlineScreen3ABF94::PollMarkPrompt()
     }
 }
 
-// FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@
+// FUNCTION: 0x000944b0 ?PollUninvitePrompt@CB3OnlineBuddiesMenuPage@@
 // State 13, "unmute this player?": yes sends the request.
-void COnlineScreen3ABF94::PollUninvitePrompt()
+void CB3OnlineBuddiesMenuPage::PollUninvitePrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1146,9 +1146,9 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
     }
 }
 
-// FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@
+// FUNCTION: 0x00094690 ?PollBlockPrompt@CB3OnlineBuddiesMenuPage@@
 // State 14, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back).
-void COnlineScreen3ABF94::PollBlockPrompt()
+void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1194,9 +1194,9 @@ void COnlineScreen3ABF94::PollBlockPrompt()
     }
 }
 
-// FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@
+// FUNCTION: 0x00094860 ?PollInvitePrompt0@CB3OnlineBuddiesMenuPage@@
 // States 15-17 answer a player who asked us to be a friend: this one sends answer 0, the next two 1 and 3.
-void COnlineScreen3ABF94::PollInvitePrompt0()
+void CB3OnlineBuddiesMenuPage::PollInvitePrompt0()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1242,8 +1242,8 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
     }
 }
 
-// FUNCTION: 0x00094a30 ?PollInvitePrompt1@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::PollInvitePrompt1()
+// FUNCTION: 0x00094a30 ?PollInvitePrompt1@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollInvitePrompt1()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1289,8 +1289,8 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
     }
 }
 
-// FUNCTION: 0x00094c00 ?PollInvitePrompt2@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::PollInvitePrompt2()
+// FUNCTION: 0x00094c00 ?PollInvitePrompt2@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollInvitePrompt2()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -1336,16 +1336,16 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
     }
 }
 
-// FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCOnlineScreen3ABF94@@@Z
+// FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
 // FindUser's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
-void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen)
+void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     screen->m_150 = ok;
     screen->m_152 = true;
 }
 
-// FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCOnlineScreen3ABF94@@@Z
-void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
+// FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
+void LobbyPromptCb2(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     screen->m_answer = ok;
     screen->m_answered = true;
@@ -1386,8 +1386,8 @@ void LobbyPromptCb1(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z
-void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
+// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
+void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -1434,11 +1434,11 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCB3OnlineBuddiesMenuPage@@@Z
 // The lobby's answer to "where is this friend playing": shows an error prompt, or keeps the host and session ids and
 // joins the game, after asking for its password when it has one. ONLY-MATCHING: the gotos and the second test of `ok`.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
-                     unsigned flags, COnlineScreen3ABF94 *screen)
+                     unsigned flags, CB3OnlineBuddiesMenuPage *screen)
 {
     bool alt = (flags >> 4) & 1;                // the message: 0xB28 = a 60 Hz-only game on a PAL50 box, 0xB27 the reverse
     if (!ok) {
@@ -1517,8 +1517,8 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     return true;
 }
 
-// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::EnterBrowse()
+// FUNCTION: 0x00095430 ?EnterBrowse@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::EnterBrowse()
 {
     m_state = 2;
     if (!g_widgetMgr.m_w4BF0.m_active)
@@ -1550,9 +1550,9 @@ extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
 
 // AddEntry written out: the menu below must use it at some places and call AddEntry at others.
-static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+static __forceinline void AddEntryHere(CB3OnlineBuddiesMenuPage *s, int textId, int value)
 {
-    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
     entry->enabled = false;
     s->m_values[s->m_numEntries] = value;
@@ -1560,9 +1560,9 @@ static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int v
 }
 
 // The same without the count bump (Func_95510's last entry of each path shares one increment).
-static __forceinline void StoreEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+static __forceinline void StoreEntryHere(CB3OnlineBuddiesMenuPage *s, int textId, int value)
 {
-    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
     entry->enabled = false;
     s->m_values[s->m_numEntries] = value;
@@ -1602,11 +1602,11 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
 }
 
-// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z
+// FUNCTION: 0x00095510 ?Func_95510@CB3OnlineBuddiesMenuPage@@QAEX_N@Z
 // Builds the menu for the friend named m_name: which actions apply (messages, invite, join, mute, remove, answer a
 // request, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them. `arg`: the player was just
 // found by name. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
-void COnlineScreen3ABF94::Func_95510(bool arg)
+void CB3OnlineBuddiesMenuPage::Func_95510(bool arg)
 {
     if (g_widgetMgr.m_w0D80.m_active) {
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
@@ -1775,8 +1775,8 @@ void LobbyPromptCb6(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::PollDialog14()
+// FUNCTION: 0x00095ee0 ?PollDialog14@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollDialog14()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         g_widgetMgr.m_w0E70.Func_CCC90();

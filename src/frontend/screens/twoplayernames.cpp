@@ -1,4 +1,4 @@
-// The screen for the names of two players at one console (C_vt_003ABFDC, g_screenMgr+0x3194). The text typed on the
+// The screen for the names of two players at one console (CB3MultiplayerNamesPage, g_screenMgr+0x3194). The text typed on the
 // on-screen keyboard (widget g_widgetMgr+0xF40) lives in the buffer at 0x553F44.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -48,7 +48,7 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
-// The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (C_vt_003ABFDC): three menu
+// The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (CB3MultiplayerNamesPage): three menu
 // bodies from +4, the two name buffers, and the menu header.
 struct CNameEntryView
 {
@@ -146,7 +146,7 @@ enum { NAME_CAPACITY = 9 };
 // else the two name fields: up/down choose the field, accept starts editing it (or, on the last
 // one, copies the names into the view slots and the profile and leaves), back leaves.
 // `fieldMoved` must stay.
-void C_vt_003ABFDC::Slot0()
+void CB3MultiplayerNamesPage::Slot0()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
@@ -287,7 +287,7 @@ void C_vt_003ABFDC::Slot0()
 
 // FUNCTION: 0x0007ab90
 // Copies the typed text (when there is any) into the field being edited and hides the keyboard.
-void C_vt_003ABFDC::StoreName()
+void CB3MultiplayerNamesPage::StoreName()
 {
     if (m_keyboard != 1)
         return;
@@ -323,7 +323,7 @@ void C_vt_003ABFDC::StoreName()
 }
 
 // FUNCTION: 0x0007ac20
-void C_vt_003ABFDC::HideKeyboard()
+void CB3MultiplayerNamesPage::HideKeyboard()
 {
     if (m_keyboard == 1) {
         m_keyboard = 0;

@@ -1,4 +1,4 @@
-// The base of the online result boards (COnlineScreen3ABF84): opening, button prompts, table layout, adding a row.
+// The base of the online result boards (CB3OnlineCrashResultsPage): opening, button prompts, table layout, adding a row.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,7 +48,7 @@ inline float UnplacedConstants239(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00089fe0
 // Becomes the current screen with the button prompts `flags` and a fresh text block.
-bool COnlineScreen3ABF84::Open(unsigned flags)
+bool CB3OnlineCrashResultsPage::Open(unsigned flags)
 {
     RawAt<float>(this, 0x28) = 0.0f;
     RawAt<int>(this, 0x24) = 0;
@@ -64,7 +64,7 @@ bool COnlineScreen3ABF84::Open(unsigned flags)
 
 // FUNCTION: 0x0008a060
 // Sets the 64-bit mask of button prompts: refreshes the two flags derived from it and the prompt bar.
-void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
+void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 {
     unsigned lo = (unsigned)mask;
     unsigned hi = (unsigned)(mask >> 32);
@@ -137,7 +137,7 @@ void InitBoardLayout()
 
 // FUNCTION: 0x0008a2b0
 // Adds a row to the first free place of the board.
-void COnlineScreen3ABF84::ApplyDecrease(int arg)
+void CB3OnlineCrashResultsPage::ApplyDecrease(int arg)
 {
     const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
     for (int i = 0; i < 8; i++) {

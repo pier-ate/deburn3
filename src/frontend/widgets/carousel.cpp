@@ -253,7 +253,7 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
     Func_BE250(w);
 }
 
-#ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
+#ifndef HARNESS_STANDIN_BD180          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
 // FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z
 // Opens the list at entry `a`: the panel and the bar behind the selected row (when `c`), the arrows, the node the rows
 // hang on (+0x214), and in the car list the names of the class and of the car. `sel` (+0x230): 0 = the car list, 1 = the
@@ -815,7 +815,7 @@ void CFeLobby::SetVariant(int variant)
     }
 }
 
-#ifndef HARNESS_STANDIN_BE250          // harness only: the C_vt_003AC03C case stands this function in
+#ifndef HARNESS_STANDIN_BE250          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
 #include "game/savegame.h"              // g_profile
 #include "cg1/cgsid.h"
 #include "frontend/feicons.h"
@@ -1030,7 +1030,7 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
 }
 #endif
 
-#ifndef HARNESS_STANDIN_BCBA0          // harness only: the C_vt_003AC03C case stands this function in
+#ifndef HARNESS_STANDIN_BCBA0          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
 #include "core/vec4init.h"
 extern SVec4Init g_fe_406960Data;  // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
 #define g_fe_406960 ((const CVec4 &)g_fe_406960Data)

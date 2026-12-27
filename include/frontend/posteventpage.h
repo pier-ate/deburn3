@@ -1,4 +1,4 @@
-// The screen after an event: the results and statistics with a small menu (g_screenMgr.m_s0D28, C_vt_003ABE3C,
+// The screen after an event: the results and statistics with a small menu (g_screenMgr.m_s0D28, CB3PostEventPage,
 // 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x89950). The class in screenmgr.h has no
 // members, so the fields are laid out here as CMaskScreenView, which is reached with a cast.
 #ifndef FRONTEND_POSTEVENTPAGE_H
@@ -55,7 +55,7 @@ struct CMaskScreenView
 typedef char CheckOff_Mask_28[offsetof(CMaskScreenView, m_28) == 0x28 ? 1 : -1];
 typedef char CheckOff_Mask_30[offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1];
 
-inline CMaskScreenView *View(C_vt_003ABE3C *s) { return reinterpret_cast<CMaskScreenView *>(s); }
+inline CMaskScreenView *View(CB3PostEventPage *s) { return reinterpret_cast<CMaskScreenView *>(s); }
 
 // 0x87830 (no arguments): reset of the widgets of the screen.
 void Func_87830();

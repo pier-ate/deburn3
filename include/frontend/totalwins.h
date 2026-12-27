@@ -1,4 +1,4 @@
-// Widget C_vt_003AB580 (g_widgetMgr+0x6828, size 0x40): six sprites on the widget's own layer.
+// Widget CB3MultiplayerWinsComponent (g_widgetMgr+0x6828, size 0x40): six sprites on the widget's own layer.
 #ifndef FRONTEND_TOTALWINS_H
 #define FRONTEND_TOTALWINS_H
 
@@ -7,7 +7,7 @@
 
 struct CVec2f;
 
-class C_vt_003AB580 : public CFeWidget
+class CB3MultiplayerWinsComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)

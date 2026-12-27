@@ -27,11 +27,11 @@
 #include "game/locks.h"
 #include "frontend/menuflow.h"
 
-// class C_vt_003AAE00: gamemodes/saveflow.h
+// class CB3MemCardSlaveFSM: gamemodes/saveflow.h
 #include "gamemodes/saveflow.h"
 #include "game/savegame.h"
 
-extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (a C_vt_003AAE00; game/locks.cpp)
+extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (a CB3MemCardSlaveFSM; game/locks.cpp)
 
 static const CgsID kScreenStart   = 0x93D12267889D607Fui64;
 static const CgsID kScreenIdle    = 0x93D12267661960F7ui64;
@@ -40,13 +40,13 @@ static const CgsID kScreenCheck   = 0x93D12267C53B0B63ui64;
 static const CgsID kScreenWorking = 0x93D122679C8FCA23ui64;
 static const CgsID kSaveFlowIdle  = 0x93CB4D00AA95607Fui64;
 
-class C_vt_003AAE44 : public CState
+class CB3MCMasterIdleState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 };
 
-class C_vt_003AAE40 : public CState
+class CB3MCMasterPreSaveCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
@@ -54,20 +54,20 @@ public:
     int m_retry;                        // +0x1C
 };
 
-class C_vt_003AAE24 : public CState
+class CB3MCMasterSavingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 };
 
-class C_vt_003AAE20 : public CState
+class CB3MCMasterLoadingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
     int m_retry;                        // +0x18
 };
 
-class C_vt_003AAE1C : public CState
+class CB3MCMasterBootCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
@@ -97,7 +97,7 @@ extern const CStateEntry g_saveFlowStates[6] = {         // 0x003850A8
 // FUNCTION: 0x00022660
 // Caller 0x18679: g_saveFlowMaster.Init(&g_saveFlow, table 0x384F68, clock 0x4AE1E0). Enters the
 // first state.
-void C_vt_003AAE00::Init(int context, const CStateEntry *table, CStateClock *clock)
+void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
     CState *next = FindState(kScreenStart);
@@ -115,7 +115,7 @@ void C_vt_003AAE00::Init(int context, const CStateEntry *table, CStateClock *clo
 }
 
 // FUNCTION: 0x000226d0
-void C_vt_003AAE44::OnMessage(int msg, int context, int a, int b)
+void CB3MCMasterIdleState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_UPDATE:
@@ -135,7 +135,7 @@ void C_vt_003AAE44::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00022790
-void C_vt_003AAE40::OnMessage(int msg, int context, int a, int b)
+void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
@@ -210,7 +210,7 @@ void C_vt_003AAE40::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x000229e0
-void C_vt_003AAE24::OnMessage(int msg, int context, int a, int b)
+void CB3MCMasterSavingState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
@@ -250,7 +250,7 @@ void C_vt_003AAE24::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00022b30
-void C_vt_003AAE20::OnMessage(int msg, int context, int a, int b)
+void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
@@ -318,7 +318,7 @@ void C_vt_003AAE20::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x00022d30
 // Checks there is room for a save (or that fewer than three saves exist).
-void C_vt_003AAE1C::OnMessage(int msg, int context, int a, int b)
+void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
@@ -363,11 +363,11 @@ void C_vt_003AAE1C::OnMessage(int msg, int context, int a, int b)
 class CSaveFlowObject : public CSaveFlow
 {
 public:
-    C_vt_003AAE44 m_reset;              // +0x18
-    C_vt_003AAE40 m_load;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
-    C_vt_003AAE24 m_saving;             // +0x50
-    C_vt_003AAE20 m_delete;             // +0x68 (+0x80: read by savegame.cpp)
-    C_vt_003AAE1C m_idle;               // +0x88
+    CB3MCMasterIdleState m_reset;              // +0x18
+    CB3MCMasterPreSaveCheckState m_load;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
+    CB3MCMasterSavingState m_saving;             // +0x50
+    CB3MCMasterLoadingState m_delete;             // +0x68 (+0x80: read by savegame.cpp)
+    CB3MCMasterBootCheckState m_idle;               // +0x88
 };
 typedef char CheckSize_CSaveFlowObject[sizeof(CSaveFlowObject) == 0xA8 ? 1 : -1];
 CSaveFlowObject g_saveFlowObject;                        // 0x003F9BA0

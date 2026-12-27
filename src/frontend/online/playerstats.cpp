@@ -1,4 +1,4 @@
-// The statistics of another online player (class C_vt_003AC094): fetched from the server, a summary of six values with
+// The statistics of another online player (class CB3OnlinePlayerStatsPageStorage): fetched from the server, a summary of six values with
 // the favourite car, and the whole list of fifteen to scroll through. Names with "option" mean these values.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -206,11 +206,11 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 // Formats a signed number with the thousands separator.
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                                       *p_++ = g_minusSign;                        }                                               StatDigits(p_, v_);        } while (0)
 
-// FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ
+// FUNCTION: 0x000ae320 ?Slot0@CB3OnlinePlayerStatsPage@@UAEXXZ
 // The screen's update, by its state at +0xC1C: 0 waits for the player's
 // 16 values from the server (or fails to the prompt), 3 waits for the prompt, 1 is the menu beside the summary
 // (whole list / leave for the next screen) and 2 browses the whole list (back / up / down).
-void COnlineScreen3AC094::Slot0()
+void CB3OnlinePlayerStatsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -346,11 +346,11 @@ static __forceinline void StatTotalText(int total, unsigned short *out, const un
     FormatTextArgs(&total, out, fmt, &rest);
 }
 
-// FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ
+// FUNCTION: 0x000ae800 ?Func_AE800@CB3OnlinePlayerStatsPage@@QAEXXZ
 // Fills the six caption/value texts of the summary (favourite car, name, score, money, takedowns, events), builds
 // its six-row table (the first row shows the car's picture) and opens the table widget over it.
 // The part from the title mark to the icon must stay a block of its own.
-void COnlineScreen3AC094::Func_AE800()
+void CB3OnlinePlayerStatsPage::Func_AE800()
 {
     m_c1c = 1;
     m_caption[0] = g_textBank->strings[0x198];
@@ -502,7 +502,7 @@ static __forceinline int CarTextId(int car)
 // Writes the text of value `index` into dst: with flag 0 its caption, otherwise the value. "---" stands for a
 // distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of cases 9 and 11 must go
 // through the inline functions above.
-bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
+bool CB3OnlinePlayerStatsPage::Func_AEE30(int index, UTF16 *dst, int flag)
 {
     if (flag == 0) {
         const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -603,11 +603,11 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 
-// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ
+// FUNCTION: 0x000af090 ?Func_AF090@CB3OnlinePlayerStatsPage@@QAE_NXZ
 // Opens the whole list: builds the table of seven rows with caption and value (the middle one selected, the others
 // fading), shows the table widget (g_widgetMgr+0x49D0) over it and fills the rows.
 // `start` must be made before m_1c is set and copied after it.
-bool COnlineScreen3AC094::Func_AF090()
+bool CB3OnlinePlayerStatsPage::Func_AF090()
 {
     m_c1c = 2;
     m_list.mode = 2;
@@ -684,11 +684,11 @@ static __forceinline void OptionCaption(int index, UTF16 *dst)
     }
 }
 
-// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@
+// FUNCTION: 0x000af380 ?UpdateList@CB3OnlinePlayerStatsPage@@
 // Fills the seven rows around the selected value: the texts, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.
 // `index` must be declared before `sp`.
-void COnlineScreen3AC094::UpdateList()
+void CB3OnlinePlayerStatsPage::UpdateList()
 {
     CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {

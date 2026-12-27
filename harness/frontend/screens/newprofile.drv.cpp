@@ -30,7 +30,7 @@ PIN_FUNC(S017SinkFast);
 // Globals and calls owned by other TUs.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 SProfileRecord *g_profile;
 struct SRecordHead { char data[0x162]; };
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
@@ -62,17 +62,17 @@ void ApplyProfile(SProfileRecord *record)
     g_ssClob();
 }
 
-// 0xD1440 CB3MessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release()
+// 0xD1440 CB3ProfileMessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3ProfileMessageBoxComponent::Release()
 {
     g_ssSink[3] = (int)this;
     g_ssClob();
     m_active = false;
 }
-void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -93,8 +93,8 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     return true;
 }
 
-C_vt_003ABEF4 g_s1810keep;
-CB3MessageBoxComponent g_w538keep;
+CB3MyBurnoutProfileCreateNewPage g_s1810keep;
+CB3ProfileMessageBoxComponent g_w538keep;
 CB3PromptsComponent g_w5D0keep;
 void CB3OnScreenKeyboardComponent::Slot0(int arg) {}
 void CB3OnScreenKeyboardComponent::Release() {}
@@ -112,10 +112,10 @@ bool CB3BackgroundComponent::Open(int mode)
 // 0x18790 StartDelete: no arguments, calls out.
 void StartDelete() { g_ssSink[26]++; g_ssClob(); }
 
-// ---- m19: C_vt_003AC0B0::Slot0 0x7E230 ----
+// ---- m19: CB3MyBurnoutProfileLoadPage::Slot0 0x7E230 ----
 CSaveJob g_saveJob;
-// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -145,8 +145,8 @@ void __stdcall LoadGame(int slot, int *loaded)
 
 #include "common/pin.h"
 #include "frontend/openprofile.h"
-typedef void (C_vt_003AC0B0::*TSlot0_0B0)();
-PIN_METHOD(C_vt_003AC0B0, Slot0, TSlot0_0B0);
+typedef void (CB3MyBurnoutProfileLoadPage::*TSlot0_0B0)();
+PIN_METHOD(CB3MyBurnoutProfileLoadPage, Slot0, TSlot0_0B0);
 
 static __declspec(noinline) bool DeleteStart()
 {
@@ -163,8 +163,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();
     FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_s1810);    // mov edi,mode; mov esi,0x55ABA0
-    // C_vt_003AC1C0::OnMessage's 14 call sites, each with a constant key (mov eax,key; mov ecx,0x55ABA0).
-    C_vt_003ABEF4 *screen = &g_screenMgr.m_s1810;
+    // CB3MyBurnoutProfileCreateNewState::OnMessage's 14 call sites, each with a constant key (mov eax,key; mov ecx,0x55ABA0).
+    CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_s1810;
     switch (g_ssSink[31]) {
     case 0x30: FeProfileMenuKey(screen, 0x30); return;
     case 0x2E: FeProfileMenuKey(screen, 0x2E); return;

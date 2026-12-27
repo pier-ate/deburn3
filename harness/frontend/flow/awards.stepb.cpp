@@ -46,7 +46,7 @@ void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sb
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
 void CB3BackgroundComponent::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
-bool C_vt_003AB518::Func_C3370(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
+bool CB3CreditsComponent::Func_C3370(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
@@ -67,7 +67,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     int v = g_sbSink[32];       // esc77: the later local takes ESI, `this` keeps EDI
     g_sbClob();
@@ -101,7 +101,7 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     XmmBusy6();                 // clobbers XMM0..5 only: the caller keeps -1.0f in XMM6 across this one (esc251, ddc)
 }
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
-bool C_vt_003AB478::Setup(int mode, int arg)
+bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     // esc127: stores like the game's body (mode -> +0x7C, the two flags, arg -> +0x78), then calls out with
     // this unused afterwards (the old leaf `arg << mode` came out arg on the stack, ret 4).
@@ -116,7 +116,7 @@ bool C_vt_003AB478::Setup(int mode, int arg)
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
 CgsID GetCarId(int index) { g_sbSink[24] <<= index; g_sbClob(); return g_sbSink[25]; }   // shift count: ECX (esc77)
 // 0x76430: screen and mode on the stack (ret 8).
-bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
+bool __stdcall Func_76430(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);

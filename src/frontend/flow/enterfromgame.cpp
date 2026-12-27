@@ -4,7 +4,7 @@
 // FUNCTION: 0x00064490
 // Called by the race object (0x16A6B) when control comes back to the front end. Unless the
 // front-end loader is the current task, picks the menu state to start in.
-void CMenuFlow::EnterFromGame()
+void CB3MenuFlowFSM::EnterFromGame()
 {
     if (g_game.current == (CLink *)&g_frontEnd)
         return;

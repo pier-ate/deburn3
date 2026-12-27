@@ -1,4 +1,4 @@
-// The soundtrack screen (C_vt_003ABED4, g_screenMgr+0x18F0): choose the game's songs or a custom soundtrack, listen to
+// The soundtrack screen (CB3MyBurnoutSettingsEATraxPage, g_screenMgr+0x18F0): choose the game's songs or a custom soundtrack, listen to
 // each song, and set for each whether it plays in the menus, in races, in both or never.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -46,13 +46,13 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "render/graphicsmgr.h"
 
 extern const int g_soundtrackModeTextIds[2];     // 0x00391850 (.rdata, indexed by the soundtrack mode 0/1)
-void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
-void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
+void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song);
 extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids by song choice)
 extern UTF16 g_lineBreak[2];                    // 0x003EAFE0 (.data, the line break)
 int SongFlagsToChoice(unsigned flags);
-void C_vt_003ABED4_Layout(C_vt_003ABED4 *screen);   // 0x837F0
-void __stdcall Func_84570(C_vt_003ABED4 *screen);   // 0x84570 (defined below)
+void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x837F0
+void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x84570 (defined below)
 
 static __forceinline void ResetSoundtrackFader()
 {
@@ -75,7 +75,7 @@ static __forceinline void ResetSoundtrackFader()
 // FUNCTION: 0x00083500
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
 // player to mode 3 and starts the preview of the current soundtrack.
-bool C_vt_003ABED4::Activate()
+bool CB3MyBurnoutSettingsEATraxPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -187,7 +187,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x001C4030
 
-template <class T> static __forceinline T &SongFld(C_vt_003ABED4 *s, int off)
+template <class T> static __forceinline T &SongFld(CB3MyBurnoutSettingsEATraxPage *s, int off)
 {
     return *(T *)((char *)s + off);
 }
@@ -230,13 +230,13 @@ static __forceinline CVec4 SongZero()
     zero.w = 0.0f;
     return zero;
 }
-void __stdcall Func_84570(C_vt_003ABED4 *screen);
+void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);
 
-void __stdcall Func_84570(C_vt_003ABED4 *screen);      // 0x84570
+void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);      // 0x84570
 
 // FUNCTION: 0x000837f0
 // Lays the song list out: three visible songs, the middle one selected (see the note above SSongLabel).
-void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
+void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *s)
 {
     SSongView *v = (SSongView *)s;
     v->m_938 = 0;
@@ -339,8 +339,8 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
 }
 
 void ApplySongOptions();                                     // 0x84DD0
-void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);       // 0x84BA0
-void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen); // 0x84CF0
+void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);       // 0x84BA0
+void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen); // 0x84CF0
 
 // True when any connected pad has just pressed menu button `button`.
 static __forceinline bool AnyPadJustPressed(int button)
@@ -364,7 +364,7 @@ static __forceinline bool AnyPadJustPressed(int button)
 // FUNCTION: 0x00084260
 // Per-frame update of the soundtrack screen: accept/back leave it, up/down pick the song, left/right
 // the song's setting, the shoulder buttons switch soundtrack or the mode.
-void C_vt_003ABED4::Slot0()
+void CB3MyBurnoutSettingsEATraxPage::Slot0()
 {
     CONV_ALIGN_NEED();
     int style = 0xF;
@@ -485,7 +485,7 @@ static __forceinline void ClearSongRow(char *base, int i)
 // Refreshes the three visible rows of the soundtrack list (the selected song m_938 and its
 // neighbours): the row number, the "album/title/artist" lines, the second line with the song's
 // menu/race setting, and the row colour fading out with the distance from the selected row.
-__declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
+__declspec(noinline) void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     char *base = (char *)screen;
     for (int i = 0; i < 3; i++) {
@@ -535,7 +535,7 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
 
 // FUNCTION: 0x000848a0
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.
-void C_vt_003ABED4::Slot1()
+void CB3MyBurnoutSettingsEATraxPage::Slot1()
 {
     m_9B8 = 0;
     g_musicPlayer.SetMode(1);
@@ -561,7 +561,7 @@ int SongFlagsToChoice(unsigned flags)
 // FUNCTION: 0x00084a00 SetSongChoice
 // Applies a setting to a song: the flags go to the song's entry and to the selection. A song
 // whose bit 3 is set can't be turned off.
-bool C_vt_003ABED4::SetSongChoice(int song, int choice)
+bool CB3MyBurnoutSettingsEATraxPage::SetSongChoice(int song, int choice)
 {
     unsigned char flags = (unsigned char)m_95C;
     CMusicPreset preset = g_musicPreset;
@@ -589,7 +589,7 @@ bool C_vt_003ABED4::SetSongChoice(int song, int choice)
 
 // FUNCTION: 0x00084a80
 // Restarts the soundtrack preview on `song` and queues the resume of the stream.
-void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
+void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song)
 {
     CONV_STACK(song);
     CONV_STACK(screen);
@@ -612,7 +612,7 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
 // FUNCTION: 0x00084b10
 // Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
 // The player must be read into a local before the branch, and m_9B8 again for the last store.
-void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
+void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen)
 {
     ((CMusicPlayer *)screen->m_9B8)->Stop();
     CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
@@ -634,7 +634,7 @@ void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
 // FUNCTION: 0x00084ba0
 // Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts
 // the preview and refreshes the soundtrack name in the caption widget.
-void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
+void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     int index = screen->m_93C;
     CMusicPreset preset;
@@ -682,7 +682,7 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
 // Fills the song flag bytes of g_options from the chosen soundtrack (the game's table copy, or the
 // custom soundtrack's per-song info from the dashboard), then restarts the player in the mode the
 // saved option selects.
-void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen)
+void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     CMusicPreset preset = g_musicPreset;
     unsigned char *saved = (unsigned char *)&g_options;

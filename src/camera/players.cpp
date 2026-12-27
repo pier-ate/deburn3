@@ -51,11 +51,11 @@ inline float UnplacedConstants435(float r) { return r * krDebugCamFovStep + r * 
 #pragma inline_depth(0)
 #define CopyMatrix(d, s) do { const CMatrix &s_ = (s); (d).row[0].v = s_.row[0].v; (d).row[1].v = s_.row[1].v;     (d).row[2].v = s_.row[2].v; (d).row[3].v = s_.row[3].v; } while (0)
 
-// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@
+// FUNCTION: 0x0015bd10 ?Setup@CB3BehaviourFlyAround@@
 // Prepares circling round the car (mode 3): distance, yaw and pitch (degrees) of the camera as the car sees it.
 // `d` must be declared at the top and assigned.
 #pragma inline_depth(255)
-void C_vt_003A9514::Setup(CCamOut *out)
+void CB3BehaviourFlyAround::Setup(CCamOut *out)
 {
     CMatrix look;
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
@@ -79,9 +79,9 @@ void C_vt_003A9514::Setup(CCamOut *out)
 // The camera's quat/pos re-based from the car in the old slot to the car in the new one (V04's slot change).
 // The slot must be read again from c->m_68 behind ToMatrix.
 // FUNCTION: 0x0015bef0
-void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
+void CB3BehaviourFlyAround::Retarget(int slot, CCamOut *out, CB3BehaviourFlyAround *cam)
 {
-    C_vt_003A9514 *c = cam;
+    CB3BehaviourFlyAround *c = cam;
     c->m_68 = slot;
     CQuatPos *qp = (CQuatPos *)&out->quat;
     CMatrix m;
@@ -101,7 +101,7 @@ void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
 }
 
 // FUNCTION: 0x0015bff0
-void C_vt_003A9514::Init(int player, int arg)
+void CB3BehaviourFlyAround::Init(int player, int arg)
 {
     m_player = player;
     m_04 = false;
@@ -119,7 +119,7 @@ void C_vt_003A9514::Init(int player, int arg)
 // FUNCTION: 0x0015c070
 // Switches the camera on: it keeps the car's matrix, finds the pad to read (m_60) and begins by circling round the car, or
 // with m_70 set, standing still.
-bool C_vt_003A9514::Begin(CCamOut *out)
+bool CB3BehaviourFlyAround::Begin(CCamOut *out)
 {
     __declspec(align(16)) CMatrix frame;    // ONLY-MATCHING: unused, gives the game's aligned stack
     unsigned char who;
@@ -206,17 +206,17 @@ static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float in, float dt
     m.row[3].v = saved.v;
 }
 // Must stay a wrapper: a direct call from V04 changes how Retarget takes its arguments.
-static __forceinline void RetargetCall(int slot, CCamOut *out, C_vt_003A9514 *cam)
+static __forceinline void RetargetCall(int slot, CCamOut *out, CB3BehaviourFlyAround *cam)
 {
-    C_vt_003A9514::Retarget(slot, out, cam);
+    CB3BehaviourFlyAround::Retarget(slot, out, cam);
 }
 
 #pragma inline_depth(255)
-// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x0015c130 ?V04@CB3BehaviourFlyAround@@UAEXPAUCCamOut@@M@Z
 // Per-frame update of the player-controlled free camera: the sticks move and turn the pose in `out`. Mode 0 stands still,
 // 1 moves and turns with the car, 2 only moves with it, 3 circles round it. One button switches mode 3 on and off, another
 // changes between 1 and 2; while a third is held the sticks give height, roll and field of view.
-void C_vt_003A9514::V04(CCamOut *out, float dt)
+void CB3BehaviourFlyAround::V04(CCamOut *out, float dt)
 {
     float absTmp;
     float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;

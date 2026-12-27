@@ -17,7 +17,7 @@ void (__fastcall *volatile g_pinFSink409)(int, int) = &FSink409;
 struct CFlowCarV409 { char pad00[0xBC]; float m_speed; char padC0[0x215 - 0xC0]; char m_kind; char pad216[0x2428 - 0x216]; bool m_2428; };
 struct CFlowEntryV409 { char pad00[0x40]; CFlowCarV409 *m_car; char pad44[0x50 - 0x44]; float m_50, m_54, m_58, m_5C; char pad60[9]; bool m_69, m_6A; char pad6B[5]; };
 struct CFlowRecordV409 { char pad000[0x2E0]; CFlowEntryV409 m_entries[30]; char pad1000[8]; float m_weights[10]; int m_numEntries; };
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 {
     FSink409(g_s409, (int)rec);
     CFlowRecordV409 *r = (CFlowRecordV409 *)rec;
@@ -39,7 +39,7 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
             e++;
         } while (--n);
     }
-    return (CFlowEntry *)best;
+    return (CB3ChildBody *)best;
 }
 // 0x12F820: this=EDI; holds an aligned frame.
 static volatile int g_s409b, g_s409c;

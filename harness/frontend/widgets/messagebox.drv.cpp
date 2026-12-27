@@ -174,13 +174,13 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_sink[7] = (int)dst + (int)fmt;
 }
 
-CB3MessageBoxComponent g_w538;
+CB3ProfileMessageBoxComponent g_w538;
 
 int  NewestSaveSlot();
 void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b, const unsigned *c);
 void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b);
 
-__declspec(noinline) void CallD1830(CB3MessageBoxComponent *w, int index)
+__declspec(noinline) void CallD1830(CB3ProfileMessageBoxComponent *w, int index)
 {
     w->Func_D1830(false, index, 320.0f);
     w->Func_D1830(true, index, 320.0f);
@@ -199,7 +199,7 @@ __declspec(noinline) int CallWidget(int index, float t)
 {
     CVec2 aligned(1.0f, 2.0f);
     g_crtEsc[6] = &aligned;
-    CB3MessageBoxComponent *w = &g_w538;
+    CB3ProfileMessageBoxComponent *w = &g_w538;
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
@@ -213,13 +213,13 @@ __declspec(noinline) int CallWidget(int index, float t)
 
 // esc158: the game calls Release directly on global widgets (`mov ecx, <global>; call 0xD1440`, 60 sites,
 // e.g. 0x6463E, 0x686FF); two distinct direct callers like those.
-CB3MessageBoxComponent g_w538b;
+CB3ProfileMessageBoxComponent g_w538b;
 // esc160: the callers are aligned and pad for Release (alignscan --callers: pad=yes), so ReleaseIfShown is
 // NEED (a W leaf) and called from a provider.
 __declspec(noinline) void ReleaseIfShown()
 {
     if (g_sink[13])
-        g_w538.CB3MessageBoxComponent::Release();
+        g_w538.CB3ProfileMessageBoxComponent::Release();
     AlignNeedLeaf0();
 }
 __declspec(noinline) void ReleaseProvider()

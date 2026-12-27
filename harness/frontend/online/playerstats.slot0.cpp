@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3AC094::Slot0 (0xAE320), p472_fe.
+// Stand-ins for the callees of CB3OnlinePlayerStatsPage::Slot0 (0xAE320), p472_fe.
 #include "frontend/online/playerstats.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/widgetmgr.h"
@@ -50,7 +50,7 @@ void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float
     g_onlSink[0] = ((volatile int *)this)[1];
     g_onlSink[1] = ((volatile int *)this)[2];
 }
-// Callees of COnlineScreen3AC094::Func_AE800 (0xAE800, p491_fe).
+// Callees of CB3OnlinePlayerStatsPage::Func_AE800 (0xAE800, p491_fe).
 #include "../../../src/cg1/valuedb/cgsid.cpp"            // CgsIDToString 0x1AECC0 (buf=EDI)
 #include "frontend/drivermenu.h"
 #include "frontend/widgetmgr.h"

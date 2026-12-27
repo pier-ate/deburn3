@@ -117,10 +117,10 @@ void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
-void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
+void CB3MessageBoxComponent::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
 
 // 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
-void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 void CB3TableComponent::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
 bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
@@ -159,34 +159,34 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *volatile pos, const CVe
 }
 
 // 0x8AC70: this=EAX, player on the stack, ret 4; calls out.
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 
-void C_vt_003ABF04::Slot0() {}
-void C_vt_003ABF04::Slot1() {}
-C_vt_003ABF04 g_screen;
+void CB3RoadRageResultsPage::Slot0() {}
+void CB3RoadRageResultsPage::Slot1() {}
+CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
                               g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
-__declspec(noinline) void AlignedCallerA(C_vt_003ABF04 *s, int n)
+__declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
     BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_w49D0.Func_ED140(); BoardShow2();
     g_ssSink[12] = n;
 }
-__declspec(noinline) void AlignedCallerB(C_vt_003ABF04 *s, int n)
+__declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
     g_widgetMgr.m_w49D0.Func_ED140(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
     g_ssSink[13] = n;
 }
-__declspec(noinline) void CallBoardOpen(C_vt_003ABF04 *s, int n)
+__declspec(noinline) void CallBoardOpen(CB3RoadRageResultsPage *s, int n)
 {
     Func_8B210(n, s);
 }
 // esc30: the aligned frame lives in its own helper so the ALIGN_UNTRUSTED_CALL below really is untrusted (esc29).
-__declspec(noinline) void AlignedHelper(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
+__declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     SS_ALIGNED_FRAME();
     AlignedCallerA(&g_screen, n);
@@ -216,7 +216,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 void (*volatile g_keepDrawPrompt)(const CVec2 *, const CVec2 *, unsigned short *, const SPromptOwner *,
                                   const SPromptText *) = DrawPromptText;
 
-extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     AlignedHelper(s, n, v, dst, row);
     ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));

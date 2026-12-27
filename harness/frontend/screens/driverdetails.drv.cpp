@@ -13,7 +13,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #define SS_CA090                        // 0xCA090 SetHelp
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #include "screen_standins.h"
-#define P23_ICONSETUP                   // 0xCB470 C_vt_003AB5B0::Setup
+#define P23_ICONSETUP                   // 0xCB470 CB3ImageRowComponent::Setup
 #include "p23_standins.h"
 #include "../flow/w4a_align.h"
 #include "cg1/wstring.h"
@@ -101,7 +101,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 }
 
 // 0xD3AF0 Refresh: this=EDI; reaches an aligned frame.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     W4A_NEEDS_ALIGNED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
@@ -130,11 +130,11 @@ bool CInput::MenuAccept(char player)
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }
-// 0xEA950 / 0xEA9B0 C_vt_003AB520::SelectPrev / SelectNext (this=EAX), 0xEA640 Release is not called here.
-void C_vt_003AB520::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
-void C_vt_003AB520::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
-// 0xD65B0 C_vt_003AB570::Release (this=ECX).
-void C_vt_003AB570::Release() { ((CSsPinned *)this)->Touch(); }
+// 0xEA950 / 0xEA9B0 CB3TabbedDisplayComponent::SelectPrev / SelectNext (this=EAX), 0xEA640 Release is not called here.
+void CB3TabbedDisplayComponent::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
+void CB3TabbedDisplayComponent::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
+// 0xD65B0 CB3RewardImageComponent::Release (this=ECX).
+void CB3RewardImageComponent::Release() { ((CSsPinned *)this)->Touch(); }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
 void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
@@ -173,12 +173,12 @@ extern const float g_k3A35C4 = 24.0f;
 extern const float g_k398CC0 = 240.0f;
 extern const float g_k395BE0 = 128.0f;
 
-void C_vt_003ABEB4::Slot1() {}
-void C_vt_003AC004::Slot1() {}
-C_vt_003ABEB4 g_goalScreen;
-C_vt_003AC004 g_groupScreen;
+void CB3MyBurnoutRewardsStatsPage::Slot1() {}
+void CB3MyBurnoutRewardsTrophiesPage::Slot1() {}
+CB3MyBurnoutRewardsStatsPage g_goalScreen;
+CB3MyBurnoutRewardsTrophiesPage g_groupScreen;
 
-// 0x6937C (C_vt_003AC138::ResultMenu): eax = &g_screenMgr.m_s1068; called from a plain helper (p458_fe).
+// 0x6937C (CB3MyBurnoutRewardsState::ResultMenu): eax = &g_screenMgr.m_s1068; called from a plain helper (p458_fe).
 // CExtrasSlide::Show 0x82350 (p559): the real draft body; its callees are left unresolved.
 #include "frontend/flowscreens.h"
 CExtrasSlide g_extrasSlide;

@@ -19,7 +19,7 @@ static void *volatile g_pC;
 // g_playerFlows holds polymorphic objects: raw storage so LTCG can't devirtualise the calls.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 
 char g_blurSlotTable[0x20];                       // 0x004D6C90
 // esc312: re-escaped g_graphicsManager.m_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -36,7 +36,7 @@ void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_play
     &g_graphicsManager.m_currentView2, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_feViewPasses, g_blurTuneStorage, g_appStorage, g_trackerStorage };
 
 // 0x167BF0 (this=ESI): reads the flow, returns a bool.
-bool CPlayerFlow::CanContinue()
+bool CB3PlayerCameraManager::CanContinue()
 {
     // Tried a store-free, call-free leaf instead (the game keeps the manager's car count in a register across
     // this call): then `this` arrives in EAX and the frame shrinks; the opaque-call form keeps this=ESI.

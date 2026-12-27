@@ -1,5 +1,5 @@
-// A menu screen whose entries may need more than one controller (C_vt_003ABE2C, g_screenMgr+0x30D0); it also shows the
-// two teams' crash totals when there are any. Its Activate is that of C_vt_003ABE1C (screens/modeselect) with those added.
+// A menu screen whose entries may need more than one controller (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0); it also shows the
+// two teams' crash totals when there are any. Its Activate is that of CB3GenericVSelectPage (screens/modeselect) with those added.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +38,7 @@ extern const CVec2 kBarPos;  // 0x00570D40 (0, 0)
 // FUNCTION: 0x0007a030
 // Counts the controllers, fills in the entries (those for several players are off with one controller), and lays the
 // menu, title and prompts out.
-bool C_vt_003ABE2C::Activate()
+bool CB3MultiplayerModeSelectPage::Activate()
 {
     SetCurrentScreen(this);
 
@@ -86,7 +86,7 @@ enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
 // handles the menu input while idle.
-void C_vt_003ABE2C::Slot0()
+void CB3MultiplayerModeSelectPage::Slot0()
 {
     char active = 0;
     CPad *pad = g_game.input.pads;

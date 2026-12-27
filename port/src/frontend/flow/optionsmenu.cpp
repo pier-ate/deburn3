@@ -1,19 +1,19 @@
 // PC port override of src/frontend/flow/optionsmenu.cpp (docs/research/pc-port.md "PC settings"): the SETTINGS
 // menu's fifth row (PC SETTINGS, port/src/frontend/screens/optionsmenu.cpp) enters the options flow state
-// C_vt_003AC174 (+0x400) with kPcSettingsFlowArg, as GAMEPLAY / AUDIO / CONTROLLERS enter it with 0 / 1 / 3.
+// CB3MyBurnoutSettingsDetailState (+0x400) with kPcSettingsFlowArg, as GAMEPLAY / AUDIO / CONTROLLERS enter it with 0 / 1 / 3.
 // Everything else is the src/ code as it is.
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 
 #include <port/pcsettings.h>
 
-// 0x3EAF34: the argument passed to state +0x400 for each item of screen C_vt_003AC0C8 (item 3
+// 0x3EAF34: the argument passed to state +0x400 for each item of screen CB3MyBurnoutSettingsPage (item 3
 // goes to state +0x3E0 instead).
 static int s_itemArg[] = { 0, 1, 3, 4 };
 
 // FUNCTION: 0x000696d0
-// A four-item menu on screen C_vt_003AC0C8 (g_screenMgr+0x1834); five with PC SETTINGS.
-void C_vt_003AC1AC::OnMessage(int msg, int a, int b, int c)
+// A four-item menu on screen CB3MyBurnoutSettingsPage (g_screenMgr+0x1834); five with PC SETTINGS.
+void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

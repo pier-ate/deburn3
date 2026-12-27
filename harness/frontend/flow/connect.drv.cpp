@@ -11,7 +11,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -30,7 +30,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
-bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_STACK(titleId);
     CONV_STACK_THIS();
@@ -61,10 +61,10 @@ void CXNetLink::Disconnect()
     g_clob();
 }
 
-C_vt_003AC17C g_state610;
+CB3OnlineOpenConnectionState g_state610;
 
-void __stdcall FlowState17C_6EC60(int result, C_vt_003AC17C *state);
-void FlowState17C_ShowEventPrompt(C_vt_003AC17C *state);
+void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state);
+void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     g_sink[7] = b;
@@ -78,11 +78,11 @@ static __declspec(noinline) void ExtraCallerB(int b)
     g_sink[6] = b + 2;
 }
 void FlowState17C_6ED80(int result);
-void FlowState17C_6ECC0(int result, C_vt_003AC17C *state);
+void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state);
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
-    C_vt_003AC17C *s = &g_state610;
+    CB3OnlineOpenConnectionState *s = &g_state610;
     switch (sel) {
     case 0: FlowState17C_6EC60(b, s); break;
     case 1: FlowState17C_6ED80(b); break;

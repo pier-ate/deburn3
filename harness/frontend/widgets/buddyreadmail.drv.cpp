@@ -15,8 +15,8 @@
 #include "common/align.h"
 #include "render/graphicsmgr.h"
 
-void C_vt_003AB508::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
-C_vt_003AB508 g_widget;
+void CB3BuddyReadMailComponent::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
+CB3BuddyReadMailComponent g_widget;
 
 CVec2 g_fe_406850;
 

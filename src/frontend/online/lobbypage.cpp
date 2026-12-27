@@ -1130,7 +1130,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 {
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
     if (!g_widgetMgr.m_w4A10.m_active) {
-        C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
+        CB3TableSelectComponent &w = g_widgetMgr.m_w4A10;
         g_widgetMgr.m_w4A10.m_active = true;
         w.Raw<bool>(0xB) = false;
         w.Raw<void *>(0xC) = &At<unsigned short>(4);
@@ -2425,7 +2425,7 @@ void CB3OnlineLobbyPage::RebuildList()
             if (cur >= visible)
                 cur = (unsigned short)(visible - 1);
             p[0] = cur;
-            C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
+            CB3TableSelectComponent &w = g_widgetMgr.m_w4A10;
             void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
             g_widgetMgr.m_w4A10.m_active = true;
             w.Raw<bool>(0xB) = false;

@@ -20,7 +20,7 @@ enum
 enum { SAVESTATE_NOT_FOUND = 9 };    // Poll() result while nothing is found yet
 
 // Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): one job of the save device in three steps.
-class C_vt_003AADEC : public CState
+class CB3MCSlaveFormattingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22520
@@ -29,7 +29,7 @@ public:
 };
 
 // Save-flow state that polls the device once per update (vtable 0x3AADFC; 0x21D60; profiles.cpp).
-class C_vt_003AADFC : public CState
+class CB3MCSlaveCheckForCardState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21D60
@@ -38,7 +38,7 @@ public:
 };
 
 // Save-flow state that looks for the profile files one slot at a time (vtable 0x3AADF8; 0x21EB0; profiles.cpp).
-class C_vt_003AADF8 : public CState
+class CB3MCSlaveExistingDataSizeCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21EB0
@@ -48,7 +48,7 @@ public:
 
 // Save-flow-master state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
 // autosave's worker; 0x22040; profiles.cpp).
-class C_vt_003AADF4 : public CState
+class CB3MCSlaveSavingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
@@ -59,7 +59,7 @@ public:
 
 // Save-flow state that reads the profile slots one at a time (vtable 0x3AADF0, the load flow's
 // worker; 0x222C0; profiles.cpp).
-class C_vt_003AADF0 : public CState
+class CB3MCSlaveLoadingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x222C0

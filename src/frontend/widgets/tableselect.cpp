@@ -40,10 +40,10 @@ const float krWidgetPair = 2.0f;                                        // no re
 // Never called: it only keeps the constant in the file, as the game's file has it.
 inline float UnplacedConstants321(float r) { return r * krWidgetPair; }
 
-// FUNCTION: 0x000ed960 ?Slot0@C_vt_003AB590@@
+// FUNCTION: 0x000ed960 ?Slot0@CB3TableSelectComponent@@
 // Slot 0: once the screen is open, puts the bar on the chosen entry whenever that has changed. FeTextCharPos (0x1C3380) and
 // FeTextCharSize (0x1C34A0) give the place and the size of a cell; the bar is 2 pixels wider at each side.
-void C_vt_003AB590::Slot0(int arg)
+void CB3TableSelectComponent::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5) {
         unsigned index = *Raw<unsigned short *>(0x0C);
@@ -67,7 +67,7 @@ void C_vt_003AB590::Slot0(int arg)
 }
 
 // FUNCTION: 0x000eda50
-void C_vt_003AB590::Release()
+void CB3TableSelectComponent::Release()
 {
     void *block = Raw<void *>(0x14);
     m_active = false;

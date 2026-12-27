@@ -1,11 +1,11 @@
-// The online account-entry screen C_vt_003ABFAC (g_screenMgr+0x4DF0..., src/frontend/online/
+// The online account-entry screen CB3OnlineDupNameMenuPageStorage (g_screenMgr+0x4DF0..., src/frontend/online/
 // nameentry.cpp, 0x90FC0-0x92160).
 #ifndef FRONTEND_ONLINE_NAMEENTRY_H
 #define FRONTEND_ONLINE_NAMEENTRY_H
 
 #include "frontend/online/onlinescreens.h"
 
-class COnlineScreen3ABFAC : public CScreen
+class CB3OnlineDupNameMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0x919F0

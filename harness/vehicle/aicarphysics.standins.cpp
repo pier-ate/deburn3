@@ -60,7 +60,7 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
 static CMatrix g_matCopy;
 static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     // m=EAX read first, car=EDX via the fastcall sink; car not live after the call
     // (sv27_09: a stand-in using car after g_clob took it in ESI and cost 0x106290 its EDI `this`)

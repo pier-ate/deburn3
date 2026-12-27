@@ -10,7 +10,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -25,7 +25,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
-bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_STACK(titleId);
     CONV_STACK_THIS();
@@ -70,7 +70,7 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
 }
 PIN_FUNC(XLaunchNewImageA);
 
-C_vt_003AC1B0 g_state948;
+CB3ServerDisconnectState g_state948;
 // SetState/FindState stand-ins shared with flow/noticechoice.
 #include "noticechoice.state.cpp"
 

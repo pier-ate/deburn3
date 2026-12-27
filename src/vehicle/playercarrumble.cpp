@@ -147,9 +147,9 @@ int g_3EBF60 = -1;                                       // 0x003EBF60
 // the object rather than through `w` / `vel`, and +0x212 / +0x214 / +0x190 written through pointers.
 void CVehicleBaseView::Func_109EA0()
 {
-    ((CVtCar *)this)->BodyContactStep();
+    ((CB3CollidingBody *)this)->BodyContactStep();
 }
-__forceinline void CVtCar::BodyContactStep()
+__forceinline void CB3CollidingBody::BodyContactStep()
 {
     char *c = (char *)this;
     CarAt<char>(c, 0x213) = 0;
@@ -453,7 +453,7 @@ bool CVehicle::Func_11F890(bool a, int b)
             *c->m_matrix = LookAt(hit.normal, c->m_matrix->row[2]);
             c->m_matrix->row[3].v = _mm_add_ps(hit.pos.v, _mm_mul_ps(hit.normal.v, _mm_load1_ps(&h)));
             c->m_matrix->Orthonormalise();
-            SetCarMatrix((CVtCar *)this, c->m_matrix);
+            SetCarMatrix((CB3CollidingBody *)this, c->m_matrix);
             c->m_c0 = c->m_matrix->row[2];
             if (a) {
                 float t = krLeadMinSpeed;
@@ -522,7 +522,7 @@ bool PointsClose(const CVec4 *b, const CVec4 *a)
 // WalkMesh callback: adds a mesh triangle to the car's contact list. Skips surface types 0x22 and 0x23, surfaces with bit
 // 12 set, faces that point down, and types 0x15..0x20 when the car moves along their normal. Always continues the walk
 // except when AddContactTri says that the list is full.
-bool PlayerContactCallback(CMeshItem *item, CVtCar *car)
+bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     CContactItem *it = (CContactItem *)item;
     unsigned short word = it->surface->word;
@@ -743,7 +743,7 @@ void CVehicle::Func_11FC60(int a, int b)
         g_netSession.Func_FE5C0();
         CarAt<float>(this, 0x1530) = 0.0f;
     }
-    ((C_vt_003B1188 *)this)->Arm((char)a, b);
+    ((CB3VehiclePhysics *)this)->Arm((char)a, b);
     CarAt<int>(this, 0x1524) = 0;
     CarAt<char>(this, 0x1444) = 0;
     CarAt<char>(this, 0x1446) = 0;
@@ -771,7 +771,7 @@ void CVehicle::Func_11FE90()
     ((CEntityTable *)&g_carMgr)->ResetRacerSlot(CarAt<signed char>(m_racer, 0x19BC));
     if (!CarAt<char>(this, 0x210) || !CarAt<char>(m_racer, 0x19BE))
         return;
-    ((C_vt_003B1188 *)this)->C_vt_003B1188::Reset();
+    ((CB3VehiclePhysics *)this)->CB3VehiclePhysics::Reset();
     ((IRacerSlot4 *)m_racer)->Slot4();
     bool notThree = true;               // must have its own read of the state
     if (CarAt<unsigned char>(this, 0x215) == 3)
@@ -3057,14 +3057,14 @@ tail:
 }
 #undef MvpDot3
 
-#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)            // 0x004D4CF4
-#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3GameMode *)          // 0x004D4DA4
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)            // 0x004D4CF4
+#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)          // 0x004D4DA4
 
 // Func_10DCA0 0x10DCA0's body (crashprops.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
 // or for the racer's own slot in a replay and in the shared-crash modes.
 static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
-    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+    CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
     if (!mode->V40()) {
         if (g_session) {
             void *m = *(void **)((char *)g_session + 0x1B8);
@@ -3204,7 +3204,7 @@ void CCarSlot9Base::Func_11BE50(int arg)
         CrashStartRacer(this, CarAt<signed char>(racer, 0x19BC), 0, 0);
     if (!g_session)
         return;
-    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+    CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
     if (!mode)
         return;
     if (!(mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5))
@@ -3271,7 +3271,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     g_rumbleHead.m_0 = 0;
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
-    ((CVtCar *)c)->CollectSurfaces();
+    ((CB3CollidingBody *)c)->CollectSurfaces();
     // Every statement must read the list head at +0x200 again.
 #define RUMBLE_HEAD (CarAt<CRumbleHead *>(c, 0x200))
 #define RUMBLE_TAIL(surf_) \

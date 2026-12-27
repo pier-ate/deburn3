@@ -5,7 +5,7 @@
 #define NEED_BOTHKINDZERO
 #include "gamemodes/moderules.standins.h"
 
-C_vt_003A9B18 g_mode;
+CB3Offline2PRoadRageLogic g_mode;
 int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CModeSlotsBase *mode, CRacer *a, CRacer *b)

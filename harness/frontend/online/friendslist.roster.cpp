@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF94::Func_95510 (0x95510): the roster queries, the list
+// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::Func_95510 (0x95510): the roster queries, the list
 // widget's row redraw, the bar sprite, and the constants it reads.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"

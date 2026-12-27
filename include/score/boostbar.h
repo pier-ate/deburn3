@@ -16,7 +16,7 @@ extern float g_boostBarSizes[4];        // 0x003F72E4 "Boost Bar sizes (Boost Un
 extern float g_boostEarningMult[4];     // 0x003F72F4 "Boost Earning Multiplier" (1/1.5/2.5/3)
 extern float g_boostRate[4];            // 0x003F7304 "Boost Rate (Boost Units per Second)"
 
-// The earning scale is CB3GameMode slot 43, GetBoostEarnScale (include/gamemodes/gamemode.h).
+// The earning scale is CB3StageLogic slot 43, GetBoostEarnScale (include/gamemodes/gamemode.h).
 
 struct CCarEntity;
 

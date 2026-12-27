@@ -53,8 +53,8 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void *volatile g_viewEscape[] = { &g_graphicsManager.m_currentView };     // i9b: escaped, as in the whole-program link (0x459C0 122 -> 114, the link's score)
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-bool CPlayerFlow::TestFlag(int bit) const
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
+bool CB3PlayerCameraManager::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }

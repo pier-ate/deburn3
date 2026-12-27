@@ -190,7 +190,7 @@ void CB3FrontEnd::Reset()
     d->m_261 = false;
     d->m_238 = 1;
     d->m_23c = 0x18;
-    *(int *)((char *)&g_menuFlow + 0x968) = 0;   // CMenuFlow::m_968 (private)
+    *(int *)((char *)&g_menuFlow + 0x968) = 0;   // CB3MenuFlowFSM::m_968 (private)
     d->m_248 = 0x5E03E9D1;
     d->m_24c = 0x94413FA7;
     d->m_240 = 0;

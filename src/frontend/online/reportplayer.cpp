@@ -1,4 +1,4 @@
-// The online "feedback on this player" screen (C_vt_003ABE04, g_screenMgr+0x6BE0): a list of reasons, a prompt, and the
+// The online "feedback on this player" screen (CB3OnlineFeedbackPageStorage, g_screenMgr+0x6BE0): a list of reasons, a prompt, and the
 // report to the lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -75,11 +75,11 @@ static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *tex
     item.highlight = highlight;
 }
 
-// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@
+// FUNCTION: 0x000977d0 ?Activate@CB3OnlineFeedbackPage@@
 // Makes this the current screen for `persona` (a UTF-8 name): the title "<caption> - <persona>", the
 // list of report reasons (just the one entry in mode 1, 7 in mode 0, else 8) with the help text of the first, and the
 // text box on its panel. ONLY-MATCHING: the setters and the odd `X ? X : 0`.
-bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
+bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -125,8 +125,8 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     return true;
 }
 
-// FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@
-void COnlineScreen3ABE04::Slot0()
+// FUNCTION: 0x00097af0 ?Slot0@CB3OnlineFeedbackPage@@
+void CB3OnlineFeedbackPage::Slot0()
 {
     CONV_ALIGN_NEED();
     if (g_feFade.m_phase != 5)
@@ -145,10 +145,10 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@
+// FUNCTION: 0x00097b40 ?PollList@CB3OnlineFeedbackPage@@
 // The list of reasons: up / down move and change the help text, accept sends the first two at once and asks before the
 // others, back leaves.
-void COnlineScreen3ABE04::PollList()
+void CB3OnlineFeedbackPage::PollList()
 {
     CONV_STACK_THIS();
     CONV_ALIGN_NEED();      // ONLY-MATCHING: for Slot0
@@ -197,9 +197,9 @@ void COnlineScreen3ABE04::PollList()
     }
 }
 
-// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@
+// FUNCTION: 0x00097e30 ?PollDone@CB3OnlineFeedbackPage@@
 // "Thank you" is on screen: accept leaves. Each arm must do all of its own stores.
-void COnlineScreen3ABE04::PollDone()
+void CB3OnlineFeedbackPage::PollDone()
 {
     if (g_game.input.MenuAccept(0)) {
         if (m_mode == 1) {
@@ -221,9 +221,9 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
     TagFieldSetString(buf, size, tag, value);
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@
+// FUNCTION: 0x00097ee0 ?PollPrompt@CB3OnlineFeedbackPage@@
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
-void COnlineScreen3ABE04::PollPrompt()
+void CB3OnlineFeedbackPage::PollPrompt()
 {
     CONV_ALIGN_NEED();
     int result = g_widgetMgr.m_w0E70.Poll(0, true);

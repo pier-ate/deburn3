@@ -71,8 +71,8 @@ extern const char *g_sfxVolumeCfg;
 extern const char *g_sfxVolumeGroup;
 extern int g_soundEngineTable[];
 int g_soundEngineTable2[6];
-void C_vt_003AD188::Update() { g_smSink = m_slot; }
-bool C_vt_003AD188::Reset(int player) { return player != 0; }
+void CB3SoundListener::Update() { g_smSink = m_slot; }
+bool CB3SoundListener::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
 void *volatile harness_escape_sm[] = {&g_statusTable.m_lock1E, &g_statusTable.m_lock20, &g_statusTable.mode, &g_options,

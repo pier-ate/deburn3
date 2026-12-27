@@ -1,4 +1,4 @@
-// Widget C_vt_003AB488 (g_widgetMgr+0x6468, size 0xe0): a pair of animated tally rows (a sub-widget
+// Widget CB3AftermathComponent (g_widgetMgr+0x6468, size 0xe0): a pair of animated tally rows (a sub-widget
 // at +0x10 and two rows of five sprites whose animation clock runs on the frame time).
 #ifndef FRONTEND_CRASHTALLY_H
 #define FRONTEND_CRASHTALLY_H
@@ -13,7 +13,7 @@ struct CFeTally
     void Update(float dt);              // 0xB7E60 (this=EAX, dt on the stack, ret 4)
 };
 
-class C_vt_003AB488 : public CFeWidget
+class CB3AftermathComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xB5A40 (the arg is a float frame time)
@@ -31,10 +31,10 @@ public:
     char          m_a4[0xe0 - 0xa4];
 };
 
-typedef char CheckSize_C_vt_003AB488[sizeof(C_vt_003AB488) == 0xe0 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB488[sizeof(CB3AftermathComponent) == 0xe0 ? 1 : -1];
 
 // 0xB5D80 (widgets/crashtallysprites): starts a tally row of type `type` on w (type=EAX, arg=ECX, w=EDX, extra
 // on the stack, ret 4). The parameters must stay in this order.
-void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra);
+void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra);
 
 #endif

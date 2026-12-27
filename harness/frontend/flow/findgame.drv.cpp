@@ -10,7 +10,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -33,7 +33,7 @@ bool CLobbyScreenView::Activate(int mode, void *filter)
     return true;
 }
 // 0xAB320: this and filter on the stack (ret 8).
-bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
+bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
 {
     CONV_STACK_THIS();
     CONV_STACK(filter);
@@ -41,11 +41,11 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     g_clob();
     return true;
 }
-void C_vt_003AC0B8::Slot0() { g_clob(); }
-void C_vt_003AC0B8::Slot1() {}
-C_vt_003AC0B8 g_dummy0B8;
+void CB3OnlineOptimatchOptionsPage::Slot0() { g_clob(); }
+void CB3OnlineOptimatchOptionsPage::Slot1() {}
+CB3OnlineOptimatchOptionsPage g_dummy0B8;
 
-C_vt_003AC180 g_state808;
+CB3OnlineOptimatchState g_state808;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int a, int b)
 {

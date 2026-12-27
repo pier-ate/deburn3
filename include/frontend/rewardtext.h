@@ -1,10 +1,10 @@
-// Widget C_vt_003AB478 (g_widgetMgr+0x6868, size 0x88).
+// Widget CB3AwardTextComponent (g_widgetMgr+0x6868, size 0x88).
 #ifndef FRONTEND_REWARDTEXT_H
 #define FRONTEND_REWARDTEXT_H
 
 #include "frontend/feheap.h"
 
-class C_vt_003AB478 : public CFeWidget
+class CB3AwardTextComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xB89E0 (arg is really the float frame time)

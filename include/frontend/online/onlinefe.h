@@ -8,7 +8,7 @@
 #include "frontend/widgetmgr.h"
 #include "net/netsession_min.h"         // g_netSession (its lobby client at +0x937C, 0x57BCFC)
 
-// C_vt_003AB5A0::SetPrompt (0xCBDE0, widgets_003.cpp) as the game inlines it into the online
+// CB3MessageBoxComponent::SetPrompt (0xCBDE0, widgets_003.cpp) as the game inlines it into the online
 // screens (0x99130, 0xA6490, ...): shows a button prompt.
 __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style, bool flag)
 {

@@ -26,7 +26,7 @@
 // g_menuFlow and g_buddyClient are members of bigger objects in the game: raw storage.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
@@ -76,8 +76,8 @@ bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 }
 
 // 0xB03B0 State3 is a real function now (src). Its old pad (push ecx) came from a W CCC90 stand-in (esc96).
-void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
-COnlineScreen3ABE14 g_screen6DF4;
+void CB3OnlineReadMailMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+CB3OnlineReadMailMenuPage g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
 void (*volatile g_onlPinCb2)(bool, int, int, void *);       // address taken by 0xB0270
 

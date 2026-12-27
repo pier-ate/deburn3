@@ -24,7 +24,7 @@ BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER *c)
 PIN_FUNC(QueryPerformanceCounter);
 
 // 0x167CE0: this=ESI, what on the stack, ret 4.
-void CPlayerFlow::Func_167CE0(int what)
+void CB3PlayerCameraManager::Func_167CE0(int what)
 {
     CONV_STACK(what);
     g_fp();
@@ -38,9 +38,9 @@ void CFlowState::Leave(int) {}
 void CFlowState::Enter(void *context) { g_esc = context; g_fp(); }
 CFlowState g_stub;
 
-C_vt_003A94F4 g_state;
+CB3PlayerCameraStateRollingStart g_state;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, C_vt_003A94F4 *st)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *st)
 {
     EnterCrash(flow, st);
 }

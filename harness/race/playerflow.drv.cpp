@@ -14,13 +14,13 @@ extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 // g_playerFlows holds polymorphic objects: define raw storage so LTCG can't devirtualise the calls.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 static void (*volatile g_fp)();
 volatile int g_sink;
 
 bool FlowsPaused();
 int NoFlowActive();
-void CPlayerFlow_Stop(CPlayerFlow *f);
+void CPlayerFlow_Stop(CB3PlayerCameraManager *f);
 // Tick 0x167940 globals (owned by other TUs).
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
 #include "camera/cameratuning.h"              // g_flow47A105
@@ -34,7 +34,7 @@ char *g_flow47A134;                     // 0x0047A134
 #include "camera/cameratuning.h"
 struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
 extern int g_raceCamStep;            // 0x0047A12C
@@ -44,20 +44,20 @@ extern bool g_replayCamera;           // 0x0047A132
 void *volatile harness_escape_cam[] = { &g_statusTable.m_rec054, &g_raceKfsLoad };
 bool EntityMgr_LoadRaceFlow();
 
-// C_vt_003A9510::OnMessage 0x167F50: callees owned by other TUs.
+// CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.
 #include "camera/flowblend.h"
 #include "race/flowstates.h"
-C_vt_003A9510 g_raceStateDummy;
+CB3PlayerCameraStateCrashMode g_raceStateDummy;
 CState *volatile g_raceStatePtr = &g_raceStateDummy;
 extern "C" char g_flowRecordsStorage[0x1050 * 2];
 char g_flowRecordsStorage[0x1050 * 2];
-#pragma comment(linker, "/alternatename:?g_flowRecords@@3PAUCFlowRecord@@A=_g_flowRecordsStorage")
+#pragma comment(linker, "/alternatename:?g_flowRecords@@3PAUCB3CrashAnalyser@@A=_g_flowRecordsStorage")
 static int g_shiftB;
 // 0x166EB0 (race/placement): this=ECX.
 void CPlayerFlowPart::Reset() { g_shiftB = 1 << (int)this; g_fp(); }
 // 0x1650D0: this=EDI.
 static int *volatile g_clearPtr;
-void CFlowRecord::Clear()
+void CB3CrashAnalyser::Clear()
 {
     int *q = g_clearPtr;
     g_fp();
@@ -72,14 +72,14 @@ void CFlowRecord::Clear()
 // 0x163F70: this=ECX, owner=EAX.
 static void __fastcall FSinkBegin(int a, int b) { g_sink = a + b; g_fp(); }
 void (__fastcall *volatile g_fsinkBegin)(int, int) = &FSinkBegin;
-bool CFlowRecord::Begin(CFlowCar *owner)
+bool CB3CrashAnalyser::Begin(CFlowCar *owner)
 {
     FSinkBegin((int)this, *(int *)owner);
     g_fp();
     return g_sink != 0;
 }
 // 0x165940: this=EAX, dt on the stack (ret 4).
-void CFlowPartState::Update(float dt)
+void CB3CrashCameraDirector::Update(float dt)
 {
     CONV_STACK(dt);
     g_sink = *(int *)this;
@@ -87,7 +87,7 @@ void CFlowPartState::Update(float dt)
     g_sink = (int)dt;
 }
 // 0x1654C0: this=EAX, b on the stack (ret 4).
-bool CFlowPartState::Start(bool b)
+bool CB3CrashCameraDirector::Start(bool b)
 {
     CONV_STACK(b);
     g_sink = *(int *)this;
@@ -95,7 +95,7 @@ bool CFlowPartState::Start(bool b)
     return b;
 }
 // 0x15B690: this=EAX, mode=ECX, a=EDX.
-void C_vt_003AA118::Start(int mode, int a)
+void CB3BehaviourEffect::Start(int mode, int a)
 {
     *(int *)this = mode;
     *((int *)this + 1) = a;
@@ -165,8 +165,8 @@ struct CDummyOwner : CStateMachine
     virtual void Notify(int a, int b) { g_sink = a * b; g_fp(); }
 };
 CDummyOwner g_dummyOwner;
-void CPlayerFlow::Init(int c, const CStateEntry *, CStateClock *) { g_sink = c; g_fp(); }   // 0x15560 (game/gameobj.cpp)
-CPlayerFlow g_flowDummy;   // keeps the vtable (and Shutdown) alive
+void CB3PlayerCameraManager::Init(int c, const CStateEntry *, CStateClock *) { g_sink = c; g_fp(); }   // 0x15560 (game/gameobj.cpp)
+CB3PlayerCameraManager g_flowDummy;   // keeps the vtable (and Shutdown) alive
 struct CModeObject { char pad[4]; };
 #define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 #include "render/graphicsmgr.h"
@@ -215,11 +215,11 @@ void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }
 void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
 
-C_vt_003A94F8 g_stateDummy;
+CB3PlayerCameraStateEditor g_stateDummy;
 extern const CStateEntry g_flowStateTable[1];
 extern const CStateEntry g_flowStateTable[];
 CB3World g_world;
-C_vt_003AA0D8 g_stateDummy3;
+CB3PlayerCameraStateDebug g_stateDummy3;
 CState *volatile g_stateDummy3Ptr = &g_stateDummy3;
 // 0x146E0 CStateMachine::SetState (this and the id on the stack, arg in EDI, ret 0xC).
 void CStateMachine::SetState(CgsID id, int arg)
@@ -240,14 +240,14 @@ void CStateMachine::SetState(CgsID id, int arg)
     OnEnter(prev, arg);
 }
 // 0x165460: this=EAX, flow=ECX (matched in race/crashcamera).
-void CFlowPartState::Init(CPlayerFlow *flow)
+void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
 {
     g_sink = (int)this;
     g_sink = (int)flow;
     g_fp();
 }
 bool EntityMgr_ResetPlayerFlow(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
-extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow, int idx)
 {
     EntityMgr_ResetPlayerFlow(flow);
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);

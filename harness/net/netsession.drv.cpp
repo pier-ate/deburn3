@@ -34,7 +34,7 @@ PIN_FUNC(Func_FD710);
 #define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 bool NotifyLobbyEvent(int value, CNetSession *session);
 void __stdcall NetPollLobbyPeer(CNetSession *sess);
 void CNetSession::Func_1B7CC0() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }

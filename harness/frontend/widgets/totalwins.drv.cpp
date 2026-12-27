@@ -6,11 +6,11 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void C_vt_003AB580::Slot0(int arg) {}
-C_vt_003AB580 g_w580;
+void CB3MultiplayerWinsComponent::Slot0(int arg) {}
+CB3MultiplayerWinsComponent g_w580;
 
 static CVec2 *volatile g_al580;
-static __declspec(noinline) void LayoutCaller(C_vt_003AB580 *w)
+static __declspec(noinline) void LayoutCaller(CB3MultiplayerWinsComponent *w)
 {
     CVec2 al_v(1.0f, 2.0f);
     g_al580 = &al_v;

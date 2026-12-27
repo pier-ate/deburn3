@@ -21,7 +21,7 @@ struct CCamBehaviour
 
 // 0x168091 / 0x1680fa: lea ecx,[esi+0x18]; call  (esi = the flow passed as message context)
 // 0x15da5d: mov eax,[esi+8]; lea edx,[esp+0x90]; push edx; call; then m * carMatrix
-extern "C" __declspec(dllexport) void HarnessEntry(int msg, CPlayerFlow *flow, CCamBehaviour *b)
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, CB3PlayerCameraManager *flow, CCamBehaviour *b)
 {
     if (msg == 13) {
         g_sink = 13;

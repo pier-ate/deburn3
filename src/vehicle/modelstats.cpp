@@ -1,4 +1,4 @@
-// The three stats of a vehicle's model (0x18C280), and a network player's car C_vt_003B11C8 (0x18C2C0-0x18C3D0): reset,
+// The three stats of a vehicle's model (0x18C280), and a network player's car CB3NetworkCar (0x18C2C0-0x18C3D0): reset,
 // steps, and getting an engine sound.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -110,7 +110,7 @@ struct CModelInputView
 
 // FUNCTION: 0x0018c2c0
 // Resets the car: no state from the network yet, controls released, placed at the origin.
-bool C_vt_003B11C8::Slot0()
+bool CB3NetworkCar::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
     v->m_1a94 = v->m_1a23 = false;
@@ -141,18 +141,18 @@ bool C_vt_003B11C8::Slot0()
     v->m_1a80 = g_vecOrigin;
     v->m_1a90 = 0;
     v->m_1aa0 = true;
-    return CModelBase::Slot0();
+    return CB3RaceCar::Slot0();
 }
 
-// FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
-void C_vt_003B11C8::Slot1() { CModelBase::Slot1(); }
+// FUNCTION: 0x0018c3b0 ?Slot1@CB3NetworkCar@@UAEXXZ
+void CB3NetworkCar::Slot1() { CB3RaceCar::Slot1(); }
 
-// FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
-void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
+// FUNCTION: 0x0018c3c0 ?Slot2@CB3NetworkCar@@UAEXXZ
+void CB3NetworkCar::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
 
 // FUNCTION: 0x0018c3d0
 // Takes the first free of the five AI engine voices (not in the two sessions named below) and sets it up for this car.
-bool C_vt_003B11C8::Slot7()
+bool CB3NetworkCar::Slot7()
 {
     if (m_voice == 0) {
         // The voice must be taken inside the loop, i must be unsigned, and `set` must be a local.

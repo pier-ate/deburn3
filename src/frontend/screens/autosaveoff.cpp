@@ -1,4 +1,4 @@
-// The screen that asks whether to switch autosave off (C_vt_003AC05C).
+// The screen that asks whether to switch autosave off (CB3MyBurnoutAutoSavePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0007ac40
 // Becomes the current screen: the title, the message box with the question and the button prompts.
-bool C_vt_003AC05C::Activate()
+bool CB3MyBurnoutAutoSavePage::Activate()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_w0000.Open(1);
@@ -59,7 +59,7 @@ bool C_vt_003AC05C::Activate()
 // FUNCTION: 0x0007ad30
 // Per-frame update: leaves the screen when the message box has been answered; answer 0 switches autosave off.
 // Each arm must keep its own way out.
-void C_vt_003AC05C::Slot0()
+void CB3MyBurnoutAutoSavePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

@@ -2,7 +2,7 @@ first_va,last_va,row_lo,row_hi,why
 0x015510,0x017740,8,8,g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here
 0x017750,0x018280,9,9,one class (CInput); rows 9-12 = CInput / save job / locks and status table / menu input; row 12 fixed by its table
 0x0182E0,0x018AC0,10,10,save job; between CInput and the locks
-0x018B30,0x0196F0,11,11,locks and CStatusTable (g_statusTable); row 12 is fixed by its table
+0x018B30,0x0196F0,11,11,locks and CB3MemoryManager (g_statusTable); row 12 is fixed by its table
 0x0198E0,0x019A10,12,12,reads the row's table 0x3843xx
 0x019FB0,0x01A8D0,13,13,CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp)
 0x01A8F0,0x01AF30,14,14,CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it
@@ -13,7 +13,7 @@ first_va,last_va,row_lo,row_hi,why
 0x021B40,0x021B40,31,31,between rows 30 and 32
 0x021BE0,0x022520,32,33,memory card states; rows 32 and 33 are twins (frame time in front)
 0x022660,0x022EF0,33,34,memory card states of the second kind
-0x023C10,0x0242E0,35,35,CB3GameMode (PS2 B3GameMode.cpp); 0x23C20 / 0x23CF0 / 0x23DE0 read the row's own constants
+0x023C10,0x0242E0,35,35,CB3StageLogic (PS2 B3GameMode.cpp); 0x23C20 / 0x23CF0 / 0x23DE0 read the row's own constants
 0x0243A0,0x024400,36,37,(q5x) game mode 0x3A9B18; in this range a function that several vtables hold stands in the first of identical copies or in their common base class
 0x024750,0x024BA0,38,38,(q5x) game mode 0x3A9048; the row's own 3 and 300 are read by 0x24B50 and 0x249D0
 0x024BB0,0x024F10,39,39,(q5x) game mode 0x3A9D50; row 40 would be 0x3A9FB8 whose own functions are all folded onto other classes' copies

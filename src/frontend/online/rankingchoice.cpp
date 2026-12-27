@@ -1,4 +1,4 @@
-// The online screen for choosing a place to play (COnlineScreen3ABE84): a track of one of the three regions, or a
+// The online screen for choosing a place to play (CB3OnlineSelectTrackPage): a track of one of the three regions, or a
 // crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -48,7 +48,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "frontend/onlineflowscreens.h" // COnlineScreenSelection
 
-// The selection screen's lists (g_screenMgr+0xC9C0, the same object as COnlineScreen3ABE84). The "vehicles" are the
+// The selection screen's lists (g_screenMgr+0xC9C0, the same object as CB3OnlineSelectTrackPage). The "vehicles" are the
 // crash events: their texts are the events' names (0x5AD on).
 struct SSelectionView
 {
@@ -155,7 +155,7 @@ bool COnlineScreenSelection::Func_B2520()
     if (s->trackPick >= s->trackCount)
         s->trackPick = 0;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x283]);
-    ((COnlineScreen3ABE84 *)this)->ShowMenu(0);
+    ((CB3OnlineSelectTrackPage *)this)->ShowMenu(0);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
     g_widgetMgr.m_w0A7C.Refresh();
@@ -163,8 +163,8 @@ bool COnlineScreenSelection::Func_B2520()
     return true;
 }
 
-// FUNCTION: 0x000b2820 ?Slot0@COnlineScreen3ABE84@@
-void COnlineScreen3ABE84::Slot0()
+// FUNCTION: 0x000b2820 ?Slot0@CB3OnlineSelectTrackPage@@
+void CB3OnlineSelectTrackPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (m_650) {
@@ -178,12 +178,12 @@ void COnlineScreen3ABE84::Slot0()
     }
 }
 
-// FUNCTION: 0x000b2860 ?Func_B2860@COnlineScreen3ABE84@@QAEXXZ
+// FUNCTION: 0x000b2860 ?Func_B2860@CB3OnlineSelectTrackPage@@QAEXXZ
 // The menu's input. Accept on an enabled row stores the choice (row 1 a track, table +0x80; row 2 a crash event,
 // table +0x178) and leaves the screen; back and MenuPressed10 leave too; up/down move the cursor and switch the
 // accept prompt; left/right change the row's value (0xB2B90).
 // The locals `timer` and `eventId` must stay, and the two ways back must be written differently.
-void COnlineScreen3ABE84::Func_B2860()
+void CB3OnlineSelectTrackPage::Func_B2860()
 {
     char *p = (char *)this;
     if (g_game.input.MenuAccept(0) && p[0x2a + *(unsigned short *)(p + 0x18) * 20] == 0) {
@@ -272,10 +272,10 @@ moved:
     }
 }
 
-// FUNCTION: 0x000b2b90 ?Func_B2B90@COnlineScreen3ABE84@@QAEXXZ
+// FUNCTION: 0x000b2b90 ?Func_B2B90@CB3OnlineSelectTrackPage@@QAEXXZ
 // Left/right: changes the value of the row under the cursor (1 track, 2 crash event, else the region, which
 // also rebuilds the list of tracks).
-void COnlineScreen3ABE84::Func_B2B90()
+void CB3OnlineSelectTrackPage::Func_B2B90()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     char *p = (char *)this;
@@ -363,7 +363,7 @@ moved:
         g_widgetMgr.m_w0B9C.SetItem(2, *(int *)(p + 0x64c), krItemTextCentreX[type]);
 }
 
-// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
 static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
 {
     b->title = title;
@@ -375,10 +375,10 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
     b->m_04 = 0;
 }
 
-// FUNCTION: 0x000b2e50 ?ShowMenu@COnlineScreen3ABE84@@
+// FUNCTION: 0x000b2e50 ?ShowMenu@CB3OnlineSelectTrackPage@@
 // Sets the menu of three rows up from this screen's lists and switches them to the values the screen holds. A row
 // without values is locked (m_0e). Both arms must fill the whole row.
-void COnlineScreen3ABE84::ShowMenu(unsigned short count)
+void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
 {
     CONV_STACK(count);      // ONLY-MATCHING
     char *p = (char *)this;

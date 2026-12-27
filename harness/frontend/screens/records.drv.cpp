@@ -84,13 +84,13 @@ bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)thi
 bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(4, (int)this); return g_ssSink[21] != 0; }
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(5, (int)this); return g_ssSink[22] != 0; }
 
-// 0xEA640 C_vt_003AB520::Release (slot 1, called directly): this=ECX.
-void C_vt_003AB520::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB520::Slot0(int arg) { g_ssSink[1] = arg; }
-void C_vt_003AB520::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
-void C_vt_003AB520::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
-// 0xCB010 C_vt_003AB568::Next (this=EAX) and 0xCB040 Refresh (this=EBX, kept): both return EDX:EAX.
-CgsID C_vt_003AB568::Next()
+// 0xEA640 CB3TabbedDisplayComponent::Release (slot 1, called directly): this=ECX.
+void CB3TabbedDisplayComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3TabbedDisplayComponent::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3TabbedDisplayComponent::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
+void CB3TabbedDisplayComponent::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
+// 0xCB010 CB3HSelectComponent::Next (this=EAX) and 0xCB040 Refresh (this=EBX, kept): both return EDX:EAX.
+CgsID CB3HSelectComponent::Next()
 {
     ALIGN_NEED();
     g_ssSink[4] = (int)this;
@@ -99,7 +99,7 @@ CgsID C_vt_003AB568::Next()
 }
 static int *volatile g_bfArr;
 static volatile int g_bfN;
-CgsID C_vt_003AB568::Refresh()
+CgsID CB3HSelectComponent::Refresh()
 {
     ALIGN_NEED();
     g_ssClob();
@@ -113,14 +113,14 @@ CgsID C_vt_003AB568::Refresh()
     g_ssSink[9] = m_mode;
     return ((unsigned __int64)g_ssSink[10] << 32) | (unsigned)g_ssSink[11];
 }
-void C_vt_003AB568::Slot0(int arg) { g_ssSink[12] = arg; }
-void C_vt_003AB568::Release() { g_ssSink[13] = 1; }
+void CB3HSelectComponent::Slot0(int arg) { g_ssSink[12] = arg; }
+void CB3HSelectComponent::Release() { g_ssSink[13] = 1; }
 
-C_vt_003ABFB4 g_screenBFB4;         // keeps the vtable (and Slot0's declared convention) alive
+CB3MyBurnoutRecordsPage g_screenBFB4;         // keeps the vtable (and Slot0's declared convention) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    ALIGN_UNTRUSTED_CALL(g_screenBFB4.C_vt_003ABFB4::Slot0());
+    ALIGN_UNTRUSTED_CALL(g_screenBFB4.CB3MyBurnoutRecordsPage::Slot0());
 }
 
 // The callers (0x69340 and the flow code) pass `this` on the stack.
@@ -130,10 +130,10 @@ extern "C" __declspec(dllexport) bool HarnessEntryShow()
 }
 
 // ---- the driver of screens_020.cpp until q2x (tools/filemerge.py) ----
-// 0xCAE70 C_vt_003AB568::Init: this=EDX, mode=EAX, region=ECX, index on the stack, ret 4.
+// 0xCAE70 CB3HSelectComponent::Init: this=EDX, mode=EAX, region=ECX, index on the stack, ret 4.
 static void __fastcall InitSink(int a, int b) { g_ssSink[7] = a + b; g_ssClob2(); }
 PIN_FUNC(InitSink);
-bool C_vt_003AB568::Init(int mode, int region, int index)
+bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
     CONV_STACK(index);
     SS_NEED();

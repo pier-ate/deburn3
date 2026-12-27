@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/screens/moviegains.cpp (C_vt_003ABFF4 Slot0 0x714A0, Slot1 0x715F0).
+// Harness driver for src/frontend/screens/moviegains.cpp (CB3CarAwardPage Slot0 0x714A0, Slot1 0x715F0).
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_PLAY
@@ -118,7 +118,7 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
     return true;
 }
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
-bool C_vt_003AB478::Setup(int mode, int arg)
+bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     // esc328: the esc127 form (awards.stepb.cpp): stores like the game's body, then calls out; the old leaf
     // `arg << mode` came out arg on the stack, ret 4.
@@ -150,7 +150,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
     g_ssSink[26] = (int)this;
 }
 
-C_vt_003ABFF4 g_screen;
+CB3CarAwardPage g_screen;
 // Called like FlowStepA does: this = the screen object, car id / colour / kind on the stack.
 static __declspec(noinline) void CallShow(CCarUnlockScreen *s)
 {

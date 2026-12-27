@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3AC094::Func_AEE30 (0xAEE30), p365_fron.
+// Stand-ins for the callees of CB3OnlinePlayerStatsPage::Func_AEE30 (0xAEE30), p365_fron.
 #include "core/textbank.h"
 #include "cg1/wstring.h"
 #include "camera/cartables.h"

@@ -1,4 +1,4 @@
-// Stand-ins for COnlineScreen3ABFA4::Slot0 (0xA6820): the input queries, the sound cues, the text-box
+// Stand-ins for CB3OnlineNewsMenuPage::Slot0 (0xA6820): the input queries, the sound cues, the text-box
 // and prompt widgets, the lobby's web text and the string helpers it calls.
 #include "frontend/online/newsandterms.h"
 #include "frontend/online/terms.h"
@@ -34,14 +34,14 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 
 // 0xD0610 PlaceCursor (this=EAX), 0xD03D0 Release (this=ECX), 0xD0560 ScrollUp (this=ECX),
 // 0xD0440 ScrollDown (this=EAX).
-void C_vt_003AB498::PlaceCursor() { ALIGN_NEED(); g_s0Sink[4] = (int)this; g_s0Clob(); }
-void C_vt_003AB498::Release() { g_s0Sink[5] <<= (int)this; g_s0Clob(); }
-bool C_vt_003AB498::ScrollUp() { ALIGN_NEED(); g_s0Sink[6] <<= (int)this; g_s0Clob(); return g_s0Sink[7] != 0; }
-bool C_vt_003AB498::ScrollDown() { ALIGN_NEED(); g_s0Sink[8] = (int)this; g_s0Clob(); return g_s0Sink[9] != 0; }
+void CB3PageTextComponent::PlaceCursor() { ALIGN_NEED(); g_s0Sink[4] = (int)this; g_s0Clob(); }
+void CB3PageTextComponent::Release() { g_s0Sink[5] <<= (int)this; g_s0Clob(); }
+bool CB3PageTextComponent::ScrollUp() { ALIGN_NEED(); g_s0Sink[6] <<= (int)this; g_s0Clob(); return g_s0Sink[7] != 0; }
+bool CB3PageTextComponent::ScrollDown() { ALIGN_NEED(); g_s0Sink[8] = (int)this; g_s0Clob(); return g_s0Sink[9] != 0; }
 
-// 0xD06D0 C_vt_003AB4D8::NumRows (this=EAX), 0xD06B0 FreeExtra (this=ESI, kept).
-int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
-void C_vt_003AB4D8::FreeExtra() { g_s0Sink[10] = ((volatile int *)this)[3]; g_s0Clob(); g_s0Sink[11] = ((volatile int *)this)[4]; }
+// 0xD06D0 CB3PassCodeComponent::NumRows (this=EAX), 0xD06B0 FreeExtra (this=ESI, kept).
+int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+void CB3PassCodeComponent::FreeExtra() { g_s0Sink[10] = ((volatile int *)this)[3]; g_s0Clob(); g_s0Sink[11] = ((volatile int *)this)[4]; }
 
 // 0xF1160 CB3VSelectComponent::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.
 void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)

@@ -56,7 +56,7 @@ private:
 // widget's style up and activates it.
 bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style);
 
-class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
+class CB3PromptBarComponent : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -103,7 +103,7 @@ public:
 
 // A masked-entry box (g_widgetMgr+0x7634, the last widget): a background panel, a row of four
 // characters ("****" while laid out, then blanks) and an extra sprite. Size unknown (>= 0x28).
-class C_vt_003AB4D8 : public CFeWidget
+class CB3PassCodeComponent : public CFeWidget
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -148,7 +148,7 @@ public:
 
 // A caption that follows a list's position: shows the text of the selected entry
 // (g_widgetMgr+0xCE8).
-class C_vt_003AB4F8 : public CFeWidget       // size <= 0x20
+class CB3ItemNameComponent : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -167,7 +167,7 @@ public:
 
 // CB3PostEventComponent (size 0x208): include/frontend/postevent.h
 
-class C_vt_003AB508 : public CFeWidget       // size <= 0x50
+class CB3BuddyReadMailComponent : public CFeWidget       // size <= 0x50
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -180,7 +180,7 @@ public:
     int                  m_4c;
 };
 
-class C_vt_003AB510 : public CFeWidget       // size <= 0x30
+class CB3TitleScreenComponent : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -197,7 +197,7 @@ public:
     int                  m_2c;
 };
 
-class C_vt_003AB518 : public CFeWidget       // size <= 0xb4
+class CB3CreditsComponent : public CFeWidget       // size <= 0xb4
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -211,10 +211,10 @@ public:
 private:
     char m_data[0xa8];
 };
-void __stdcall Func_C3D00(C_vt_003AB518 *w);            // 0xC3D00 (this on the stack, ret 4)
+void __stdcall Func_C3D00(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
 // A list the player can move through, with the selected entry highlighted.
-class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
+class CB3TabbedDisplayComponent : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -258,7 +258,7 @@ private:
 };
 
 // The message box: a text over the screen with one or more answers to choose from.
-class CB3MessageBoxComponent : public CFeWidget       // size <= 0x5e0
+class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -283,7 +283,7 @@ private:
 };
 
 // A text with a panel behind it.
-class C_vt_003AB550 : public CFeWidget       // size <= 0x40
+class CB3TextComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -347,7 +347,7 @@ private:
 };
 
 // The bar with the milestones.
-class C_vt_003AB570 : public CFeWidget       // size <= 0x40
+class CB3RewardImageComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -374,7 +374,7 @@ private:
     char m_data[0x50];
 };
 
-class C_vt_003AB590 : public CFeWidget       // size <= 0x20
+class CB3TableSelectComponent : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
 private:
@@ -382,7 +382,7 @@ private:
 };
 
 // The button-prompt bar (g_widgetMgr+0xE70).
-class C_vt_003AB5A0 : public CFeWidget       // size <= 0x98
+class CB3MessageBoxComponent : public CFeWidget       // size <= 0x98
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -428,7 +428,7 @@ private:
     char m_data[0xe4];
 };
 
-class C_vt_003AB5C0 : public CFeWidget       // size <= 0x38
+class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -472,22 +472,22 @@ private:
 
 // Layout checks (VC 7.1 has no static_assert).
 typedef char CheckSize_C_vt_003AB4A8[sizeof(CB3TableComponent) == 0x40 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB508[sizeof(C_vt_003AB508) == 0x50 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB510[sizeof(C_vt_003AB510) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5C0[sizeof(C_vt_003AB5C0) == 0x38 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB508[sizeof(CB3BuddyReadMailComponent) == 0x50 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB510[sizeof(CB3TitleScreenComponent) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5C0[sizeof(CB3LoadingBarComponent) == 0x38 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4F0[sizeof(CB3BackgroundComponent) == 0x70 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB478[sizeof(C_vt_003AB478) == 0x88 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB478[sizeof(CB3AwardTextComponent) == 0x88 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB480[sizeof(CB3EventSummaryComponent) == 0x6c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB498[sizeof(C_vt_003AB498) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4B0[sizeof(C_vt_003AB4B0) == 0x1c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB498[sizeof(CB3PageTextComponent) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4B0[sizeof(CB3EventFinishedComponent) == 0x1c ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4C0[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4E0[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB540[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB560[sizeof(CB3BuddyDisplayComponent) == 0xe90 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB580[sizeof(C_vt_003AB580) == 0x40 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB598[sizeof(C_vt_003AB598) == 0x1c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB580[sizeof(CB3MultiplayerWinsComponent) == 0x40 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB598[sizeof(CB3ReplaySymbolComponent) == 0x1c ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5A8[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5B0[sizeof(C_vt_003AB5B0) == 0x20 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5B0[sizeof(CB3ImageRowComponent) == 0x20 ? 1 : -1];
 
 // All the widgets; a member's name ends in its offset.
 class CWidgetMgr
@@ -497,49 +497,49 @@ public:
 
     CB3BackgroundComponent  m_w0000;
     CB3SatNavComponent  m_w0070;
-    C_vt_003AB4B0  m_w0A60;
-    C_vt_003AB4A0  m_w0A7C;
+    CB3EventFinishedComponent  m_w0A60;
+    CB3PromptBarComponent  m_w0A7C;
     CB3HeadingComponent  m_w0A98;
     CB3VSelectComponent  m_w0AC4;
     CB3VOptionsSelectComponent  m_w0B9C;
     CB3ScrollVSelectComponent  m_w0C8C;
-    C_vt_003AB4F8  m_w0CE8;
+    CB3ItemNameComponent  m_w0CE8;
     CB3HelpBarComponent  m_w0D08;
     CB3PromptsComponent  m_w0D80;
-    C_vt_003AB528  m_w0E38;
-    C_vt_003AB5A0  m_w0E70;
-    C_vt_003AB5C0  m_w0F08;
+    CB3VListComponent  m_w0E38;
+    CB3MessageBoxComponent  m_w0E70;
+    CB3LoadingBarComponent  m_w0F08;
     CB3OnScreenKeyboardComponent  m_w0F40;
     CB3ChatDisplayComponent  m_w4160;
     CB3TableComponent  m_w49D0;
-    C_vt_003AB590  m_w4A10;
-    C_vt_003AB550  m_w4A30;
-    C_vt_003AB498  m_w4A70;
-    C_vt_003AB548  m_w4AA0;
-    C_vt_003AB510  m_w4AD0;
+    CB3TableSelectComponent  m_w4A10;
+    CB3TextComponent  m_w4A30;
+    CB3PageTextComponent  m_w4A70;
+    CB3TipComponent  m_w4AA0;
+    CB3TitleScreenComponent  m_w4AD0;
     CB3ConnectionAnimationComponent  m_w4B00;
     CB3BuddyDisplayComponent  m_w4BF0;
-    C_vt_003AB508  m_w5A80;
+    CB3BuddyReadMailComponent  m_w5A80;
     CB3EventSummaryComponent  m_w5AD0;
-    C_vt_003AB598  m_w5B3C;
-    C_vt_003AB520  m_w5B58;
-    C_vt_003AB570  m_w5D20;
+    CB3ReplaySymbolComponent  m_w5B3C;
+    CB3TabbedDisplayComponent  m_w5B58;
+    CB3RewardImageComponent  m_w5D20;
     CB3GlobeComponent  m_w5D60;
-    C_vt_003AB4B8  m_w5E20;
-    C_vt_003AB5D8  m_w6078;
+    CB3ControllerRemovedComponent  m_w5E20;
+    CB3ScrollBarComponent  m_w6078;
     CB3CarViewComponent  m_w60C0;
     CB3CarouselComponent  m_w61C0;
-    C_vt_003AB578  m_w6428;
-    C_vt_003AB488  m_w6468;
-    C_vt_003AB5C8  m_w6548;
+    CB3CarStatsComponent  m_w6428;
+    CB3AftermathComponent  m_w6468;
+    CB3ProgressComponent  m_w6548;
     CB3PostEventComponent  m_w6620;
-    C_vt_003AB580  m_w6828;
-    C_vt_003AB478  m_w6868;
-    CB3MessageBoxComponent  m_w68F0;
-    C_vt_003AB5B0  m_w6ED0;
-    C_vt_003AB568  m_w6EF0;
-    C_vt_003AB518  m_w7580;
-    C_vt_003AB4D8  m_w7634;
+    CB3MultiplayerWinsComponent  m_w6828;
+    CB3AwardTextComponent  m_w6868;
+    CB3ProfileMessageBoxComponent  m_w68F0;
+    CB3ImageRowComponent  m_w6ED0;
+    CB3HSelectComponent  m_w6EF0;
+    CB3CreditsComponent  m_w7580;
+    CB3PassCodeComponent  m_w7634;
 };
 
 extern CWidgetMgr g_widgetMgr;          // 0x0054FF30

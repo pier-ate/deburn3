@@ -1,4 +1,4 @@
-// The driver details page (C_vt_003ABEB4): a scrolling list of 30 figures from the profile (takedowns, distances,
+// The driver details page (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns, distances,
 // medals, favourite car ...), called "goals" in the code. Also the opening of the extras slides (CExtrasSlide).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -96,7 +96,7 @@ void FormatDistanceText(UTF16 *dst, float metres)
 
 // FUNCTION: 0x000818f0
 // Shows the goal list screen: becomes the current screen and builds the widgets.
-bool C_vt_003ABEB4::Show()
+bool CB3MyBurnoutRewardsStatsPage::Show()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -142,15 +142,15 @@ static __forceinline void GoalArrowsFirst()
 }
 
 // Func_82010 must call RefreshGoalTexts through this helper.
-static __forceinline void RefreshGoalTextsW(C_vt_003ABEB4 *screen)
+static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen)
 {
     RefreshGoalTexts(screen);
 }
 
-// FUNCTION: 0x000819a0 ?Slot0@C_vt_003ABEB4@@
+// FUNCTION: 0x000819a0 ?Slot0@CB3MyBurnoutRewardsStatsPage@@
 // Per-frame input of the goal list screen: back leaves the screen, up/down scroll the list (first visible row
 // 0..25) and the two scroll arrows dim at either end.
-void C_vt_003ABEB4::Slot0()
+void CB3MyBurnoutRewardsStatsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -350,7 +350,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     return true;
 }
 
-// The goal list screen's data as Func_82010 lays it out (C_vt_003ABEB4 keeps it as padding):
+// The goal list screen's data as Func_82010 lays it out (CB3MyBurnoutRewardsStatsPage keeps it as padding):
 // five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
 // column table and the list layout the 0xECB60 widget takes.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -408,10 +408,10 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ
+// FUNCTION: 0x00082010 ?Func_82010@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
 // Builds the goal list: the column table, the name and description cells and the list widget.
 // The second loop must use full member paths, no row pointers.
-bool C_vt_003ABEB4::Func_82010()
+bool CB3MyBurnoutRewardsStatsPage::Func_82010()
 {
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
@@ -477,7 +477,7 @@ static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
 
 // FUNCTION: 0x00082290
 // Fills the five visible rows. The goal's name goes into the left cells (`desc`), its value into the right ones (`name`).
-void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
+void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
 {
     char   *base  = (char *)screen;
     int     row   = 0;

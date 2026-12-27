@@ -1,5 +1,5 @@
-// Harness driver for src/frontend/flow/loadprofile.cpp (0x68980 C_vt_003AC200::OnMessage).
-// Shaped like C_vt_003AC1F8's driver (same g_saveFlow update and SetState calls).
+// Harness driver for src/frontend/flow/loadprofile.cpp (0x68980 CB3MyBurnoutProfileLoadState::OnMessage).
+// Shaped like CB3BootMemoryCardState's driver (same g_saveFlow update and SetState calls).
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -12,7 +12,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -42,7 +42,7 @@ void SaveMenuKey(SScreenState *s, int key)
     g_sink[2] = (int)s;
 }
 // 0x7E0D0 FeDeleteScreenStart: screen=ESI (kept).
-bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
+bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -54,12 +54,12 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 void StartDelete() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
 
 // 0xD1440 / 0xD5AD0 Release (slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
-void CB3MessageBoxComponent::Slot0(int arg) { g_sink[7] = arg; }
+void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_sink[7] = arg; }
 void CB3PromptsComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
 void CB3PromptsComponent::Slot0(int arg) { g_sink[9] = arg; }
 // 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -79,7 +79,7 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     return true;
 }
 
-C_vt_003AC200 g_state350;
+CB3MyBurnoutProfileLoadState g_state350;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

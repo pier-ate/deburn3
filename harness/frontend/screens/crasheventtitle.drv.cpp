@@ -45,7 +45,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 }
 
 // 0xD3AF0: this=EDI (kept), plain ret.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     int *p = (int *)this;
@@ -65,5 +65,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // ---- the driver of C_vt_003AC00C.cpp until q2x (tools/filemerge.py) ----
-void C_vt_003AC00C::Slot1() {}
-C_vt_003AC00C g_screen;
+void CB3CrashIntroPage::Slot1() {}
+CB3CrashIntroPage g_screen;

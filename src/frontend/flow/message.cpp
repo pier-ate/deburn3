@@ -1,4 +1,4 @@
-// Menu-flow state that shows one message and goes back (C_vt_003AC140).
+// Menu-flow state that shows one message and goes back (CB3MyBurnoutVideosState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +28,7 @@
 // FUNCTION: 0x00069b90
 // State at g_menuFlow+0x490: shows the message prepared in g_flowMessage on screen 0x3AC06C
 // (g_screenMgr+0x37F8), then returns to the state that entered it.
-void C_vt_003AC140::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_2:

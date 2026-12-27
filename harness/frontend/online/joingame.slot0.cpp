@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABE7C::Slot0 (0x9D580), p526_fe: the CInput menu queries
+// Stand-ins for the callees of CB3OnlineJoinGamePage::Slot0 (0x9D580), p526_fe: the CInput menu queries
 // (real bodies), the 0xF40 dialog's page selectors, the sound cues, the lobby/session leaves.
 #include "frontend/online/joingame.h"
 #include "frontend/felist.h"

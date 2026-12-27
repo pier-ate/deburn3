@@ -1,4 +1,4 @@
-// Declarations used by the menu-flow states C_vt_003AC108 / C_vt_003AC164 / C_vt_003AC17C:
+// Declarations used by the menu-flow states CB3OnlineRankingsState / CB3OnlineMenuState / CB3OnlineOpenConnectionState:
 // functions of the online screens.
 #ifndef FRONTEND_ONLINEFLOWSCREENS_H
 #define FRONTEND_ONLINEFLOWSCREENS_H
@@ -6,7 +6,7 @@
 #include "frontend/flow.h"
 #include "frontend/online/onlinescreens.h"
 
-// g_screenMgr+0xC9C0 (C_vt_003ABE84, 0xB2520): the lobby selection screen. Only the head is known.
+// g_screenMgr+0xC9C0 (CB3OnlineSelectTrackPageStorage, 0xB2520): the lobby selection screen. Only the head is known.
 class COnlineScreenSelection : public CScreen
 {
 public:
@@ -19,8 +19,8 @@ public:
     CgsID  m_10;                        // +0x10 vehicle shown for the second choice
 };
 
-// g_screenMgr+0x6E20 (0xB4650, a sibling of COnlineScreen3AC084::Activate): same shape, this in EAX.
-class COnlineScreen6E20 : public CScreen
+// g_screenMgr+0x6E20 (0xB4650, a sibling of CB3OnlineCrashRecordsMenuPage::Activate): same shape, this in EAX.
+class CB3OnlineTrackRecordsMenuPage : public CScreen
 {
 public:
     void Slot0();
@@ -37,7 +37,7 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings);
 // stack (ret 0x10).
 bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle);   // returns true
 
-// 0xAB850: g_screenMgr+0xD020 (C_vt_003AC0F0) activation (this EAX, no stack arguments).
+// 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPageStorage) activation (this EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen);       // returns true
 
 #endif

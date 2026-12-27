@@ -1,4 +1,4 @@
-// Menu-flow state of the time after a race (C_vt_003AC150, g_menuFlow+0x178): opens the result screens, hands them each
+// Menu-flow state of the time after a race (CB3OnlineEndOfRaceState, g_menuFlow+0x178): opens the result screens, hands them each
 // racer's and online player's result as it arrives, and leads on or back to the front-end.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -117,7 +117,7 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     return 0;
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@
+// FUNCTION: 0x0006a130 ?Func_6A130@CB3OnlineEndOfRaceState@@
 // Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
 // byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
@@ -137,7 +137,7 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
             slot->m_4D = 1;                                                                     \
         }                                                                                       \
     }
-void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
+void CB3OnlineEndOfRaceState::Func_6A130(CB3PostEventPage *screen, int value)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, all three
     CONV_STACK(screen);
@@ -191,11 +191,11 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@
+// FUNCTION: 0x0006a480 ?Func_6A480@CB3OnlineEndOfRaceState@@
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte. As in 0x6A130, each racer arm must have its own tail and the second one read the kind again.
-__declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
+__declspec(noinline) void CB3OnlineEndOfRaceState::Func_6A480(void *screen, bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
@@ -271,13 +271,13 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
         }
     }
 }
-void FlowStartStep(int kind, C_vt_003AC150 *self);
+void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
 
-// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@
+// FUNCTION: 0x0006a7c0 ?OnMessage@CB3OnlineEndOfRaceState@@
 // Lobby flow state: on enter clears the per-slot sent flags and timer, on notify dispatches the
 // button/result by mode, on update ticks the session screen for the current mode.
 // Here and below m_sent must be cleared in a loop, not with memset.
-void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER: {
@@ -320,10 +320,10 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@C_vt_003AC150@@
+// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CB3OnlineEndOfRaceState@@
 // The online step's per-frame screen update: shows the status mask and, once everyone finished
 // in replay type 4, hands over to 0x6A130.
-void C_vt_003AC150::UpdateSessionScreen()
+void CB3OnlineEndOfRaceState::UpdateSessionScreen()
 {
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     switch (mode->ReplayType()) {
@@ -350,20 +350,20 @@ static __forceinline bool Slot38AsBool(CFlowModeView *mode)
 }
 unsigned __int64 FlowLobbyMask();
 
-// FUNCTION: 0x0006a970 ?Func_6A970@C_vt_003AC150@@
+// FUNCTION: 0x0006a970 ?Func_6A970@CB3OnlineEndOfRaceState@@
 // The online step's first-form refresh (mode 1): shows the status mask the session's replay type
 // calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
 // status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
-void C_vt_003AC150::Func_6A970()
+void CB3OnlineEndOfRaceState::Func_6A970()
 {
     CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
     switch (flowMode->ReplayType()) {
     case 0:
-        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
         Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(flowMode));
         break;
     case 2:
-        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
         Func_6A480(&g_screenMgr.m_s0CA0, (char *)flowMode == (char *)&g_game + 0x2df44);
         break;
     case 3:
@@ -389,10 +389,10 @@ void C_vt_003AC150::Func_6A970()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@
+// FUNCTION: 0x0006aac0 ?Enter0@CB3OnlineEndOfRaceState@@
 // Starts the online results step: clears the per-player flags and opens the screen the mode's
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
-void C_vt_003AC150::Enter0()
+void CB3OnlineEndOfRaceState::Enter0()
 {
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     for (int k = 0; k < 8; k++)
@@ -431,7 +431,7 @@ void C_vt_003AC150::Enter0()
     }
 }
 
-static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
+static __forceinline void ShowMask(CB3OnlineEndOfRaceState *self, CFlowModeView *mode, unsigned __int64 mask)
 {
     View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
     ScreenSetMask(&g_screenMgr.m_s0D28, mask);
@@ -439,10 +439,10 @@ static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, uns
 }
 void Func_6B130();
 
-// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
+// FUNCTION: 0x0006ac10 ?Enter1@CB3OnlineEndOfRaceState@@
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
-void C_vt_003AC150::Enter1()
+void CB3OnlineEndOfRaceState::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     unsigned __int64 statusMask;
@@ -479,8 +479,8 @@ void C_vt_003AC150::Enter1()
     }
 }
 
-// FUNCTION: 0x0006adb0 ?AdvanceMode@C_vt_003AC150@@
-void C_vt_003AC150::AdvanceMode()
+// FUNCTION: 0x0006adb0 ?AdvanceMode@CB3OnlineEndOfRaceState@@
+void CB3OnlineEndOfRaceState::AdvanceMode()
 {
     if (m_mode == 0) {
         ScreenRefresh(true, &g_screenMgr.m_s0D1C);
@@ -491,9 +491,9 @@ void C_vt_003AC150::AdvanceMode()
     }
 }
 
-// FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
+// FUNCTION: 0x0006ade0 ?Tick@CB3OnlineEndOfRaceState@@
 // The time limits in replay type 3: 60 s for the other players to finish, then 120 s on the results.
-void C_vt_003AC150::Tick()
+void CB3OnlineEndOfRaceState::Tick()
 {
     m_timer = g_timeStep + m_timer;
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
@@ -518,10 +518,10 @@ void C_vt_003AC150::Tick()
     }
 }
 
-// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@
+// FUNCTION: 0x0006ae80 ?Func_6AE80@CB3OnlineEndOfRaceState@@
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
-void C_vt_003AC150::Func_6AE80(int padCode)
+void CB3OnlineEndOfRaceState::Func_6AE80(int padCode)
 {
     CFlowModeView *modeView = (CFlowModeView *)g_game.current->mode;
     switch (padCode) {
@@ -558,11 +558,11 @@ void C_vt_003AC150::Func_6AE80(int padCode)
     }
 }
 
-// FUNCTION: 0x0006af90 ?OnButton@C_vt_003AC150@@
+// FUNCTION: 0x0006af90 ?OnButton@CB3OnlineEndOfRaceState@@
 // Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
 // front end (0x41/0x42 set the m_82 flag first); pad codes 0..3 leave the step or advance the
 // game mode depending on its replay type.
-void C_vt_003AC150::OnButton(int button)
+void CB3OnlineEndOfRaceState::OnButton(int button)
 {
     switch (button) {
     case 0x43:
@@ -628,7 +628,7 @@ void C_vt_003AC150::OnButton(int button)
 }
 
 // FUNCTION: 0x0006b110
-void FlowStartStep(int kind, C_vt_003AC150 *self)
+void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self)
 {
     if (kind >= 0 && kind <= 2) {
         if (self->m_mode == 2)
@@ -679,9 +679,9 @@ unsigned __int64 FlowLobbyMask()
     return 0x220000;
 }
 
-// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@
+// FUNCTION: 0x0006b240 ?StatusMaskA@CB3OnlineEndOfRaceState@@
 // The button prompts shown for the current step. For any other m_mode the result is unset, in the original too.
-unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
+unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
@@ -705,9 +705,9 @@ unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
     return result;
 }
 
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@
+// FUNCTION: 0x0006b2d0 ?StatusMaskB@CB3OnlineEndOfRaceState@@
 // The same for replay type 3; no prompts while g_4D538C is clear.
-unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
+unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {

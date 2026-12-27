@@ -79,7 +79,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_sink[g_sink[6]];
@@ -127,7 +127,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
-bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
+bool CB3RewardImageComponent::Func_D6320(int a, int index, int c, int mode)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -154,7 +154,7 @@ const unsigned short *ModeTextOn(int index, int mode)
     return (const unsigned short *)g_sink[26];
 }
 // 0xD61E0: index=EAX, mode=ECX, widget on the stack (ret 4).
-const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
+const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget)
 {
     ALIGN_NEED();
     CONV_STACK(widget);
@@ -213,14 +213,14 @@ struct CPinnedEcx { void Touch(); };
 void CPinnedEcx::Touch() { g_sink[2] = (int)this; g_clob(); }
 typedef void (CPinnedEcx::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedEcx::Touch;
-void C_vt_003AB570::Release() { ((CPinnedEcx *)this)->Touch(); }
-C_vt_003AC03C g_screen;
+void CB3RewardImageComponent::Release() { ((CPinnedEcx *)this)->Touch(); }
+CB3MyBurnoutRewardsHeadlinesPage g_screen;
 CB3HelpBarComponent g_dummyHelp;
 
 // HARNESS-ORDER: drv-first
 // (esc674, tools/progress.py tu_files: this driver's object goes before the TU's. With the TU first, Func_81320
 // realigns itself (20) although Slot0 is exported; with the driver first all five functions match.)
-#pragma comment(linker, "/EXPORT:?Slot0@C_vt_003AC03C@@UAEXXZ")     // esc674: vtable-only in the game (see Play above)
+#pragma comment(linker, "/EXPORT:?Slot0@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ")     // esc674: vtable-only in the game (see Play above)
 static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Slot0(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 {

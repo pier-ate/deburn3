@@ -80,7 +80,7 @@ extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 // FUNCTION: 0x000b8850
 // Opens the text for reward `mode` (1-11, see Func_B8BC0); `arg` = which car, event or lap. Sets when each text comes and
 // how long it stays: in modes 3, 9, 10 and 11 the first three come 4 s later.
-bool C_vt_003AB478::Setup(int mode, int arg)
+bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     m_mode = mode;
     m_active = true;
@@ -132,7 +132,7 @@ bool C_vt_003AB478::Setup(int mode, int arg)
 // FUNCTION: 0x000b89e0
 // Slot 0: moves the texts on, but only once the movie is running (0x4D4244 == 0x17); mode 7 has no movie. `arg` holds the
 // frame time as a float.
-void C_vt_003AB478::Slot0(int arg)
+void CB3AwardTextComponent::Slot0(int arg)
 {
     if (m_mode == 7 || g_fe_4D4244 == 0x17) {
         m_time += *(float *)&arg;
@@ -142,7 +142,7 @@ void C_vt_003AB478::Slot0(int arg)
 
 // FUNCTION: 0x000b8a10
 // Slot 1: takes the five texts off the screen.
-void C_vt_003AB478::Release()
+void CB3AwardTextComponent::Release()
 {
     m_active = false;
     for (int i = 0; i < 3; i++) {
@@ -234,10 +234,10 @@ static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const C
     spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
 }
 
-// FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ
+// FUNCTION: 0x000b8bc0 ?Func_B8BC0@CB3AwardTextComponent@@QAEXXZ
 // Makes the texts, still invisible: "CONGRATULATIONS" (text 0x389), line 1 (v0), line 2 (v1), and for a car its name (v2)
 // with "UNLOCKED!" (text 0xB26). 0xF90 stands for no text.
-void C_vt_003AB478::Func_B8BC0()
+void CB3AwardTextComponent::Func_B8BC0()
 {
     int v2 = 0xF90;
     int v0 = 0xF90;
@@ -373,11 +373,11 @@ static __forceinline void LayoutCueB()
     g_sfx.Func_142420();
 }
 
-// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ
+// FUNCTION: 0x000b9180 ?Layout@CB3AwardTextComponent@@QAEXXZ
 // Moves the texts: each appears at its time with a sound ("CONGRATULATIONS" and "UNLOCKED!" with a flash; the two lines
 // grow and then pulse slightly, once a second) and fades out within half a second when its time is over. The sprites must
 // be read anew at every use.
-void C_vt_003AB478::Layout()
+void CB3AwardTextComponent::Layout()
 {
     SLayout478 *v = (SLayout478 *)this;
     for (int i = 0; i < 5; i++) {
@@ -448,7 +448,7 @@ void C_vt_003AB478::Layout()
 // In truth the Init of the background (CB3BackgroundComponent, background.cpp): 0x60570 calls it for the widget at
 // g_widgetMgr+0, and the members are the background's: two rows of five sprites (+0x24, +0x38), the movie's sprite (+0x20),
 // m_65 to m_67.
-void C_vt_003AB478::Init()
+void CB3AwardTextComponent::Init()
 {
     Register(6);
     Raw<int>(0x20) = 0;

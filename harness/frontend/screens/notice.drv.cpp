@@ -1,5 +1,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
-// Harness driver for src/frontend/screens/notice.cpp (m19: C_vt_003AC06C::Show 0x86F70; Slot0 0x871D0
+// Harness driver for src/frontend/screens/notice.cpp (m19: CB3PlayVideoPage::Show 0x86F70; Slot0 0x871D0
 // is the real draft body (p559), its callees left unresolved).
 #define SS_GLOBALS
 #define SS_R7B
@@ -91,7 +91,7 @@ void CB3BackgroundComponent::Update()
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
 // Two volatile-loaded values live across the calls take ESI/EDI, leaving EBX to `this` (RULES: EBX stand-in);
 // Show then writes EBX for the call, so its own `this` arrives in ECX and is copied (`mov ebx,ecx`).
-bool C_vt_003AB5C0::Func_CB5F0(int arg)
+bool CB3LoadingBarComponent::Func_CB5F0(int arg)
 {
     CONV_STACK(arg);
     int a = g_ssSink[13], b = g_ssSink[14];
@@ -106,11 +106,11 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
     return true;
 }
 
-C_vt_003AC06C g_noticeScreen;           // keeps the vtable (and Slot0) alive
-C_vt_003AC06C *volatile g_pNotice = &g_noticeScreen;
+CB3PlayVideoPage g_noticeScreen;           // keeps the vtable (and Slot0) alive
+CB3PlayVideoPage *volatile g_pNotice = &g_noticeScreen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    C_vt_003AC06C *s = &g_screenMgr.m_s37F8;
+    CB3PlayVideoPage *s = &g_screenMgr.m_s37F8;
     s->Show(g_ssSink[0], g_ssSink[1], g_ssSink[2] != 0, g_ssF[0]);     // 0x67880-style call: this=ECX, text=EAX
     s->Show(0xF90, 1, true, 0.5f);
     g_pNotice->Slot0();                             // 0x871D0 (virtual slot 0, through the vtable)

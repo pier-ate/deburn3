@@ -1,4 +1,4 @@
-// Stand-ins for COnlineScreen3ABF3C::Slot0 (0x8F580): the lobby's web text, the text box and scroll widgets,
+// Stand-ins for CB3CreateAccount2MenuPage::Slot0 (0x8F580): the lobby's web text, the text box and scroll widgets,
 // the option records, the account request and the CRT calls. The input queries, keyboard widget, sound cues,
 // Func_D5DA0, SetSeparatorOn and the list cursor come from eatos.slot0.cpp.
 #include "frontend/online/screens_eatos.h"
@@ -54,7 +54,7 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 }
 
 // 0xD0150 Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
-bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
@@ -75,12 +75,12 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     return true;
 }
 // 0xD0610 PlaceCursor (this=EAX), 0xD03D0 Release (this=ECX), 0xD0560 ScrollUp (this=ECX), 0xD0440 ScrollDown (this=EAX).
-void C_vt_003AB498::PlaceCursor() { ALIGN_NEED(); g_dbSink[12] = (int)this; g_dbClob(); }
-void C_vt_003AB498::Release() { g_dbSink[13] <<= (int)this; g_dbClob(); }
-bool C_vt_003AB498::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this; g_dbClob(); return g_dbSink[15] != 0; }
-bool C_vt_003AB498::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
+void CB3PageTextComponent::PlaceCursor() { ALIGN_NEED(); g_dbSink[12] = (int)this; g_dbClob(); }
+void CB3PageTextComponent::Release() { g_dbSink[13] <<= (int)this; g_dbClob(); }
+bool CB3PageTextComponent::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this; g_dbClob(); return g_dbSink[15] != 0; }
+bool CB3PageTextComponent::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
 // 0xD06D0 NumRows (this=EAX): the real body; its call of ceil makes it opaque to memory, so callers reload.
-int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
 void *volatile g_dbPin[] = { &g_widgetMgr.m_w4A30.m_active };
 // 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
@@ -92,8 +92,8 @@ void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
     g_dbSink[28] = on;
 }
 
-// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
-bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
+// 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
+bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
@@ -106,12 +106,12 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     g_dbSink[20] = (int)anchor->x;
     return true;
 }
-// 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 C_vt_003AB550::Release.
+// 0xE2CE0 CB3ScrollBarComponent::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 CB3TextComponent::Release.
 // this=ECX (the game's) through a shift count.
-void C_vt_003AB5D8::Release() { g_dbSink[21] <<= (int)this; g_dbClob(); }
+void CB3ScrollBarComponent::Release() { g_dbSink[21] <<= (int)this; g_dbClob(); }
 void CB3PromptsComponent::Release() { g_dbSink[22] = 1 << (int)this; }
 void CB3VOptionsSelectComponent::Release() { g_dbSink[23] <<= (int)this; g_dbClob(); }
-void C_vt_003AB550::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
+void CB3TextComponent::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
 
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,
 // range=ECX, textId=ESI, two on the stack, ret 8), 0x7A4B0 InitAction (this=EAX, three on the stack, ret 0xC).

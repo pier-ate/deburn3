@@ -1,4 +1,4 @@
-// The online game-browser screen C_vt_003ABE74 (0xA9560-0xAB320). A table of up to ten sessions (m_entries) found through the lobby client's
+// The online game-browser screen CB3OnlineOptimatchMenuPageStorage (0xA9560-0xAB320). A table of up to ten sessions (m_entries) found through the lobby client's
 // game-list query, drawn as rows of five cells.
 #ifndef FRONTEND_ONLINE_GAMEBROWSER_H
 #define FRONTEND_ONLINE_GAMEBROWSER_H
@@ -49,7 +49,7 @@ struct SOnlineLabel
     char  m_2c[0x50 - 0x2c];
 };
 
-class COnlineScreen3ABE74 : public CScreen
+class CB3OnlineOptimatchMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xAA4D0
@@ -119,10 +119,10 @@ bool Func_FD710(void *unused, CNetSession *session);    // 0x000FD710 (src/net/n
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
-bool OnlineListGames(int count, COnlineScreen3ABE74 *screen);                              // 0xA99F0
-bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74 *screen); // 0xA9A50
+bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen);                              // 0xA99F0
+bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
 
-// The game-list filter COnlineScreen3ABE74::m_filter points at.
+// The game-list filter CB3OnlineOptimatchMenuPage::m_filter points at.
 struct SOnlineFilter
 {
     int   group;                        // +0x00
@@ -136,9 +136,9 @@ int  __cdecl CompareGameEntries(const void *a, const void *b);                  
 // `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
 typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
                                 int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
-                                unsigned char flags, COnlineScreen3ABE74 *screen);
+                                unsigned char flags, CB3OnlineOptimatchMenuPage *screen);
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
                    int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
-                   unsigned char flags, COnlineScreen3ABE74 *screen);                      // 0xA9A90
+                   unsigned char flags, CB3OnlineOptimatchMenuPage *screen);                      // 0xA9A90
 
 #endif

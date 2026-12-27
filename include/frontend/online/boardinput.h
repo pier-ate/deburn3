@@ -1,5 +1,5 @@
 // Helpers in src/frontend/screens/boardinput.cpp (0x89FE0-0x8BD20): the online screens' shared
-// functions (COnlineScreen3ABF84 has their members), the rows of the results board and the number
+// functions (CB3OnlineCrashResultsPage has their members), the rows of the results board and the number
 // formatter.
 #ifndef FRONTEND_ONLINE_BOARDINPUT_H
 #define FRONTEND_ONLINE_BOARDINPUT_H
@@ -18,11 +18,11 @@
 
 template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// qsort callback of C_vt_003ABF04's board (cdecl): 0x8B370.
+// qsort callback of CB3RoadRageResultsPage's board (cdecl): 0x8B370.
 int __cdecl CompareBoardRows(const void *a, const void *b);
 
 // 0x8BD20 / 0x8BFF0: the board screen's refresh (screen on the stack, ret 4) and its apply step.
-void __stdcall BoardShow(C_vt_003ABF04 *screen);        // 0x8BD20
+void __stdcall BoardShow(CB3RoadRageResultsPage *screen);        // 0x8BD20
 void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (no arguments)

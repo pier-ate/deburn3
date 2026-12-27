@@ -141,7 +141,7 @@ bool CModeRaceSlots::V01()
 
 // FUNCTION: 0x00026d30 ?V02@CModeRaceSlots@@UAEXXZ
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
-// sibling of C_vt_003A99A8::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
+// sibling of CB3OfflineRoadRageLogic::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
 // the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
 // g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
@@ -261,7 +261,7 @@ void CModeRaceSlots::V02()
 }
 
 // FUNCTION: 0x00027170
-int C_vt_003A9770::Slot13()
+int CB3OfflineSingleRaceLogic::Slot13()
 {
     CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
     if (owner) {
@@ -277,8 +277,8 @@ int C_vt_003A9770::Slot13()
     return 7;
 }
 
-// FUNCTION: 0x000271e0 ?Slot11@C_vt_003A9770@@UAEHXZ
-int C_vt_003A9770::Slot11() { return 2; }
+// FUNCTION: 0x000271e0 ?Slot11@CB3OfflineSingleRaceLogic@@UAEHXZ
+int CB3OfflineSingleRaceLogic::Slot11() { return 2; }
 
 // FUNCTION: 0x000271f0
 bool CModeRaceSlots::V09()
@@ -343,7 +343,7 @@ void CModeRaceSlots::OnRacerResult(CRacer *racer, const CRaceResult *result)
 }
 
 // FUNCTION: 0x000273d0
-void CB3GameMode::V21(CRacer *racer, int arg)
+void CB3StageLogic::V21(CRacer *racer, int arg)
 {
     Func_197920(&racer->progress.opponent->progress, arg);
 }
@@ -360,7 +360,7 @@ void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
     if (g_game.IsShowingReplay()) {
         return;
     }
-    CB3GameMode *mode;
+    CB3StageLogic *mode;
     boostEarned = (racerB->progress.boostBar.m_multiplier + racerB->progress.boostBar.m_bonus) * boostEarned;
     if (g_game.current) {
         if (g_game.current && (mode = g_game.current->mode) != 0)

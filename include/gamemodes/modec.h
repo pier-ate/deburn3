@@ -168,8 +168,8 @@ struct CPlayerKey
 };
 #define g_localPlayerKey IN_OBJECT(g_netSession, 0x9a18, CPlayerKey *)  // 0x0057C398
 
-// A view of CB3GameMode's vtable with the signatures the base class leaves out: slot 29 takes a racer,
-// slot 37 returns an int (CB3GameMode declares them void / argument-less). Cast with ModeIface().
+// A view of CB3StageLogic's vtable with the signatures the base class leaves out: slot 29 takes a racer,
+// slot 37 returns an int (CB3StageLogic declares them void / argument-less). Cast with ModeIface().
 class CModeIface
 {
 public:
@@ -219,7 +219,7 @@ public:
     virtual void Slot58();
     virtual void Slot59(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
 };
-inline CModeIface &ModeIface(CB3GameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
+inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
 
 void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
@@ -252,7 +252,7 @@ void SyncSnapshotToSession();           // 0x0002AF10: copies the received snaps
 
 // Used by the state machines (V02) of the online crash modes.
 bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
-bool Func_2AD10(C_vt_003A98A0 *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
+bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
 bool Func_2A720();                      // 0x0002A720: returns true when the front end is ready to continue
 // Net message at +0x1640 of a network player: one event byte (src/net/netmsgcarevent.cpp has the same definition).
 struct CNetMsgCarEvent : CNetMsgHeader

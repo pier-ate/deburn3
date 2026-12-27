@@ -110,18 +110,18 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_tcSink[0] += size;
 }
 
-// 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX.
-void C_vt_003AB550::Release() { ((CTcPinned *)this)->Touch(); }
-// 0xD0610 C_vt_003AB498::PlaceCursor: this=EAX.
-void C_vt_003AB498::PlaceCursor() { g_tcSink[1] = (int)this; g_tcLib(8); }
+// 0xEDD80 CB3TextComponent::Release (called directly): this=ECX.
+void CB3TextComponent::Release() { ((CTcPinned *)this)->Touch(); }
+// 0xD0610 CB3PageTextComponent::PlaceCursor: this=EAX.
+void CB3PageTextComponent::PlaceCursor() { g_tcSink[1] = (int)this; g_tcLib(8); }
 // 0xCAD90 CB3HelpBarComponent::Release (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CTcPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_tcSink[2] = arg; }
-void C_vt_003AB550::Slot0(int arg) { g_tcSink[2] = arg; }
+void CB3TextComponent::Slot0(int arg) { g_tcSink[2] = arg; }
 
 #include "frontend/online/onlinescreens.h"
-// 0xD0150 C_vt_003AB498::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
-bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+// 0xD0150 CB3PageTextComponent::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
+bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
@@ -141,8 +141,8 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     return true;
 }
 
-// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
-bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
+// 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
+bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

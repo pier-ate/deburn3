@@ -39,26 +39,26 @@ static volatile int g_sink[16];
 void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_73B938, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
-void C_vt_003AB488::ResetTally()
+void CB3AftermathComponent::ResetTally()
 {
     g_sink[0] = (int)this;
     g_clob();
 }
 // 0xB69E0: this=EAX, calls out.
 static volatile int g_sinkFree;
-void C_vt_003AB488::FreeRows()
+void CB3AftermathComponent::FreeRows()
 {
     g_sinkFree = (int)this;
     g_clob();
 }
 // 0xB5AE0 (slot 1, called directly): this=ECX.
-void C_vt_003AB488::Release() { ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); }
-void C_vt_003AB488::Slot0(int arg) { g_sink[2] = arg; }
+void CB3AftermathComponent::Release() { ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); }
+void CB3AftermathComponent::Slot0(int arg) { g_sink[2] = arg; }
 // 0xB5D80: type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4). Declared (type, tally, arg, extra) as in
 // widgets/crashtallysprites: the pinned __fastcall sink takes arg in ECX and tally in EDX (recipe 16), type stays EAX.
 static __declspec(noinline) void __fastcall TallyStartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
 void (__fastcall *volatile g_pinTallyStartSink)(int, int) = &TallyStartSink;
-void __stdcall TallyStartRow(int type, C_vt_003AB488 *tally, int arg, int extra)
+void __stdcall TallyStartRow(int type, CB3AftermathComponent *tally, int arg, int extra)
 {
     CONV_STACK(extra);
     ALIGN_NEED();
@@ -84,7 +84,7 @@ void CB3HelpBarComponent::Release() { g_clob(); }
 // Globals read by 0x72CC0.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;
 extern CFeFade g_feFade;
@@ -94,7 +94,7 @@ static void (*volatile g_clobS)();
 // 0x167DC0: a leaf returning a flag.
 bool FlowsPaused() { return g_sink[13] != 0; }
 // 0xB5770 (this=EDI): realigns, calls out.
-bool C_vt_003AB488::Open()
+bool CB3AftermathComponent::Open()
 {
     ALIGN_NEED();
     int n = g_sink[12];                 // as CInput::ReleasePlayers: this reaches EDI
@@ -119,17 +119,17 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_phase, &g_feFade.m_result, &g_feFade.m_timer, &g_feFadeDuration, &g_feFade.m_startFlag, g_playerFlowsStorage };
 extern CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/resulttally.cpp).
-void C_vt_003AC0A4::Slot1() {}
-C_vt_003AC0A4 g_screen;
-C_vt_003AB488 g_dummyTally;             // keeps the vtables (and so the declared convention of Release) alive
+void CB3CrashAftermathPage::Slot1() {}
+CB3CrashAftermathPage g_screen;
+CB3AftermathComponent g_dummyTally;             // keeps the vtables (and so the declared convention of Release) alive
 CB3HelpBarComponent g_dummyHelp;
 
-static __declspec(noinline) void CallSlot0(C_vt_003AC0A4 *s)
+static __declspec(noinline) void CallSlot0(CB3CrashAftermathPage *s)
 {
-    s->C_vt_003AC0A4::Slot0();          // 0x72CC0: no direct callers (virtual)
+    s->CB3CrashAftermathPage::Slot0();          // 0x72CC0: no direct callers (virtual)
 }
 
-extern "C" __declspec(dllexport) bool HarnessEntry(C_vt_003AC0A4 *s, bool flag, int sel)
+extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, bool flag, int sel)
 {
     bool r = false;
     if (sel == 9)
@@ -191,6 +191,6 @@ char g_screenObj[0x180];
 
 extern "C" __declspec(dllexport) bool HarnessEntry_screens_005()
 {
-    // 0x26050+0x71C (C_vt_003A9170::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
+    // 0x26050+0x71C (CB3OfflineSingleCrashLogic::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
     return Func_72A30(&g_screenMgr.m_s0D90);
 }

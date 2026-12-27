@@ -1,4 +1,4 @@
-// Menu-flow state of the list of games to join (C_vt_003AC144; screen C_vt_003ABE7C).
+// Menu-flow state of the list of games to join (CB3OnlineJoinGameState; screen CB3OnlineJoinGamePageStorage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -53,24 +53,24 @@ struct SFlowState144 : CState
 {
     int m_mode;                         // +0x18
 };
-static inline SFlowState144 *View144(C_vt_003AC144 *s)
+static inline SFlowState144 *View144(CB3OnlineJoinGameState *s)
 {
     return static_cast<SFlowState144 *>(static_cast<CState *>(s));
 }
 
-// FUNCTION: 0x0006d360 ?OnMessage@C_vt_003AC144@@
+// FUNCTION: 0x0006d360 ?OnMessage@CB3OnlineJoinGameState@@
 // The state's message handler: msg 3 opens the list, msg 5 maps a result of the screen (a) to the next state (1: into
 // the lobby of the chosen game) or to the keyboard for the game's password (0x1B typed, 0x1A left).
-void C_vt_003AC144::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    COnlineScreen3ABE7C *scr = (COnlineScreen3ABE7C *)&g_screenMgr.m_s4D20;
+    CB3OnlineJoinGamePage *scr = (CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20;
     switch (msg) {
     case 3:
         View144(this)->m_mode = 0;
         g_fe_463B70 = 0;
         g_fe_463B74 = 0;
-        ((COnlineScreen3ABE7C *)&g_screenMgr.m_s4D20)->Func_9C360(0, 0, 0, -1);
+        ((CB3OnlineJoinGamePage *)&g_screenMgr.m_s4D20)->Func_9C360(0, 0, 0, -1);
         break;
     case 5:
         switch (a) {

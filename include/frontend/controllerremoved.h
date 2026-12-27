@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4B8 (g_widgetMgr+0x5E20, size 0x258): the split-screen player badges. A dim
+// Widget CB3ControllerRemovedComponent (g_widgetMgr+0x5E20, size 0x258): the split-screen player badges. A dim
 // backdrop and, for each of the two local players whose controller has been unplugged, a pair of
 // sprites (frame and name text).
 #ifndef FRONTEND_CONTROLLERREMOVED_H
@@ -7,7 +7,7 @@
 #include "frontend/feheap.h"
 #include "frontend/scrollbar.h"         // CFeSprite
 
-class C_vt_003AB4B8 : public CFeWidget
+class CB3ControllerRemovedComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xC2DF0 (this=ECX, ret 4)
@@ -27,6 +27,6 @@ public:
     char       m_251[7];
 };
 
-typedef char CheckSize_C_vt_003AB4B8[sizeof(C_vt_003AB4B8) == 0x258 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4B8[sizeof(CB3ControllerRemovedComponent) == 0x258 ? 1 : -1];
 
 #endif

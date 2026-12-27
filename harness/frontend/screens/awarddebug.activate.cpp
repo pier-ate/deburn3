@@ -1,4 +1,4 @@
-// Stand-ins for C_vt_003ABFBC::Activate (0x7ADF0; p211_fe): shapes copied from collection.drv.cpp
+// Stand-ins for CB3MyBurnoutDevelopmentPage::Activate (0x7ADF0; p211_fe): shapes copied from collection.drv.cpp
 // and cheatmenu.drv.cpp. The callees 0xB9620, 0xC9240, 0xD3AF0 hold 8/16-aligned frames (ALIGN_NEED).
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -62,7 +62,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_adSink[g_adSink[6]];

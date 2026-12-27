@@ -6,7 +6,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -22,7 +22,7 @@ bool CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); return true; }
 // 0x80BD0: this on the stack, ret 4.
 bool CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
 // 0x81090: this and mode on the stack, ret 8.
-bool C_vt_003AC03C::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
+bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
 bool CMovieScreen::Play(int movie, int a, bool b)
 {
@@ -33,7 +33,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     return true;
 }
 
-C_vt_003AC138 g_state318;
+CB3MyBurnoutRewardsState g_state318;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

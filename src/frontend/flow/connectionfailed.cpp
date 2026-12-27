@@ -42,7 +42,7 @@ static __forceinline bool LobbyResultIs(int code, int expected)
 // FUNCTION: 0x000b50c0
 // On entry (FLOW_MSG_ENTER) shows the message for the error code; on the answer (FLOW_MSG_RESULT, `b` = the button, 1 or 3)
 // goes to the next state or starts the dashboard.
-void C_vt_003AC1B0::OnMessage(int msg, int a, int b, int c)
+void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:

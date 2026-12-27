@@ -11,7 +11,7 @@ char g_slotDataBuf[4];
 char *g_slotData = g_slotDataBuf;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 int g_pdepArg;
 static void (*volatile g_pdepFp)();
 void ResetSaveFlows() { g_pdepFp(); }
@@ -41,7 +41,7 @@ void CSaveJob::Init()
     m_5C = (void *)m_bytes;
     m_64 = 0;
 }
-// Externals of C_vt_003AADFC::OnMessage (0x21D60): the save-flow owner (real state-machine base,
+// Externals of CB3MCSlaveCheckForCardState::OnMessage (0x21D60): the save-flow owner (real state-machine base,
 // so Notify is a real call) and the device poll (this=ECX, mode=EAX, outSize on the stack, ret 4).
 #include "../../src/cg1/fs/statemachine.cpp"
 #include "common/conv.h"
@@ -68,7 +68,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     m_state = r;
     return r;
 }
-// Externals of C_vt_003AADF8::OnMessage (0x21EB0): the slot save job and CSaveDevice::FindSave (this and name on the stack, ret 8).
+// Externals of CB3MCSlaveExistingDataSizeCheckState::OnMessage (0x21EB0): the slot save job and CSaveDevice::FindSave (this and name on the stack, ret 8).
 CSaveJob g_saveJob;
 void *volatile g_pdepEscJob[] = { &g_saveJob };
 BOOL CSaveDevice::FindSave(const char *name)

@@ -1,4 +1,4 @@
-// CPlayerFlow: the camera director of one local player (0x166F80-0x1682A0). It owns twenty camera states (behind the car,
+// CB3PlayerCameraManager: the camera director of one local player (0x166F80-0x1682A0). It owns twenty camera states (behind the car,
 // crash shots, replay shots, moves between two cameras, ...) and switches between them. Also loads the camera clips
 // flown before and after a race.
 #include "core/consts/barrier.h"
@@ -38,13 +38,13 @@
 #include "core/vec4.h"
 #include <string.h>
 
-#include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
+#include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // C_vt_003A9514::Init 0x15BFF0
+#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // The file's own constants, in the original's order: the states of the flow and where they lie in it, by id.
@@ -188,12 +188,12 @@ extern CB3World g_world;                  // 0x0060EA00
 
 // FUNCTION: 0x001673e0
 // Sets up the flow of local player `index` and enters its default state.
-void CPlayerFlow::Setup(int index)
+void CB3PlayerCameraManager::Setup(int index)
 {
     m_index = index;
     m_c28 = 0.0f;
     CStateMachine::Init((int)this, g_flowStateTable, (CStateClock *)&g_world);
-    ((CFlowPartState *)&m_part)->Init(this);
+    ((CB3CrashCameraDirector *)&m_part)->Init(this);
     m_c44 = false;
     m_padC45 = 0;
     m_c47 = false;
@@ -240,7 +240,7 @@ static inline unsigned __int64 MvpRacerId(int racer)
 }
 
 // Sub-states of the flow that follow one racer (the full classes are in the camera files).
-// The chase shots at CPlayerFlow+0x370 and +0x398 (0x28 bytes each).
+// The chase shots at CB3PlayerCameraManager+0x370 and +0x398 (0x28 bytes each).
 struct CFlowChaseShot : CFlowState
 {
     char            *m_08;              // +0x08 the racer's replay slot, +0x60
@@ -298,9 +298,9 @@ struct CFlowTimerState : CFlowState
     char         m_pad08[0x150 - 8];
     float        m_vel[3];              // +0x150
     char         m_pad15c[4];
-    CPlayerFlow *m_owner;               // +0x160
+    CB3PlayerCameraManager *m_owner;               // +0x160
 
-    void Attach(CPlayerFlow *owner)
+    void Attach(CB3PlayerCameraManager *owner)
     {
         m_04 = false;
         m_owner = owner;
@@ -313,9 +313,9 @@ struct CFlowTimerState : CFlowState
 // The state at +0x500.
 struct CFlowOwnedState : CFlowState
 {
-    CPlayerFlow *m_owner;               // +0x08
+    CB3PlayerCameraManager *m_owner;               // +0x08
 
-    void Attach(CPlayerFlow *owner)
+    void Attach(CB3PlayerCameraManager *owner)
     {
         m_04 = false;
         m_owner = owner;
@@ -330,7 +330,7 @@ struct CFlowIndexState : CFlowState
 };
 
 // The state at +0xBD0: the player's race record (0x737710, stride 0x1050) and the camera data block's table at
-// +0x2F70. CPlayerFlow::m_c18 / m_c19 are its +0x48 / +0x49.
+// +0x2F70. CB3PlayerCameraManager::m_c18 / m_c19 are its +0x48 / +0x49.
 struct CFlowKeyState : CFlowState
 {
     char *m_table;                      // +0x08 (flow +0xBD8)
@@ -349,14 +349,14 @@ struct CFlowKeyState : CFlowState
     }
 };
 
-// CPlayerFlow (race/playerflow.h) with its sub-states as members. EntityMgr_ResetPlayerFlow must reach them as members.
+// CB3PlayerCameraManager (race/playerflow.h) with its sub-states as members. EntityMgr_ResetPlayerFlow must reach them as members.
 struct CPlayerFlowMembers : CStateMachine
 {
     char             m_pad18[0x50 - 0x18];
     CFlowCamera      m_camera;          // +0x50
     char             m_pad60[0x70 - 0x60];
-    C_vt_003A9514    m_playerCam;       // +0x70  state 0
-    char             m_pad70[0x250 - 0x70 - sizeof(C_vt_003A9514)];
+    CB3BehaviourFlyAround    m_playerCam;       // +0x70  state 0
+    char             m_pad70[0x250 - 0x70 - sizeof(CB3BehaviourFlyAround)];
     CMvpFlowContext  m_context;         // +0x250
     char             m_pad294[0x2A0 - 0x294];
     CFlowState      *m_states[kPlayerFlowNumStates];   // +0x2A0
@@ -388,8 +388,8 @@ struct CPlayerFlowMembers : CStateMachine
     char             m_padAB8[0xABC - 0xAB8];
     CFlowState       m_abc;             // +0xABC state 12
     char             m_padAC4[0xAD0 - 0xAC4];
-    C_vt_003A9514    m_playerCam2;      // +0xAD0 state 14
-    char             m_padAD0[0xB60 - 0xAD0 - sizeof(C_vt_003A9514)];
+    CB3BehaviourFlyAround    m_playerCam2;      // +0xAD0 state 14
+    char             m_padAD0[0xB60 - 0xAD0 - sizeof(CB3BehaviourFlyAround)];
     CFlowIndexState  m_b60;             // +0xB60 state 8
     char             m_padB78[0xB90 - 0xB78];
     CFlowState       m_b90;             // +0xB90 state 9
@@ -440,8 +440,8 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
     (&flow->m_730)->v0();
     (&flow->m_b90)->v0();
     (&flow->m_520)->v0();
-    flow->m_timer.Attach((CPlayerFlow *)flow);
-    flow->m_500.Attach((CPlayerFlow *)flow);
+    flow->m_timer.Attach((CB3PlayerCameraManager *)flow);
+    flow->m_500.Attach((CB3PlayerCameraManager *)flow);
     flow->m_b60.m_index = flow->m_index;
     flow->m_bd0.Attach(flow->m_index, g_flow47A134 + 0x2F70);
 
@@ -502,7 +502,7 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
 
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
 
-// Not read by anything, but these two must have their addresses taken for CPlayerFlow::Tick (0x167940).
+// Not read by anything, but these two must have their addresses taken for CB3PlayerCameraManager::Tick (0x167940).
 __declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_audio4D53AC };
 
 // Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
@@ -518,7 +518,7 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
 // record table cursor (+0xC38) and, while g_paused (0x4A4B90) is set, advances the two clocks.
-void CPlayerFlow::Tick(float dt)
+void CB3PlayerCameraManager::Tick(float dt)
 {
     char *p = (char *)this;
     if (!m_c44)
@@ -577,7 +577,7 @@ static inline CState *FlowFindState(CStateMachine *sm, CgsID id)
 // FUNCTION: 0x00167aa0
 // Stops the flow (CB3World::Release, per player): leaves every live sub-state, releases the sub-states and
 // the context, clears the flags and goes back to the default state.
-void CPlayerFlow_Stop(CPlayerFlow *f)
+void CPlayerFlow_Stop(CB3PlayerCameraManager *f)
 {
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
         unsigned __int64 bit = (unsigned __int64)1 << i;
@@ -609,18 +609,18 @@ void CPlayerFlow_Stop(CPlayerFlow *f)
     }
 }
 
-// FUNCTION: 0x00167be0 ?Shutdown@CPlayerFlow@@
+// FUNCTION: 0x00167be0 ?Shutdown@CB3PlayerCameraManager@@
 // The flow's Shutdown override only calls the base.
-void CPlayerFlow::Shutdown()
+void CB3PlayerCameraManager::Shutdown()
 {
     CStateMachine::Shutdown();
 }
 
-// FUNCTION: 0x00167bf0 ?CanContinue@CPlayerFlow@@QAE_NXZ
+// FUNCTION: 0x00167bf0 ?CanContinue@CB3PlayerCameraManager@@QAE_NXZ
 // Whether the flow can go on: not while the replay shots (states 4 and 5) are on, and, while it moves between two
 // cameras (flag 0x400), not within 0.2 seconds of the start if it comes from one of them or of the end if it goes to one.
 // There must be one result variable and one return.
-bool CPlayerFlow::CanContinue()
+bool CB3PlayerCameraManager::CanContinue()
 {
     unsigned __int64 flags = m_flags;
     bool ok;
@@ -645,7 +645,7 @@ bool CPlayerFlow::CanContinue()
 
 // FUNCTION: 0x00167c90
 // Leaves sub-state `index` and clears its flag.
-void CPlayerFlow::LeaveSubState(int index)
+void CB3PlayerCameraManager::LeaveSubState(int index)
 {
     if (m_c44)
         m_states[index]->Leave(0);
@@ -654,7 +654,7 @@ void CPlayerFlow::LeaveSubState(int index)
 
 // FUNCTION: 0x00167ce0
 // Switches to sub-state `what`: leaves every active one, enters the new one and sets its flag.
-void CPlayerFlow::Func_167CE0(int what)
+void CB3PlayerCameraManager::Func_167CE0(int what)
 {
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
         unsigned __int64 bit = 1ULL << i;
@@ -706,7 +706,7 @@ static inline float RaceDistance(CRaceProgress *p)
 // FUNCTION: 0x00167e10
 // How far the flow's racer has come in the race: a hundredth of the distance within the current split
 // plus, for a circuit, the laps already completed. (Not a share of the whole race, in spite of the name.)
-float CPlayerFlow::ProgressPercent()
+float CB3PlayerCameraManager::ProgressPercent()
 {
     CRaceProgress *p = &g_entitySlots[m_racer].obj->racer->progress;
     return RaceDistance(p) * 0.01f;   // 0x3A7ED8; must be a number here, not a named constant

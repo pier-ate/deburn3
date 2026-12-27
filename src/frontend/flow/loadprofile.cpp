@@ -1,4 +1,4 @@
-// Menu-flow state of loading a profile (C_vt_003AC200, g_menuFlow+0x350; screen C_vt_003AC0B0, g_screenMgr.m_s17D8). The
+// Menu-flow state of loading a profile (CB3MyBurnoutProfileLoadState, g_menuFlow+0x350; screen CB3MyBurnoutProfileLoadPage, g_screenMgr.m_s17D8). The
 // names with "delete" are probably wrong.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -37,12 +37,12 @@
 struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/choicebox.cpp)
 
-// FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z
+// FUNCTION: 0x00068980 ?OnMessage@CB3MyBurnoutProfileLoadState@@UAEXHHHH@Z
 // Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
 // profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
 // of the save system (SaveMenuKey); 0x30 in the screen's state 2 changes the message and calls StartDelete (0x18790).
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
-void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {
     SScreenState *screen = (SScreenState *)&g_screenMgr.m_s17D8;
     switch (msg) {

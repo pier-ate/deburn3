@@ -1,4 +1,4 @@
-// The menu-flow state C_vt_003AC150 (g_menuFlow+0x178, size 0x30) as the functions of
+// The menu-flow state CB3OnlineEndOfRaceState (g_menuFlow+0x178, size 0x30) as the functions of
 // src/frontend/flow/afterrace.cpp see it: the online results step, which follows the game
 // mode's replay/ghost type and shows a status mask on the screen at g_screenMgr+0xD28.
 #ifndef FRONTEND_AFTERRACE_H
@@ -10,7 +10,7 @@
 #include "frontend/fescreen.h"
 #include "game/raceobj.h"
 
-// The game-mode rules object (g_game.current->mode, CB3GameMode in gamemodes/gamemode.h) with the
+// The game-mode rules object (g_game.current->mode, CB3StageLogic in gamemodes/gamemode.h) with the
 // slots this state uses typed: slots 37, 38, 62 return int and 52, 61 bool.
 class CFlowModeView
 {
@@ -44,25 +44,25 @@ public:
     bool m_flag73;                      // +0x73
 };
 
-// The class C_vt_003AC150 itself lives in menuflow.h (it is a member of CMenuFlow).
+// The class CB3OnlineEndOfRaceState itself lives in menuflow.h (it is a member of CB3MenuFlowFSM).
 
 // 0x6B110: starts a step (kind 0..2: 2 enters step 1 with Enter0, the others Enter1); this in ECX,
 // kind in EAX.
-void FlowStartStep(int kind, C_vt_003AC150 *self);
+void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
 // 0x6B200: tells the lobby to refresh ownership when the screen is online; returns a fixed mask.
 unsigned __int64 FlowLobbyMask();
 
 // 0x877D0 (screens/posteventpage): sets the status mask of a screen (screen=EAX, mask on the stack, ret 8).
 // 0x89DC0 (screens/choicescreen): flag=AL, screen on the stack (ret 4).
-void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask);
-// 0x89DC0 is C_vt_003ABE0C::Func_89DC0 (screenmgr.h, screens/choicescreen).
-inline void ScreenRefresh(bool flag, C_vt_003ABE0C *screen) { screen->Func_89DC0(flag); }
+void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask);
+// 0x89DC0 is CB3ReplayPage::Func_89DC0 (screenmgr.h, screens/choicescreen).
+inline void ScreenRefresh(bool flag, CB3ReplayPage *screen) { screen->Func_89DC0(flag); }
 
 // 0x6B130 (no arguments, goes over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the
-// stack, ret 4; screens/posteventpage / C_vt_003ABF04).
+// stack, ret 4; screens/posteventpage / CB3RoadRageResultsPage).
 void Func_6B130();
-bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen);
-bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen);
+bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen);
+bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen);
 
 // 0xFEEE0 (src/net/recentplayers.cpp)
 bool NetAllPlayersFinished();

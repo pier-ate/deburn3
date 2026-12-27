@@ -129,7 +129,7 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0), slot 0 of
-// C_vt_003B11EC: keeps the "in the loaded world" state +0x242C in step with the section byte +0x216, sets the settled
+// CB3TrafficPhysics: keeps the "in the loaded world" state +0x242C in step with the section byte +0x216, sets the settled
 // flag +0x20E for itself and its tow partner (+0x2424), pulls a truck and its trailer together by their hitch points or
 // lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
 // Must call even the small vector operators (0x115C0, 0x13C60, 0x38BC0, 0x11570), so the body is under inline_depth(0),
@@ -253,17 +253,17 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001213a0 ?Func_1213A0@C_vt_003B11EC@@QAEXXZ
-void C_vt_003B11EC::Func_1213A0()
+// FUNCTION: 0x001213a0 ?Func_1213A0@CB3TrafficPhysics@@QAEXXZ
+void CB3TrafficPhysics::Func_1213A0()
 {
     V03();
 }
 
-// FUNCTION: 0x001213b0 ?Func_1213B0@C_vt_003B11EC@@QAEXXZ
-void C_vt_003B11EC::Func_1213B0()
+// FUNCTION: 0x001213b0 ?Func_1213B0@CB3TrafficPhysics@@QAEXXZ
+void CB3TrafficPhysics::Func_1213B0()
 {
     if (m_armed)
-        ((C_vt_003B1188 *)this)->Reset();
+        ((CB3VehiclePhysics *)this)->Reset();
 }
 
 // FUNCTION: 0x001213c0

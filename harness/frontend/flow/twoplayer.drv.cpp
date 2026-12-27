@@ -22,7 +22,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -41,7 +41,7 @@ void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow/noticechoice's: the original has a 16-byte-aligned EBP frame.
 static void (*volatile g_clobShow)();
-bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
     CONV_STACK(style);
     CONV_STACK(arg);
@@ -64,7 +64,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
-void CSeries::Slot5() {
+void CB3ChampionshipChallenge::Slot5() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
 bool CScreenView0D78::Show(int code, int textId)
@@ -100,7 +100,7 @@ bool CScreenView2A08::Func_78DD0(int value)
     return true;
 }
 // 0x8D790: screen on the stack, ret 4.
-bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
+bool __stdcall Func_8D790(CB3TitleScreenPage *screen)
 {
     CONV_STACK(screen);
     g_clob();
@@ -108,9 +108,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     return true;
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-bool C_vt_003ABE0C::Func_89DC0(bool flag)
+bool CB3ReplayPage::Func_89DC0(bool flag)
 {
-    C_vt_003ABE0C *screen = this;
+    CB3ReplayPage *screen = this;
     CONV_STACK_THIS();
     g_sink[12] = flag;
     g_clob();
@@ -118,7 +118,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
     return true;
 }
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -173,10 +173,10 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
     return g_sink[8] != 0;
 }
 
-C_vt_003AC1D8 g_state228;
-C_vt_003AC1C8 g_state528;
-C_vt_003AC1A4 g_state568;
-C_vt_003AC1D4 g_state100;
+CB3ReplayState g_state228;
+CB3TitleScreenState g_state528;
+CB3TitleSequenceState g_state568;
+CB3TwoPlayerModeSelectState g_state100;
 #define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
 #define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
@@ -186,8 +186,8 @@ CgsID GetPickedVehicle(const SVehiclePick *picker) { g_sinkId = picker->m_index;
 CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }
 void CNetComms::SetVoicePort(int port) { g_sink[1] = (int)this; g_sink[5] = port; g_clob(); }
 bool __stdcall NameEntryActivate(void *screen) { CONV_STACK(screen); g_clob(); g_sink[2] = (int)screen; return true; }
-void C_vt_003ABFDC::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_field; }
-void C_vt_003ABFDC::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
+void CB3MultiplayerNamesPage::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_field; }
+void CB3MultiplayerNamesPage::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x219C0: this=EDI, player=BL.
 void CInput::ReleasePlayer(char player)
 {
@@ -230,19 +230,19 @@ void CMenuScreen::Reset()
 }
 
 // 0x7A030 (this=EAX), plain ret; calls out.
-bool C_vt_003ABE2C::Activate()
+bool CB3MultiplayerModeSelectPage::Activate()
 {
     g_sink[0] = m_count + m_cursor + m_titleId;
     g_clob();
     g_clob();
     return true;
 }
-// 0x6B920 (C_vt_003AC1C4::OnMessage) callees.
+// 0x6B920 (CB3PostEventState::OnMessage) callees.
 // h18c: g_flowMessage escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
 void *volatile g_escOnMsg[] = { &g_fe_5A3759, &g_raceOver,
                                 &g_flowMessage };
-C_vt_003AC1C4 g_state240;
-C_vt_003AC120 g_state4B8;
+CB3PostEventState g_state240;
+CB3PreEventVideosState g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).
 void CB3Game::Set2f0(CB3FrontEnd *t)
 {
@@ -261,10 +261,10 @@ bool CFeListPos::Next()
     pos++;
     return true;
 }
-// 0x2D4B0 CSeries::Restart: undo=AL, this=EDX (a tail-jumping body in the game).
+// 0x2D4B0 CB3ChampionshipChallenge::Restart: undo=AL, this=EDX (a tail-jumping body in the game).
 static void __fastcall RestartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
 PIN_FUNC(RestartSink);
-void CSeries::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
+void CB3ChampionshipChallenge::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
 CFlowSel1C4 g_sel1;
 CFlowSel1D4 g_sel2;
 

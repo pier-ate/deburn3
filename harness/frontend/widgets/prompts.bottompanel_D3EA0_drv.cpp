@@ -7,7 +7,7 @@
 #include "app/feloader.h"
 
 void *volatile g_escape4A0[] = { &g_feFade.m_phase, &g_session, &g_frontEnd, &g_feFade.m_texDict.m_textureId, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_progress };
-extern C_vt_003AB4A0 g_widget;
+extern CB3PromptBarComponent g_widget;
 CB3PromptsComponent g_widget5D0;
 
 // 0xFA780 SetupPanel (real body; matched in render/panelsprite).

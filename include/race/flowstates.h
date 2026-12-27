@@ -6,17 +6,17 @@
 
 #include "cg1/statemachine.h"
 
-struct CPlayerFlow;
+struct CB3PlayerCameraManager;
 
 // Plays the camera request it is entered with (src/race/requestcamerastate.cpp).
-class C_vt_003A9044 : public CState
+class CB3PlayerCameraStatePlayer : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
 // src/race/keytrackstate.cpp
-class C_vt_003A94F8 : public CState
+class CB3PlayerCameraStateEditor : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168260
@@ -26,35 +26,35 @@ public:
 
 // The racing state. Its notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState;
 // src/race/racingstate.cpp).
-class C_vt_003A9510 : public CState
+class CB3PlayerCameraStateCrashMode : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x167F50
 };
 
 // Picks another racer to watch every few seconds (src/race/watchotherstate.cpp).
-class C_vt_003A964C : public CState
+class CB3PlayerCameraStateReplay : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168E50
 
-    void PickNext(CPlayerFlow *flow);   // 0x168D60 (this=ECX, flow=EAX)
+    void PickNext(CB3PlayerCameraManager *flow);   // 0x168D60 (this=ECX, flow=EAX)
 
     float m_time;                       // +0x18 time since the last pick
     float m_wait;                       // +0x1C time until the next pick
 };
 
 // Keeps the replay camera moving (src/race/replaycamerastate.cpp).
-class C_vt_003A9C3C : public CState
+class CB3PlayerCameraStateIntro : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168A40
 
-    static void Begin(CPlayerFlow *flow);   // 0x168B80 (flow=EAX)
+    static void Begin(CB3PlayerCameraManager *flow);   // 0x168B80 (flow=EAX)
 };
 
 // Remembers which state comes next and goes there when notified with 0x17 (src/race/waitcamerastate.cpp).
-class C_vt_003A9D4C : public CState
+class CB3PlayerCameraStateInactive : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x1682A0
@@ -63,7 +63,7 @@ public:
 };
 
 // Remembers the state to return to and answers a few notifications (src/race/returnstate.cpp).
-class C_vt_003AA0D8 : public CState
+class CB3PlayerCameraStateDebug : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168170
@@ -72,7 +72,7 @@ public:
 };
 
 // Watches the player's own racer (src/race/watchownstate.cpp).
-class C_vt_003AA0DC : public CState
+class CB3PlayerCameraStateOutro : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168BF0

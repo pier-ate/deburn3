@@ -12,7 +12,7 @@
 extern const int g_fe395710[][2];
 extern const int g_fe395728[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-C_vt_003AB478 g_w478;
+CB3AwardTextComponent g_w478;
 
 static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_w478.Setup(g_feSink[0], g_feSink[1]); }
 

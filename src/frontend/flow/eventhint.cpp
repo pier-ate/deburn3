@@ -1,4 +1,4 @@
-// Menu-flow state between the choice of an event and its start (C_vt_003AC120): shows a hint before the first event of a
+// Menu-flow state between the choice of an event and its start (CB3PreEventVideosState): shows a hint before the first event of a
 // kind.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
@@ -79,7 +79,7 @@ static __forceinline int TotalMedals(int kind)
     return n;
 }
 
-// The hint state's own bytes (C_vt_003AC120 +0x18).
+// The hint state's own bytes (CB3PreEventVideosState +0x18).
 struct SHintFlags
 {
     bool show;      // +0x18 the hint is on screen
@@ -87,11 +87,11 @@ struct SHintFlags
     bool seenA;     // +0x1A the "983" hint was shown
 };
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@
+// FUNCTION: 0x0006bc40 ?OnMessage@CB3PreEventVideosState@@
 // State at g_menuFlow+0x4B8, entered when an event starts: while the profile has no medal for that kind of event it
 // shows a hint message once (0x86F70) and waits for it; otherwise, and when the message is closed, it starts the
 // event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
-void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
+void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
 {
     SHintFlags *flags = (SHintFlags *)m_data;
     switch (msg) {

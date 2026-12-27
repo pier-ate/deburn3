@@ -92,7 +92,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // FUNCTION: 0x000cb5f0
 // Opens the strip: a panel between two thin lines, the text, and the picture with its mirror image; text and pictures are
 // invisible at first. `arg` 1 gives the panel another look. The blocks and the order in them must stay.
-bool C_vt_003AB5C0::Func_CB5F0(int arg)
+bool CB3LoadingBarComponent::Func_CB5F0(int arg)
 {
     int layer = m_layer;
     m_active = true;
@@ -169,7 +169,7 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
 }
 
 // FUNCTION: 0x000cb9d0
-void C_vt_003AB5C0::Release()
+void CB3LoadingBarComponent::Release()
 {
     int layer = m_layer;
     int textLayer = layer + 1;
@@ -205,11 +205,11 @@ void C_vt_003AB5C0::Release()
 }
 
 
-// FUNCTION: 0x000cba80 ?Slot0@C_vt_003AB5C0@@UAEXH@Z
+// FUNCTION: 0x000cba80 ?Slot0@CB3LoadingBarComponent@@UAEXH@Z
 // Slot 0: moves the pictures; `arg` holds the frame time as a float. m_30: 0 they appear, 1 stay, 2 fade, 3 go to the next
 // place. m_31 counts the places down from 3 to 0, where the one large picture is. The text appears with the first place and
 // fades with the last but one. The picture must be set in both arms of case 3.
-void C_vt_003AB5C0::Slot0(int arg)
+void CB3LoadingBarComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     if (g_race2E1EE)

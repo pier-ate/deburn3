@@ -56,10 +56,10 @@
 #include "camera/orbitcamera.h"
 #include "camera/roadsidecamera.h"
 #include "camera/mountcamera.h"
-#include "camera/cameratuning.h"        // C_vt_003A975C
-#include "camera/flowblend.h"           // C_vt_003AA118
+#include "camera/cameratuning.h"        // CB3BehaviourOffset
+#include "camera/flowblend.h"           // CB3BehaviourEffect
 #include "camera/flowtimercamera.h"
-#include "camera/players.h"             // C_vt_003A9514
+#include "camera/players.h"             // CB3BehaviourFlyAround
 #include "app/boottask.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
@@ -71,7 +71,7 @@
 #include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"
 #include "game/statustable.h"
-#include "gamemodes/memorytable.h"          // C_vt_003AAE48::V00 / Update, called directly
+#include "gamemodes/memorytable.h"          // CB3MemoryManagerXBox::V00 / Update, called directly
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -151,8 +151,8 @@ void CViewSlot::SetName(const UTF16 *name)
 // ---- Small virtual functions of the game modes and the player flow (classes in gamemodes/gamemode.h,
 // gamemodes/offlinemodes.h and race/playerflow.h) ----
 
-// FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
-void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
+// FUNCTION: 0x00015560 ?Init@CB3PlayerCameraManager@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
+void CB3PlayerCameraManager::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
 }
@@ -165,54 +165,54 @@ void CStateMachine::Update()
         m_current->OnMessage(STATEMSG_UPDATE, m_context, 0, 0);
 }
 
-// FUNCTION: 0x00015590 ?ScoreFlags@CB3GameMode@@UAEHXZ
-int CB3GameMode::ScoreFlags() { return -1; }
+// FUNCTION: 0x00015590 ?ScoreFlags@CB3StageLogic@@UAEHXZ
+int CB3StageLogic::ScoreFlags() { return -1; }
 
-// FUNCTION: 0x000155a0 ?GetBoostEarnScale@CB3GameMode@@UAEMXZ
-float CB3GameMode::GetBoostEarnScale() { return 1.0f; }
+// FUNCTION: 0x000155a0 ?GetBoostEarnScale@CB3StageLogic@@UAEMXZ
+float CB3StageLogic::GetBoostEarnScale() { return 1.0f; }
 
 // FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
 unsigned char CModeCOnline::SlotActive(int) { return false; }
 
 // The base's other default slots. In the game the linker folded them into equal functions of other files
 // (0x20CD0, 0x249B0, 0x24BA0, 0x24B90, 0x23C10), so their own places are not known.
-void CB3GameMode::V05() {}
-void CB3GameMode::V06() {}
-bool CB3GameMode::V09() { return false; }
-int CB3GameMode::Slot11() { return 0; }
-int CB3GameMode::V12() { return 0; }
-const unsigned short *CB3GameMode::V17() { return 0; }
-void CB3GameMode::OnRacerResult(CRacer *, const CRaceResult *) {}
-void CB3GameMode::V24(int) {}
-void CB3GameMode::V26(CRacer *) {}
-void CB3GameMode::V28() {}
-void CB3GameMode::V29(CRacer *) {}
-void CB3GameMode::V30(CRacer *) {}
-void CB3GameMode::V32(int, int) {}
-bool CB3GameMode::V34() { return false; }
-bool CB3GameMode::V35() { return false; }
-int CB3GameMode::V36() { return 6; }
-bool CB3GameMode::V38() { return false; }
-bool CB3GameMode::V39() { return false; }
-bool CB3GameMode::V40() { return false; }
-bool CB3GameMode::V41() { return false; }
-bool CB3GameMode::V42() { return false; }
-bool CB3GameMode::Slot44() { return false; }
-bool CB3GameMode::V45() { return false; }
-bool CB3GameMode::CanRestart() { return false; }
-bool CB3GameMode::V47() { return false; }
-bool CB3GameMode::V48() { return false; }
-void CB3GameMode::V49(int, int) {}
-void CB3GameMode::V50(int, unsigned char) {}
-void CB3GameMode::V51() {}
-bool CB3GameMode::V52() { return false; }
-bool CB3GameMode::V53() { return false; }
-void CB3GameMode::V54() {}
-void CB3GameMode::V55() {}
-int CB3GameMode::V58() { return 0; }
-void CB3GameMode::V59(int) {}
-bool CB3GameMode::V61() { return false; }
-int CB3GameMode::V62() { return 0; }
+void CB3StageLogic::V05() {}
+void CB3StageLogic::V06() {}
+bool CB3StageLogic::V09() { return false; }
+int CB3StageLogic::Slot11() { return 0; }
+int CB3StageLogic::V12() { return 0; }
+const unsigned short *CB3StageLogic::V17() { return 0; }
+void CB3StageLogic::OnRacerResult(CRacer *, const CRaceResult *) {}
+void CB3StageLogic::V24(int) {}
+void CB3StageLogic::V26(CRacer *) {}
+void CB3StageLogic::V28() {}
+void CB3StageLogic::V29(CRacer *) {}
+void CB3StageLogic::V30(CRacer *) {}
+void CB3StageLogic::V32(int, int) {}
+bool CB3StageLogic::V34() { return false; }
+bool CB3StageLogic::V35() { return false; }
+int CB3StageLogic::V36() { return 6; }
+bool CB3StageLogic::V38() { return false; }
+bool CB3StageLogic::V39() { return false; }
+bool CB3StageLogic::V40() { return false; }
+bool CB3StageLogic::V41() { return false; }
+bool CB3StageLogic::V42() { return false; }
+bool CB3StageLogic::Slot44() { return false; }
+bool CB3StageLogic::V45() { return false; }
+bool CB3StageLogic::CanRestart() { return false; }
+bool CB3StageLogic::V47() { return false; }
+bool CB3StageLogic::V48() { return false; }
+void CB3StageLogic::V49(int, int) {}
+void CB3StageLogic::V50(int, unsigned char) {}
+void CB3StageLogic::V51() {}
+bool CB3StageLogic::V52() { return false; }
+bool CB3StageLogic::V53() { return false; }
+void CB3StageLogic::V54() {}
+void CB3StageLogic::V55() {}
+int CB3StageLogic::V58() { return 0; }
+void CB3StageLogic::V59(int) {}
+bool CB3StageLogic::V61() { return false; }
+int CB3StageLogic::V62() { return 0; }
 
 // FUNCTION: 0x000155c0 ?BothKindZero@CModeSlotsBase@@UAE_NPBUCRacer@@0@Z
 bool CModeSlotsBase::BothKindZero(const CRacer *, const CRacer *) { return true; }
@@ -223,28 +223,28 @@ bool CModeSlots::V66() { return m_40 == 2; }
 // FUNCTION: 0x000155e0 ?V36@CModeCOnline@@UAEHXZ
 int CModeCOnline::V36() { return 7; }
 
-// FUNCTION: 0x000155f0 ?V66@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V66() { return m_40 == 3; }
+// FUNCTION: 0x000155f0 ?V66@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::V66() { return m_40 == 3; }
 
-// FUNCTION: 0x00015600 ?V37@CB3GameMode@@UAEHXZ
-int CB3GameMode::V37() { return 6; }
+// FUNCTION: 0x00015600 ?V37@CB3StageLogic@@UAEHXZ
+int CB3StageLogic::V37() { return 6; }
 
-// FUNCTION: 0x00015610 ?V41@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
+// FUNCTION: 0x00015610 ?V41@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::V41() { return m_40 == 1 || m_40 == 4; }
 
-// FUNCTION: 0x00015630 ?V10@C_vt_003A9EA0@@UAEHXZ
-int C_vt_003A9EA0::V10() { return 13; }
+// FUNCTION: 0x00015630 ?V10@CB3OnlineCoOpCrashLogic@@UAEHXZ
+int CB3OnlineCoOpCrashLogic::V10() { return 13; }
 
-// FUNCTION: 0x00015640 ?V10@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::V10() { return 15; }
+// FUNCTION: 0x00015640 ?V10@CB3OnlineCompCrashLogic@@UAEHXZ
+int CB3OnlineCompCrashLogic::V10() { return 15; }
 
-// FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
-bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
+// FUNCTION: 0x00015650 ?V38@CB3Offline2PCrashPartyLogic@@UAE_NXZ
+bool CB3Offline2PCrashPartyLogic::V38() { return g_tourSetup.cars > 1; }
 // The same body once more; the linker folds the two.
-bool C_vt_003A9650::V38() { return g_tourSetup.cars > 1; }
+bool CB3OfflineCrashPartyLogic::V38() { return g_tourSetup.cars > 1; }
 
-// FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
-int C_vt_003A9B18::V10() { return 8; }
+// FUNCTION: 0x00015660 ?V10@CB3Offline2PRoadRageLogic@@UAEHXZ
+int CB3Offline2PRoadRageLogic::V10() { return 8; }
 
 // FUNCTION: 0x00015670 ?V54@CModeCOnline@@UAEXXZ
 void CModeCOnline::V54() { m_49 = true; }
@@ -252,41 +252,41 @@ void CModeCOnline::V54() { m_49 = true; }
 // FUNCTION: 0x00015680 ?V55@CModeCOnline@@UAEXXZ
 void CModeCOnline::V55() { m_4a = true; }
 
-// FUNCTION: 0x00015690 ?Slot13@C_vt_003A9528@@UAEHXZ
-int C_vt_003A9528::Slot13() { return 16; }
+// FUNCTION: 0x00015690 ?Slot13@CB3OnlineSingleRaceLogic@@UAEHXZ
+int CB3OnlineSingleRaceLogic::Slot13() { return 16; }
 
-// FUNCTION: 0x000156a0 ?Slot13@C_vt_003AA240@@UAEHXZ
-int C_vt_003AA240::Slot13() { return 17; }
+// FUNCTION: 0x000156a0 ?Slot13@CB3OnlineRoadRageRaceLogic@@UAEHXZ
+int CB3OnlineRoadRageRaceLogic::Slot13() { return 17; }
 
-// FUNCTION: 0x000156b0 ?V15@C_vt_003A9048@@UAEHXZ
-int C_vt_003A9048::V15() { return 18; }
+// FUNCTION: 0x000156b0 ?V15@CB3OfflineBurningLapLogic@@UAEHXZ
+int CB3OfflineBurningLapLogic::V15() { return 18; }
 
 // FUNCTION: 0x000156c0 ?V58@CModeCStates@@UAEHXZ
 int CModeCStates::V58() { return m_68; }
 
-// FUNCTION: 0x000156d0 ?Slot13@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::Slot13() { return 19; }
+// FUNCTION: 0x000156d0 ?Slot13@CB3OnlineCompCrashLogic@@UAEHXZ
+int CB3OnlineCompCrashLogic::Slot13() { return 19; }
 
-// FUNCTION: 0x000156e0 ?V62@C_vt_003A9280@@UAEHXZ
-int C_vt_003A9280::V62() { return m_64; }
+// FUNCTION: 0x000156e0 ?V62@CB3OnlineCompCrashLogic@@UAEHXZ
+int CB3OnlineCompCrashLogic::V62() { return m_64; }
 
 // FUNCTION: 0x000156f0 ?V59@CModeCStates@@UAEXH@Z
 void CModeCStates::V59(int value) { m_68 += value; }
 
-// FUNCTION: 0x00015700 ?Slot13@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::Slot13() { return 20; }
+// FUNCTION: 0x00015700 ?Slot13@CB3OnlineTurnBasedCrashLogic@@UAEHXZ
+int CB3OnlineTurnBasedCrashLogic::Slot13() { return 20; }
 
-// FUNCTION: 0x00015710 ?V62@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::V62() { return m_6c; }
+// FUNCTION: 0x00015710 ?V62@CB3OnlineTurnBasedCrashLogic@@UAEHXZ
+int CB3OnlineTurnBasedCrashLogic::V62() { return m_6c; }
 
-// FUNCTION: 0x00015720 ?V58@C_vt_003A98A0@@UAEHXZ
-int C_vt_003A98A0::V58() { return m_70; }
+// FUNCTION: 0x00015720 ?V58@CB3OnlineTurnBasedCrashLogic@@UAEHXZ
+int CB3OnlineTurnBasedCrashLogic::V58() { return m_70; }
 
-// FUNCTION: 0x00015730 ?V59@C_vt_003A98A0@@UAEXH@Z
-void C_vt_003A98A0::V59(int value) { m_70 += value; }
+// FUNCTION: 0x00015730 ?V59@CB3OnlineTurnBasedCrashLogic@@UAEXH@Z
+void CB3OnlineTurnBasedCrashLogic::V59(int value) { m_70 += value; }
 
-// FUNCTION: 0x00015740 ?V61@C_vt_003A98A0@@UAE_NXZ
-bool C_vt_003A98A0::V61() { return m_11e; }
+// FUNCTION: 0x00015740 ?V61@CB3OnlineTurnBasedCrashLogic@@UAE_NXZ
+bool CB3OnlineTurnBasedCrashLogic::V61() { return m_11e; }
 
 // FUNCTION: 0x00015750
 // The called copy of RenderWare's render-state setter (rw/rwcore.h's inline). Must stay `extern inline`:
@@ -316,7 +316,7 @@ struct SPadVtBlock
 // The race series at +0x2E070 (vtable 0x3A962C).
 struct STail2E070 : SVtBase
 {
-    STail2E070() { reinterpret_cast<CSeries *>(this)->CSeries::CSeries(); }
+    STail2E070() { reinterpret_cast<CB3ChampionshipChallenge *>(this)->CB3ChampionshipChallenge::CB3ChampionshipChallenge(); }
 };
 // The front-end task at +0x2CE68 (vtable 0x3A9E7C).
 struct STask2CE68
@@ -358,25 +358,25 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
     CONSTRUCT(0x2D7C8, CB3OnlineStage);
-    CONSTRUCT(0x2D9A0, C_vt_003A9770);
-    CONSTRUCT(0x2D9EC, C_vt_003A9048);
-    CONSTRUCT(0x2DA38, C_vt_003A9D50);
-    CONSTRUCT(0x2DA88, C_vt_003A99A8);
-    CONSTRUCT(0x2DAFC, C_vt_003A9170);
-    CONSTRUCT(0x2DB54, C_vt_003A9C40);
-    CONSTRUCT(0x2DBAC, C_vt_003A9650);
-    CONSTRUCT(0x2DC04, C_vt_003A93E8);
-    CONSTRUCT(0x2DC5C, C_vt_003AA130);
-    CONSTRUCT(0x2DCB4, C_vt_003A9FB8);
-    CONSTRUCT(0x2DD00, C_vt_003A9B18);
-    CONSTRUCT(0x2DD74, C_vt_003A9528);
-    CONSTRUCT(0x2DDD8, C_vt_003AA240);
-    CONSTRUCT(0x2DE5C, C_vt_003A9EA0);
-    CONSTRUCT(0x2DED0, C_vt_003A9280);
-    CONSTRUCT(0x2DF44, C_vt_003A98A0);
-    CONSTRUCT(0x2E068, CSingleRace);
+    CONSTRUCT(0x2D9A0, CB3OfflineSingleRaceLogic);
+    CONSTRUCT(0x2D9EC, CB3OfflineBurningLapLogic);
+    CONSTRUCT(0x2DA38, CB3OfflineLapEliminatorLogic);
+    CONSTRUCT(0x2DA88, CB3OfflineRoadRageLogic);
+    CONSTRUCT(0x2DAFC, CB3OfflineSingleCrashLogic);
+    CONSTRUCT(0x2DB54, CB3OfflineTeamCrashLogic);
+    CONSTRUCT(0x2DBAC, CB3OfflineCrashPartyLogic);
+    CONSTRUCT(0x2DC04, CB3Offline2PCrashPartyLogic);
+    CONSTRUCT(0x2DC5C, CB3OfflineCrashBattleLogic);
+    CONSTRUCT(0x2DCB4, CB3Offline2PRaceLogic);
+    CONSTRUCT(0x2DD00, CB3Offline2PRoadRageLogic);
+    CONSTRUCT(0x2DD74, CB3OnlineSingleRaceLogic);
+    CONSTRUCT(0x2DDD8, CB3OnlineRoadRageRaceLogic);
+    CONSTRUCT(0x2DE5C, CB3OnlineCoOpCrashLogic);
+    CONSTRUCT(0x2DED0, CB3OnlineCompCrashLogic);
+    CONSTRUCT(0x2DF44, CB3OnlineTurnBasedCrashLogic);
+    CONSTRUCT(0x2E068, CB3SingleChallenge);
     reinterpret_cast<STail2E070 *>(p + 0x2E070)->STail2E070::STail2E070();
-    CONSTRUCT(0x2E0D0, CTournament);
+    CONSTRUCT(0x2E0D0, CB3TurnBasedCrashChallenge);
     return self;
 }
 
@@ -388,47 +388,47 @@ static inline CTaskLink *TaskOf(CB3Game *race)
 }
 
 // FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@
-// Constructs one player's flow object: the CPlayerFlow and the camera and flow states behind it. The four groups at +0x930
+// Constructs one player's flow object: the CB3PlayerCameraManager and the camera and flow states behind it. The four groups at +0x930
 // must stay written out, with the last `q += 0x50` that nothing uses.
 CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 {
     char *p = reinterpret_cast<char *>(this);
-    CONSTRUCT(0x0, CPlayerFlow);
-    CONSTRUCT(0x70, C_vt_003A9514);
-    CONSTRUCT(0x100, C_vt_003A9D4C);
-    CONSTRUCT(0x120, C_vt_003A9C3C);
-    CONSTRUCT(0x138, C_vt_003A94F4);
-    CONSTRUCT(0x158, C_vt_003A9398);
-    CONSTRUCT(0x190, C_vt_003AA0DC);
-    CONSTRUCT(0x1A8, C_vt_003AA0D8);
-    CONSTRUCT(0x1C8, C_vt_003AAE18);
-    CONSTRUCT(0x1E0, C_vt_003A964C);
-    CONSTRUCT(0x200, C_vt_003A9510);
-    CONSTRUCT(0x218, C_vt_003A94F8);
-    CONSTRUCT(0x238, C_vt_003A9044);
+    CONSTRUCT(0x0, CB3PlayerCameraManager);
+    CONSTRUCT(0x70, CB3BehaviourFlyAround);
+    CONSTRUCT(0x100, CB3PlayerCameraStateInactive);
+    CONSTRUCT(0x120, CB3PlayerCameraStateIntro);
+    CONSTRUCT(0x138, CB3PlayerCameraStateRollingStart);
+    CONSTRUCT(0x158, CB3PlayerCameraStateInGame);
+    CONSTRUCT(0x190, CB3PlayerCameraStateOutro);
+    CONSTRUCT(0x1A8, CB3PlayerCameraStateDebug);
+    CONSTRUCT(0x1C8, CNullState);
+    CONSTRUCT(0x1E0, CB3PlayerCameraStateReplay);
+    CONSTRUCT(0x200, CB3PlayerCameraStateCrashMode);
+    CONSTRUCT(0x218, CB3PlayerCameraStateEditor);
+    CONSTRUCT(0x238, CB3PlayerCameraStatePlayer);
     CONSTRUCT(0x250, CChildGroup);
-    CONSTRUCT(0x2F0, C_vt_003A94FC);
+    CONSTRUCT(0x2F0, CB3BehaviourRotate);
     {
         char *q = p + 0x370;
         for (int i = 0; i < 2; i++, q += 0x28)
-            reinterpret_cast<C_vt_003A9C28 *>(q)->C_vt_003A9C28::C_vt_003A9C28();
+            reinterpret_cast<CB3BehaviourRaceCarFollow *>(q)->CB3BehaviourRaceCarFollow::CB3BehaviourRaceCarFollow();
     }
     {
         char *q = p + 0x3C0;
         for (int i = 0; i < 5; i++, q += 0x40)
-            reinterpret_cast<C_vt_003A975C *>(q)->C_vt_003A975C::C_vt_003A975C();
+            reinterpret_cast<CB3BehaviourOffset *>(q)->CB3BehaviourOffset::CB3BehaviourOffset();
     }
     {
         char *q = p + 0x500;
         for (int i = 0; i < 2; i++, q += 0x20)
-            reinterpret_cast<C_vt_003AA118 *>(q)->C_vt_003AA118::C_vt_003AA118();
+            reinterpret_cast<CB3BehaviourEffect *>(q)->CB3BehaviourEffect::CB3BehaviourEffect();
     }
     {
         char *q = p + 0x540;
         for (int i = 0; i < 2; i++, q += 0x1F0)
-            reinterpret_cast<C_vt_003A93D0 *>(q)->C_vt_003A93D0::C_vt_003A93D0();
+            reinterpret_cast<CB3BehaviourCluster *>(q)->CB3BehaviourCluster::CB3BehaviourCluster();
     }
-    CONSTRUCT(0x920, CFlowTimerCamera);
+    CONSTRUCT(0x920, CB3BehaviourInterpolate);
     {
         char *q = p + 0x930;
         reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
@@ -439,12 +439,12 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
         reinterpret_cast<CChildGroup *>(q + 0x50)->CChildGroup::CChildGroup();
         q += 0x50;
     }
-    CONSTRUCT(0xAB0, C_vt_003A9384);
-    CONSTRUCT(0xABC, C_vt_003A9384);
-    CONSTRUCT(0xAD0, C_vt_003A9514);
-    CONSTRUCT(0xB60, C_vt_003A9AB8);
-    CONSTRUCT(0xB90, C_vt_003A975C);
-    CONSTRUCT(0xBD0, C_vt_003A93BC);
+    CONSTRUCT(0xAB0, CB3BehaviourKeyFrame);
+    CONSTRUCT(0xABC, CB3BehaviourKeyFrame);
+    CONSTRUCT(0xAD0, CB3BehaviourFlyAround);
+    CONSTRUCT(0xB60, CB3BehaviourTrackSide);
+    CONSTRUCT(0xB90, CB3BehaviourOffset);
+    CONSTRUCT(0xBD0, CB3BehaviourAftermath);
     return this;
 }
 
@@ -511,7 +511,7 @@ void CB3Game::Init()
     g_threads[3].handle = 0;
     g_threads[0].id = GetCurrentThreadId();
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
-    g_statusTable.C_vt_003AAE48::V00();     // 0x22F60
+    g_statusTable.CB3MemoryManagerXBox::V00();     // 0x22F60
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
     g_flag3F7B14 = true;
@@ -564,7 +564,7 @@ void CB3Game::Init()
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
     *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
-    g_menuFlow.CStateMachine::Init((int)this, CMenuFlow::ms_states, &g_stateClock);
+    g_menuFlow.CStateMachine::Init((int)this, CB3MenuFlowFSM::ms_states, &g_stateClock);
     g_profileResets = 0;
     g_profile = reinterpret_cast<SProfileRecord *>(g_profileBuf44CB20);
     g_saveJob.Setup();
@@ -612,8 +612,8 @@ void CB3Game::Init()
     RaceField<int>(this, 0x28948) = 0;
     slot1Active = false;
     slot1Pad = 1;
-    reinterpret_cast<CPlayerFlow *>(p + 0x28980)->Setup(0);
-    reinterpret_cast<CPlayerFlow *>(p + 0x295D0)->Setup(1);
+    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->Setup(0);
+    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->Setup(1);
     loadStep = 1;
     bootState = 1;
     loading = false;
@@ -905,7 +905,7 @@ void CB3Game::Update()
     if (g_game.flag && g_app.paused && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
-    g_statusTable.C_vt_003AAE48::Update();  // 0x23800
+    g_statusTable.CB3MemoryManagerXBox::Update();  // 0x23800
     g_frameCountNext = g_graphicsManager.m_netClock;
     *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
     switch (mode) {
@@ -1006,12 +1006,12 @@ void CB3Game::Update()
             }
             g_soundMgr.Service();
             g_netSession.Func_FC710();
-            if (CB3GameMode *m = current->mode)
+            if (CB3StageLogic *m = current->mode)
                 m->V28();
             g_netSession.Func_FC990();
         } else {
             if (current) {
-                CB3GameMode *m = current->mode;
+                CB3StageLogic *m = current->mode;
                 if (m)
                     m->ResetForRace();
             }
@@ -1087,8 +1087,8 @@ void CB3Game::Update()
     g_graphicsManager.m_currentView2 = 0;
     g_graphicsManager.m_feClearedFlag = false;
     RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
-    reinterpret_cast<CPlayerFlow *>(p + 0x28980)->m_c46 = false;    // +0x295C6
-    reinterpret_cast<CPlayerFlow *>(p + 0x295D0)->m_c46 = false;    // +0x2A216
+    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->m_c46 = false;    // +0x295C6
+    reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->m_c46 = false;    // +0x2A216
 }
 
 // FUNCTION: 0x00016d00
@@ -1113,8 +1113,8 @@ void CB3Game::ShutdownRace()
     quit = false;
     current = 0;
     thing = 0;
-    reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
-    reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
+    reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
+    reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
     RaceField<int>(this, 0x2E18C) = 0;
     RaceField<int>(this, 0x2E190) = 0;
     XPhysicalFree(g_statusTable.m_buffers[0]);
@@ -1244,8 +1244,8 @@ void CB3Game::FrameService()
     float dt = (float)frameSteps * g_frameTime;
     frameDt = dt;
     if (feLocalPlayer == -1 && g_app.showA) {
-        reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Tick(dt);
-        reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Tick(frameDt);
+        reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Tick(dt);
+        reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Tick(frameDt);
     }
 }
 
@@ -1460,8 +1460,8 @@ bool CTaskLink::Start()
     return true;
 }
 
-// FUNCTION: 0x00017740 ?V15@CB3GameMode@@UAEHXZ
-int CB3GameMode::V15() { return 3; }
+// FUNCTION: 0x00017740 ?V15@CB3StageLogic@@UAEHXZ
+int CB3StageLogic::V15() { return 3; }
 
 // ==== data this file owns ====
 // What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots

@@ -1,4 +1,4 @@
-// The pause menu (C_vt_003ABEEC), in two forms: the online one with seven fixed rows, among them the voice mode and
+// The pause menu (CB3PausePage), in two forms: the online one with seven fixed rows, among them the voice mode and
 // "appear offline", and the offline one, whose rows depend on the event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -135,12 +135,12 @@ static __forceinline bool ActivateModeFlag38()
     return flag;
 }
 
-// FUNCTION: 0x00085f70?Activate@C_vt_003ABEEC@@QAE_N_N0@Z
+// FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
 // Makes the screen current and builds its menu: the online form lists seven fixed captions, the other
 // builds the action table (the third row only in a running series, the last caption by session state),
 // captions the title (in the two-player crash game with the local player's number), lays the list out,
 // opens the fader and, for the online form, rebuilds the voice row and reads the voice state.
-bool C_vt_003ABEEC::Activate(bool a, bool instant)
+bool CB3PausePage::Activate(bool a, bool instant)
 {
     CActivateView *v = (CActivateView *)this;
     int count = 0;
@@ -306,14 +306,14 @@ static __forceinline void ExitMenuPrompt(const unsigned short **strings, const u
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
     g_sfx.Func_141440();
 }
-void Func_86D90(C_vt_003ABEEC *screen);
-void Func_86E70(C_vt_003ABEEC *screen);
+void Func_86D90(CB3PausePage *screen);
+void Func_86E70(CB3PausePage *screen);
 
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
 // the cursor, a changed headset state rebuilds the voice row, and the control behind m_f74 backs out.
-void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
+void Func_863F0(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SExitPlayer *pl = (SExitPlayer *)player;
@@ -474,7 +474,7 @@ padCheck:
 
 // FUNCTION: 0x00086800
 // The answer to prompt 1: "back" (5) returns to the menu (state 6), "accept" (4) leaves with result 9.
-void C_vt_003ABEEC::Func_86800(int player)
+void CB3PausePage::Func_86800(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
@@ -507,7 +507,7 @@ void C_vt_003ABEEC::Func_86800(int player)
 
 // FUNCTION: 0x00086910
 // The answer to prompt 0 (leave the event): as Func_86800, but "accept" leaves with result 0xB.
-void C_vt_003ABEEC::Func_86910(int player)
+void CB3PausePage::Func_86910(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
@@ -541,7 +541,7 @@ void C_vt_003ABEEC::Func_86910(int player)
 // FUNCTION: 0x00086a20
 // The answer to prompts 2 and 3 (start again): "accept" leaves with result 8 for prompt 2 in a series that has
 // passed its first stage, else with 7.
-void C_vt_003ABEEC::Func_86A20(int player)
+void CB3PausePage::Func_86A20(int player)
 {
     switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
     case 5:
@@ -578,7 +578,7 @@ void C_vt_003ABEEC::Func_86A20(int player)
 // FUNCTION: 0x00086b50
 // The answer to prompt 4 (retire): "accept" (4) retires the first racer and leaves with result 6,
 // "back" (5) returns to the menu.
-void C_vt_003ABEEC::Func_86B50(int player)
+void CB3PausePage::Func_86B50(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     const int kResultAccept = 4;
@@ -615,7 +615,7 @@ void C_vt_003ABEEC::Func_86B50(int player)
 // FUNCTION: 0x00086c60
 // Per-frame update: once the screen is idle (phase 5) the pad's answer is dispatched on the screen state;
 // without a local player (-1) the back cue plays and the screen leaves (phase 4).
-void C_vt_003ABEEC::Slot0()
+void CB3PausePage::Slot0()
 {
     const CActivateView *view = (const CActivateView *)this;
     if (g_feFade.m_phase != 5)
@@ -657,7 +657,7 @@ void C_vt_003ABEEC::Slot0()
 }
 
 // FUNCTION: 0x00086d80
-void C_vt_003ABEEC::Slot1()
+void CB3PausePage::Slot1()
 {
     if (!m_62)
         g_feFade.m_19fe = false;
@@ -675,7 +675,7 @@ struct CVoiceMenuView
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 // The last store of `pos` must go through view->m_list, not `list`.
-void Func_86D90(C_vt_003ABEEC *screen)
+void Func_86D90(CB3PausePage *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *)screen;
     int pos = view->m_list.pos;
@@ -710,7 +710,7 @@ void Func_86D90(C_vt_003ABEEC *screen)
 // FUNCTION: 0x00086e70
 // Toggles the buddy client between online and offline presence, captions the seventh row accordingly and
 // lays the list out again, keeping the cursor. The last store of `pos` must go through view->m_list.
-void Func_86E70(C_vt_003ABEEC *screen)
+void Func_86E70(CB3PausePage *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *) screen;
     CFeListPos *list = &view->m_list;

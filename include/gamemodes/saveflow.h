@@ -6,14 +6,14 @@
 #include "cg1/statemachine.h"
 
 // g_saveFlowMaster (0x003F9A30), vtable 0x3AAE00 (src/gamemodes/saveflow.cpp).
-class C_vt_003AAE00 : public CStateMachine
+class CB3MemCardSlaveFSM : public CStateMachine
 {
 public:
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);  // 0x22660 (thiscall, ret 0xC)
 };
 
 // g_saveFlow (0x003F9BA0), vtable 0x3AAE28 (src/gamemodes/gamemode.cpp).
-class C_vt_003AAE28 : public CStateMachine
+class CB3MemCardMasterFSM : public CStateMachine
 {
 public:
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);  // 0x22EF0 (thiscall, ret 0xC)

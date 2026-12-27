@@ -6,7 +6,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -39,7 +39,7 @@ bool IsTeamEvent()
     return false;
 }
 
-// 0x717B0 (C_vt_003AC044::Show): this and nine arguments on the stack, ret 0x28.
+// 0x717B0 (CB3CarSelectPage::Show): this and nine arguments on the stack, ret 0x28.
 // esc394: the header declares isTeam/flag/one as bool now (the old int declaration made our call site
 // widen both with movzx; an alternatename to a bool-typed body could not undo that).
 bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
@@ -52,7 +52,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     return true;
 }
 
-C_vt_003AC1B8 g_state120;
+CB3CarSelectState g_state120;
 // esc329: re-escaped g_fe_463C08 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_eventRequest, &g_fe_463C08 };
 

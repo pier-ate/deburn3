@@ -1,7 +1,7 @@
 // PC port: the PC SETTINGS screen, built from the game's own front-end widgets (port/include/port/pcsettings.h;
 // docs/research/pc-port.md "PC settings").
 //
-// It is drawn like the game's option screens (GAMEPLAY C_vt_003AC04C, AUDIO C_vt_003ABFD4): a CB3VOptionsSelectComponent
+// It is drawn like the game's option screens (GAMEPLAY CB3MyBurnoutSettingsGameplayPage, AUDIO CB3MyBurnoutSettingsAudioPage): a CB3VOptionsSelectComponent
 // list (g_widgetMgr.m_w0B9C, up to 9 rows: label, value box and value text or a volume bar), the DRIVER DETAILS heading
 // with the page's caption, the fader and the prompt bar (Cancel / Change / Confirm). All pages share one screen
 // object: the top page (DISPLAY, GRAPHICS, AUDIO, CONTROLS), a page of settings per category, and two keyboard pages
@@ -434,7 +434,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);
     if (s_inRace) {
-        // from the pause menu: as the AUDIO screen opened from there (C_vt_003ABFD4::Func_828F0 0x828F0, modes 1 / 2):
+        // from the pause menu: as the AUDIO screen opened from there (CB3MyBurnoutSettingsAudioPage::Func_828F0 0x828F0, modes 1 / 2):
         // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
         // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
         g_widgetMgr.m_w0A98.SetText(5, m_caption);
@@ -635,7 +635,7 @@ void CPcSettingsScreen::Slot0()
         return;
     }
     if (s_inRace && (char)pad->Button12(true)) {
-        // Start resumes the race from any page, as from the pause menu's AUDIO screen (C_vt_003ABFD4::Slot0 0x82BB0:
+        // Start resumes the race from any page, as from the pause menu's AUDIO screen (CB3MyBurnoutSettingsAudioPage::Slot0 0x82BB0:
         // code 6 with the slide-out, which the options flow state turns into the race state +0x30). The settings stay
         // as they are now (every change is already live) and are saved, as a Confirm would.
         PortSettingsSave();

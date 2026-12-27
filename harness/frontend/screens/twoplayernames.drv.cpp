@@ -23,8 +23,8 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -44,8 +44,8 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     g_ssSink[12] = p - q;
     return true;
 }
-// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -59,14 +59,14 @@ int CB3MessageBoxComponent::Func_D1660(int a, bool b)
     g_ssSink[23] = w + 2;
     return g_ssSink[18] + b;
 }
-void CB3MessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) { g_ssClob(); }
+void CB3ProfileMessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_ssClob(); }
 void CB3PromptsComponent::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) { g_ssClob(); }
-void C_vt_003AC05C::Slot1() { g_ssClob(); }
-C_vt_003AC05C g_screen05C;
-void C_vt_003ABFDC::Slot1() { g_ssClob(); }
-C_vt_003ABFDC g_screen;
+void CB3MyBurnoutAutoSavePage::Slot1() { g_ssClob(); }
+CB3MyBurnoutAutoSavePage g_screen05C;
+void CB3MultiplayerNamesPage::Slot1() { g_ssClob(); }
+CB3MultiplayerNamesPage g_screen;
 volatile int g_drvSink;
 
 void AlignedCaller(int n)
@@ -92,7 +92,7 @@ __declspec(noinline) void CallScreen05C()
     g_screen05C.Activate();
 }
 static void (*volatile g_call05C)() = &CallScreen05C;   // data-only reference: no aligned entry
-// 0x7A6C0 is reached only through the vtable (slot 0 of C_vt_003ABFDC).
+// 0x7A6C0 is reached only through the vtable (slot 0 of CB3MultiplayerNamesPage).
 __declspec(noinline) void CallScreenFDC()
 {
     CScreen *sc = &g_screen;

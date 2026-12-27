@@ -1,4 +1,4 @@
-// Widget C_vt_003AB5D8 (g_widgetMgr+0x6078, size 0x48): a scroll bar. It follows a list's
+// Widget CB3ScrollBarComponent (g_widgetMgr+0x6078, size 0x48): a scroll bar. It follows a list's
 // {position, count} pair and moves its thumb sprite; the arrows light up at the ends.
 #ifndef FRONTEND_SCROLLBAR_H
 #define FRONTEND_SCROLLBAR_H
@@ -15,7 +15,7 @@
 #include "frontend/fetextures.h"           // g_feArrowTexture[] 0x00464654
 
 
-class C_vt_003AB5D8 : public CFeWidget
+class CB3ScrollBarComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xE2B50 (update)

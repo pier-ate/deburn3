@@ -82,12 +82,12 @@ static __forceinline void SoundScreenAlign16()
     (void)align16;
 }
 
-// FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@
+// FUNCTION: 0x000828f0 ?Func_828F0@CB3MyBurnoutSettingsAudioPage@@
 // Opens the screen: lays out the option rows (in a replay or a two-player crash game one row, with
 // g_fe_5A3759 set two, else three), opens the header widgets, starts the speaker or effects test and shows
 // the value of every row. `x` probably says that the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
-bool C_vt_003ABFD4::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
     SoundScreenAlign16();
@@ -181,11 +181,11 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     return true;
 }
 
-// FUNCTION: 0x00082bb0 ?Slot0@C_vt_003ABFD4@@UAEXXZ
+// FUNCTION: 0x00082bb0 ?Slot0@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
 // Idle input of the sound-options screen: runs the sound test of the row under the cursor, then (once the
 // screen is showing) up/down move the cursor, left/right change the volume or toggle the option under it, and
 // select/back/accept leave.
-void C_vt_003ABFD4::Slot0()
+void CB3MyBurnoutSettingsAudioPage::Slot0()
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
     int row = v->m_rows[v->m_list.pos];
@@ -304,7 +304,7 @@ void C_vt_003ABFD4::Slot0()
 // FUNCTION: 0x00082f10
 // Restarts the sound-test countdown; the screen's "busy" flag is cleared again unless it is
 // being left.
-void C_vt_003ABFD4::Slot1()
+void CB3MyBurnoutSettingsAudioPage::Slot1()
 {
     g_sfx.m_testTimer = 1;
     if (!m_54)
@@ -313,7 +313,7 @@ void C_vt_003ABFD4::Slot1()
 
 // FUNCTION: 0x00082f30
 // Shows the value of option row i (selected by the row's kind) on the sound-options menu.
-void C_vt_003ABFD4::Func_82F30(int i)
+void CB3MyBurnoutSettingsAudioPage::Func_82F30(int i)
 {
     int value;
     int type;

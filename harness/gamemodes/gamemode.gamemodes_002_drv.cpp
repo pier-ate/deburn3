@@ -20,7 +20,7 @@ void ReturnToFrontEnd();
 
 // A mode that overrides slot 64 like 0x29810: skip the drain while the racer's boost is locked,
 // otherwise tail-call the base.
-class CModeStub : public CB3GameMode
+class CModeStub : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
@@ -33,13 +33,13 @@ public:
 void CModeStub::DrainBoost(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
-        CB3GameMode::DrainBoost(racer, unused, reason);
+        CB3StageLogic::DrainBoost(racer, unused, reason);
 }
 
 CModeStub g_mode;
 CRacer    g_racer;
 
-extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_002(CB3GameMode *mode, int reason)
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_002(CB3StageLogic *mode, int reason)
 {
     if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
         ReturnToFrontEnd();

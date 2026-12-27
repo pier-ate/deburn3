@@ -26,13 +26,13 @@
 
 static const CgsID kStateDefault = 0xBA38E6DC828A38A1ui64;
 
-#include "race/flowstates.h"     // C_vt_003A9044
+#include "race/flowstates.h"     // CB3PlayerCameraStatePlayer
 
 // FUNCTION: 0x00168cf0
 // Plays the camera request passed in b, then returns to the default state on 0x0E.
-void C_vt_003A9044::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStatePlayer::OnMessage(int msg, int context, int a, int b)
 {
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg) {
     case STATEMSG_ENTER:
         flow->m_camera = *(const CFlowCamera *)b;

@@ -739,7 +739,7 @@ void EndTrails()
 // FUNCTION: 0x00036220
 // Sits between the trail functions but belongs to the per-player flow objects (callers 0x45E6C,
 // 0x168416-0x16924D, 0x17A042); its owning file is unknown.
-bool CPlayerFlow::TestFlag(int bit) const
+bool CB3PlayerCameraManager::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }

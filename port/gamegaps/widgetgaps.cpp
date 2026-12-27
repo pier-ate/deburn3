@@ -17,4 +17,4 @@ void CB3ScrollVSelectComponent::Release() { Func_E3980(); }   // PORT 0x000E3980
 
 // vtable 0x3AB5A0 (the prompt box) slot 1 = 0xCCC90, which src/ names Func_CCC90 (frees the box's sprites, then
 // refreshes the prompts bar).
-void C_vt_003AB5A0::Release() { Func_CCC90(); }   // PORT 0x000CCC90
+void CB3MessageBoxComponent::Release() { Func_CCC90(); }   // PORT 0x000CCC90

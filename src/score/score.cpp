@@ -1658,7 +1658,7 @@ static __forceinline int SoloBreakerKind(unsigned char a)
 {
     if (a & 1)
         return 4;
-    if (((C_vt_003B122C *)&g_breakerState)->m_4fa)
+    if (((CB3CrashScore *)&g_breakerState)->m_4fa)
         return 9;
     if (a & 4)
         return 6;
@@ -1693,7 +1693,7 @@ void ProgressReplayHook(CRaceProgress *p)
     CRacerEndBlock *e = (CRacerEndBlock *)p;
     CRacer *car = RawAt<CRacer *>(p, 0xC8);
     int slot = car->progress.slot;
-    C_vt_003B122C *bs = (C_vt_003B122C *)&g_breakerState;
+    CB3CrashScore *bs = (CB3CrashScore *)&g_breakerState;
     if (car->progress.kind != 2) {
         e->f95 = bs->m_4fb;
         CBreakerState *st = &g_breakerState;
@@ -2345,7 +2345,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (
 #define g_scoreRacerCount73A188 IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188 (g_raceState+0x04) racers in the race
 #define g_scoreNumPlayers731F90 IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
 #define g_scorePlayerCars667E90 IN_OBJECT(g_world, 0x59490, char (*)[])  // 0x00667E90 CPlayerCar[2], stride 0x4AD0
-#define g_scorePlayerFlows4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 CPlayerFlow[2], stride 0xC50
+#define g_scorePlayerFlows4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 CB3PlayerCameraManager[2], stride 0xC50
 #define g_scoreMode4D4B8C IN_OBJECT(g_game, 0x2d9ec, char (*)[])  // 0x004D4B8C the mode object the air bonus is paid in
 extern int   g_scoreAirPoints3A4A00[];                  // 0x003A4A00 points per air level
 
@@ -2365,7 +2365,7 @@ struct CMvpScoreMode
     virtual int  ModeKind();                            // slot 36 (+0x90)
     virtual int  ReplayType();                          // slot 37 (+0x94)
     virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42();
-    virtual float BoostEarnScale();                     // slot 43 (+0xAC), CB3GameMode::GetBoostEarnScale
+    virtual float BoostEarnScale();                     // slot 43 (+0xAC), CB3StageLogic::GetBoostEarnScale
 };
 static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_session, 0x1B8); }
 
@@ -3043,12 +3043,12 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
     if (g_game.IsShowingReplay())
         return;
     if (combo->m_award > msg) {
-        if (RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1)      // must be g_session here, not g_game.current (the same variable)
+        if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1)      // must be g_session here, not g_game.current (the same variable)
             combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
         combo->m_11 = force;
         if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
-            if (!(RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1))
+            if (!(RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1))
                 points = 0;
             combo->m_award = msg;
             combo->m_awardValue = Max(points, combo->m_awardValue);
@@ -3317,7 +3317,7 @@ extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost of the lap award at +0x2D6
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
-#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8 the single race's second rules object
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
 
 // One lap award (0x77 Perfect Lap, 0x78 Burnout Lap): a boost, points when the mode scores, and the message.
 static __forceinline void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
@@ -3503,7 +3503,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     if (!g_game.IsShowingReplay()) {
         fill = (RawAt<float>(rO, 0x11E8) + RawAt<float>(rO, 0x11E4)) * fill;
         if (g_session) {
-            CB3GameMode *mode = RawAt<CB3GameMode *>(g_session, 0x1B8);
+            CB3StageLogic *mode = RawAt<CB3StageLogic *>(g_session, 0x1B8);
             if (mode)
                 fill = mode->GetBoostEarnScale() * fill;
         }

@@ -69,7 +69,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 void *volatile g_edcEsc[] = { &g_fe_46889C, &g_textBank };   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0xCCC90 (this=ECX).
-void C_vt_003AB5A0::Func_CCC90() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void CB3MessageBoxComponent::Func_CCC90() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 // 0xCAD90 CB3HelpBarComponent::Release (this=ECX, calls out).
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
@@ -85,8 +85,8 @@ static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob()
 PIN_FUNC(MenuSink);
 bool CInput::MenuBack(char player) { ALIGN_NEED(); g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
 
-void C_vt_003ABEDC::Slot1() { g_ssClob(); }
-C_vt_003ABEDC g_screen;
+void CB3ConfirmPage::Slot1() { g_ssClob(); }
+CB3ConfirmPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABEDC()
 {

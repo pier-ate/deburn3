@@ -13,7 +13,7 @@ void CFlowSink::V00() {}
 void CFlowSink::V01() {}
 void CFlowSink::Notify(void *what) { g_sink = (int)what; g_fp(); }
 
-C_vt_003AA118 g_blends[2];
+CB3BehaviourEffect g_blends[2];
 
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX like
 // the real one, and the XMM registers (LTCG keeps values in them across a call it can see
@@ -41,7 +41,7 @@ const CVec4 g_vecX, g_vecY, g_vecZ;
 CVec4 g_vecOrigin;
 // 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.
 volatile int g_sinkB, g_sinkC;
-void CPlayerFlow::LeaveSubState(int index)
+void CB3PlayerCameraManager::LeaveSubState(int index)
 {
     g_sinkB = *(volatile int *)this;
     g_sinkC = index;

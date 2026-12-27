@@ -1,11 +1,11 @@
 // PC port: the main menu's merged MULTIPLAYER entry and its LOCAL / ONLINE choice (port/include/port/mpmenu.h;
 // docs/research/pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)").
 //
-// The game's main menu is the screen at g_screenMgr+0 (C_vt_003ABFEC; vtable 0x3ABFEC). Func_77DC0 0x77DC0 fills its
+// The game's main menu is the screen at g_screenMgr+0 (CB3MainMenuPage; vtable 0x3ABFEC). Func_77DC0 0x77DC0 fills its
 // five rows (texts 0xD0 BURNOUT 3 WORLD TOUR, 0xD1 SINGLE EVENT, 0xD2 MULTIPLAYER, 0x90 XBOX LIVE, 0xD3 DRIVER DETAILS,
 // help lines 0xD4..0xD8) and Func_78160 0x78160 runs it: A on a row stores the row at g_screenMgr+4 and leaves with
 // code 0 (on XBOX LIVE, while the g_netSession+0x9A55 flag is clear, it first shows the NTSC / PAL notice 0xF88 in
-// the prompt box and sets the flag). The flow state +0xC0 (C_vt_003AC12C) hands code 0 to Func_67B40 0x67B40, which
+// the prompt box and sets the flag). The flow state +0xC0 (CB3MainMenuState) hands code 0 to Func_67B40 0x67B40, which
 // switches on g_screenMgr+4: 0 World Tour (+0x1A8), 1 Single Event (+0xE0), 2 split screen (+0x100, g_gameMode 2),
 // 3 Xbox Live (+0x610, g_gameMode 3), 4 Driver Details (+0x138).
 //
@@ -103,7 +103,7 @@ void Widen(UChar *dst, size_t n, const char *src)
     dst[i] = 0;
 }
 
-// Func_77DC0's start (the same steps as SetCurrentScreen: the fade reset after C_vt_003AC014, phase 2)
+// Func_77DC0's start (the same steps as SetCurrentScreen: the fade reset after CB3LoadingScreenPage, phase 2)
 void StartScreen(void *screen)
 {
     SetCurrentScreen(screen);
@@ -215,7 +215,7 @@ void CMpChoiceScreen::Slot0()
     if (g_feFade.m_phase != 5)
         return;
     if (m_state == 0) {
-        // the notice box (C_vt_003ABFEC::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow
+        // the notice box (CB3MainMenuPage::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow
         if (g_widgetMgr.m_w0E70.Poll(0, true) == 0)
             Leave(0, true);
         return;

@@ -1,5 +1,5 @@
-// Stand-ins for the save-device / save-game callees of C_vt_003AADF4::OnMessage (0x22040) and
-// C_vt_003AADF0::OnMessage (0x222C0), shared by profiles.drv.cpp and profiles_deps.inc (game_006,
+// Stand-ins for the save-device / save-game callees of CB3MCSlaveSavingState::OnMessage (0x22040) and
+// CB3MCSlaveLoadingState::OnMessage (0x222C0), shared by profiles.drv.cpp and profiles_deps.inc (game_006,
 // input/padassignment compile profiles.cpp in). Conventions from the game's call sites (match_m11).
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"

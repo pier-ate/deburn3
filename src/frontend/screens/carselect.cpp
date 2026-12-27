@@ -1,4 +1,4 @@
-// The car select screen (class C_vt_003AC044): a carousel of the cars of one class or of all, the car on its stage and
+// The car select screen (class CB3CarSelectPage): a carousel of the cars of one class or of all, the car on its stage and
 // its stats.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -96,7 +96,7 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
 static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
-// The car-show screen's fields OpenCarShow writes (C_vt_003AC044 in screenmgr.h names only +0x10 and +0x35).
+// The car-show screen's fields OpenCarShow writes (CB3CarSelectPage in screenmgr.h names only +0x10 and +0x35).
 struct CCarShowState
 {
     void *vptr;                         // +0x00
@@ -217,7 +217,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     return true;
 }
 
-// Layout of the screen (C_vt_003AC044) as 0x71AF0 uses it.
+// Layout of the screen (CB3CarSelectPage) as 0x71AF0 uses it.
 struct SLobbyScreenView
 {
     char             m_00[8];
@@ -233,10 +233,10 @@ struct SLobbyScreenView
     bool             canBack;           // +0x34
 };
 
-// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ
+// FUNCTION: 0x00071af0 ?Slot0@CB3CarSelectPage@@UAEXXZ
 // The screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
 // car under the cursor, the d-pad moves the cursor, steps or pages the list.
-void C_vt_003AC044::Slot0()
+void CB3CarSelectPage::Slot0()
 {
     CONV_ALIGN_NEED();
     SLobbyScreenView *s = (SLobbyScreenView *)this;
@@ -336,7 +336,7 @@ void C_vt_003AC044::Slot0()
 
 // FUNCTION: 0x00071f10
 // Closing the screen (vtable slot 1): releases the car view and the car stats.
-void C_vt_003AC044::Slot1()
+void CB3CarSelectPage::Slot1()
 {
     g_widgetMgr.m_w60C0.Release();
     g_widgetMgr.m_w6428.Release();
@@ -400,7 +400,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
 // FUNCTION: 0x000720b0
 // Refreshes the button hints (g_widgetMgr+0xD80) for the car under the cursor: the arrow, page and
 // accept bits of its flag mask, and the help text of a locked car; nothing while the carousel moves.
-void C_vt_003AC044::Func_720B0()
+void CB3CarSelectPage::Func_720B0()
 {
     if (g_widgetMgr.m_w61C0.m_state != 0) {
         m_35 = true;

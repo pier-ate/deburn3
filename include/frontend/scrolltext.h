@@ -1,4 +1,4 @@
-// Widget C_vt_003AB498 (g_widgetMgr+0x4A70, size 0x30): a scrolling text box. A clip node holds
+// Widget CB3PageTextComponent (g_widgetMgr+0x4A70, size 0x30): a scrolling text box. A clip node holds
 // a text sprite taller than the box; up/down move a highlight bar line by line and scroll the
 // text when the bar reaches an edge.
 #ifndef FRONTEND_SCROLLTEXT_H
@@ -8,7 +8,7 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
-class C_vt_003AB498 : public CFeWidget
+class CB3PageTextComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)

@@ -1,5 +1,5 @@
-// Menu-flow state of making an online game (C_vt_003AC1A8): the game's settings (screen C_vt_003ABE54), its options (screen
-// C_vt_003ABECC), then the wait until the server has made it (screen C_vt_003ABE8C).
+// Menu-flow state of making an online game (CB3OnlineGameCreateState): the game's settings (screen CB3OnlineGameCreateOptionsPageStorage), its options (screen
+// CB3OnlineGameOptionsPageStorage), then the wait until the server has made it (screen CB3OnlineGameCreatePageStorage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,12 +54,12 @@ struct SFlowState1A8 : CState
 {
     int m_mode;                         // +0x18
 };
-static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
+static inline SFlowState1A8 *View1A8(CB3OnlineGameCreateState *s)
 {
     return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
 }
 
-#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
+#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
 
 // A 64-bit id from its two halves (stored apart in the lobby records). Must be this union, not a shift.
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
@@ -70,15 +70,15 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
     return r.id;
 }
 
-// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@
+// FUNCTION: 0x0006d100 ?OnMessage@CB3OnlineGameCreateState@@
 // The state's message handler: msg 0 clears the game's settings (g_screenMgr.m_s4BFC+4), msg 3 resets the
 // lobby session and opens the settings screen, msg 5 acts on a screen's result (a): 0..2 go on to the next
 // screen (m_mode: 0 settings, 1 options, 2 waiting; from there to the lobby state), 3 goes back.
 // `kbd` is the settings screen. m_mode must be set before the ids.
-void C_vt_003AC1A8::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    COnlineScreen3ABE54 *kbd = (COnlineScreen3ABE54 *)&g_screenMgr.m_s4BFC;
+    CB3OnlineGameCreateOptionsPage *kbd = (CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_s4BFC;
     char *req = (char *)&g_screenMgr.m_s4BFC + 4;
     switch (msg) {
     case 5:

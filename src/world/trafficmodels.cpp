@@ -1345,7 +1345,7 @@ bool CB3TrafficSystem::UpdateLoad()
             if (*(unsigned char *)((char *)tw->m_data + 0xB4) & 1) {
                 CLink *cur = g_game.current;
                 if (cur) {
-                    CB3GameMode *mode = cur->mode;
+                    CB3StageLogic *mode = cur->mode;
                     if (mode && mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4)
                         mode->V37();
                 }

@@ -1,4 +1,4 @@
-// The menu flow's world tour map state (C_vt_003AC13C, g_menuFlow+0x1A8): opens the map screen and turns the event picked
+// The menu flow's world tour map state (CB3CrashNavState, g_menuFlow+0x1A8): opens the map screen and turns the event picked
 // there into the event request.
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -94,7 +94,7 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
     }
 }
 
-// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z
+// FUNCTION: 0x00066c40 ?OnMessage@CB3CrashNavState@@UAEXHHHH@Z
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
 // and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was
 // picked: find it in the event database (by the list's selected id), record it and its tracks in g_eventRequest
@@ -102,7 +102,7 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
 // 0x94414036C5AD5E97 when g_fe550886); 2 = refresh the list; 3 = back (state 0xC0); 0x49 = remember the list
 // position and go to state 0x94413FD6EF6E02D9.
 // Each arm must have its own whole state change, and the flags and pointers must be read again at each use.
-void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
+void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
 {
     char *self = (char *)this;
     switch (msg) {

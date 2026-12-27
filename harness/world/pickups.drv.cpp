@@ -7,7 +7,7 @@ extern const float g_k3A7950 = 20.0f;
 static void (*volatile g_fp)();
 volatile int g_sink;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 
 struct CWorldStub
 {

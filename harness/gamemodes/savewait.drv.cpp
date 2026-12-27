@@ -34,7 +34,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     return r;
 }
 
-C_vt_003AADEC g_saveState;              // 0x003F9AE0
+CB3MCSlaveFormattingState g_saveState;              // 0x003F9AE0
 int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CState *state, int msg)

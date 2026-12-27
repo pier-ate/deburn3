@@ -1,4 +1,4 @@
-// The screen on which a new EA account is made (COnlineScreen3ABF3C): date of birth, gender, country, language, the terms
+// The screen on which a new EA account is made (CB3CreateAccount2MenuPage): date of birth, gender, country, language, the terms
 // of service (downloaded) and, for children, a parent's e-mail address.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -82,7 +82,7 @@ static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
 static const int s_dayIds[2] = { 0x3df, 0x3e0 };
 
-// Layout of the date-of-birth screen (COnlineScreen3ABF3C) as 0x8F080 fills it.
+// Layout of the date-of-birth screen (CB3CreateAccount2MenuPage) as 0x8F080 fills it.
 struct SEaDobView
 {
     char           m_00[4];
@@ -125,7 +125,7 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
 // Makes the date-of-birth screen current and fills its menu: month, day, year, gender, country, language
 // (preselected from the codes in the account record), the terms, the consent and the last row. The day and
 // year rows must be filled through FillRangeBody.
-bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
+bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
 {
     SEaDobView *s = (SEaDobView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -223,7 +223,7 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     return true;
 }
 
-// Layout of the date-of-birth screen (COnlineScreen3ABF3C) as Slot0 uses it.
+// Layout of the date-of-birth screen (CB3CreateAccount2MenuPage) as Slot0 uses it.
 struct SEaDobScreen
 {
     char           m_00[4];
@@ -310,12 +310,12 @@ static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &acco
     g_netSession.m_lobby.RegisterAccount(&account);
 }
 
-// FUNCTION: 0x0008f580 ?Slot0@COnlineScreen3ABF3C@@UAEXXZ
+// FUNCTION: 0x0008f580 ?Slot0@CB3CreateAccount2MenuPage@@UAEXXZ
 // Per-frame update of the date-of-birth screen in phase 5. First the terms download is polled; then by
 // state: 0 the date list (up/down move, left/right edit the entry, accept on the last row creates the
 // account or opens the terms), 1 the keyboard, 2 waits for the account request, 3 the error prompt,
 // 4 waits for the terms, 5 shows them, 6 the parent's e-mail list.
-void COnlineScreen3ABF3C::Slot0()
+void CB3CreateAccount2MenuPage::Slot0()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     SEaDobScreen *s = (SEaDobScreen *)this;
@@ -385,7 +385,7 @@ void COnlineScreen3ABF3C::Slot0()
                         g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,s->wide, 0x65);
                     else
                         g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0x3CB], 0x65);
-                    SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+                    SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
                     g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
                     g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
@@ -393,7 +393,7 @@ void COnlineScreen3ABF3C::Slot0()
                 }
                 s->state = 4;
                 g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,g_textBank->strings[0xBF7], 0x65);
-                SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+                SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
                 g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
                 g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
                 return;
@@ -560,7 +560,7 @@ void COnlineScreen3ABF3C::Slot0()
             else
                 g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,s->wide, 0x65);
             g_widgetMgr.m_w4A70.PlaceCursor();
-            SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+            SetViewRows(&s->view, 0, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
             g_widgetMgr.m_w6078.Release();
             g_widgetMgr.m_w6078.Init(&kTermsListStart, &kScrollBarPivot,&s->view, krScrollTrackExtentY);
             g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
@@ -577,12 +577,12 @@ void COnlineScreen3ABF3C::Slot0()
         }
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
             int pos = s->view.pos;
-            SetViewRows(&s->view, pos - 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+            SetViewRows(&s->view, pos - 1, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
             return;
         }
         if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
             int pos = s->view.pos;
-            SetViewRows(&s->view, pos + 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+            SetViewRows(&s->view, pos + 1, ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows());
         }
         return;
     case 6:
@@ -708,9 +708,9 @@ void COnlineScreen3ABF3C::Slot0()
     }
 }
 
-// FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090a80 ?Slot1@CB3CreateAccount2MenuPage@@
 // Leaving: frees the downloaded terms and the HTTP connection.
-void COnlineScreen3ABF3C::Slot1()
+void CB3CreateAccount2MenuPage::Slot1()
 {
     if (g_fe_57C1C4) {
         g_onlineFree(g_fe_57C1C4);
@@ -724,9 +724,9 @@ void COnlineScreen3ABF3C::Slot1()
         g_onlineFree(m_text);
 }
 
-// FUNCTION: 0x00090ad0 ?ClampDay@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090ad0 ?ClampDay@CB3CreateAccount2MenuPage@@
 // Wraps the entered day into the shown month (a leap February has one day more).
-void COnlineScreen3ABF3C::ClampDay()
+void CB3CreateAccount2MenuPage::ClampDay()
 {
     SEaDate *date = m_date;
     int year = date->year;
@@ -749,9 +749,9 @@ void COnlineScreen3ABF3C::ClampDay()
         date->day = m_minDay;
 }
 
-// FUNCTION: 0x00090b80 ?ClampMonth@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090b80 ?ClampMonth@CB3CreateAccount2MenuPage@@
 // Wraps the entered month into 1-12 and loads the month's length.
-void COnlineScreen3ABF3C::ClampMonth()
+void CB3CreateAccount2MenuPage::ClampMonth()
 {
     if (m_date->month < 1)
         m_date->month = 12;
@@ -805,10 +805,10 @@ static __forceinline void ShowEmailPromptId(int id)
     g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
 }
 
-// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090c50 ?Func_90C50@CB3CreateAccount2MenuPage@@
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on. Every arm must end in its own check and return.
-void COnlineScreen3ABF3C::Func_90C50()
+void CB3CreateAccount2MenuPage::Func_90C50()
 {
     if (m_state != 1)
         return;
@@ -854,9 +854,9 @@ void COnlineScreen3ABF3C::Func_90C50()
     }
 }
 
-// FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090eb0 ?FinishEmail@CB3CreateAccount2MenuPage@@
 // The keyboard was left without accepting: back to the parent's e-mail list.
-void COnlineScreen3ABF3C::FinishEmail()
+void CB3CreateAccount2MenuPage::FinishEmail()
 {
     if (m_state == 1) {
         m_state = 6;
@@ -866,16 +866,16 @@ void COnlineScreen3ABF3C::FinishEmail()
     }
 }
 
-// FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090f00 ?CheckEmail@CB3CreateAccount2MenuPage@@
 // Opens the list's second row only when the address is valid.
-void COnlineScreen3ABF3C::CheckEmail()
+void CB3CreateAccount2MenuPage::CheckEmail()
 {
     g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
 }
 
-// FUNCTION: 0x00090f20 ?IsEmailValid@COnlineScreen3ABF3C@@
+// FUNCTION: 0x00090f20 ?IsEmailValid@CB3CreateAccount2MenuPage@@
 // At least six characters, containing a '.' and an '@', and ending in neither.
-bool COnlineScreen3ABF3C::IsEmailValid()
+bool CB3CreateAccount2MenuPage::IsEmailValid()
 {
     if (strlen(m_date->email) >= 6) {
         if (strchr(m_date->email, '.')) {

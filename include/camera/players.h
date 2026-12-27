@@ -6,7 +6,7 @@
 #include "core/matrix.h"
 #include "camera/camerarig.h"           // CCamOut
 
-class C_vt_003A9514
+class CB3BehaviourFlyAround
 {
 public:
     virtual void V00() {}               // +0x00 NullFunction 0x20CD0
@@ -38,7 +38,7 @@ public:
 
     void Init(int player, int arg);     // 0x15BFF0 (this=EAX, player=ECX, arg on the stack, ret 4)
     // 0x15BEF0 (cam=ESI, slot=EAX, out=ECX; caller-pop: not a member)
-    static void Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam);
+    static void Retarget(int slot, CCamOut *out, CB3BehaviourFlyAround *cam);
     void Setup(CCamOut *out);           // 0x15BD10 (this=EDI, out on the stack, ret 4)
 };
 

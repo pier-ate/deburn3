@@ -135,7 +135,7 @@ struct SFxObj
     void UpdateBoost();             // 0x0017B8B0 (this=ECX)
 };
 
-// The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CFlowRecord::ApplyContacts 0x1643B0 walks it from its
+// The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CB3CrashAnalyser::ApplyContacts 0x1643B0 walks it from its
 // start, and needs the two entity pointers as single members; FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as
 // SFxContact.
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
@@ -167,9 +167,9 @@ unsigned char BreakerPlayedCount(CBreakerState *state, int slot);               
 
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
 
-#include "fx/breakerstate.h"            // C_vt_003B122C: the polymorphic view of the Crash Breaker object (table 0x003B122C)
+#include "fx/breakerstate.h"            // CB3CrashScore: the polymorphic view of the Crash Breaker object (table 0x003B122C)
 
 #define g_breakerTotals IN_OBJECT(g_screenMgr, 0xef8, int (*)[2])  // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
-void BreakerAddHit(C_vt_003B122C *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
+void BreakerAddHit(CB3CrashScore *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
 
 #endif

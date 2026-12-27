@@ -1,4 +1,4 @@
-// The hint on the loading screen (C_vt_003AB548): a title and two lines of text, each with a bar behind it.
+// The hint on the loading screen (CB3TipComponent): a title and two lines of text, each with a bar behind it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,7 +67,7 @@ inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * k
 // Shows a hint. `kind` 0: one of 14 at random, 1: one of 10 others at random, 2: only a title, text `textId`; any other
 // kind: the hint that begins with text `textId`. A hint is three texts in a row in the text bank: the title and two lines.
 // A line that would run past the right edge is made smaller.
-bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
+bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId)
 {
     static const float kHintTitleSpacing = 1.5f;
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.
@@ -181,7 +181,7 @@ static __forceinline void FreePair(CFeBlockPair *pair, int layer)
 
 // FUNCTION: 0x000ee490
 // Slot 1: takes the hint off the screen. The loop must use FreeInLoop and the single sprites ReleaseFree.
-void C_vt_003AB548::Release()
+void CB3TipComponent::Release()
 {
     int layer = m_layer;
     int upper = layer + 1;

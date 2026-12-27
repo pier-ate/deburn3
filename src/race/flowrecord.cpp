@@ -1,4 +1,4 @@
-// CFlowRecord: the cars worth looking at in a crash or takedown, each with a score for how interesting it is, kept in a
+// CB3CrashAnalyser: the cars worth looking at in a crash or takedown, each with a score for how interesting it is, kept in a
 // tree of spheres. The crash camera (crashcamera.cpp) asks it how much of interest a shot would show.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -67,7 +67,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out); 
 
 // FUNCTION: 0x00163e70
 // Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
-void CFlowRecord::Setup()
+void CB3CrashAnalyser::Setup()
 {
     int i;          // must be declared first; the second store of [1] must go through `radius`
     m_numLevels = 1;
@@ -88,7 +88,7 @@ void CFlowRecord::Setup()
 }
 
 // Views of record/driver fields that the shared header only declares as padding.
-struct CFlowRecordView : CFlowRecord
+struct CFlowRecordView : CB3CrashAnalyser
 {
     CFlowCar *Owner() { return *(CFlowCar **)pad1000; }
 };
@@ -99,7 +99,7 @@ struct CFlowRecordView : CFlowRecord
 // FUNCTION: 0x00163f70
 // Starts the record for `owner`: clears the tree and state, then registers the owner's car, or (when
 // the owner's driver is not on this record's slot / is busy) every car on the slot.
-bool CFlowRecord::Begin(CFlowCar *owner)
+bool CB3CrashAnalyser::Begin(CFlowCar *owner)
 {
     CSphereTree::Init();
     *(CFlowCar **)pad1000 = owner;
@@ -129,7 +129,7 @@ bool CFlowRecord::Begin(CFlowCar *owner)
 }
 
 // FUNCTION: 0x00164040
-void CFlowRecord::ForCars()
+void CB3CrashAnalyser::ForCars()
 {
     for (int i = 0; i < g_hudCarCount; i++) {
         CFlowCar *car = g_flowCars[i];
@@ -147,7 +147,7 @@ void CFlowRecord::ForCars()
 // slot m_1034 (a full ring first detaches the entry there from the tree, skipping the current entry).
 // The entry takes the car's position and radius (car+0x1CC), goes on the pending list and has its
 // scores cleared; the owner's entry becomes the current one. +0x64 is the entry's ring number.
-void CFlowRecord::Func_164080(CFlowCar *car)
+void CB3CrashAnalyser::Func_164080(CFlowCar *car)
 {
     int n = m_numEntries;
     int i;
@@ -155,7 +155,7 @@ void CFlowRecord::Func_164080(CFlowCar *car)
         if (m_entries[i].m_keep && i != m_cur)
             break;
     }
-    CFlowEntry *e;
+    CB3ChildBody *e;
     if (i < n) {
         e = &m_entries[i];
     } else {
@@ -183,7 +183,7 @@ void CFlowRecord::Func_164080(CFlowCar *car)
     e->node.m_sphere.y = pos->y;
     e->node.m_sphere.z = pos->z;
     e->node.m_sphere.w = radius;
-    *(CFlowEntry **)e->node.m_pad34 = e;
+    *(CB3ChildBody **)e->node.m_pad34 = e;
     e->node.m_parent = 0;
     e->node.m_numChildren = 0;
     e->node.m_link.m_next = m_pending.m_next;
@@ -318,7 +318,7 @@ static inline bool IsFlowFxKind(unsigned char t)
 // For every active contact between two cars, resets the entries whose car is one of the
 // pair and stamps them with the contact's first dword. The two entities must be named members (e0, e1), not an array,
 // and the two cases must be written out, each with its own order of stores.
-void CFlowRecord::ApplyContacts()
+void CB3CrashAnalyser::ApplyContacts()
 {
     if (g_fxContactCount <= 0)
         return;
@@ -379,8 +379,8 @@ struct __declspec(align(16)) SFlowProximity
     float       reachSq;            // +0x20 the entry's sphere radius, squared
     float       closeness;          // +0x24 best 1 - dist / reach so far (0 = none)
     float       time;               // +0x28 when that closest approach happens
-    CFlowEntry *other;              // +0x2C the entry it comes closest to
-    CFlowEntry *entry;              // +0x30
+    CB3ChildBody *other;              // +0x2C the entry it comes closest to
+    CB3ChildBody *entry;              // +0x30
 };
 
 // Kinds 1..4 of a car take part in the near-miss test. Must be a helper.
@@ -397,12 +397,12 @@ static __forceinline bool FlowIsRacingKind(const char *car)
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
 // record's whole entry count, not the number of table rows (the original reads stale rows past them).
 // The rows must be filled as prox[n].field, without a pointer to the row.
-void CFlowRecord::Func_1645A0()
+void CB3CrashAnalyser::Func_1645A0()
 {
     SFlowProximity prox[30];
     int n = 0;
     for (int i = 0; i < m_numEntries; i++) {
-        CFlowEntry *e = &m_entries[i];
+        CB3ChildBody *e = &m_entries[i];
         if (FlowIsRacingKind((char *)e->m_car)) {
             prox[n].vel = *(const CVec4 *)((char *)e->m_car + 0xB0);
             prox[n].pos = *(const CVec4 *)(*(char **)((char *)e->m_car + 0x204) + 0x30);
@@ -415,7 +415,7 @@ void CFlowRecord::Func_1645A0()
         } else {
             FLOWENT_F(e, 0x50) = 0.0f;
             FLOWENT_F(e, 0x54) = 0.0f;
-            *(CFlowEntry **)((char *)e + 0x44) = 0;
+            *(CB3ChildBody **)((char *)e + 0x44) = 0;
         }
     }
     for (int i = 0; i < n; i++) {
@@ -444,14 +444,14 @@ void CFlowRecord::Func_1645A0()
         }
     }
     for (int i = 0; i < n; i++) {
-        CFlowEntry *e = prox[i].entry;
+        CB3ChildBody *e = prox[i].entry;
         FLOWENT_F(e, 0x50) = prox[i].closeness;
         FLOWENT_F(e, 0x54) = prox[i].time;
-        *(CFlowEntry **)((char *)e + 0x44) = prox[i].other;
+        *(CB3ChildBody **)((char *)e + 0x44) = prox[i].other;
     }
 }
 
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x164830 (defined below)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x164830 (defined below)
 
 // Local views of the parts of the car, entry and record that these helpers read (the shared
 // CFlowCar/CFlowEntry/CFlowRecord declarations only cover the fields other code needed).
@@ -509,7 +509,7 @@ struct CFlowEntryTailV
 // The entry of the record whose car is fastest (above 20 mph), among cars of kinds
 // 1..4 that will come close to another car within 1.5 seconds; null if none.
 // The loop must count down a copy of n, and the last kind test must read t->m_car again.
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 {
     CFlowRecordV *r = (CFlowRecordV *)rec;
     CFlowEntryV *best = 0;
@@ -534,12 +534,12 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
             t = (CFlowEntryTailV *)((char *)t + sizeof(CFlowEntryV));
         } while (--left);
     }
-    return (CFlowEntry *)best;
+    return (CB3ChildBody *)best;
 }
 
 // FUNCTION: 0x001648c0
 // Returns the leaf with the largest weight below `n` (a leaf node returns its own).
-CFlowLeaf *CFlowRecord::BestLeaf(CFlowNode *n)
+CFlowLeaf *CB3CrashAnalyser::BestLeaf(CFlowNode *n)
 {
     if (n->m_numChildren == 0)
         return n->m_leaf;
@@ -560,7 +560,7 @@ CFlowLeaf *CFlowRecord::BestLeaf(CFlowNode *n)
 
 // FUNCTION: 0x00164920
 // The tree node (of the ten at +0x60, stride 0x40) with the most children; null when all are empty.
-CFlowNode *CFlowRecord::Func_164920()
+CFlowNode *CB3CrashAnalyser::Func_164920()
 {
     int best = 0;                       // must be an integer, not a pointer
     int bestCount = 0;
@@ -576,7 +576,7 @@ CFlowNode *CFlowRecord::Func_164920()
 
 // FUNCTION: 0x001649e0
 // Re-sums the weight of every root node of the record.
-void FlowResetWeights(CFlowRecord *rec)
+void FlowResetWeights(CB3CrashAnalyser *rec)
 {
     float *w = ((CFlowRecordV *)rec)->m_weights;
     for (int i = 0; i < 10; i++)
@@ -587,7 +587,7 @@ void FlowResetWeights(CFlowRecord *rec)
 
 // FUNCTION: 0x00164a60
 // Sums the weights below `n` into n's leaf accumulator.
-float CFlowRecord::SumWeights(CFlowNode *n)
+float CB3CrashAnalyser::SumWeights(CFlowNode *n)
 {
     if (n->m_numChildren == 0)
         return n->m_leaf->m_60;
@@ -654,7 +654,7 @@ struct __declspec(align(16)) CFlowQueryCtx
 bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
 {
     CFlowQueryCtx *q = (CFlowQueryCtx *)ctx;
-    CFlowEntry *e = *(CFlowEntry **)((char *)node + 0x34);
+    CB3ChildBody *e = *(CB3ChildBody **)((char *)node + 0x34);
     char *car = (char *)e->m_car;
     if ((CFlowKeyCar *)car == q->m_owner) {
         q->m_best = q->m_best + g_k3A7F34;
@@ -719,7 +719,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 // How much of interest a camera at `b` would see inside `query`. With IsShowingReplay the attractors along the view
 // come first: if there are any, their weight is the answer.
 // `dir` must be made from a copy of query[1].
-float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
+float CB3CrashAnalyser::Func_164C80(const CVec4 *query, const void *b)
 {
     CONV_STACK(b);
     float x = 0.0f;
@@ -821,7 +821,7 @@ struct CFlowCarVt
 // Per-frame update of an active record: drops the entries whose cars left the flow, scores and
 // re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights.
 // `car` must be read before the m_keep test.
-void CFlowRecord::Func_164FB0(float dt)
+void CB3CrashAnalyser::Func_164FB0(float dt)
 {
     if (!m_1049)
         return;
@@ -830,7 +830,7 @@ void CFlowRecord::Func_164FB0(float dt)
     Func_1645A0();
     int i = 0;
     if (m_numEntries > 0) do {
-        CFlowEntry *e = &m_entries[i];
+        CB3ChildBody *e = &m_entries[i];
         CFlowCarVt *car = (CFlowCarVt *)e->m_car;
         if (e->m_keep)
             continue;
@@ -860,10 +860,10 @@ void CFlowRecord::Func_164FB0(float dt)
 
 // FUNCTION: 0x001650d0
 // Detaches every sphere-tree entry that is still in the tree and empties the record.
-void CFlowRecord::Clear()
+void CB3CrashAnalyser::Clear()
 {
     for (int i = 0; i < m_numEntries; i++) {
-        CFlowEntry *e = &m_entries[i];
+        CB3ChildBody *e = &m_entries[i];
         if (!e->m_keep) {
             if (e->node.m_parent)
                 RemoveChild(&e->node);

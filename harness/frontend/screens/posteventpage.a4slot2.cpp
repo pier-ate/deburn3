@@ -1,4 +1,4 @@
-// Stand-ins for src/frontend/screens/posteventpage.cpp's C_vt_003ABEA4::Slot2 (0x88CF0, p490_fe): the callees
+// Stand-ins for src/frontend/screens/posteventpage.cpp's CB3RaceResultsPage::Slot2 (0x88CF0, p490_fe): the callees
 // it calls and the board tables it fills (owned by other TUs).
 #include "frontend/online/crashboard.h"
 #include "frontend/online/boardinput.h"
@@ -64,7 +64,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 PIN_FUNC(qsort);
 
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
-void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
+void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
 
 // 0xED140 CB3TableComponent::Func_ED140: this=ECX.
 void CB3TableComponent::Func_ED140() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }

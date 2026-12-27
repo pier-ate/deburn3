@@ -309,11 +309,11 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
     return true;
 }
 
-// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
+// FUNCTION: 0x00106d00 ?Func_106D00@CB3CollidingBody@@
 // Per-frame physics step of a loose part (m_2BA: 0 = a wheel, 1 = a body part): adds quadratic air drag, damps the
 // spin or stops it when the part is slow, runs the rigid-body step, and moves a body part's matrix back from its
 // centre of mass to its own origin.
-void CVtCar::Func_106D00(float dt)
+void CB3CollidingBody::Func_106D00(float dt)
 {
     if (Flag4D0()) {
         Flag4D0() = false;
@@ -349,7 +349,7 @@ void CVtCar::Func_106D00(float dt)
 }
 
 // FUNCTION: 0x00106ef0
-void CVtCar::ResetTarget()
+void CB3CollidingBody::ResetTarget()
 {
     m_2B0 = 0;
     m_2BA = 3;
@@ -464,7 +464,7 @@ struct CVehicleBox
 
 // ---- 0x1072A0 (virtual slot 4: per-frame contact step) and 0x107E90 (box projection) ----
 // The offset at +0x260 turned by the car's matrix is added to its position; the copy at +0x70 follows.
-static __forceinline void MoveByOffset(CVtCar *car)
+static __forceinline void MoveByOffset(CB3CollidingBody *car)
 {
     car->m_matrix->row[3] += TransformDirection(*car->m_matrix, *(const CVec4 *)((char *)car + 0x260));
     car->m_70 = *car->m_matrix;
@@ -474,7 +474,7 @@ static __forceinline void MoveByOffset(CVtCar *car)
 // FUNCTION: 0x001072a0
 // Per-frame contact step of a loose part, unless it is at rest (m_20E): empties the contact list, collects the
 // surfaces near it, then handles a wheel (m_2BA 0) as a sphere and everything else as a box.
-void CVtCar::Func_1072A0()
+void CB3CollidingBody::Func_1072A0()
 {
     if (m_20E) {
         if (m_2BA == 1)
@@ -567,7 +567,7 @@ struct CVtCarBody
 // FUNCTION: 0x001073e0
 // Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
 // and applies the impulse along the averaged normal.
-void __stdcall Func_1073E0(CVtCar *carIn)
+void __stdcall Func_1073E0(CB3CollidingBody *carIn)
 {
     CONV_STACK(carIn);
     CVtCarBody *car = (CVtCarBody *) carIn;
@@ -656,7 +656,7 @@ void __stdcall Func_1073E0(CVtCar *carIn)
 }
 
 // FUNCTION: 0x00107940
-void CVtCar::SetFlagAndReset()
+void CB3CollidingBody::SetFlagAndReset()
 {
     Flag4D0() = true;
     Reset();

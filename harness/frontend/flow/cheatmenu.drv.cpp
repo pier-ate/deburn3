@@ -9,7 +9,7 @@ static volatile int g_sink[8];
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -23,16 +23,16 @@ void *volatile g_escape[] = { &g_game, &g_feFade };
 // 0x63670 CFeFade::Reset: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 
-// 0x769F0 C_vt_003ABF74::Activate: this=EAX, calls out.
-bool C_vt_003ABF74::Activate()
+// 0x769F0 CB3InGameCheatPage::Activate: this=EAX, calls out.
+bool CB3InGameCheatPage::Activate()
 {
     g_sink[0] = (int)this;
     g_clob();
     return true;
 }
 
-// 0x774B0 C_vt_003AC034::Activate: this=EBX (kept), calls out.
-bool C_vt_003AC034::Activate()
+// 0x774B0 CB3LanguageSelectPage::Activate: this=EBX (kept), calls out.
+bool CB3LanguageSelectPage::Activate()
 {
     int a = g_sink[3] + 1;              // ESI/EDI hold two locals across the calls
     int b = g_sink[3] + 2;
@@ -46,8 +46,8 @@ bool C_vt_003AC034::Activate()
     return true;
 }
 
-// 0x778D0 C_vt_003AC014::Activate: this on the stack, ret 4.
-bool C_vt_003AC014::Activate()
+// 0x778D0 CB3LoadingScreenPage::Activate: this on the stack, ret 4.
+bool CB3LoadingScreenPage::Activate()
 {
     CONV_STACK_THIS();
     g_clob();
@@ -55,9 +55,9 @@ bool C_vt_003AC014::Activate()
     return true;
 }
 
-C_vt_003AC100 g_stateA8;
-C_vt_003AC1B4 g_state548;
-C_vt_003AC160 g_state18;
+CB3InGameCheatState g_stateA8;
+CB3LanguageSelectState g_state548;
+CB3LoadingState g_state18;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

@@ -40,9 +40,9 @@ int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 
 #include "gamemodes/moderules.standins.h"
-C_vt_003A9EA0 g_mode;
+CB3OnlineCoOpCrashLogic g_mode;
 
-extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b)
 {
     int r = 0;
     mode->V01();
@@ -62,13 +62,13 @@ extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
 
 // The base reset (0x241E0) is a real function with stores, so the tail call stays a call.
 int g_resetSink;
-bool C_vt_003A9280::Slot63() { return false; }
-bool C_vt_003A98A0::Slot63() { return false; }
+bool CB3OnlineCompCrashLogic::Slot63() { return false; }
+bool CB3OnlineTurnBasedCrashLogic::Slot63() { return false; }
 
-C_vt_003A9280 g_modeC;
+CB3OnlineCompCrashLogic g_modeC;
 int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_012(CB3GameMode *mode)
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_012(CB3StageLogic *mode)
 {
     mode->ResetForRace();
     g_sink++;

@@ -25,7 +25,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void COnlineScreen3ABE04::Slot1() {}
+void CB3OnlineFeedbackPage::Slot1() {}
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 static volatile float g_pollF[2];
@@ -49,7 +49,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 // 0xCAD90 CB3HelpBarComponent::Release (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ((COnlPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_onlSink[29] = arg; }
-COnlineScreen3ABE04 g_screen6BE0;
+CB3OnlineFeedbackPage g_screen6BE0;
 
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); callers hold 8-aligned frames.
 static __declspec(noinline) void CallActivate()

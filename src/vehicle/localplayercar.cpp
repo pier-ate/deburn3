@@ -1172,7 +1172,7 @@ void CVehicle::Func_117F90()
     if (gear < 0)
         bits = 7;
     pk[2] = (pk[2] & 0xF8) | bits;
-    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+    CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
     float boost;
     // The progress pointer must be set inside the condition and used for both the followed racer's times and
     // TimeSinceMarkC.
@@ -1594,7 +1594,7 @@ void CVehicle::Func_119D60(int arg)
         ((CSlotCar *)this)->Func_125100(flags, amount, &CVec4(dv));
     }
     {
-        ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CPlayerFlow)))->Notify(6, 0);
+        ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CB3PlayerCameraManager)))->Notify(6, 0);
     }
     ResetPeerStates(&g_netSession);
     ((CCarView *)this)->Func_120800(arg);
@@ -1602,12 +1602,12 @@ void CVehicle::Func_119D60(int arg)
         CRacerRumbleBlock *blk = (CRacerRumbleBlock *)((char *)c->m_racer + 0x11F4);
         if (!g_game.IsShowingReplay()) {
             if (blk->m_130 > 0) {
-                if ((*(CB3GameMode * *)(0x1B8 + (char *)g_session))->ScoreFlags()) {
+                if ((*(CB3StageLogic * *)(0x1B8 + (char *)g_session))->ScoreFlags()) {
                     blk->m_134 = Max(0, blk->m_134);
                 }
             } else {
                 blk->m_11 = true;
-                (*(CB3GameMode * *)((char *)g_session + 0x1B8))->ScoreFlags();
+                (*(CB3StageLogic * *)((char *)g_session + 0x1B8))->ScoreFlags();
                 blk->m_130 = 0;
                 blk->m_134 = Max(0, blk->m_134);
                 blk->m_138 = CarAt < int > (blk->m_148, 0x10DC);

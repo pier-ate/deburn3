@@ -27,7 +27,7 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };

@@ -1,4 +1,4 @@
-// Stand-ins for the callees of C_vt_003AC0D8::Slot0 (0x74C60) beyond screen_standins.h and
+// Stand-ins for the callees of CB3CrashNavPage::Slot0 (0x74C60) beyond screen_standins.h and
 // .callees.cpp, shaped to the call sites in the original (esc251: ported from decompdecomp's live
 // harness, where Slot0 scores 11).
 #include "frontend/widgetmgr.h"
@@ -21,7 +21,7 @@ char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_frontEndStorage[0x400];
 char g_frontEndStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_frontEndStorage")

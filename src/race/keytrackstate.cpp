@@ -23,14 +23,14 @@
 #include "race/flowstates.h"
 
 // FUNCTION: 0x00168260
-void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateEditor::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_LEAVE:
         return;
     case STATEMSG_UPDATE:
         if (g_47A100 == 2 || g_47A100 == 3)
-            ((CPlayerFlow *)context)->m_camera.Update();
+            ((CB3PlayerCameraManager *)context)->m_camera.Update();
         return;
     case STATEMSG_ENTER:
         m_prevId = ((CState *)a)->m_id;
@@ -42,9 +42,9 @@ void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
 #include "audio/musicstream.h"  // g_statusTable.mode
 #include "core/vec4.h"
 #include <string.h>
-#include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
+#include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // C_vt_003A9514::Init 0x15BFF0
+#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target

@@ -85,11 +85,11 @@ void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_wid
                                  &g_feFade.m_startFlag, &g_feFade.m_timer, &g_fe_403680, &g_fe_403660, &g_fe_403668,
                                  &g_fe_403670, &g_fe_4A2C60, &g_fe_403690 };
 // 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
-void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3ImageRowComponent::Slot0(int arg) { g_ssSink[1] = arg; }
 void CB3TableComponent::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0xCB470: this and seven stack args, count=EAX, colours=EDX (ret 0x1C).
-bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
+bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
                           const float *c, const float *d, const float *e)
 {
     CONV_STACK_THIS();
@@ -157,9 +157,9 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-void C_vt_003ABEE4::Slot1() {}
-C_vt_003ABEE4 g_ee4Screen;
-__declspec(noinline) static void CallActivate(C_vt_003ABEE4 *s)
+void CB3MyBurnoutPage::Slot1() {}
+CB3MyBurnoutPage g_ee4Screen;
+__declspec(noinline) static void CallActivate(CB3MyBurnoutPage *s)
 {
     s->Func_7CB90(s->m_selection);    // 0x7C045 in Activate: esi=[this+4], push this
 }

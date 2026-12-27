@@ -1,4 +1,4 @@
-// The online list screen C_vt_003AC08C (0xA4900-0xA52F0): a scrolling list of up to 100 entries filled by
+// The online list screen CB3OnlineLobbySelectPageStorage (0xA4900-0xA52F0): a scrolling list of up to 100 entries filled by
 // a lobby-library callback.
 #ifndef FRONTEND_ONLINE_LOBBYLIST_H
 #define FRONTEND_ONLINE_LOBBYLIST_H
@@ -13,7 +13,7 @@ struct SOnlineListEntry                 // 0x30 bytes
     int            b;                   // +0x2C
 };
 
-class COnlineScreen3AC08C : public CScreen
+class CB3OnlineLobbySelectPage : public CScreen
 {
 public:
     void Slot0();                       // 0xA4CB0

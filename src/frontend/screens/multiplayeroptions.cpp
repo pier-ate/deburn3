@@ -1,4 +1,4 @@
-// The settings screen of a game for several players on one console (C_vt_003AC0E0, g_screenMgr+0xB40; probably the crash
+// The settings screen of a game for several players on one console (CB3PartyCrashSetupPage, g_screenMgr+0xB40; probably the crash
 // party): five rows with a value each.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -46,10 +46,10 @@ static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 row 3
 static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC row 4
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4
 
-// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@
+// FUNCTION: 0x00085700 ?Activate@CB3PartyCrashSetupPage@@
 // Activation (called from the flow state at 0x6B590): formats the three numbers,
 // counts the connected pads and opens the title and widgets.
-bool C_vt_003AC0E0::Activate()
+bool CB3PartyCrashSetupPage::Activate()
 {
     SetCurrentScreen(this);
 
@@ -87,9 +87,9 @@ bool C_vt_003AC0E0::Activate()
     return true;
 }
 
-// FUNCTION: 0x00085840 ?Slot0@C_vt_003AC0E0@@
+// FUNCTION: 0x00085840 ?Slot0@CB3PartyCrashSetupPage@@
 // Idle update: state 0 and 1 hand over to their handlers once the screen is up.
-void C_vt_003AC0E0::Slot0()
+void CB3PartyCrashSetupPage::Slot0()
 {
     CONV_ALIGN_NEED();
     if (g_feFade.m_phase != 5)
@@ -135,9 +135,9 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
         g_widgetMgr.m_w0B9C.SetItem(row, on, krItemTextCentreX[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z
+// FUNCTION: 0x00085880 ?Func_85880@CB3PartyCrashSetupPage@@QAEXH@Z
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
-void C_vt_003AC0E0::Func_85880(int a)
+void CB3PartyCrashSetupPage::Func_85880(int a)
 {
     CScreen0E0View *v = (CScreen0E0View *)this;
     v->m_header.count = a;
@@ -208,10 +208,10 @@ void C_vt_003AC0E0::Func_85880(int a)
     g_widgetMgr.m_w0B9C.SetItemEnabled(0, v->m_multi);
 }
 
-// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ
+// FUNCTION: 0x00085AC0 ?Func_85AC0@CB3PartyCrashSetupPage@@QAEXXZ
 // Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
 // highlighted row, left/right change its value.
-void C_vt_003AC0E0::Func_85AC0()
+void CB3PartyCrashSetupPage::Func_85AC0()
 {
     CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;
@@ -287,9 +287,9 @@ lr:
         Func_85DB0();
 }
 
-// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ
+// FUNCTION: 0x00085db0 ?Func_85DB0@CB3PartyCrashSetupPage@@QAEXXZ
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
-void C_vt_003AC0E0::Func_85DB0()
+void CB3PartyCrashSetupPage::Func_85DB0()
 {
     CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;

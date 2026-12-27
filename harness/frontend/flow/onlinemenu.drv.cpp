@@ -12,7 +12,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -24,7 +24,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0xA6140: this on the stack (ret 4).
-bool COnlineScreen3ABDFC::Activate()
+bool CB3OnlineMenuPage::Activate()
 {
     CONV_STACK_THIS();
     g_sink[1] = (int)this;
@@ -43,7 +43,7 @@ bool OnlineFriendsActivate(void *screen)
 }
 
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8).
-bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
+bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -63,7 +63,7 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
     return true;
 }
 // 0xA4900: all on the stack (ret 0xC).
-bool COnlineScreen3AC08C::Activate(int a, bool b)
+bool CB3OnlineLobbySelectPage::Activate(int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -73,11 +73,11 @@ bool COnlineScreen3AC08C::Activate(int a, bool b)
     return true;
 }
 // 0xADD60 / 0xADEE0: this=EAX.
-void COnlineScreen3AC0F0::Func_ADD60() { g_sink[6] = (int)this; g_clob(); }
-void COnlineScreen3AC0F0::ResumeFromState3() { g_sink[7] = (int)this; g_clob(); }
+void CB3OnlinePlayersMenuPage::Func_ADD60() { g_sink[6] = (int)this; g_clob(); }
+void CB3OnlinePlayersMenuPage::ResumeFromState3() { g_sink[7] = (int)this; g_clob(); }
 
-void COnlineScreen3ABDFC::Slot0() {}
-void COnlineScreen3ABDFC::Slot1() {}
+void CB3OnlineMenuPage::Slot0() {}
+void CB3OnlineMenuPage::Slot1() {}
 
 // p346: OnMessage (0x6E730) callees.
 int g_language;
@@ -110,31 +110,31 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
     g_sink[8] = (int)password + (int)locale;
 }
 
-C_vt_003AC164 g_state5B0;
+CB3OnlineMenuState g_state5B0;
 
-void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state);
-void __stdcall FlowState164_6EBA0(int result, C_vt_003AC164 *state);
-void FlowState164_6EAC0(int result, C_vt_003AC164 *state);
-void FlowState164_6E950(int result, C_vt_003AC164 *state);
+void __stdcall FlowState164_6EA50(int result, CB3OnlineMenuState *state);
+void __stdcall FlowState164_6EBA0(int result, CB3OnlineMenuState *state);
+void FlowState164_6EAC0(int result, CB3OnlineMenuState *state);
+void FlowState164_6E950(int result, CB3OnlineMenuState *state);
 
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     g_sink[10] = b;
     OnlineFriendsActivate((void *)&g_sink[b]);
     g_sink[11] = b + 1;
-    reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_s4BC0)->Activate();
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     g_sink[12] = b;
-    reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+    reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_s4BC0)->Activate();
     OnlineFriendsActivate((void *)&g_sink[b + 1]);
     g_sink[13] = b;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
-    C_vt_003AC164 *s = &g_state5B0;
+    CB3OnlineMenuState *s = &g_state5B0;
     switch (sel) {
     case 0: FlowState164_6EA50(b, s); break;
     case 1: FlowState164_6EBA0(b, s); break;
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     case 3: ExtraCallerB(b); break;
     case 4: FlowState164_6EAC0(b, s); break;
     case 5: FlowState164_6E950(b, s); break;
-    default: s->C_vt_003AC164::OnMessage(sel - 10, 0, b, 0); break;     // virtual: no direct callers
+    default: s->CB3OnlineMenuState::OnMessage(sel - 10, 0, b, 0); break;     // virtual: no direct callers
     }
 }
 #include "noticechoice.state.cpp"

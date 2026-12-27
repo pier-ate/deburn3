@@ -105,10 +105,10 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool 
     g_f34Clob();
     g_f34Sink[8] = a + b;
 }
-// 0xF1DB0 CB3VSelectComponent::Func_F1DB0 and 0xE2CE0 C_vt_003AB5D8::Release: this=ECX.
+// 0xF1DB0 CB3VSelectComponent::Func_F1DB0 and 0xE2CE0 CB3ScrollBarComponent::Release: this=ECX.
 void CB3VSelectComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
-void C_vt_003AB5D8::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
-void C_vt_003AB5D8::Slot0(int arg) {}
+void CB3ScrollBarComponent::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
+void CB3ScrollBarComponent::Slot0(int arg) {}
 // 0xED140 CB3TableComponent::Func_ED140.
 void CB3TableComponent::Func_ED140() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
 

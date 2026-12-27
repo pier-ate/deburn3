@@ -1,4 +1,4 @@
-// An online race mode (C_vt_003A9EA0), like the one in onlinecrashtour.cpp but for a single event: after the results it goes back
+// An online race mode (CB3OnlineCoOpCrashLogic), like the one in onlinecrashtour.cpp but for a single event: after the results it goes back
 // to the lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -44,7 +44,7 @@ static __forceinline void ClearOnlinePadShort()
 }
 
 // FUNCTION: 0x00028450
-bool C_vt_003A9EA0::V01()
+bool CB3OnlineCoOpCrashLogic::V01()
 {
     m_6c = false;
     m_6d = false;
@@ -71,7 +71,7 @@ bool C_vt_003A9EA0::V01()
 // The mode's state machine (per frame). The loops' player count `n` must stay read once, as in 0x27DE0. States: 0 start, 1 music up,
 // 2 wait for the net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready,
 // 8 saved block, 10 owner tells the guests, 11 wait for every guest, 12 leave, 13 done.
-void C_vt_003A9EA0::V02()
+void CB3OnlineCoOpCrashLogic::V02()
 {
     g_netSession.Func_FCE80(0);
     if (m_state == 13)
@@ -170,7 +170,7 @@ void C_vt_003A9EA0::V02()
 }
 
 // FUNCTION: 0x000287a0
-void C_vt_003A9EA0::OnQuit()
+void CB3OnlineCoOpCrashLogic::OnQuit()
 {
     Func_29BF0();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -196,13 +196,13 @@ bool CModeCStates::V33(int id)
 }
 
 // FUNCTION: 0x00028840
-void C_vt_003A9EA0::V49(int, int)
+void CB3OnlineCoOpCrashLogic::V49(int, int)
 {
     m_70 = true;
 }
 
 // FUNCTION: 0x00028850
-void C_vt_003A9EA0::V50(int selected, unsigned char flags)
+void CB3OnlineCoOpCrashLogic::V50(int selected, unsigned char flags)
 {
     if (flags & 1) {
         m_selected = selected;
@@ -223,14 +223,14 @@ void C_vt_003A9EA0::V50(int selected, unsigned char flags)
 }
 
 // FUNCTION: 0x00028890
-void C_vt_003A9EA0::V51()
+void CB3OnlineCoOpCrashLogic::V51()
 {
     m_64 = 0;
     ResetState();
 }
 
 // FUNCTION: 0x000288a0
-bool C_vt_003A9EA0::V52()
+bool CB3OnlineCoOpCrashLogic::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (IsSessionHost(&LobbyIface()) && m_state >= 10 && m_state <= 12)
@@ -245,11 +245,11 @@ void CModeCRacing::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
         g_raceState.racers[i]->progress.startTimer = krStartCountdown;
-    CB3GameMode::ResetForRace();
+    CB3StageLogic::ResetForRace();
 }
 
 // FUNCTION: 0x00028940
-bool C_vt_003A9EA0::Slot63()
+bool CB3OnlineCoOpCrashLogic::Slot63()
 {
     if (m_state == 9)
         return true;

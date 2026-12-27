@@ -1,4 +1,4 @@
-// C_vt_003AB520 (g_widgetMgr+0x5B58): the list of record or trophy categories on the left of the screen, and the page of
+// CB3TabbedDisplayComponent (g_widgetMgr+0x5B58): the list of record or trophy categories on the left of the screen, and the page of
 // the chosen one on the right: the five best of a track or car, or the five takedown targets of a trophy.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -150,7 +150,7 @@ inline float UnplacedConstants319(float r) { return r * krPixelsPerTexel + r * k
 
 
 // FUNCTION: 0x000e9d20
-void C_vt_003AB520::Init()
+void CB3TabbedDisplayComponent::Init()
 {
     Register(2);
     Raw<int>(0x60) = 0;
@@ -243,11 +243,11 @@ static __forceinline CGt2dFrame *FeAddRootInline(CFeBlockList *list, CGt2dFrame 
     for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
         (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feFade.m_texDict.Alloc(root, w->m_layer);
 
-// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAE_NHHHHHH@Z
+// FUNCTION: 0x000e9da0 ?Setup@CB3TabbedDisplayComponent@@QAE_NHHHHHH@Z
 // Opens the list for `mode`: 0 = the records of a track (four rows: lap times, takedowns, drift, oncoming), 1 = the Crash
 // records of a car, 2 = its Team Crush records (one row each), 3 = the trophies (four rows), 4 = the trophies after an
 // event, with a second root and the first new target that is shown as met. `a`, `b` = the id of the track or car.
-bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
+bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int useHeap, int f)
 {
     CONV_STACK_THIS();
     CONV_STACK_ASM(mode);
@@ -349,12 +349,12 @@ static __forceinline void GoalPickCue()
     g_sfx.Func_142480();
 }
 
-// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z
+// FUNCTION: 0x000ea220 ?Slot0@CB3TabbedDisplayComponent@@UAEXH@Z
 // Per-frame update; `arg` is really the frame time, a float. Phases 0-4 only fade the widget. In phase 5 the targets just
 // met (mode 4) pulse one after the other: at the end of a pulse the target gets the icon of a met one, with a cue, and the
 // next one is looked up. When none is left and all five are met, the whole trophy page pulses.
 // The timer +0x100 must be read from memory at every use, and the angles must stay two statements.
-void C_vt_003AB520::Slot0(int arg)
+void CB3TabbedDisplayComponent::Slot0(int arg)
 {
     CVec4 col = g_feFade.m_white;
     switch (g_feFade.m_phase) {
@@ -488,7 +488,7 @@ void CB3TableComponent::Release() { Func_ED140(); }
 
 // FUNCTION: 0x000ea640
 // Slot 1: closes the list: frees all its sprites and nodes.
-void C_vt_003AB520::Release()
+void CB3TabbedDisplayComponent::Release()
 {
     m_active = false;
     for (int i = 0; i < Raw<int>(0x60); i++) {
@@ -535,7 +535,7 @@ void C_vt_003AB520::Release()
 
 // FUNCTION: 0x000ea950
 // One row up, with the VERTICAL cue.
-void C_vt_003AB520::SelectPrev()
+void CB3TabbedDisplayComponent::SelectPrev()
 {
     int index = Raw<int>(0x64);
     if (index > 0) {
@@ -552,7 +552,7 @@ void C_vt_003AB520::SelectPrev()
 
 // FUNCTION: 0x000ea9b0
 // One row down, with the VERTICAL cue.
-void C_vt_003AB520::SelectNext()
+void CB3TabbedDisplayComponent::SelectNext()
 {
     int index = Raw<int>(0x64);
     if (index < Raw<int>(0x60) - 1) {
@@ -568,10 +568,10 @@ void C_vt_003AB520::SelectNext()
 }
 
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
-void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0
+void __stdcall FeListUpdate(CB3TabbedDisplayComponent *w, int index);   // 0x000EC2E0
 
 // Must stay a wrapper: a direct call from Select changes the registers of FeListScroll (0xEAC60).
-static __forceinline void CallFeListScroll(C_vt_003AB520 *w, int cur) { w->FeListScroll(cur); }
+static __forceinline void CallFeListScroll(CB3TabbedDisplayComponent *w, int cur) { w->FeListScroll(cur); }
 
 // One bar sprite of the list: its selection flag (kept in invSize.x), box, colour and draw callback.
 static __forceinline void SetListBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
@@ -588,7 +588,7 @@ static __forceinline void SetListBar(CFeSpriteDef *spr, const CVec2 &anchor, con
 // FUNCTION: 0x000eaa10
 // Moves the cursor to row `index`: lays the bars out again (the selected one reaches to the panel on the right, the others
 // are 256 wide), sets the panel and builds the page of the new row. Both calls of SetListBar must be written out in full.
-void C_vt_003AB520::Select(int index)
+void CB3TabbedDisplayComponent::Select(int index)
 {
     CONV_STACK(index);
     if (index < 0)
@@ -621,13 +621,13 @@ void C_vt_003AB520::Select(int index)
     CallFeListScroll(this, Raw<int>(0x64));
     FeListUpdate(this, index);
 }
-void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA, const unsigned short *const *cellB, const int *carIdx, const int *frames, const unsigned short *const *texts, const unsigned short *const *titles);
-void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts);
+void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA, const unsigned short *const *cellB, const int *carIdx, const int *frames, const unsigned short *const *texts, const unsigned short *const *titles);
+void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts);
 
 extern UTF16 g_defaultRecordName[5];            // 0x003C83D4 L"#@|^", the name of a record nobody holds
 extern UTF16 g_feRowNames[5][9];                // 0x004688B8 "-" for the rows without a holder
 extern const int g_modeTextIds3[20];            // 0x0039FB60 the texts of the targets, five per trophy
-void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
 
@@ -679,13 +679,13 @@ static __forceinline void WStrCpyRef(UTF16 *dst, const UTF16 *src)
 }
 
 // Row k's 16-character text cell in the widget's buffer (+0xCC, which must be read again at every use).
-static __forceinline UTF16 *ListCell(C_vt_003AB520 *w, int k)
+static __forceinline UTF16 *ListCell(CB3TabbedDisplayComponent *w, int k)
 {
     return (UTF16 *)(w->Raw<char *>(0xCC) + k * 0x20);
 }
 
 // The grey strip under the column titles of the list page (shared by the four pages).
-static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
+static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *owner)
 {
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc((int)owner, w->Raw<short>(8) + 1);
     CVec2 size(krUnderlineExtent, 2.0f);
@@ -697,11 +697,11 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_feFade.m_panelB, spr, &anchor, &pivot, &size, &g_feFade.m_panelA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z
+// FUNCTION: 0x000eac60 ?FeListScroll@CB3TabbedDisplayComponent@@QAEXH@Z
 // Builds the page on the right for row `cur`: frees the old sprites, then fills a table with the five best of the car's
 // Crash records (mode 1), Team Crush records (2) or the track's records (0), or lists the five targets of the trophy (3, 4).
 // The declaration order and sizes of the arrays must stay.
-void C_vt_003AB520::FeListScroll(int cur)
+void CB3TabbedDisplayComponent::FeListScroll(int cur)
 {
     CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4) ? Raw<CGt2dFrame *>(0xD4) : Raw<CGt2dFrame *>(0xD0);
     void **row = &Raw<void *>(0x80);
@@ -981,7 +981,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 // Builds the rows of the 3-column list page `w` (the caller is FeListScroll 0xEAC60): `count` header
 // texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
 // car icon (car ids in carIdx, frame numbers in frames, -999 = the plain icon).
-void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles)
 {
@@ -1074,12 +1074,12 @@ static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, c
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z
+// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVCB3TabbedDisplayComponent@@HPBQBG@Z
 // Builds the target list of trophy `page` (five targets each): per row an icon that says whether the target is met, and
 // its text. In mode 4 (a second root) a target just met still gets the icon of an open one, and each sprite hangs on a
 // node of its own, so that Slot0 can make it pulse.
 // The locals inside the loop must stay there.
-void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts)
+void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts)
 {
     CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     float x0 = krCellY + 120.0f;
@@ -1109,7 +1109,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         anchor.y = y;
         b->SetupFontText(20.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
         // ONLY-MATCHING: equal arms, so that `b` is still used here
-        C_vt_003AB520 *row = *(C_vt_003AB520 *MATCH_VOLATILE *)&w;
+        CB3TabbedDisplayComponent *row = *(CB3TabbedDisplayComponent *MATCH_VOLATILE *)&w;
         CGt2dFrame *second = (int)b > (int)row ? WAt<CGt2dFrame *>(row, 0xD4) : WAt<CGt2dFrame *>(row, 0xD4);
         if (second) {
             WAt<CGt2dFrame *>(w, 0xD8 + i * 4) = FeAddChildInline(second);
@@ -1152,10 +1152,10 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
                 CVec2((a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f), 1.9f));               \
     }
 
-// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z
+// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVCB3TabbedDisplayComponent@@H@Z
 // Draws the thin lines again that join the selected row `index` to the panel on the right: along the panel's left edge
 // above and below the row, and across to the panel's right edge.
-void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
+void __stdcall FeListUpdate(CB3TabbedDisplayComponent *w, int index)
 {
     int root2 = w->Raw<int>(0xD4);
     int root = root2 ? root2 : w->Raw<int>(0xD0);

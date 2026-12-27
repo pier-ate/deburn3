@@ -1,4 +1,4 @@
-// The screen that saves the profile (C_vt_003ABF54): choose one of three slots, type a name on the on-screen keyboard,
+// The screen that saves the profile (CB3MyBurnoutProfileSavePage): choose one of three slots, type a name on the on-screen keyboard,
 // save. "NameEntry" in the names means this screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -137,11 +137,11 @@ void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0
 void CheckSaveFlow();                   // 0x18AC0
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
-// FUNCTION: 0x0007f1e0 ?Slot0@C_vt_003ABF54@@UAEXXZ
+// FUNCTION: 0x0007f1e0 ?Slot0@CB3MyBurnoutProfileSavePage@@UAEXXZ
 // Per-frame update: in step 0xE the keyboard; otherwise the message box's result (0..12; 9-11 are the three
 // slots) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
 // The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
-void C_vt_003ABF54::Slot0()
+void CB3MyBurnoutProfileSavePage::Slot0()
 {
     SNameEntryFlow *s = (SNameEntryFlow *)this;
     if (g_feFade.m_phase != 5)
@@ -421,7 +421,7 @@ void C_vt_003ABF54::Slot0()
 
 // FUNCTION: 0x0007f9c0
 // Slot 1 of another screen (vtable 0x3AC0E8, screen at 0x70BF0): just resets the save flows.
-void C_vt_003AC0E8::Slot1()
+void CB3BootMemoryCardPage::Slot1()
 {
     ResetSaveFlows();
 }

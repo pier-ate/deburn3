@@ -23,7 +23,7 @@ CCarSlots g_carSlots;                   // 0x00464018
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
 void *volatile g_cb5f0Escape[] = { &g_feFade.m_black, (void *)&kHalfPivot, g_iconRects, &g_textBank, &g_carSlots };
 
-C_vt_003AB5C0 g_widget;
+CB3LoadingBarComponent g_widget;
 CFeListPos    g_list;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeListPos *list)

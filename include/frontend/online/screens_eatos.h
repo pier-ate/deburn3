@@ -1,5 +1,5 @@
 // The EA account terms / date-of-birth screens (src/frontend/online/eatos.cpp, 0x8DC60-0x90FC0):
-// C_vt_003ABF3C (slot 0 0x8F580, slot 1 0x90A80) enters the player's date of birth, C_vt_003AC02C
+// CB3CreateAccount2MenuPageStorage (slot 0 0x8F580, slot 1 0x90A80) enters the player's date of birth, CB3CreateAccount1MenuPageStorage
 // (slot 0 0x8E0C0) is a second terms screen.
 #ifndef FRONTEND_ONLINE_SCREENS_EATOS_H
 #define FRONTEND_ONLINE_SCREENS_EATOS_H
@@ -38,7 +38,7 @@ struct SEaEntry
     void Init(int textId, char flag, int v);    // 0x8DC60 (this EAX, three stack arguments, ret 0xC)
 };
 
-class COnlineScreen3ABF3C : public CScreen
+class CB3CreateAccount2MenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0x8F580
@@ -75,7 +75,7 @@ struct SEaAccount
     char email[0x40];                   // +0x4C
 };
 
-class COnlineScreen3AC02C : public CScreen
+class CB3CreateAccount1MenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0x8E0C0
@@ -91,7 +91,7 @@ public:
 };
 
 // The two screen openers (src/frontend/online/eatos.cpp), called by the account flow state 0x6CC60.
-bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag);     // 0x8DCA0
-bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen);                 // 0x8F080
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag);     // 0x8DCA0
+bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen);                 // 0x8F080
 
 #endif

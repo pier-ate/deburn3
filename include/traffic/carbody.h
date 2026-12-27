@@ -1,6 +1,6 @@
 // The base class of every car, racers and traffic (vtable 0x3B1188; slots 2 and 3 are 0x125B30 and 0x125BF0, which
-// override CVtCar::Arm and CVtCar::Reset), and the traffic car derived from it. Same layout as CCarView
-// (traffic/carview.h) but seen as a CVtCar.
+// override CB3CollidingBody::Arm and CB3CollidingBody::Reset), and the traffic car derived from it. Same layout as CCarView
+// (traffic/carview.h) but seen as a CB3CollidingBody.
 #ifndef TRAFFIC_CARBODY_H
 #define TRAFFIC_CARBODY_H
 
@@ -24,10 +24,10 @@ struct CTrailState
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 
 // The base class.
-class C_vt_003B1188 : public CVtCar
+class CB3VehiclePhysics : public CB3CollidingBody
 {
 public:
-    // Slot 2 (0x125B30, ret 8) and slot 3 (0x125BF0). Must stay declared non-virtual, like CVtCar's: a real table pointer
+    // Slot 2 (0x125B30, ret 8) and slot 3 (0x125BF0). Must stay declared non-virtual, like CB3CollidingBody's: a real table pointer
     // would move the 16-byte aligned members.
     void Arm(char value, int unused);
     void Reset();
@@ -49,9 +49,9 @@ public:
 };
 
 // The traffic car, vtable 0x3B11EC (6 slots; 64 instances of 0x2430 bytes at 0x60EA00+0x70090). In the game it derives from
-// C_vt_003B1188 (constructed by 0x1A99F0); here it is declared on its own with a real table pointer. Slot 1's body (0x1213A0)
+// CB3VehiclePhysics (constructed by 0x1A99F0); here it is declared on its own with a real table pointer. Slot 1's body (0x1213A0)
 // is also slot 14 of C_vt_003AC6F8: the linker folded the two.
-class C_vt_003B11EC
+class CB3TrafficPhysics
 {
 public:
     virtual void V00();
@@ -60,10 +60,10 @@ public:
     virtual void V03();
     // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
     void Func_1213A0();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
-    void Func_1213B0();                 // 0x1213B0 (this=ECX): when armed, runs C_vt_003B1188::Reset
+    void Func_1213B0();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset
 
     char m_pad04[0x210 - 4];
-    bool m_armed;                       // +0x210 (CVtCar::m_armed)
+    bool m_armed;                       // +0x210 (CB3CollidingBody::m_armed)
 };
 
 #endif

@@ -47,7 +47,7 @@ typedef char CheckSize_CState[sizeof(CState) == 0x18 ? 1 : -1];
 // A state that ignores every message (vtable 0x3AAE18). Instances: the static
 // owner 0x3F9A30's state at 0x3F9A48 (owner+0x18) and the per-player flows' member at +0x1C8
 // (game/gameobj.cpp).
-class C_vt_003AAE18 : public CState
+class CNullState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x21D50 (ret 0x10, does nothing; profiles.cpp)

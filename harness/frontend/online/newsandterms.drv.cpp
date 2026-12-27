@@ -18,7 +18,7 @@
 void (*g_onlineFree)(void *mem);
 void *volatile g_onlTosEscape[] = { &g_onlineFree };
 
-COnlineScreen3ABFA4 g_screen9518;
+CB3OnlineNewsMenuPage g_screen9518;
 
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {

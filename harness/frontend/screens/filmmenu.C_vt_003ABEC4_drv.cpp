@@ -13,8 +13,8 @@ bool CFeListPos::Next()
     return true;
 }
 
-void C_vt_003ABEC4::Slot1() { g_feClob1(); }
-C_vt_003ABEC4 g_screen;
+void CB3MyBurnoutExtrasPage::Slot1() { g_feClob1(); }
+CB3MyBurnoutExtrasPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABEC4()
 {
     CScreen *s = &g_screen;

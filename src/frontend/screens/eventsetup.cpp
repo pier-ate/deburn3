@@ -27,7 +27,7 @@
 inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "core/vec2.h"
 #include "core/rdataconst.h"
-// The single event set-up screen (C_vt_003ABF1C, g_screenMgr+0x2340): the player picks the region, the track and the
+// The single event set-up screen (CB3SingleEventGameOptionsPage, g_screenMgr+0x2340): the player picks the region, the track and the
 // number of laps or cars, or a crash event. "Random" is the first entry of each list.
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -49,7 +49,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "frontend/randomunlock.h"      // PickRandomUnlocked, g_vehicleIds
 
-// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
 static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
 {
     b->title = title;
@@ -63,7 +63,7 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
 
 // The menu for mode 2: the same body. Start keeps two separate arms that both call 0x8D490, as it has two equal mode
 // tables (kStateMode1 / kStateMode2 below): two equal functions the linker folded (/OPT:ICF).
-void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
@@ -91,7 +91,7 @@ void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
     }
 }
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-CgsID PickRandomTrackB();               // 0x9AC40 (C_vt_003ABECC)
+CgsID PickRandomTrackB();               // 0x9AC40 (CB3OnlineGameOptionsPageStorage)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
 // CIdList::GetRegion as Start expands it. The name buffer must have 13 bytes: CgsIDToString writes 12 characters and the
@@ -109,13 +109,13 @@ static __forceinline int TrackIdRegion8(CgsID id)
     return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
-// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@
+// FUNCTION: 0x0008c920 ?Start@CB3SingleEventGameOptionsPage@@
 // Opens the event set-up screen: three pick lists, each
 // with a random entry (text 0x2CB) first: the open crash events (+0x1E8 ids, +0x518 texts, +0x6B0 count,
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
 // +0x6B4 cursor) and the open tracks of the chosen region (+0xF0 ids, +0x190 texts, +0x1E0 count, +0x6B8
 // cursor); then the menu for the mode (two or three rows), the title (text 0x181) and the help bar.
-bool C_vt_003ABF1C::Start(int mode)
+bool CB3SingleEventGameOptionsPage::Start(int mode)
 {
     char *p = (char *)this;
     *(int *)(p + 0x20) = mode;
@@ -237,7 +237,7 @@ bool C_vt_003ABF1C::Start(int mode)
 
 // FUNCTION: 0x0008cdb0
 // Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
-void C_vt_003ABF1C::Slot0()
+void CB3SingleEventGameOptionsPage::Slot0()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
@@ -259,11 +259,11 @@ static __forceinline void EventMoveCue()
     g_sfx.Func_141400();
 }
 
-// FUNCTION: 0x0008cdf0 ?Func_8CDF0@C_vt_003ABF1C@@
+// FUNCTION: 0x0008cdf0 ?Func_8CDF0@CB3SingleEventGameOptionsPage@@
 // Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
 // event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
 // move the selection (+0x24 of the +0x26 entries) with the move cue, left/right enter state 1.
-void C_vt_003ABF1C::Func_8CDF0()
+void CB3SingleEventGameOptionsPage::Func_8CDF0()
 {
     char *p = (char *)this;
     unsigned short *selected = (unsigned short *)(p + 0x24);
@@ -328,11 +328,11 @@ static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
 static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
 static const int kStateMode3[1]  = { 2 };               // 0x392824
 
-// FUNCTION: 0x0008d020 ?Func_8D020@C_vt_003ABF1C@@
+// FUNCTION: 0x0008d020 ?Func_8D020@CB3SingleEventGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
 // row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
 // (0x79590 is the same step on the other event screen).
-void C_vt_003ABF1C::Func_8D020()
+void CB3SingleEventGameOptionsPage::Func_8D020()
 {
     CONV_STACK_THIS();
     char *p = (char *)this;
@@ -457,10 +457,10 @@ static __forceinline void InitBodyRange(SMenuBody *b, const COptionRange *range,
     b->m_04 = 0;
 }
 
-// FUNCTION: 0x0008d330 ?ShowMenuThree@C_vt_003ABF1C@@QAEXG@Z
+// FUNCTION: 0x0008d330 ?ShowMenuThree@CB3SingleEventGameOptionsPage@@QAEXG@Z
 // body2 must get a whole InitBodyChoice in each arm, although only m_0e differs.
 // The three-column variant of ShowMenuTwo: a third body (+0x50, kind 5) over the items at +0xc8.
-void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
@@ -494,9 +494,9 @@ void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
     }
 }
 
-// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@
+// FUNCTION: 0x0008d490 ?ShowMenuTwo@CB3SingleEventGameOptionsPage@@
 // The two-column variant of ShowMenu: a second body (+0x3C) with its own items (+0x190) and style (+0x1E0).
-void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
@@ -526,7 +526,7 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
 
 // FUNCTION: 0x0008d590
 // The one-row variant for mode 3: only the list of crash events (+0x518).
-void C_vt_003ABF1C::ShowMenu(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;

@@ -9,7 +9,7 @@ const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, 
 
 // 0xEBE20 (recordlist.cpp): builds the arrow and label sprites of the goal
 // list's rows. page=ECX, widget, count and the text array on the stack (ret 0xC).
-class C_vt_003AB520;
-void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts);
+class CB3TabbedDisplayComponent;
+void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts);
 
 #endif

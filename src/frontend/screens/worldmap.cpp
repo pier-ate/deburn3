@@ -1,4 +1,4 @@
-// The world tour map (C_vt_003AC0D8, g_screenMgr+0xCE0): the globe with the three regions, then a region's places, then
+// The world tour map (CB3CrashNavPage, g_screenMgr+0xCE0): the globe with the three regions, then a region's places, then
 // the events of a place.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -55,7 +55,7 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
 
 // FUNCTION: 0x00074750
 // Sets the header (g_widgetMgr+0xA98) and the help text (+0xD08) for the page: `state` set shows a blank.
-void C_vt_003AC0D8::Func_74750(bool state, bool title)
+void CB3CrashNavPage::Func_74750(bool state, bool title)
 {
     m_12 = state;
     int idA, idB;
@@ -123,7 +123,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
 // three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
 // 1 = vehicles, 4/other = events) and the course panel.
-bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
+bool CB3CrashNavPage::Func_74940(int a, int mode, int b)
 {
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
@@ -212,9 +212,9 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     g_feFade.m_texDict.m_layers[l1].mode = 8;
 }
 
-// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ
+// FUNCTION: 0x00074c60 ?Slot0@CB3CrashNavPage@@UAEXXZ
 // The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
-void C_vt_003AC0D8::Slot0()
+void CB3CrashNavPage::Slot0()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
@@ -460,7 +460,7 @@ void C_vt_003AC0D8::Slot0()
 }
 
 #if 0   // an earlier, wrong version of Slot0 (Func_74750's first argument the other way round); not compiled
-void C_vt_003AC0D8::Slot0()
+void CB3CrashNavPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -743,7 +743,7 @@ void C_vt_003AC0D8::Slot0()
 #endif
 
 // FUNCTION: 0x000755d0
-void C_vt_003AC0D8::Slot1()
+void CB3CrashNavPage::Slot1()
 {
     m_10 = false;
 }

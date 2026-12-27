@@ -46,7 +46,7 @@ extern const float g_k395E88;    // 0x00395E88
 // Raw storage for the polymorphic g_playerFlows.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 
 static int g_sink9;
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
@@ -100,7 +100,7 @@ void CRacer::Retire(int reason)
 
 // 0x242E0: this=ECX, ret 8. esc601: the stand-in reads `this` (the real body calls the virtual
 // Slot44), so LTCG keeps it in ECX like the game (it had regs[-]: OnRaceEvent 0x278B0's this/b swap).
-void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CONV_STACK(event);
     CONV_STACK(racer);
@@ -110,7 +110,7 @@ void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 }
 
 // 0x279C0 (this=EDX), 0x27A60 (this=EDX, returns AL), 0x27920 (this=ESI): shaped like the real bodies.
-void CB3GameMode::ResetForRace() { g_fp(); g_sink = 27; }
+void CB3StageLogic::ResetForRace() { g_fp(); g_sink = 27; }
 CB3HUDManager g_hudManager;
 CRacerSlotRec g_slotCars[8];
 // 0x53D20: state=EAX, this=EDI.
@@ -128,7 +128,7 @@ void CB3HUD::SetState(int s)
 // Globals owned by other TUs.
 CGraphicsManager g_graphicsManager;
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
-#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape2[] = { &g_raceOver, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
                                      g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_752D81 };
@@ -245,7 +245,7 @@ void ProgressReplayHook(CRaceProgress *p)
     g_sink = (int)p;
     g_fp();
 }
-// q31x: 0x26CC0, 0x26D30, 0x26A70, 0x25970 and 0x27500 need no pins any more: they are virtual (CModeRaceSlots, C_vt_003A9170, C_vt_003A99A8).
+// q31x: 0x26CC0, 0x26D30, 0x26A70, 0x25970 and 0x27500 need no pins any more: they are virtual (CModeRaceSlots, CB3OfflineSingleCrashLogic, CB3OfflineRoadRageLogic).
 
 // (q15x) src/score/combo.cpp is a file of its own beside this one (<file>.combo_src.cpp): its headers declare CVehicle again.
 
@@ -263,7 +263,7 @@ bool CB3Game::IsShowingReplay()
     CLink *cur = current;
     if (!cur)
         return false;
-    CB3GameMode *m = cur->mode;
+    CB3StageLogic *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -349,89 +349,89 @@ PIN_FUNC(Func_197920);
 // 0x27670 needs no pin: CModeSlots's own virtual V01 (p562).
 // 0x278B0 needs no pin: CModeSlotsBase's own virtual V23 (esc680).
 
-C_vt_003A9048 g_m1;
-C_vt_003A9170 g_m2;
-C_vt_003A9B18 g_m3;
-C_vt_003A9D50 g_m4;
-C_vt_003A9770 g_m5;
-C_vt_003A99A8 g_m6;
-typedef void (C_vt_003A9170::*PFN_F26C20)();
-PIN_METHOD(C_vt_003A9170, Func_26C20, PFN_F26C20);
+CB3OfflineBurningLapLogic g_m1;
+CB3OfflineSingleCrashLogic g_m2;
+CB3Offline2PRoadRageLogic g_m3;
+CB3OfflineLapEliminatorLogic g_m4;
+CB3OfflineSingleRaceLogic g_m5;
+CB3OfflineRoadRageLogic g_m6;
+typedef void (CB3OfflineSingleCrashLogic::*PFN_F26C20)();
+PIN_METHOD(CB3OfflineSingleCrashLogic, Func_26C20, PFN_F26C20);
 CRaceResult g_result;
 
 
 // esc20: the tiny slot bodies are virtual overrides. A qualified (direct) call keeps each one in
 // the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CB3GameMode *m, C_vt_003A9048 *c48, C_vt_003A9170 *c170,
-    C_vt_003A93E8 *e8, C_vt_003A9770 *c770, CModeSlots *sl, C_vt_003A99A8 *a8, CRacer *racer, CCarEntity *car)
+extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OfflineBurningLapLogic *c48, CB3OfflineSingleCrashLogic *c170,
+    CB3Offline2PCrashPartyLogic *e8, CB3OfflineSingleRaceLogic *c770, CModeSlots *sl, CB3OfflineRoadRageLogic *a8, CRacer *racer, CCarEntity *car)
 {
-    m->CB3GameMode::V22(g_slotSink);
-    g_slotSink += m->CB3GameMode::V14();
-    m->CB3GameMode::V31(racer, g_slotSink);
-    g_slotSink += m->CB3GameMode::SlotActive(g_slotSink);
-    g_slotSink += c48->C_vt_003A9048::V25(g_slotSink, car, car, g_slotSink);
-    g_slotSink += (int)c48->C_vt_003A9048::GetBoostEarnScale();
-    c170->C_vt_003A9170::V00();
-    c170->C_vt_003A9170::V04();
-    c170->C_vt_003A9170::V02();
-    g_slotSink += c170->C_vt_003A9170::V08();
-    g_slotSink += c170->C_vt_003A9170::V25(g_slotSink, car, car, g_slotSink);
-    g_slotSink += c170->C_vt_003A9170::Slot63();
-    g_slotSink += c170->C_vt_003A9170::V10();
-    g_slotSink += e8->C_vt_003A93E8::V10();
-    g_slotSink += c770->C_vt_003A9770::Slot11();
+    m->CB3StageLogic::V22(g_slotSink);
+    g_slotSink += m->CB3StageLogic::V14();
+    m->CB3StageLogic::V31(racer, g_slotSink);
+    g_slotSink += m->CB3StageLogic::SlotActive(g_slotSink);
+    g_slotSink += c48->CB3OfflineBurningLapLogic::V25(g_slotSink, car, car, g_slotSink);
+    g_slotSink += (int)c48->CB3OfflineBurningLapLogic::GetBoostEarnScale();
+    c170->CB3OfflineSingleCrashLogic::V00();
+    c170->CB3OfflineSingleCrashLogic::V04();
+    c170->CB3OfflineSingleCrashLogic::V02();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::V08();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::V25(g_slotSink, car, car, g_slotSink);
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::Slot63();
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::V10();
+    g_slotSink += e8->CB3Offline2PCrashPartyLogic::V10();
+    g_slotSink += c770->CB3OfflineSingleRaceLogic::Slot11();
     sl->CModeSlots::V04();
-    g_slotSink += a8->C_vt_003A99A8::V01();
+    g_slotSink += a8->CB3OfflineRoadRageLogic::V01();
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A9170 *b, C_vt_003A9B18 *c,
-                                                   C_vt_003A9D50 *d, CRacer *racer, CCarEntity *car)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a, CB3OfflineSingleCrashLogic *b, CB3Offline2PRoadRageLogic *c,
+                                                   CB3OfflineLapEliminatorLogic *d, CRacer *racer, CCarEntity *car)
 {
     a->OnRacerResult(racer, &g_result);
     g_sink += a->V10();
     g_sink += a->Slot13();
-    g_sink += a->C_vt_003A9048::V53();
-    a->CB3GameMode::V21(racer, g_sink);
+    g_sink += a->CB3OfflineBurningLapLogic::V53();
+    a->CB3StageLogic::V21(racer, g_sink);
     b->V06();
     g_sink += b->V09();
     g_sink += b->Slot13();
     b->ResetForRace();
-    b->C_vt_003A9170::V20(car);
+    b->CB3OfflineSingleCrashLogic::V20(car);
     g_sink += c->V01();
-    c->C_vt_003A9B18::V67();
+    c->CB3Offline2PRoadRageLogic::V67();
     g_sink += d->V33(g_sink);
     d->ResetForRace();
     g_sink += c->Slot13();
     g_sink += c->V09();
     g_sink += c->CModeRaceSlots::V01();
-    C_vt_003A9770 *e = &g_m5;
+    CB3OfflineSingleRaceLogic *e = &g_m5;
     g_sink += e->Slot13();
     g_sink += a->V09();
     g_sink += a->V01();
     a->CModeSlots::V20(car);
     a->CModeSlotsBase::V23(racer, racer);
     g_sink += b->V33(g_sink);
-    a->C_vt_003A9048::V26(racer);
-    d->C_vt_003A9D50::V26(racer);
-    d->C_vt_003A9D50::V02();
+    a->CB3OfflineBurningLapLogic::V26(racer);
+    d->CB3OfflineLapEliminatorLogic::V26(racer);
+    d->CB3OfflineLapEliminatorLogic::V02();
     a->V03();
     g_sink += b->V01();
     b->Func_26C20();
-    C_vt_003A99A8 *f = &g_m6;
-    f->C_vt_003A99A8::V23(racer, racer);
-    g_sink += f->C_vt_003A99A8::V25(g_sink, car, car, g_sink);
-    f->C_vt_003A99A8::V29(racer);
-    f->C_vt_003A99A8::V67();
-    g_sink += f->C_vt_003A99A8::V33(g_sink);
+    CB3OfflineRoadRageLogic *f = &g_m6;
+    f->CB3OfflineRoadRageLogic::V23(racer, racer);
+    g_sink += f->CB3OfflineRoadRageLogic::V25(g_sink, car, car, g_sink);
+    f->CB3OfflineRoadRageLogic::V29(racer);
+    f->CB3OfflineRoadRageLogic::V67();
+    g_sink += f->CB3OfflineRoadRageLogic::V33(g_sink);
     a->OnQuit();
     b->OnQuit();
     a->ResetForRace();
     a->Func_27700();
     ((CModeSlots *)a)->CModeSlots::V23(racer, racer);
-    a->C_vt_003A9048::V23(racer, racer);
-    b->C_vt_003A9170::V21(racer, g_sink);
-    C_vt_003A99A8 *volatile fv = &g_m6;
+    a->CB3OfflineBurningLapLogic::V23(racer, racer);
+    b->CB3OfflineSingleCrashLogic::V21(racer, g_sink);
+    CB3OfflineRoadRageLogic *volatile fv = &g_m6;
     fv->V19(car);
 }
 

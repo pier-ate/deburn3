@@ -144,10 +144,10 @@ static __forceinline void FormatSignedCount(unsigned short *dst, int value)
     IntToWStr(dst, value, 1, g_thousandSep);
 }
 
-// FUNCTION: 0x000b1a70 ?Func_B1A70@COnlineScreen3ABF9C@@QAEXXZ
+// FUNCTION: 0x000b1a70 ?Func_B1A70@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // Fills the player's own row at the top (rank, value, car and cell callbacks): from the player's leaderboard entry
 // when there is one, else from the saved profile and records.
-void COnlineScreen3ABF9C::Func_B1A70()
+void CB3OnlineRecordsDisplayMenuPage::Func_B1A70()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int ownEntry = lobby->FindOwnRankEntry();
@@ -275,12 +275,12 @@ struct SRankTable
     SRankCellDraw   draws[7][5];        // +0xD38
 };
 
-// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCB3OnlineRecordsDisplayMenuPage@@H@Z
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
 // The grid must be indexed [row][col] with the variable, even where the column is known.
-bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
+bool __stdcall Func_B1EA0(CB3OnlineRecordsDisplayMenuPage *screen, int first)
 {
     char *self = (char *)screen;
     if (RankQueryCount(g_netSession.m_lobby.m_rankQuery) <= 0) {
@@ -391,10 +391,10 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     return true;
 }
 
-// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b2350 ?ShowResultPrompt@CB3OnlineRecordsDisplayMenuPage@@
 // Shows one of two failure texts as a prompt (0: the request failed, else: no entries) and waits for "back".
 // FeSetPrompt must be called in each arm.
-void COnlineScreen3ABF9C::ShowResultPrompt(int second)
+void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
 {
     m_phase = 5;
     g_netSession.m_lobby.m_failed = false;
@@ -420,7 +420,7 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
     CONV_STACK(screen);
     CONV_STACK(mode);
     CONV_STACK(vehicle);
-    COnlineScreen3ABF9C *settingsScreen = (COnlineScreen3ABF9C *)screen;
+    CB3OnlineRecordsDisplayMenuPage *settingsScreen = (CB3OnlineRecordsDisplayMenuPage *)screen;
     char *base = (char *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -493,11 +493,11 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
     return true;
 }
 
-// FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b06f0 ?Func_B06F0@CB3OnlineRecordsDisplayMenuPage@@
 // The screen's first step, also returned to: closes whatever widgets are open, clears the text slots
 // ([7][5] grid; the +0xD38 block holds 3-int cells per grid entry) and opens the menu that asks what to show
 // (the third entry, friends, only when the buddy list is not empty).
-void COnlineScreen3ABF9C::Func_B06F0()
+void CB3OnlineRecordsDisplayMenuPage::Func_B06F0()
 {
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
@@ -555,10 +555,10 @@ void COnlineScreen3ABF9C::Func_B06F0()
 #undef MENU_ITEM
 }
 
-// FUNCTION: 0x000b08a0 ?Func_B08A0@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b08a0 ?Func_B08A0@CB3OnlineRecordsDisplayMenuPage@@
 // From phase 0 to 1: closes whatever widgets are open, lays out the table and its scroll bar, and
 // shows the "please wait" prompt.
-void COnlineScreen3ABF9C::Func_B08A0()
+void CB3OnlineRecordsDisplayMenuPage::Func_B08A0()
 {
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
@@ -603,13 +603,13 @@ void COnlineScreen3ABF9C::Func_B08A0()
     g_widgetMgr.m_w0E70.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
 }
 
-// FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ
+// FUNCTION: 0x000b0ac0 ?Func_B0AC0@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
 // of the current board (boards 5/6 are per track, 7/8 per crash junction): the top, a range, or (page 2
 // with a buddy list) the friends of the buddy list (`pending` is IsFriend's answer); moves on to phase 3, or shows the failure
 // prompt when the request fails (or on a page above 2).
 // Each arm must test its own request, and `i` must be declared before `count`.
-void COnlineScreen3ABF9C::Func_B0AC0()
+void CB3OnlineRecordsDisplayMenuPage::Func_B0AC0()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int index = 0;
@@ -667,11 +667,11 @@ void COnlineScreen3ABF9C::Func_B0AC0()
     }
 }
 
-// FUNCTION: 0x000b0d20 ?Func_B0D20@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b0d20 ?Func_B0D20@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
 // rank on the current board (boards 5/6 are per track, 7/8 per crash junction) and moves
 // on; a failed request shows the failure prompt.
-void COnlineScreen3ABF9C::Func_B0D20()
+void CB3OnlineRecordsDisplayMenuPage::Func_B0D20()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int entryIndex = 0;
@@ -700,11 +700,11 @@ void COnlineScreen3ABF9C::Func_B0D20()
     }
 }
 
-// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b0e50 ?Func_B0E50@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (when on the first page), loads the rows and opens the
 // list.
-void COnlineScreen3ABF9C::Func_B0E50()
+void CB3OnlineRecordsDisplayMenuPage::Func_B0E50()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetRequestStatus()) {
@@ -767,10 +767,10 @@ void COnlineScreen3ABF9C::Func_B0E50()
     }
 }
 
-// FUNCTION: 0x000b1080 ?Func_B1080@COnlineScreen3ABF9C@@QAEXXZ
+// FUNCTION: 0x000b1080 ?Func_B1080@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // Phase 0 (the menu): accept starts the query, back / the 0x10 button leaves with a sound, up/down move
 // the selection.
-void COnlineScreen3ABF9C::Func_B1080()
+void CB3OnlineRecordsDisplayMenuPage::Func_B1080()
 {
     unsigned short *selectedIndex = (unsigned short *)((char *)this + 0xf06);
     unsigned short *entryCount = (unsigned short *)((char *)this + 0xf08);
@@ -819,12 +819,12 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-// FUNCTION: 0x000b1190 ?Func_B1190@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b1190 ?Func_B1190@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
 // to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
 // refill the rows (Func_B1EA0) when it scrolls past the first or last row.
 // The equal ends of the branches must be written out in each.
-void COnlineScreen3ABF9C::Func_B1190()
+void CB3OnlineRecordsDisplayMenuPage::Func_B1190()
 {
     if (g_game.input.MenuAccept(0)) {
         int entry = m_view.pos + m_first;
@@ -965,11 +965,11 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 
-// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b1660 ?Func_B1660@CB3OnlineRecordsDisplayMenuPage@@
 // Builds the table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
 // The first loop must index the cells in full, the second must use the local `first`.
-void COnlineScreen3ABF9C::Func_B1660()
+void CB3OnlineRecordsDisplayMenuPage::Func_B1660()
 {
     char *s = (char *) this;
 #define cells ((SSettingsCell *)(s + 0x20))
@@ -1077,9 +1077,9 @@ void COnlineScreen3ABF9C::Func_B1660()
 #undef colsB
 #undef draws
 
-// FUNCTION: 0x000b0a30 ?Slot0@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b0a30 ?Slot0@CB3OnlineRecordsDisplayMenuPage@@
 // The screen's update: one step per phase (0 menu, 1 to 3 waiting for the server, 4 browsing, 5 failure prompt).
-void COnlineScreen3ABF9C::Slot0()
+void CB3OnlineRecordsDisplayMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -1105,11 +1105,11 @@ void COnlineScreen3ABF9C::Slot0()
     }
 }
 
-// FUNCTION: 0x000b15a0 ?PollBack@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b15a0 ?PollBack@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 5: when the failure prompt is answered, goes back to the menu.
-void COnlineScreen3ABF9C::PollBack()
+void CB3OnlineRecordsDisplayMenuPage::PollBack()
 {
-    C_vt_003AB5A0 *w = &g_widgetMgr.m_w0E70;
+    CB3MessageBoxComponent *w = &g_widgetMgr.m_w0E70;
     if (w->Poll(0, true) == 0) {
         if (m_phase == 0) {
             g_feFade.m_result = 3;

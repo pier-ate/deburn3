@@ -1,4 +1,4 @@
-// The screen that names the kind of event, or the crash event, and shows the panel for it (C_vt_003AC054,
+// The screen that names the kind of event, or the crash event, and shows the panel for it (CB3ChallengeInfoPage,
 // g_screenMgr+0xC0C); probably the one before the start.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -37,10 +37,10 @@ inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// FUNCTION: 0x000722c0 Open@C_vt_003AC054
+// FUNCTION: 0x000722c0 Open@CB3ChallengeInfoPage
 // Becomes the current screen. The title depends on the game mode (slot 13 of the mode object); for the
 // crash modes it is the name of the crash event (texts from 0x549).
-bool C_vt_003AC054::Open(bool canRestart, bool b)
+bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 {
     CLink *link = g_game.current;
     int mode = link->mode->Slot13();
@@ -120,7 +120,7 @@ void FeExitScreenWhenIdle()
 // FUNCTION: 0x00072500
 // While idle: with m_05 the front-end is reset after three seconds in the flow's state; with m_04 pad 0's
 // confirm closes the screen, or pad 1's while g_special is running.
-void C_vt_003AC054::Slot0()
+void CB3ChallengeInfoPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         if (m_05 && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)

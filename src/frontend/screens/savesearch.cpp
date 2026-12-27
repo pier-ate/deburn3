@@ -1,4 +1,4 @@
-// The screen shown while the saved games are looked for at the start (C_vt_003AC0E8, g_screenMgr+0x3184, 0x55C514). When
+// The screen shown while the saved games are looked for at the start (CB3BootMemoryCardPage, g_screenMgr+0x3184, 0x55C514). When
 // there is too little space it offers to go to the console's dashboard to free some.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -59,10 +59,10 @@ bool CPopupView::Show()
     return true;
 }
 
-// FUNCTION: 0x00070cb0 ?Slot0@C_vt_003AC0E8@@UAEXXZ
+// FUNCTION: 0x00070cb0 ?Slot0@CB3BootMemoryCardPage@@UAEXXZ
 // Per-frame update while the popup is up (phase 5): polls the prompt widget for the pressed button
 // and advances the prompt (m_result) or leaves the screen.
-void C_vt_003AC0E8::Slot0()
+void CB3BootMemoryCardPage::Slot0()
 {
     CPopupView *self = (CPopupView *)this;
     if (g_feFade.m_phase != 5)

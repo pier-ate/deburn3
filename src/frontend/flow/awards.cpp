@@ -1,4 +1,4 @@
-// The menu flow's award state (C_vt_003AC15C): after an event it shows, one after the other, what was won: movies,
+// The menu flow's award state (CB3AwardPresentationState): after an event it shows, one after the other, what was won: movies,
 // unlocked cars, Burnout points, goals.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -85,7 +85,7 @@ void FlowRequestState(CFlowCtx2D *ctx)
     g_menuFlow.SetState(kState_100, 0x3D);
 }
 
-// The state's own fields (C_vt_003AC15C keeps them as padding behind CState): a three-way mode and
+// The state's own fields (CB3AwardPresentationState keeps them as padding behind CState): a three-way mode and
 // the step counter of each mode.
 struct CFlowAwardView
 {
@@ -105,15 +105,15 @@ extern bool g_fe_4A1D44;                // 0x004A1D44
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The three step machines.
-void __stdcall FlowStepA(C_vt_003AC15C *state);     // 0x64BD0 (switch on m_stepA)
-void __stdcall FlowStepB(C_vt_003AC15C *state);     // 0x655A0 (switch on m_stepB)
-void __stdcall FlowStepC(C_vt_003AC15C *state);     // 0x65BF0 (switch on m_stepC)
+void __stdcall FlowStepA(CB3AwardPresentationState *state);     // 0x64BD0 (switch on m_stepA)
+void __stdcall FlowStepB(CB3AwardPresentationState *state);     // 0x655A0 (switch on m_stepB)
+void __stdcall FlowStepC(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
 
-// FUNCTION: 0x000649e0 ?OnMessage@C_vt_003AC15C@@UAEXHHHH@Z
+// FUNCTION: 0x000649e0 ?OnMessage@CB3AwardPresentationState@@UAEXHHHH@Z
 // The race-award flow state (g_menuFlow+0x260). Entering it (from the awards, +0x948, or from any
 // other state) picks which step machine runs; a finished one applies the profile and moves on.
 // The ENTER arm must use if / else around FlowRequestState, no `return`.
-void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
+void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 {
     CFlowAwardView *s = (CFlowAwardView *)this;
     switch (msg) {
@@ -222,7 +222,7 @@ struct CCarUnlockScreen
 // The first part of opening the movie screen: makes it current and stops a movie that runs.
 static __forceinline void FlowBBegin()
 {
-    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
@@ -264,7 +264,7 @@ static __forceinline void FlowBFader(int movie)
 
 static __forceinline void FlowBTitle(int text)
 {
-    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_s37E4;
     if (scr.m_keepMusic)
         g_widgetMgr.m_w7580.Func_C3370(false);
     if (text != 0x547 && text != 0xF90)
@@ -319,7 +319,7 @@ extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
 // FlowBBegin with the second fade-in time (FlowStepA case 1).
 static __forceinline void FlowABeginB()
 {
-    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
@@ -331,11 +331,11 @@ static __forceinline void FlowABeginB()
 }
 
 // The whole opening of the movie screen in one piece (CMovieScreen::Play 0x782F0 has the same body). Not used: a
-// readable summary of the parts above. setupMode < 0: no C_vt_003AB478::Setup call; help NULL: no help line.
+// readable summary of the parts above. setupMode < 0: no CB3AwardTextComponent::Setup call; help NULL: no help line.
 static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
                            int setupMode, int setupArg)
 {
-    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
     int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
@@ -381,12 +381,12 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVC_vt_003AC15C@@@Z
-// The award step machine (mode 0 of C_vt_003AC15C): each call shows the next post-race screen and returns; a
+// FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVCB3AwardPresentationState@@@Z
+// The award step machine (mode 0 of CB3AwardPresentationState): each call shows the next post-race screen and returns; a
 // step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
 // car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
 // TAKEDOWN BREAKDOWN; 0x10: the goal screens; 0x13: the profile's unlock movie; then m_2e (done).
-void __stdcall FlowStepA(C_vt_003AC15C *state)
+void __stdcall FlowStepA(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CFlowAwardView *s = (CFlowAwardView *)state;
@@ -524,12 +524,12 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
     return FindCarOfClass(req, plain, cls, cur);
 }
 
-// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVC_vt_003AC15C@@@Z
-// The award step machine of mode 1 (C_vt_003AC15C): each call shows the next post-race screen and
+// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVCB3AwardPresentationState@@@Z
+// The award step machine of mode 1 (CB3AwardPresentationState): each call shows the next post-race screen and
 // returns; a step whose list is empty falls through to the next. 0: unlock movies; 1..5, 7, 9: the car
 // of a class the race unlocked (0x71000); 6, 10: movie screen Play; 8: BURNOUT POINTS; 11: the profile's
 // unlock movie; then m_2e (done).
-void __stdcall FlowStepB(C_vt_003AC15C *state)
+void __stdcall FlowStepB(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CFlowAwardView *s = (CFlowAwardView *)state;
@@ -609,7 +609,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
 // The title block of the last unlock movie (case 8 of FlowStepC with list entry 0): style 7, fixed text.
 static __forceinline void FlowCTitle()
 {
-    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    CB3MoviePage &scr = g_screenMgr.m_s37E4;
     if (scr.m_keepMusic)
         g_widgetMgr.m_w7580.Func_C3370(false);
     g_widgetMgr.m_w0A98.SetText(7, g_textBank->strings[0xCA3]);
@@ -619,11 +619,11 @@ static __forceinline void FlowCTitle()
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVC_vt_003AC15C@@@Z
-// The award step machine of mode 2 (C_vt_003AC15C): like FlowStepB with a shorter list of cars (classes 9, 8,
+// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
+// The award step machine of mode 2 (CB3AwardPresentationState): like FlowStepB with a shorter list of cars (classes 9, 8,
 // 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextList4, then the profile's last
 // unlock movie (list entry 0 counts the profile's movies).
-void __stdcall FlowStepC(C_vt_003AC15C *state)
+void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
     CFlowAwardView *s = (CFlowAwardView *)state;

@@ -43,7 +43,7 @@ void CStateMachine::OnEnter(CState *, int b) { g_smSink = b * 3; g_fp(); }
 
 // 0x36220 (this=ESI, bit=ECX): the matched body of src/render/streaks.cpp.
 #include "race/playerflow.h"
-bool CPlayerFlow::TestFlag(int bit) const
+bool CB3PlayerCameraManager::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }

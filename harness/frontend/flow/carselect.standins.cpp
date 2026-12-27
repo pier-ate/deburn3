@@ -1,4 +1,4 @@
-// Stand-ins for the callees of C_vt_003AC1B8::OnMessage (0x66490), shaped like the originals so that LTCG
+// Stand-ins for the callees of CB3CarSelectState::OnMessage (0x66490), shaped like the originals so that LTCG
 // gives them the game's conventions: SetState (0x146E0: sm and id on the stack, arg in EDI, ret 0xC),
 // CInput::ReleasePlayer (0x219C0: this=EDI, player=BL), CEventRequest::Start (this=EAX),
 // CEventCars::PickRandomCars (0x5FFD0: this=ESI, class on the stack). Plus the data it reads.

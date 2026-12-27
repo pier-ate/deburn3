@@ -108,7 +108,7 @@ static __forceinline void DetachSound(int part, CCarView *other)
     g_trackAudio.Func_14FC30(part, &other->m_matrix->row[3], 100.0f);
 }
 
-static inline int &FlowCounter(CFlowRecord &r) { return *(int *)((char *)&r + 0x1038); }
+static inline int &FlowCounter(CB3CrashAnalyser &r) { return *(int *)((char *)&r + 0x1038); }
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
@@ -430,7 +430,7 @@ void CCarView::Func_125AC0()
 // FUNCTION: 0x00125b30
 // Marks the car as crashed by racer `value`; if that is a local player whose crash is being recorded, their flow record
 // counts the car and is told about it. Remembers the height the crash started at.
-void C_vt_003B1188::Arm(char value, int)
+void CB3VehiclePhysics::Arm(char value, int)
 {
     if (!m_armed) {
         m_armValue = value;
@@ -454,9 +454,9 @@ void C_vt_003B1188::Arm(char value, int)
 // FUNCTION: 0x00125bf0
 // Resets the car: the wheel's front and rear settings, the damage, the model state copied from the definition, the
 // speeds of the swinging parts. The part loop must step `b` and `i` together.
-void C_vt_003B1188::Reset()
+void CB3VehiclePhysics::Reset()
 {
-    CVtCar::Reset();
+    CB3CollidingBody::Reset();
     for (int i = 0; i < m_numWheels; i++) {
         void **p = (void **)((char *)this + 0x894 + i * 0xC0);
         if (i < 2)

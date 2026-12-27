@@ -29,7 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 }
 
 // ---- the driver of cheats.cpp until q2x (tools/filemerge.py) ----
-C_vt_003ABE1C g_screen;
+CB3GenericVSelectPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry_cheats()
 {
     CScreen *s = &g_screen;

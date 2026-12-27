@@ -122,7 +122,7 @@ enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
 // FUNCTION: 0x0007bc60
 // While idle: accept picks the highlighted entry (unless locked), back leaves, up/down move.
-void C_vt_003ABEC4::Slot0()
+void CB3MyBurnoutExtrasPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

@@ -1,4 +1,4 @@
-// A screen that only shows a choice in the message box (C_vt_003ABE5C); also how the screen at 0x55AB68
+// A screen that only shows a choice in the message box (CB3MyBurnoutProfilePage); also how the screen at 0x55AB68
 // (loadprofile.cpp, loading a profile) answers the save system, and FormatUnsigned.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -217,7 +217,7 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
 
 // FUNCTION: 0x0007e960
 // Opens the screen with the message box widget and the title text.
-bool C_vt_003ABE5C::Activate()
+bool CB3MyBurnoutProfilePage::Activate()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_w68F0.Func_D0890(false, 5, 0, 0, 0);
@@ -231,7 +231,7 @@ bool C_vt_003ABE5C::Activate()
 // FUNCTION: 0x0007ea20
 // Per-frame: polls the message box; a choice other than 0xC/0xD leaves the screen with that choice,
 // 0xC leaves it with the back cue.
-void C_vt_003ABE5C::Slot0()
+void CB3MyBurnoutProfilePage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         int r = g_widgetMgr.m_w68F0.Func_D1660(0, 1);

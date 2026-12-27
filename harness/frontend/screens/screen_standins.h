@@ -6,16 +6,16 @@
 //   SS_PLAY       0x141010 CSfxPlayer::Play (channel=EAX, the rest on the stack, ret 0x18)
 //   SS_OPEN       0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8)
 //   SS_SETTEXT    0xC9240 CB3HeadingComponent::SetText (this=ECX, style=EAX, text on the stack, ret 4)
-//   SS_REFRESH    0xD3AF0 C_vt_003AB4A0::Refresh (this=EDI)
+//   SS_REFRESH    0xD3AF0 CB3PromptBarComponent::Refresh (this=EDI)
 //   SS_D4700      0xD4700 CB3PromptsComponent::Func_D4700 (this, a, b on the stack, c=EDX, ret 0xC)
 //   SS_D5AD0      0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX)
-//   SS_SETPROMPT  0xCBDE0 C_vt_003AB5A0::SetPrompt (this on the stack, prompt=ESI, ret 0x10)
-//   SS_PROMPTTEXTS 0xCBE40 C_vt_003AB5A0::SetPromptTexts (this=ECX, flag=AL, 5 stack, ret 0x14)
-//   SS_POLL       0xCD2A0 C_vt_003AB5A0::Poll (this=EDI, player/accept on the stack, ret 8)
-//   SS_E9DA0      0xE9DA0 C_vt_003AB520::Setup (this and six arguments on the stack, ret 0x1C)
+//   SS_SETPROMPT  0xCBDE0 CB3MessageBoxComponent::SetPrompt (this on the stack, prompt=ESI, ret 0x10)
+//   SS_PROMPTTEXTS 0xCBE40 CB3MessageBoxComponent::SetPromptTexts (this=ECX, flag=AL, 5 stack, ret 0x14)
+//   SS_POLL       0xCD2A0 CB3MessageBoxComponent::Poll (this=EDI, player/accept on the stack, ret 8)
+//   SS_E9DA0      0xE9DA0 CB3TabbedDisplayComponent::Setup (this and six arguments on the stack, ret 0x1C)
 //   SS_F0EA0      0xF0EA0 CB3VSelectComponent::Setup (this=ESI, flag=CL, eight on the stack, ret 0x20)
 //   SS_F1160      0xF1160 CB3VSelectComponent::RefreshItem (this and index on the stack, selected=CL, width=XMM5, ret 8)
-//   SS_CD350      0xCD350 C_vt_003AB580::Setup (this=ESI, a=EAX, b=ECX)
+//   SS_CD350      0xCD350 CB3MultiplayerWinsComponent::Setup (this=ESI, a=EAX, b=ECX)
 //   SS_C4AC0      0xC4AC0 CB3EventSummaryComponent::Show (this=EAX, mode on the stack, ret 4)
 //   SS_CA090      0xCA090 CB3HelpBarComponent::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
 //   SS_FINDVEHICLE 0x157720 FindVehicleIndex (cdecl)
@@ -46,7 +46,7 @@
 
 static void (*volatile g_ssClob)();
 static void (*volatile g_ssClob2)();
-static volatile int g_ssSink[64];   // esc359: 64 (C_vt_003AC044 / moviegains / p23_standins index up to 41..48)
+static volatile int g_ssSink[64];   // esc359: 64 (CB3CarSelectPage / moviegains / p23_standins index up to 41..48)
 static volatile float g_ssF[16];
 static float *volatile g_ssPtr;
 
@@ -176,7 +176,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 #endif
 
 #ifdef SS_REFRESH
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     SS_NEED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
@@ -209,7 +209,7 @@ void CB3PromptsComponent::Release() { g_ssSink[15] = 1; ((CSsPinned *)this)->Tou
 #endif
 
 #ifdef SS_SETPROMPT
-void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
+void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(text);
@@ -222,7 +222,7 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
 #endif
 
 #ifdef SS_PROMPTTEXTS
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     CONV_STACK(prompt);
@@ -239,7 +239,7 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
 #endif
 
 #ifdef SS_POLL
-int C_vt_003AB5A0::Poll(char player, bool accept)
+int CB3MessageBoxComponent::Poll(char player, bool accept)
 {
     // A local live across the calls takes ESI, leaving EDI to `this` (ltcg-conventions R3).
     CONV_STACK(player);
@@ -254,8 +254,8 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 #endif
 
 #ifdef SS_E9DA0
-// 0xE9DA0 C_vt_003AB520::Setup: this and six arguments on the stack, ret 0x1C.
-bool C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
+// 0xE9DA0 CB3TabbedDisplayComponent::Setup: this and six arguments on the stack, ret 0x1C.
+bool CB3TabbedDisplayComponent::Setup(int a, int b, int c, int d, int e, int f)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -306,7 +306,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 #ifdef SS_CD350
 #ifdef SS_CD350_SCRATCH
 // Opt-in (ddc, esc244): a and b used only before the first call, so they stay in scratch registers (EAX/ECX).
-bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
 {
     g_ssSink[31] = (int)a->x + (int)b->x + (int)a->y + (int)b->y;
     g_ssClob();
@@ -315,8 +315,8 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     return true;
 }
 #else
-// 0xCD350 C_vt_003AB580::Setup: this=ESI (kept), a and b in EAX/ECX (the game: a=ECX, b=EAX); calls out.
-bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+// 0xCD350 CB3MultiplayerWinsComponent::Setup: this=ESI (kept), a and b in EAX/ECX (the game: a=ECX, b=EAX); calls out.
+bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
 {
     g_ssSink[31] = (int)a->x + (int)b->x;
     g_ssClob();

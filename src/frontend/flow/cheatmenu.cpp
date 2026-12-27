@@ -1,4 +1,4 @@
-// Menu-flow state of the debug/cheat menu (C_vt_003AC100, g_menuFlow+0xA8).
+// Menu-flow state of the debug/cheat menu (CB3InGameCheatState, g_menuFlow+0xA8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,8 +26,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00067760
-// The debug/cheat menu (screen C_vt_003ABF74, g_screenMgr+0xC0); "accept" or "back" go to +0x90.
-void C_vt_003AC100::OnMessage(int msg, int a, int b, int c)
+// The debug/cheat menu (screen CB3InGameCheatPage, g_screenMgr+0xC0); "accept" or "back" go to +0x90.
+void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

@@ -1,4 +1,4 @@
-// The screen in front of a crash event that shows the event's name (C_vt_003AC00C, g_screenMgr+0xC14).
+// The screen in front of a crash event that shows the event's name (CB3CrashIntroPage, g_screenMgr+0xC14).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,7 +37,7 @@ inline float UnplacedConstants194(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x00073ae0
 // Becomes the current screen with the name of the crash event as its title (names from text 0x549 on; 0x47B when
 // it is not in the table). Called by the flow state's handler 0x66C00 on enter.
-bool C_vt_003AC00C::Activate()
+bool CB3CrashIntroPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CLink *link = g_game.current;
@@ -58,7 +58,7 @@ bool C_vt_003AC00C::Activate()
 
 // FUNCTION: 0x00073ba0
 // Waits for player 0 to confirm, or player 1 while the special event link is the current one.
-void C_vt_003AC00C::Slot0()
+void CB3CrashIntroPage::Slot0()
 {
     if (g_feFade.m_phase == 5 &&
         (g_game.input.MenuAccept(0) ||

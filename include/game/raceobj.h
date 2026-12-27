@@ -14,7 +14,7 @@
 #include "gamemodes/task.h"
 #include "track/lapcounter.h"
 
-class CB3GameMode;                        // the rules of a game mode (include/gamemodes/gamemode.h)
+class CB3StageLogic;                        // the rules of a game mode (include/gamemodes/gamemode.h)
 
 // What CB3Game::current points at: the active task, a race or the front end (0x004D4798 g_special is
 // one, and the front-end loader g_frontEnd is stored there too). Its `mode` (+0x1B8) holds the rules of the
@@ -35,7 +35,7 @@ public:
     CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
 
     char       pad004[0x1B8 - 4];
-    CB3GameMode *mode;                    // +0x1B8
+    CB3StageLogic *mode;                    // +0x1B8
     CTask     *owner;                   // +0x1BC (e.g. CB3Game::sub, C_vt_003A962C)
 };
 
@@ -46,13 +46,13 @@ struct CEventInfo
     unsigned __int64 id;                // 0x08
 };
 
-// +0x2E070: the task that runs a series of events, track/series.h's CSeries (vtable 0x3A962C). This is a view
+// +0x2E070: the task that runs a series of events, track/series.h's CB3ChampionshipChallenge (vtable 0x3A962C). This is a view
 // of its data only, so that CB3Game does not need the class; comparisons with CLink::owner cast its address.
 struct CSeriesView
 {
     char        pad[0xC];               // vptr, m_04, m_info
-    CEventInfo *event;                  // +0x0C (0x4D521C) CSeries::m_0c
-    int         stage;                  // +0x10 (0x4D5220) CSeries::m_stage
+    CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_0c
+    int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
 };
 
 struct CB3Game
@@ -60,7 +60,7 @@ struct CB3Game
     CB3Game() {}                        // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructRaceObj
     char        pad0[0x702C];
     // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
-    // bytes after it (C_vt_003AC114 reads [0x13]).
+    // bytes after it (CB3MyBurnoutProfileState reads [0x13]).
     bool        padSwitch[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
     // The frame clock (Init 0x15A60, Update 0x165F0). Must be members: accesses through a cast store in another order.
     int         clock7040[5];           // 0x7040 cleared by Init / Update
@@ -73,7 +73,7 @@ struct CB3Game
     char        pad7069[3];
     CInput      input;                  // 0x706C (0x004AE20C)
     // Also inside this object, but not declared as members here:
-    //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h);
+    //   0x28980 the two CB3PlayerCameraManager objects, g_playerFlows (race/playerflow.h);
     //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h; its m_error is 0x4D1FC0), whose header
     //           needs <xtl.h>, which clashes with the HUD's D3D declarations.
     char        pad1[0x28930 - 0x706C - sizeof(CInput)];

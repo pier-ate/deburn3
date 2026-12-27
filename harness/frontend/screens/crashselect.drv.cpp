@@ -129,8 +129,8 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 
-C_vt_003ABEBC g_screen;
-void C_vt_003ABEBC::Slot1() { g_ssClob(); }
+CB3CrashJunctionSelectPage g_screen;
+void CB3CrashJunctionSelectPage::Slot1() { g_ssClob(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {

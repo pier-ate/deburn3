@@ -1,4 +1,4 @@
-// The "connecting" screen (C_vt_003ABE44): waits for Xbox Live, starts the net session and connects to EA's lobby server.
+// The "connecting" screen (CB3OnlineConnectingPageStorage): waits for Xbox Live, starts the net session and connects to EA's lobby server.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,9 +67,9 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 }
 
-// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@
+// FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
 // Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
-bool COnlineScreen3ABE44::Activate()
+bool CB3OnlineConnectingPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -98,9 +98,9 @@ bool COnlineScreen3ABE44::Activate()
     return true;
 }
 
-// FUNCTION: 0x00096120 ?Activate2@COnlineScreen3ABE44@@
+// FUNCTION: 0x00096120 ?Activate2@CB3OnlineConnectingPage@@
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
-bool COnlineScreen3ABE44::Activate2()
+bool CB3OnlineConnectingPage::Activate2()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -123,9 +123,9 @@ bool COnlineScreen3ABE44::Activate2()
     return true;
 }
 
-// FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@
+// FUNCTION: 0x000962C0 ?StartConnect@CB3OnlineConnectingPage@@
 // Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
-bool COnlineScreen3ABE44::StartConnect()
+bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
@@ -153,8 +153,8 @@ bool COnlineScreen3ABE44::StartConnect()
     return true;
 }
 
-// FUNCTION: 0x000964f0 ?Slot0@COnlineScreen3ABE44@@
-void COnlineScreen3ABE44::Slot0()
+// FUNCTION: 0x000964f0 ?Slot0@CB3OnlineConnectingPage@@
+void CB3OnlineConnectingPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -194,10 +194,10 @@ static __forceinline int PollLinkDrop()
     return status;
 }
 
-// FUNCTION: 0x00096520 ?PollAuth@COnlineScreen3ABE44@@QAEXXZ
+// FUNCTION: 0x00096520 ?PollAuth@CB3OnlineConnectingPage@@QAEXXZ
 // Authentication: phase 0 waits for the Xbox Live link and starts the lobby connection, 1 starts
 // the session and waits for it, 2 waits for the lobby connection.
-void COnlineScreen3ABE44::PollAuth()
+void CB3OnlineConnectingPage::PollAuth()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     if (m_phase == 0) {
@@ -236,8 +236,8 @@ void COnlineScreen3ABE44::PollAuth()
     }
 }
 
-// FUNCTION: 0x000966f0 ?PollConnected@COnlineScreen3ABE44@@
-void COnlineScreen3ABE44::PollConnected()
+// FUNCTION: 0x000966f0 ?PollConnected@CB3OnlineConnectingPage@@
+void CB3OnlineConnectingPage::PollConnected()
 {
     // Called through a pointer: the game's call is virtual (g_netSession.m_lobby.f() would be direct).
     CLobbyClient *lobby = &g_netSession.m_lobby;

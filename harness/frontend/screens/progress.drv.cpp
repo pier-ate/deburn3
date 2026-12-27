@@ -31,11 +31,11 @@ bool CB3BackgroundComponent::Open(int mode)
 void CB3PromptsComponent::Slot0(int arg) {}
 // 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
 void CB3PromptsComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[4] = 1; }
-void C_vt_003ABF44::Slot1() {}
-C_vt_003ABF44 g_screenInst;
+void CB3MyBurnoutProgressPage::Slot1() {}
+CB3MyBurnoutProgressPage g_screenInst;
 
 // 0xD3ad0 SetValue: this=EAX, v on the stack, ret 4 (pads for Layout: NEED).
-void C_vt_003AB5C8::SetValue(int v)
+void CB3ProgressComponent::SetValue(int v)
 {
     CONV_STACK(v);
     ALIGN_NEED();
@@ -44,7 +44,7 @@ void C_vt_003AB5C8::SetValue(int v)
     g_ssSink[13] = v;
 }
 // 0xD3590 Open: v=EAX, this on the stack, ret 4.
-bool C_vt_003AB5C8::Open(int v)
+bool CB3ProgressComponent::Open(int v)
 {
     CONV_STACK_THIS();
     g_ssSink[14] = v;
@@ -52,7 +52,7 @@ bool C_vt_003AB5C8::Open(int v)
     return true;
 }
 // 0xD3860 FreeSprites: this=EBX.
-void C_vt_003AB5C8::FreeSprites()
+void CB3ProgressComponent::FreeSprites()
 {
     static int s_arr[4]; int *p = s_arr;
     for (int n = g_ssSink[15]; n; n--, p++) { g_ssClob(); *p = n; }
@@ -61,14 +61,14 @@ void C_vt_003AB5C8::FreeSprites()
     g_ssSink[17] = (int)this + (int)p;
 }
 // 0xD3060 Layout: this on the stack, ret 4; 8-aligned frame.
-void C_vt_003AB5C8::Layout()
+void CB3ProgressComponent::Layout()
 {
     CONV_STACK_THIS();
     ALIGN_NEED();
     g_ssSink[18] = m_current;
     g_ssClob();
 }
-void C_vt_003AB5C8::Slot0(int arg) {}
+void CB3ProgressComponent::Slot0(int arg) {}
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -80,5 +80,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
-    g_screenInst.C_vt_003ABF44::Slot0();    // virtual slot 0, this=ECX
+    g_screenInst.CB3MyBurnoutProgressPage::Slot0();    // virtual slot 0, this=ECX
 }

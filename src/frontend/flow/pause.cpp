@@ -1,4 +1,4 @@
-// Menu-flow state of the pause menu (C_vt_003AC118).
+// Menu-flow state of the pause menu (CB3PauseState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,11 +37,11 @@
 #include "frontend/menuflow.h"
 #include "frontend/toursetup.h"
 
-// FUNCTION: 0x0006b5b0 ?OnMessage@C_vt_003AC118@@UAEXHHHH@Z
+// FUNCTION: 0x0006b5b0 ?OnMessage@CB3PauseState@@UAEXHHHH@Z
 // ENTER opens the pause menu (without its slide-in when coming from state +0x400 or +0xA8); RESULT handles its
 // choices: 6 go on, 7 start again, 8 start the stage of the series again, 11 leave for the front-end, 0x4C and
 // 0x4D the option screens.
-void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
+void CB3PauseState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -51,8 +51,8 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
             break;
         case 8:
             if (*(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
-                && ((CSeries *)&g_game.series)->m_info->kind == 2) {
-                ((CSeries *)&g_game.series)->LoadStage(g_game.series.stage);
+                && ((CB3ChampionshipChallenge *)&g_game.series)->m_info->kind == 2) {
+                ((CB3ChampionshipChallenge *)&g_game.series)->LoadStage(g_game.series.stage);
                 break;
             }
             // fall through

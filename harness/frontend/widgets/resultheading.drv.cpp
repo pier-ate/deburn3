@@ -11,7 +11,7 @@ void *volatile g_escape4B0[] = { &g_feFade.m_white, &g_feFade.m_progress, &g_feF
 float g_fe_5704D4; 
 void *volatile g_escape4B0b[] = { &g_feFade.m_white, &g_fe_5704D4 };
 
-C_vt_003AB4B0 g_w4B0;
+CB3EventFinishedComponent g_w4B0;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
@@ -19,7 +19,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
     w->Release();
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB4B0 *w)
+extern "C" __declspec(dllexport) void HarnessEntry2(CB3EventFinishedComponent *w)
 {
     w->Func_C4170();
 }

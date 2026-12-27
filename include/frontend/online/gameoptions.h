@@ -1,4 +1,4 @@
-// C_vt_003ABECC (g_screenMgr+0x4CEC..., 0x99510-0x9C330): the online "game setup" screen with a
+// CB3OnlineGameOptionsPageStorage (g_screenMgr+0x4CEC..., 0x99510-0x9C330): the online "game setup" screen with a
 // text-id / option-id list built by BuildOptionList.
 #ifndef FRONTEND_ONLINE_GAMEOPTIONS_H
 #define FRONTEND_ONLINE_GAMEOPTIONS_H
@@ -31,7 +31,7 @@ struct COptionSink
     void OrMid18(int v) { b18[1] = 0; m_18 |= v << 8; }
 };
 
-class COnlineScreen3ABECC : public CScreen
+class CB3OnlineGameOptionsPage : public CScreen
 {
 public:
     void Slot0();
@@ -75,5 +75,5 @@ public:
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
-void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
+void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
 #endif

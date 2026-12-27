@@ -15,7 +15,7 @@ extern float g_camScanSpeedHigh;
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);
 int g_replayCameraBase;
 
-void C_vt_003A93BC::V03(int) { g_sink = 3; }
+void CB3BehaviourAftermath::V03(int) { g_sink = 3; }
 
 // 0x1637C0 AddPoint: the real body is in pathcamera.addpoint.cpp (esc518).
 
@@ -44,7 +44,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 static __declspec(noinline) void IntBusy() { g_sink = (g_sink / g_sink2) << g_sink2; }
 
 // 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.
-int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
+int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
     g_fsink = t0 + dt;
     int k = g_sink;
@@ -97,9 +97,9 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
     return m;
 }
 
-C_vt_003A93BC g_cam;
+CB3BehaviourAftermath g_cam;
 
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A93BC *c, CCamOut *o, float dt)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourAftermath *c, CCamOut *o, float dt)
 {
     c->Update(o, dt);
     g_sink = c->V02(o);

@@ -12,5 +12,5 @@
 # gains with nothing lost.
 #
 #   0x<va of the function to visit first>   # callee it decides, evidence
-0x96A90   # COnlineScreen3ABF84::Slot0 (`and esp,-8` provider): UpdateOnlineScreen 0x8A730 has no frame in the game; in address order the plain virtual 0x88CC0 reaches it first and ours realigns (link 80 -> MATCH, relinks f42m_r11 / f42o_r1)
-0xA66A0   # COnlineScreen3ABFA4::Activate realigns itself in the game (`and esp,-8`); in address order ours trusts its entry (link 81 -> MATCH, 0 lost, relink i7o_d on ltcgfull_i6)
+0x96A90   # CB3OnlineCrashResultsPage::Slot0 (`and esp,-8` provider): UpdateOnlineScreen 0x8A730 has no frame in the game; in address order the plain virtual 0x88CC0 reaches it first and ours realigns (link 80 -> MATCH, relinks f42m_r11 / f42o_r1)
+0xA66A0   # CB3OnlineNewsMenuPage::Activate realigns itself in the game (`and esp,-8`); in address order ours trusts its entry (link 81 -> MATCH, 0 lost, relink i7o_d on ltcgfull_i6)

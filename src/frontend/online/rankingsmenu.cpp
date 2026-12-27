@@ -1,4 +1,4 @@
-// The menu of the online rankings, six entries (COnlineScreen3ABDEC, g_screenMgr+0x6DBC).
+// The menu of the online rankings, six entries (CB3OnlineRankingsMenuPage, g_screenMgr+0x6DBC).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,9 +29,9 @@ inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
 #include "frontend/online/onlinescreens.h"
 #include "frontend/widgetmgr.h"
 
-// FUNCTION: 0x000af4d0 ?Activate@COnlineScreen3ABDEC@@
+// FUNCTION: 0x000af4d0 ?Activate@CB3OnlineRankingsMenuPage@@
 // Called by the online flow states at 0x6F4E8, 0x6F751 and 0x6FB37.
-bool COnlineScreen3ABDEC::Activate()
+bool CB3OnlineRankingsMenuPage::Activate()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x283]);
@@ -58,8 +58,8 @@ bool COnlineScreen3ABDEC::Activate()
     return true;
 }
 
-// FUNCTION: 0x000af610 ?Slot0@COnlineScreen3ABDEC@@
-void COnlineScreen3ABDEC::Slot0()
+// FUNCTION: 0x000af610 ?Slot0@CB3OnlineRankingsMenuPage@@
+void CB3OnlineRankingsMenuPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {

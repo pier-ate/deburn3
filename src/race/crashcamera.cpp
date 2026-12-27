@@ -93,7 +93,7 @@ static __forceinline void FlowAlign16()
     (void)align16;
 }
 
-CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x164830 (defined below)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x164830 (defined below)
 
 // Local views of the parts of the car, entry and record that these helpers read (the shared
 // CFlowCar/CFlowEntry/CFlowRecord declarations only cover the fields other code needed).
@@ -236,7 +236,7 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
 // Advances the record's timer and counts the live entries whose time lies inside [t0, t0 + dt);
 // the one closest to the start (or, failing that, with the highest weight) is flagged and reported
 // to the breaker state once the timer passes 0.25.
-int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
+int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
     CFlowRecordV *r = (CFlowRecordV *)rec;
     int count = 0;
@@ -259,7 +259,7 @@ int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
         }
     }
     if (timer > 0.25f && best) {
-        BreakerAddHit((C_vt_003B122C *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
+        BreakerAddHit((CB3CrashScore *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
         best->m_6A = true;
         r->m_1040 = 0.0f;
     }
@@ -267,7 +267,7 @@ int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
 }
 
 // FUNCTION: 0x00165460
-void CFlowPartState::Init(CPlayerFlow *flow)
+void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
 {
     m_magicB = 0x2B9D6F8;
     m_magicA = 0xFD462907;
@@ -283,7 +283,7 @@ void CFlowPartState::Init(CPlayerFlow *flow)
 }
 
 // FUNCTION: 0x001654c0
-bool CFlowPartState::Start(bool b)
+bool CB3CrashCameraDirector::Start(bool b)
 {
     m_20 = 0;
     m_2C = 0;
@@ -301,14 +301,14 @@ struct CFlowShotCtl
     CMatrix m_look;
 };
 // 0x159E80: sets up a flow camera shot.
-void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2);
 
 // FUNCTION: 0x001654f0
 // Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and
 // hands both to the shot setup. Must be a free function with the entry last, and must use the pointer `pc`.
-void __stdcall FlowStartShot(CFlowPartState *part, CMatrix *out, CFlowEntry *entry)
+void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3ChildBody *entry)
 {
     CONV_STACK(part);
     CONV_STACK(out);
@@ -328,7 +328,7 @@ void __stdcall FlowStartShot(CFlowPartState *part, CMatrix *out, CFlowEntry *ent
 struct __declspec(align(16)) CFlowSnapshotView
 {
     char         pad00[0x84];
-    CFlowEntry  *m_84;                  // +0x84
+    CB3ChildBody  *m_84;                  // +0x84
     char         pad88[0x90 - 0x88];
     CVec4        m_pos;                 // +0x90
     char         padA0[0xB0 - 0xA0];
@@ -361,7 +361,7 @@ static __forceinline void RigStart(CCamRig *rig, int mode, CRigOwner *owner, con
 // FUNCTION: 0x001655a0
 // Restarts the camera rig in the next of the four shot modes: the
 // owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
-void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
+void CB3CrashCameraDirector::Func_1655A0(CCamRig *rig, CRigOwner *owner)
 {
     CONV_STACK(rig);
     CONV_STACK(owner);
@@ -402,18 +402,18 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     RigStart(rig, 4, owner, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
 }
 
-static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
+static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
 {
     return part->Func_1666A0(snap, ctl, e, a, b);
 }
 
 // FUNCTION: 0x00165750
 // Frames the entry's car for the replay camera.
-void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
+void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
     CONV_STACK(leaf);
-    CFlowEntry *entry = (CFlowEntry *)leaf;
+    CB3ChildBody *entry = (CB3ChildBody *)leaf;
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
     CFlowShotCtl ctl;
     ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
@@ -434,11 +434,11 @@ void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
 
 // FUNCTION: 0x00165840
 // Like Build, but starts the camera (mode 0, flag clear) and marks the snapshot as state 2.
-void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
+void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
     CONV_STACK(leaf);
-    CFlowEntry *entry = (CFlowEntry *)leaf;
+    CB3ChildBody *entry = (CB3ChildBody *)leaf;
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
     CFlowShotCtl ctl;
     ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
@@ -460,7 +460,7 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
 
 // FUNCTION: 0x00165940
 // The camera's step for this frame. Its caller is 0x167F50.
-void CFlowPartState::Update(float dt)
+void CB3CrashCameraDirector::Update(float dt)
 {
     if (g_game.IsShowingReplay()) {
         if (m_31)
@@ -493,9 +493,9 @@ static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, floa
         t->f16C = 0.0f;
         break;
     }
-    CPlayerFlow *o = (CPlayerFlow *)t->owner;
+    CB3PlayerCameraManager *o = (CB3PlayerCameraManager *)t->owner;
     o->m_flags &= ~(1ui64 << i170);
-    o = (CPlayerFlow *)t->owner;
+    o = (CB3PlayerCameraManager *)t->owner;
     if (o->m_c44)
         o->m_states[10]->Enter(o->m_context);
     o->m_flags |= PLAYERFLOW_FLAG_400;
@@ -552,9 +552,9 @@ static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, 
         t->f16C = 0.0f;
         break;
     }
-    CPlayerFlow *o = (CPlayerFlow *)t->owner;
+    CB3PlayerCameraManager *o = (CB3PlayerCameraManager *)t->owner;
     o->m_flags &= ~(1ui64 << t->i170);
-    o = (CPlayerFlow *)t->owner;
+    o = (CB3PlayerCameraManager *)t->owner;
     if (o->m_c44)
         o->m_states[10]->Enter(o->m_context);
     o->m_flags |= PLAYERFLOW_FLAG_400;
@@ -572,15 +572,15 @@ struct CFlowCbObj
 };
 bool FlowKindCallback(CFlowCbObj *obj, bool *out);
 
-// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z
+// FUNCTION: 0x001659a0 ?Func_1659A0@CB3CrashCameraDirector@@QAEXM@Z
 // The cuts of the replay's camera: notes in g_game which states the player saw, then (first frame) starts the entry's
 // shot, or (the shot's time is over) re-aims at the fastest car or at the heaviest group, or (the player's own wreck
 // steers or explodes) builds a quick cut. The new shot is checked against the world with a segment cast and installed
 // with a timer blend. The early exits must not all jump to `done`.
-void CFlowPartState::Func_1659A0(float dt)
+void CB3CrashCameraDirector::Func_1659A0(float dt)
 {
     CONV_STACK(dt);
-    CFlowEntry *best;
+    CB3ChildBody *best;
     bool flag = true;
     void *mode = *(void **)((char *)g_session + 0x1B8);
     if (g_fe_5A3759) {
@@ -613,13 +613,13 @@ void CFlowPartState::Func_1659A0(float dt)
 noted:
     if (!(g_game.flag && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
         g_game.b2E21E = true;
-    CFlowRecord *rec = m_record;
+    CB3CrashAnalyser *rec = m_record;
     char *car = (char *)rec->m_entries[rec->m_cur].m_car;
     float f = 0.0f;
     bool built = false;
     float left = m_1C;
     m_1C = left - dt;
-    CFlowSnapshot snap;
+    CB3ClusterRig snap;
     if (m_18 == 0.0f) {
         FlowStartShot(this, (CMatrix *)&snap, &rec->m_entries[rec->m_cur]);
         m_1C = 2.5f;
@@ -684,11 +684,11 @@ noted:
         }
         if (m_20 == 0) {
             FlowSnapCopy((char *)m_540 + 0x10, &snap);
-            CPlayerFlow *flow = m_flow;
+            CB3PlayerCameraManager *flow = m_flow;
             flow->m_timer.i170 = flow->m_c40;
             FlowTimerRestart(&flow->m_timer, 1, f, 6, 0);
         } else {
-            FlowSnapCopy((char *)m_flow + 0x740, (CFlowSnapshot *)((char *)m_540 + 0x10));
+            FlowSnapCopy((char *)m_flow + 0x740, (CB3ClusterRig *)((char *)m_540 + 0x10));
             m_flow->m_flags = 0x80;
             FlowSnapCopy((char *)m_540 + 0x10, &snap);
             FlowTimerStart(&m_flow->m_timer, 1, 7, f, 6, 1);
@@ -722,15 +722,15 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 // FUNCTION: 0x00165f30
 // Replay flow: when the clock is at zero, picks the heaviest leaf and switches the flow to
 // sub-state 6.
-void CFlowPartState::UpdateReplay(float dt)
+void CB3CrashCameraDirector::UpdateReplay(float dt)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING: Update (0x165940) needs it
     if (m_18 == 0.0f) {
         CFlowNode *n = m_record->Func_164920();
         if (n) {
             CFlowLeaf *leaf = m_record->BestLeaf(n);
-            CFlowSnapshot snap;
-            CFlowSnapshot *shot = &snap;        // must go through a pointer
+            CB3ClusterRig snap;
+            CB3ClusterRig *shot = &snap;        // must go through a pointer
             shot->Build(this, leaf);
             FlowSnapCopy((char *)m_540 + 0x10, shot);
             m_flow->Func_167CE0(6);
@@ -745,10 +745,10 @@ void CFlowPartState::UpdateReplay(float dt)
 // again. When the followed car is off the camera's key track (or the camera says so) it switches to the
 // hold state 5 for 1.5 s; in state 5, when the car's route reaches a type-5 node, it starts the flow's
 // timer blend (mode 1, 1 s) from the current pose into a pose 5 units wider and enters sub-state 10.
-void CFlowPartState::Func_165FA0(float dt)
+void CB3CrashCameraDirector::Func_165FA0(float dt)
 {
     if (m_18 == 0.0f) {
-        CFlowSnapshot snap;
+        CB3ClusterRig snap;
         int ctl;
         PickShot(this, &snap, &ctl, &m_record->m_entries[m_record->m_cur], 0, false);
         snap.Func_1664E0(this);
@@ -778,10 +778,10 @@ void CFlowPartState::Func_165FA0(float dt)
     if (!*((bool *)this + 0x32)) {
         char *driver = (char *)m_record->m_entries[m_record->m_cur].m_car->m_driver;
         if (FlowRouteHasType5(*(CFlowRoute **)(*(char **)(driver + 0x18C4) + 4), *(unsigned short *)(driver + 0x18C8), 1)) {
-            CFlowSnapshot snap;
-            FlowSnapCopy(&snap, (CFlowSnapshot *)((char *)m_540 + 0x10));
+            CB3ClusterRig snap;
+            FlowSnapCopy(&snap, (CB3ClusterRig *)((char *)m_540 + 0x10));
             *(float *)(snap.data + 0x74) = 5.0f - *(float *)((char *)m_540 + 0xB4) + *(float *)(snap.data + 0x74);
-            FlowSnapCopy((char *)m_flow + 0x740, (CFlowSnapshot *)((char *)m_540 + 0x10));
+            FlowSnapCopy((char *)m_flow + 0x740, (CB3ClusterRig *)((char *)m_540 + 0x10));
             FlowSnapCopy((char *)m_540 + 0x10, &snap);
             m_flow->m_flags = 0x80;
             FlowTimerStart(&m_flow->m_timer, 1, 7, 1.0f, 6, 0);
@@ -796,7 +796,7 @@ done:
 
 #define FLOWSNAP_F(s, off) (*(float *)((s)->data + (off)))
 
-// The flow owner's shot (the owner is CFlowPartState::m_context) as the frustum set-up reads it.
+// The flow owner's shot (the owner is CB3CrashCameraDirector::m_context) as the frustum set-up reads it.
 struct CFlowTangent
 {
     float m_tan;                        // tangent of a half view angle
@@ -826,7 +826,7 @@ struct CFlowOwner
 // (a false); the out-of-line 0x166DA0 is only called from 0x166790.
 // The owner must be read again into a local after the branch, and the window's horizontal tangent must be copied as a
 // struct.
-static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *snap, bool a)
+static __forceinline float FlowSnapWeight(CB3CrashCameraDirector *part, CB3ClusterRig *snap, bool a)
 {
     CVec2 offset(0.0f, 0.0f);
     CFrustumPlanes planes;
@@ -850,22 +850,22 @@ static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *s
 }
 
 // PickShot for another candidate. Must read the current entry (+0x94 of the camera block) itself.
-static __forceinline int PickOtherShot(CFlowPartState *part, CFlowSnapshot *snap, float *ctl, void *p)
+static __forceinline int PickOtherShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, float *ctl, void *p)
 {
-    return part->Func_1666A0(snap, ctl, *(CFlowEntry **)((char *)p + 0x94), 1, false);
+    return part->Func_1666A0(snap, ctl, *(CB3ChildBody **)((char *)p + 0x94), 1, false);
 }
 
-// FUNCTION: 0x001662a0 ?Func_1662A0@CFlowPartState@@QAE_NPAX@Z
+// FUNCTION: 0x001662a0 ?Func_1662A0@CB3CrashCameraDirector@@QAE_NPAX@Z
 // Re-frame test once the part's clock has run out (p = the part's camera block): scores the current shot, builds the best other candidate and switches to it when it scores
 // more than 1.25x better or the current one is no longer usable (the camera asks for it, or in sub-state
 // 6 the car left its key track). A first-choice candidate with no blend pending is taken outright;
 // otherwise the flow blends to it over 0.75 s (timer mode 1, sub-state 10).
-bool CFlowPartState::Func_1662A0(void *p)
+bool CB3CrashCameraDirector::Func_1662A0(void *p)
 {
     CONV_STACK(p);
-    CFlowSnapshot *cur = (CFlowSnapshot *)((char *)p + 0x10);
+    CB3ClusterRig *cur = (CB3ClusterRig *)((char *)p + 0x10);
     float now = FlowSnapWeight(this, cur, false);
-    CFlowSnapshot snap;
+    CB3ClusterRig snap;
     FlowSnapCopy(&snap, cur);
     float score;
     int r = PickOtherShot(this, &snap, &score, p);
@@ -893,7 +893,7 @@ bool CFlowPartState::Func_1662A0(void *p)
 #define FLOWPART_CTX(p) (*(char **)((char *)(p)->m_context + 0x40))
 
 // Whether `pos` has left the key track of the record's current car. The slot must go through an int local.
-static __forceinline bool FlowOffTrack(CFlowPartState *part, const CVec4 &pos)
+static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4 &pos)
 {
     int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_19BC;
     return Func_162440(pos, slot);
@@ -903,7 +903,7 @@ static __forceinline bool FlowOffTrack(CFlowPartState *part, const CVec4 &pos)
 // Final setup of the chosen shot: re-runs the shot setup
 // in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
 // part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.
-float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
+float CB3ClusterRig::Func_1664E0(CB3CrashCameraDirector *part)
 {
     CONV_STACK(part);
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
@@ -930,7 +930,7 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // FUNCTION: 0x001666a0
 // Picks the distance triple for the part's state (close-ups while the flow is in an early state or
 // the replay is showing, wide otherwise) and forwards to Func_166790. Must be called through PickShot.
-int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
+int CB3CrashCameraDirector::Func_1666A0(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
 {
     CONV_STACK(snap);
     CONV_STACK(ctl);
@@ -985,7 +985,7 @@ struct CFlowKeyInfo
 // those before the first unusable one if that scores at least as well; when every candidate is usable
 // (and the mode is not a 6/3/4/5 one and +0x1048 is clear) a random one. *out = the score;
 // returns 0 (none usable), 1 or 2.
-int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3,
+int CB3CrashCameraDirector::Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3,
                                 int keep, bool b)
 {
     CONV_STACK(snap);
@@ -1012,10 +1012,10 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     bool noneOk = true;
     bool allOk = true;
     bool ok[16];
-    CFlowSnapshot cand[16];
+    CB3ClusterRig cand[16];
     int i;                              // must be one counter for both loops
     for (i = 0; i < 16; i++) {
-        CFlowSnapshot *cs = &cand[i];
+        CB3ClusterRig *cs = &cand[i];
         CVec4 pos;
         pos.v = e->node.m_sphere.v;     // must copy the .v member
         FlowShotSetup(0, &pos, angle, (CMatrix *)cs, 4, e, f1, f2, f3, 0.0f, &ctl, &look,
@@ -1079,7 +1079,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     }
     if (allOk) {
         CLink *cur = g_game.current;
-        CB3GameMode *mode;
+        CB3StageLogic *mode;
         if ((cur == 0 || (mode = cur->mode) == 0 ||
              (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4 && mode->V37() != 5)) &&
             !FLOWREC_BYTE(m_record, 0x1048)) {
@@ -1101,7 +1101,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
 
 // FUNCTION: 0x00166c30
 // Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a type-5 node.
-bool CFlowPartState::Func_166C30(CKeyCtx *ctx)
+bool CB3CrashCameraDirector::Func_166C30(CKeyCtx *ctx)
 {
     unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C8;
     return (7 & ((CFlowKeyInfo *)KeyLookup(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
@@ -1157,7 +1157,7 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CKeyCtx *ctx, CFlowKe
 // FUNCTION: 0x00166c90
 // True while the place at `ctx` is no lower than g_k3879E4 (-3) below the second road point of the key it is on; false
 // for keys that are unused.
-bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
+bool CB3CrashCameraDirector::Func_166C90(CKeyCtx *ctx)
 {
     CFlowDriver *d;
     d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
@@ -1173,7 +1173,7 @@ bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
 
 // FUNCTION: 0x00166d60
 // Whether the place at `p` has left the key track of the record's current car.
-bool CFlowPartState::Func_166D60(void *p)
+bool CB3CrashCameraDirector::Func_166D60(void *p)
 {
     int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
     return Func_162440(*(const CVec4 *)p, c);
@@ -1188,10 +1188,10 @@ struct __declspec(align(16)) AlignedPlanes
 // Builds the view frustum for a snapshot (field of view from +0xB8, or the key's own window when `a`
 // is false) and returns the flow weight of the entries inside it: through the step callback when
 // `b`, else through the sphere-tree query.
-float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
+float CB3CrashCameraDirector::Func_166DA0(bool a, CB3ClusterRig *snap, bool b)
 {
     CONV_STACK(b);
-    CFlowPartState *part = this;
+    CB3CrashCameraDirector *part = this;
     CVec2 offset(0.0f, 0.0f);           // no shift off the view axis
     CVec2 window;                       // half extents: tan(fov / 2), and that over the aspect ratio
     FlowAlign16();

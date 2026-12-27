@@ -5,10 +5,10 @@
 
 #include "track/racetasks.h"
 
-CTournament g_tournament;
+CB3TurnBasedCrashChallenge g_tournament;
 volatile int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CTournament *t)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3TurnBasedCrashChallenge *t)
 {
     t->Slot0();
     if (t->Slot1())

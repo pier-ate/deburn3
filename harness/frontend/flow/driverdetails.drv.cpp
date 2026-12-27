@@ -2,7 +2,7 @@
 #define FLOWSCR_818F0
 #include "flowscreen_standins.h"
 
-C_vt_003AC1BC g_state300;
+CB3MyBurnoutStatsState g_state300;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

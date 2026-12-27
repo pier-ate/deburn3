@@ -66,32 +66,32 @@ CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The team-crash rules objects for one and two players (game modes inside g_game).
-class CB3GameMode;
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C
-#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3GameMode *)  // 0x004D4DA4
+class CB3StageLogic;
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
+#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
 
 // The race rules objects (game modes inside g_game) of the multi-car and team races, by the request's rule (m_rules[0] for the
 // first, m_rules[1] for the second); placeholder names. All of them, and the set-ups and owners, must stay places in g_game,
 // not globals of their own: SetupMultiRace depends on it.
-#define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3GameMode *)  // 0x004D4B40
-#define g_multiRules1 IN_OBJECT(g_game, 0x2d9ec, CB3GameMode *)  // 0x004D4B8C
-#define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3GameMode *)  // 0x004D4C28
-#define g_multiRules3 IN_OBJECT(g_game, 0x2dafc, CB3GameMode *)  // 0x004D4C9C
-#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8 the single race's second rules object
-#define g_teamRules0 IN_OBJECT(g_game, 0x2dcb4, CB3GameMode *)  // 0x004D4E54
-#define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3GameMode *)  // 0x004D4EA0
-#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4
-#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC
+#define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
+#define g_multiRules1 IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C
+#define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
+#define g_multiRules3 IN_OBJECT(g_game, 0x2dafc, CB3StageLogic *)  // 0x004D4C9C
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
+#define g_teamRules0 IN_OBJECT(g_game, 0x2dcb4, CB3StageLogic *)  // 0x004D4E54
+#define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 
 // The online rules objects, by the request's online rule (m_rules[2]).
-#define g_onlineRules0 IN_OBJECT(g_game, 0x2dd74, CB3GameMode *)  // 0x004D4F14
-#define g_onlineRules1 IN_OBJECT(g_game, 0x2ddd8, CB3GameMode *)  // 0x004D4F78
-#define g_onlineRules2 IN_OBJECT(g_game, 0x2de5c, CB3GameMode *)  // 0x004D4FFC
-#define g_onlineRules3 IN_OBJECT(g_game, 0x2ded0, CB3GameMode *)  // 0x004D5070
-#define g_onlineRules4 IN_OBJECT(g_game, 0x2df44, CB3GameMode *)  // 0x004D50E4
-class CSingleRace;                      // the task of a race outside a series (vtable 0x3A987C, track/gamedata.cpp): owns all set-ups but 0x5F0A0's
-#define g_singleRace IN_OBJECT(g_game, 0x2e068, CSingleRace *)  // 0x004D5208
+#define g_onlineRules0 IN_OBJECT(g_game, 0x2dd74, CB3StageLogic *)  // 0x004D4F14
+#define g_onlineRules1 IN_OBJECT(g_game, 0x2ddd8, CB3StageLogic *)  // 0x004D4F78
+#define g_onlineRules2 IN_OBJECT(g_game, 0x2de5c, CB3StageLogic *)  // 0x004D4FFC
+#define g_onlineRules3 IN_OBJECT(g_game, 0x2ded0, CB3StageLogic *)  // 0x004D5070
+#define g_onlineRules4 IN_OBJECT(g_game, 0x2df44, CB3StageLogic *)  // 0x004D50E4
+class CB3SingleChallenge;                      // the task of a race outside a series (vtable 0x3A987C, track/gamedata.cpp): owns all set-ups but 0x5F0A0's
+#define g_singleRace IN_OBJECT(g_game, 0x2e068, CB3SingleChallenge *)  // 0x004D5208
 // The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
 // online games all the first of theirs.
 enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE = 6, OFFLINE_BURNING_LAP = 8 };

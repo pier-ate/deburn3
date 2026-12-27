@@ -16,11 +16,11 @@ ARRAY-END 0xd02b2 0xd0328 0x4dbe2       # s_textWindow, s_signStyle: statics the
 UNLISTED 0x3a3e7c-0x3a3e80      # corona.cpp: string table of FxInit17EE00
 UNLISTED 0x35d6a8-0x360a00      # the D3D library's own globals (device, dirty flags, constant shadow)
 NAME game:0xed140               # CB3TableComponent::Release = Func_ED140 (slot 1)
-WRONG-SLOT 0x3aae48[2] 0x3aae48[4]      # table built from the harness driver's short C_vt_003AAE48 (environment.drv.cpp stand-in)
+WRONG-SLOT 0x3aae48[2] 0x3aae48[4]      # table built from the harness driver's short CB3MemoryManagerXBox (environment.drv.cpp stand-in)
 UNLISTED 0x7546f0-0x754c78     # function-local statics and their guards
 UNLISTED game:0x407164 game:0x407178 game:0x4a32f0 game:0x4a32f4     # globe.cpp kUvSel: the zero corners, same places
 UNLISTED 0x570f10-0x570f28     # scrolltext.cpp s_textWindow
-UNLISTED 0x8f4a4 0x6972c 0x1bbaf3       # eatos day table end, C_vt_003AC1AC s_itemArg, C_vt_003AC6F8 static
+UNLISTED 0x8f4a4 0x6972c 0x1bbaf3       # eatos day table end, CB3MyBurnoutSettingsState s_itemArg, C_vt_003AC6F8 static
 
 LIB 0x1cf351 _XGMatrixPerspectiveFovLH@20
 LIB 0x1cf3e4 _XGMatrixReflect@8

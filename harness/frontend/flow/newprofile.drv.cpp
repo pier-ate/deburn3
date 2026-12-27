@@ -1,5 +1,5 @@
-// Harness driver for src/frontend/flow/newprofile.cpp (0x68620 C_vt_003AC1C0::OnMessage).
-// Shaped like C_vt_003AC1EC's driver (same g_saveFlow update, SetState and Release callees).
+// Harness driver for src/frontend/flow/newprofile.cpp (0x68620 CB3MyBurnoutProfileCreateNewState::OnMessage).
+// Shaped like CB3MyBurnoutProfileSaveState's driver (same g_saveFlow update, SetState and Release callees).
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -11,7 +11,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -30,7 +30,7 @@ static volatile int g_sink[24];
 void *volatile g_escape1C0[] = { &g_race_2D09C };
 
 // 0x7CD40 FeProfileScreenStart: screen=ESI (kept).
-bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
+bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -39,7 +39,7 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
     return g_sink[2] != 0;
 }
 // 0x7DEE0 FeProfileNameEntered: screen=ESI (kept).
-void FeProfileNameEntered(C_vt_003ABEF4 *screen)
+void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -47,14 +47,14 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen)
     g_sink[4] = (int)screen;
 }
 // 0x7DFA0 FeProfileNameConfirm: screen=EAX.
-void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
+void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     g_sink[5] = (int)screen;
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
 // 0x7DBD0 FeProfileMenuKey: key=EAX, screen=ECX.
-void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
+void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
     g_sink[6] = key;
     g_sink[7] <<= (int)screen;
@@ -62,7 +62,7 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
     g_clob();
 }
 // 0x7D8B0 FeProfileMenuSetup: mode=EDI, screen=ESI (both kept).
-void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -72,10 +72,10 @@ void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     g_sink[11] = mode;
 }
 // 0xD1440 Release (slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
-void CB3MessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
+void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
 
-C_vt_003AC1C0 g_state398;
+CB3MyBurnoutProfileCreateNewState g_state398;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

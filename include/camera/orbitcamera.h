@@ -30,7 +30,7 @@ struct CFollowDrv
 };
 
 // Slots: 0 0x15B160, 1 0x20CD0, 2 0x15F0A0 (ret 4), 3 0x249B0 (ret 4), 4 0x15F270 (ret 8).
-class C_vt_003A94FC : public CCameraBase
+class CB3BehaviourRotate : public CCameraBase
 {
 public:
     virtual bool V02(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane

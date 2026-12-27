@@ -1,4 +1,4 @@
-// Widget C_vt_003AB5C8 (g_widgetMgr+0x6548, size 0xd8): a 3 x 3 grid of labelled entries
+// Widget CB3ProgressComponent (g_widgetMgr+0x6548, size 0xd8): a 3 x 3 grid of labelled entries
 // (text pairs built from the settings tables at 0x44D170) with a background panel.
 #ifndef FRONTEND_MEDALPROGRESS_H
 #define FRONTEND_MEDALPROGRESS_H
@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "frontend/scrollbar.h"         // CFeSprite
 
-class C_vt_003AB5C8 : public CFeWidget
+class CB3ProgressComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);
@@ -34,6 +34,6 @@ public:
     int           m_current;            // +0xD4
 };
 
-typedef char CheckSize_C_vt_003AB5C8[sizeof(C_vt_003AB5C8) == 0xd8 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5C8[sizeof(CB3ProgressComponent) == 0xd8 ? 1 : -1];
 
 #endif

@@ -1,4 +1,4 @@
-// An options menu with two on/off rows (C_vt_003AC04C), the second one for an icon of the in-race display.
+// An options menu with two on/off rows (CB3MyBurnoutSettingsGameplayPage), the second one for an icon of the in-race display.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -59,7 +59,7 @@ struct CMenuScreenView
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
 // The cursor pair must be written through the pointer `l`.
-bool C_vt_003AC04C::Func_84E20()
+bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
 {
     CMenuScreenView *v = (CMenuScreenView *)this;
     SetCurrentScreen(this);
@@ -97,7 +97,7 @@ bool C_vt_003AC04C::Func_84E20()
 
 // FUNCTION: 0x00084f90
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
-void C_vt_003AC04C::Slot0()
+void CB3MyBurnoutSettingsGameplayPage::Slot0()
 {
     if (g_feFade.m_phase != 5) {
         return;

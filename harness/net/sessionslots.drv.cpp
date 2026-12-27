@@ -55,7 +55,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void CBuddyClient::Destroy() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }     // this=ESI
 void CNetSession::Func_1B7CC0() { g_fp(); g_sink = m_numPlayers; g_sink = m_localPlayerId; }  // this=ESI
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX

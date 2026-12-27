@@ -1,5 +1,5 @@
-// An event set-up screen (C_vt_003AC0F8, g_screenMgr+0x2A08): region, track and a number, or a crash event, much like
-// C_vt_003ABF1C but with another choice of tracks. Also the initialisers of menu options, two random picks of a track,
+// An event set-up screen (CB3MultiplayerGameOptionsPage, g_screenMgr+0x2A08): region, track and a number, or a crash event, much like
+// CB3SingleEventGameOptionsPage but with another choice of tracks. Also the initialisers of menu options, two random picks of a track,
 // and CMenuScreen::Reset.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -229,7 +229,7 @@ bool CScreenView2A08::Func_78DD0(int value)
     }
     if (F(int, 0x6B8) >= F(int, 0x1E0))
         F(int, 0x6B8) = 0;
-    C_vt_003AC0F8 *screen = (C_vt_003AC0F8 *)this;
+    CB3MultiplayerGameOptionsPage *screen = (CB3MultiplayerGameOptionsPage *)this;
     switch (F(int, 0x20)) {
     case 2:
     case 3:
@@ -252,7 +252,7 @@ bool CScreenView2A08::Func_78DD0(int value)
 
 // FUNCTION: 0x00079320
 // Slot 0: while the screen is idle, run the mode's update (0 and 1 are the two modes).
-void C_vt_003AC0F8::Slot0()
+void CB3MultiplayerGameOptionsPage::Slot0()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
@@ -267,11 +267,11 @@ void C_vt_003AC0F8::Slot0()
     }
 }
 
-// FUNCTION: 0x00079360 ?Func_79360@C_vt_003AC0F8@@
+// FUNCTION: 0x00079360 ?Func_79360@CB3MultiplayerGameOptionsPage@@
 // Mode 0 of the screen: accept picks the highlighted entry (an event list for modes 2
 // and 3, a plain list otherwise) and leaves with a sound, back leaves with the back sound, up/down
 // move the selection (+0x24 of the +0x26 entries) and left/right call the other handler.
-void C_vt_003AC0F8::Func_79360()
+void CB3MultiplayerGameOptionsPage::Func_79360()
 {
     char *p = (char *)this;
     if (g_game.input.MenuAccept(0)) {
@@ -362,11 +362,11 @@ static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 
 template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@
+// FUNCTION: 0x00079590 ?Func_79590@CB3MultiplayerGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
 // row's value (wrapping), refreshes its item and, for the region row, rebuilds the track list.
 // The `profile` local must come before `region`.
-void C_vt_003AC0F8::Func_79590()
+void CB3MultiplayerGameOptionsPage::Func_79590()
 {
     CONV_STACK_THIS();
     void *p = this;
@@ -477,7 +477,7 @@ void C_vt_003AC0F8::Func_79590()
 // FUNCTION: 0x00079880
 // The second option must get a whole InitChoiceInl in each arm, although only m_0e differs.
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
-void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
@@ -513,7 +513,7 @@ void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
 
 // FUNCTION: 0x00079a00
 // The two-column variant of ShowMenuThreeCols (no third option, two items).
-void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;
@@ -544,7 +544,7 @@ void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
 // FUNCTION: 0x00079b20
 // The one-column variant of ShowMenuThreeCols for modes 2 and 3 (header text 0x14D, or 0x14E in mode 3):
 // a single choice option, one item. Caller 0x78DD0 passes count 0.
-void C_vt_003AC0F8::ShowMenuOneCol(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
 {
     CONV_STACK(count);
     char *p = (char *)this;

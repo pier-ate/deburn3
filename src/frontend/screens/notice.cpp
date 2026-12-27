@@ -1,4 +1,4 @@
-// The notice / intro-movie screen (g_screenMgr+0x37F8, 0x55CB88). Menu-flow states (C_vt_003AC1E0 0x67880 and others)
+// The notice / intro-movie screen (g_screenMgr+0x37F8, 0x55CB88). Menu-flow states (CB3LogoVideosState 0x67880 and others)
 // show it with text 0xF90 (the intro movies) or the number of a message text.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -85,11 +85,11 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@
+// FUNCTION: 0x00086f70 ?Show@CB3PlayVideoPage@@
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
 // is shown as a message in the caption widget. Returns true. The backdrop's rectangle must be float pairs, not
 // CVec2, and its texture must be read before FeFaderBegin.
-bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
     SetCurrentScreen(this);
@@ -140,13 +140,13 @@ static __forceinline void NoticeAcceptCue()
     g_sfx.Func_141440();
 }
 
-// FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@UAEXXZ
+// FUNCTION: 0x000871d0 ?Slot0@CB3PlayVideoPage@@UAEXXZ
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
 // to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
 // fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
 // screen and the movie and report the result (3 = finished, 4 = skipped). The equal stores in both result arms
 // at the end, and their order, must stay.
-void C_vt_003AC06C::Slot0()
+void CB3PlayVideoPage::Slot0()
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
     if (g_feFade.m_phase != 5)

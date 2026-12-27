@@ -32,8 +32,8 @@
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
-// FUNCTION: 0x00159c00 ?V03@C_vt_003A93BC@@UAEXH@Z
-void C_vt_003A93BC::V03(int)
+// FUNCTION: 0x00159c00 ?V03@CB3BehaviourAftermath@@UAEXH@Z
+void CB3BehaviourAftermath::V03(int)
 {
     m_fixed = false;
 }
@@ -123,7 +123,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     int c4 = v->m_c4;
     CVec4 r;
     if (v->m_d0) {
-        CFlowRecord *rec = &g_flowRecords[c4];
+        CB3CrashAnalyser *rec = &g_flowRecords[c4];
         CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
         r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
@@ -134,7 +134,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     Resume(*(float *)&b);
 }
 
-struct CFlowEntry;
+struct CB3ChildBody;
 struct CFlowShotCtl;
 
 struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
@@ -253,7 +253,7 @@ void CCamRig::Resume(float dt)
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
 // out: the rig, six: the camera kind (m_c8), e: its subject's owner, a: height, b: distance, c: pitch, ctl: the shot's basis,
 // idx: the flow record, one1: use the key line (d0), one2: `noGround`.
-void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
 {
@@ -261,7 +261,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
     CCamRig *rig = (CCamRig *)out;
     CRigStartView *v = (CRigStartView *)((CCamRig *)out);
-    CFlowRecord *rec;
+    CB3CrashAnalyser *rec;
     rig->m_b0 = fov;
     rig->m_b8 = c;
     rig->m_mode = mode;
@@ -362,7 +362,7 @@ void CCamRig::Refresh()
     if (m_mode == 0) {
         CVec4 r;
         if (v->m_d0) {
-            CFlowRecord *rec = &g_flowRecords[v->m_c4];
+            CB3CrashAnalyser *rec = &g_flowRecords[v->m_c4];
             r.v = KeyPoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {
             r.v = SnapToGround(p, v->m_c4).v;
@@ -522,7 +522,7 @@ void CCamRig::Export(CCamOut *out)
 // FUNCTION: 0x0015b270
 // Fills the output record from the rig's pose; while the rig is not frozen, re-places the output
 // along its view direction by the distance to the target.
-bool C_vt_003A93D0::Fill(CCamOut *out)
+bool CB3BehaviourCluster::Fill(CCamOut *out)
 {
     CMatrix *m = &m_mat;
     GetQuatOf(out->quat, *m);
@@ -554,7 +554,7 @@ void CCameraBase::V00()
     ((char *)this)[4] = 0;
 }
 
-// The 0xD1 bytes of a CFlowSnapshot as FlowSnapCopy (0x0015B170, at the end of the file) copies them.
+// The 0xD1 bytes of a CB3ClusterRig as FlowSnapCopy (0x0015B170, at the end of the file) copies them.
 struct SSnapView
 {
     CVec4 v[8];                 // +0x00
@@ -565,11 +565,11 @@ struct SSnapView
     int   t[8];                 // +0xB0
     char  last;                 // +0xD0
 };
-// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z
+// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVCB3BehaviourCluster@@M@Z
 // Critically damped step (Game Programming Gems 4's SmoothCD) of the pose (m_ac, m_c0, m_c4, m_c8) towards the
 // goal (m_18c, m_1a0, m_1a4, m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within
 // 180 degrees of the current angle. `step` must be one variable that is set twice, and `wrap` a statement of its own.
-void CamReseed(C_vt_003A93D0 *cam, float dt)
+void CamReseed(CB3BehaviourCluster *cam, float dt)
 {
     CVec4 cur;
     cur.x = cam->m_ac;
@@ -612,7 +612,7 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0015b540 ?V04@C_vt_003A93D0@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x0015b540 ?V04@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
 // Updates the camera for one frame: exports the rig pose, re-places the output along its view
 // direction by the distance to the followed car's eye (stored in m_1e0), and while following (mode 3) pulls
 // the rig position to the output position (0.1 m along the line to it unless it is already there).
@@ -620,7 +620,7 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
 struct CRigEyeLive { char pad00[0x30]; CVec4 m_pos; };
 struct CRigEyeSubj { char pad00[0x204]; CRigEyeLive *m_live; };
 struct CRigEyeOwner { char pad00[0x40]; CRigEyeSubj *m_40; };
-void C_vt_003A93D0::V04(CCamOut *out, float dt)
+void CB3BehaviourCluster::V04(CCamOut *out, float dt)
 {
     if (m_dc == 0) {
         CamReseed(this, dt);
@@ -658,10 +658,10 @@ void C_vt_003A93D0::V04(CCamOut *out, float dt)
 
 #pragma inline_depth()
 
-// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
+// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCB3ClusterRig@@@Z
 // Copies a flow snapshot and returns dst. Must stay `extern inline` with the source last: the caller Func_166790 0x166790
 // depends on it.
-extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
+extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3ClusterRig *src)
 {
     const SSnapView *s = (const SSnapView *)src;
     SSnapView *d = (SSnapView *)dst;

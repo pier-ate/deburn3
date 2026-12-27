@@ -1,4 +1,4 @@
-// A menu screen that its flow state fills in (C_vt_003ABE1C). Entries can be for one controller only.
+// A menu screen that its flow state fills in (CB3GenericVSelectPage). Entries can be for one controller only.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +34,7 @@ inline float UnplacedConstants201(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x000765e0
 // Becomes the current screen: counts the connected pads, fills in the entries (`enabled` really means locked), then
 // sets up the list, the title and the prompts. Called by the flow states after they set m_cursor (e.g. 0x6A0A0).
-bool C_vt_003ABE1C::Activate()
+bool CB3GenericVSelectPage::Activate()
 {
     SetCurrentScreen(this);
     char connectedPads = 0;
@@ -63,11 +63,11 @@ bool C_vt_003ABE1C::Activate()
     return true;
 }
 
-// FUNCTION: 0x00076740 ?Slot0@C_vt_003ABE1C@@UAEXXZ
-// The per-frame update (as C_vt_003ABE2C::Slot1 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
+// FUNCTION: 0x00076740 ?Slot0@CB3GenericVSelectPage@@UAEXXZ
+// The per-frame update (as CB3MultiplayerModeSelectPage::Slot1 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
 // when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item; `enabled` is
 // really a disabled flag), back and up/down.
-void C_vt_003ABE1C::Slot0()
+void CB3GenericVSelectPage::Slot0()
 {
     char active = 0;
     CPad *pad = g_game.input.pads;
@@ -125,6 +125,6 @@ void C_vt_003ABE1C::Slot0()
 }
 
 // Slot 1 is NullFunction (0x20CD0) in the vtable.
-void C_vt_003ABE1C::Slot1()
+void CB3GenericVSelectPage::Slot1()
 {
 }

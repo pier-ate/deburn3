@@ -16,11 +16,11 @@ extern const float g_k3A7F34 = 10.0f;
 void *volatile g_escape578[] = { &g_feLobby, &g_widgetMgr.m_w60C0.m_phys, &g_widgetMgr.m_w60C0.m_a4, &g_widgetMgr.m_w60C0.m_slotB,
                                  &g_feFade.m_progress, &g_feFade.m_phase };
 
-C_vt_003AB578 g_w578;
+CB3CarStatsComponent g_w578;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int slot, float dt)
 {
-    reinterpret_cast<C_vt_003AB578 *>(0x556358)->Open(slot != 0);   // OpenCarShow: esi = 0x556358, push bool (esc251, ddc)
+    reinterpret_cast<CB3CarStatsComponent *>(0x556358)->Open(slot != 0);   // OpenCarShow: esi = 0x556358, push bool (esc251, ddc)
     g_w578.Init();                  // 0x60A76: lea eax,[edi+0x6428]
     w->Release();
     w->Slot0(*(int *)&dt);

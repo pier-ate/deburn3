@@ -95,7 +95,7 @@ public:
     int   m_numB;                       // +0xAC
     char  padB0[0x1B8 - 0xB0];
     // Added for 0x5FB20/0x5FD30 (the set-ups are CLink-like tasks: game/raceobj.h).
-    class CB3GameMode *m_mode;            // +0x1B8 the mode's rules object
+    class CB3StageLogic *m_mode;            // +0x1B8 the mode's rules object
     void       *m_owner;                // +0x1BC the owning task
     // m_08..padB0 are an SRaceSetupData.
     SRaceSetupData *Data() { return (SRaceSetupData *)&m_08; }

@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x9C360 COnlineScreen3ABE7C::Func_9C360 and 0x9E160 (p415_fron).
+// Stand-ins for the callees of 0x9C360 CB3OnlineJoinGamePage::Func_9C360 and 0x9E160 (p415_fron).
 #include "core/inobject.h"
 #include "frontend/online/joingame.h"
 #include "frontend/online/terms.h"
@@ -28,7 +28,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 CVec2 g_fe_4A30F8;
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font, &g_feTextBoxParams,
@@ -70,7 +70,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI (EBP frame, 8-aligned).
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_e7Sink[g_e7Sink[6]];

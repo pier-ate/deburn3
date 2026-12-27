@@ -21,9 +21,9 @@ CMatrix CPlacement::GetMatrix() const
     return m;
 }
 
-C_vt_003A9384 g_cam;
+CB3BehaviourKeyFrame g_cam;
 
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9384 *c, CCamOut *o)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourKeyFrame *c, CCamOut *o)
 {
     g_sink = c->Fill(o);
     c->FillPose(o, 0);

@@ -1,4 +1,4 @@
-// The extras screen with all cars in a row (C_vt_003ABF5C). g_feLobby is that row, not a lobby.
+// The extras screen with all cars in a row (CB3MyBurnoutRewardsCarPage). g_feLobby is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,12 +46,12 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 
 
 // This screen's member at +0x10 (the class has only m_data, from +4 on): the car's name has to be shown again.
-static inline bool &Shown(C_vt_003ABF5C *s) { return *(bool *)((char *)s + 0x10); }
+static inline bool &Shown(CB3MyBurnoutRewardsCarPage *s) { return *(bool *)((char *)s + 0x10); }
 
 // FUNCTION: 0x00080de0
 // The per-frame update: back leaves, the pad moves the selection (step / page) and the
 // selected car (when its slot is usable) goes to the car-stats widget.
-void C_vt_003ABF5C::Slot0()
+void CB3MyBurnoutRewardsCarPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -98,7 +98,7 @@ void C_vt_003ABF5C::Slot0()
 
 // FUNCTION: 0x00080ff0
 // While the row stands still, shows the selected car's name as the help text (once per change).
-void C_vt_003ABF5C::Func_80FF0()
+void CB3MyBurnoutRewardsCarPage::Func_80FF0()
 {
     if (g_feLobby.m_state != 0) {
         Shown(this) = true;

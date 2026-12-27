@@ -1,4 +1,4 @@
-// Menu-flow state of the option screens (C_vt_003AC174, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
+// Menu-flow state of the option screens (CB3MyBurnoutSettingsDetailState, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
 // the screens change g_options directly. Results 3 and 0x4A put the copy back and apply it, 0x4B only applies the
 // options as they are, 1 keeps the change. +0x58: opened from the pause menu (state +0x90), not from the driver
 // details; the name m_fromMain is wrong.
@@ -36,13 +36,13 @@ struct SFlowState174 : CState
     bool         m_fromMain;            // +0x58
 };
 
-static inline SFlowState174 *View(C_vt_003AC174 *s)
+static inline SFlowState174 *View(CB3MyBurnoutSettingsDetailState *s)
 {
     return static_cast<SFlowState174 *>(static_cast<CState *>(s));
 }
 
 // FUNCTION: 0x00069460
-void C_vt_003AC174::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState174 *s = View(this);
     switch (msg) {

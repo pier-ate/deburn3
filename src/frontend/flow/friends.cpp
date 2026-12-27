@@ -1,4 +1,4 @@
-// Menu-flow state of the friends list (C_vt_003AC1CC, g_menuFlow+0x6F8): the list (C_vt_003ABF94) and the screens
+// Menu-flow state of the friends list (CB3OnlineBuddiesState, g_menuFlow+0x6F8): the list (CB3OnlineBuddiesMenuPageStorage) and the screens
 // opened from it: a message, a report, the friend's game, lobby and statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -51,22 +51,22 @@ struct SFlowState1CC : CState
     char          m_date[0x12];         // +0xFE the message date
 };
 
-static inline SFlowState1CC *View(C_vt_003AC1CC *s)
+static inline SFlowState1CC *View(CB3OnlineBuddiesState *s)
 {
     return static_cast<SFlowState1CC *>(static_cast<CState *>(s));
 }
 
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the online screen views.
-#define LOBBY       (reinterpret_cast<COnlineScreen3ABF94 *>(&g_screenMgr.m_s6C5C))
-#define MSGSCREEN   (reinterpret_cast<COnlineScreen3ABE14 *>(&g_screenMgr.m_s6DF4))
-#define REPORT      (reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0))
-#define ROOMS       (reinterpret_cast<COnlineScreen3ABE7C *>(&g_screenMgr.m_s4D20))
-#define LISTSCREEN  (reinterpret_cast<COnlineScreen3AC08C *>(&g_screenMgr.m_s7D70))
+#define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_s6C5C))
+#define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_s6DF4))
+#define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_s6BE0))
+#define ROOMS       (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_s4D20))
+#define LISTSCREEN  (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_s7D70))
 
 // FUNCTION: 0x0006c920
 // msg 3 = enter (b = previous state, c = SetState's arg), msg 5 = a result of the shown screen (b). Sub-state: 0 the
 // friends list, 1 the message, 2 the friend's game, 3 the lobbies, 4 the statistics, 5 the report.
-void C_vt_003AC1CC::OnMessage(int msg, int a, int b, int c)
+void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState1CC *s = View(this);
     switch (msg) {

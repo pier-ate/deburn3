@@ -36,18 +36,18 @@ int CLock::TryAcquire(int id)
     busy = -1;
     return value;
 }
-void CStatusTable::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
-int  CStatusTable::TryLock(int type, int index) { g_fp(); return m_rec014.size + type + index; }
-void CStatusTable::SetDone(int type, int index) { g_fp(); m_rec014.busy = type + index; }
-int  CStatusTable::GetValue(int type) { g_fp(); return m_rec014.size + type; }
+void CB3MemoryManager::Update() { if (m_modeHold > 0 && --m_modeHold == 0) mode = -1; }   // keeps ECX
+int  CB3MemoryManager::TryLock(int type, int index) { g_fp(); return m_rec014.size + type + index; }
+void CB3MemoryManager::SetDone(int type, int index) { g_fp(); m_rec014.busy = type + index; }
+int  CB3MemoryManager::GetValue(int type) { g_fp(); return m_rec014.size + type; }
 
-#include "gamemodes/saveflow.h"         // C_vt_003AAE28
+#include "gamemodes/saveflow.h"         // CB3MemCardMasterFSM
 #include "core/inobject.h"
 #include "game/raceobj.h"
 #include "gamemodes/racestats.h"
 #include "game/savegame.h"
 #include "common/pin.h"
-struct C_vt_003AAE48 : CStatusTable
+struct CB3MemoryManagerXBox : CB3MemoryManager
 {
     virtual void V00();
     virtual void V01();
@@ -60,24 +60,24 @@ struct C_vt_003AAE48 : CStatusTable
     void *m_buffers[3];
 };
 
-C_vt_003AAE28 g_saveFlowObj;
-C_vt_003AAE48 g_status;                 // 0x003F9CC0
+CB3MemCardMasterFSM g_saveFlowObj;
+CB3MemoryManagerXBox g_status;                 // 0x003F9CC0
 
-typedef int (C_vt_003AAE48::*PFN_Owner)(int, int);
-PFN_Owner volatile harness_pin_owner = &C_vt_003AAE48::GetOwnerValue;
+typedef int (CB3MemoryManagerXBox::*PFN_Owner)(int, int);
+PFN_Owner volatile harness_pin_owner = &CB3MemoryManagerXBox::GetOwnerValue;
 
 #pragma inline_depth(0)
 float ClampTop(float x, float y) { return MinF(y, x); }
 #pragma inline_depth()
 
-extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int index)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3MemoryManager *t, int type, int index)
 {
     if (!t) {
         g_sink = (int)ClampTop((float)type, (float)index);
         g_saveFlowObj.Init(0, 0, 0);
         return 0;
     }
-    g_status.C_vt_003AAE48::V00();
+    g_status.CB3MemoryManagerXBox::V00();
     t->Update();
     t->SetDone(type, index);
     return t->TryLock(type, index) + t->GetValue(type) + g_status.GetOwnerValue(type, index);
@@ -154,7 +154,7 @@ void CRacerSlotObject::Slot2() {}
 void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
-extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3GameMode *mode, CRacer *racer, CModeQuery *q)
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CModeQuery *q)
 {
     int v;
     mode->GetQueryValue(0, q, &v);
@@ -173,8 +173,8 @@ void CLink::V03() {}
 void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C
-#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
 SProfileRecord *g_profile;              // 0x44CFBC
 extern CRaceStats g_raceStats;
 void *volatile harness_escape[] = { &g_profile, &g_raceStats, &g_raceState };
@@ -244,7 +244,7 @@ bool IsGoalMet(const CGoalSet *set, int goal)
 }
 
 // 0x278BF / 0x29DFB: overrides that pass their own two stack arguments through.
-class CModeCaller : public CB3GameMode
+class CModeCaller : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
@@ -259,8 +259,8 @@ public:
 };
 bool CModeCaller::V45() { return false; }
 CModeCaller g_modeCaller;
-typedef void (CB3GameMode::*PFN_RecordGoals)(const CRaceEvent *, CRacer *);
-PIN_METHOD(CB3GameMode, RecordGoals, PFN_RecordGoals);
+typedef void (CB3StageLogic::*PFN_RecordGoals)(const CRaceEvent *, CRacer *);
+PIN_METHOD(CB3StageLogic, RecordGoals, PFN_RecordGoals);
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_005(CModeCaller *mode, const CRaceEvent *e, CRacer *r)
 {

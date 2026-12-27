@@ -88,13 +88,13 @@ extern "C" __declspec(dllexport) void HarnessEntryWheels(CVehicle *car)
     Func_125E20(car);
 }
 
-typedef void (C_vt_003B1188::*PFN_Arm)(char, int);
-typedef void (C_vt_003B1188::*PFN_Reset)();
-PIN_METHOD(C_vt_003B1188, Arm, PFN_Arm);
-PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset);
+typedef void (CB3VehiclePhysics::*PFN_Arm)(char, int);
+typedef void (CB3VehiclePhysics::*PFN_Reset)();
+PIN_METHOD(CB3VehiclePhysics, Arm, PFN_Arm);
+PIN_METHOD(CB3VehiclePhysics, Reset, PFN_Reset);
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *body, CCarEntity *ent, CVec4 *a, CVec4 *b, CVec4 *c,
-                                                   int flags, float f, int part, C_vt_003B1188 *vt, CInertiaView *inertia,
+                                                   int flags, float f, int part, CB3VehiclePhysics *vt, CInertiaView *inertia,
                                                    CWheelRec *wheel, float fa, float fb, float fc)
 {
     CVec4 al; g_aligned = &al;

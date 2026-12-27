@@ -156,7 +156,7 @@ done:
 // FUNCTION: 0x0015f0a0
 // Enter: the orbit camera's first pose. Same maths as Update but the basis is built facing along the
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
-bool C_vt_003A94FC::V02(CCamOut *out)
+bool CB3BehaviourRotate::V02(CCamOut *out)
 {
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
@@ -192,10 +192,10 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015f270 ?Update@C_vt_003A94FC@@
+// FUNCTION: 0x0015f270 ?Update@CB3BehaviourRotate@@
 // Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
-void C_vt_003A94FC::Update(CCamOut *out, float dt)
+void CB3BehaviourRotate::Update(CCamOut *out, float dt)
 {
     m_50 += m_58 * (m_5c * dt);
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;

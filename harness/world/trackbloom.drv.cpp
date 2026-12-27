@@ -17,7 +17,7 @@
 
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in trackbloom.vdbptr.nogl.cpp)
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
 // (esc694: world/trackbloom.h declares them as CLock, so no alias is needed.)

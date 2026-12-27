@@ -9,7 +9,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -43,7 +43,7 @@ void CGameOptions::Apply()
     g_clob();
 }
 // 0x82FC0: this=EAX, flag on the stack (ret 4).
-bool C_vt_003AC0D0::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
 {
     CONV_STACK(x);
     g_sink[0] = (int)this;
@@ -53,7 +53,7 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
     return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
 // 0x828F0: this=EBX, flag on the stack (ret 4).
-bool C_vt_003ABFD4::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
 {
     CONV_STACK(x);
     int *p = (int *)this;
@@ -68,14 +68,14 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     return true;
 }
 // 0x84E20: this=EAX.
-bool C_vt_003AC04C::Func_84E20()
+bool CB3MyBurnoutSettingsGameplayPage::Func_84E20()
 {
     g_sink[4] = (int)this;
     g_clob();
     return true;
 }
 
-C_vt_003AC174 g_state400;
+CB3MyBurnoutSettingsDetailState g_state400;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

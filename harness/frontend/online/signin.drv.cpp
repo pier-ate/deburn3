@@ -124,8 +124,8 @@ int CXNetLink::Func_1B6640(const char *gamertag)
 void CB3PromptsComponent::Release() { g_onlSink[17] <<= (int)this; g_onlSink[18] = *(short *)((char *)this + 8); *((char *)this + 0xA) = 0; }
 typedef void (CB3PromptsComponent::*PFN_B34Rel)();
 PFN_B34Rel volatile g_b34PinRel = &CB3PromptsComponent::Release;
-void COnlineScreen3ABE34::Slot1() {}
-COnlineScreen3ABE34 g_screen;
+void CB3OnlineSignInPage::Slot1() {}
+CB3OnlineSignInPage g_screen;
 
 // The prompt callee holds an aligned local, so LTCG keeps the stack aligned in its callers; it needs
 // two or more aligned callers (wave3-frontend-2 rule 4).

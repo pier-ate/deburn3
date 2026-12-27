@@ -28,7 +28,7 @@ volatile int g_sink;
 CB3HUDManager g_hudManager;                             // 0x0054F900
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 extern const int g_vehicleCategory[0x43];
 const int g_vehicleCategory[0x43] = { 1, 2, 3, 4, 5, 6 };   // 0x0039FEA8
 
@@ -76,7 +76,7 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4 g_vecOrigin;                      // 0x004A1F70
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
@@ -99,11 +99,11 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
     g_sink = (int)this;
     g_fp();
 }
-// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CModelBase::Slot0: virtual, no pin (esc680).
+// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CB3RaceCar::Slot0: virtual, no pin (esc680).
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
 void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
-// 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
+// 0x18DD20 needs no pin: it is CB3RaceCar::Slot2, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
@@ -181,7 +181,7 @@ bool CVehicle::Func_11F890(bool a, int b)
 // 0x1711B0 (this=ECX)
 #include "common/leafclob.h"
 void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
-C_vt_003B11C8 g_c;
+CB3NetworkCar g_c;
 void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_soundMgrStorage };
 
 CB3PlayerCar g_a;
@@ -209,7 +209,7 @@ static __declspec(noinline) void FindFreeCalls(CRoadSeg *seg, int node, CRacer *
         return;
     g_sink = seg->FindFreeRoadNode((unsigned short)(node + 1), r, flag, os, on);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CSnapSession *sess)
 {
     g_session = sess;
     g_64B30C = flag;
@@ -225,7 +225,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
     ResetModelState(b);
     g_sink = RacerSection(r);
     g_sink = c->Slot7();
-    c->C_vt_003B11C8::Slot8(flag);
+    c->CB3NetworkCar::Slot8(flag);
     a->Slot1();
     c->Slot0();
     c->Slot1();

@@ -1,4 +1,4 @@
-// Menu-flow state of the screen with a crash event's name before it starts (C_vt_003AC110, g_menuFlow+0x1E0).
+// Menu-flow state of the screen with a crash event's name before it starts (CB3CrashIntroState, g_menuFlow+0x1E0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@
 
 // FUNCTION: 0x00066c00
 // Shows the screen (g_screenMgr+0xC14) on enter; its result 2 is forwarded to the game mode (slot 6).
-void C_vt_003AC110::OnMessage(int msg, int a, int b, int c)
+void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_ENTER:

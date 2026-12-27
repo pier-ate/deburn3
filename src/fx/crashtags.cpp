@@ -1,5 +1,5 @@
 // The amounts of money that appear over the cars hit in a crash: the last eight cars, drawn from far to near. CRacerTags is
-// the same object as C_vt_003B122C.
+// the same object as CB3CrashScore.
 #include "core/inobject.h"
 #include "fx/racertags.h"
 #include "game/raceobj.h"
@@ -29,7 +29,7 @@ void CRacerTags::Render()
     }
 }
 
-static __forceinline int BreakerFindCarIdx(const C_vt_003B122C *state, int car)
+static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 {
     for (int i = 0; i < state->m_numCars; i++) {
         if (state->m_cars[i] == car)
@@ -41,10 +41,10 @@ static __forceinline int BreakerFindCarIdx(const C_vt_003B122C *state, int car)
 // Crash Breaker cap of local player p: racerPool[p]+0x1754 (0x73B924, 0x73E104).
 #define BreakerPoolCap(p) (*(int *)((char *)&g_raceState.racerPool[p] + 0x1754))
 
-// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z
+// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVCB3CrashScore@@PAD@Z
 // A car has been hit: puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
 // by their m_times in the two-player crash game), up to each player's limit. The limits must stay locals.
-void BreakerAddHit(C_vt_003B122C *state, char *car)
+void BreakerAddHit(CB3CrashScore *state, char *car)
 {
     if (!g_752D80)
         return;
@@ -106,7 +106,7 @@ struct CTagViewRaw { char pad[0x68]; SFxCarVecs *m_pos; };    // CViewCamera: +0
 // distance stored before car.
 bool CRacerTags::Draw()
 {
-    C_vt_003B122C *s = (C_vt_003B122C *)this;
+    CB3CrashScore *s = (CB3CrashScore *)this;
     CTagEntry ents[0x42];               // one per tracked car (m_cars[0x42]); the game's frame is sized for 0x42
     float now = g_audioTime;
     CVec4 viewPos;

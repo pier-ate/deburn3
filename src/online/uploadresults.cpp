@@ -44,10 +44,10 @@ static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
     ShowLobbyError(code);
 }
 
-// FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ
+// FUNCTION: 0x000b4930 ?Slot0@CB3OnlineUploadResultsPage@@UAEXXZ
 // The screen's step per frame: state 0 waits for the request under way, then submits the ranking; state 1 waits for that,
 // then leaves the screen; state 2 shows an error and leaves once the player has closed it.
-void C_vt_003ABE64::Slot0()
+void CB3OnlineUploadResultsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

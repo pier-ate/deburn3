@@ -17,19 +17,19 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 extern char g_contactLock;                         // 0x00478A30
 CB3Game g_game;
 
-typedef void (CVtCar::*PFN_v)();
-typedef void (CVtCar::*PFN_ci)(char, int);
-typedef void (CVtCar::*PFN_f)(float);
-PIN_METHOD(CVtCar, Func_106D00, PFN_f);   // virtual slot 0
+typedef void (CB3CollidingBody::*PFN_v)();
+typedef void (CB3CollidingBody::*PFN_ci)(char, int);
+typedef void (CB3CollidingBody::*PFN_f)(float);
+PIN_METHOD(CB3CollidingBody, Func_106D00, PFN_f);   // virtual slot 0
 #include "core/vec4init.h"
 CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);      // 0x004A3830
-PIN_METHOD(CVtCar, ResetTarget, PFN_v);
-PIN_METHOD(CVtCar, Arm, PFN_ci);
-PIN_METHOD(CVtCar, Reset, PFN_v);
-PIN_METHOD(CVtCar, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
-PIN_METHOD(CVtCar, Func_1072A0, PFN_v);   // virtual slot 4: keeps its declared thiscall
+PIN_METHOD(CB3CollidingBody, ResetTarget, PFN_v);
+PIN_METHOD(CB3CollidingBody, Arm, PFN_ci);
+PIN_METHOD(CB3CollidingBody, Reset, PFN_v);
+PIN_METHOD(CB3CollidingBody, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
+PIN_METHOD(CB3CollidingBody, Func_1072A0, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
-bool (*volatile g_cb)(CMeshItem *, CVtCar *) = CollectSurfaceCallback;
+bool (*volatile g_cb)(CMeshItem *, CB3CollidingBody *) = CollectSurfaceCallback;
 CVec4 g_velOut;
 void Func_10A960(CPlayerCar *car);
 int g_sepSink;
@@ -47,7 +47,7 @@ struct COrientedBox;
 CVec4 Func_108080(const COrientedBox *box, const CVec4 *p);
 COrientedBox *volatile g_obox;
 float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
-extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
 {
     // 0x107357: edi = car
     car->CollectSurfaces();

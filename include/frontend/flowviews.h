@@ -12,9 +12,9 @@
 
 extern unsigned short *g_fe_467730[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
 
-// The state C_vt_003AC1C4 (+0x240) seen as data: a flag byte at +0x1C.
+// The state CB3PostEventState (+0x240) seen as data: a flag byte at +0x1C.
 struct CFlowSel1C4 { char pad[0x1C]; bool m_1c; };
-// The state C_vt_003AC1D4 (+0x100): a mode byte at +0x18.
+// The state CB3TwoPlayerModeSelectState (+0x100): a mode byte at +0x18.
 struct CFlowSel1D4 { char pad[0x18]; char m_18; };
 
 // 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_s0D78.
@@ -37,21 +37,21 @@ struct CScreenView2A08
 inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_s2A08; }
 
 // 0x76010 (this=ESI): the screen g_screenMgr.m_s0D10 (0x55A0A0) becomes current:
-// C_vt_003ABE6C::Activate (screenmgr.h, src/frontend/screens/resulttitle.cpp).
+// CB3EventFinishedPage::Activate (screenmgr.h, src/frontend/screens/resulttitle.cpp).
 struct CScreenView0D10
 {
     void *vptr;
-    void Func_76010() { ((C_vt_003ABE6C *)this)->Activate(); }
+    void Func_76010() { ((CB3EventFinishedPage *)this)->Activate(); }
 };
 inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_s0D10; }
 
 // 0x8D790 (screen on the stack, ret 4).
-bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
+bool __stdcall Func_8D790(CB3TitleScreenPage *screen);
 
 // Another name for CPopupView (flowscreens.h).
 typedef CPopupView CPopupViewEx;
 
-// 0x2D510 CSeries::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).
+// 0x2D510 CB3ChampionshipChallenge::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).
 struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
 
 // flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),

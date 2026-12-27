@@ -1,4 +1,4 @@
-// CVtCar, the part all cars share (0x109CE0-0x10A960): collects the road and wall triangles near the car, resets its
+// CB3CollidingBody, the part all cars share (0x109CE0-0x10A960): collects the road and wall triangles near the car, resets its
 // crash state, sets its matrix; also the impulse of a hit between a car and a loose body.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -73,7 +73,7 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 
 // FUNCTION: 0x00109ce0
 // Called for each world triangle near the car: keeps it, unless its surface type is one of the four that cars pass through.
-bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
+bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     // MATCH_VOLATILE: the byte must be read once and then masked.
     unsigned int t = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
@@ -96,10 +96,10 @@ static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float 
     p->z = z;
 }
 
-// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@
+// FUNCTION: 0x00109d20 ?CollectSurfaces@CB3CollidingBody@@
 // Collects the world triangles near the car into m_contacts. If the car is outside the loaded part of its world stream,
 // it may move to the other stream (only for cars that player 1 does not drive, in one of the two-player Crash modes).
-void CVtCar::CollectSurfaces()
+void CB3CollidingBody::CollectSurfaces()
 {
     m_contacts->count = 0;
     CMatrix *mat = m_matrix;
@@ -120,7 +120,7 @@ void CVtCar::CollectSurfaces()
 
 // FUNCTION: 0x00109e10
 // Marks the car as crashed; `value` is the racer that caused it.
-void CVtCar::Arm(char value, int)
+void CB3CollidingBody::Arm(char value, int)
 {
     if (!m_armed) {
         m_armValue = value;
@@ -131,7 +131,7 @@ void CVtCar::Arm(char value, int)
 
 // FUNCTION: 0x00109e40
 // Clears the crash state and the contact sums.
-void CVtCar::Reset()
+void CB3CollidingBody::Reset()
 {
     m_armed = false;
     m_20E = false;
@@ -146,7 +146,7 @@ void CVtCar::Reset()
 }
 
 // FUNCTION: 0x0010a440
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_70 = *m;
@@ -240,12 +240,12 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 
 // FUNCTION: 0x0010a8e0
 // Adds one triangle and its surface to the car's list, which holds 96. False, and no more this frame, once it is full.
-bool AddContactTri(CMeshItem *item, CVtCar *car)
+bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 {
     if (!g_contactLock) {
         if (car->m_contacts->count < 0x60) {
             CMatrix *t;
-            CVtCar *tmp1 = car;
+            CB3CollidingBody *tmp1 = car;
             int n = tmp1->m_contacts->count;
             const CVec4 *src = (const CVec4 *)item;
             t = &(*tmp1->m_contacts).tris[n];

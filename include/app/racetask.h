@@ -15,7 +15,7 @@
 #include "gamemodes/task.h"
 #include "app/stagebase.h"
 
-// The rules of the game mode as the stages see them: the same class as gamemodes/gamemode.h's CB3GameMode, with names and
+// The rules of the game mode as the stages see them: the same class as gamemodes/gamemode.h's CB3StageLogic, with names and
 // return types for the slots the stages use.
 class CTaskMode
 {

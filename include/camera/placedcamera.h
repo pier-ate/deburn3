@@ -13,8 +13,8 @@ struct CCamCar
     CMatrix *m_204;             // +0x204
 };
 
-// C_vt_003A9384 (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
-class C_vt_003A9384 : public CCameraBase
+// CB3BehaviourKeyFrame (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
+class CB3BehaviourKeyFrame : public CCameraBase
 {
 public:
     virtual bool Fill(CCamOut *out);                    // slot 2, 0x15DA10

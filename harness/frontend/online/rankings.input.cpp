@@ -1,5 +1,5 @@
 // Stand-ins for the CInput menu queries and the 0xB08A0 tail call used by
-// COnlineScreen3ABF9C::Func_B1080 (0xB1080), p129_hot.
+// CB3OnlineRecordsDisplayMenuPage::Func_B1080 (0xB1080), p129_hot.
 #include "frontend/online/rankings.h"
 #include "game/raceobj.h"
 #include "common/conv.h"

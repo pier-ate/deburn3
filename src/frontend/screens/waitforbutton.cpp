@@ -1,4 +1,4 @@
-// The update of two screens that only wait for a button (C_vt_003ABE94, C_vt_003AC064).
+// The update of two screens that only wait for a button (C_vt_003ABE94, CB3AwardPresentationPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@ inline float UnplacedConstants244(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 
 // FUNCTION: 0x0008d6c0
-// Slot 0 of both C_vt_003ABE94 (g_screenMgr+0x37F4) and C_vt_003AC064 (+0xD88): the "press
+// Slot 0 of both C_vt_003ABE94 (g_screenMgr+0x37F4) and CB3AwardPresentationPage (+0xD88): the "press
 // start" wait. Once pad 0 confirms, start the fade-out.
 void C_vt_003ABE94::Slot0()
 {

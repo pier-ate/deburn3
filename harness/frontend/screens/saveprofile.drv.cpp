@@ -57,8 +57,8 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -80,8 +80,8 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
 }
 
 // 0xD1440 / 0xD5AD0 (Release slots, called directly: this=ECX) and the Slot0s of the widgets.
-void CB3MessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) { g_ssClob(); }
+void CB3ProfileMessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_ssClob(); }
 // Leaf that never writes ECX (esc84 rule: callers reuse ECX after the call, 0x7FA94 `push ecx`).
 // The real body clobbers EAX/EDX (a divide here), so callers keep their values in ESI (0x801D0).
 void CB3PromptsComponent::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
@@ -113,8 +113,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[24] = size;
 }
 
-// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -171,14 +171,14 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 }
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX, tail-called).
 void CSfxPlayer::Func_141440() { g_ssSink[15] = (int)this; g_ssClob(); }
-void C_vt_003AC09C::Slot1() { g_ssClob(); }
-C_vt_003AC09C g_screen9C;
-void C_vt_003ABF54::Slot1() {}
-C_vt_003ABF54 g_screenF54;
-void C_vt_003AC0E8::Slot0() { g_ssClob(); }
-C_vt_003AC0E8 g_screen;
-C_vt_003ABE5C g_screen5C;
-void C_vt_003ABE5C::Slot1() {}
+void CB3MyBurnoutProfileRenamePage::Slot1() { g_ssClob(); }
+CB3MyBurnoutProfileRenamePage g_screen9C;
+void CB3MyBurnoutProfileSavePage::Slot1() {}
+CB3MyBurnoutProfileSavePage g_screenF54;
+void CB3BootMemoryCardPage::Slot0() { g_ssClob(); }
+CB3BootMemoryCardPage g_screen;
+CB3MyBurnoutProfilePage g_screen5C;
+void CB3MyBurnoutProfilePage::Slot1() {}
 __declspec(noinline) void CallP9C()
 {
     ALIGN_PROVIDER();                       // 0x68C50: realign8 + pad
@@ -216,7 +216,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     f->Slot0();
     f->Slot1();
     g_screen5C.Activate();
-    g_screen5C.C_vt_003ABE5C::Slot0();
+    g_screen5C.CB3MyBurnoutProfilePage::Slot0();
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
     ALIGN_UNTRUSTED_CALL(CallConfirm());
     ALIGN_UNTRUSTED_CALL(CallKeys());

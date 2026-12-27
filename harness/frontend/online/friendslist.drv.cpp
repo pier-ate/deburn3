@@ -23,9 +23,9 @@ void *volatile g_lstEscape[] = { &g_widgetMgr.m_w4BF0.Raw<int>(0xE74), &g_widget
 static void (*volatile g_brClob)();
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_feSink[5] = m_enabled; g_brClob(); }
-void COnlineScreen3ABF94::Slot1() {}
-COnlineScreen3ABF94 g_screen;
-COnlineScreen3ABF94 *volatile g_scrPtr = &g_screen;
+void CB3OnlineBuddiesMenuPage::Slot1() {}
+CB3OnlineBuddiesMenuPage g_screen;
+CB3OnlineBuddiesMenuPage *volatile g_scrPtr = &g_screen;
 // The callbacks' addresses are taken by the lobby code (cdecl), which runs in aligned mode (R7c): take them in
 // an aligned-entry helper, not in a static initialiser.
 
@@ -56,7 +56,7 @@ void AlignedCaller2(int n)
 }
 __declspec(noinline) void PlainCaller()
 {
-    COnlineScreen3ABF94 *s = g_scrPtr;
+    CB3OnlineBuddiesMenuPage *s = g_scrPtr;
     s->PollBrowseInput();
     s->PollNameEntry();
     g_brClob();
@@ -68,7 +68,7 @@ __declspec(noinline) void PlainCaller()
 __declspec(noinline) void PromptCaller()
 {
     ALIGN_PROVIDER();
-    COnlineScreen3ABF94 *s = g_scrPtr;
+    CB3OnlineBuddiesMenuPage *s = g_scrPtr;
     switch (s->m_state) {
     case 0xe: s->PollBlockPrompt(); break;
     case 0xf: s->PollInvitePrompt0(); break;

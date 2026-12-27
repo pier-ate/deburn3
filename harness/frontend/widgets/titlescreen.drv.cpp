@@ -61,7 +61,7 @@ void *volatile g_escapeEE710[] = { &g_textBank, &g_feFade, &g_fe_571EC4, &g_fe_5
                                    &g_fe_571F24, &g_fe_571F38, &g_fe_4088D0, &g_feTitleLogo4645D0, g_iconRects,
                                    &g_graphicsManager.m_font };
 
-C_vt_003AB510 g_widget;
+CB3TitleScreenComponent g_widget;
 float g_fe_571F40;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile g_escape510[] = { &g_fe_571F40, &g_feFade.m_white, &g_feFade.m_phase, &g_feFade.m_progress, &g_audioTime };

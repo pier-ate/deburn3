@@ -1,5 +1,5 @@
 // What the online result boards share: the text cells of the table, and the input, prompts and countdown that end the
-// screen (COnlineScreen3ABF84). The board C_vt_003ABF04 itself is in groupboard.cpp.
+// screen (CB3OnlineCrashResultsPage). The board CB3RoadRageResultsPage itself is in groupboard.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -53,7 +53,7 @@ inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * 
 // g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
 extern char    g_fe_468678[];                           // 0x00468678
 
-// ONLY-MATCHING: not used by anything; COnlineScreen3ABF84::Open (0x89FE0) needs the address taken here. It leaves
+// ONLY-MATCHING: not used by anything; CB3OnlineCrashResultsPage::Open (0x89FE0) needs the address taken here. It leaves
 // nothing in the image.
 __declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feFade.m_strings.m_next };
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
@@ -179,7 +179,7 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 // The boards' shared per-frame update. While the board is
 // up (g_fe_5A3759) it runs the screen's state (0 and 4 take the player) and then the countdown;
 // otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
     if (g_fe_5A3759) {
         switch (RawAt<int>(screen, 0x24)) {
@@ -235,7 +235,7 @@ void BoardShow2();
 // FUNCTION: 0x0008a940
 // Polls the prompt widget: answer 5 restores the widget mask saved at +0x38 and re-lays the sprites
 // out, answer 4 leaves the screen (phase 3, state 0x42).
-void COnlineScreen3ABF84::PollPrompts()
+void CB3OnlineCrashResultsPage::PollPrompts()
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
         BoardShow2();
@@ -268,7 +268,7 @@ void BoardShow2();
 // FUNCTION: 0x0008aa40
 // Like PollPrompts, but answer 4 starts the countdown prompt (state 3, 20 seconds) and flags the
 // players.
-void COnlineScreen3ABF84::PollPromptsReady()
+void CB3OnlineCrashResultsPage::PollPromptsReady()
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
         BoardShow2();
@@ -306,7 +306,7 @@ void BoardShow2();
 // The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
 // the screen is left when it expires or everyone is ready; otherwise the remaining time is
 // formatted into the prompt.
-void COnlineScreen3ABF84::PollCountdown()
+void CB3OnlineCrashResultsPage::PollCountdown()
 {
     int answer = g_widgetMgr.m_w0E70.Poll(0, true);
     if (answer == 1) {
@@ -354,11 +354,11 @@ static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int bu
 }
 void BoardShow2();
 
-// FUNCTION: 0x0008ac70 ?Func_8AC70@COnlineScreen3ABF84@@
+// FUNCTION: 0x0008ac70 ?Func_8AC70@CB3OnlineCrashResultsPage@@
 // The board's per-frame input in state 0: back (bit 0x20000 asks first, bit 0x800000 asks to start)
 // and confirm (bit 0x200000 asks the session owner to start, else the second prompt) with the
 // widget mask at +0x38 deciding which prompt box opens.
-void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::Func_8AC70(const COnlinePlayerInput *player)
 {
     unsigned __int64 mask = RawAt<unsigned __int64>(this, 0x38);
     bool askStart = false;
@@ -438,7 +438,7 @@ void BoardShow2()
 // FUNCTION: 0x0008b0b0
 // The countdown (115 s) ends the screen when every player is ready (state 0x41 via BoardShow2, or
 // the confirm state 1 with the pad of the active player).
-void COnlineScreen3ABF84::Func_8B0B0()
+void CB3OnlineCrashResultsPage::Func_8B0B0()
 {
     if (!AllPlayersReady())
         return;
@@ -459,7 +459,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
 
 // FUNCTION: 0x0008b180
 // State 4, the prompt for a player who does not own the game: its button closes it and shows the table again.
-void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::ResetDetail(const COnlinePlayerInput *player)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
         BoardShow2();

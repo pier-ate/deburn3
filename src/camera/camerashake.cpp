@@ -27,8 +27,8 @@
 #include "audio/soundmgr.h"
 #include "race/playerflow.h"
 
-// FUNCTION: 0x0015b670 ?Reset@C_vt_003AA118@@
-void C_vt_003AA118::Reset()
+// FUNCTION: 0x0015b670 ?Reset@CB3BehaviourEffect@@
+void CB3BehaviourEffect::Reset()
 {
     m_04 = false;
     m_owner = 0;
@@ -36,8 +36,8 @@ void C_vt_003AA118::Reset()
     m_1C = 0;
 }
 
-// FUNCTION: 0x0015b690 ?Start@C_vt_003AA118@@
-void C_vt_003AA118::Start(int mode, int a)
+// FUNCTION: 0x0015b690 ?Start@CB3BehaviourEffect@@
+void CB3BehaviourEffect::Start(int mode, int a)
 {
     SFlowView *owner = m_owner;
     m_mode = mode;
@@ -47,8 +47,8 @@ void C_vt_003AA118::Start(int mode, int a)
     owner->m_flags |= 0x8000;
 }
 
-// FUNCTION: 0x0015b6d0 ?Begin@C_vt_003AA118@@
-bool C_vt_003AA118::Begin(float t)
+// FUNCTION: 0x0015b6d0 ?Begin@CB3BehaviourEffect@@
+bool CB3BehaviourEffect::Begin(float t)
 {
     m_0C = 0.0f;
     switch (m_mode) {
@@ -72,13 +72,13 @@ bool C_vt_003AA118::Begin(float t)
     return true;
 }
 
-// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@
+// FUNCTION: 0x0015b750 ?Update@CB3BehaviourEffect@@
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
 // to the object's pose. A sixth value is added to m_10, the camera's field of view.
 // Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.
-void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
+void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
 {
     float a14 = 0.0f;
     float a28 = 0.0f;
@@ -93,7 +93,7 @@ void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
         m_0C = dt + m_0C;
     }
     if (m_mode != 2 && m_0C >= m_from) {
-        ((CPlayerFlow *)m_owner)->LeaveSubState(0xF);
+        ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(0xF);
         return;
     }
     switch (m_mode) {

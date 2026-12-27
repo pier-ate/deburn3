@@ -1,4 +1,4 @@
-// Menu-flow state of the search for saved games at the start (C_vt_003AC1F8, g_menuFlow+0x4F0).
+// Menu-flow state of the search for saved games at the start (CB3BootMemoryCardState, g_menuFlow+0x4F0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,7 +30,7 @@
 // FUNCTION: 0x00066310
 // Shows the screen at g_screenMgr+0x3184 while the save system runs and hands it the save system's events (0x2E on).
 // Leaves for state 0x350 or 0x398, by the button.
-void C_vt_003AC1F8::OnMessage(int msg, int a, int b, int c)
+void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

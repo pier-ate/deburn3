@@ -57,7 +57,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return s;
 }
 
-C_vt_003AB5D8 g_scrollBar;
+CB3ScrollBarComponent g_scrollBar;
 CFeListPos    g_scrollList;
 CVec2         g_v1, g_v2;
 

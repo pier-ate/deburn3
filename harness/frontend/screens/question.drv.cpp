@@ -30,7 +30,7 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 
 // 0xCD2A0 stand-in: this=EDI (kept), player and accept on the stack, ret 8; calls out.
-int C_vt_003AB5A0::Poll(char player, bool accept)
+int CB3MessageBoxComponent::Poll(char player, bool accept)
 {
     CONV_STACK(player);
     CONV_STACK(accept);
@@ -49,8 +49,8 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 void CSfxPlayer::Func_141440() { g_feSink[3] = m_enabled; g_feClob2(); }
 void CSfxPlayer::Func_141480() { g_feSink[4] = m_started; g_feClob2(); }
 
-void C_vt_003ABDE4::Slot1() {}          // 0x20CD0, the shared empty function
-C_vt_003ABDE4 g_screenF0C;
+void CB3ErrorPage::Slot1() {}          // 0x20CD0, the shared empty function
+CB3ErrorPage g_screenF0C;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -82,7 +82,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] =
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
-void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
+void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.
 void CB3TableComponent::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -115,8 +115,8 @@ void CopyTextRecords()
 volatile int g_drvSink;
 // esc251: Slot2 is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
 // without the pin LTCG gave the direct call this-on-stack / arg=EAX.
-typedef void (C_vt_003ABFC4::*PFN_Slot2)(int);
-PIN_METHOD(C_vt_003ABFC4, Slot2, PFN_Slot2);
+typedef void (CB3CrashResultsPage::*PFN_Slot2)(int);
+PIN_METHOD(CB3CrashResultsPage, Slot2, PFN_Slot2);
 // Show's callers in the game (the flow states' OnMessage) reach it with an aligned stack: it keeps
 // its CVec2's EBP frame without `and esp,-8`. A provider helper gives the driver's calls that entry
 // (esc251, as decompdecomp's driver).

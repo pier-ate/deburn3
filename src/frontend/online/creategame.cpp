@@ -1,4 +1,4 @@
-// The online screen that makes a game (C_vt_003ABE54): its name and password, typed on the on-screen keyboard, a choice
+// The online screen that makes a game (CB3OnlineGameCreateOptionsPageStorage): its name and password, typed on the on-screen keyboard, a choice
 // of four and the number of players (2 to 8), with a help text below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -79,10 +79,10 @@ static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, un
     body->m_04 = 0;
 }
 
-// FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@
+// FUNCTION: 0x00098050 ?Activate@CB3OnlineGameCreateOptionsPage@@
 // Makes this the current screen: text buffers, title widgets, then the four menu entries (name,
 // password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
-bool COnlineScreen3ABE54::Activate()
+bool CB3OnlineGameCreateOptionsPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -170,9 +170,9 @@ bool COnlineScreen3ABE54::Activate()
     return true;
 }
 
-// FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@
+// FUNCTION: 0x00098370 ?Slot0@CB3OnlineGameCreateOptionsPage@@
 // Each state must have its own call, also where two are the same.
-void COnlineScreen3ABE54::Slot0()
+void CB3OnlineGameCreateOptionsPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (m_e0) {
@@ -205,11 +205,11 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
     *dst |= bits;
 }
 
-// FUNCTION: 0x000983e0 ?Func_983E0@COnlineScreen3ABE54@@
+// FUNCTION: 0x000983e0 ?Func_983E0@CB3OnlineGameCreateOptionsPage@@
 // State 0 of Slot0: accept hands the values back and leaves, back leaves, up/down move between the entries,
 // left/right open the keyboard for the name or the password, or change the list entries.
 // The down arm must not have a local for m_40 as the up arm has.
-void COnlineScreen3ABE54::Func_983E0()
+void CB3OnlineGameCreateOptionsPage::Func_983E0()
 {
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     if (g_game.input.MenuAccept(0)) {
@@ -281,10 +281,10 @@ void COnlineScreen3ABE54::Func_983E0()
     }
 }
 
-// FUNCTION: 0x00098680 ?Func_98680@COnlineScreen3ABE54@@
+// FUNCTION: 0x00098680 ?Func_98680@CB3OnlineGameCreateOptionsPage@@
 // The keyboard widget's navigation by the pads and the menu buttons (states 1 and 2 of Slot0).
 // Must stay one if / else-if chain with the sound's call written in each arm.
-void COnlineScreen3ABE54::Func_98680()
+void CB3OnlineGameCreateOptionsPage::Func_98680()
 {
     CONV_STACK_THIS();
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -348,10 +348,10 @@ void COnlineScreen3ABE54::Func_98680()
     }
 }
 
-// FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@
+// FUNCTION: 0x000988d0 ?Func_988D0@CB3OnlineGameCreateOptionsPage@@
 // Left/right on the two list entries (2: the choice of four, 3: the number of players): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item and the help text.
-void COnlineScreen3ABE54::Func_988D0()
+void CB3OnlineGameCreateOptionsPage::Func_988D0()
 {
     int *cursor;
     int lo, hi;
@@ -396,11 +396,11 @@ void COnlineScreen3ABE54::Func_988D0()
 // The keyboard widget's typed text (m_w0F40 + 0x30D4 = 0x553F44). It must be read again at every use.
 #define KBD_TEXT (g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4))
 
-// FUNCTION: 0x000989f0 ?Func_989F0@COnlineScreen3ABE54@@QAEXXZ
+// FUNCTION: 0x000989f0 ?Func_989F0@CB3OnlineGameCreateOptionsPage@@QAEXXZ
 // Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
 // the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
 // Each path must have its own `m_e0 = 0`.
-void COnlineScreen3ABE54::Func_989F0()
+void CB3OnlineGameCreateOptionsPage::Func_989F0()
 {
     char utf8[0x20];
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -436,15 +436,15 @@ void COnlineScreen3ABE54::Func_989F0()
         g_widgetMgr.m_w0B9C.SetItem(m_40, 0, krItemTextCentreX[type]);
 }
 
-// FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@
-void COnlineScreen3ABE54::ClearResult()
+// FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
+void CB3OnlineGameCreateOptionsPage::ClearResult()
 {
     m_e0 = 0;
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
 }
 
-// FUNCTION: 0x00098b90 ?PollConfirm@COnlineScreen3ABE54@@
-void COnlineScreen3ABE54::PollConfirm()
+// FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
+void CB3OnlineGameCreateOptionsPage::PollConfirm()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -454,9 +454,9 @@ void COnlineScreen3ABE54::PollConfirm()
 
 extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
 
-// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@
+// FUNCTION: 0x00098bc0 ?Func_98BC0@CB3OnlineGameCreateOptionsPage@@
 // Rebuilds the help text and replaces the text box and its panel.
-void COnlineScreen3ABE54::Func_98BC0()
+void CB3OnlineGameCreateOptionsPage::Func_98BC0()
 {
     BuildHelpText();
     if (g_widgetMgr.m_w4A30.m_active)
@@ -465,10 +465,10 @@ void COnlineScreen3ABE54::Func_98BC0()
                                       (int)m_a8, krHelpTextHeight, true, kHelpPanelSize.x - 16.0f, 3, 0);
 }
 
-// FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@
+// FUNCTION: 0x00098d20 ?BuildHelpText@CB3OnlineGameCreateOptionsPage@@
 // Joins texts that depend on the number of players (up to 6, exactly 2), with ", " between them, into the help text
 // buffer; probably the game modes that number allows.
-__declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
+__declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
 {
     *m_a8 = 0;
     unsigned short sep[3];

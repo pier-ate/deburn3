@@ -32,9 +32,9 @@ char g_audioGameStorage[0x400];
 __declspec(noinline) void CB3GameData::Shutdown() { g_rs = (int)this; g_rfp(); }
 
 // 0x167AA0 CPlayerFlow_Stop: f=ESI (used after opaque calls).
-struct CPlayerFlow;
+struct CB3PlayerCameraManager;
 // (Uses never modify the parameter: `f + 1` made LTCG pass it in EAX and copy it to ESI.)
-__declspec(noinline) void CPlayerFlow_Stop(CPlayerFlow *f) { g_rfp(); g_rs = (int)f; g_rfp(); g_rs2 = (int)f; }
+__declspec(noinline) void CPlayerFlow_Stop(CB3PlayerCameraManager *f) { g_rfp(); g_rs = (int)f; g_rfp(); g_rs2 = (int)f; }
 
 // 0x161990 UnregisterCamTuning: p=EAX.
 // (Each stand-in writes its own sink: identical bodies are folded to one address and the diff then maps

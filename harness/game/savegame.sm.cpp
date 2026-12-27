@@ -27,6 +27,6 @@ void CStateMachine::Update() { g_fp(); }        // 0x15570
 
 #include "../../src/cg1/fs/statemachine.cpp"
 
-// g_menuFlow: plain storage under the CMenuFlow symbol (only its CStateMachine part is used).
+// g_menuFlow: plain storage under the CB3MenuFlowFSM symbol (only its CStateMachine part is used).
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
-#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")

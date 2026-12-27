@@ -1,4 +1,4 @@
-// The rows of the tally at the end of an event (C_vt_003AB488+0x10; crashtallysprites.cpp, 0xB5D80-0xB8850): its sprites.
+// The rows of the tally at the end of an event (CB3AftermathComponent+0x10; crashtallysprites.cpp, 0xB5D80-0xB8850): its sprites.
 // The same object as CFeTally in crashtally.h.
 #ifndef FRONTEND_FETALLY_H
 #define FRONTEND_FETALLY_H
@@ -16,7 +16,7 @@ extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; cras
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback)
 int FeTallyPoints(int mode);
 // 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
-void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w);            // 0xB6E20 (mode=EAX)
+void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w);            // 0xB6E20 (mode=EAX)
 
 // 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a
 // sprite record's rect and inverse size and gives it the draw callback 0xB6F90.

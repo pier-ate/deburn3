@@ -105,11 +105,11 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     return r;
 }
 extern float g_camDampTime;
-C_vt_003A93D0 g_vt;
+CB3BehaviourCluster g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
-bool C_vt_003A93BC::V02(CCamOut *) { g_sink = 12; return true; }
-void C_vt_003A93BC::Update(CCamOut *, float) { g_sink = 14; }
-C_vt_003A93BC g_vt93BC;
+bool CB3BehaviourAftermath::V02(CCamOut *) { g_sink = 12; return true; }
+void CB3BehaviourAftermath::Update(CCamOut *, float) { g_sink = 14; }
+CB3BehaviourAftermath g_vt93BC;
 
 CCamRig g_rig;
 
@@ -135,24 +135,24 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     r->Export(o);                       // 0x15b571
     r->Refresh();
     r->Resume(a);                       // 0x15a01b / 0x159e72
-    g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
+    g_sink = ((CB3BehaviourCluster *)r)->Fill(o);     // virtual slot 2
     r->Start(g_sink, (CRigOwner *)o, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }
 
 
 // 0x15B170 FlowSnapCopy: dst in EAX, snapshot in ECX.
-extern "C" __declspec(dllexport) void HarnessEntryApply(CFlowSnapshot *s, void *dst)
+extern "C" __declspec(dllexport) void HarnessEntryApply(CB3ClusterRig *s, void *dst)
 {
     FlowSnapCopy(dst, s);
 }
 
 // 0x159E80 FlowShotSetup: ECX = mode, EDX = pos, XMM0 = fov, 13 dwords on the stack (ret 0x34).
-struct CFlowEntry; struct CFlowShotCtl;
-void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+struct CB3ChildBody; struct CFlowShotCtl;
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2);
 extern "C" __declspec(dllexport) void HarnessEntryShot(CCamRig *r, CVec4 *pos, CMatrix *ctl, CMatrix *look, float f)
 {
-    FlowShotSetup(1, pos, 180.0f, (CMatrix *)r, 6, (CFlowEntry *)g_flowRecords, 3.5f, 7.0f, 60.0f, 3.0f,
+    FlowShotSetup(1, pos, 180.0f, (CMatrix *)r, 6, (CB3ChildBody *)g_flowRecords, 3.5f, 7.0f, 60.0f, 3.0f,
                   (CFlowShotCtl *)ctl, look, g_sink, g_sink2, true, true);
 }

@@ -38,7 +38,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] =
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
-void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
+void CB3OnlineCrashResultsPage::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.
 void CB3TableComponent::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -73,8 +73,8 @@ void CopyTextRecords()
 volatile int g_drvSink;
 // esc251: Slot2 is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
 // without the pin LTCG gave the direct call this-on-stack / arg=EAX.
-typedef void (C_vt_003ABFC4::*PFN_Slot2)(int);
-PIN_METHOD(C_vt_003ABFC4, Slot2, PFN_Slot2);
+typedef void (CB3CrashResultsPage::*PFN_Slot2)(int);
+PIN_METHOD(CB3CrashResultsPage, Slot2, PFN_Slot2);
 
 #include "common/align.h"
 // Show's callers in the game (the flow states' OnMessage) reach it with an aligned stack: it keeps

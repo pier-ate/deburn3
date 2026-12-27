@@ -142,7 +142,7 @@ bool __stdcall Func_72A30(void *screen)
 
 #define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
-// The fields behind C_vt_003AC0A4's raw m_data; the three row columns in front of them are reached through Kind, Arg and
+// The fields behind CB3CrashAftermathPage's raw m_data; the three row columns in front of them are reached through Kind, Arg and
 // Value below.
 struct CRowQueue
 {
@@ -172,10 +172,10 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 struct SModeTimer { float value; float limit; int state; };
 #define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
-// FUNCTION: 0x00072cc0 ?Slot0@C_vt_003AC0A4@@UAEXXZ
+// FUNCTION: 0x00072cc0 ?Slot0@CB3CrashAftermathPage@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
 // starts the row play-out, then steps the tally rows until they are done.
-void C_vt_003AC0A4::Slot0()
+void CB3CrashAftermathPage::Slot0()
 {
     CRowQueue *rows = Q(this);
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
@@ -259,7 +259,7 @@ void C_vt_003AC0A4::Slot0()
 
 // FUNCTION: 0x00072f50
 // Counts each player's shown number up towards its target, at a pace that depends on what is left.
-void C_vt_003AC0A4::Slot2()
+void CB3CrashAftermathPage::Slot2()
 {
     CRowQueue *q = Q(this);
     float rate = g_timeStep;
@@ -279,7 +279,7 @@ void C_vt_003AC0A4::Slot2()
 
 // FUNCTION: 0x00072fe0
 // Starts the next queued row once the last one's time is over; true when all have been shown.
-bool C_vt_003AC0A4::Func_72FE0()
+bool CB3CrashAftermathPage::Func_72FE0()
 {
     CRowQueue *q = Q(this);
     if (q->count) {
@@ -303,7 +303,7 @@ bool C_vt_003AC0A4::Func_72FE0()
 // FUNCTION: 0x00073060
 // Queues the result rows of the screen: the crash-breaker awards (when any were earned), the
 // per-player takedown rows, then the mode's closing rows.
-void C_vt_003AC0A4::Func_73060()
+void CB3CrashAftermathPage::Func_73060()
 {
     CRowQueue *queue = Q(this);
     queue->count = 0;
@@ -380,11 +380,11 @@ void C_vt_003AC0A4::Func_73060()
     queue->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ
+// FUNCTION: 0x000732e0 ?Func_732E0@CB3CrashAftermathPage@@QAEXXZ
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
-void C_vt_003AC0A4::Func_732E0()
+void CB3CrashAftermathPage::Func_732E0()
 {
     CRowQueue *queue = Q(this);
     int numPlayers = (queue->splitScreen != 0) + 1;
@@ -493,11 +493,11 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
     Value(s)[a + start] = value;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z
+// FUNCTION: 0x00073490 ?Func_73490@CB3CrashAftermathPage@@QAEX_N@Z
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
 // that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
-void C_vt_003AC0A4::Func_73490(bool flag)
+void CB3CrashAftermathPage::Func_73490(bool flag)
 {
     CRowQueue *q = Q(this);
     int players, rowKind;
@@ -584,7 +584,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         }
         rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
     }
-    CB3GameMode *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
+    CB3StageLogic *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->V39()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
@@ -622,7 +622,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
 
 // FUNCTION: 0x00073950
 // Queues the closing row of a series event (kind 0x11), by the first racer's result; none for result 4.
-void C_vt_003AC0A4::Func_73950()
+void CB3CrashAftermathPage::Func_73950()
 {
     CRowQueue *q = Q(this);
     switch (*(int *)((char *)&g_raceState + 0x1794)) {
@@ -648,7 +648,7 @@ void C_vt_003AC0A4::Func_73950()
 // FUNCTION: 0x000739f0
 // Queues the closing rows of a two-player event: the last one (kind 0x12) says which of the two earned
 // more, or that they are level. Each of the three arms must store Arg and Value itself.
-void C_vt_003AC0A4::Func_739F0(bool flag)
+void CB3CrashAftermathPage::Func_739F0(bool flag)
 {
     CRowQueue *q = Q(this);
     if (flag) {

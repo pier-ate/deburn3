@@ -4,7 +4,7 @@
 // those flows) and hands each screen result to PortMainMenuResult first (the choice opened / left, the merged row
 // mapped back to the original one). Everything else is the src/ code as it is.
 //
-// Menu-flow state C_vt_003AC12C (g_menuFlow+0xC0) (config/tu_split.csv tu 134, 0x67A90-0x67D10,
+// Menu-flow state CB3MainMenuState (g_menuFlow+0xC0) (config/tu_split.csv tu 134, 0x67A90-0x67D10,
 // .CRT$XCU segment 127: headers H1 H2 H3 H5 H4 H6 H7). p20_fe: the state's message handler
 // (the helper at 0x67B40 and the rest of the TU are not decompiled yet).
 #include "frontend/flow.h"
@@ -26,7 +26,7 @@ void Func_67B40(int c);                                 // 0x00067B40 (c in EAX;
 // FUNCTION: 0x00067a90
 // Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set) or
 // releases the pads and clears the screen manager's flags.
-void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
+void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:

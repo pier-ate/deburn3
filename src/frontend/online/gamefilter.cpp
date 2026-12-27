@@ -1,4 +1,4 @@
-// The screen for what kind of online game to look for (C_vt_003AC0B8, g_screenMgr+0xAEA0): three rows of choices.
+// The screen for what kind of online game to look for (CB3OnlineOptimatchOptionsPage, g_screenMgr+0xAEA0): three rows of choices.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -43,9 +43,9 @@ static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };              
 static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };    // 0x003942CC
 static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };                                               // 0x003942F8
 
-// FUNCTION: 0x000ab320 ?Func_AB320@C_vt_003AC0B8@@QAE_NPBUSLobbyFilter@@@Z
+// FUNCTION: 0x000ab320 ?Func_AB320@CB3OnlineOptimatchOptionsPage@@QAE_NPBUSLobbyFilter@@@Z
 // Opens the screen with the three rows set to the values of `filter`.
-bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
+bool CB3OnlineOptimatchOptionsPage::Func_AB320(const SLobbyFilter *filter)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
@@ -109,10 +109,10 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     return true;
 }
 
-// FUNCTION: 0x000ab520 ?Slot0@C_vt_003AC0B8@@UAEXXZ
+// FUNCTION: 0x000ab520 ?Slot0@CB3OnlineOptimatchOptionsPage@@UAEXXZ
 // Per-frame input of the screen once it is fully shown (phase 5): back / the home button leave, accept
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
-void C_vt_003AC0B8::Slot0()
+void CB3OnlineOptimatchOptionsPage::Slot0()
 {
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     if (g_feFade.m_phase != 5)
@@ -159,9 +159,9 @@ void C_vt_003AC0B8::Slot0()
     Func_AB750();
 }
 
-// FUNCTION: 0x000ab750 ?Func_AB750@C_vt_003AC0B8@@QAEXXZ
+// FUNCTION: 0x000ab750 ?Func_AB750@CB3OnlineOptimatchOptionsPage@@QAEXXZ
 // Left / right changes the value of the selected row (wrapping) and refreshes that item.
-void C_vt_003AC0B8::Func_AB750()
+void CB3OnlineOptimatchOptionsPage::Func_AB750()
 {
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     int *value;

@@ -1,4 +1,4 @@
-// The "report player" screen C_vt_003ABE04 (g_screenMgr+0x6BE0; strings PERS, language, TYPE):
+// The "report player" screen CB3OnlineFeedbackPageStorage (g_screenMgr+0x6BE0; strings PERS, language, TYPE):
 // a menu of report reasons for a player (m_mode 1: the lobby's "rept" record is built by hand,
 // otherwise CLobbyClient::ReportPlayer is used). Source: src/frontend/online/reportplayer.cpp.
 #ifndef FRONTEND_ONLINE_REPORTPLAYER_H
@@ -10,7 +10,7 @@
 void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const unsigned short *fmt,
                       const unsigned short *const *b);
 
-class COnlineScreen3ABE04 : public CScreen
+class CB3OnlineFeedbackPage : public CScreen
 {
 public:
     void Slot0();                       // 0x97AF0 (this ECX)
@@ -28,6 +28,6 @@ public:
     int        m_mode;                  // +0x54 1: report by hand (the game's own record)
     int        m_58;                    // +0x58 (up to the next screen of g_screenMgr)
 };
-typedef char CheckSize_COnlineScreen3ABE04[sizeof(COnlineScreen3ABE04) == 0x5c ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE04[sizeof(CB3OnlineFeedbackPage) == 0x5c ? 1 : -1];
 
 #endif

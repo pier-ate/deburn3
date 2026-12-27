@@ -1,4 +1,4 @@
-// Menu-flow state of the menu of films (C_vt_003AC11C): the menu C_vt_003ABEC4 and the film chosen in it.
+// Menu-flow state of the menu of films (CB3MyBurnoutExtrasState): the menu CB3MyBurnoutExtrasPage and the film chosen in it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -103,11 +103,11 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     s->m_done = 1;
 }
 
-// FUNCTION: 0x00067eb0 ?OnMessage@C_vt_003AC11C@@
+// FUNCTION: 0x00067eb0 ?OnMessage@CB3MyBurnoutExtrasState@@
 // msg 3 (enter) opens the menu on its first entry; msg 5 with result 0/2 starts the chosen film (g_fe_55a330: 0..4
 // the five with a title, 5..7 movie 0/1/2), result 3 goes back to the driver details. A result that arrives while
 // a film is running reopens the menu.
-void C_vt_003AC11C::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState11C *s = static_cast<SFlowState11C *>(static_cast<CState *>(this));
     CMovieScreen *movie = reinterpret_cast<CMovieScreen *>(MOVIESCREEN);

@@ -2,4 +2,4 @@
 #include "gamemodes/saveflow.h"
 
 static volatile int g_geSink;
-void C_vt_003AAE28::Init(int context, const CStateEntry *, CStateClock *) { g_geSink = context; }
+void CB3MemCardMasterFSM::Init(int context, const CStateEntry *, CStateClock *) { g_geSink = context; }

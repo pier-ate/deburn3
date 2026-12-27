@@ -185,7 +185,7 @@ struct ISessionObj
 #include "core/vec2.h"
 
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
-// the classes are C_vt_003B122C, CB3PlayerCar, CB3AICar and C_vt_003B11C8).
+// the classes are CB3CrashScore, CB3PlayerCar, CB3AICar and CB3NetworkCar).
 
 // ---- the scenery's box models (light volumes) and the debug triangles (names are ours) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
@@ -944,7 +944,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
-    CB3GameMode *obj = Field<CB3GameMode *>(g_session, 0x1B8);
+    CB3StageLogic *obj = Field<CB3StageLogic *>(g_session, 0x1B8);
     SStreamIndex *index = g_streamIndex;
     bool skip = obj && obj->Slot44();       // must be a named bool
     if (skip)
@@ -1589,7 +1589,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
         else
             DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
     }
-    CB3GameMode *mode = Field<CB3GameMode *>(g_session, 0x1B8);
+    CB3StageLogic *mode = Field<CB3StageLogic *>(g_session, 0x1B8);
     if (mode && mode->V47())
         DrawHudCarTags(base + 0x126B50);
     if (flag < g_localCountA) {
@@ -1611,7 +1611,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_graphicsManager.m_currentView2 + 0x60))) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        if (!(IsCrashSetup2P(g_session) && g_game.IsShowingReplay() && !Field<CB3GameMode *>(g_session, 0x1B8)->V41() &&
+        if (!(IsCrashSetup2P(g_session) && g_game.IsShowingReplay() && !Field<CB3StageLogic *>(g_session, 0x1B8)->V41() &&
               (void *)g_session == (void *)&g_tracker)) {
             const float *blur = (const float *)((char *)g_graphicsManager.m_currentView2 + 0x60);
             if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {

@@ -1,4 +1,4 @@
-// The name-entry / save-delete flow object at 0x55AB74 (g_screenMgr.m_s17D8, C_vt_003AC0B0) and the
+// The name-entry / save-delete flow object at 0x55AB74 (g_screenMgr.m_s17D8, CB3MyBurnoutProfileLoadPage) and the
 // functions that drive it (src/frontend/screens/saveprofile.cpp, which has its own copy of the struct).
 #ifndef FRONTEND_NAMEENTRYFLOW_H
 #define FRONTEND_NAMEENTRYFLOW_H

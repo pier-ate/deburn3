@@ -1,5 +1,5 @@
 // CFeListPos: a menu list's {position, count} pair, embedded in screens and followed by the scroll
-// bar widget (C_vt_003AB5D8).
+// bar widget (CB3ScrollBarComponent).
 #ifndef FRONTEND_FELIST_H
 #define FRONTEND_FELIST_H
 

@@ -1,6 +1,6 @@
 // The online screens' real classes under the names CScreenMgr uses for them. Included by frontend/screenmgr.h in front of CScreenMgr
 // when SCREENMGR_REAL_SCREENS is defined, which only src/frontend/screenmgr.cpp does: it constructs g_screenMgr and so writes the vtables, and
-// their slots must be the functions the screens' own files define (COnlineScreen3ABDEC::Slot0 0xAF610, not a second name C_vt_003ABDEC::Slot0
+// their slots must be the functions the screens' own files define (CB3OnlineRankingsMenuPage::Slot0 0xAF610, not a second name CB3OnlineRankingsMenuPageStorage::Slot0
 // that no file defines). Every other file keeps screenmgr.h's opaque classes of the same sizes.
 #ifndef FRONTEND_ONLINE_SCREENCLASSES_H
 #define FRONTEND_ONLINE_SCREENCLASSES_H
@@ -41,37 +41,37 @@
 #include "frontend/online/terms.h"
 #include "frontend/online/playerlist.h"
 
-// The second instance (g_screenMgr+0x9500) is a class of its own without overrides (see C_vt_003AC084_2 in screenmgr.h).
-class COnlineScreen3AC084_2 : public COnlineScreen3AC084
+// The second instance (g_screenMgr+0x9500) is a class of its own without overrides (see CB3OnlineTrackRecordsMenuPageStorage in screenmgr.h).
+class CB3OnlineTrackRecordsMenuPageObject : public CB3OnlineCrashRecordsMenuPage
 {
 };
 
-#define C_vt_003ABDEC   COnlineScreen3ABDEC
-#define C_vt_003ABDF4   COnlineScreen3ABDF4
-#define C_vt_003ABDFC   COnlineScreen3ABDFC
-#define C_vt_003ABE04   COnlineScreen3ABE04
-#define C_vt_003ABE14   COnlineScreen3ABE14
-#define C_vt_003ABE34   COnlineScreen3ABE34
-#define C_vt_003ABE44   COnlineScreen3ABE44
-#define C_vt_003ABE54   COnlineScreen3ABE54
-#define C_vt_003ABE74   COnlineScreen3ABE74
-#define C_vt_003ABE7C   COnlineScreen3ABE7C
-#define C_vt_003ABE84   COnlineScreen3ABE84
-#define C_vt_003ABE8C   COnlineScreen3ABE8C
-#define C_vt_003ABECC   COnlineScreen3ABECC
-#define C_vt_003ABF34   CB3OnlineLobbyPage
-#define C_vt_003ABF3C   COnlineScreen3ABF3C
-#define C_vt_003ABF84   COnlineScreen3ABF84
-#define C_vt_003ABF94   COnlineScreen3ABF94
-#define C_vt_003ABF9C   COnlineScreen3ABF9C
-#define C_vt_003ABFA4   COnlineScreen3ABFA4
-#define C_vt_003ABFAC   COnlineScreen3ABFAC
-#define C_vt_003AC02C   COnlineScreen3AC02C
-#define C_vt_003AC084   COnlineScreen3AC084
-#define C_vt_003AC084_2 COnlineScreen3AC084_2
-#define C_vt_003AC08C   COnlineScreen3AC08C
-#define C_vt_003AC094   COnlineScreen3AC094
-#define C_vt_003AC0C0   COnlineScreen3AC0C0
-#define C_vt_003AC0F0   COnlineScreen3AC0F0
+#define CB3OnlineRankingsMenuPageStorage   CB3OnlineRankingsMenuPage
+#define CB3OnlineOpenLobbyPageStorage   CB3OnlineOpenLobbyPage
+#define CB3OnlineMenuPageStorage   CB3OnlineMenuPage
+#define CB3OnlineFeedbackPageStorage   CB3OnlineFeedbackPage
+#define CB3OnlineReadMailMenuPageStorage   CB3OnlineReadMailMenuPage
+#define CB3OnlineSignInPageStorage   CB3OnlineSignInPage
+#define CB3OnlineConnectingPageStorage   CB3OnlineConnectingPage
+#define CB3OnlineGameCreateOptionsPageStorage   CB3OnlineGameCreateOptionsPage
+#define CB3OnlineOptimatchMenuPageStorage   CB3OnlineOptimatchMenuPage
+#define CB3OnlineJoinGamePageStorage   CB3OnlineJoinGamePage
+#define CB3OnlineSelectTrackPageStorage   CB3OnlineSelectTrackPage
+#define CB3OnlineGameCreatePageStorage   CB3OnlineGameCreatePage
+#define CB3OnlineGameOptionsPageStorage   CB3OnlineGameOptionsPage
+#define CB3OnlineLobbyPageStorage   CB3OnlineLobbyPage
+#define CB3CreateAccount2MenuPageStorage   CB3CreateAccount2MenuPage
+#define CB3OnlineCrashResultsPageStorage   CB3OnlineCrashResultsPage
+#define CB3OnlineBuddiesMenuPageStorage   CB3OnlineBuddiesMenuPage
+#define CB3OnlineRecordsDisplayMenuPageStorage   CB3OnlineRecordsDisplayMenuPage
+#define CB3OnlineNewsMenuPageStorage   CB3OnlineNewsMenuPage
+#define CB3OnlineDupNameMenuPageStorage   CB3OnlineDupNameMenuPage
+#define CB3CreateAccount1MenuPageStorage   CB3CreateAccount1MenuPage
+#define CB3OnlineCrashRecordsMenuPageStorage   CB3OnlineCrashRecordsMenuPage
+#define CB3OnlineTrackRecordsMenuPageStorage CB3OnlineTrackRecordsMenuPageObject
+#define CB3OnlineLobbySelectPageStorage   CB3OnlineLobbySelectPage
+#define CB3OnlinePlayerStatsPageStorage   CB3OnlinePlayerStatsPage
+#define CB3OnlineLoginToLobbyPageStorage   CB3OnlineLoginToLobbyPage
+#define CB3OnlinePlayersMenuPageStorage   CB3OnlinePlayersMenuPage
 
 #endif

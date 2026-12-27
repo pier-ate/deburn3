@@ -9,7 +9,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -23,7 +23,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[24];
 
 // 0x8F080: screen on the stack (ret 4).
-bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
+bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();
@@ -32,7 +32,7 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     return true;
 }
 // 0x8DCA0: screen and flag on the stack (ret 8).
-bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
 {
     CONV_STACK(screen);
     CONV_STACK(flag);
@@ -42,7 +42,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
     return true;
 }
 // 0x90FC0: this=EBX, a and b on the stack (ret 8); reaches an 8-aligned frame.
-bool COnlineScreen3ABFAC::Activate(bool a, bool b)
+bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -60,7 +60,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     return true;
 }
 // 0x91F10: this=EBX (two other callee-saved locals take ESI/EDI).
-void COnlineScreen3ABFAC::ConfirmName()
+void CB3OnlineDupNameMenuPage::ConfirmName()
 {
     int x = g_sink[17], y = g_sink[18];
     W4A_NEEDS_ALIGNED();
@@ -75,17 +75,17 @@ void COnlineScreen3ABFAC::ConfirmName()
     g_sink[14] = x - y;
 }
 // 0x92140: this=EAX.
-void COnlineScreen3ABFAC::CloseCursor() { g_sink[7] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3OnlineDupNameMenuPage::CloseCursor() { g_sink[7] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x90C50: this=EAX.
-void COnlineScreen3ABF3C::Func_90C50() { g_sink[8] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3CreateAccount2MenuPage::Func_90C50() { g_sink[8] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x90EB0: this=EAX.
-void COnlineScreen3ABF3C::FinishEmail() { g_sink[9] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3CreateAccount2MenuPage::FinishEmail() { g_sink[9] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x8EEC0: this=EAX.
-void COnlineScreen3AC02C::FinishForm() { g_sink[10] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3CreateAccount1MenuPage::FinishForm() { g_sink[10] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x8E8D0: this=EAX.
-void COnlineScreen3AC02C::Func_8E8D0() { g_sink[11] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3CreateAccount1MenuPage::Func_8E8D0() { g_sink[11] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 
-C_vt_003AC154 g_state830;
+CB3OnlineCreateAccountState g_state830;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

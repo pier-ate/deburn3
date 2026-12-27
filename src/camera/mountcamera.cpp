@@ -62,10 +62,10 @@ struct CMountCar
     const CMatrix *m_mat;               // +0x204
 };
 
-// FUNCTION: 0x0015e060 ?Fill@C_vt_003A9C28@@
+// FUNCTION: 0x0015e060 ?Fill@CB3BehaviourRaceCarFollow@@
 // Mounts the camera on the racer's car: yaw (m_18) and pitch (m_1c) come from the car's pose, the
 // shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
-bool C_vt_003A9C28::Fill(CCamOut *out)
+bool CB3BehaviourRaceCarFollow::Fill(CCamOut *out)
 {
     m_24 = true;
     CMatrix a;
@@ -137,13 +137,13 @@ struct CMountCarFull
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x0015e550 ?V04@CB3BehaviourRaceCarFollow@@UAEXPAUCCamOut@@M@Z
 // The damped version of Fill: the car's pitch (m_1c) and yaw (m_18) follow the car's pose by
 // (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
 // step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
 // mount, a fov that grows when the car is not climbing (+0x11AC), pulled back by the fov; below
 // 50 mph the shot is also placed (PlaceAt) 5 units ahead along the view.
-void C_vt_003A9C28::V04(CCamOut *out, float dt)
+void CB3BehaviourRaceCarFollow::V04(CCamOut *out, float dt)
 {
     CMountRacer *racer = (CMountRacer *)g_raceState.racers[m_slot];
     CMountCar *car = (CMountCar *)g_slotCars[m_slot].car;
@@ -240,7 +240,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
 
 // FUNCTION: 0x0015ef00
 // Releases the mount shot's replay camera slot (the 64-bit id at +0x10).
-void C_vt_003A9C28::V01()
+void CB3BehaviourRaceCarFollow::V01()
 {
     ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x10));
 }

@@ -141,8 +141,8 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
-void COnlineScreen3AC0F0::Slot1() {}
-COnlineScreen3AC0F0 g_screenC0F0;
+void CB3OnlinePlayersMenuPage::Slot1() {}
+CB3OnlinePlayersMenuPage g_screenC0F0;
 
 
 void AlignedCallerA(int n)
@@ -162,7 +162,7 @@ void AlignedCallerB(int n)
 __declspec(noinline) void AlignedRest(int arg)
 {
     ONL_ALIGNED_FRAME();
-    COnlineScreen3AC0F0 *s = &g_screenC0F0;
+    CB3OnlinePlayersMenuPage *s = &g_screenC0F0;
     s->PollPrompt4();
     s->CloseWidgets();
     s->PollTab2();
@@ -177,7 +177,7 @@ __declspec(noinline) void AlignedRest(int arg)
 // The state dispatcher (and so Func_AC170/Func_AC440) is not in an aligned chain in the game.
 __declspec(noinline) void PlainSlot()
 {
-    ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
+    ((CB3OnlinePlayersMenuPage *)&g_screenC0F0)->CB3OnlinePlayersMenuPage::Slot0();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {

@@ -57,7 +57,7 @@ const float krShotFovNarrow = 60.0f;
 inline float UnplacedConstants438(float r) { return r * krShotFovWidest; }
 
 // FUNCTION: 0x0015dc60
-bool C_vt_003A975C::Prepare(CShotParams *p)
+bool CB3BehaviourOffset::Prepare(CShotParams *p)
 {
     if (m_slot >= 5 && m_slot <= 7)
         p->m_fov = krShotFovNarrow;
@@ -71,7 +71,7 @@ bool C_vt_003A975C::Prepare(CShotParams *p)
 // Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
 // eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
 // and position. m_carId is really a pointer to the car's matrix.
-void C_vt_003A975C::V04(CCamOut *out, float dt)
+void CB3BehaviourOffset::V04(CCamOut *out, float dt)
 {
     if (m_slot == 4)
         return;

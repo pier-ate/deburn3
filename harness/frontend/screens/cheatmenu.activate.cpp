@@ -1,4 +1,4 @@
-// Stand-ins for C_vt_003ABF74::Activate (0x769F0): the widget calls it makes, the globals it
+// Stand-ins for CB3InGameCheatPage::Activate (0x769F0): the widget calls it makes, the globals it
 // reads, and the heap/screen state. Shapes copied from screen_standins.h (SS_*), which cannot be
 // included next to this case's fe_standins.h.
 #include "core/inobject.h"
@@ -64,7 +64,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 }
 
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ACT_ALIGN_NEED();
     volatile int *p = &g_actSink[g_actSink[6]];

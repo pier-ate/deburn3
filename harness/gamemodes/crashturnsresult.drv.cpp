@@ -21,11 +21,11 @@ void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
         ((char *)progress)[0x11F] = 1;
 }
 
-C_vt_003A93E8 g_mode;
+CB3Offline2PCrashPartyLogic g_mode;
 CRaceResult   g_result;
 int           g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode, CRacer *racer)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3StageLogic *mode, CRacer *racer)
 {
     mode->OnRacerResult(racer, &g_result);
     g_sink++;

@@ -14,7 +14,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -36,7 +36,7 @@ PIN_FUNC(VoipControl);
 // 0x77DC0: the screen manager on the stack (ret 4).
 bool __stdcall Func_77DC0(CScreenMgr *mgr) { CONV_STACK(mgr); g_sink[1] = (int)mgr; g_clob(); return true; }
 
-C_vt_003AC12C g_state0C0;
+CB3MainMenuState g_state0C0;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

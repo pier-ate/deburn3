@@ -172,7 +172,7 @@ float g_sfxGainCScale;
 #endif
 float g_audio4A1EF0;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 // g_sfxGainCScale (0x3EC424, .data 0.3) is not escaped: the game never writes it or takes its address,
 // so VC may hoist its load above member stores; escaped, it re-homed 0x135740's XMM registers (esc38).

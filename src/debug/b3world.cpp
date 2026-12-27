@@ -156,16 +156,16 @@ SEntityLayout::SEntityLayout()
 
 // The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
-    CAR_SLOT(CVtCar::Func_106D00), CAR_SLOT(CVtCar::ResetTarget), CAR_SLOT(CVtCar::Arm), CAR_SLOT(CVtCar::SetFlagAndReset),
-    CAR_SLOT(CVtCar::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
+    CAR_SLOT(CB3CollidingBody::Func_106D00), CAR_SLOT(CB3CollidingBody::ResetTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::SetFlagAndReset),
+    CAR_SLOT(CB3CollidingBody::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
 extern const SPropCarTable g_vtPropCar20 = {                                        // 0x003B1120
-    CAR_SLOT(CVehicle::Func_11A330), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CVtCar::Arm), CAR_SLOT(CVtCar::Reset),
+    CAR_SLOT(CVehicle::Func_11A330), CAR_SLOT(CVehicle::ClearTarget), CAR_SLOT(CB3CollidingBody::Arm), CAR_SLOT(CB3CollidingBody::Reset),
     CAR_SLOT(CVehicle::Func_11A490), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
-    CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(C_vt_003B1188::Arm), CAR_SLOT(C_vt_003B1188::Reset),
+    CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
-    CAR_FREE(PoolCarUpdate), CAR_SLOT(C_vt_003B11EC::Func_1213A0), CAR_SLOT(C_vt_003B1188::Arm), CAR_SLOT(C_vt_003B11EC::Func_1213B0),
+    CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::Func_1213A0), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::Func_1213B0),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 
 // ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xEE950 bytes at +0x3C910) ----
@@ -263,8 +263,8 @@ void CB3World::Construct()
     Field<int>(m, 0x128C8C) = 0;
     Field<int>(m, 0x128C88) = 0;
     ent->Reset();
-    ((CFlowRecord *)(m + 0x128D10))->Setup();
-    ((CFlowRecord *)(m + 0x129D60))->Setup();
+    ((CB3CrashAnalyser *)(m + 0x128D10))->Setup();
+    ((CB3CrashAnalyser *)(m + 0x129D60))->Setup();
     Field<int>(m, 0x12B7A8) = 0;
     Field<int>(m, 0x12B7AC) = 0;
     Field<int>(m, 0x12B7B0) = 0;
@@ -628,8 +628,8 @@ void CB3World::Update()
         FxCrashUpdate(&g_effectsManager, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
     FxUpdate_1839E0(&g_effectsManager);
     g_effectsManager.Func_17F360();
-    ((CFlowRecord *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
-    ((CFlowRecord *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
+    ((CB3CrashAnalyser *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
+    ((CB3CrashAnalyser *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
     FxContactsAddAll();
     RetireFinishedSlots((CRetireView *)(m + 0x3C910));
     EntityMgr_RetireLate(this);
@@ -656,8 +656,8 @@ void EntityMgr_Clock(CB3World *mgr)
         clock->m_running = true;
     }
 }
-struct CPlayerFlow;
-void CPlayerFlow_Stop(CPlayerFlow *f);                          // 0x00167AA0 (f=ESI; src/race/playerflow.cpp)
+struct CB3PlayerCameraManager;
+void CPlayerFlow_Stop(CB3PlayerCameraManager *f);                          // 0x00167AA0 (f=ESI; src/race/playerflow.cpp)
 void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10
 extern int g_replayCameraBase;  // 0x0047A134
 #define g_raceCamData47A134 IN_OBJECT(g_replayCameraBase, 0, char **)  // 0x0047A134 (src/race/playerflow.cpp)
@@ -687,7 +687,7 @@ void EntityMgr_Release(CB3World *mgr)
     if (!(Field<int>(m, 0x12B794) | Field<int>(m, 0x12B790)))
         return;
     for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
-        CPlayerFlow_Stop((CPlayerFlow *)(g_flow4CFB20 + i * 0xC50));
+        CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_flow4CFB20 + i * 0xC50));
     if (g_raceCamData47A134) {
         UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
         g_statusTable.m_rec054.busy = 2;

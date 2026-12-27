@@ -39,7 +39,7 @@ g_hudWidget3AB3C8,class CB3HUDScoreList { public: char m[0x260]; }; CB3HUDScoreL
 g_lapWidget0,struct CB3HUDLapTimer { public: char m[0x58]; }; CB3HUDLapTimer g_lapWidget0;
 g_lapWidget1,struct CB3HUDLapTimer { public: char m[0x58]; }; CB3HUDLapTimer g_lapWidget1;
 g_letterbox,class CLetterboxWidget { public: char m[0x3c]; }; CLetterboxWidget g_letterbox;
-g_menuFlow,class CMenuFlow { public: char m[0x970]; }; CMenuFlow g_menuFlow;
+g_menuFlow,class CB3MenuFlowFSM { public: char m[0x970]; }; CB3MenuFlowFSM g_menuFlow;
 g_messageWidget0,class CMessageWidget { public: char m[0x138]; }; CMessageWidget g_messageWidget0;
 g_messageWidget1,class CMessageWidget { public: char m[0x138]; }; CMessageWidget g_messageWidget1;
 g_popupBarWidget,class CB3HUDCrashCombo { public: char m[0x728]; }; CB3HUDCrashCombo g_popupBarWidget;

@@ -122,9 +122,9 @@ bool __stdcall Func_109270(CRumbleSlot *s)
 }
 
 // 0x109E40: this=ECX.
-void CVtCar::Reset() { g_s = (int)this; g_clob(1); }
-typedef void (CVtCar::*PFN_VtReset)();
-PIN_METHOD(CVtCar, Reset, PFN_VtReset);
+void CB3CollidingBody::Reset() { g_s = (int)this; g_clob(1); }
+typedef void (CB3CollidingBody::*PFN_VtReset)();
+PIN_METHOD(CB3CollidingBody, Reset, PFN_VtReset);
 
 // 0x12FEE0: this=EAX, two stack arguments, ret 8.
 void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
@@ -135,7 +135,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 }
 
 // 0x164080: this=EDI, car on the stack, ret 4.
-void CFlowRecord::Func_164080(CFlowCar *car)
+void CB3CrashAnalyser::Func_164080(CFlowCar *car)
 {
     CONV_STACK(car);
     int k = g_s3;

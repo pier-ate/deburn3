@@ -54,7 +54,7 @@ struct SReplayCamData
 // FUNCTION: 0x00159750
 // Enter: builds the path from the points, finds the part of it with cars on it (from 40 m before the first to 16 m behind the
 // last; m_fixed takes the whole path) and works out the first pose.
-bool C_vt_003A93BC::V02(CCamOut *out)
+bool CB3BehaviourAftermath::V02(CCamOut *out)
 {
     ((CVec4 *)&m_pad0C[4])->v = _mm_setzero_ps();
     CCamPathObj *path = m_path;
@@ -127,7 +127,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
 // FUNCTION: 0x00159a80
 // Advances the camera along its path at a speed eased towards a target chosen by how many flow
 // entries lie ahead, then aims the camera at a point a little further along the path.
-void C_vt_003A93BC::Update(CCamOut *out, float dt)
+void CB3BehaviourAftermath::Update(CCamOut *out, float dt)
 {
     CONV_STACK_ASM(out);
     CCamPathObj *pathObj = m_path;

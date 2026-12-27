@@ -50,9 +50,9 @@ const float krHeadingMiddleY = krBarTextClearance + krMenuBottomMargin; // 0x005
 const float krBarExtentX = krMenuTotalWidth;                            // 0x00571474 640
 
 
-// FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ
+// FUNCTION: 0x000d5dd0 ?Func_D5DD0@CB3ReplaySymbolComponent@@QAE_NXZ
 // Shows the bars, the picture (m_iconA) and the word (m_iconB).
-bool C_vt_003AB598::Func_D5DD0()
+bool CB3ReplaySymbolComponent::Func_D5DD0()
 {
     m_active = true;
     m_0B = false;
@@ -83,9 +83,9 @@ bool C_vt_003AB598::Func_D5DD0()
     return true;
 }
 
-// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z
+// FUNCTION: 0x000d5f30 ?SlideBars@CB3ReplaySymbolComponent@@QAEXM@Z
 // Places the two bars: `phase` 0 = just outside the screen, 1 = fully in.
-void C_vt_003AB598::SlideBars(float phase)
+void CB3ReplaySymbolComponent::SlideBars(float phase)
 {
     if (g_session && (void *)g_session == &g_game.crashSetup2P)
         return;
@@ -113,7 +113,7 @@ void C_vt_003AB598::SlideBars(float phase)
 
 // FUNCTION: 0x000d6070
 // Slot 0: slides the bars while the screen opens or closes; the picture and the word are only seen once it is open.
-void C_vt_003AB598::Slot0(int arg)
+void CB3ReplaySymbolComponent::Slot0(int arg)
 {
     CVec4 colour = g_feFade.m_white;
     int phase = g_feFade.m_phase;
@@ -134,7 +134,7 @@ keep:
 
 // FUNCTION: 0x000d60f0
 // Slot 1: takes everything off the screen.
-void C_vt_003AB598::Release()
+void CB3ReplaySymbolComponent::Release()
 {
     int layer = m_layer;
     m_active = false;

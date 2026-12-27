@@ -25,8 +25,8 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 
-void C_vt_003AC0C8::Slot1() {}
-C_vt_003AC0C8 g_screen;
+void CB3MyBurnoutSettingsPage::Slot1() {}
+CB3MyBurnoutSettingsPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

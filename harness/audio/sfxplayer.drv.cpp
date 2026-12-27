@@ -21,8 +21,8 @@ extern const float g_k3A69BC = 0.05f;
 #include "net/netsession_min.h"
 #include "common/conv.h"
 #include "audio/vehicleaudiomgr.h"
-extern C_vt_003AD188 g_listenerCtl[2];
-C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
+extern CB3SoundListener g_listenerCtl[2];
+CB3SoundListener *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
 CAudioGame *volatile g_audioGamePtr;
 
@@ -51,7 +51,7 @@ CCarEntity *volatile g_carOther, *volatile g_carSelf;
 // Globals read by UpdateStreamGroupMask (0x13F610).
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];     // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")

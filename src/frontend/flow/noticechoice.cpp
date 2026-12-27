@@ -1,4 +1,4 @@
-// Menu-flow state of a choice between two notices, each in a picture per language (C_vt_003AC158).
+// Menu-flow state of a choice between two notices, each in a picture per language (CB3MyBurnoutTrainingState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,8 +27,8 @@
 
 // FUNCTION: 0x000698e0
 // State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324). The chosen notice is put
-// into g_flowMessage and shown by state +0x490 (C_vt_003AC140). The order of the languages must stay.
-void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
+// into g_flowMessage and shown by state +0x490 (CB3MyBurnoutVideosState). The order of the languages must stay.
+void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

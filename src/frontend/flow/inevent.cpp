@@ -1,4 +1,4 @@
-// Menu-flow state while an event is being played (C_vt_003AC148, g_menuFlow+0x30): the pause menu's results and the
+// Menu-flow state while an event is being played (CB3GameState, g_menuFlow+0x30): the pause menu's results and the
 // option screens opened from it. The copy of the options from before a change is kept at +0x18.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -39,11 +39,11 @@
 #include "vehicle/netsnapshot.h"
 
 // 0x674A0: the pause menu's result handler.
-void FlowOptionsResult(C_vt_003AC148 *self, int code);
+void FlowOptionsResult(CB3GameState *self, int code);
 
 // FUNCTION: 0x00067420
 // Sub-state at +0x58: 0 = the pause menu's results, 1 = those of an option screen (Slot1).
-void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
+void CB3GameState::OnMessage(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);
     switch (msg) {
@@ -75,7 +75,7 @@ static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 // FUNCTION: 0x000674a0
 // A result of the pause menu: 6 go on (also after the player retired), 9 retire (then on to the results), 11 leave the
 // event for the front-end, 76 and 77 the sound and vibration options. The cases must stay in this order.
-void FlowOptionsResult(C_vt_003AC148 *self, int code)
+void FlowOptionsResult(CB3GameState *self, int code)
 {
     FlowAlignObj();
     switch (code) {
@@ -115,9 +115,9 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         break;
 
     case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)
-        if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
-            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
-                ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
+        if (g_session && *(CB3StageLogic **)((char *)g_session + 0x1B8)) {
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V36() == 6)
+                ((CB3OfflineSingleCrashLogic *)*(CB3StageLogic **)((char *)g_session + 0x1B8))->Func_26C20();
         }
         break;
     }
@@ -126,7 +126,7 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
 // FUNCTION: 0x00067670
 // A result of an option screen: 1 keep the change, 3 take it back (both return to the pause menu), 6 go on with
 // the event; 0x4A and 0x4B only bring the sound in line with the old or the new options.
-void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
+void CB3GameState::Slot1(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);
     switch (b) {

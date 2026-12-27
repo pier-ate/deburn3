@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABE74::Slot0 (0xAA4D0), p501_fe.
+// Stand-ins for the callees of CB3OnlineOptimatchMenuPage::Slot0 (0xAA4D0), p501_fe.
 #include "frontend/online/gamebrowser.h"
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
@@ -16,7 +16,7 @@ static volatile int g_s0Sink[32];
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 bool g_titleKeySet;
 
 // 0x17BB0 CInput::GetPads: the real body (input/menuinput); this=EDX, out=EDI, player=AL.

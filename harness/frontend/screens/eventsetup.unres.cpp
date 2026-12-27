@@ -47,7 +47,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_ufSink[g_ufSink[6] & 3];

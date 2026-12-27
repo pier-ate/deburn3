@@ -1,4 +1,4 @@
-// Menu-flow state of the main menu (C_vt_003AC12C, g_menuFlow+0xC0).
+// Menu-flow state of the main menu (CB3MainMenuState, g_menuFlow+0xC0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +40,7 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens/m
 // FUNCTION: 0x00067a90
 // On enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set: the profile was reset) or
 // releases the pads, clears the screen manager's flags and opens the main menu.
-void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
+void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:

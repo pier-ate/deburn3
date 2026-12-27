@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABE14::Activate (0xAF7B0) and State1 (0xAFF30).
+// Stand-ins for the callees of CB3OnlineReadMailMenuPage::Activate (0xAF7B0) and State1 (0xAFF30).
 #include "frontend/online/messagereply.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/onscreenkeyboard.h"
@@ -85,7 +85,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_s1Sink[g_s1Sink[6]];
@@ -112,7 +112,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     return true;
 }
 // 0xBC4F0: this=EDI, three strings on the stack, ret 0xC.
-bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
+bool CB3BuddyReadMailComponent::Func_BC4F0(const char *a, const char *b, const char *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_s1Esc = a;

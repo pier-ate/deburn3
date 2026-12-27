@@ -1,6 +1,6 @@
 // PC port override of src/frontend/screens/optionsmenu.cpp (docs/research/pc-port.md "PC settings"): the Driver
 // Details > SETTINGS menu (GAMEPLAY / AUDIO / CONTROLLERS / EA GAMES TRAX) gets a fifth entry, PC SETTINGS, which the
-// flow state C_vt_003AC1AC (port/src/frontend/flow/optionsmenu.cpp) sends to the PC settings screen
+// flow state CB3MyBurnoutSettingsState (port/src/frontend/flow/optionsmenu.cpp) sends to the PC settings screen
 // (port/frontend/pcsettings.cpp). Everything else is the src/ code as it is.
 //
 // The screen object (g_screenMgr+0x1834) has room for four CMenuItem rows only (the next screen starts at +0x185C),
@@ -23,9 +23,9 @@ struct CListScreenView
 
 static CMenuItem s_rows[5];             // the game's four rows + PC SETTINGS
 
-// FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@
+// FUNCTION: 0x00085170 ?Activate@CB3MyBurnoutSettingsPage@@
 // Becomes the current screen, fills in the rows, lays the list out and opens the fader.
-bool C_vt_003AC0C8::Activate()
+bool CB3MyBurnoutSettingsPage::Activate()
 {
     CListScreenView *view = (CListScreenView *)this;
     SetCurrentScreen(this);
@@ -52,7 +52,7 @@ bool C_vt_003AC0C8::Activate()
 // FUNCTION: 0x000852b0
 // While idle: up/down move the selection, back leaves (phase 4), accept leaves through the
 // fade-out (phase 3).
-void C_vt_003AC0C8::Slot0()
+void CB3MyBurnoutSettingsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

@@ -1,4 +1,4 @@
-// The crash junction picked on the screen C_vt_003ABEBC (g_screenMgr+0x3304, 0x55C694;
+// The crash junction picked on the screen CB3CrashJunctionSelectPage (g_screenMgr+0x3304, 0x55C694;
 // src/frontend/screens/crashselect.cpp): the screen's first fields. The code calls the junctions vehicles.
 #ifndef FRONTEND_VEHICLEPICK_H
 #define FRONTEND_VEHICLEPICK_H

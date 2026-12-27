@@ -1,4 +1,4 @@
-// The debug menu titled "CHEATS" (C_vt_003ABF74, g_screenMgr+0xC0) and its four kinds of entry: a function, a number, a
+// The debug menu titled "CHEATS" (CB3InGameCheatPage, g_screenMgr+0xC0) and its four kinds of entry: a function, a number, a
 // time and a yes/no switch.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -80,14 +80,14 @@ static __forceinline void FeFaderOpen7()
 }
 
 // Fill in one menu entry each. Activate must use these helpers, and the order of the stores must stay.
-static __forceinline void SetFuncItem(C_vt_003ABF24 &item, const char *name, void (*func)(int), int arg)
+static __forceinline void SetFuncItem(CB3CheatFunctionItem &item, const char *name, void (*func)(int), int arg)
 {
     item.m_name = name;
     item.m_func = func;
     item.m_arg = arg;
 }
 
-static __forceinline void SetIntItem(C_vt_003AC074 &item, const char *name, int value, int min, int max, int step)
+static __forceinline void SetIntItem(CB3CheatIntItem &item, const char *name, int value, int min, int max, int step)
 {
     item.m_name = name;
     item.m_value = value;
@@ -96,7 +96,7 @@ static __forceinline void SetIntItem(C_vt_003AC074 &item, const char *name, int 
     item.m_step = step;
 }
 
-static __forceinline void SetTimeItem(C_vt_003ABF64 &item, const char *name, float value, float min, float max, float step)
+static __forceinline void SetTimeItem(CB3CheatTimeItem &item, const char *name, float value, float min, float max, float step)
 {
     item.m_name = name;
     item.m_value = value;
@@ -105,7 +105,7 @@ static __forceinline void SetTimeItem(C_vt_003ABF64 &item, const char *name, flo
     item.m_step = step;
 }
 
-static __forceinline void SetBoolItem(C_vt_003AC01C &item, const char *name, bool value)
+static __forceinline void SetBoolItem(CB3CheatBoolItem &item, const char *name, bool value)
 {
     item.m_name = name;
     item.m_value = value;
@@ -123,7 +123,7 @@ extern const wchar_t kCheatsTitle[] = L"CHEATS";    // 0x0038F9D8
 // FUNCTION: 0x000769f0
 // Becomes the current screen, fills in the entries'
 // names and limits, lays the list out and opens the plain backdrop.
-bool C_vt_003ABF74::Activate()
+bool CB3InGameCheatPage::Activate()
 {
     SetCurrentScreen(this);
 
@@ -161,7 +161,7 @@ bool C_vt_003ABF74::Activate()
 // FUNCTION: 0x00076c90
 // While idle: back applies the settings and leaves; up/down move; accept/left/right go to the
 // highlighted entry (activate/decrease/increase) and refresh the texts.
-void C_vt_003ABF74::Slot0()
+void CB3InGameCheatPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -193,14 +193,14 @@ void C_vt_003ABF74::Slot0()
 }
 
 // FUNCTION: 0x00076e10
-void C_vt_003ABF74::AddItem(CScreenItemI15 *item)
+void CB3InGameCheatPage::AddItem(CScreenItemI15 *item)
 {
     if (m_numShown < 9)
         m_shown[m_numShown++] = item;
 }
 
 // FUNCTION: 0x00076e30
-void C_vt_003ABF74::RefreshTexts()
+void CB3InGameCheatPage::RefreshTexts()
 {
     for (int i = 0; i < m_numShown; i++) {
         m_shown[i]->Slot3((int)m_texts[i]);
@@ -213,7 +213,7 @@ void C_vt_003ABF74::RefreshTexts()
 
 // FUNCTION: 0x00076e80
 // Picks the entries that apply to the current mode.
-void C_vt_003ABF74::BuildList()
+void CB3InGameCheatPage::BuildList()
 {
     if (g_game.current) {
         if (g_game.current->owner == (CTask *)&g_game.series) {
@@ -261,7 +261,7 @@ void C_vt_003ABF74::BuildList()
 // Case 3 must read the racer's fields again at every use, without locals.
 void ForceCompletion(int screen)
 {
-    C_vt_003ABF74 *menu = (C_vt_003ABF74 *)screen;
+    CB3InGameCheatPage *menu = (CB3InGameCheatPage *)screen;
     switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
     case 0:
         RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
@@ -339,7 +339,7 @@ void ForceCompletion(int screen)
 }
 
 // FUNCTION: 0x000771d0
-void C_vt_003ABF74::Apply()
+void CB3InGameCheatPage::Apply()
 {
     if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28)
         g_mode_4D4C74 = !m_item8C.m_value;
@@ -349,7 +349,7 @@ void C_vt_003ABF74::Apply()
 }
 
 // FUNCTION: 0x00077220
-void C_vt_003AC074::Slot0()
+void CB3CheatIntItem::Slot0()
 {
     m_value -= m_step;
     if (m_value < m_min)
@@ -357,7 +357,7 @@ void C_vt_003AC074::Slot0()
 }
 
 // FUNCTION: 0x00077240
-void C_vt_003AC074::Slot1()
+void CB3CheatIntItem::Slot1()
 {
     m_value += m_step;
     if (m_value > m_max)
@@ -365,7 +365,7 @@ void C_vt_003AC074::Slot1()
 }
 
 // FUNCTION: 0x00077260
-void C_vt_003AC074::Slot3(int arg)
+void CB3CheatIntItem::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %d", m_name, m_value);
@@ -373,19 +373,19 @@ void C_vt_003AC074::Slot3(int arg)
 }
 
 // FUNCTION: 0x000772a0
-void C_vt_003AC01C::Slot0()
+void CB3CheatBoolItem::Slot0()
 {
     m_value = false;
 }
 
 // FUNCTION: 0x000772b0
-void C_vt_003AC01C::Slot1()
+void CB3CheatBoolItem::Slot1()
 {
     m_value = true;
 }
 
 // FUNCTION: 0x000772c0
-void C_vt_003AC01C::Slot3(int arg)
+void CB3CheatBoolItem::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %s", m_name, m_value ? "YES" : "NO");
@@ -393,7 +393,7 @@ void C_vt_003AC01C::Slot3(int arg)
 }
 
 // FUNCTION: 0x00077300
-void C_vt_003ABF64::Slot0()
+void CB3CheatTimeItem::Slot0()
 {
     m_value -= m_step;
     if (m_value < m_min)
@@ -401,7 +401,7 @@ void C_vt_003ABF64::Slot0()
 }
 
 // FUNCTION: 0x00077320
-void C_vt_003ABF64::Slot1()
+void CB3CheatTimeItem::Slot1()
 {
     m_value += m_step;
     if (m_value > m_max)
@@ -409,7 +409,7 @@ void C_vt_003ABF64::Slot1()
 }
 
 // FUNCTION: 0x00077340
-void C_vt_003ABF64::Slot3(int arg)
+void CB3CheatTimeItem::Slot3(int arg)
 {
     char text[32];
     int minutes, seconds, hundredths;
@@ -429,13 +429,13 @@ void C_vt_003ABF64::Slot3(int arg)
 }
 
 // FUNCTION: 0x000773f0
-void C_vt_003ABF24::Slot2()
+void CB3CheatFunctionItem::Slot2()
 {
     m_func(m_arg);
 }
 
 // FUNCTION: 0x00077400
-void C_vt_003ABF24::Slot3(int arg)
+void CB3CheatFunctionItem::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s", m_name);

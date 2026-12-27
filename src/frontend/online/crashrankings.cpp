@@ -1,4 +1,4 @@
-// The online rankings' menu of two entries for a crash event (COnlineScreen3AC084).
+// The online rankings' menu of two entries for a crash event (CB3OnlineCrashRecordsMenuPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,10 +36,10 @@ inline float UnplacedConstants251(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
 
-// FUNCTION: 0x000967d0 ?Activate@COnlineScreen3AC084@@
+// FUNCTION: 0x000967d0 ?Activate@CB3OnlineCrashRecordsMenuPage@@
 // Called by the online flow states at 0x6F4B9, 0x6F6EE and 0x6F9BA, on g_screenMgr+0x9500: titles the menu with the
 // crash event's name (`vehicle` is the event's id).
-bool COnlineScreen3AC084::Activate(CgsID vehicle)
+bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
 {
     SetCurrentScreen(this);
 
@@ -67,9 +67,9 @@ bool COnlineScreen3AC084::Activate(CgsID vehicle)
     return true;
 }
 
-// FUNCTION: 0x000968f0 ?Slot0@COnlineScreen3AC084@@
+// FUNCTION: 0x000968f0 ?Slot0@CB3OnlineCrashRecordsMenuPage@@
 // Accept fades to the next screen; back, or the online home button (MenuPressed10), backs out.
-void COnlineScreen3AC084::Slot0()
+void CB3OnlineCrashRecordsMenuPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {

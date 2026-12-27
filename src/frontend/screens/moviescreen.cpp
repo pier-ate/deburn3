@@ -1,4 +1,4 @@
-// Two screens: C_vt_003ABFEC (a list or a prompt, its Start is elsewhere) and CMovieScreen::Play, which shows one of the
+// Two screens: CB3MainMenuPage (a list or a prompt, its Start is elsewhere) and CMovieScreen::Play, which shows one of the
 // front-end's movies with a title and help text.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -49,7 +49,7 @@ inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x000780d0
 // Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
-bool C_vt_003ABFEC::PollPrompt()
+bool CB3MainMenuPage::PollPrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_feFade.m_result = 0;
@@ -62,10 +62,10 @@ bool C_vt_003ABFEC::PollPrompt()
     return true;
 }
 
-// FUNCTION: 0x00078160 ?Func_78160@C_vt_003ABFEC@@QAE_NXZ
+// FUNCTION: 0x00078160 ?Func_78160@CB3MainMenuPage@@QAE_NXZ
 // Phase-5 menu of the entry list at +0x14 (position) / +0x16 (count): accept picks an enabled entry,
 // up/down move the position.
-bool C_vt_003ABFEC::Func_78160()
+bool CB3MainMenuPage::Func_78160()
 {
     char *self = (char *)this;
     if (g_game.input.MenuAccept(0)) {
@@ -115,7 +115,7 @@ bool C_vt_003ABFEC::Func_78160()
 
 // FUNCTION: 0x000782c0
 // Per-frame update (slot 0): phase 0 polls the prompt, phase 1 runs 0x78160.
-void C_vt_003ABFEC::Slot0()
+void CB3MainMenuPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (*(int *)&m_data[0xC]) {

@@ -1,5 +1,5 @@
 // esc518: the real body of 0x165140 FlowProjectCars (src/race/crashcamera.cpp, MATCH there) for the
-// C_vt_003A93BC harness (esc510: a callee's matched real body instead of a stand-in). The stand-in
+// CB3BehaviourAftermath harness (esc510: a callee's matched real body instead of a stand-in). The stand-in
 // was given path in EAX by LTCG; the game keeps the __fastcall EDX.
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7F34

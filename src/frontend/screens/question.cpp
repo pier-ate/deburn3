@@ -1,4 +1,4 @@
-// The screen for a message or question with buttons (C_vt_003ABDE4, g_screenMgr+0xF0C). 0x75F40 is not a function of its
+// The screen for a message or question with buttons (CB3ErrorPage, g_screenMgr+0xF0C). 0x75F40 is not a function of its
 // own: it is inside 0x75EA0.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -54,9 +54,9 @@ enum
     PROMPT_CUSTOM = 9,
 };
 
-// FUNCTION: 0x00075db0 ?Show@C_vt_003ABDE4@@
+// FUNCTION: 0x00075db0 ?Show@CB3ErrorPage@@
 // The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
-bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SetCurrentScreen(this);
@@ -75,7 +75,7 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 
 // FUNCTION: 0x00075ea0
 // A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).
-void C_vt_003ABDE4::Slot0()
+void CB3ErrorPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (g_widgetMgr.m_w0E70.Poll(0, true)) {

@@ -1,4 +1,4 @@
-// Non-LTCG library stand-ins for COnlineScreen3AC094::Slot0 (0xAE320): atol (0x243A41, cdecl) and
+// Non-LTCG library stand-ins for CB3OnlinePlayerStatsPage::Slot0 (0xAE320): atol (0x243A41, cdecl) and
 // LobbyTrackerGetCell (0x21BE40, cdecl, five stack arguments). Pointers escape, out-buffers are
 // written, EAX/ECX/EDX/XMM are clobbered.
 static void (*volatile g_lbFp)();

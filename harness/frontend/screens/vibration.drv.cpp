@@ -14,7 +14,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_widgetMgrStorage[0x7640];
 extern char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -54,7 +54,7 @@ void CStateMachine::Update() {}
 void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
 
-C_vt_003AC0D0 g_padOptions;
+CB3MyBurnoutSettingsControllerPage g_padOptions;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -96,7 +96,7 @@ bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     g_ssSink[6] = (int)this;
     return true;
 }
-static C_vt_003AC0D0 g_screen;
+static CB3MyBurnoutSettingsControllerPage g_screen;
 static volatile bool g_inX;
 void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_fe_3EAFD8, &g_onlineActivePlayer,
                                  &g_textBank };   // esc417: the game re-reads g_textBank in the body loop

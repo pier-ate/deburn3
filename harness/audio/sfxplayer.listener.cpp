@@ -1,4 +1,4 @@
-// Stand-ins for C_vt_003AD188::Reset (0x13FA60): the race globals, 0x17310 and the class's slot 0.
+// Stand-ins for CB3SoundListener::Reset (0x13FA60): the race globals, 0x17310 and the class's slot 0.
 #include "audio/listener.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
@@ -14,8 +14,8 @@ void CStateMachine::Update() { g_lsFp(); g_lsFp(); g_lsFp(); }
 void CStateMachine::Notify(int a, int b) { g_lsSink = a + b; g_lsFp(); }
 void CStateMachine::OnLeave(CState *, int b) { g_lsSink = b; g_lsFp(); g_lsFp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_lsSink = b * 3; g_lsFp(); }
-void CPlayerFlow::Shutdown() { g_lsFp(); }     // 0x167BE0 (declared in playerflow.h since W4A)
-void CPlayerFlow::Init(int, const CStateEntry *, CStateClock *) { g_lsFp(); }   // 0x15560 (game/gameobj.cpp)
+void CB3PlayerCameraManager::Shutdown() { g_lsFp(); }     // 0x167BE0 (declared in playerflow.h since W4A)
+void CB3PlayerCameraManager::Init(int, const CStateEntry *, CStateClock *) { g_lsFp(); }   // 0x15560 (game/gameobj.cpp)
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the real shape, mode slots 36/37.
 class CReplayModeView
@@ -47,4 +47,4 @@ bool CB3Game::IsShowingReplay()
     return false;
 }
 
-C_vt_003AD188 g_listenerCtl[2];         // 0x00411E80, 0x00411E9C
+CB3SoundListener g_listenerCtl[2];         // 0x00411E80, 0x00411E9C

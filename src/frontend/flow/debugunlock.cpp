@@ -1,4 +1,4 @@
-// Menu-flow state of the debug unlock menu (C_vt_003AC134).
+// Menu-flow state of the debug unlock menu (CB3MyBurnoutDevelopmentState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,9 +28,9 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00067d80
-// The debug unlock menu (C_vt_003ABFBC, g_screenMgr+0xF14). Choices 2 and 3 open the race-award
+// The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Choices 2 and 3 open the race-award
 // views (state +0x260); anything else, or "back", returns to +0x138. Choice 2 must have its own SetState and return.
-void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

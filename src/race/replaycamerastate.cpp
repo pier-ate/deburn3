@@ -42,14 +42,14 @@ static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
 static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 
-#include "race/flowstates.h"     // C_vt_003A9C3C
+#include "race/flowstates.h"     // CB3PlayerCameraStateIntro
 
 // FUNCTION: 0x00168a40
 // Begins the view on entry, turns the notify codes into other states, and keeps the replay camera moving.
-void C_vt_003A9C3C::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 {
     CONV_STACK_THIS();
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg) {
     case STATEMSG_ENTER:
         Begin(flow);
@@ -88,7 +88,7 @@ void C_vt_003A9C3C::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x00168b80
 // Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
-void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
+void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_752D80 && g_replayCamera) {
         CFlowCamera camera;

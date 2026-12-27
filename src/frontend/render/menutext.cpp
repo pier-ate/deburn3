@@ -1,4 +1,4 @@
-// The draw callback of the message box's entries (CB3MessageBoxComponent::Func_D1830 installs it through
+// The draw callback of the message box's entries (CB3ProfileMessageBoxComponent::Func_D1830 installs it through
 // SetupFontText).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"

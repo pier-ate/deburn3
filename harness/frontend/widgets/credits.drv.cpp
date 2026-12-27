@@ -28,7 +28,7 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 typedef void (CGt2dFrame::*PFN_FreeKids)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids);
 
-C_vt_003AB518 g_w518;
+CB3CreditsComponent g_w518;
 
 // The game's FlowStepA/B/C call 0xC3370 aligned with `xor al,al; mov ecx,0x5574b0`.
 static __declspec(noinline) void ResetW518()

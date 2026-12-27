@@ -20,7 +20,7 @@ bool CB3Game::IsShowingReplay()
     CLink *cur = current;
     if (!cur)
         return false;
-    CB3GameMode *m = cur->mode;
+    CB3StageLogic *m = cur->mode;
     if (!m)
         return false;
     if (g_flReplaySlot(m) == 6)

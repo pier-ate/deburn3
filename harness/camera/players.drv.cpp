@@ -64,11 +64,11 @@ CMatrix g_m[4];
 CVec4   g_v[4];
 #pragma inline_depth(0)
 
-C_vt_003A9514 g_cam;    // keeps the vtable (and Begin) alive
+CB3BehaviourFlyAround g_cam;    // keeps the vtable (and Begin) alive
 
 // An aligned-frame caller (a CVec4 local): puts the virtual Begin in alignment mode like the game's callers.
 static void *volatile g_vsink;
-static __declspec(noinline) void CallBegin(C_vt_003A9514 *p, CCamOut *out)
+static __declspec(noinline) void CallBegin(CB3BehaviourFlyAround *p, CCamOut *out)
 {
     CVec4 v = g_v[0];
     g_vsink = &v;

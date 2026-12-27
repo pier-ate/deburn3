@@ -243,94 +243,94 @@ CScreenMgr::CScreenMgr()
 
 // The screens' empty virtuals. In the game the linker folded all empty functions without arguments into 0x20CD0; in the
 // original they were probably empty bodies in the class definitions.
-void C_vt_003ABDE4::Slot1() {}
-void C_vt_003ABDEC::Slot1() {}
-void C_vt_003ABDFC::Slot1() {}
-void C_vt_003ABE04::Slot1() {}
-void C_vt_003ABE0C::Slot1() {}
-void C_vt_003ABE14::Slot1() {}
-void C_vt_003ABE24::Slot1() {}
-void C_vt_003ABE2C::Slot1() {}
-void C_vt_003ABE34::Slot1() {}
-void C_vt_003ABE3C::Slot1() {}
-void C_vt_003ABE44::Slot1() {}
-void C_vt_003ABE54::Slot1() {}
-void C_vt_003ABE5C::Slot1() {}
-void C_vt_003ABE64::Slot1() {}
-void C_vt_003ABE6C::Slot1() {}
-void C_vt_003ABE74::Slot1() {}
-void C_vt_003ABE7C::Slot1() {}
-void C_vt_003ABE84::Slot1() {}
-void C_vt_003ABE8C::Slot1() {}
+void CB3ErrorPage::Slot1() {}
+void CB3OnlineRankingsMenuPageStorage::Slot1() {}
+void CB3OnlineMenuPageStorage::Slot1() {}
+void CB3OnlineFeedbackPageStorage::Slot1() {}
+void CB3ReplayPage::Slot1() {}
+void CB3OnlineReadMailMenuPageStorage::Slot1() {}
+void CB3NFSConfirmPage::Slot1() {}
+void CB3MultiplayerModeSelectPage::Slot1() {}
+void CB3OnlineSignInPageStorage::Slot1() {}
+void CB3PostEventPage::Slot1() {}
+void CB3OnlineConnectingPageStorage::Slot1() {}
+void CB3OnlineGameCreateOptionsPageStorage::Slot1() {}
+void CB3MyBurnoutProfilePage::Slot1() {}
+void CB3OnlineUploadResultsPage::Slot1() {}
+void CB3EventFinishedPage::Slot1() {}
+void CB3OnlineOptimatchMenuPageStorage::Slot1() {}
+void CB3OnlineJoinGamePageStorage::Slot1() {}
+void CB3OnlineSelectTrackPageStorage::Slot1() {}
+void CB3OnlineGameCreatePageStorage::Slot1() {}
 void C_vt_003ABE94::Slot1() {}
-void C_vt_003ABE9C::Slot1() {}
-void C_vt_003ABEA4::Slot1() {}
-void C_vt_003ABEB4::Slot1() {}
-void C_vt_003ABEBC::Slot1() {}
-void C_vt_003ABEC4::Slot1() {}
-void C_vt_003ABECC::Slot1() {}
-void C_vt_003ABEDC::Slot1() {}
-void C_vt_003ABEE4::Slot1() {}
-void C_vt_003ABEFC::Slot1() {}
-void C_vt_003ABF04::Slot1() {}
-void C_vt_003ABF14::Slot1() {}
-void C_vt_003ABF1C::Slot1() {}
-void C_vt_003ABF24::Slot0() {}
-void C_vt_003ABF24::Slot1() {}
-void C_vt_003ABF44::Slot1() {}
-void C_vt_003ABF4C::Slot1() {}
-void C_vt_003ABF5C::Slot1() {}
-void C_vt_003ABF64::Slot2() {}
-void C_vt_003ABF74::Slot1() {}
-void C_vt_003ABF7C::Slot1() {}
-void C_vt_003ABF84::Slot1() {}
-void C_vt_003ABF94::Slot1() {}
-void C_vt_003ABF9C::Slot1() {}
-void C_vt_003ABFAC::Slot1() {}
-void C_vt_003ABFBC::Slot1() {}
-void C_vt_003ABFC4::Slot1() {}
-void C_vt_003ABFDC::Slot1() {}
-void C_vt_003ABFE4::Slot1() {}
-void C_vt_003ABFEC::Slot1() {}
+void CB3MyBurnoutRewardsPage::Slot1() {}
+void CB3RaceResultsPage::Slot1() {}
+void CB3MyBurnoutRewardsStatsPage::Slot1() {}
+void CB3CrashJunctionSelectPage::Slot1() {}
+void CB3MyBurnoutExtrasPage::Slot1() {}
+void CB3OnlineGameOptionsPageStorage::Slot1() {}
+void CB3ConfirmPage::Slot1() {}
+void CB3MyBurnoutPage::Slot1() {}
+void CB3MoviePage::Slot1() {}
+void CB3RoadRageResultsPage::Slot1() {}
+void CB3TitleScreenPage::Slot1() {}
+void CB3SingleEventGameOptionsPage::Slot1() {}
+void CB3CheatFunctionItem::Slot0() {}
+void CB3CheatFunctionItem::Slot1() {}
+void CB3MyBurnoutProgressPage::Slot1() {}
+void CB3EventPointsPage::Slot1() {}
+void CB3MyBurnoutRewardsCarPage::Slot1() {}
+void CB3CheatTimeItem::Slot2() {}
+void CB3InGameCheatPage::Slot1() {}
+void CB3RecordsSelectPage::Slot1() {}
+void CB3OnlineCrashResultsPageStorage::Slot1() {}
+void CB3OnlineBuddiesMenuPageStorage::Slot1() {}
+void CB3OnlineRecordsDisplayMenuPageStorage::Slot1() {}
+void CB3OnlineDupNameMenuPageStorage::Slot1() {}
+void CB3MyBurnoutDevelopmentPage::Slot1() {}
+void CB3CrashResultsPage::Slot1() {}
+void CB3MultiplayerNamesPage::Slot1() {}
+void CB3MyBurnoutTrainingPage::Slot1() {}
+void CB3MainMenuPage::Slot1() {}
 void C_vt_003ABFFC::Slot0() {}
 void C_vt_003ABFFC::Slot1() {}
 void C_vt_003ABFFC_2::Slot0() {}
 void C_vt_003ABFFC_2::Slot1() {}
-void C_vt_003AC004::Slot1() {}
-void C_vt_003AC00C::Slot1() {}
-void C_vt_003AC014::Slot1() {}
-void C_vt_003AC01C::Slot2() {}
-void C_vt_003AC02C::Slot1() {}
-void C_vt_003AC04C::Slot1() {}
-void C_vt_003AC054::Slot1() {}
-void C_vt_003AC05C::Slot1() {}
-void C_vt_003AC06C::Slot1() {}
-void C_vt_003AC074::Slot2() {}
-void C_vt_003AC084::Slot1() {}
-void C_vt_003AC08C::Slot1() {}
-void C_vt_003AC094::Slot1() {}
-void C_vt_003AC09C::Slot1() {}
-void C_vt_003AC0A4::Slot1() {}
-void C_vt_003AC0B8::Slot1() {}
-void C_vt_003AC0C8::Slot1() {}
-void C_vt_003AC0E0::Slot1() {}
-void C_vt_003AC0F0::Slot1() {}
-void C_vt_003AC0F8::Slot1() {}
+void CB3MyBurnoutRewardsTrophiesPage::Slot1() {}
+void CB3CrashIntroPage::Slot1() {}
+void CB3LoadingScreenPage::Slot1() {}
+void CB3CheatBoolItem::Slot2() {}
+void CB3CreateAccount1MenuPageStorage::Slot1() {}
+void CB3MyBurnoutSettingsGameplayPage::Slot1() {}
+void CB3ChallengeInfoPage::Slot1() {}
+void CB3MyBurnoutAutoSavePage::Slot1() {}
+void CB3PlayVideoPage::Slot1() {}
+void CB3CheatIntItem::Slot2() {}
+void CB3OnlineCrashRecordsMenuPageStorage::Slot1() {}
+void CB3OnlineLobbySelectPageStorage::Slot1() {}
+void CB3OnlinePlayerStatsPageStorage::Slot1() {}
+void CB3MyBurnoutProfileRenamePage::Slot1() {}
+void CB3CrashAftermathPage::Slot1() {}
+void CB3OnlineOptimatchOptionsPage::Slot1() {}
+void CB3MyBurnoutSettingsPage::Slot1() {}
+void CB3PartyCrashSetupPage::Slot1() {}
+void CB3OnlinePlayersMenuPageStorage::Slot1() {}
+void CB3MultiplayerGameOptionsPage::Slot1() {}
 
 #ifdef B3_WHOLE_PROGRAM
 // Virtuals whose body stands under another class. In the original each class probably had its own copy and the linker
 // folded them (0x7F9C0 calls ResetSaveFlows, 0xA1AB0 clears the lobby's buddy callback); 0xA57A0 is FreeBuffers itself.
-#pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABE4C@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
-#pragma comment(linker, "/alternatename:?Slot1@C_vt_003ABF54@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
-#pragma comment(linker, "/alternatename:?Slot1@C_vt_003AC0B0@@UAEXXZ=?Slot1@C_vt_003AC0E8@@UAEXXZ")            // 0x7F9C0
-#pragma comment(linker, "/alternatename:?Slot1@COnlineScreen3ABDF4@@UAEXXZ=?Slot1@CB3OnlineLobbyPage@@UAEXXZ") // 0xA1AB0
-#pragma comment(linker, "/alternatename:?Slot1@COnlineScreen3AC0C0@@UAEXXZ=?FreeBuffers@COnlineScreen3AC0C0@@QAEXXZ")  // 0xA57A0
-#pragma comment(linker, "/alternatename:?Slot3@C_vt_003ABEA4@@UAEXH@Z=?Slot3@C_vt_003ABF04@@UAEXH@Z")          // 0x8A2F0
-#pragma comment(linker, "/alternatename:?Slot3@C_vt_003ABFC4@@UAEXH@Z=?Slot3@C_vt_003ABF04@@UAEXH@Z")          // 0x8A2F0
-#pragma comment(linker, "/alternatename:?Slot0@C_vt_003ABF04@@UAEXXZ=?Slot0@C_vt_003ABEA4@@UAEXXZ")            // 0x88CC0
-#pragma comment(linker, "/alternatename:?Slot0@C_vt_003ABFC4@@UAEXXZ=?Slot0@COnlineScreen3ABF84@@UAEXXZ")      // 0x96A90
-#pragma comment(linker, "/alternatename:?Slot0@C_vt_003AC064@@UAEXXZ=?Slot0@C_vt_003ABE94@@UAEXXZ")            // 0x8D6C0
-#pragma comment(linker, "/alternatename:?Slot1@C_vt_003AC064@@UAEXXZ=?V00@CCameraBase@@UAEXXZ")                // 0x15B160
+#pragma comment(linker, "/alternatename:?Slot1@CB3AutoSavePage@@UAEXXZ=?Slot1@CB3BootMemoryCardPage@@UAEXXZ")            // 0x7F9C0
+#pragma comment(linker, "/alternatename:?Slot1@CB3MyBurnoutProfileSavePage@@UAEXXZ=?Slot1@CB3BootMemoryCardPage@@UAEXXZ")            // 0x7F9C0
+#pragma comment(linker, "/alternatename:?Slot1@CB3MyBurnoutProfileLoadPage@@UAEXXZ=?Slot1@CB3BootMemoryCardPage@@UAEXXZ")            // 0x7F9C0
+#pragma comment(linker, "/alternatename:?Slot1@CB3OnlineOpenLobbyPage@@UAEXXZ=?Slot1@CB3OnlineLobbyPage@@UAEXXZ") // 0xA1AB0
+#pragma comment(linker, "/alternatename:?Slot1@CB3OnlineLoginToLobbyPage@@UAEXXZ=?FreeBuffers@CB3OnlineLoginToLobbyPage@@QAEXXZ")  // 0xA57A0
+#pragma comment(linker, "/alternatename:?Slot3@CB3RaceResultsPage@@UAEXH@Z=?Slot3@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?Slot3@CB3CrashResultsPage@@UAEXH@Z=?Slot3@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
+#pragma comment(linker, "/alternatename:?Slot0@CB3RoadRageResultsPage@@UAEXXZ=?Slot0@CB3RaceResultsPage@@UAEXXZ")            // 0x88CC0
+#pragma comment(linker, "/alternatename:?Slot0@CB3CrashResultsPage@@UAEXXZ=?Slot0@CB3OnlineCrashResultsPage@@UAEXXZ")      // 0x96A90
+#pragma comment(linker, "/alternatename:?Slot0@CB3AwardPresentationPage@@UAEXXZ=?Slot0@C_vt_003ABE94@@UAEXXZ")            // 0x8D6C0
+#pragma comment(linker, "/alternatename:?Slot1@CB3AwardPresentationPage@@UAEXXZ=?V00@CCameraBase@@UAEXXZ")                // 0x15B160
 #endif
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

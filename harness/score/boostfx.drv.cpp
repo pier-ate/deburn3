@@ -30,9 +30,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlameRacer *r)
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 // 0x36220 (this=ESI, bit=ECX): the matched body of src/render/streaks.cpp.
-bool CPlayerFlow::TestFlag(int bit) const
+bool CB3PlayerCameraManager::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }

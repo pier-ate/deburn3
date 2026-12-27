@@ -1,5 +1,5 @@
 // esc335: callees the race/playerflow harness left to /FORCE:UNRESOLVED (foldaudit FOLD/CALL unres row of 0x1674B0).
-// C_vt_003A9514::Init 0x15BFF0 (two register params + one on the stack, ret 4; calls strcpy-like code: opaque),
+// CB3BehaviourFlyAround::Init 0x15BFF0 (two register params + one on the stack, ret 4; calls strcpy-like code: opaque),
 // AcquireSlot 0x160690 (a leaf scan of two slots, id on the stack, caller-pop: stays a leaf). Distinct sinks.
 #include "camera/cameratuning.h"
 #include "camera/players.h"
@@ -8,7 +8,7 @@
 static void (*volatile g_r3fp)();
 static volatile int g_r3sink[4];
 CReplaySlot *volatile g_r3slots[2];
-void C_vt_003A9514::Init(int player, int arg)
+void CB3BehaviourFlyAround::Init(int player, int arg)
 {
     g_r3sink[0] = (int)this + player;
     g_r3fp();

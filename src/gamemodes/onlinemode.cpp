@@ -74,7 +74,7 @@ inline float UnplacedConstants50(float r) { return r * krSyncTimeout; }
 __declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_statusTable.mode };
 
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
-extern class CMenuFlow g_menuFlow;  // 0x00567170
+extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
@@ -95,7 +95,7 @@ static __forceinline void BarTopUp(CBoostBar &bar, float amount)
     if (g_game.IsShowingReplay())
         return;
     float scaled = (bar.m_bonus + bar.m_multiplier) * amount;
-    CB3GameMode *mode;
+    CB3StageLogic *mode;
     if (g_game.current && (mode = g_game.current->mode) != 0)
         scaled = mode->GetBoostEarnScale() * BarCopy(scaled);
     float fill = BarCopy(scaled);
@@ -187,7 +187,7 @@ void CModeCOnline::OnQuit()
 }
 
 // FUNCTION: 0x00029d10
-void CB3GameMode::V19(CCarEntity *car)
+void CB3StageLogic::V19(CCarEntity *car)
 {
     void *effect = RacerEffect(car->m_racer);
     if (effect)
@@ -243,7 +243,7 @@ void CModeCOnline::V23(CRacer *a, CRacer *b)
     float earn = g_boostEarnBase;
     if (!g_game.IsShowingReplay()) {
         earn = (b->progress.boostBar.m_bonus + b->progress.boostBar.m_multiplier) * earn;
-        CB3GameMode *mode;
+        CB3StageLogic *mode;
         if (g_game.current && (mode = g_game.current->mode) != 0)
             earn = mode->GetBoostEarnScale() * earn;
         b->progress.boostBar.m_earned += earn;
@@ -517,7 +517,7 @@ struct SOnlineInputView
     char       pad08[0x184 - 8];
     float      lastActive;              // +0x184
 };
-#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a C_vt_003ABEEC screen; raw storage: it has virtuals)
+#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
 // Online lobby upkeep, once per frame: refresh every racer's score timer, wake the front end when
@@ -548,7 +548,7 @@ bool Func_2A5D0()
         *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
-        ((C_vt_003ABEEC *)g_screen5593E4)->Activate(true, true);
+        ((CB3PausePage *)g_screen5593E4)->Activate(true, true);
     }
     bool allFinished = true;
     for (int localIdx = 0; localIdx < g_raceState.numLocal; localIdx++) {
@@ -819,13 +819,13 @@ void CModeCOnline::Func_2AC30()
     }
 }
 
-// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVC_vt_003A98A0@@@Z
+// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVCB3OnlineTurnBasedCrashLogic@@@Z
 // Online host/client snapshot hand-off. A client waits for the host's snapshot and
 // receives it; the host offers its snapshot to every player that has not got it yet. Returns
 // true when the snapshot was received (client) or every live player has been served (host).
 // The mode's +0x20 is the host's player id, +0x24 the eight ids already served, +0x48 a flag. The order of the statements must
 // stay, and the free slot must be stored through `m`.
-bool Func_2AD10(C_vt_003A98A0 *mode)
+bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)
 {
     char *m = (char *)mode;
     g_netSession.Func_FCE80(0);
@@ -977,7 +977,7 @@ void ReturnToFrontEndIfNeeded()
 
 // FUNCTION: 0x0002b0c0
 // Default of slot 33 (shared by six modes): accept.
-bool CB3GameMode::V33(int)
+bool CB3StageLogic::V33(int)
 {
     return true;
 }
@@ -1087,7 +1087,7 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
         return a->m_tie > b->m_tie ? 1 : 0;
 }
 
-static __forceinline int CallSlot58(CB3GameMode *mode)
+static __forceinline int CallSlot58(CB3StageLogic *mode)
 {
     return mode->V58();
 }

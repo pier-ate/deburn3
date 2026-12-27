@@ -1,4 +1,4 @@
-// Widget C_vt_003AB548 (g_widgetMgr+0x4AA0, size 0x30): seven sprites on two layers.
+// Widget CB3TipComponent (g_widgetMgr+0x4AA0, size 0x30): seven sprites on two layers.
 #ifndef FRONTEND_TIP_H
 #define FRONTEND_TIP_H
 
@@ -10,7 +10,7 @@ struct CFeBlockPair
     void *second;
 };
 
-class C_vt_003AB548 : public CFeWidget
+class CB3TipComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
@@ -25,6 +25,6 @@ public:
 
 // 0xEDDC0 (src/frontend/widgets/tip.cpp; ret 0xC, `this` on the stack): builds the loading
 // hint panel from (kind 0..3, text id); returns true.
-bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
+bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId);
 
 #endif

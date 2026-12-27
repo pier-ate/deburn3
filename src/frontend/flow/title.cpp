@@ -1,4 +1,4 @@
-// Menu-flow state of the title screen (C_vt_003AC1C8, g_menuFlow+0x528; screen C_vt_003ABF14).
+// Menu-flow state of the title screen (CB3TitleScreenState, g_menuFlow+0x528; screen CB3TitleScreenPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +40,7 @@
 #include "track/series.h"
 
 // FUNCTION: 0x0006c210
-void C_vt_003AC1C8::OnMessage(int msg, int a, int b, int c)
+void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

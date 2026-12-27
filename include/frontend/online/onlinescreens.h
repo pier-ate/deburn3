@@ -1,7 +1,7 @@
 // The online / Xbox Live front-end screens (src/frontend/online/, 0x8DC60-0xB4650).
 //
 // Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which declares them
-// without their members under the names C_vt_003AC084, ... The classes here have the members; they are called
+// without their members under the names CB3OnlineCrashRecordsMenuPageStorage, ... The classes here have the members; they are called
 // COnlineScreen<address of the function table>.
 #ifndef FRONTEND_ONLINE_ONLINESCREENS_H
 #define FRONTEND_ONLINE_ONLINESCREENS_H
@@ -38,9 +38,9 @@ __forceinline void OnlineScreenBack(int result)
 // ---------------------------------------------------------------------------------------------
 // The screens.
 
-// g_screenMgr+0x6E20 and +0x9500 (C_vt_003AC084, two instances): a two-entry menu headed by a
+// g_screenMgr+0x6E20 and +0x9500 (CB3OnlineCrashRecordsMenuPageStorage, two instances): a two-entry menu headed by a
 // vehicle's name (activation 0x967D0, crashrankings.cpp).
-class COnlineScreen3AC084 : public CScreen
+class CB3OnlineCrashRecordsMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0x968F0
@@ -50,11 +50,11 @@ public:
     CFeListPos m_list;                  // +0x04
     CMenuItem  m_items[2];              // +0x08
 };
-typedef char CheckSize_COnlineScreen3AC084[sizeof(COnlineScreen3AC084) == 0x18 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3AC084[sizeof(CB3OnlineCrashRecordsMenuPage) == 0x18 ? 1 : -1];
 
 
-// g_screenMgr+0x6DBC (C_vt_003ABDEC): a six-entry online menu.
-class COnlineScreen3ABDEC : public CScreen
+// g_screenMgr+0x6DBC (CB3OnlineRankingsMenuPageStorage): a six-entry online menu.
+class CB3OnlineRankingsMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xAF610
@@ -64,12 +64,12 @@ public:
     CFeListPos m_list;                  // +0x04
     CMenuItem  m_items[6];              // +0x08
 };
-typedef char CheckSize_COnlineScreen3ABDEC[sizeof(COnlineScreen3ABDEC) == 0x38 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABDEC[sizeof(CB3OnlineRankingsMenuPage) == 0x38 ? 1 : -1];
 
 
-// g_screenMgr+0x4BC0 (C_vt_003ABDFC): a six-entry online menu that first waits for a lobby
+// g_screenMgr+0x4BC0 (CB3OnlineMenuPageStorage): a six-entry online menu that first waits for a lobby
 // request (m_state 0), and asks before leaving (m_state 2).
-class COnlineScreen3ABDFC : public CScreen
+class CB3OnlineMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xA63D0
@@ -81,10 +81,10 @@ public:
     CMenuItem  m_items[6];              // +0x08
     int        m_state;                 // +0x38 0: waiting for the lobby, 1: menu, 2: leave prompt
 };
-typedef char CheckSize_COnlineScreen3ABDFC[sizeof(COnlineScreen3ABDFC) == 0x3C ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1 : -1];
 
 
-// g_screenMgr+0x4CEC (C_vt_003ABE8C): the password screen. m_state: 0 asks the lobby client to
+// g_screenMgr+0x4CEC (CB3OnlineGameCreatePageStorage): the password screen. m_state: 0 asks the lobby client to
 // connect, 1 waits for the login, 2 shows the error prompt (password.cpp).
 enum
 {
@@ -93,7 +93,7 @@ enum
     PASSWORD_STATE_ERROR = 2            // error prompt is showing
 };
 
-class COnlineScreen3ABE8C : public CScreen
+class CB3OnlineGameCreatePage : public CScreen
 {
 public:
     void Slot0();                       // 0x991F0
@@ -104,6 +104,6 @@ public:
     char m_state;                       // +0x2C
     char m_pad2d[0x34 - 0x2d];          // (up to the next screen of g_screenMgr)
 };
-typedef char CheckSize_COnlineScreen3ABE8C[sizeof(COnlineScreen3ABE8C) == 0x34 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE8C[sizeof(CB3OnlineGameCreatePage) == 0x34 ? 1 : -1];
 
 #endif

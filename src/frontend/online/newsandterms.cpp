@@ -1,4 +1,4 @@
-// The screen for reading one of two texts that are downloaded (COnlineScreen3ABFA4, g_screenMgr+0x9518): the second one
+// The screen for reading one of two texts that are downloaded (CB3OnlineNewsMenuPage, g_screenMgr+0x9518): the second one
 // is EA's terms of service; the first is probably the news.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -81,10 +81,10 @@ static __forceinline bool CancelDownload()
 
 // Re-opens the text box on `text` (the text just changed): the cursor widget is released, the box
 // is set up again, the scroll list restarts and the prompt shows `prompt`.
-static __forceinline void ReopenTextBox(COnlineScreen3ABFA4 *s, const unsigned short *text)
+static __forceinline void ReopenTextBox(CB3OnlineNewsMenuPage *s, const unsigned short *text)
 {
     g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
-    unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+    unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
     s->m_view.pos = 0;
     s->m_view.count = rows;
 }
@@ -92,7 +92,7 @@ static __forceinline void ReopenTextBox(COnlineScreen3ABFA4 *s, const unsigned s
 // One poll of the text download (states 2 and 3). Only the second text (state 3, the EA terms) starts with a block
 // header that is skipped; the first one (state 2) is converted as it is. Returns true once the download is over (the
 // caller frees the text). Both arms must convert the text themselves.
-static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHeader)
+static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHeader)
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     const unsigned short *text;
@@ -122,7 +122,7 @@ static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
     s->m_state = 0;
     g_widgetMgr.m_w4A70.Release();
     g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
-    s->m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+    s->m_view.count = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
     unsigned short *pos = &s->m_view.pos;
     *pos = 0;
     g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
@@ -130,10 +130,10 @@ static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
 }
 void StartTextDownload();
 
-// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@
+// FUNCTION: 0x000a66a0 ?Activate@CB3OnlineNewsMenuPage@@
 // Called by the online flow state at 0x6EC49: shows the text box and the menu for choosing one of the two texts,
 // and starts the download of the first. The locals in front of Init must stay.
-bool COnlineScreen3ABFA4::Activate()
+bool CB3OnlineNewsMenuPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     SetCurrentScreen(this);
@@ -164,11 +164,11 @@ bool COnlineScreen3ABFA4::Activate()
     return true;
 }
 
-// FUNCTION: 0x000a6820 ?Slot0@COnlineScreen3ABFA4@@UAEXXZ
+// FUNCTION: 0x000a6820 ?Slot0@CB3OnlineNewsMenuPage@@UAEXXZ
 // Per-frame update (phase 5 only), by state: 0 the menu (up/down switch between the two texts, accept goes
 // into the text), 1 reading (up/down scroll the text, back returns to the menu), 2 and 3 waiting for the
 // download of the first / second text. When scrolling, `pos` and `rows` must be read first and stored after.
-void COnlineScreen3ABFA4::Slot0()
+void CB3OnlineNewsMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -218,7 +218,7 @@ void COnlineScreen3ABFA4::Slot0()
     case 1:
         if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
-            ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->FreeExtra();
+            ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->FreeExtra();
             m_state = 0;
             g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
             g_widgetMgr.m_w0AC4.Items()[0].enabled = false;
@@ -231,14 +231,14 @@ void COnlineScreen3ABFA4::Slot0()
             goto pressed10;
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
             int pos = m_view.pos;
-            unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
             m_view.pos = pos - 1;
             m_view.count = rows;
             return;
         }
         if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
             int pos = m_view.pos;
-            unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
             m_view.pos = pos + 1;
             m_view.count = rows;
         }
@@ -274,7 +274,7 @@ backOut:
 // FUNCTION: 0x000a6df0
 // Leaving the screen: frees the downloaded text (CLobbyClient::FreeWebText written out), the transfer and the
 // UTF-16 copy.
-void COnlineScreen3ABFA4::Slot1()
+void CB3OnlineNewsMenuPage::Slot1()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (lobby->m_webText) {

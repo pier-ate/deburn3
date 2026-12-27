@@ -1,4 +1,4 @@
-// Callee stand-ins of C_vt_003AC13C::OnMessage (0x66C40) with the game's conventions (esc480). Before, all of them
+// Callee stand-ins of CB3CrashNavState::OnMessage (0x66C40) with the game's conventions (esc480). Before, all of them
 // were unresolved (/FORCE:UNRESOLVED opaque cdecl calls): FindState this=EBX, FindEvent key=ESI (read-only, so
 // the caller keeps g_eventRequest+0x118 in EBP across it), SelectedId this=EAX, Func_1E5C0 record=EAX skip=EDI,
 // SetName this=EAX name=ECX, Func_74940 this and three arguments on the stack (ret 0x10).
@@ -67,7 +67,7 @@ CgsID CB3SatNavComponent::SelectedId()
 // 0x1E3D0 stand-in (flag=EAX, record=EBX, region on the stack, ret 4 in the game). esc606: the old form
 // (flag + region summed, record stored before one call) came out flag=AL, region=ECX, record on the stack,
 // so Func_1E5C0 took record direct in EDI (game: EAX copied to EBX, R3f). Three values live across two
-// calls, as loadscreen's and C_vt_003AC0D8's stand-ins, home record in EBX.
+// calls, as loadscreen's and CB3CrashNavPage's stand-ins, home record in EBX.
 static __declspec(noinline) bool __stdcall Func_1E3D0_(bool flag, SProfileRecord *record, int region)
 {
     CONV_STACK(region);
@@ -101,7 +101,7 @@ void CViewSlot::SetName(const UTF16 *name)
 }
 
 // 0x74940 (this and three arguments on the stack, ret 0x10).
-bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
+bool CB3CrashNavPage::Func_74940(int a, int mode, int b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

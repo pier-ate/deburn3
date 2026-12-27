@@ -387,7 +387,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     int i;                              // the row loops' counter (the title loop has its own)
     int stats[3];
     bool big = false;
-    CB3GameMode *gm;
+    CB3StageLogic *gm;
     m_active = true;
     m_0B = false;
     int layer2 = m_layer + 2;
@@ -452,7 +452,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         break;
     case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
         g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
-        gm = *(CB3GameMode **)((char *)g_session + 0x1B8);
+        gm = *(CB3StageLogic **)((char *)g_session + 0x1B8);
         if (gm->V39())
             count = *(int *)((char *)g_735524 + 0x3ac);
         else
@@ -545,14 +545,14 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 0;
         int kind = *(unsigned char *)((char *)&g_game + 0x2e181);
         if (g_fe_5A3759) {
-            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V39())
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V39())
                 count = *(int *)((char *)g_735524 + 0x3ac);
             else
                 count = *(int *)((char *)g_735524 + 0x3ac);
             text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
         } else {
             int id;
-            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V39()) {
+            if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->V39()) {
                 count = *(int *)((char *)g_735524 + 0x3ac);
                 id = kind + 0x242;
             } else {

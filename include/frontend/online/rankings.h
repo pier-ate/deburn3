@@ -1,11 +1,11 @@
-// The online leaderboards C_vt_003ABF9C (src/frontend/online/rankings.cpp,
+// The online leaderboards CB3OnlineRecordsDisplayMenuPageStorage (src/frontend/online/rankings.cpp,
 // 0xB0460-0xB2520): the best players on a track or with a car, those around the player, or the player's friends.
 #ifndef FRONTEND_ONLINE_RANKINGS_H
 #define FRONTEND_ONLINE_RANKINGS_H
 
 #include "frontend/online/onlinescreens.h"
 
-class COnlineScreen3ABF9C : public CScreen
+class CB3OnlineRecordsDisplayMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xB0A30: dispatches on m_phase
@@ -40,10 +40,10 @@ public:
     unsigned short m_page;              // +0xF06 0 the top, 1 around the player, 2 the buddies
     char m_padf08[0xf30 - 0xf08];
 };
-typedef char CheckSize_COnlineScreen3ABF9C[sizeof(COnlineScreen3ABF9C) == 0xf30 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABF9C[sizeof(CB3OnlineRecordsDisplayMenuPage) == 0xf30 ? 1 : -1];
 
 // 0xB1EA0 (screen and first row on the stack, ret 8): fills the rows from `first`.
-bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first);
+bool __stdcall Func_B1EA0(CB3OnlineRecordsDisplayMenuPage *screen, int first);
 
 // 0xB23F0 (rank=EAX, dst and column on the stack, ret 8): text of one leaderboard field.
 void __stdcall FormatRankField(int rank, unsigned short *dst, int column);

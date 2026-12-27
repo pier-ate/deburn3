@@ -11,7 +11,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -21,7 +21,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -43,7 +43,7 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 }
 
 // 0x8C920: this=ESI, mode=EAX.
-bool C_vt_003ABF1C::Start(int mode)
+bool CB3SingleEventGameOptionsPage::Start(int mode)
 {
     ALIGN_NEED();   // esc158: plain ALIGNED in the game (alignscan)
     *(int *)((char *)this + 0x20) = mode;
@@ -76,7 +76,7 @@ void CMenuScreen::Reset()
 
 // 0x765E0 (this=EAX, scratch), plain ret; calls out.
 static volatile int g_sinkAct[4];
-bool C_vt_003ABE1C::Activate()
+bool CB3GenericVSelectPage::Activate()
 {
     ALIGN_NEED();
     g_sinkAct[0] = m_count + m_cursor + m_titleId;
@@ -102,7 +102,7 @@ CgsID GetEventTrack(CgsID event)
     return g_sinkId;
 }
 
-C_vt_003AC1F0 g_state;
+CB3OnePlayerModeSelectState g_state;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int a, int b, int c)
 {

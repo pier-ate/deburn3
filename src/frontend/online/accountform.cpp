@@ -1,4 +1,4 @@
-// The form for an EA account (COnlineScreen3AC02C): name, password, its confirmation, e-mail address and two yes/no
+// The form for an EA account (CB3CreateAccount1MenuPage): name, password, its confirmation, e-mail address and two yes/no
 // answers. `flag` marks an account that exists already: its name can't be changed.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -111,7 +111,7 @@ void SEaEntry::Init(int textId, char flag, int v)
 // FUNCTION: 0x0008dca0
 // Makes the form the current screen: text buffers for the name, the masked password and confirmation and the
 // e-mail, then the form's menu.
-bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
 {
     SEaFormView *s = (SEaFormView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -196,11 +196,11 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
     return true;
 }
 
-// FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ
+// FUNCTION: 0x0008e0c0 ?Slot0@CB3CreateAccount1MenuPage@@UAEXXZ
 // Per-frame update in phase 5 for the account form. State 0: the form's list (up/down move, left/right
 // edit the entry under the cursor, accept on the last entry leaves, back goes back); 1: the keyboard
 // (as the lobby name screen's); 2: the error prompt; 3: waits for the account request.
-void COnlineScreen3AC02C::Slot0()
+void CB3CreateAccount1MenuPage::Slot0()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     SEaFormView *s = (SEaFormView *)this;
@@ -416,11 +416,11 @@ void COnlineScreen3AC02C::Slot0()
     }
 }
 
-// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@
+// FUNCTION: 0x0008e8d0 ?Func_8E8D0@CB3CreateAccount1MenuPage@@
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
 // Every error must end in its own check and return.
-void COnlineScreen3AC02C::Func_8E8D0()
+void CB3CreateAccount1MenuPage::Func_8E8D0()
 {
     SEaFormView *s = (SEaFormView *)this;
     if (s->state != 1)
@@ -521,8 +521,8 @@ ok:
     g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, written out
 }
 
-// FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@
-void COnlineScreen3AC02C::FinishForm()
+// FUNCTION: 0x0008eec0 ?FinishForm@CB3CreateAccount1MenuPage@@
+void CB3CreateAccount1MenuPage::FinishForm()
 {
     if (m_state == 1) {
         m_state = 0;
@@ -532,16 +532,16 @@ void COnlineScreen3AC02C::FinishForm()
     }
 }
 
-// FUNCTION: 0x0008ef10 ?CheckForm@COnlineScreen3AC02C@@
-void COnlineScreen3AC02C::CheckForm()
+// FUNCTION: 0x0008ef10 ?CheckForm@CB3CreateAccount1MenuPage@@
+void CB3CreateAccount1MenuPage::CheckForm()
 {
     g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());
 }
 
-// FUNCTION: 0x0008ef30 ?IsFormValid@COnlineScreen3AC02C@@
+// FUNCTION: 0x0008ef30 ?IsFormValid@CB3CreateAccount1MenuPage@@
 // A name of 4-16 characters not starting with a digit, a password of 4-16 characters repeated in
 // the confirmation field, and a plausible e-mail address.
-bool COnlineScreen3AC02C::IsFormValid()
+bool CB3CreateAccount1MenuPage::IsFormValid()
 {
     if (strlen(m_account->name) >= 4) {
         if (strlen(m_account->name) <= 16) {

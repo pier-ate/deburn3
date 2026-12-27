@@ -13,7 +13,7 @@ extern float g_camMountFovHigh;         // 0x003F7210 (110.0) V04: fov when the 
 extern float g_camMountPull;            // 0x003F7218 (2.3) V04: pull-back scale
 extern float g_camMountSpeedMax;        // 0x003F721C (50.0) V04: speed (mph) below which the shot is placed
 
-class C_vt_003A9C28 : public CCameraBase
+class CB3BehaviourRaceCarFollow : public CCameraBase
 {
 public:
     virtual void V01();                         // 0x15EF00

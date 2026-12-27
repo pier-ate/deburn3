@@ -1,4 +1,4 @@
-// Menu-flow state of the end of an event (C_vt_003AC1C4, g_menuFlow+0x240): shows the pages of the post-event screen in a
+// Menu-flow state of the end of an event (CB3PostEventState, g_menuFlow+0x240): shows the pages of the post-event screen in a
 // sequence that depends on the kind of event, and asks before the event is left or started again.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -97,7 +97,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds) {
-        ((CSeries *)&g_game.series)->CSeries::Slot5();
+        ((CB3ChampionshipChallenge *)&g_game.series)->CB3ChampionshipChallenge::Slot5();
         return;
     }
     g_menuFlow.SetState(kState_018, 0);
@@ -123,11 +123,11 @@ static __forceinline void FlowEndSequence()
     g_raceOver = false;
 }
 
-// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z
+// FUNCTION: 0x0006b920 ?OnMessage@CB3PostEventState@@UAEXHHHH@Z
 // The state's message handler: ENTER picks the sequence and opens its first page; RESULT steps through it, or
 // (m_1c set) takes the answer to the question. Both switches must keep their own calls, and each case that
 // ends in `break` must not end in `return`.
-void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
+void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 {
     CFlowSel1C4 *self = (CFlowSel1C4 *)this;
     CFeListPos *list = (CFeListPos *)g_fe_467730;
@@ -142,7 +142,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 break;
             case 8:
                 if (g_frontEndRequest.m_grandPrix) {
-                    ((CSeries *)&g_game.series)->Restart(true);
+                    ((CB3ChampionshipChallenge *)&g_game.series)->Restart(true);
                     return;
                 }
                 // fall through

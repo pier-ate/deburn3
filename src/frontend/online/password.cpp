@@ -1,4 +1,4 @@
-// The "creating game" screen (C_vt_003ABE8C, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
+// The "creating game" screen (CB3OnlineGameCreatePageStorage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
 // friends client in.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -149,10 +149,10 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
 CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
 // ==== end of data ====
 
-// FUNCTION: 0x00099130 ?ShowLobbyError@COnlineScreen3ABE8C@@
+// FUNCTION: 0x00099130 ?ShowLobbyError@CB3OnlineGameCreatePage@@
 // Closes the text box and its panel and shows the lobby error `code` as a prompt. Called from Slot0 (0x991F0) after the
 // lobby client reports a failure.
-void COnlineScreen3ABE8C::ShowLobbyError(int code)
+void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
     m_state = 2;
     g_widgetMgr.m_w4A30.m_active = false;
@@ -180,10 +180,10 @@ static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
     FeBuddyLogin(&g_buddyClient);
 }
 
-// FUNCTION: 0x000991f0 ?Slot0@COnlineScreen3ABE8C@@
+// FUNCTION: 0x000991f0 ?Slot0@CB3OnlineGameCreatePage@@
 // 0 waits until the lobby has made the game, then joins it; 1 waits until we are in it and leaves; 2 waits for the
 // error prompt.
-void COnlineScreen3ABE8C::Slot0()
+void CB3OnlineGameCreatePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

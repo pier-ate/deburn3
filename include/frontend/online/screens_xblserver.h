@@ -1,4 +1,4 @@
-// The Xbox Live server-connect screen C_vt_003ABE44 (g_screenMgr+0x6840; src/frontend/online/xblserver.cpp,
+// The Xbox Live server-connect screen CB3OnlineConnectingPageStorage (g_screenMgr+0x6840; src/frontend/online/xblserver.cpp,
 // 0x95F10-0x967D0).
 #ifndef FRONTEND_ONLINE_SCREENS_XBLSERVER_H
 #define FRONTEND_ONLINE_SCREENS_XBLSERVER_H
@@ -7,7 +7,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/xnetlink.h"
 
-class COnlineScreen3ABE44 : public CScreen
+class CB3OnlineConnectingPage : public CScreen
 {
 public:
     void Slot0();                       // 0x964F0

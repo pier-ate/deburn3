@@ -1,4 +1,4 @@
-// Menu-flow state of the loading screen (C_vt_003AC160).
+// Menu-flow state of the loading screen (CB3LoadingState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,8 +26,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00067840
-// The load screen (C_vt_003AC014, g_screenMgr+0xBFC).
-void C_vt_003AC160::OnMessage(int msg, int a, int b, int c)
+// The load screen (CB3LoadingScreenPage, g_screenMgr+0xBFC).
+void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_2:

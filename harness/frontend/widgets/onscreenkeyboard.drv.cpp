@@ -35,7 +35,7 @@ void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feFade.m_selected };   // esc28
 
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextRightEdge
 void *volatile g_escapeFont[] = { &g_graphicsManager.m_fontSmall, g_menuFlowStorage };
 // A leaf that keeps XMM2 (the real shape, as in recordlist.drv.cpp).

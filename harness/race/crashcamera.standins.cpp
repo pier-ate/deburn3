@@ -27,7 +27,7 @@ bool CB3Game::IsShowingReplay()
     CLink *cur = current;
     if (!cur)
         return false;
-    CB3GameMode *m = cur->mode;
+    CB3StageLogic *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -60,20 +60,20 @@ PIN_FUNC(Func_162440);
 // stand-in in crashcamera.timer.cpp taking `this` in ESI instead of the game's EDI).
 
 // 0x15B170: dst=EAX, src=ECX; keeps EAX. f1d: COMDAT form, callers keep no XMM across it.
-extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
+extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3ClusterRig *src)
 {
     *(int *)dst = 0;
     g_sink2 = 1 << (int)src;
     return dst;
 }
 // Emits the COMDAT.
-void FlowSnapCopyUse(CFlowSnapshot *a, CFlowSnapshot *b)
+void FlowSnapCopyUse(CB3ClusterRig *a, CB3ClusterRig *b)
 {
     FlowSnapCopy(a, b);
 }
 
 // 0x167CE0: this in ESI, what on the stack, ret 4.
-void CPlayerFlow::Func_167CE0(int what)
+void CB3PlayerCameraManager::Func_167CE0(int what)
 {
     CONV_STACK(what);
     g_fp();
@@ -82,7 +82,7 @@ void CPlayerFlow::Func_167CE0(int what)
 }
 
 // 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).
-void BreakerAddHit(C_vt_003B122C *state, char *car)
+void BreakerAddHit(CB3CrashScore *state, char *car)
 {
     g_sink2 = (int)state;
     g_sink2 <<= (int)car;
@@ -153,7 +153,7 @@ static void __fastcall FSinkFS(int a, int b) { g_sink2 = a; g_sink2 = b; }
 static void (__fastcall *volatile g_fsinkFS)(int, int) = FSinkFS;
 // 0x159E80: ECX = 1, EDX = position, XMM0 = fov, the other 13 dwords on the stack, ret 0x34.
 struct CFlowShotCtl;
-void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
 {

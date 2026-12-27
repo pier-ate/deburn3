@@ -15,7 +15,7 @@
 extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (screens/autosave.cpp)
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 
 #include "frontend/flowscreens.h"
 #include "frontend/loadscreen.h"
@@ -36,8 +36,8 @@ static void *volatile g_sinkStart;     // own sink: identical bodies fold (ICF) 
 void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 // 0x64BD0 / 0x655A0 / 0x65BF0: the step machines (stack argument, ret 4; each realigns to 16).
 // 0x64BD0 FlowStepA: the real body is in src/frontend/flow/awards.cpp (p568).
-C_vt_003AC15C g_state260;
-C_vt_003AC10C g_state4D8;
+CB3AwardPresentationState g_state260;
+CB3AutoSaveState g_state4D8;
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
 extern "C" char g_saveFlowStorage[0x40];
@@ -51,8 +51,8 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // esc312: re-escaped g_gameMode, g_fe_4D423D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_flowEscape2[] = { &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
-bool C_vt_003ABE4C::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
-void C_vt_003ABE4C::Func_70400(int key)
+bool CB3AutoSavePage::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
+void CB3AutoSavePage::Func_70400(int key)
 {
     int st = *(int *)((char *)this + 4);
     g_ssSink[2] = g_ssSink[5] << key;
@@ -61,8 +61,8 @@ void C_vt_003ABE4C::Func_70400(int key)
     g_ssClob();
     g_ssSink[4] = (int)this;
 }
-void C_vt_003ABE4C::Slot0() {}
-void C_vt_003ABE4C::Slot1() {}
+void CB3AutoSavePage::Slot0() {}
+void CB3AutoSavePage::Slot1() {}
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
@@ -81,8 +81,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 }
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
-void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D44

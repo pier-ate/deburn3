@@ -37,7 +37,7 @@ void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, 
                                    &g_textBank, &g_breakerState, &g_raceState,
                                    &g_session, &g_feFade.m_strings.m_next, &g_engineDuckTime, &g_73B938 };
 
-// The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 C_vt_003AD188, matched): this=ESI, kept across
+// The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 CB3SoundListener, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).
 void CSfxPlayer::Func_141F90(float volume, float pitch)
 {
@@ -67,7 +67,7 @@ __declspec(noinline) void CSfxPlayer::PlayCBreak() { g_tSink[7] = (int)this; g_t
 __declspec(noinline) void CSfxPlayer::PlayMulti() { g_tSink[8] = (int)this; g_tClob(); }
 __declspec(noinline) void CSfxPlayer::PlayNMulti() { g_tSink[9] = (int)this; g_tClob(); }
 __declspec(noinline) void CSfxPlayer::PlaySteal() { g_tSink[10] = (int)this; g_tClob(); }
-// 0x1412B0 (C_vt_003AD188, matched): medal=EAX, ding=CL, this=ESI.
+// 0x1412B0 (CB3SoundListener, matched): medal=EAX, ding=CL, this=ESI.
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {
     if (ding) {
@@ -100,7 +100,7 @@ void FormatMoney(UTF16 *out, int value)
 void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 {
     CONV_STACK(dst);
-    g_tSink[16] = (int)&text;           // the C_vt_003ABE7C harness's shape: text=EAX, fmt=ECX
+    g_tSink[16] = (int)&text;           // the CB3OnlineJoinGamePageStorage harness's shape: text=EAX, fmt=ECX
     g_tSink[23] = (int)fmt;
     g_tClob();
     g_tSink[23] += (int)dst;

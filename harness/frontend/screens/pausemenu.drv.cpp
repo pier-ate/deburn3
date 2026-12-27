@@ -46,7 +46,7 @@ void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFade.m_19fe };  // written els
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 // 0xCBE40: this=ECX, flag=AL, five stack arguments, ret 0x14.
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     CONV_STACK(prompt); CONV_STACK(text); CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
@@ -63,7 +63,7 @@ bool CB3Game::Is370() { return (int)current == g_e63Sink[4]; }
 int CNetComms::CycleVoiceMode() { g_e63Sink[5] = (int)this; g_e63Clob(); return g_e63Sink[6]; }
 
 // 0xCCC90 (this=ECX)
-void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 // 0x18E050: this=EAX, reason on the stack, ret 4.
 void CRacer::Retire(int reason)
 {
@@ -73,9 +73,9 @@ void CRacer::Retire(int reason)
     g_ssSink[7] = reason;
 }
 void *volatile g_raceStateEsc = &g_raceState;
-C_vt_003ABEEC g_screen;
+CB3PausePage g_screen;
 // 0x86B50: this is pushed by Slot0's tail (0x86D53).
-static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0); }
+static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->Func_86B50(0); }
 // 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }

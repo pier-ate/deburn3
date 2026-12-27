@@ -1,10 +1,10 @@
-// Widget C_vt_003AB528 (g_widgetMgr+0xE38, size 0x38): a list of up to 9 sprites.
+// Widget CB3VListComponent (g_widgetMgr+0xE38, size 0x38): a list of up to 9 sprites.
 #ifndef FRONTEND_VLIST_H
 #define FRONTEND_VLIST_H
 
 #include "frontend/feheap.h"
 
-class C_vt_003AB528 : public CFeWidget
+class CB3VListComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)

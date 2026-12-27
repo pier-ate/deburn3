@@ -9,8 +9,8 @@ static void (*volatile g_hnClob)();
 static volatile int g_hnSink[24];
 static volatile float g_hnF[8];
 
-// 0xEDC70 C_vt_003AB550::Func_EDC70: this=EDI (kept), height=XMM2, anchor/pivot/textId on the stack, ret 0xC.
-bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
+// 0xEDC70 CB3TextComponent::Func_EDC70: this=EDI (kept), height=XMM2, anchor/pivot/textId on the stack, ret 0xC.
+bool CB3TextComponent::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);

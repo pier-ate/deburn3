@@ -5,12 +5,12 @@
 
 #include "camera/camerarig.h"           // CCamOut
 
-class C_vt_003A9AB8
+class CB3BehaviourTrackSide
 {
 public:
     virtual void V00() {}                       // 0x20CD0 (NullFunction)
     virtual void V01() {}                       // 0x20CD0
-    // slot 2, 0x15F5E0 (thiscall, ret 4; called by CPlayerFlow::Func_167CE0 with flow+0x250 when the flow
+    // slot 2, 0x15F5E0 (thiscall, ret 4; called by CB3PlayerCameraManager::Func_167CE0 with flow+0x250 when the flow
     // switches to this camera, e.g. mode 8 at the race finish): places the shot on the road near the racer
     // and stores its pose and fov in *out; returns true.
     virtual bool V02(CCamOut *out);
@@ -28,6 +28,6 @@ public:
     int     m_20;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
                                 //       aiming in V04), other: nothing
 };
-typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(C_vt_003A9AB8, m_20) == 0x20 ? 1 : -1];
+typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(CB3BehaviourTrackSide, m_20) == 0x20 ? 1 : -1];
 
 #endif

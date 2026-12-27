@@ -67,9 +67,9 @@ static __forceinline void SetListenerLevel(float level)
     *(MATCH_VOLATILE unsigned int *)&CurrentListener()->m_flags70 |= 0x20;
 }
 
-// FUNCTION: 0x0013fa60 ?Reset@C_vt_003AD188@@UAE_NH@Z
+// FUNCTION: 0x0013fa60 ?Reset@CB3SoundListener@@UAE_NH@Z
 // Stops the listener and binds the control to a player (the flow and slot only in network races).
-bool C_vt_003AD188::Reset(int player)
+bool CB3SoundListener::Reset(int player)
 {
     CVec3f zero;
     zero.x = 0.0f;
@@ -118,7 +118,7 @@ static const CgsID kFlowIdD = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD
 static const CgsID kFlowIdE = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
 static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 
-// TODO(header): CPlayerFlow's pose, inside m_context (+0x250): the orientation quaternion and the
+// TODO(header): CB3PlayerCameraManager's pose, inside m_context (+0x250): the orientation quaternion and the
 // position of the flow camera.
 #define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
 #define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
@@ -126,9 +126,9 @@ static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_
 // FUNCTION: 0x0013fb30
 // Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
 // behind the player's car. The step along row[1] must be added in each arm.
-void C_vt_003AD188::Update()
+void CB3SoundListener::Update()
 {
-    CPlayerFlow *flow = m_flow;
+    CB3PlayerCameraManager *flow = m_flow;
     if (!flow || !g_4D538C || !*(const unsigned __int64 *)&g_raceState.f0c)
         return;
     CState *state = flow->m_current;

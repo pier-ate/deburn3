@@ -46,10 +46,10 @@ bool CInput::MenuUp(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMe
 bool CInput::MenuDown(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
 bool CInput::MenuPressed10(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
 
-void COnlineScreen3AC08C::Slot1() {}
-COnlineScreen3AC08C g_screenAC08C;
+void CB3OnlineLobbySelectPage::Slot1() {}
+CB3OnlineLobbySelectPage g_screenAC08C;
 
-COnlineScreen3AC08C *volatile g_scrPtr = &g_screenAC08C;
+CB3OnlineLobbySelectPage *volatile g_scrPtr = &g_screenAC08C;
 int g_a8Arg;
 PIN_FUNC(OnlineListEntryCb);            // 0xA4BC0: registered by address (cdecl)
 __declspec(noinline) void ActivateCaller()

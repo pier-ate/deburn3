@@ -23,8 +23,8 @@
 #include "joingame.enter.cpp"
 #include "textpanel_stubs.h"            // esc121: 0x98E80 expands the ShowTextPanel twin
 
-void COnlineScreen3ABE8C::Slot1() {}
-COnlineScreen3ABE8C g_screen4CEC;
+void CB3OnlineGameCreatePage::Slot1() {}
+CB3OnlineGameCreatePage g_screen4CEC;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -76,9 +76,9 @@ void CNetSession::Func_FDAC0()
 }
 void *volatile g_pinCbs[] = { (void *)&NetSessionLobbyCallbackA, (void *)&NetSessionLobbyCallbackB };
 
-COnlineScreen3ABE7C g_screenOpen;
-void COnlineScreen3ABE7C::Slot0() {}
-void COnlineScreen3ABE7C::Slot1() {}
+CB3OnlineJoinGamePage g_screenOpen;
+void CB3OnlineJoinGamePage::Slot0() {}
+void CB3OnlineJoinGamePage::Slot1() {}
 extern "C" __declspec(dllexport) int HarnessEntry_online_002()
 {
     ALIGN_PROVIDER();               // 0x6D100 realigns (and esp,-8) and pads for this callee

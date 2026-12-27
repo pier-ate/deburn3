@@ -31,7 +31,7 @@
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000d06b0
-void C_vt_003AB4D8::FreeExtra()
+void CB3PassCodeComponent::FreeExtra()
 {
     if (m_extra) {
         g_feFade.m_texDict.Free(m_layer + 1, m_extra);
@@ -40,13 +40,13 @@ void C_vt_003AB4D8::FreeExtra()
 }
 
 // FUNCTION: 0x000d06d0
-int C_vt_003AB4D8::NumRows()
+int CB3PassCodeComponent::NumRows()
 {
     return (int)ceil(m_panel->size.y * (1.0f / 27.0f));
 }
 
 // FUNCTION: 0x000d06f0
-bool C_vt_003AB4D8::Init()
+bool CB3PassCodeComponent::Init()
 {
     int layer = m_layer;
     m_active = true;
@@ -79,7 +79,7 @@ bool C_vt_003AB4D8::Init()
 }
 
 // FUNCTION: 0x000d0820
-void C_vt_003AB4D8::Release()
+void CB3PassCodeComponent::Release()
 {
     g_feFade.m_texDict.Free(m_layer, m_panel);
     m_panel = 0;

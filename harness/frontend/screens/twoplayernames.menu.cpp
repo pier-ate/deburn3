@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x7A6C0 C_vt_003ABFDC::Slot0 (the name-entry screen): the menu input
+// Stand-ins for the callees of 0x7A6C0 CB3MultiplayerNamesPage::Slot0 (the name-entry screen): the menu input
 // queries (real bodies), the keyboard widget's page selectors and the sound cues come from
 // saveprofile.menu.cpp (the same widget, driven by 0x7EC80); the rest is here.
 #include "saveprofile.menu.cpp"

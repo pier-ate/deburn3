@@ -29,7 +29,7 @@ int g_language;                         // 0x0045B9BC
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 extern "C" char g_statusTableStorage[0x9F8];
 char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=_g_statusTableStorage")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=_g_statusTableStorage")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
@@ -41,8 +41,8 @@ void *volatile harness_escape_start[] = { &g_statusTable.mode, &g_feFade.m_carSl
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };
 
-// 0x190F0 CStatusTable::SetMode (the real body): this=EAX, mode=ECX.
-bool CStatusTable::SetMode(int newMode)
+// 0x190F0 CB3MemoryManager::SetMode (the real body): this=EAX, mode=ECX.
+bool CB3MemoryManager::SetMode(int newMode)
 {
     if (m_modeHold > 0)
         return false;

@@ -1,4 +1,4 @@
-// Menu-flow state of the title shown at the start of an event (C_vt_003AC124, g_menuFlow+0x1C8).
+// Menu-flow state of the title shown at the start of an event (CB3ChallengeInfoState, g_menuFlow+0x1C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,9 +26,9 @@
 #include "frontend/femode.h"
 
 // FUNCTION: 0x00066b70
-// Shows the event title screen C_vt_003AC054 (g_screenMgr+0xC0C; its Open is 0x722C0) and forwards its result 2 to
+// Shows the event title screen CB3ChallengeInfoPage (g_screenMgr+0xC0C; its Open is 0x722C0) and forwards its result 2 to
 // the game mode.
-void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
+void CB3ChallengeInfoState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_LEAVE:
@@ -37,7 +37,7 @@ void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_ENTER: {
-        CB3GameMode *mode = FeCurrentMode();
+        CB3StageLogic *mode = FeCurrentMode();
         if (!g_fe_5A3759 && !mode->CanRestart())
             g_screenMgr.m_s0C0C.Open(false, true);
         else {

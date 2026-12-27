@@ -1,4 +1,4 @@
-// Menu-flow state of the choice what to do with the profile: load, save, autosave, new (C_vt_003AC114, g_menuFlow+0x338).
+// Menu-flow state of the choice what to do with the profile: load, save, autosave, new (CB3MyBurnoutProfileState, g_menuFlow+0x338).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,8 +26,8 @@
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x00069060
-// A menu on screen C_vt_003ABE5C (g_screenMgr+0x17D0); items 4, 6, 7 and 8 lead to states.
-void C_vt_003AC114::OnMessage(int msg, int a, int b, int c)
+// A menu on screen CB3MyBurnoutProfilePage (g_screenMgr+0x17D0); items 4, 6, 7 and 8 lead to states.
+void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

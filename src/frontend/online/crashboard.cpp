@@ -41,7 +41,7 @@
 #include "cg1/wstring.h"                                // IntToWStr, g_minusSign, g_thousandSep
 #include "core/textbank.h"
 #include "hud/hudwidget.h"                              // SetPromptText
-#include "frontend/textpanel.h"                         // C_vt_003AB550::BuildText
+#include "frontend/textpanel.h"                         // CB3TextComponent::BuildText
 #include "frontend/online/onlinescreens.h"
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
@@ -77,7 +77,7 @@ inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * k
 struct COnlinePlayerInput;
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724, stride 0x188
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);   // 0x8A730
 
 // The game mode's slot 17 (+0x44) returns the title text (the base declares `void V17()`).
 struct CModeTitle
@@ -97,7 +97,7 @@ static inline void SetTitleText(const unsigned short *title)
 
 // Slot0 must call UpdateOnlineScreen through this helper: called directly, functions further down take their
 // parameters in other registers.
-static __forceinline void BoardUpdate(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
     UpdateOnlineScreen(screen, player);
 }
@@ -105,14 +105,14 @@ static __forceinline void BoardUpdate(COnlineScreen3ABF84 *screen, COnlinePlayer
 // FUNCTION: 0x00096a90
 // The screen's update: updates the table, then re-sets the title text when the game mode's title (mode slot 17)
 // changes.
-void COnlineScreen3ABF84::Slot0()
+void CB3OnlineCrashResultsPage::Slot0()
 {
     CONV_ALIGN_OBJ();
     if (g_feFade.m_phase == 5) {
         COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
-            CB3GameMode *mode = g_game.current->mode;
+            CB3StageLogic *mode = g_game.current->mode;
             int title = ((CModeTitle *)mode)->GetTitle();
             int *shown = (int *)((char *)this + 0x40);
             if (*shown != title) {
@@ -123,18 +123,18 @@ void COnlineScreen3ABF84::Slot0()
     }
 }
 
-// FUNCTION: 0x00096b00 ?Slot2@COnlineScreen3ABF84@@
-void COnlineScreen3ABF84::Slot2(int arg)
+// FUNCTION: 0x00096b00 ?Slot2@CB3OnlineCrashResultsPage@@
+void CB3OnlineCrashResultsPage::Slot2(int arg)
 {
     ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
 
-// FUNCTION: 0x00096b30 ?Slot3@COnlineScreen3ABF84@@
-void COnlineScreen3ABF84::Slot3(int arg)
+// FUNCTION: 0x00096b30 ?Slot3@CB3OnlineCrashResultsPage@@
+void CB3OnlineCrashResultsPage::Slot3(int arg)
 {
-    ((C_vt_003ABF04 *)this)->C_vt_003ABF04::Slot3(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
+    ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::Slot3(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }
@@ -159,7 +159,7 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
     }
 }
 
-void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen);        // 0x96BA0
+void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen);        // 0x96BA0
 
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
 extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28
@@ -180,10 +180,10 @@ extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
-// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z
+// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCB3OnlineCrashResultsPage@@@Z
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the
 // cell and step tables), then places the board's panel (two layouts, by the totals flag) and refreshes it.
-void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
+void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
 {
     InitBoardLayout();
     for (int i = 0; i < 7; i++)
@@ -470,10 +470,10 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ
+// FUNCTION: 0x00097520 ?Refresh@CB3OnlineCrashResultsPage@@QAEXXZ
 // Lays the sorted table out: the local player's row is shown first, and with the totals flag the
 // caption gets the sum of the first two scores, otherwise the first two players' names.
-void COnlineScreen3ABF84::Refresh()
+void CB3OnlineCrashResultsPage::Refresh()
 {
     if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();

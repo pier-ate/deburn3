@@ -23,7 +23,7 @@ struct CShotCar
 
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
 // eight kinds of shots at the car from outside.
-class C_vt_003A975C : public CCameraBase
+class CB3BehaviourOffset : public CCameraBase
 {
 public:
     virtual void V01();                         // 0x15E040
@@ -40,8 +40,8 @@ public:
     int  m_slot;                                // +0x2C
     int  m_carId;                               // +0x30
 };
-typedef char CheckOff_C_vt_003A975C_0c[offsetof(C_vt_003A975C, m_0c) == 0x0C ? 1 : -1];
-typedef char CheckOff_C_vt_003A975C_racer[offsetof(C_vt_003A975C, m_racer) == 0x28 ? 1 : -1];
+typedef char CheckOff_C_vt_003A975C_0c[offsetof(CB3BehaviourOffset, m_0c) == 0x0C ? 1 : -1];
+typedef char CheckOff_C_vt_003A975C_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
 // A racer seen through g_raceState.racers[]: the boost factor the in-car shot's fov follows.
 struct CShotRacer
 {
@@ -228,7 +228,7 @@ struct CRoadSeg;
 // 0x1634A0: goes `dist` along the road from a place on it (dist in XMM0, lane in EDI, frac/road/idx on the stack, caller-pop).
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
-// The camera that circles round a car (C_vt_003A94FC, embedded in the player flow at +0x2F0), as its set-up 0x15EF20 sees it
+// The camera that circles round a car (CB3BehaviourRotate, embedded in the player flow at +0x2F0), as its set-up 0x15EF20 sees it
 // (this=EBX, slot=EAX, mode=EDX; caller-pop).
 struct CChaseState
 {
@@ -250,7 +250,7 @@ class CFile;
 struct CKfsLoad
 {
     char    pad00[4];
-    int     m_04;               // +0x04 1 after CPlayerFlow::Setup; no reader known
+    int     m_04;               // +0x04 1 after CB3PlayerCameraManager::Setup; no reader known
     char    pad08[0x30 - 0x08];
     int     m_30;               // +0x30 2/3 = the flow camera runs; nothing known writes it
     bool    m_34;               // +0x34 cleared with the flow (0x1674B0)
@@ -261,7 +261,7 @@ struct CKfsLoad
     int     m_size;             // +0x44 byte size of the clip's data
 };
 extern CKfsLoad g_raceKfsLoad;          // 0x0047A0D0
-// Names for some of its fields; CPlayerFlow::Setup resets the loader through them.
+// Names for some of its fields; CB3PlayerCameraManager::Setup resets the loader through them.
 #define g_47A0D4      (g_raceKfsLoad.m_04)
 #define g_47A100      (g_raceKfsLoad.m_30)
 #define g_flow47A104  (g_raceKfsLoad.m_34)

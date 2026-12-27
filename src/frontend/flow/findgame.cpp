@@ -1,4 +1,4 @@
-// Menu-flow state of looking for an online game (C_vt_003AC180, g_menuFlow+0x808): the screen with the wishes for the
+// Menu-flow state of looking for an online game (CB3OnlineOptimatchState, g_menuFlow+0x808): the screen with the wishes for the
 // game (g_screenMgr.m_sAEA0), then the list of games found (g_screenMgr.m_s9550). In mode 1 the wishes are skipped.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -43,10 +43,10 @@ struct SFlowState180 : CState
     SLobbyFilter m_20;                  // +0x20
 };
 
-// FUNCTION: 0x0006f0e0 ?OnMessage@C_vt_003AC180@@UAEXHHHH@Z
+// FUNCTION: 0x0006f0e0 ?OnMessage@CB3OnlineOptimatchState@@UAEXHHHH@Z
 // Message 5 carries the result code of the screen in `a`; message 3 the entry (mode in `b`) or a
 // return from the friends list (its id is tested as two halves); message 0 starts at sub-state 1.
-void C_vt_003AC180::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     SFlowState180 *self = static_cast<SFlowState180 *>(static_cast<CState *>(this));

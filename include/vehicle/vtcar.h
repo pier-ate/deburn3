@@ -1,4 +1,4 @@
-// CVtCar: the moving, colliding body that every car and crashed object starts with: matrix, velocity, contact list
+// CB3CollidingBody: the moving, colliding body that every car and crashed object starts with: matrix, velocity, contact list
 // and crash state (table 0x3B1108; src/vehicle/rigidbody.cpp, 0x106630-0x10A9D0).
 #ifndef VEHICLE_VTCAR_H
 #define VEHICLE_VTCAR_H
@@ -24,7 +24,7 @@ struct CSurfaceId
 // A list of up to 0x60 contact triangles at +0x200: count, matrix array, surface ids.
 struct CContactList { int count; CMatrix *tris; short *ids; };
 
-class CVtCar
+class CB3CollidingBody
 {
 public:
     // In the game the functions marked "slot" are virtual and the object starts with a table pointer. Here they are
@@ -84,16 +84,16 @@ public:
     char          m_2BB;                                // +0x2BB
     char          pad2BC[0x4D0 - 0x2BC];
 };
-typedef char CheckSize_CVtCar[sizeof(CVtCar) == 0x4D0 ? 1 : -1];
+typedef char CheckSize_CVtCar[sizeof(CB3CollidingBody) == 0x4D0 ? 1 : -1];
 
 // 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
-void SetCarMatrix(CVtCar *car, const CMatrix *m);
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m);
 // 0x00109CE0 (item and car on the stack, caller-pop): world-mesh callback.
-bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car);
+bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car);
 // 0x0010A8E0 (item=ECX, car=ESI): adds the triangle to the car's contact list.
-bool AddContactTri(CMeshItem *item, CVtCar *car);
+bool AddContactTri(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x001073E0 (car on the stack, ret 4).
-void __stdcall Func_1073E0(CVtCar *car);
+void __stdcall Func_1073E0(CB3CollidingBody *car);
 
 #endif

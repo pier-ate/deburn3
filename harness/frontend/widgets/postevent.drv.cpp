@@ -12,9 +12,9 @@
 #include "render/graphicsmgr.h"
 
 CB3PostEventComponent g_w500;
-void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
-void C_vt_003AB520::Release() {}
-C_vt_003AB520 g_w520;
+void CB3TabbedDisplayComponent::Slot0(int arg) { g_feSink[7] = arg; }
+void CB3TabbedDisplayComponent::Release() {}
+CB3TabbedDisplayComponent g_w520;
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k388F08 = 22.0f;
 extern const float g_k395BE0 = 128.0f;

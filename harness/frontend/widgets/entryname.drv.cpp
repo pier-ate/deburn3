@@ -8,7 +8,7 @@
 extern const float g_k3A1A00 = 120.0f;
 
 
-C_vt_003AB4F8 g_caption;
+CB3ItemNameComponent g_caption;
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
     CFeWidget *w = &g_caption;

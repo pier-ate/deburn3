@@ -1,4 +1,4 @@
-// The online lobby / race-room screen C_vt_003ABF94 (src/frontend/online/friendslist.cpp,
+// The online lobby / race-room screen CB3OnlineBuddiesMenuPageStorage (src/frontend/online/friendslist.cpp,
 // 0x92160-0x95F10).
 #ifndef FRONTEND_ONLINE_FRIENDSLIST_H
 #define FRONTEND_ONLINE_FRIENDSLIST_H
@@ -6,7 +6,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "frontend/feicons.h"
 
-class COnlineScreen3ABF94 : public CScreen
+class CB3OnlineBuddiesMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0x923F0
@@ -68,7 +68,7 @@ public:
     int    m_textBase;                  // +0x15C
 };
 
-typedef char CheckSize_COnlineScreen3ABF94[sizeof(COnlineScreen3ABF94) == 0x160 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABF94[sizeof(CB3OnlineBuddiesMenuPage) == 0x160 ? 1 : -1];
 
 
 // 0x555994 (parent id), 0x55599C (the sprite allocated while browsing) and 0x5559A4 are fields of
@@ -87,9 +87,9 @@ void LobbyPromptCb5(bool ok, void *user);         // 0x95110
 void LobbyPromptCb6(bool ok, void *user);         // 0x95E60
 // 0x95190: a callback of the lobby library.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
-                     unsigned flags, COnlineScreen3ABF94 *screen);
-void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
-void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
-void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (FindUser's done callback)
+                     unsigned flags, CB3OnlineBuddiesMenuPage *screen);
+void LobbyPromptCb2(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94DF0 (state 10: the confirm prompt)
+void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94F90
+void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen);     // 0x94DD0 (FindUser's done callback)
 
 #endif

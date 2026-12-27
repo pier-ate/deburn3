@@ -29,9 +29,9 @@ bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6
 // esc357: this used after the call (was before it: EAX).
 bool CB3FrontEnd::StreamReady() { g_c6Op(); g_c6Sink[3] = (int)this; return ((char *)this)[6] != 0; }
 // 0x17790 / 0x179D0: this kept in ESI, call out (GetPads). esc357: player=EAX first (passed on to 0x17BB0),
-// this=ESI after the call, caller-pop (C_vt_003ABEFC's esc355 form); ButtonAPressed edge=EBX.
+// this=ESI after the call, caller-pop (CB3MoviePage's esc355 form); ButtonAPressed edge=EBX.
 bool CInput::MenuAccept(char player) { g_c6Sink[5] = player; g_c6Op(); g_c6Sink[13] = (int)this; return pads[0].index != 0; }
-// esc431 tried gamemodes/crashmode.v02 / C_vt_003ABF14's SAME form (m_b38 store, edge summed after the call): 0x871D0
+// esc431 tried gamemodes/crashmode.v02 / CB3TitleScreenPage's SAME form (m_b38 store, edge summed after the call): 0x871D0
 // 137 -> 137, reverted.
 bool CInput::ButtonAPressed(bool edge, char player) { g_c6Sink[6] = player; g_c6Op(); g_c6Sink[14] = (int)this + edge; return edge && pads[1].index != 0; }
 // 0xB9620 Open: this on the stack, ret 8 (mode + this). esc357: mode pinned too (was this=ECX, ret 4).
@@ -42,11 +42,11 @@ bool CB3BackgroundComponent::Open(int mode) { CONV_STACK_THIS(); CONV_STACK(mode
 void CB3BackgroundComponent::Close() { g_c6Sink[9] = m_layer; g_c6Op(); }
 void CB3BackgroundComponent::FadeTo(float target) { g_c6Sink[10] = (int)this; g_c6Op(); m_fade = target; }
 // 0xCB9D0 (this=ECX, virtual).
-void C_vt_003AB5C0::Release() { g_c6Sink[11] = (int)this; g_c6Op(); }
+void CB3LoadingBarComponent::Release() { g_c6Sink[11] = (int)this; g_c6Op(); }
 // (PIN_METHOD on the virtual pins a vcall thunk: no effect.) A live instance emits the vtable.
-static C_vt_003AB5C0 g_c6Release;
+static CB3LoadingBarComponent g_c6Release;
 void *volatile g_c6ReleaseP = &g_c6Release;   // esc357: game this=ECX (ours was EAX)
 // 0x141440 (this=EAX).
 void CSfxPlayer::Func_141440() { g_c6Sink[12] = (int)this; g_c6Op(); }
 // 0x20CD0, the shared empty function.
-void C_vt_003AC06C::Slot1() {}
+void CB3PlayVideoPage::Slot1() {}

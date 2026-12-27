@@ -1,4 +1,4 @@
-// The real bodies of the callees of COnlineScreen3ABF9C::Func_B0AC0 (0xB0AC0): the lobby rank requests
+// The real bodies of the callees of CB3OnlineRecordsDisplayMenuPage::Func_B0AC0 (0xB0AC0): the lobby rank requests
 // (src/cg1/online/rankrequests.cpp) and the buddy roster queries (online_007 / online/buddyclient). The EA library
 // functions below them are opaque stand-ins (rankings.buddy.nogl.cpp).
 #include <string.h>

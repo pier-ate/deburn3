@@ -38,7 +38,7 @@ int g_buttonTextIds[10];
 void *volatile g_026Escape[] = { &g_fe_5A3759, &g_463C78, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
     volatile int *p = &g_ssSink[g_ssSink[18]];
     p[0] = (int)screen;
@@ -54,10 +54,10 @@ bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSi
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
 // 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
-void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
+void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
-void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
+void CB3MessageBoxComponent::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     CONV_STACK(dst); CONV_STACK(textId); CONV_STACK(value);
@@ -170,11 +170,11 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
     g_ssSink[2] = style + (int)widget;
     return true;
 }
-void C_vt_003ABEA4::Slot1() {}
-void C_vt_003ABEA4::Slot3(int) {}
-C_vt_003ABEA4 g_screenA4;
+void CB3RaceResultsPage::Slot1() {}
+void CB3RaceResultsPage::Slot3(int) {}
+CB3RaceResultsPage g_screenA4;
 
-// --- 0x87DE0 (C_vt_003ABE3C::Slot0) ---
+// --- 0x87DE0 (CB3PostEventPage::Slot0) ---
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern CFrontEndRequest g_frontEndRequest;
@@ -215,8 +215,8 @@ void CB3HeadingComponent::SetArrow(int dir, int value)
     g_ssSink[27] = (int)this + dir + value + y;
     g_ssSink[30] = x * y;
 }
-void C_vt_003ABE3C::Slot1() {}
-C_vt_003ABE3C g_e3cDummy;     // keeps the vtable (and Slot0) alive
+void CB3PostEventPage::Slot1() {}
+CB3PostEventPage g_e3cDummy;     // keeps the vtable (and Slot0) alive
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {
@@ -276,7 +276,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     Func_88720();
     Func_88170(v);
     Func_88230(MaskViewArg(v));
-    { static C_vt_003ABE3C *volatile s_vp = &g_screenMgr.m_s0D28; s_vp->Slot0(); }   // esc675: vtable-only (0x87DE0)
+    { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_s0D28; s_vp->Slot0(); }   // esc675: vtable-only (0x87DE0)
     v->Func_887C0();
     v->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
     v->Func_88490(&g_onlinePlayers[g_onlineActivePlayer]);
@@ -290,7 +290,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
 
 // --- 0x88890 (Func_88890) callees ---
 // 0x89FE0 Open: this=EAX, flags on the stack, ret 4.
-bool COnlineScreen3ABF84::Open(unsigned flags)
+bool CB3OnlineCrashResultsPage::Open(unsigned flags)
 {
     CONV_STACK(flags);
     g_ssSink[19] = (int)this;

@@ -1,4 +1,4 @@
-// Menu-flow state of saving a profile under a name (C_vt_003AC1EC, g_menuFlow+0x368; screen at 0x55AB74,
+// Menu-flow state of saving a profile under a name (CB3MyBurnoutProfileSaveState, g_menuFlow+0x368; screen at 0x55AB74,
 // g_screenMgr.m_s17E4).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -33,12 +33,12 @@
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 void FlowPickNext();                    // 0x64500 (awards.cpp)
 
-// FUNCTION: 0x00068d00 ?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z
+// FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
 // Enter: opens the screen (its flag = c != 0). Update: runs the save system. Results: 3 = back (to the next flow
 // state, or 0x338), 0x1A/0x1B = the keyboard was left / the name typed, 0x2E..0x3C = events of the save system,
 // handed to NameEntryKey; 0x31 in sub-states 0/2/4/12 closes the message box, in 9/13/14 shows message 1.
 // The order of the cases and case 0x19 must stay (as in 0x68C50).
-void C_vt_003AC1EC::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
     // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
     SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_s17E4;

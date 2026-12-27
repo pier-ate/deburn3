@@ -914,7 +914,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     char *recA;
     char *recB = 0;
     if (net) {
-        CB3GameMode *gm = g_game.current->mode;
+        CB3StageLogic *gm = g_game.current->mode;
         if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
             recA = 0;
             res = 0;
@@ -1239,7 +1239,7 @@ void __stdcall CB3PostEventComponent::Func_E5570(int row, int slot, int racer)
     bool online = g_fe_5A3759;
     SNetSlot *lobbySlot;            // not set for the local player (`isRacer`)
     if (online) {
-        CB3GameMode *mode = g_game.current->mode;
+        CB3StageLogic *mode = g_game.current->mode;
         CNetPlayer *p = g_netSession.m_players[racer];
         int score;
         if (p) {
@@ -1333,7 +1333,7 @@ bool Func_E59A0(CB3PostEventComponent *component)
         }
     }
     if (isOnline) {
-        CB3GameMode *mode = g_game.current->mode;
+        CB3StageLogic *mode = g_game.current->mode;
         for (i = 0; i < playerCount; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             int playerId;
@@ -1419,7 +1419,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     UTF16 *buf;
     int v;
     if (net) {
-        CB3GameMode *gm = g_game.current->mode;
+        CB3StageLogic *gm = g_game.current->mode;
         if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
             recA = 0;
             res = 0;

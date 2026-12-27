@@ -15,7 +15,7 @@
 #include "screen_standins.h"
 
 int XNetLinkTakePending(CXNetLink *link);
-bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
+bool __stdcall Func_8D790(CB3TitleScreenPage *screen);
 extern "C" char g_xnetLinkStorage[sizeof(CXNetLink)];
 char g_xnetLinkStorage[sizeof(CXNetLink)];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
@@ -65,7 +65,7 @@ bool CB3HelpBarComponent::Func_C9F50() { SS_NEED(); g_ssSink[10] <<= (int)this; 
 // 0xEE710: this=EBX, realigns.
 // esc188: comes out this=EDI here (game EBX); the two-locals EBX form re-homes it on the stack instead
 // (0x8D790 199 -> 201: an 8-aligned object up the chain, esc57), so it is kept as it was.
-bool C_vt_003AB510::Func_EE710() { SS_NEED(); int n = g_ssSink[12]; int m = g_ssSink[11]; g_ssClob(); g_ssSink[13] = ((int *)this)[2] + n; g_ssClob(); g_ssSink[14] = ((int *)this)[3] + n + m; g_ssSink[16] = m; return true; }
+bool CB3TitleScreenComponent::Func_EE710() { SS_NEED(); int n = g_ssSink[12]; int m = g_ssSink[11]; g_ssClob(); g_ssSink[13] = ((int *)this)[2] + n; g_ssClob(); g_ssSink[14] = ((int *)this)[3] + n + m; g_ssSink[16] = m; return true; }
 // 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
@@ -77,8 +77,8 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     this->size = size;
     draw = 0;
 }
-C_vt_003ABF14 g_screen;
-void C_vt_003ABF14::Slot1() { g_ssClob(); }
+CB3TitleScreenPage g_screen;
+void CB3TitleScreenPage::Slot1() { g_ssClob(); }
 
 extern "C" __declspec(dllexport) int HarnessEntry()
 {

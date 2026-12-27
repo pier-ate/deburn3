@@ -1,4 +1,4 @@
-// C_vt_003ABF84 (g_screenMgr+0xBC80; 0x96B00-0x977D0): a leaderboard screen that sorts its eight
+// CB3OnlineCrashResultsPageStorage (g_screenMgr+0xBC80; 0x96B00-0x977D0): a leaderboard screen that sorts its eight
 // entries. Slots 2 and 3 apply a change (arg) and re-sort the table.
 #ifndef FRONTEND_ONLINE_CRASHBOARD_H
 #define FRONTEND_ONLINE_CRASHBOARD_H
@@ -34,7 +34,7 @@ typedef char CheckSize_SBoardStyle[sizeof(SBoardStyle) == 0x40 ? 1 : -1];
 // 0x96FE0 lays one column of the board out (row in EAX, column on the stack, ret 4).
 void __stdcall Func_96FE0(int row, int column);
 
-class COnlineScreen3ABF84 : public CScreenItemI14
+class CB3OnlineCrashResultsPage : public CScreenItemI14
 {
 public:
     void Slot0();                       // 0x96A90 (C_vt_003AC084.cpp)
@@ -59,5 +59,5 @@ public:
     bool m_49;                          // +0x49 (Refresh highlights the local player's row when set)
     char m_pad4A[0x50 - 0x4A];
 };
-typedef char CheckSize_COnlineScreen3ABF84[sizeof(COnlineScreen3ABF84) == 0x50 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABF84[sizeof(CB3OnlineCrashResultsPage) == 0x50 ? 1 : -1];
 #endif

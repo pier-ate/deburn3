@@ -300,5 +300,5 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 // g_playerFlows[0].m_current, 0x4CFB24, the old g_musicFlowTarget).
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 void *volatile harness_escape_154a70[] = {&g_hudHidden, g_playerFlowsStorage};

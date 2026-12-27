@@ -18,8 +18,8 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-// 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
-void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
+// 0xCCC90 CB3MessageBoxComponent::Func_CCC90: this=ECX; calls out.
+void CB3MessageBoxComponent::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
 
 // 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
 void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
@@ -59,7 +59,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_ssSink[6] = item + on;
     g_ssClob();
 }
-void COnlineScreen3ABE54::Slot1() {}
+void CB3OnlineGameCreateOptionsPage::Slot1() {}
 // Activate (0x98050) callees.
 extern "C" char g_netSessionStorageBE54[0x30E00];
 char g_netSessionStorageBE54[0x30E00];
@@ -82,7 +82,7 @@ bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     g_ssSink[5] = (int)this;
     return true;
 }
-COnlineScreen3ABE54 g_screenKeyboard;
+CB3OnlineGameCreateOptionsPage g_screenKeyboard;
 
 void AlignedCaller(int n)
 {

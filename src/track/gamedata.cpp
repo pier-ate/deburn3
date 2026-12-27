@@ -1,5 +1,5 @@
-// What comes after a race: CSeries (vtable 0x003A962C, at g_game+0x2E070) runs a cup, a list of stages with points for each racer
-// and a running order, and points the game at the next track's Gamedata.bgd; CSingleRace goes back to the front end.
+// What comes after a race: CB3ChampionshipChallenge (vtable 0x003A962C, at g_game+0x2E070) runs a cup, a list of stages with points for each racer
+// and a running order, and points the game at the next track's Gamedata.bgd; CB3SingleChallenge goes back to the front end.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,16 +62,16 @@ void CRaceTaskBase::Slot6()
 }
 
 // Slots 3 and 4 are empty (the linker folds them into NullFunction, 0x20CD0).
-void CSeries::Slot3()
+void CB3ChampionshipChallenge::Slot3()
 {
 }
 
-void CSeries::Slot4()
+void CB3ChampionshipChallenge::Slot4()
 {
 }
 
 // FUNCTION: 0x0002d380
-void CSeries::Slot0()
+void CB3ChampionshipChallenge::Slot0()
 {
     m_04 = 1;
     m_started = false;
@@ -83,7 +83,7 @@ void CSeries::Slot0()
 }
 
 // FUNCTION: 0x0002d3a0
-void CSeries::ResetStandings()
+void CB3ChampionshipChallenge::ResetStandings()
 {
     for (int i = 0; i < kSeriesRacers; i++) {
         m_points[i] = 0;
@@ -94,7 +94,7 @@ void CSeries::ResetStandings()
 }
 
 // FUNCTION: 0x0002d400
-bool CSeries::Slot1()
+bool CB3ChampionshipChallenge::Slot1()
 {
     if (m_stage <= 0) {
         m_stage = 0;
@@ -124,7 +124,7 @@ bool CSeries::Slot1()
 }
 
 // FUNCTION: 0x0002d490
-void CSeries::Slot2()
+void CB3ChampionshipChallenge::Slot2()
 {
     m_info = 0;
     m_0c = 0;
@@ -134,7 +134,7 @@ void CSeries::Slot2()
 
 // FUNCTION: 0x0002d4b0
 // Restart the current stage, optionally undoing its results.
-void CSeries::Restart(bool undo)
+void CB3ChampionshipChallenge::Restart(bool undo)
 {
     if (undo) {
         for (int i = 0; i < kSeriesRacers; i++) {
@@ -147,7 +147,7 @@ void CSeries::Restart(bool undo)
 
 // FUNCTION: 0x0002d510
 // The next stage, or back to the front end after the last one.
-void CSeries::Slot5()
+void CB3ChampionshipChallenge::Slot5()
 {
     if (m_stage < m_info->numStages - 1)
         LoadStage(m_stage + 1);
@@ -157,7 +157,7 @@ void CSeries::Slot5()
 
 // FUNCTION: 0x0002d530
 // Restarts the series from its first stage. Abort is the base class's slot 6 (the linker folds it into 0x2D300).
-void CSeries::Slot6()
+void CB3ChampionshipChallenge::Slot6()
 {
     ResetStandings();
     if (m_stage > 0)
@@ -168,7 +168,7 @@ void CSeries::Slot6()
 
 // FUNCTION: 0x0002d560
 // After a stage: retire the racers still running, then score it.
-void CSeries::Slot7()
+void CB3ChampionshipChallenge::Slot7()
 {
     switch (m_info->kind) {
     case 2:
@@ -184,7 +184,7 @@ void CSeries::Slot7()
 // FUNCTION: 0x0002d5b0
 // Starts loading the given stage of the series: fills the link setup with the stage's track and event,
 // builds the track's gamedata path and switches the menu flow and game to the loading state.
-void CSeries::LoadStage(int stage)
+void CB3ChampionshipChallenge::LoadStage(int stage)
 {
     CLinkSetup *linkSetup = (CLinkSetup *)((char *)g_game.current + 8);
     m_stage = stage;
@@ -198,10 +198,10 @@ void CSeries::LoadStage(int stage)
     g_raceOver = false;
 }
 
-// FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ
+// FUNCTION: 0x0002d6c0 ?Score@CB3ChampionshipChallenge@@QAEXXZ
 // Adds the stage's points, then re-sorts the running order (bubble sort, most points first;
 // ties keep human racers ahead). The pointer `p` and the locals of the sort must stay.
-void CSeries::Score()
+void CB3ChampionshipChallenge::Score()
 {
     int n = g_raceState.numRacers;
     for (int i = 0; i < n; i++) {
@@ -234,39 +234,39 @@ void CSeries::Score()
     } while (!sorted);
 }
 
-#include "track/racetasks.h"            // CSingleRace
+#include "track/racetasks.h"            // CB3SingleChallenge
 
 // FUNCTION: 0x0002d780
-void CSingleRace::Slot0()
+void CB3SingleChallenge::Slot0()
 {
     m_04 = 0;
 }
 
-void CSingleRace::Slot2()
+void CB3SingleChallenge::Slot2()
 {
 }
 
-void CSingleRace::Slot3()
+void CB3SingleChallenge::Slot3()
 {
 }
 
-void CSingleRace::Slot4()
+void CB3SingleChallenge::Slot4()
 {
 }
 
 // FUNCTION: 0x0002d790
-void CSingleRace::Slot5()
+void CB3SingleChallenge::Slot5()
 {
     SeriesFinish();
 }
 
 // FUNCTION: 0x0002d7a0
-void CSingleRace::Slot6()
+void CB3SingleChallenge::Slot6()
 {
     SeriesAbort();
 }
 
-void CSingleRace::Slot7()
+void CB3SingleChallenge::Slot7()
 {
 }
 

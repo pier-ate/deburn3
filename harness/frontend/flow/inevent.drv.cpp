@@ -19,7 +19,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -58,7 +58,7 @@ void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6
 // live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).
 // esc513: W4A_NEEDS_ALIGNED() (escaping CVec2 + the shared aligned leaf) instead of ALIGN_NEED() gives
 // FlowOptionsResult 0x674A0 its provider `and esp,-8` frame (145 -> 87); ALIGN_NEED() in both stand-ins did not.
-bool C_vt_003ABFD4::Func_828F0(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
 {
     W4A_NEEDS_ALIGNED();
     CONV_STACK(x);
@@ -81,7 +81,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
 struct FoThing { int x; };
 FoThing g_foThing;
 static __declspec(noinline) void FoEdiCallee(FoThing *t) { int v = g_sink[5]; g_clob(); t->x = v; g_clob(); t->x += v; }
-bool C_vt_003AC0D0::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
 {
     ALIGN_NEED();
     CONV_STACK(x);
@@ -91,13 +91,13 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
     FoEdiCallee(&g_foThing);
     return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
-// 0x26C20 C_vt_003A9170::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
-void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }
+// 0x26C20 CB3OfflineSingleCrashLogic::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
+void CB3OfflineSingleCrashLogic::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }
 extern "C" char g_sessionStorage[0x200];
 char g_sessionStorage[0x200];
 CFrontEndRequest g_frontEndRequest;
 // 0x85F70: this=EBX, two stack args (ret 8).
-bool C_vt_003ABEEC::Activate(bool a, bool instant)
+bool CB3PausePage::Activate(bool a, bool instant)
 {
     CONV_STACK(a);
     CONV_STACK(instant);
@@ -125,7 +125,7 @@ void CGameOptions::ApplySound()
     g_sink[2] = x * 5;
 }
 
-C_vt_003AC148 g_state030;
+CB3GameState g_state030;
 
 // Other SetState callers, as in the game (270 sites, various owners and args: arg stays in EDI).
 extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)

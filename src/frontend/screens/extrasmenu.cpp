@@ -1,4 +1,4 @@
-// The menu of five kinds of extras, with a picture for each (C_vt_003ABE9C, g_screenMgr+0x1030).
+// The menu of five kinds of extras, with a picture for each (CB3MyBurnoutRewardsPage, g_screenMgr+0x1030).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -114,7 +114,7 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
 // FUNCTION: 0x00081550
 // Extras list screen update while idle: back leaves (phase 4), up/down move the selection (and rebuild
 // the icon row), accept leaves through the fade-out (phase 3).
-void C_vt_003ABE9C::Slot0()
+void CB3MyBurnoutRewardsPage::Slot0()
 {
     CExtrasListView *listView = (CExtrasListView *)this;
     if (g_feFade.m_phase != 5)

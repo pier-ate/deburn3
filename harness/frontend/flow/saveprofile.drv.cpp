@@ -1,5 +1,5 @@
-// Harness driver for src/frontend/flow/saveprofile.cpp (0x68D00 C_vt_003AC1EC::OnMessage).
-// Shaped like C_vt_003AC200's driver (same g_saveFlow update, SetState and Release callees).
+// Harness driver for src/frontend/flow/saveprofile.cpp (0x68D00 CB3MyBurnoutProfileSaveState::OnMessage).
+// Shaped like CB3MyBurnoutProfileLoadState's driver (same g_saveFlow update, SetState and Release callees).
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -10,7 +10,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -86,10 +86,10 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
     g_clob();
 }
 // 0xD1440 Release (slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
-void CB3MessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
+void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
 
-C_vt_003AC1EC g_state368;
+CB3MyBurnoutProfileSaveState g_state368;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

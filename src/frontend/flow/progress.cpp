@@ -1,4 +1,4 @@
-// Menu-flow state of the choice in front of the driver's records (C_vt_003AC1D0, g_menuFlow+0x2E8).
+// Menu-flow state of the choice in front of the driver's records (CB3MyBurnoutProgressState, g_menuFlow+0x2E8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,9 +25,9 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00069160
-// Shows screen C_vt_003ABF44 (g_screenMgr+0x1004). Result 0 goes on to state +0x300, result 3
+// Shows screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004). Result 0 goes on to state +0x300, result 3
 // ("back") returns to +0x138.
-void C_vt_003AC1D0::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:

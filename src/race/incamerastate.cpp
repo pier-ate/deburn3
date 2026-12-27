@@ -12,8 +12,8 @@
 #include "frontend/fefade.h"
 
 // FUNCTION: 0x00168360
-// Enters one of the two views of the player's car, by the field at +0xC3C (not named in CPlayerFlow yet).
-void Flow_PickSubState(CPlayerFlow *flow)
+// Enters one of the two views of the player's car, by the field at +0xC3C (not named in CB3PlayerCameraManager yet).
+void Flow_PickSubState(CB3PlayerCameraManager *flow)
 {
     if (*(int *)((char *)flow + 0xC3C) == 2)
         flow->Func_167CE0(2);
@@ -21,12 +21,12 @@ void Flow_PickSubState(CPlayerFlow *flow)
         flow->Func_167CE0(5);
 }
 
-// The context of the messages is the CPlayerFlow. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
+// The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
 // the two views Flow_PickSubState picks from +0xC3C, 4 = look back (notify 8), 10 = the timer's blend view.
 #include "race/incamerastate.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
-#include "camera/flowblend.h"      // C_vt_003AA118::Start 0x15B690
+#include "camera/flowblend.h"      // CB3BehaviourEffect::Start 0x15B690
 #include "physics/corona.h"        // ArmTimer 0x188720
 #include "audio/audiogame.h"       // CAudioGame::StartTakeLoop 0x13F2C0
 #include "audio/ambientaudio.h"    // PlayMenuLoop 0x1419F0
@@ -41,10 +41,10 @@ extern float g_audio3EBFD0;                 // 0x003EBFD0
 #define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
-static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
+static inline char *MvpFlowAt(CB3PlayerCameraManager *f, int ofs) { return (char *)f + ofs; }
 // Must be taken at each use, not into locals.
-static inline C_vt_003AA118 *MvpBlend(CPlayerFlow *f) { return (C_vt_003AA118 *)MvpFlowAt(f, 0x500); }
-static inline CChaseState *MvpChase(CPlayerFlow *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
+static inline CB3BehaviourEffect *MvpBlend(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)MvpFlowAt(f, 0x500); }
+static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
 
 // CFlowTimer::Start (0x15D090, camera/blendcamera.cpp) as the game expands it here: starts the flow's timer view
 // (sub-state 10) in place of sub-state i170.
@@ -67,23 +67,23 @@ static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170
         t->f16C = 0.0f;
         break;
     }
-    CPlayerFlow *flow = (CPlayerFlow *)t->owner;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)t->owner;
     flow->m_flags &= ~(1ui64 << i170);
-    flow = (CPlayerFlow *)t->owner;
+    flow = (CB3PlayerCameraManager *)t->owner;
     if (flow->m_c44)
         flow->m_states[10]->Enter(flow->m_context);
     flow->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
 // The start view's blend, effect timer and sound.
-static __forceinline void BeginStartView(CPlayerFlow *flow)
+static __forceinline void BeginStartView(CB3PlayerCameraManager *flow)
 {
     MvpBlend(flow)->Start(1, 1);
     ArmTimer((SFxTimer *)&g_effectsManager);
     PlayMenuLoop();
 }
 
-static __forceinline int MvpViewMode(CPlayerFlow *flow)
+static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
 {
     if (flow->TestFlag(2))
         return 2;
@@ -91,7 +91,7 @@ static __forceinline int MvpViewMode(CPlayerFlow *flow)
 }
 
 // Notifies 9 and 0xB: the chase-camera take view (setupMode 2 / 1); two expanded copies in the game.
-static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, int b, int setupMode)
+static __forceinline void MvpTakeView(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
 {
     if (flow->TestFlag(0xF))
         flow->LeaveSubState(0xF);
@@ -102,12 +102,12 @@ static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, in
     StartTimer(&flow->m_timer, 1, 1, mode, 0.5f, 1);
 }
 
-// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z
+// FUNCTION: 0x00168380 ?OnMessage@CB3PlayerCameraStateInGame@@UAEXHHHH@Z
 // Notify 7 changes the view (and remembers it in the options), 8 looks back, 9 and 0xB start a take view, 0xA ends it;
 // the others go to another state. Only notify 0xB restarts the start-view timer; notify 9 does not.
-void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
 {
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg) {
     case STATEMSG_INIT:
         m_random.b = 0x02B9D6F8;

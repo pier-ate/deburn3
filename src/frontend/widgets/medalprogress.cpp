@@ -157,7 +157,7 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
 
 // FUNCTION: 0x000d2c40
 // Makes the picture behind the blocks and the title "MEDALS AWARDED" (text 0x9AB) above it.
-void C_vt_003AB5C8::BuildPanel()
+void CB3ProgressComponent::BuildPanel()
 {
     int root = g_feFade.m_texDict.m_textureId;
     CTexture *texture = g_feSettingsTexture;
@@ -188,7 +188,7 @@ static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, con
 
 // FUNCTION: 0x000d2d50
 // Makes the pile of medals of each region: gold, silver, bronze and those still missing.
-void C_vt_003AB5C8::LayoutMeters()
+void CB3ProgressComponent::LayoutMeters()
 {
     int root = g_feFade.m_texDict.m_textureId;
     int i = 0;                          // must stand before the pivot
@@ -210,7 +210,7 @@ extern CVec4F g_feBarCentreB;  // 0x004A33F0 (all zero)
 // Makes the block of each region: the medals, behind them a dark field between two thin lines, and below it the medals won
 // (`label`) and the events (`value`). The two texts are set up twice: the second time side by side in the middle of the
 // block, once their widths are known.
-void C_vt_003AB5C8::Layout()
+void CB3ProgressComponent::Layout()
 {
     int root = g_feFade.m_texDict.m_textureId;
     LayoutMeters();
@@ -297,10 +297,10 @@ void C_vt_003AB5C8::Layout()
     }
 }
 
-// FUNCTION: 0x000d3590 ?Open@C_vt_003AB5C8@@
+// FUNCTION: 0x000d3590 ?Open@CB3ProgressComponent@@
 // Opens the panel with `currentEntry` (0 all, 1 race, 2 crash). Writes the texts for all three choices at once: the medals
 // won, and "/" with the number of events.
-bool C_vt_003AB5C8::Open(int currentEntry)
+bool CB3ProgressComponent::Open(int currentEntry)
 {
     CONV_STACK_THIS();
     m_current = currentEntry;
@@ -327,7 +327,7 @@ bool C_vt_003AB5C8::Open(int currentEntry)
 
 // FUNCTION: 0x000d3860
 // Takes the three blocks off the screen; the picture and the title stay.
-void C_vt_003AB5C8::FreeSprites()
+void CB3ProgressComponent::FreeSprites()
 {
     for (int row = 0; row < 3; row++) {
         if (m_a[row]) {
@@ -358,7 +358,7 @@ void C_vt_003AB5C8::FreeSprites()
 }
 
 // FUNCTION: 0x000d3a80
-void C_vt_003AB5C8::Release()
+void CB3ProgressComponent::Release()
 {
     m_active = false;
     if (m_panel) {
@@ -373,7 +373,7 @@ void C_vt_003AB5C8::Release()
 }
 
 // FUNCTION: 0x000d3ad0
-void C_vt_003AB5C8::SetValue(int v)
+void CB3ProgressComponent::SetValue(int v)
 {
     FreeSprites();
     m_current = v;

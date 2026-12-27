@@ -974,16 +974,16 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     CONV_STACK(racer);
     CONV_STACK(index);
     CRacerPoseView *r = (CRacerPoseView *)racer;
-    CVtCar *vehicle;
+    CB3CollidingBody *vehicle;
     switch (r->m_kind) {
     case 0:
-        vehicle = (CVtCar *)((char *)this + 0x1CB80 + index * 0x4AD0);
+        vehicle = (CB3CollidingBody *)((char *)this + 0x1CB80 + index * 0x4AD0);
         break;
     case 1:
-        vehicle = (CVtCar *)((char *)this + 0x26120 + index * 0x1580);
+        vehicle = (CB3CollidingBody *)((char *)this + 0x26120 + index * 0x1580);
         break;
     case 2:
-        vehicle = (CVtCar *)((char *)this + 0x2CCA0 + index * 0x1560);
+        vehicle = (CB3CollidingBody *)((char *)this + 0x2CCA0 + index * 0x1560);
         break;
     }
     ((CPlayerCar *)vehicle)->SetInput((CPlayerInput *)racer);
@@ -1011,7 +1011,7 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     look->row[3] = pose.row[3];
     NormaliseLook(look);
     ((CPlayerCar *)vehicle)->Func_11F890(0, 0);
-    slot->model = ((CVtCar *)slot->obj)->m_matrix;
+    slot->model = ((CB3CollidingBody *)slot->obj)->m_matrix;
     *(char **)((char *)slot + 8) = (char *)slot->obj + 0x1D0;
     slot->dirty = 0;
     ((char *)slot)[2] = (char)index;
@@ -1345,7 +1345,7 @@ struct CTrafficHitRules
     TRAF_DUMMY_VSLOT(20)
     virtual void CarHitTraffic(void *car, void *traffic);  // slot 21
     TRAF_DUMMY_VSLOT(22) TRAF_DUMMY_VSLOT(23) TRAF_DUMMY_VSLOT(24)
-    // slot 25 (CB3GameMode::V25): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
+    // slot 25 (CB3StageLogic::V25): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
     // swipe), 4/6 (light/hard rear shunt) by `attacker` on `victim`; returns whether the mode took it (0x1121F0).
     virtual bool CarContact(int kind, void *attacker, void *victim, float strength);
 };
@@ -2389,7 +2389,7 @@ void __stdcall Func_114D10(CEntityTable *table, int racerIndex)
                         car->Reset();
                     } else {
                         ((CSlotCarState *)car)->m_matrix->row[3].y = -100000.0f;
-                        SetCarMatrix((CVtCar *)car, ((CSlotCarState *)car)->m_matrix);
+                        SetCarMatrix((CB3CollidingBody *)car, ((CSlotCarState *)car)->m_matrix);
                         ((CSlotCarState *)car)->m_1554 = 1;
                     }
                 }

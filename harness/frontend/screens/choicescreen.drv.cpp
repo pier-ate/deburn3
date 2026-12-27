@@ -32,10 +32,10 @@ void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFade.m_startFlag,
 // 0xF1DB0 CB3VSelectComponent::Release (this=ECX): called out of line from 0x89C70.
 void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }
 
-void C_vt_003ABE0C::Slot1() {}
-void C_vt_003ABF7C::Slot1() {}
-C_vt_003ABE0C g_screen;
-C_vt_003ABF7C g_screenBF7C;
+void CB3ReplayPage::Slot1() {}
+void CB3RecordsSelectPage::Slot1() {}
+CB3ReplayPage g_screen;
+CB3RecordsSelectPage g_screenBF7C;
 
 extern "C" __declspec(dllexport) void HarnessEntry(bool flag, int mode)
 {

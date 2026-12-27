@@ -1,4 +1,4 @@
-// Menu-flow state of the legal notice before the intro movies (C_vt_003AC1E0, g_menuFlow+0x508).
+// Menu-flow state of the legal notice before the intro movies (CB3LogoVideosState, g_menuFlow+0x508).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +45,7 @@ static __forceinline int NoticeStyle(int language)
 // Enter: stops the front-end music and shows the notice screen
 // (g_screenMgr+0x37F8, text 0xF90) in the style of the current language. A screen result of 0 or 2 shows
 // the notice's second page once (style 9), then moves on to state +0x568.
-void C_vt_003AC1E0::OnMessage(int msg, int a, int b, int c)
+void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
 {
     bool &secondPage = *(bool *)(m_data + 4);   // +0x1C
     switch (msg) {

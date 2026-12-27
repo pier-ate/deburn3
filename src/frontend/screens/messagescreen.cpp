@@ -1,4 +1,4 @@
-// The front-end's message screen (C_vt_003ABEDC): one question with two answers over the background.
+// The front-end's message screen (CB3ConfirmPage): one question with two answers over the background.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -131,11 +131,11 @@ static __forceinline void MsgStartScreenForward(int result)
     FeStartScreenForward(&g_feFade, result, false);
 }
 
-// FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ
+// FUNCTION: 0x00072810 ?Slot0@CB3ConfirmPage@@UAEXXZ
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
 // stored code, 5 or a back press leaves with the back sound. m_0c and the flag must be read again at every use.
-void C_vt_003ABEDC::Slot0()
+void CB3ConfirmPage::Slot0()
 {
     CScreenView0D78 *view = (CScreenView0D78 *)this;
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = view->m_0c;

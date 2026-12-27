@@ -9,7 +9,7 @@
 #include "common/align.h"
 #include "core/conv.h"
 #include "vehicle/surfaces.h"
-class CVtCar;
+class CB3CollidingBody;
 #include "../../src/assets/hull.cpp"            // CHull::MakeBox 0x156510 (matching) as the real callee
 
 static int g_ci;
@@ -25,7 +25,7 @@ void *volatile harness_escape_crashobj[] = { g_64ACE8, &g_worldTime, &g_breakerR
 // 0x10A440 (m=EAX, car=EDX; src/vehicle/rigidbody.cpp).
 // esc609: the game body (src/vehicle/rigidbody.cpp, by offsets; the sink form came out regs[eax] only).
 void __stdcall NormaliseLook(struct CMatrix *m);   // 0x40AE0 (ret 4)
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     **(CMatrix **)((char *)car + 0x204) = *m;
     *(CMatrix *)((char *)car + 0x70) = *m;

@@ -242,7 +242,7 @@ void Func_106630(CPlayerCar *car);                                    // 0x10663
 #include "vehicle/vtcar.h"
 inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
 {
-    CVtCar *v = (CVtCar *)car;
+    CB3CollidingBody *v = (CB3CollidingBody *)car;
     car->m_flags1353 |= 4;
     car->m_212 = 0;
     memset(&v->m_160, 0, 0x60);

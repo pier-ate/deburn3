@@ -1,4 +1,4 @@
-// The screen C_vt_003ABF44 (g_screenMgr+0x1004): a menu of four entries; the first three only show their page in the widget
+// The screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004): a menu of four entries; the first three only show their page in the widget
 // g_widgetMgr+0x6548, the last one leads on.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -51,7 +51,7 @@ struct SScreenBF44View
 };
 
 // The first half of Show: becomes current and fills in the menu. `items` must be used for entry 0 and in the call.
-static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
+static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 {
     SScreenBF44View *v = (SScreenBF44View *)screen;
     g_feFade.m_screen = screen;
@@ -79,7 +79,7 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
 // FUNCTION: 0x00080290
 // Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
 // grid panel and shows the page for the cursor.
-bool C_vt_003ABF44::Show()
+bool CB3MyBurnoutProgressPage::Show()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     SScreenBF44View *v = (SScreenBF44View *)this;
@@ -128,10 +128,10 @@ bool C_vt_003ABF44::Show()
 // The online player record's input words read by Slot0 (placeholder names).
 static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(unsigned short *)((char *)p + off); }
 
-// FUNCTION: 0x000804d0 ?Slot0@C_vt_003ABF44@@UAEXXZ
+// FUNCTION: 0x000804d0 ?Slot0@CB3MyBurnoutProgressPage@@UAEXXZ
 // Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
 // panel), accept on the last entry continues (phase 3).
-void C_vt_003ABF44::Slot0()
+void CB3MyBurnoutProgressPage::Slot0()
 {
     SScreenBF44View *v = (SScreenBF44View *)this;
     if (g_feFade.m_phase != 5)
@@ -191,10 +191,10 @@ void C_vt_003ABF44::Slot0()
     Func_806D0();
 }
 
-// FUNCTION: 0x000806d0 ?Func_806D0@C_vt_003ABF44@@
+// FUNCTION: 0x000806d0 ?Func_806D0@CB3MyBurnoutProgressPage@@
 // Closes the prompt widget (g_widgetMgr+0xD80) if it is open, then reopens it for the cursor item
 // (a word at +8): items 0..2 show it with 0x101, item 3 with 0x105.
-void C_vt_003ABF44::Func_806D0()
+void CB3MyBurnoutProgressPage::Func_806D0()
 {
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();

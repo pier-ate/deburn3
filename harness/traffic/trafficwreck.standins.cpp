@@ -61,11 +61,11 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_220 = (int)this;
 }
 
-// 0x125BF0: C_vt_003B1188::Reset, this=ECX, caller-pop (real body is in carbody.cpp; NONMATCHING there).
+// 0x125BF0: CB3VehiclePhysics::Reset, this=ECX, caller-pop (real body is in carbody.cpp; NONMATCHING there).
 #include "traffic/carbody.h"
-void C_vt_003B1188::Reset()
+void CB3VehiclePhysics::Reset()
 {
     g_s3 = (int)this;
 }
-typedef void (C_vt_003B1188::*PFN_Reset1188)();
-PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
+typedef void (CB3VehiclePhysics::*PFN_Reset1188)();
+PIN_METHOD(CB3VehiclePhysics, Reset, PFN_Reset1188);

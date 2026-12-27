@@ -34,7 +34,7 @@ const float krArrowSize  = 10.0f;
 // FUNCTION: 0x000e2880
 // Opens the scroll bar for `list`, `height` high. The slider is as high as the share of one entry, but at least 10 pixels.
 // The order of the parameters must stay.
-bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list,
+bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list,
                          float height)
 {
     CONV_STACK_THIS();
@@ -68,7 +68,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 
 // FUNCTION: 0x000e2a60
 // The arrow at the top (0) or at the bottom (1). It has another colour while the list is at that end.
-void C_vt_003AB5D8::SetupArrow(int which)
+void CB3ScrollBarComponent::SetupArrow(int which)
 {
     int icon = 15;
     CVec4 colour;
@@ -95,7 +95,7 @@ void C_vt_003AB5D8::SetupArrow(int which)
 // FUNCTION: 0x000e2b50
 // Slot 0: follows the list: another size of the slider when the number of entries has changed, another place and other
 // arrow colours when the position has.
-void C_vt_003AB5D8::Slot0(int arg)
+void CB3ScrollBarComponent::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5) {
         if (m_list->count != m_count) {
@@ -131,7 +131,7 @@ void C_vt_003AB5D8::Slot0(int arg)
 
 // FUNCTION: 0x000e2ce0
 // Slot 1: closes the scroll bar.
-void C_vt_003AB5D8::Release()
+void CB3ScrollBarComponent::Release()
 {
     int layer = m_layer;
     m_active = false;

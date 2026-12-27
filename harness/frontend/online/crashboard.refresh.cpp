@@ -1,4 +1,4 @@
-// Stand-ins for 0x97520 (COnlineScreen3ABF84::Refresh, p444_mix): the callees it calls and the
+// Stand-ins for 0x97520 (CB3OnlineCrashResultsPage::Refresh, p444_mix): the callees it calls and the
 // globals it reads (all owned by other TUs).
 #define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "frontend/online/crashboard.h"

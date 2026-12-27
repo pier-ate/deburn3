@@ -63,7 +63,7 @@ static __forceinline void ClearOnlinePadShort()
     *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
 }
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
-extern class CMenuFlow g_menuFlow;  // 0x00567170
+extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
@@ -93,7 +93,7 @@ public:
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt);
 
 // FUNCTION: 0x0002b5c0
-void C_vt_003A98A0::V00()
+void CB3OnlineTurnBasedCrashLogic::V00()
 {
     m_state = 0;
     ResetState();
@@ -102,7 +102,7 @@ void C_vt_003A98A0::V00()
 }
 
 // FUNCTION: 0x0002b5e0
-bool C_vt_003A98A0::V01()
+bool CB3OnlineTurnBasedCrashLogic::V01()
 {
     m_state = 1;
     if (CModeCRun::m_state == 0)
@@ -125,7 +125,7 @@ bool C_vt_003A98A0::V01()
 // The mode's state machine (per frame; this class keeps its state at +0x68). States: 0 start, 1 music up,
 // 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 snapshot header,
 // 10 snapshot received, 12 wait for the guests, 13 leave, 14 load the next screen, 15 done.
-void C_vt_003A98A0::V02()
+void CB3OnlineTurnBasedCrashLogic::V02()
 {
     // Must stay one local for both the lap count reached and the query result of state 6.
     int value;
@@ -305,7 +305,7 @@ void C_vt_003A98A0::V02()
 }
 
 // FUNCTION: 0x0002bb30
-void C_vt_003A98A0::V03()
+void CB3OnlineTurnBasedCrashLogic::V03()
 {
     if (!g_feFade.m_19fe && m_state == 6 && !g_noFrontEndReturn) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
@@ -322,7 +322,7 @@ void C_vt_003A98A0::V03()
 }
 
 // FUNCTION: 0x0002bbb0
-void C_vt_003A98A0::V04()
+void CB3OnlineTurnBasedCrashLogic::V04()
 {
     if (g_statusTable.mode == 0) {
         g_statusTable.m_rec8e4[1].busy = 2;
@@ -346,14 +346,14 @@ void C_vt_003A98A0::V04()
 }
 
 // FUNCTION: 0x0002bc30
-void C_vt_003A98A0::V05()
+void CB3OnlineTurnBasedCrashLogic::V05()
 {
     m_state = 0;
     V00();
 }
 
 // FUNCTION: 0x0002bc40
-void C_vt_003A98A0::OnQuit()
+void CB3OnlineTurnBasedCrashLogic::OnQuit()
 {
     Func_29BF0();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -366,21 +366,21 @@ void C_vt_003A98A0::OnQuit()
 
 // FUNCTION: 0x0002bc90
 // Slot 8 of most modes: whether the mode is armed.
-bool CB3GameMode::V08()
+bool CB3StageLogic::V08()
 {
     return m_04;
 }
 
 // FUNCTION: 0x0002bca0
-int C_vt_003A98A0::V10()
+int CB3OnlineTurnBasedCrashLogic::V10()
 {
     return 11;
 }
 
-// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ
+// FUNCTION: 0x0002bcb0 ?V17@CB3OnlineTurnBasedCrashLogic@@UAEPBGXZ
 // Slot 17: returns the status line for the online lobby's current state: a fixed text-bank string, or
 // the "<name> is choosing" line formatted into the mode's text buffer (+0x74).
-const UTF16 *C_vt_003A98A0::V17()
+const UTF16 *CB3OnlineTurnBasedCrashLogic::V17()
 {
     switch (m_state) {
     case 9:
@@ -427,7 +427,7 @@ const UTF16 *C_vt_003A98A0::V17()
 }
 
 // FUNCTION: 0x0002be10
-bool C_vt_003A98A0::V09()
+bool CB3OnlineTurnBasedCrashLogic::V09()
 {
     m_state = 6;
     CStateMachine &flow = g_playerFlows[0];
@@ -437,14 +437,14 @@ bool C_vt_003A98A0::V09()
 }
 
 // FUNCTION: 0x0002be40
-bool C_vt_003A98A0::V33(int)
+bool CB3OnlineTurnBasedCrashLogic::V33(int)
 {
     m_11c = true;
     return false;
 }
 
 // FUNCTION: 0x0002be50
-void C_vt_003A98A0::V50(int selected, unsigned char flags)
+void CB3OnlineTurnBasedCrashLogic::V50(int selected, unsigned char flags)
 {
     if (flags & 1) {
         m_selected = selected;
@@ -463,7 +463,7 @@ void C_vt_003A98A0::V50(int selected, unsigned char flags)
 }
 
 // FUNCTION: 0x0002be90
-void C_vt_003A98A0::V49(int, int id)
+void CB3OnlineTurnBasedCrashLogic::V49(int, int id)
 {
     for (int i = 0; i < 8; i++) {
         if (m_f4[i] == id)
@@ -476,17 +476,17 @@ void C_vt_003A98A0::V49(int, int id)
 }
 
 // FUNCTION: 0x0002bed0
-void C_vt_003A98A0::V51()
+void CB3OnlineTurnBasedCrashLogic::V51()
 {
     m_6c = 0;
     m_70 = 0;
     ResetState();
 }
 
-// FUNCTION: 0x0002bee0 ?V52@C_vt_003A98A0@@
+// FUNCTION: 0x0002bee0 ?V52@CB3OnlineTurnBasedCrashLogic@@
 // Slot 52: the online game is up (connected, or a local session) and either the host or the game
 // owner, and the lap count has been reached or the mode is past state 13.
-bool C_vt_003A98A0::V52()
+bool CB3OnlineTurnBasedCrashLogic::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (g_fe_5A375A) {
@@ -514,7 +514,7 @@ void CModeCRacing::GetQueryValue(int, const CModeQuery *query, int *out)
 }
 
 // FUNCTION: 0x0002bf90
-void C_vt_003A98A0::ClearFlags()
+void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 {
     m_11c = false;
     m_11d = false;
@@ -537,7 +537,7 @@ void CModeCRacing::OnRacerResult(CRacer *racer, const CRaceResult *result)
 }
 
 // FUNCTION: 0x0002c020
-void C_vt_003A98A0::V32(int, int selected)
+void CB3OnlineTurnBasedCrashLogic::V32(int, int selected)
 {
     switch (m_state) {
     case 3:
@@ -555,7 +555,7 @@ void C_vt_003A98A0::V32(int, int selected)
 
 // FUNCTION: 0x0002c070
 // Slot 63.
-bool C_vt_003A98A0::Slot63()
+bool CB3OnlineTurnBasedCrashLogic::Slot63()
 {
     if (m_state == 8)
         return true;

@@ -1,4 +1,4 @@
-// The online prompt screen C_vt_003ABE14 (g_screenMgr+0x6DF4, size 0x2C): a state machine (m_state,
+// The online prompt screen CB3OnlineReadMailMenuPageStorage (g_screenMgr+0x6DF4, size 0x2C): a state machine (m_state,
 // +0x28) whose states poll the button-prompt bar (g_widgetMgr+0xE70) and the lobby.
 // Source: src/frontend/online/messagereply.cpp.
 #ifndef FRONTEND_ONLINE_MESSAGEREPLY_H
@@ -7,7 +7,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "frontend/screenmgr.h"          // CMenuItem
 
-class COnlineScreen3ABE14 : public CScreen
+class CB3OnlineReadMailMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xAF960 (this ECX): runs the state handler during phase 5
@@ -27,7 +27,7 @@ public:
     CMenuItem  m_items[4];              // +0x08 the buttons of the menu shown by Activate
     int  m_state;                       // +0x28
 };
-typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE14[sizeof(CB3OnlineReadMailMenuPage) == 0x2c ? 1 : -1];
 
 // 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
 // the lobby's handler slot (0x57C2BC) by 0xB0270.

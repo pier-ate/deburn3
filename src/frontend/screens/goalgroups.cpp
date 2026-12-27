@@ -1,4 +1,4 @@
-// The screen for choosing one of four groups of goals (C_vt_003AC004); a group can be entered when all its five goals
+// The screen for choosing one of four groups of goals (CB3MyBurnoutRewardsTrophiesPage); a group can be entered when all its five goals
 // are met.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -67,11 +67,11 @@ static __forceinline bool GroupGoalsMet(int group)
     return true;
 }
 
-// FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ
+// FUNCTION: 0x000826f0 ?Slot0@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
 // Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
 // changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
 // The local `zero` must stay.
-void C_vt_003AC004::Slot0()
+void CB3MyBurnoutRewardsTrophiesPage::Slot0()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
@@ -135,7 +135,7 @@ void C_vt_003AC004::Slot0()
 }
 
 // FUNCTION: 0x000828c0
-bool C_vt_003AC004::AllGoalsMet()
+bool CB3MyBurnoutRewardsTrophiesPage::AllGoalsMet()
 {
     return GroupGoalsMet(*(int *)&m_data[0]);
 }

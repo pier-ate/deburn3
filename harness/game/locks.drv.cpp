@@ -5,19 +5,19 @@
 #include "gamemodes/memorytable.h"
 
 // The game reaches TryLock and Update as virtuals (thiscall); pin them so LTCG keeps it.
-typedef int (CStatusTable::*PFN_TryLock)(int, int);
-PIN_METHOD(CStatusTable, TryLock, PFN_TryLock);
-typedef void (CStatusTable::*PFN_Update)();
-PIN_METHOD(CStatusTable, Update, PFN_Update);
+typedef int (CB3MemoryManager::*PFN_TryLock)(int, int);
+PIN_METHOD(CB3MemoryManager, TryLock, PFN_TryLock);
+typedef void (CB3MemoryManager::*PFN_Update)();
+PIN_METHOD(CB3MemoryManager, Update, PFN_Update);
 
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
-CStatusTable g_baseTable;               // p8x: only for the base's vtable, which names the targets
+CB3MemoryManager g_baseTable;               // p8x: only for the base's vtable, which names the targets
 CLock g_locks[4];
 volatile int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CStatusTable *t, int type, int i)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3MemoryManager *t, int type, int i)
 {
     SwitchSaveFlow();                           // 0x7de28
     NotifyMenuFlow(0, 0x30);                    // 0x227c7: push 0x30; xor edx,edx
@@ -30,9 +30,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CStatusTable *t, int type, in
 }
 
 // ---- the driver of game_007.cpp until q2x (tools/filemerge.py) ----
-struct CModeStatus : CStatusTable
+struct CModeStatus : CB3MemoryManager
 {
-    char m_pad[0x99c - sizeof(CStatusTable)];
+    char m_pad[0x99c - sizeof(CB3MemoryManager)];
     int  m_99c;
     char m_pad2[0x9ac - 0x9a0];
     int  m_9ac;
@@ -47,13 +47,13 @@ struct CModeStatus : CStatusTable
                 m_99c = kStatusDone;
             return;
         }
-        CStatusTable::SetDone(type, index);
+        CB3MemoryManager::SetDone(type, index);
     }
 };
 
 CModeStatus g_status;
 
-extern "C" __declspec(dllexport) void HarnessEntry_game_007(CStatusTable *t, int type, int i)
+extern "C" __declspec(dllexport) void HarnessEntry_game_007(CB3MemoryManager *t, int type, int i)
 {
     t->SetDone(type, i);
 }

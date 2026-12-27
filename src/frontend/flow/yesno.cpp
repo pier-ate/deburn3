@@ -1,4 +1,4 @@
-// Menu-flow state of a yes/no question (C_vt_003AC104, g_menuFlow+0x2B0).
+// Menu-flow state of a yes/no question (CB3NFSConfirmState, g_menuFlow+0x2B0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,9 +35,9 @@
 #include "frontend/flowscreens.h"
 
 // FUNCTION: 0x00067e50
-// Screen C_vt_003ABE24 (g_screenMgr+0xFF0): entering shows it; the choices 0 and 2 set the race
+// Screen CB3NFSConfirmPage (g_screenMgr+0xFF0): entering shows it; the choices 0 and 2 set the race
 // flags 0x4D5378/0x4D53BF, choice 3 goes on to state +0x290.
-void C_vt_003AC104::OnMessage(int msg, int a, int b, int c)
+void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

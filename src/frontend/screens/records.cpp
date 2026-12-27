@@ -1,4 +1,4 @@
-// The detail screen (g_screenMgr+0xFF8): a < name > selector (the C_vt_003AB568 widget at g_widgetMgr+0x6EF0) that steps
+// The detail screen (g_screenMgr+0xFF8): a < name > selector (the CB3HSelectComponent widget at g_widgetMgr+0x6EF0) that steps
 // through tracks or crash events, and a list widget (+0x5B58) that is rebuilt for the shown entry. Also the opening of
 // the extras menu's car viewer (CExtrasCredits).
 #include "core/consts/barrier.h"
@@ -100,7 +100,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
     // ONLY-MATCHING: the flag must be read from a copy of the widget
-    C_vt_003AB520 pick = g_widgetMgr.m_w5B58;
+    CB3TabbedDisplayComponent pick = g_widgetMgr.m_w5B58;
     if (pick.m_active != 0)
         g_widgetMgr.m_w5B58.Release();
     switch (DetailMode(screen)) {
@@ -120,10 +120,10 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 // g_feLobby (0x5560F0) is g_widgetMgr.m_w61C0, the row of cars. Must not be a second extern name here.
 #define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
 
-// FUNCTION: 0x000809d0 ?Slot0@C_vt_003ABFB4@@UAEXXZ
+// FUNCTION: 0x000809d0 ?Slot0@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
 // for the screen's mode (+0x04), up/down move the list's highlight.
-void C_vt_003ABFB4::Slot0()
+void CB3MyBurnoutRecordsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -174,9 +174,9 @@ void C_vt_003ABFB4::Slot0()
     }
 }
 
-// FUNCTION: 0x00080BB0 ?Slot1@C_vt_003ABFB4@@UAEXXZ
+// FUNCTION: 0x00080BB0 ?Slot1@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Releases the list widget if it is still active.
-void C_vt_003ABFB4::Slot1()
+void CB3MyBurnoutRecordsPage::Slot1()
 {
     if (g_widgetMgr.m_w5B58.m_active)
         g_widgetMgr.m_w5B58.Release();
@@ -189,7 +189,7 @@ static __forceinline void CreditsFillList()
     g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
 }
 
-// The fields of C_vt_003ABF5C that Show writes.
+// The fields of CB3MyBurnoutRewardsCarPage that Show writes.
 struct CExtrasCreditsState
 {
     void *vptr;                         // +0x00

@@ -1,4 +1,4 @@
-// The text-with-panel widget C_vt_003AB550 (g_widgetMgr.m_w4A30, 0x554960) for the online screens, where the game has
+// The text-with-panel widget CB3TextComponent (g_widgetMgr.m_w4A30, 0x554960) for the online screens, where the game has
 // its functions 0xEDA80 and 0xEDAF0 inlined. The plain functions are in src/frontend/widgets/textpanel.cpp; the
 // bodies here must stay the same as those.
 #ifndef FRONTEND_TEXTPANEL_H
@@ -30,7 +30,7 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
 
 // Builds the text sprite; `mode` picks a text box, otherwise a prompt or a styled text. a8 is the height of the text
 // box (ShowTextPanel's `unused`); it must stay a const reference.
-inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot,
+inline bool CB3TextComponent::BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot,
                                      const unsigned short *text, float height, const float &a8, int a9, int a10)
 {
     m_active = true;
@@ -62,7 +62,7 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
 }
 
 // The same as Release 0xEDD80 (textpanel.cpp): frees the text and the panel.
-inline void C_vt_003AB550::ReleaseInline()
+inline void CB3TextComponent::ReleaseInline()
 {
     void *a = Raw<void *>(0x30);
     m_active = false;
@@ -75,7 +75,7 @@ inline void C_vt_003AB550::ReleaseInline()
     Raw<void *>(0x30) = 0;
 }
 
-inline bool C_vt_003AB550::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                          float height, bool mode, const float &unused, int a9, int a10)
 {

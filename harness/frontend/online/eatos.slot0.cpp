@@ -1,4 +1,4 @@
-// Stand-ins for COnlineScreen3AC02C::Slot0 (0x8E0C0): the CInput menu queries, the keyboard widget's page
+// Stand-ins for CB3CreateAccount1MenuPage::Slot0 (0x8E0C0): the CInput menu queries, the keyboard widget's page
 // selectors and cursor moves, the sound cues, the list cursor and the separator toggle.
 #include "frontend/online/screens_eatos.h"
 #include "frontend/onscreenkeyboard.h"

@@ -1,4 +1,4 @@
-// Menu-flow state of the question whether to switch autosave off (C_vt_003AC168, g_menuFlow+0x460).
+// Menu-flow state of the question whether to switch autosave off (CB3MyBurnoutAutoSaveState, g_menuFlow+0x460).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,8 +28,8 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00067d10
-// Screen C_vt_003AC05C (g_screenMgr+0x2320) while the save system runs; result 1 goes to +0x338.
-void C_vt_003AC168::OnMessage(int msg, int a, int b, int c)
+// Screen CB3MyBurnoutAutoSavePage (g_screenMgr+0x2320) while the save system runs; result 1 goes to +0x338.
+void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

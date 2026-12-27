@@ -51,7 +51,7 @@ void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car) // 0x180520 (EAX, ES
     g_uc[7] = (int)fx;
     USE_ESI(car, 8);
 }
-void CFlowRecord::Func_164FB0(float dt)                     // 0x164FB0 (EAX, dt on the stack)
+void CB3CrashAnalyser::Func_164FB0(float dt)                     // 0x164FB0 (EAX, dt on the stack)
 {
     CONV_STACK(dt);
     g_uc[9] = (int)this;

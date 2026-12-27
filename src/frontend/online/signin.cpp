@@ -1,4 +1,4 @@
-// The Xbox Live sign-in screen (C_vt_003ABE34): choose an account, type its passcode with the pad, wait for the
+// The Xbox Live sign-in screen (CB3OnlineSignInPageStorage): choose an account, type its passcode with the pad, wait for the
 // sign-in, and the messages when it fails.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -79,7 +79,7 @@ extern void SessionHelper_210CC0(int seq, int arg);
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// The fields of the screen Activate fills (COnlineScreen3ABE34 keeps them as padding).
+// The fields of the screen Activate fills (CB3OnlineSignInPage keeps them as padding).
 struct CSignInScreenView
 {
     void           *m_vptr;             // +0x00
@@ -133,11 +133,11 @@ int OnlineMessageGroup(unsigned kind)
     }
 }
 
-// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b3020 ?Activate@CB3OnlineSignInPage@@
 // Makes this the current screen: text buffers, the title widgets and help line, then either
 // continues the connection (a session message is pending) or shows the sign-in text, and plays the
 // front-end cue once.
-bool COnlineScreen3ABE34::Activate()
+bool CB3OnlineSignInPage::Activate()
 {
     CSignInScreenView *view = (CSignInScreenView *)this;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -189,10 +189,10 @@ bool COnlineScreen3ABE34::Activate()
     return true;
 }
 
-// FUNCTION: 0x000b31d0 ?Slot0@COnlineScreen3ABE34@@UAEXXZ
+// FUNCTION: 0x000b31d0 ?Slot0@CB3OnlineSignInPage@@UAEXXZ
 // The screen's update, by state: 0 session starts, 1 account list, 2 waiting for the sign-in (leaves after 720
 // updates), 3 passcode, 4 a prompt that goes back to the list, 5 error message, 6 "really leave?" prompt.
-void COnlineScreen3ABE34::Slot0()
+void CB3OnlineSignInPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -239,12 +239,12 @@ void COnlineScreen3ABE34::Slot0()
     }
 }
 
-// FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b3340 ?Func_B3340@CB3OnlineSignInPage@@
 // Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
 // fetches the accounts into +0x6C and builds the menu (two fixed entries then one per account,
 // texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
 // `list` must be set in each arm.
-void COnlineScreen3ABE34::Func_B3340()
+void CB3OnlineSignInPage::Func_B3340()
 {
     if (g_widgetMgr.m_w0A98.m_active) {
         g_widgetMgr.m_w0A98.Release();
@@ -296,12 +296,12 @@ void COnlineScreen3ABE34::Func_B3340()
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
-// FUNCTION: 0x000b34f0 ?Func_B34F0@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b34f0 ?Func_B34F0@CB3OnlineSignInPage@@
 // The sign-in list's state: rebuilds the list when the
 // accounts change, then up/down move the cursor, accept picks the entry (an account: starts signing it
 // in; the first two: the prompt before leaving for the dashboard) and back leaves the screen.
 // The names must be read through `v`, the count through `users`, and `flags` before the stores.
-void COnlineScreen3ABE34::Func_B34F0()
+void CB3OnlineSignInPage::Func_B34F0()
 {
     CSignInListView *v = (CSignInListView *)this;
     SXlUserList *users = &v->m_users;
@@ -469,10 +469,10 @@ void OnlineEnterWait()
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
-// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b3a80 ?PollUserState@CB3OnlineSignInPage@@
 // Polls the Live user: when signed in (state 5) it leaves for the next screen, when a passcode is wanted (state 4) it
 // opens that, on an error it shows that error's message (after the third wrong passcode another one).
-void COnlineScreen3ABE34::PollUserState()
+void CB3OnlineSignInPage::PollUserState()
 {
     XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
     int state = XlUserGetState(ref);
@@ -512,10 +512,10 @@ void COnlineScreen3ABE34::PollUserState()
     }
 }
 
-// FUNCTION: 0x000b3c40 ?Func_B3C40@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b3c40 ?Func_B3C40@CB3OnlineSignInPage@@
 // The error message was answered, by the message at +0x114: accept asks whether to leave for the group's exit
 // action, or signs in again, or types the passcode again; back leaves the screen.
-void COnlineScreen3ABE34::Func_B3C40()
+void CB3OnlineSignInPage::Func_B3C40()
 {
     int r = g_widgetMgr.m_w0E70.Poll(0, true);
     switch (m_114) {
@@ -597,10 +597,10 @@ static __forceinline void ClearTextBoxOffset()
     g_feTextBoxParams.offset = offset;
 }
 
-// FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b3e70 ?Func_B3E70@CB3OnlineSignInPage@@
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
 // it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
-__declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
+__declspec(noinline) void CB3OnlineSignInPage::Func_B3E70()
 {
     CONV_STACK_THIS();
     CSignInScreenView *view = (CSignInScreenView *)this;
@@ -699,10 +699,10 @@ int OnlineReadPadChar()
     return 0;
 }
 
-// FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b4350 ?Func_B4350@CB3OnlineSignInPage@@
 // Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
 // code with A (sends it, state 2), and removes the last character / leaves with B.
-void COnlineScreen3ABE34::Func_B4350()
+void CB3OnlineSignInPage::Func_B4350()
 {
     int c = OnlineReadPadChar();
     int &count = *(int *)((char *)this + 0x38C);
@@ -754,9 +754,9 @@ back:
     }
 }
 
-// FUNCTION: 0x000b44d0 ?Func_B44D0@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b44d0 ?Func_B44D0@CB3OnlineSignInPage@@
 // Starts the lobby connection once the session is up, then opens the sign-in list.
-void COnlineScreen3ABE34::Func_B44D0()
+void CB3OnlineSignInPage::Func_B44D0()
 {
     if (g_netSession.Func_FC5D0(1) == 1) {
         m_110 = 1;
@@ -775,10 +775,10 @@ void OnlineShowBackPrompt()
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0x86], 5, false);
 }
 
-// FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@
+// FUNCTION: 0x000b4590 ?PollExitPrompt@CB3OnlineSignInPage@@
 // Polls the exit prompt: confirming (4) runs the screen's exit action (restart into one of two pages of the
 // dashboard, or fetch the title update ...), 5 leaves the screen with the stored result.
-void COnlineScreen3ABE34::PollExitPrompt()
+void CB3OnlineSignInPage::PollExitPrompt()
 {
     int r = g_widgetMgr.m_w0E70.Poll(0, true);
     if (r == 4) {

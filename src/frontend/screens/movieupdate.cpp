@@ -1,4 +1,4 @@
-// The per-frame update of the movie screen (C_vt_003ABEFC): load, fade in, play until skipped or done, leave.
+// The per-frame update of the movie screen (CB3MoviePage): load, fade in, play until skipped or done, leave.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -27,9 +27,9 @@ static __forceinline void MovieFaderFrame()
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x000787c0 ?Slot0@C_vt_003ABEFC@@UAEXXZ
+// FUNCTION: 0x000787c0 ?Slot0@CB3MoviePage@@UAEXXZ
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
-void C_vt_003ABEFC::Slot0()
+void CB3MoviePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

@@ -23,8 +23,8 @@ bool CB3Game::Is390()
 // 0x40AE0 NormaliseLook (m on the stack, ret 4).
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_e685sink = (int)m; g_e685fp(); }
 
-// g_playerFlows 0x4CFB20 (2 x 0xC50; CPlayerFlow is polymorphic, so raw storage).
+// g_playerFlows 0x4CFB20 (2 x 0xC50; CB3PlayerCameraManager is polymorphic, so raw storage).
 extern "C" char g_playerFlowsStorage[0x18A0];
 char g_playerFlowsStorage[0x18A0];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 void *volatile harness_escape_esc685[] = { g_playerFlowsStorage };

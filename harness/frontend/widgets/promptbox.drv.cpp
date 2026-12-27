@@ -93,7 +93,7 @@ void CB3PromptsComponent::Slot0(int arg) { g_feSink[13] = arg; }
 static void (*volatile g_s5Clob)();
 void CSfxPlayer::Func_141400() { g_feSink[14] = (int)this; g_s5Clob(); }
 void CSfxPlayer::Func_141440() { g_feSink[15] = (int)this; g_s5Clob(); }
-void C_vt_003AB5A0::Release() { g_feSink[1] = 1; }
+void CB3MessageBoxComponent::Release() { g_feSink[1] = 1; }
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[4] = (int)spr; }
 void *volatile g_pinDraw = (void *)&DrawFeMenuText;
@@ -134,9 +134,9 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[8] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
-typedef void (C_vt_003AB5A0::*PFN_CCC90)();
-PIN_METHOD(C_vt_003AB5A0, Func_CCC90, PFN_CCC90);   // virtual slot 1 in the game: this=ECX
-C_vt_003AB5A0 g_w5A0;
+typedef void (CB3MessageBoxComponent::*PFN_CCC90)();
+PIN_METHOD(CB3MessageBoxComponent, Func_CCC90, PFN_CCC90);   // virtual slot 1 in the game: this=ECX
+CB3MessageBoxComponent g_w5A0;
 volatile int g_pi; volatile bool g_pflag;
 const unsigned short *volatile g_pText, *volatile g_pB1, *volatile g_pB2;
 
@@ -163,7 +163,7 @@ __declspec(noinline) void PromptCaller(const unsigned short *t)
 }
 
 // 0xCC440 is virtual slot 0: reached through the vtable, here by a qualified direct call.
-__declspec(noinline) void Slot0Caller(float dt) { g_w5A0.C_vt_003AB5A0::Slot0(*(int *)&dt); }
+__declspec(noinline) void Slot0Caller(float dt) { g_w5A0.CB3MessageBoxComponent::Slot0(*(int *)&dt); }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, bool accept)
 {

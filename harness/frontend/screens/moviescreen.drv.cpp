@@ -101,7 +101,7 @@ void CB3BackgroundComponent::Start(int mode)
 }
 void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
-bool C_vt_003AB518::Func_C3370(bool flag)
+bool CB3CreditsComponent::Func_C3370(bool flag)
 {
     ALIGN_NEED();
     g_plSink[10] = flag;
@@ -134,7 +134,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 // esc359: the game's opening (layer + flag stores at entry, root/layer+1 in EDI/EBX) still took this=ESI and was
 // neutral (307): our 0x782F0 itself swaps ESI/EDI (its [ebp+8] lands in EDI), a caller cause. Not kept.
 // esc522: the real body keeps the text layer (layer + 1) live across its calls next to `this`.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     int layer = g_plSink[20];
@@ -167,7 +167,7 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     g_ssClob();
 }
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
-bool C_vt_003AB478::Setup(int mode, int arg)
+bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     // esc359: the game's entry stores (mode and arg stored straight into members; the shift form had arg on the stack)
     // esc522: the real body's order (src/frontend/widgets/rewardtext.cpp, MATCH): arg stored once, after
@@ -205,8 +205,8 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
-void C_vt_003ABFEC::Slot1() {}
-C_vt_003ABFEC g_screen;
+void CB3MainMenuPage::Slot1() {}
+CB3MainMenuPage g_screen;
 volatile int g_playMovie, g_playMode, g_playNoButton;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

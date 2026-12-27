@@ -16,14 +16,14 @@ extern "C" { int g_standinInitSink; }
     *(short *)((char *)this + 8) = (short)g_feFade.m_nextLayer; \
     g_feFade.m_nextLayer += 5; \
     g_feFade.m_widgets = (CFeWidget *)this
-void C_vt_003AB478::Init() { STANDIN_INIT(0x478); }
+void CB3AwardTextComponent::Init() { STANDIN_INIT(0x478); }
 void CB3SatNavComponent::Init() { STANDIN_INIT(0x070); }
 // 0x60c0's Init takes `this` in ESI in the original: it keeps it across its own calls.
 void (*g_standinInitCall)();
 void *volatile g_standinInitEsc = &g_standinInitCall;
 void CB3CarViewComponent::Init() { g_standinInitCall(); STANDIN_INIT(0x0c0); g_standinInitCall(); g_standinInitSink = (int)this; }
 void CB3CarouselComponent::Init() { STANDIN_INIT(0x1c0); }
-void C_vt_003AB520::Init() { STANDIN_INIT(0x520); }
+void CB3TabbedDisplayComponent::Init() { STANDIN_INIT(0x520); }
 void CB3VSelectComponent::Init() { STANDIN_INIT(0x0c4); }
 void CB3ScrollVSelectComponent::Init() { STANDIN_INIT(0x08c); }
 void CB3VOptionsSelectComponent::Init() { STANDIN_INIT(0x09c); }
@@ -31,7 +31,7 @@ void CB3ConnectionAnimationComponent::Init() { STANDIN_INIT(0xb00); }
 // 0x5ad0's Init keeps the standard __thiscall (this=ECX) in the original: its address is taken elsewhere.
 void CB3EventSummaryComponent::Init() { STANDIN_INIT(0xad0); }
 void (CB3EventSummaryComponent::*volatile g_standinEsInit)() = &CB3EventSummaryComponent::Init;
-void C_vt_003AB578::Init() { STANDIN_INIT(0x578); }
+void CB3CarStatsComponent::Init() { STANDIN_INIT(0x578); }
 void CB3PostEventComponent::Init() { STANDIN_INIT(0x620); }
 void CB3PromptsComponent::Init() { STANDIN_INIT(0xd80); }
-void C_vt_003AB4B8::Init() { STANDIN_INIT(0x4b8); }
+void CB3ControllerRemovedComponent::Init() { STANDIN_INIT(0x4b8); }

@@ -89,8 +89,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_enSink[7] = b;
 }
 
-// 0xD06F0 C_vt_003AB4D8::Init: this=EDI (kept across the call), returns true; holds an aligned frame.
-bool C_vt_003AB4D8::Init()
+// 0xD06F0 CB3PassCodeComponent::Init: this=EDI (kept across the call), returns true; holds an aligned frame.
+bool CB3PassCodeComponent::Init()
 {
     ALIGN_NEED();
     int keep = g_enSink[3];   // esc363: a second value live across the call takes ESI (the game's ESI is a callee arg)

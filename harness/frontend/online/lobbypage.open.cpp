@@ -48,7 +48,7 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 // 0xD3AF0 Refresh: this=EDI (EBP frame, 8-aligned).
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_opSink[g_opSink[4]];

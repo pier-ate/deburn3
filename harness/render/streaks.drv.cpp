@@ -25,7 +25,7 @@ CVec4 g_pos, g_vel;
 int g_trailCount;
 void *g_trailItems;
 
-CPlayerFlow *g_flows;
+CB3PlayerCameraManager *g_flows;
 CStreak *g_streak;
 CVec4 g_sp, g_sc;
 float g_sf[6];

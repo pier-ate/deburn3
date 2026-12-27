@@ -232,7 +232,7 @@ int TagFieldSetString(char *buf, int size, const char *tag, const char *v) { ESC
 }
 PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserFn_210A80);
 PIN_FUNC(TagFieldSetNumber); PIN_FUNC(TagFieldSetString);
-// 0xB43D3 (COnlineScreen3ABE34::Func_B4350): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
+// 0xB43D3 (CB3OnlineSignInPage::Func_B4350): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
 extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const char *passcode)
 {
     return link->Func_1B6750(passcode);

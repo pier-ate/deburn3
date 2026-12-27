@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0xA9590 COnlineScreen3ABE74::Activate (p454_fe); copied from
+// Stand-ins for the callees of 0xA9590 CB3OnlineOptimatchMenuPage::Activate (p454_fe); copied from
 // joingame.enter.cpp (the same callees with the same conventions).
 #include "core/inobject.h"
 #include "frontend/online/gamebrowser.h"
@@ -58,7 +58,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD3AF0: this=EDI (EBP frame, 8-aligned).
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_acSink[g_acSink[6]];

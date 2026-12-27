@@ -1,4 +1,4 @@
-// esc335: globals the C_vt_003A9398 harness left to /FORCE:UNRESOLVED (foldaudit FOLD/DATA unres row of 0x168380;
+// esc335: globals the CB3PlayerCameraStateInGame harness left to /FORCE:UNRESOLVED (foldaudit FOLD/DATA unres row of 0x168380;
 // build/agent_esc335/unres.py). Address-only: non-LTCG, stand-in layouts with the real class-keys.
 struct CB3EffectsManager { char pad[0x70000]; };
 struct CAudioGame { char pad[0x2000]; };

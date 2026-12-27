@@ -131,11 +131,11 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@
-// Opens the title screen, still invisible; called from C_vt_003ABF14::Func_8D790. From the top: "A Criterion Games
+// FUNCTION: 0x000ee710 ?Func_EE710@CB3TitleScreenComponent@@
+// Opens the title screen, still invisible; called from CB3TitleScreenPage::Func_8D790. From the top: "A Criterion Games
 // Production" (text 188), the line of EA (3395), the logo, the blinking text (0), and at the bottom one line in two parts
 // (189 and 190), which are set up twice to find their widths.
-bool C_vt_003AB510::Func_EE710()
+bool CB3TitleScreenComponent::Func_EE710()
 {
     m_active = true;
     m_0B = false;
@@ -244,7 +244,7 @@ bool C_vt_003AB510::Func_EE710()
 // FUNCTION: 0x000eed30
 // Slot 0: fades everything with the screen while it opens or closes, and slides the text near the bottom in or out. When the
 // screen is open that text blinks once a second, beginning 2 s after the screen was opened.
-void C_vt_003AB510::Slot0(int arg)
+void CB3TitleScreenComponent::Slot0(int arg)
 {
     CVec4 cam = g_feFade.m_white;
     switch (g_feFade.m_phase) {
@@ -283,7 +283,7 @@ void C_vt_003AB510::Slot0(int arg)
 }
 
 // FUNCTION: 0x000eeea0
-void C_vt_003AB510::Release()
+void CB3TitleScreenComponent::Release()
 {
     m_active = false;
     if (m_14) {
@@ -310,7 +310,7 @@ void C_vt_003AB510::Release()
 
 // FUNCTION: 0x000eef50
 // Places the blinking text: `t` 0 = its place, 1 = below the edge of its node, where it is not seen.
-void C_vt_003AB510::Func_EEF50(float t)
+void CB3TitleScreenComponent::Func_EEF50(float t)
 {
     CFeSpriteDef *s = m_1c;
     CVec2 a;

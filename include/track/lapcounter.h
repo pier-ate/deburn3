@@ -1,5 +1,5 @@
 // CLapCounter: lap counters of the current race, CB3Game::lapCounter (g_game+0x2E0D0,
-// 0x004D5270; include/game/raceobj.h). Only the lap bytes are known. The memory is that of the tournament task, CTournament (track/racetasks.h).
+// 0x004D5270; include/game/raceobj.h). Only the lap bytes are known. The memory is that of the tournament task, CB3TurnBasedCrashChallenge (track/racetasks.h).
 #ifndef TRACK_LAPCOUNTER_H
 #define TRACK_LAPCOUNTER_H
 

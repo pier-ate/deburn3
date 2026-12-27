@@ -116,12 +116,12 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
     g_sink = ((const unsigned *)saved)[0] + ((const unsigned *)live)[1];
 }
 // 0x22EF0/0x22660: thiscall, ret 0xC.
-void C_vt_003AAE28::Init(int context, const CStateEntry *table, CStateClock *clock)
+void CB3MemCardMasterFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     g_fp();
     m_context = context; m_table = table; m_clock = clock;
 }
-void C_vt_003AAE00::Init(int context, const CStateEntry *table, CStateClock *clock)
+void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     g_fp();
     m_context = context + 1; m_table = table; m_clock = clock;

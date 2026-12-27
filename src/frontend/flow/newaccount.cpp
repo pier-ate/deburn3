@@ -1,4 +1,4 @@
-// Menu-flow state of making an EA account (C_vt_003AC154, g_menuFlow+0x830): the account form (0x564284), the details with
+// Menu-flow state of making an EA account (CB3OnlineCreateAccountState, g_menuFlow+0x830): the account form (0x564284), the details with
 // the date of birth (0x564350) and the entry of the name (0x564438). The account record they edit is at +0x18 of the
 // state (g_menuFlow+0x848).
 #include "core/consts/barrier.h"
@@ -53,20 +53,20 @@ struct SFlowState154 : CState
 };
 typedef char CheckSize_SFlowState154[sizeof(SFlowState154) == 0xF8 ? 1 : -1];
 
-static inline SFlowState154 *View(C_vt_003AC154 *s)
+static inline SFlowState154 *View(CB3OnlineCreateAccountState *s)
 {
     return static_cast<SFlowState154 *>(static_cast<CState *>(s));
 }
 
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the account screen views.
-#define FORMSCREEN  (reinterpret_cast<COnlineScreen3AC02C *>(&g_screenMgr.m_sAEF4))    // 0x564284
-#define DOBSCREEN   (reinterpret_cast<COnlineScreen3ABF3C *>(&g_screenMgr.m_sAFC0))    // 0x564350
-#define NAMESCREEN  (reinterpret_cast<COnlineScreen3ABFAC *>(&g_screenMgr.m_sB0A8))    // 0x564438
+#define FORMSCREEN  (reinterpret_cast<CB3CreateAccount1MenuPage *>(&g_screenMgr.m_sAEF4))    // 0x564284
+#define DOBSCREEN   (reinterpret_cast<CB3CreateAccount2MenuPage *>(&g_screenMgr.m_sAFC0))    // 0x564350
+#define NAMESCREEN  (reinterpret_cast<CB3OnlineDupNameMenuPage *>(&g_screenMgr.m_sB0A8))    // 0x564438
 
 // FUNCTION: 0x0006cc60
 // msg 3 = enter (sets the country and language codes from g_language and opens the form), msg 5 = a result of the shown
 // screen (b); s->m_f4 is that screen. A finished account's name and password are copied for the sign-in.
-void C_vt_003AC154::OnMessage(int msg, int a, int b, int c)
+void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState154 *s = View(this);
     switch (msg) {

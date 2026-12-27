@@ -26,7 +26,7 @@ PIN_FUNC(ProtoHttpDestroy);
 // g_menuFlow is a member of a bigger object in the game: raw storage.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_eaEsc2[] = { g_menuFlowStorage, &g_feFade.m_strings.m_next };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall EaUtf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
@@ -90,9 +90,9 @@ extern "C" char *__cdecl strchr(const char *s, int c)
 PIN_FUNC(strchr);
 extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_onlEsc3[1] = (void *)a; g_onlEsc3[2] = (void *)b; g_onlClob(); return *a - *b; }
 PIN_FUNC(_stricmp);
-void COnlineScreen3AC02C::Slot1() {}
-COnlineScreen3AC02C g_screenForm;
-COnlineScreen3ABF3C g_screenDob;
+void CB3CreateAccount1MenuPage::Slot1() {}
+CB3CreateAccount1MenuPage g_screenForm;
+CB3CreateAccount2MenuPage g_screenDob;
 SEaEntry g_entries[4];
 
 // The widget callees hold aligned locals: their callers keep the stack aligned (the dead push ecx
@@ -111,8 +111,8 @@ void AlignedCaller2(int n)
     g_screenDob.CheckEmail();
 }
 void StartEaTosDownload();
-bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag);
-bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen);
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag);
+bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen);
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ONL_ALIGNED_FRAME();

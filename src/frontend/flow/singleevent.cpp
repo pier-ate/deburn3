@@ -1,4 +1,4 @@
-// Menu-flow state of a single event for one player (C_vt_003AC1F0, g_menuFlow+0xE0): the kind of event, then the event.
+// Menu-flow state of a single event for one player (CB3OnePlayerModeSelectState, g_menuFlow+0xE0): the kind of event, then the event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,10 +37,10 @@
 #define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
 #define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
 
-// FUNCTION: 0x00069e40 ?OnMessage@C_vt_003AC1F0@@UAEXHHHH@Z
+// FUNCTION: 0x00069e40 ?OnMessage@CB3OnePlayerModeSelectState@@UAEXHHHH@Z
 // m_data[0] is the step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
 // choice is copied to the event request and the car select (kState_120) follows.
-void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
+void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     switch (msg) {
@@ -104,9 +104,9 @@ void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00069ff0
-// Clears the tour pick and refills the four-item screen C_vt_003ABE1C (g_screenMgr+0x214) for the
+// Clears the tour pick and refills the four-item screen CB3GenericVSelectPage (g_screenMgr+0x214) for the
 // current sub-mode, then opens it.
-void C_vt_003AC1F0::ResetPick()
+void CB3OnePlayerModeSelectState::ResetPick()
 {
     m_data[0] = 0;
     g_tourSetup.index = 0;
@@ -118,7 +118,7 @@ void C_vt_003AC1F0::ResetPick()
     g_fe_55BD84[1] = 0;
     g_fe_55BD84[2] = 0;
     g_fe_55BD84[3] = 5;
-    C_vt_003ABE1C *s = &g_screenMgr.m_s0214;
+    CB3GenericVSelectPage *s = &g_screenMgr.m_s0214;
     s->Reset();
     s->m_count = 4;
     s->m_titleId = 0x149;
@@ -147,9 +147,9 @@ void C_vt_003AC1F0::ResetPick()
     s->Activate();
 }
 
-// FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ
+// FUNCTION: 0x0006a100 ?Finish@CB3OnePlayerModeSelectState@@QAEXXZ
 // Step 1: opens the screen for choosing the event, crash events (sub-mode 3) or the others.
-void C_vt_003AC1F0::Finish()
+void CB3OnePlayerModeSelectState::Finish()
 {
     m_data[0] = 1;
     if (g_gameSubMode == 3)

@@ -106,11 +106,11 @@ public:
 #define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
 
 
-// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ
+// FUNCTION: 0x0017d790 ?Init@CB3CrashScore@@UAE_NXZ
 // Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_10/m_14 words, clears the 66 car
 // slots, both players' times, awards (9 = none) and flags, the recent-car ring (times -1), and copies
 // three rule flags from the current game mode (all false without one).
-bool C_vt_003B122C::Init()
+bool CB3CrashScore::Init()
 {
     m_14 = 0x2b9d6f8;
     m_10 = (int)0xfd462907;
@@ -135,7 +135,7 @@ bool C_vt_003B122C::Init()
     m_4fb = false;
     if (g_game.current->mode) {
         // must stay: the first call through a local, the other two through g_game
-        CB3GameMode *mode = g_game.current->mode;
+        CB3StageLogic *mode = g_game.current->mode;
         m_4f8 = mode->V42();
         m_4f9 = g_game.current->mode->V40();
         m_4fa = g_game.current->mode->V39();

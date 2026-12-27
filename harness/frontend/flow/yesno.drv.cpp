@@ -9,7 +9,7 @@ static volatile int g_sink[8];
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -18,8 +18,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 CB3Game g_game;
 void *volatile g_flowEscape[] = { &g_game, &g_screenMgr, &g_menuFlow };
 
-// 0x7B730 C_vt_003ABE24::Activate: this on the stack, ret 4.
-bool C_vt_003ABE24::Activate()
+// 0x7B730 CB3NFSConfirmPage::Activate: this on the stack, ret 4.
+bool CB3NFSConfirmPage::Activate()
 {
     CONV_STACK_THIS();
     g_clob();
@@ -27,7 +27,7 @@ bool C_vt_003ABE24::Activate()
     return true;
 }
 
-// ---- 0x67EB0 (C_vt_003AC11C::OnMessage) callees ----
+// ---- 0x67EB0 (CB3MyBurnoutExtrasState::OnMessage) callees ----
 #include "frontend/felobby.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
@@ -80,7 +80,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xC3370: this=ECX, flag=AL.
-bool C_vt_003AB518::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
+bool CB3CreditsComponent::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
@@ -92,7 +92,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     int v = g_s7[23];           // esc77: the later local takes ESI, `this` keeps EDI
     g_clob();
@@ -119,8 +119,8 @@ bool CMovieScreen::Play(int movie, int a, bool b)
 struct SClassMenu;
 bool OpenClassMenu7B970(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
 
-C_vt_003AC104 g_state2B0;
-C_vt_003AC11C g_state290;
+CB3NFSConfirmState g_state2B0;
+CB3MyBurnoutExtrasState g_state290;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

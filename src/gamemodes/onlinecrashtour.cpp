@@ -1,4 +1,4 @@
-// The online race (C_vt_003A9280): its state machine (m_state) from the start line to the results and the way back to the lobby
+// The online race (CB3OnlineCompCrashLogic): its state machine (m_state) from the start line to the results and the way back to the lobby
 // or on to the next event. Net session 0x572980.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -41,7 +41,7 @@ const float krStartCountdown = 30.0f;
 inline float UnplacedConstants46(float r) { return r * krStartCountdown; }
 
 struct CFrontEndRequest;
-extern class CMenuFlow g_menuFlow;  // 0x00567170
+extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 
@@ -72,7 +72,7 @@ void CModeCRun::V00()
 
 // FUNCTION: 0x00027d50
 // The mode starts: clears the per-race flags, enters state 1 and tells player flow 0 (0xF).
-bool C_vt_003A9280::V01()
+bool CB3OnlineCompCrashLogic::V01()
 {
     m_6d = false;
     m_6e = false;
@@ -101,7 +101,7 @@ bool C_vt_003A9280::V01()
 // clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 saved block, 10 owner tells the
 // guests, 11 wait for every guest, 12 lap check, 13 wait again, 15 leave, 16 load the next screen, 17 done.
 // The loops' player count `n` must stay read once.
-void C_vt_003A9280::V02()
+void CB3OnlineCompCrashLogic::V02()
 {
     g_netSession.Func_FCE80(0);
     if (m_state == 17)
@@ -256,7 +256,7 @@ void CModeCRun::V05()
 }
 
 // FUNCTION: 0x00028250
-void C_vt_003A9280::OnQuit()
+void CB3OnlineCompCrashLogic::OnQuit()
 {
     Func_29BF0();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -270,7 +270,7 @@ void C_vt_003A9280::OnQuit()
 
 // FUNCTION: 0x000282a0
 // Request flags: 1 select, 2 deselect + mark, 4 clear, 8/0x10/0x20 set the 0x6F/0x70/0x72 flags.
-void C_vt_003A9280::V50(int selected, unsigned char flags)
+void CB3OnlineCompCrashLogic::V50(int selected, unsigned char flags)
 {
     if (flags & 1) {
         m_selected = selected;
@@ -293,13 +293,13 @@ void C_vt_003A9280::V50(int selected, unsigned char flags)
 }
 
 // FUNCTION: 0x000282f0
-void C_vt_003A9280::V49(int, int)
+void CB3OnlineCompCrashLogic::V49(int, int)
 {
     m_71 = true;
 }
 
 // FUNCTION: 0x00028300
-void C_vt_003A9280::V51()
+void CB3OnlineCompCrashLogic::V51()
 {
     m_64 = 0;
     m_68 = 0;
@@ -309,7 +309,7 @@ void C_vt_003A9280::V51()
 // FUNCTION: 0x00028310
 // True when this player may end the session: connected (or in a game), the host or the game's
 // owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
-bool C_vt_003A9280::V52()
+bool CB3OnlineCompCrashLogic::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (IsSessionHost(&LobbyIface())) {
@@ -323,7 +323,7 @@ bool C_vt_003A9280::V52()
 }
 
 // FUNCTION: 0x000283a0
-void C_vt_003A9280::V32(int, int selected)
+void CB3OnlineCompCrashLogic::V32(int, int selected)
 {
     switch (m_state) {
     case 3:
@@ -350,7 +350,7 @@ void C_vt_003A9280::V32(int, int selected)
 
 // FUNCTION: 0x00028440
 // Slot 63.
-bool C_vt_003A9280::Slot63()
+bool CB3OnlineCompCrashLogic::Slot63()
 {
     if (m_state == 8)
         return true;

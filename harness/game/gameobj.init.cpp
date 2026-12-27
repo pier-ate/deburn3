@@ -28,7 +28,7 @@ static void *volatile g_escI;
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[];
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern int g_idBlock[];
 extern int g_frameCountNext;
 bool g_flag3F7B14 = true;       // q31x: cg1/string/utf8tounicode.cpp
@@ -86,7 +86,7 @@ void FillInvalidIds(int *p)
 void ResetMenuSelection(CFrontEndRequest *req) { g_escI = req; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 
 // 0x22F60 (slot 0 of the status table): this=ECX.
-void C_vt_003AAE48::V00() { g_fp(); g_sinkI = *(int *)this; }
+void CB3MemoryManagerXBox::V00() { g_fp(); g_sinkI = *(int *)this; }
 
 // 0x20760: this=ESI.
 void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 3; }
@@ -148,4 +148,4 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
 void CSaveJob::Setup() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 3; }
 
 // 0x1673E0: index=EAX, this=ECX.
-void CPlayerFlow::Setup(int index) { g_sinkI = index; g_escI = this; g_fp(); }
+void CB3PlayerCameraManager::Setup(int index) { g_sinkI = index; g_escI = this; g_fp(); }

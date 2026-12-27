@@ -153,8 +153,8 @@ static volatile CgsID g_evTrackSink;
 CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }
 PIN_FUNC(GetEventTrack);
 
-void C_vt_003AC0F8::Slot1() {}
-C_vt_003AC0F8 g_s0F8;
+void CB3MultiplayerGameOptionsPage::Slot1() {}
+CB3MultiplayerGameOptionsPage g_s0F8;
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 

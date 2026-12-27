@@ -77,10 +77,10 @@ XGMATRIX *WINAPI XGMatrixMultiply(XGMATRIX *out, CONST XGMATRIX *a, CONST XGMATR
 #include "../assets/skeldebug.app001.cpp"
 #include "race/playerflow.h"
 
-// g_playerFlows (0x004CFB20) as raw storage: CPlayerFlow is polymorphic.
+// g_playerFlows (0x004CFB20) as raw storage: CB3PlayerCameraManager is polymorphic.
 extern "C" __declspec(align(16)) char g_playerFlowsStorage[2 * 0xC50];
 __declspec(align(16)) char g_playerFlowsStorage[2 * 0xC50];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 CVec4 g_fxModelExtent;                  // 0x00415EC0
 CVec4 g_fxModelColour;                  // 0x00415EF0
 CVec4 g_fxModel2Colour;                 // 0x00416010

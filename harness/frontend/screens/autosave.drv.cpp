@@ -51,12 +51,12 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 }
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
-void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
 // 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -85,8 +85,8 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     g_ssF[5] = width;
     g_ssClob();
 }
-// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX (same shape as the sibling units' stand-in).
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX (same shape as the sibling units' stand-in).
+int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -102,8 +102,8 @@ int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 }
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
-void C_vt_003ABE4C::Slot1() {}
-C_vt_003ABE4C g_screen;
+void CB3AutoSavePage::Slot1() {}
+CB3AutoSavePage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

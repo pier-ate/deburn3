@@ -97,7 +97,7 @@ struct CVehicle
     // 0x00123790 (this=ESI, four stack arguments, ret 0x10): nearest contact triangle under a wheel.
     bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
     void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
-    void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of C_vt_003B1188): wreck step
+    void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of CB3VehiclePhysics): wreck step
     void SuspensionStep(float dt);          // Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp)
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
@@ -119,7 +119,7 @@ struct CVehicle
 // The base class of all moving bodies: its integration step (slot 0) and its contact step (slot 4). The vehicles
 // (tables 0x3B1108 and 0x3B1120) override both and then call these. They must stay virtual. No object of this
 // class exists; always call them qualified, `((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt)`.
-// The bodies are CVehicle::IntegrateStep and CVtCar::BodyContactStep.
+// The bodies are CVehicle::IntegrateStep and CB3CollidingBody::BodyContactStep.
 class CVehicleBaseView
 {
 public:
@@ -166,8 +166,8 @@ bool PointsClose(const CVec4 *b, const CVec4 *a);
 
 // 0x0011BBE0 (item and car on the stack, caller-pop): world-mesh callback of the player car.
 struct CMeshItem;
-struct CVtCar;
-bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
+struct CB3CollidingBody;
+bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x00122500 (car=ESI).
 void Func_122500(CVehicle *car);

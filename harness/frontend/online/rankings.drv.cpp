@@ -23,7 +23,7 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void COnlineScreen3ABF9C::Slot1() {}
+void CB3OnlineRecordsDisplayMenuPage::Slot1() {}
 // The buddy client object (0x57C1CC): raw storage, as in the other online drivers.
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
@@ -46,8 +46,8 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     g_onlClob();
     return true;
 }
-// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
-bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
+// 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
+bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
@@ -63,7 +63,7 @@ void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g
 // Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
 
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
-COnlineScreen3ABF9C g_screen;
+CB3OnlineRecordsDisplayMenuPage g_screen;
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {

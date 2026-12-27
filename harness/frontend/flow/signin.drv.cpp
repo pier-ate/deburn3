@@ -11,7 +11,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -30,7 +30,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
-bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_STACK(titleId);
     CONV_STACK_THIS();
@@ -73,7 +73,7 @@ void CNetSession::Func_FC9F0()
 }
 
 // 0x95F10: this=EAX, calls out.
-bool COnlineScreen3ABE44::Activate()
+bool CB3OnlineConnectingPage::Activate()
 {
     g_sink[5] = (int)this;
     W4A_NEEDS_ALIGNED();
@@ -82,7 +82,7 @@ bool COnlineScreen3ABE44::Activate()
 }
 
 // 0xB3020: this=ESI (kept), calls out.
-bool COnlineScreen3ABE34::Activate()
+bool CB3OnlineSignInPage::Activate()
 {
     g_clob();
     g_sink[6] = m_390;
@@ -92,7 +92,7 @@ bool COnlineScreen3ABE34::Activate()
 }
 
 // 0xA52F0 / 0xA4900: everything on the stack.
-bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
+bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag)
 {
     CONV_STACK(screen);
     CONV_STACK(name);
@@ -112,7 +112,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_clob();
     return true;
 }
-bool COnlineScreen3AC08C::Activate(int a, bool b)
+bool CB3OnlineLobbySelectPage::Activate(int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -123,22 +123,22 @@ bool COnlineScreen3AC08C::Activate(int a, bool b)
     return true;
 }
 
-void FlowState170_Mode0(int result, C_vt_003AC170 *state);
-void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state);
-void FlowState170_Mode2(int result, C_vt_003AC170 *state);
-void FlowState170_Mode3(int result, C_vt_003AC170 *state);
+void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state);
+void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state);
+void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state);
+void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state);
 void FlowState170_Mode4(int result);
 void FlowState170_Mode5(int result);
-void FlowState170_Mode6(int result, C_vt_003AC170 *state);
+void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state);
 void FlowState170_Mode7(int result);
 
-void COnlineScreen3ABE44::Slot0() {}
-void COnlineScreen3ABE44::Slot1() {}
-void COnlineScreen3ABE34::Slot0() {}
-void COnlineScreen3ABE34::Slot1() {}
+void CB3OnlineConnectingPage::Slot0() {}
+void CB3OnlineConnectingPage::Slot1() {}
+void CB3OnlineSignInPage::Slot0() {}
+void CB3OnlineSignInPage::Slot1() {}
 
 // 0x96120: this=EBX (kept), calls out, aligned frame.
-bool COnlineScreen3ABE44::Activate2()
+bool CB3OnlineConnectingPage::Activate2()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -152,12 +152,12 @@ bool COnlineScreen3ABE44::Activate2()
     g_sink[1] = (int)this;      // p590: `this + 1` wrote EBX, so the stand-in took this in EAX
     return true;
 }
-C_vt_003AC170 g_state630;
+CB3OnlineLoginToLobbyState g_state630;
 static CState *volatile g_stateP = &g_state630;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
-    C_vt_003AC170 *s = &g_state630;
+    CB3OnlineLoginToLobbyState *s = &g_state630;
     switch (sel) {
     case 8: g_stateP->OnMessage(b, 0, g_sink[0], g_sink[1]); break;
     case 0: FlowState170_Mode0(b, s); break;

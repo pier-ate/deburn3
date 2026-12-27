@@ -1,8 +1,8 @@
 // PC port: the main menu's merged MULTIPLAYER entry (port/frontend/mpmenu.cpp; docs/research/pc-port.md "MULTIPLAYER:
 // LOCAL / ONLINE (the merged main menu)").
 //
-// The main menu (screen C_vt_003ABFEC at g_screenMgr+0, opened by Func_77DC0 0x77DC0 from the menu-flow state
-// C_vt_003AC12C at g_menuFlow+0xC0) lists BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER / XBOX LIVE / DRIVER
+// The main menu (screen CB3MainMenuPage at g_screenMgr+0, opened by Func_77DC0 0x77DC0 from the menu-flow state
+// CB3MainMenuState at g_menuFlow+0xC0) lists BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER / XBOX LIVE / DRIVER
 // DETAILS. With `[gameplay] classic_menu = 0` (the default; $B3_CLASSIC_MENU) it lists four rows: XBOX LIVE is gone
 // and MULTIPLAYER opens a LOCAL / ONLINE choice, a port screen built from the game's own list, heading, help bar,
 // prompt bar and fader widgets. LOCAL enters the game's split-screen flow (state +0x100) and ONLINE the Xbox Live

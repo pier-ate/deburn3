@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF9C::Func_B0D20 (0xB0D20), p192_fe: the rank request
+// Stand-ins for the callees of CB3OnlineRecordsDisplayMenuPage::Func_B0D20 (0xB0D20), p192_fe: the rank request
 // and the two id lookups (cdecl, a search loop that clobbers EAX/ECX/EDX).
 #include "frontend/online/rankings.h"
 #include "net/netsession_min.h"

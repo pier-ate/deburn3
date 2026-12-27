@@ -1,4 +1,4 @@
-// p278: stand-ins for C_vt_003AD188::Update (0x13FB30): the listener ref and the globals it reads.
+// p278: stand-ins for CB3SoundListener::Update (0x13FB30): the listener ref and the globals it reads.
 #include "common/conv.h"
 #include "audio/listener.h"
 #include "audio/sound3d.h"

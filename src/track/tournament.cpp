@@ -1,4 +1,4 @@
-// The tournament (CTournament, vtable 0x003AA0F8), in which players take turns on a list of events: each round has one race per
+// The tournament (CB3TurnBasedCrashChallenge, vtable 0x003AA0F8), in which players take turns on a list of events: each round has one race per
 // player (in g_special one per pair of players), with running totals and a running order.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -30,7 +30,7 @@
 #include "track/series.h"
 #include "track/lapcounter.h"
 
-#include "track/racetasks.h"            // CTournament
+#include "track/racetasks.h"            // CB3TurnBasedCrashChallenge
 
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
@@ -48,7 +48,7 @@ static inline int &RacerScore(CRacer *r) { return *(int *)((char *)r + 0x1768); 
 static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }
 
 // Slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
-__forceinline void CTournament::Clear()
+__forceinline void CB3TurnBasedCrashChallenge::Clear()
 {
     m_04 = 2;
     m_started = false;
@@ -70,19 +70,19 @@ __forceinline void CTournament::Clear()
 }
 
 // Must stay in front of slot 0, so that the linker keeps that copy.
-void CTournament::Slot2()
+void CB3TurnBasedCrashChallenge::Slot2()
 {
     Clear();
 }
 
 // FUNCTION: 0x0002d7b0
-void CTournament::Slot0()
+void CB3TurnBasedCrashChallenge::Slot0()
 {
     Clear();
 }
 
 // FUNCTION: 0x0002d880
-bool CTournament::Slot1()
+bool CB3TurnBasedCrashChallenge::Slot1()
 {
     if (m_started)
         return true;
@@ -99,17 +99,17 @@ bool CTournament::Slot1()
     return true;
 }
 
-void CTournament::Slot3()
+void CB3TurnBasedCrashChallenge::Slot3()
 {
 }
 
-void CTournament::Slot4()
+void CB3TurnBasedCrashChallenge::Slot4()
 {
 }
 
 // FUNCTION: 0x0002d8f0
 // Scores the race (both players' results in split screen), then re-sorts the running order.
-void CTournament::Slot7()
+void CB3TurnBasedCrashChallenge::Slot7()
 {
     bool split = g_game.current && g_game.current == &g_special;
     m_score[m_race] = RacerScore(&g_raceState.racerPool[0]);
@@ -141,7 +141,7 @@ void CTournament::Slot7()
 
 // FUNCTION: 0x0002d9f0
 // The next race: the next player's turn, or the first player's in the next round, or the end.
-void CTournament::Slot5()
+void CB3TurnBasedCrashChallenge::Slot5()
 {
     unsigned char races;
     if (g_game.current && g_game.current == &g_special)
@@ -162,7 +162,7 @@ void CTournament::Slot5()
 }
 
 // FUNCTION: 0x0002dab0
-void CTournament::Slot6()
+void CB3TurnBasedCrashChallenge::Slot6()
 {
     m_round = 0;
     m_race = 0;
@@ -179,7 +179,7 @@ void CTournament::Slot6()
 }
 
 // FUNCTION: 0x0002db60
-void CTournament::LoadRace()
+void CB3TurnBasedCrashChallenge::LoadRace()
 {
     CLinkSetup *setup = (CLinkSetup *)((char *)g_game.current + 8);
     setup->event = m_events[m_round];

@@ -21,8 +21,8 @@ static volatile int g_sink, g_sink2;
 #include "common/align.h"
 #include "core/conv.h"
 #include "vehicle/netsnapshot.h"
-C_vt_003B122C g_vtObj;
-C_vt_003B122C *volatile g_vtp = &g_vtObj;
+CB3CrashScore g_vtObj;
+CB3CrashScore *volatile g_vtp = &g_vtObj;
 CEnvChannel g_envChannel;
 extern CEnvSlot g_envSlot;              // defined in crashcount.envslot.cpp
 float g_envA, g_envB;

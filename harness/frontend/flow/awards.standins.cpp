@@ -1,5 +1,5 @@
 // Stand-ins for the callees of FlowStepA (0x64BD0) that this unit's link has no definition for: FindGoalSlot
-// (0x627B0), NextList0 (0x62830), NextList1 (0x62880), NextList5 (0x62A10) and C_vt_003AC064::Show
+// (0x627B0), NextList0 (0x62830), NextList1 (0x62880), NextList5 (0x62A10) and CB3AwardPresentationPage::Show
 // (esc251: ported from decompdecomp's live harness).
 #include "frontend/loadscreen.h"
 #include "frontend/screenmgr.h"
@@ -45,8 +45,8 @@ int NextList0(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
 int NextList1(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
 int NextList5(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
 
-// C_vt_003AC064::Show: this=EAX, index=ESI, bool result.
-bool C_vt_003AC064::Show(int index)
+// CB3AwardPresentationPage::Show: this=EAX, index=ESI, bool result.
+bool CB3AwardPresentationPage::Show(int index)
 {
     g_snSink[4] = (int)this;    // this only before the calls (EAX), index across them (ESI)
     g_snClob();

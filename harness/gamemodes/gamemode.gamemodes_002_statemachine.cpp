@@ -34,7 +34,7 @@ void __stdcall Func_61FC0(const void *request)
 
 // More call sites, as in the game (0x61FC0 has 8 callers, 0x146E0 has 117).
 CFrontEndRequest g_feReq[3];
-extern class CMenuFlow g_menuFlow;  // 0x00567170
+extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170
 extern "C" __declspec(dllexport) void HarnessExtraCallers(int i)
 {

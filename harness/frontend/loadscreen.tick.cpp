@@ -1,5 +1,5 @@
 // Stand-ins for CFeFade::Func_636D0 (0x636D0): the globals it reads, the widget manager and menu flow as raw
-// storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), C_vt_003AB4B8::Slot0 (0xC2DF0)
+// storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), CB3ControllerRemovedComponent::Slot0 (0xC2DF0)
 // and CStateMachine::SetState (0x146E0).
 #include "core/inobject.h"
 #include "frontend/widgetmgr.h"
@@ -21,7 +21,7 @@ char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" char g_menuFlowStorage[0x1000];
 char g_menuFlowStorage[0x1000];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_tickEscape[] = { &g_graphicsManager.m_displayWidth, &g_graphicsManager.m_displayHeight, &g_graphicsManager.m_safeAreaLeft, &g_graphicsManager.m_safeAreaRight, &g_graphicsManager.m_safeAreaTop,
     &g_fe_4D4244, &g_fe_4D537C, g_fe_559F8C, &g_timeStep, (void *)&krScreenExitSlope, (void *)&krFadeInSpeed,&g_app, &g_input,
     g_widgetMgrStorage, g_menuFlowStorage };

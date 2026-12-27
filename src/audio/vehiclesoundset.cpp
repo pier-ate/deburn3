@@ -598,7 +598,7 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     struct ListenerView { char pad00[0x30]; CVec3f m_pos; CVec3f m_vel; char pad48[0x54 - 0x48]; CVec3f m_dir; };
     struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
 #define SRC ((const SrcView *)src)
-    C_vt_003AD188 *ctl = *(C_vt_003AD188 **)&g_soundMgr.m_banks.m_pad[0x3C];   // TODO(header): CListenerSet m_listeners[0] at g_soundMgr+0x520
+    CB3SoundListener *ctl = *(CB3SoundListener **)&g_soundMgr.m_banks.m_pad[0x3C];   // TODO(header): CListenerSet m_listeners[0] at g_soundMgr+0x520
     if (!ctl->m_0c) {
         *gainOut = 1.0f;
         *pitchOut = 1.0f;

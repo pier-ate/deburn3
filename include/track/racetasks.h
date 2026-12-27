@@ -1,4 +1,4 @@
-// The race tasks next to CSeries (track/series.h), members of g_game: the single race (vtable 0x3A987C, g_game+0x2E068) and the tournament
+// The race tasks next to CB3ChampionshipChallenge (track/series.h), members of g_game: the single race (vtable 0x3A987C, g_game+0x2E068) and the tournament
 // (vtable 0x3AA0F8, g_game+0x2E0D0). Bodies in track/gamedata.cpp and track/tournament.cpp; game/gameobj.cpp constructs both.
 #ifndef TRACK_RACETASKS_H
 #define TRACK_RACETASKS_H
@@ -6,7 +6,7 @@
 #include "core/defs.h"       // CgsID
 
 // The single-race task: no stages, so "next" and "restart" just leave. Slots 2-4 and 7 are empty.
-class CSingleRace
+class CB3SingleChallenge
 {
 public:
     virtual void Slot0();               // 0x0002D780 reset
@@ -31,7 +31,7 @@ public:
     virtual void Slot0() = 0;
 };
 
-class CTournament : public CTaskBase
+class CB3TurnBasedCrashChallenge : public CTaskBase
 {
 public:
     virtual void Slot0();               // 0x0002D7B0 reset (also slot 2)

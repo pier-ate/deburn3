@@ -16,7 +16,7 @@ public:
     virtual bool Slot7();                       // 0x171100
 
     // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h); this must call it qualified.
-    void Func_18DD20() { ((CModelBase *)this)->CModelBase::Slot2(); }
+    void Func_18DD20() { ((CB3RaceCar *)this)->CB3RaceCar::Slot2(); }
     static void __stdcall Func_1709F0(CB3AICar *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
     void Update1714C0();                        // 0x1714C0 (this=ECX)
     void Func_1712E0();                         // 0x1712E0 (this=EAX; called from Slot1 0x170820)

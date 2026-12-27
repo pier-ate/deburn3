@@ -1,4 +1,4 @@
-// Menu-flow state of the list of a driver's records and goals (C_vt_003AC1BC, g_menuFlow+0x300).
+// Menu-flow state of the list of a driver's records and goals (CB3MyBurnoutStatsState, g_menuFlow+0x300).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,8 +25,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x000691d0
-// Shows screen C_vt_003ABEB4 (g_screenMgr+0x10A0); its "back" result returns to state +0x2E8.
-void C_vt_003AC1BC::OnMessage(int msg, int a, int b, int c)
+// Shows screen CB3MyBurnoutRewardsStatsPage (g_screenMgr+0x10A0); its "back" result returns to state +0x2E8.
+void CB3MyBurnoutStatsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

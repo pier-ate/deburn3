@@ -1,4 +1,4 @@
-// Menu-flow state of choosing the cars for an event (C_vt_003AC1B8, g_menuFlow+0x120).
+// Menu-flow state of choosing the cars for an event (CB3CarSelectState, g_menuFlow+0x120).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -70,12 +70,12 @@ static __forceinline int EventCarClass(CgsID car)
     return cls;
 }
 
-// FUNCTION: 0x00066490 ?OnMessage@C_vt_003AC1B8@@
+// FUNCTION: 0x00066490 ?OnMessage@CB3CarSelectState@@
 // The car pick of an event: on enter, shows the first car; a screen result 0 stores the car on show in the
 // current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
 // state 0x4B8), result 3 steps back a slot or leaves to the mode's previous state. c = the pad.
 // Where EventView() is written instead of `ev`, and the order of the cases, must stay.
-void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
+void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CEventView &ev = EventView();
     CEventCars &cars = *(CEventCars *)&g_eventRequest;
@@ -193,7 +193,7 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00066ac0
 // Shows the car chosen for the current slot on the car-selection screen. EventView() must be written out at
 // every use.
-void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
+void CB3CarSelectState::ShowCar(CgsID car, int colour)
 {
     CgsID owner = 0;
     CarShow().m_phase = 0;

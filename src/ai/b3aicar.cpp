@@ -155,7 +155,7 @@ struct CAIDriverStartView
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
 bool CB3AICar::Slot0()
 {
-    if (!((CModelBase *)this)->CModelBase::Slot0())
+    if (!((CB3RaceCar *)this)->CB3RaceCar::Slot0())
         return false;
     if ((g_raceState.f10 | g_raceState.f0c) == 0)
         goto done;
@@ -221,7 +221,7 @@ void CB3AICar::Slot1()
             v->m_1be8 = krStartGap;
         }
     }
-    CModelBase::Slot1();
+    CB3RaceCar::Slot1();
     if (!v->m_seg || !v->m_car || !m_19a8)
         return;
     if (v->m_245e) {
@@ -488,7 +488,7 @@ void CPlannedCar::Slot9()
     }
 placed:
     m.Orthonormalise();
-    SetCarMatrix((CVtCar *)v->m_car, &m);
+    SetCarMatrix((CB3CollidingBody *)v->m_car, &m);
     CAIMoveCar *car = v->m_car;
     float diff = car->m_bc - v->m_23c4;
     float lim = g_aiTuning.m_outRangeSpeedDecreaseRate;
@@ -511,11 +511,11 @@ struct CAIVoiceFlag
 };
 
 // FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ
-// Claims an AI engine voice (as the shared C_vt_003B11C8::Slot7 does) and starts it; nothing to do
+// Claims an AI engine voice (as the shared CB3NetworkCar::Slot7 does) and starts it; nothing to do
 // until the race counters are set.
 bool CB3AICar::Slot7()
 {
-    C_vt_003B11C8 *car = (C_vt_003B11C8 *)this;
+    CB3NetworkCar *car = (CB3NetworkCar *)this;
     if ((g_raceState.f10 | g_raceState.f0c) == 0)   // the order of the two must stay
         return true;
     if (car->m_voice == 0) {
@@ -736,7 +736,7 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
 void CPlannedCar::Slot8(bool restart)
 {
     CB3AICar *car = (CB3AICar *)this;
-    ((C_vt_003B11C8 *)this)->C_vt_003B11C8::Slot8(restart);
+    ((CB3NetworkCar *)this)->CB3NetworkCar::Slot8(restart);
     if (restart) {
         car->m_19c0.v = _mm_setzero_ps();
         car->m_19d0.v = _mm_setzero_ps();

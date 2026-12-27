@@ -106,7 +106,7 @@ extern float g_flareGreenLift;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
                                     &g_statusTable.m_rec924.busy, &g_statusTable.m_lock4[1].busy, &g_statusTable.m_lock4[0].busy };
 
@@ -210,7 +210,7 @@ static float g_dirIn[3], g_angOut, g_radOut;
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexC;  extern int g_sunTexB;  extern int g_sunTexA;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
@@ -239,7 +239,7 @@ void CIdList::GetTrackPath(char *out, CgsID id)
     g_fp();
 }
 // 0x23870 / 0x23B00: this=ECX, args on the stack (ret 8 / ret 4).
-int C_vt_003AAE48::TryLock(int type, int index)
+int CB3MemoryManagerXBox::TryLock(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -247,7 +247,7 @@ int C_vt_003AAE48::TryLock(int type, int index)
     g_fp();
     return type + index;
 }
-int C_vt_003AAE48::GetValue(int type)
+int CB3MemoryManagerXBox::GetValue(int type)
 {
     CONV_STACK(type);
     g_sink = (int)this;

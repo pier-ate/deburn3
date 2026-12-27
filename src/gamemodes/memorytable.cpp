@@ -1,6 +1,6 @@
 // The table of the game's big memory areas, g_statusTable (vtable 0x3AAE48): three blocks of memory cut into pieces for tracks,
 // cars, sounds and so on, each piece with a lock (who may use it, is it being loaded). It adds six locks (types 4 and 0x1D-0x20)
-// to CStatusTable (game/statustable.h). Also the start of the save flow (vtable 0x3AAE28).
+// to CB3MemoryManager (game/statustable.h). Also the start of the save flow (vtable 0x3AAE28).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -46,7 +46,7 @@ static inline int TryAcquireInline(CLock &lock, int id)
 
 // FUNCTION: 0x00022ef0
 // Caller 0x18660: g_saveFlow.Init(...). Enters the idle state (SetState written out).
-void C_vt_003AAE28::Init(int context, const CStateEntry *table, CStateClock *clock)
+void CB3MemCardMasterFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
     CState *next = FindState(kSaveFlowIdle);
@@ -75,7 +75,7 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
 // Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
 // are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
 // two modes.
-void C_vt_003AAE48::V00()
+void CB3MemoryManagerXBox::V00()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
     mode = -1;
@@ -139,7 +139,7 @@ void C_vt_003AAE48::V00()
 }
 
 // FUNCTION: 0x000237d0
-void C_vt_003AAE48::V01()
+void CB3MemoryManagerXBox::V01()
 {
     XPhysicalFree(m_buffers[0]);
     XPhysicalFree(m_buffers[1]);
@@ -147,9 +147,9 @@ void C_vt_003AAE48::V01()
 }
 
 // FUNCTION: 0x00023800
-void C_vt_003AAE48::Update()
+void CB3MemoryManagerXBox::Update()
 {
-    CStatusTable::Update();
+    CB3MemoryManager::Update();
     if (m_lock1D.busy > 0)
         m_lock1D.busy--;
     if (m_lock1E.busy > 0)
@@ -165,7 +165,7 @@ void C_vt_003AAE48::Update()
 }
 
 // FUNCTION: 0x00023870
-int C_vt_003AAE48::TryLock(int type, int index)
+int CB3MemoryManagerXBox::TryLock(int type, int index)
 {
     switch (type) {
     case 0x1D:
@@ -184,12 +184,12 @@ int C_vt_003AAE48::TryLock(int type, int index)
         else
             return m_lock4[0].TryAcquire(mode);
     default:
-        return CStatusTable::TryLock(type, index);
+        return CB3MemoryManager::TryLock(type, index);
     }
 }
 
 // FUNCTION: 0x000239e0
-void C_vt_003AAE48::SetDone(int type, int index)
+void CB3MemoryManagerXBox::SetDone(int type, int index)
 {
     switch (type) {
     case 0x1D:
@@ -213,7 +213,7 @@ void C_vt_003AAE48::SetDone(int type, int index)
             m_lock4[0].busy = kStatusDone;
         break;
     default:
-        CStatusTable::SetDone(type, index);
+        CB3MemoryManager::SetDone(type, index);
         break;
     }
 }
@@ -222,7 +222,7 @@ void C_vt_003AAE48::SetDone(int type, int index)
 // Slot 5: for type 0xD, the id of the first record of the current mode's group when that group
 // is unowned or owned by the current mode; 0 otherwise. Non-virtual here: the base declares slot 5 as void V05().
 // Must stay: the early `return 0`s and the local copy of mode.
-int C_vt_003AAE48::GetOwnerValue(int type, int index)
+int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 {
     if (type != 0xD)
         return 0;
@@ -238,7 +238,7 @@ int C_vt_003AAE48::GetOwnerValue(int type, int index)
 }
 
 // FUNCTION: 0x00023b00
-int C_vt_003AAE48::GetValue(int type)
+int CB3MemoryManagerXBox::GetValue(int type)
 {
     switch (type) {
     case 0x1D:
@@ -257,13 +257,13 @@ int C_vt_003AAE48::GetValue(int type)
         else
             return m_lock4[0].size;
     default:
-        return CStatusTable::GetValue(type);
+        return CB3MemoryManager::GetValue(type);
     }
 }
 
-C_vt_003AAE48 g_statusTable;                             // 0x003F9CC0
+CB3MemoryManagerXBox g_statusTable;                             // 0x003F9CC0
 // Its vtable 0x3AAE48. Slot 5 is GetOwnerValue 0x23AB0 (declared outside the vtable, gamemodes/memorytable.h); the base's slots 0
 // and 1 stand only in the base's own vtable, which nothing uses.
-#pragma comment(linker, "/alternatename:?V05@CStatusTable@@UAEXXZ=?GetOwnerValue@C_vt_003AAE48@@QAEHHH@Z")
-#pragma comment(linker, "/alternatename:?V00@CStatusTable@@UAEXXZ=?V00@C_vt_003AAE48@@UAEXXZ")
-#pragma comment(linker, "/alternatename:?V01@CStatusTable@@UAEXXZ=?V01@C_vt_003AAE48@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?V05@CB3MemoryManager@@UAEXXZ=?GetOwnerValue@CB3MemoryManagerXBox@@QAEHHH@Z")
+#pragma comment(linker, "/alternatename:?V00@CB3MemoryManager@@UAEXXZ=?V00@CB3MemoryManagerXBox@@UAEXXZ")
+#pragma comment(linker, "/alternatename:?V01@CB3MemoryManager@@UAEXXZ=?V01@CB3MemoryManagerXBox@@UAEXXZ")

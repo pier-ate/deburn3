@@ -54,17 +54,17 @@ typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 // The third kind of racer (table 0x3B11C8), which resets an input record before loading its model: probably a
 // network player.
 class CVehicleAudioAI;
-class C_vt_003B11C8 : public CModelBase         // slots 3, 5 and 6: vehicle/modelbase.h
+class CB3NetworkCar : public CB3RaceCar         // slots 3, 5 and 6: vehicle/modelbase.h
 {
 public:
-    virtual bool Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls CModelBase::Slot0
+    virtual bool Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls CB3RaceCar::Slot0
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot4();
     virtual bool Slot7();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
     virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
 
-    // 0x18D0E0 (the .bgv loader) is CModelBase::Slot0 (vehicle/modelbase.h): call it qualified through a cast.
+    // 0x18D0E0 (the .bgv loader) is CB3RaceCar::Slot0 (vehicle/modelbase.h): call it qualified through a cast.
 
     char    m_pad04[0x179C - 4];
     int     m_179c;                             // +0x179C

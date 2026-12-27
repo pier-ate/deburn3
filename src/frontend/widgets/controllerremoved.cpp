@@ -40,7 +40,7 @@ __declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feFade.m_next
 
 // FUNCTION: 0x000c2d90
 // Registers the widget (2 layers). +0x50 and +0x150 hold the two texts.
-void C_vt_003AB4B8::Init()
+void CB3ControllerRemovedComponent::Init()
 {
     Register(2);
     m_backdrop = 0;
@@ -55,7 +55,7 @@ void C_vt_003AB4B8::Init()
 // FUNCTION: 0x000c2df0
 // Slot 0: shows or removes the message of each player as the controller goes or comes back; closes all once every active
 // controller is there.
-void C_vt_003AB4B8::Slot0(int arg)
+void CB3ControllerRemovedComponent::Slot0(int arg)
 {
     if (!m_disabled && !g_game.input.ActivePadsConnected()) {
         if (!m_backdrop)
@@ -85,7 +85,7 @@ void C_vt_003AB4B8::Slot0(int arg)
 
 // FUNCTION: 0x000c2ed0
 // Removes everything. p[-2] is the frame (m_frame) that belongs to the text *p; the loop must have this form.
-void C_vt_003AB4B8::Reset()
+void CB3ControllerRemovedComponent::Reset()
 {
     CONV_STACK_THIS();
     m_active = false;
@@ -121,7 +121,7 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
 // FUNCTION: 0x000c2fc0
 // Makes the message for player `slot`: text 1 of the text bank with the number of the controller `car`, counted from 1, and
 // a black field behind it. The struct SBadgeView and `params` must stay as they are.
-void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
+void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
 {
     int layer = m_layer + 1;
     int texture = g_feFade.m_texDict.m_textureId;
@@ -163,7 +163,7 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
 }
 
 // FUNCTION: 0x000c3260
-void C_vt_003AB4B8::FreeEntry(unsigned char slot)
+void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
 {
     int layer = m_layer + 1;
     if (m_label[slot]) {
@@ -176,7 +176,7 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 
 // FUNCTION: 0x000c32a0
 // A half-transparent black rectangle over the whole screen.
-void C_vt_003AB4B8::MakeBackdrop()
+void CB3ControllerRemovedComponent::MakeBackdrop()
 {
     int texture = g_feFade.m_texDict.m_textureId;   // must be a local
     CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer);

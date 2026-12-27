@@ -1,4 +1,4 @@
-// Menu-flow state that shows the title of the result after an event (C_vt_003AC1E8, g_menuFlow+0x210).
+// Menu-flow state that shows the title of the result after an event (CB3EventFinishedState, g_menuFlow+0x210).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +27,7 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000672c0
-void C_vt_003AC1E8::OnMessage(int msg, int a, int b, int c)
+void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (msg) {

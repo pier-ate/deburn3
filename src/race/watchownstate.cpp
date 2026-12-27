@@ -30,15 +30,15 @@ static const CgsID kState11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kState14      = 0xBA38E82B9CC11F7Fui64;
 static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 
-#include "race/flowstates.h"     // C_vt_003AA0DC
+#include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
 // FUNCTION: 0x00168bf0
 // Watches the flow's own racer on ENTER (sub-state 8 with m_b80 set), and maps the NOTIFY codes to camera states
 // (the order of the inner cases must stay; jump table 0x168CC0).
-void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
 {
     unsigned code = msg;    // must be switched on as unsigned
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (code) {
     case STATEMSG_ENTER: {
         flow->m_b80 = 1;

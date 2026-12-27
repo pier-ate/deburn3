@@ -1,4 +1,4 @@
-// The title screen (C_vt_003ABF14): waits for the A button, and leaves by itself after 90 s without input.
+// The title screen (CB3TitleScreenPage): waits for the A button, and leaves by itself after 90 s without input.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -63,16 +63,16 @@ static __forceinline void SplashSetupFullW(CFeSpriteDef *spr, const CVec2 *ancho
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-static __forceinline bool SplashRealignW(C_vt_003AB510 *w)
+static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 {
     return w->Func_EE710();
 }
 
-// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVC_vt_003ABF14@@@Z
+// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVCB3TitleScreenPage@@@Z
 // Opens the title screen: makes it the current screen (phase 0), stamps the four pads' idle clocks,
 // sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
 // The loop counters must be char.
-bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
+bool __stdcall Func_8D790(CB3TitleScreenPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -117,11 +117,11 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@
+// FUNCTION: 0x0008da30 ?Slot0@CB3TitleScreenPage@@
 // The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
-void C_vt_003ABF14::Slot0()
+void CB3TitleScreenPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

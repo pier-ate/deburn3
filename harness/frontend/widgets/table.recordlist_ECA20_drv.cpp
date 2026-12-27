@@ -24,8 +24,8 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // g_feTextLimitNarrow: defined in src/frontend/widgets/recordlist.cpp (tools/datadefs.py)
 int g_feSelectSink;
 void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font,&g_feFade.m_black };
-C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
-// Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
+CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
+// Globals of 0xEA220 CB3TabbedDisplayComponent::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
 
 #include "gamemodes/racestats.h"
@@ -43,7 +43,7 @@ PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids7);
 typedef void (CB3TableComponent::*PFN_ED140)();
 PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 
-// Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
+// Stand-ins for the callees of 0xEAA10 CB3TabbedDisplayComponent::Select (now defined in src).
 
 // 0x00571BD0 (f42i: one CVec2, was two floats)
 CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
@@ -177,7 +177,7 @@ static __declspec(noinline) void EbeCaller(int page)
 
 // 0xEAC60 calls 0xEB5E0 as (titles=EAX, 3=EDX, w, 5, four local arrays, 0) with the arrays in its frame.
 extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
-void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
 static __declspec(noinline) void Eb5CallerA(int row)
@@ -194,7 +194,7 @@ static __declspec(noinline) void Eb5CallerA(int row)
 // a second driver site, the tail-jump one (esc156).
 __declspec(noinline) void ReleaseTailSite()
 {
-    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();
+    g_widgetMgr.m_w5B58.CB3TabbedDisplayComponent::Release();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry_widgets_007_ECA20(int row, int flag)
@@ -207,8 +207,8 @@ extern "C" __declspec(dllexport) void HarnessEntry_widgets_007_ECA20(int row, in
     g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
     g_widgetMgr.m_w5B58.SelectPrev();
     g_widgetMgr.m_w5B58.SelectNext();
-    { static C_vt_003AB520 *volatile s_vp = &g_widgetMgr.m_w5B58; s_vp->Slot0(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
-    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
+    { static CB3TabbedDisplayComponent *volatile s_vp = &g_widgetMgr.m_w5B58; s_vp->Slot0(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
+    g_widgetMgr.m_w5B58.CB3TabbedDisplayComponent::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
     ReleaseTailSite();
     g_ssSink[8] = (int)FeFitText(g_table, row, 0, g_text);
     g_ssSink[9] = (int)FeFitText(g_table, row, 1, g_text);

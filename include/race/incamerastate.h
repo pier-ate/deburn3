@@ -4,7 +4,7 @@
 #include "cg1/statemachine.h"
 #include "core/random.h"
 
-class C_vt_003A9398 : public CState
+class CB3PlayerCameraStateInGame : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);

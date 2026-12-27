@@ -182,7 +182,7 @@ void *volatile harness_escape_feLoaderVt[] = { &g_feLoaderVt };
 // CB3FrontEnd::Reset (0x14760) callees and globals.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 extern const char *g_feMovieGroup;                     // 0x3C8388

@@ -1,4 +1,4 @@
-// p318: callee and global stand-ins for C_vt_003A9170::V02 (0x26050).
+// p318: callee and global stand-ins for CB3OfflineSingleCrashLogic::V02 (0x26050).
 #define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/conv.h"

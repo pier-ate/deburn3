@@ -1,4 +1,4 @@
-// The Xbox Live sign-in / account screen C_vt_003ABE34 (g_screenMgr+0x684C; entry 0xB3020, slot 0
+// The Xbox Live sign-in / account screen CB3OnlineSignInPageStorage (g_screenMgr+0x684C; entry 0xB3020, slot 0
 // 0xB31D0). Source: src/frontend/online/signin.cpp.
 #ifndef FRONTEND_ONLINE_SIGNIN_H
 #define FRONTEND_ONLINE_SIGNIN_H
@@ -8,7 +8,7 @@
 // Maps a lobby error category to the screen's message group (0xB2FB0, kind in EAX).
 int OnlineMessageGroup(unsigned kind);
 
-class COnlineScreen3ABE34 : public CScreen
+class CB3OnlineSignInPage : public CScreen
 {
 public:
     void Slot0();                       // 0xB31D0
@@ -40,7 +40,7 @@ public:
     int  m_38c;                         // +0x38C
     int  m_390;                         // +0x390
 };
-typedef char CheckSize_COnlineScreen3ABE34[sizeof(COnlineScreen3ABE34) == 0x394 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 ? 1 : -1];
 
 // The "go back" prompt shared by the screen's states (0xB4520, no arguments).
 void OnlineShowBackPrompt();

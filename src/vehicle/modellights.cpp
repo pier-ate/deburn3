@@ -70,7 +70,7 @@ void CVehicleModelSet::UpdateLights(int player)
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
     if (g_game.current->mode) {
-        CB3GameMode *mode = g_game.current->mode;     // must be a local
+        CB3StageLogic *mode = g_game.current->mode;     // must be a local
         flags = ((CLightRules *)mode)->LightFlags();
     } else
         flags = 0;

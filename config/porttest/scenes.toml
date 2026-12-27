@@ -175,9 +175,9 @@ wait racestep>=900
 # original: both sides then play a fresh profile.
 newprofile = """
 timeout 3000
-wait screen=+0x37F8                 # the intro movies (C_vt_003AC06C): A skips them, as the xemu macro does
+wait screen=+0x37F8                 # the intro movies (CB3PlayVideoPage): A skips them, as the xemu macro does
 press a until screen=+0x31E4 every 75 tries 12
-wait screen=+0x31E4                 # the title (C_vt_003ABF14)
+wait screen=+0x31E4                 # the title (CB3TitleScreenPage)
 mark title
 frames 180
 shot title 25 2                     # the backdrop movie's clock 2936..3736 ms (the original's halt shot: 3036)
@@ -192,7 +192,7 @@ press a                             # NO -> 'Autosave will be disabled. Are you 
 frames 150
 cursor 0x55682C/2 0 up down         # the box's cursor (0 = YES)
 frames 20
-press a until screen=+0x0 every 150        # the main menu (C_vt_003ABFEC)
+press a until screen=+0x0 every 150        # the main menu (CB3MainMenuPage)
 wait phase=5
 mark mainmenu
 """
@@ -280,7 +280,7 @@ pin 0x559584 0
 # (agent 51) Eliminator's first elimination forced early: AI racer 1 (racers[1] = 0x73F190, its CRaceProgress at
 # +0x10D0 = 0x740260 with the player's layout) gets the everywhere-gate as its lap gate (+0x294 0x7404F4, split
 # counters +0x2DC / +0x2E0 = 0x74053C / 0x740540 at 0) for a few Swaps after GO: it laps at once, the mode's lap end
-# (C_vt_003A9D50::V26 0x24E30) removes the unique last by lap, the player held at lap -5 (eliminated). The card then
+# (CB3OfflineLapEliminatorLogic::V26 0x24E30) removes the unique last by lap, the player held at lap -5 (eliminated). The card then
 # comes ~8 s into the race instead of ~100 s, inside the window where both builds still drive the same race.
 el_lap = """
 pin 0x7404F4 0x559580
@@ -321,7 +321,7 @@ frames 150
 """
 
 # Eliminator: racer 0's lap (progress +0x14, 0x73B2B4) held at -5, so the player is the field's unique last when the
-# first lap ends and the mode eliminates it (C_vt_003A9D50::V26 0x24E30, src/gamemodes/crashmode.cpp)
+# first lap ends and the mode eliminates it (CB3OfflineLapEliminatorLogic::V26 0x24E30, src/gamemodes/crashmode.cpp)
 eliminated = """
 pin 0x73B2B4 0xFFFFFFFB
 """
@@ -406,7 +406,7 @@ poke 0x4AE218/2 0
 # Synchronised intros, turntables and movies (agent 50, port-testing.md). The ORIGINAL's side as one-time code
 # patches (xemu pokes; written once, kept for the run):
 # - the flow cameras' variant: EnterCrash 0x169390 seeds a CRandom from the performance counter's low dword at every
-#   race start and picks the race intro fly-by / crash camera variant (CPlayerFlow +0x408, 0..11) from it. 0x1693A6
+#   race start and picks the race intro fly-by / crash camera variant (CB3PlayerCameraManager +0x408, 0..11) from it. 0x1693A6
 #   `mov edx,[esp+8]` (8B 54 24 08) -> `xor edx,edx; nop; nop`: the low dword is 0, as the port's B3_CRASHSEED=0
 #   (porttest sets it in every virtual-clock run).
 xemu_crash_seed0 = """
@@ -437,7 +437,7 @@ frames 120
 
 # (wb10) the race progress of the player and the five AI drivers: racer 0's split (g_raceState.racerPool[0] +0x18D0),
 # then per AI driver (g_raceState.aiDrivers 0x73F190, stride 0x2470) its split (+0x18D0) and its gap to racer 0
-# (+0x18A4: racer 0's race distance minus its own, UpdateRacerGaps 0x18E0E0; C_vt_003A99A8::V67 0x25500 re-places
+# (+0x18A4: racer 0's race distance minus its own, UpdateRacerGaps 0x18E0E0; CB3OfflineRoadRageLogic::V67 0x25500 re-places
 # an AI driver whose gap passes 140)
 far_ai_peeks = """
 peek 0x4D4788
@@ -479,7 +479,7 @@ poke 0x749C4A/1 0
 # main menu -> SINGLE EVENT: SELECT MODE (cursor on RACE)
 single_event = """
 cursor 0x5593A4/2 1 up down         # the main menu's cursor (g_screenMgr +0x14): 1 = SINGLE EVENT
-press a until screen=+0x214 every 120      # SELECT MODE (C_vt_003ABE1C)
+press a until screen=+0x214 every 120      # SELECT MODE (CB3GenericVSelectPage)
 wait phase=5
 frames 180
 shot se_mode 3 24
@@ -684,7 +684,7 @@ suite = ["quick", "full"]
 script = """
 use newprofile
 cursor 0x5593A4/2 4 up down
-press a until screen=+0x2F0 every 120       # DRIVER DETAILS (C_vt_003ABEE4); its cursor: the screen's dword +4
+press a until screen=+0x2F0 every 120       # DRIVER DETAILS (CB3MyBurnoutPage); its cursor: the screen's dword +4
 wait phase=5
 use dd_page0
 use dd_page1
@@ -822,12 +822,12 @@ option_marks = ["race"]
 script = """
 use newprofile
 use single_event
-press a until screen=+0x2340 every 120      # SELECT OPTIONS (C_vt_003ABF1C)
+press a until screen=+0x2340 every 120      # SELECT OPTIONS (CB3SingleEventGameOptionsPage)
 wait phase=5
 frames 180
 shot se_options 3 24
 use turntable_hold                          # the turntable at 180 deg, as the patched original (xemu_turntable_hold)
-press a until screen=+0x2B8 every 120       # SELECT CAR (C_vt_003AC044)
+press a until screen=+0x2B8 every 120       # SELECT CAR (CB3CarSelectPage)
 wait phase=5
 frames 180
 shot car_select 3 24
@@ -900,7 +900,7 @@ suite = ["full"]
 script = """
 use newprofile
 use single_event_mode3
-press a until screen=+0x3304 every 120      # JUNCTION SELECTION (C_vt_003ABEBC)
+press a until screen=+0x3304 every 120      # JUNCTION SELECTION (CB3CrashJunctionSelectPage)
 wait phase=5
 frames 180
 shot junction 3 24
@@ -916,7 +916,7 @@ wait task=race                              # after the CRASH TRAINING video (a 
 unpin 0x4D1FD8
 unpin 0x4D1FDC
 timeout 6000
-wait screen=+0xC14                          # the junction's intro card (C_vt_003AC00C)
+wait screen=+0xC14                          # the junction's intro card (CB3CrashIntroPage)
 frames 120
 shot crash_intro 3 24
 press a until screen!=+0xC14 every 120
@@ -928,7 +928,7 @@ wait racestep>=600
 shot crash_drive 3 2
 mark crash_wait
 wait hudhidden
-wait screen=+0xD90 timeout 8000              # the results screen (C_vt_003AC0A4): the score over the crash
+wait screen=+0xD90 timeout 8000              # the results screen (CB3CrashAftermathPage): the score over the crash
 release all
 frames 120
 shot crash_score 3 24
@@ -1225,7 +1225,7 @@ frames 200
 press a until screen=+0xD28 every 150      # the finish card -> RACE RESULTS ('N new events unlocked')
 frames 150
 shot unlocked
-press a until screen=+0x3174 every 150     # CONTINUE -> the autosave (C_vt_003ABE4C): CSaveGame::Save of the record
+press a until screen=+0x3174 every 150     # CONTINUE -> the autosave (CB3AutoSavePage): CSaveGame::Save of the record
 wait mem:0x55682A/2==1 timeout 1200        # the 'Autosaving' box
 frames 300
 shot autosaved                      # 'Autosave successful'

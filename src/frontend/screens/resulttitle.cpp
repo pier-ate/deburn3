@@ -1,4 +1,4 @@
-// The first screen after the finish line (C_vt_003ABE6C, g_screenMgr+0x0D10): the title of the result with the medal, while
+// The first screen after the finish line (CB3EventFinishedPage, g_screenMgr+0x0D10): the title of the result with the medal, while
 // the result is added to the profile.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -56,7 +56,7 @@ struct CTimedScreenView
 // FUNCTION: 0x00076010
 // Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
 // the mode, either schedules the result commit or runs Func_76110 at once.
-bool C_vt_003ABE6C::Activate()
+bool CB3EventFinishedPage::Activate()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -90,10 +90,10 @@ bool C_vt_003ABE6C::Activate()
     return true;
 }
 
-// FUNCTION: 0x00076110 ?Func_76110@C_vt_003ABE6C@@QAEXXZ
+// FUNCTION: 0x00076110 ?Func_76110@CB3EventFinishedPage@@QAEXXZ
 // Arms the leave timer, shows the result's title with the medal and opens the widgets; with two players or
 // teams it only sets the timer. The layers must be read from g_widgetMgr.m_w0000, not through `fader`.
-void C_vt_003ABE6C::Func_76110()
+void CB3EventFinishedPage::Func_76110()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
@@ -151,7 +151,7 @@ void C_vt_003ABE6C::Func_76110()
 // FUNCTION: 0x00076270
 // While waiting: commits the race result when the commit time has passed (the local player's
 // place, then the next front-end request), leaves when the leave timer runs out, or on accept.
-void C_vt_003ABE6C::Slot0()
+void CB3EventFinishedPage::Slot0()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (view->m_08 > 0.0f) {

@@ -28,8 +28,8 @@ struct SGameOptions
     char  steerX;                       // +0x30 (0x4AE1D0) signed, *0.0075 into 0x4D6198
     char  steerY;                       // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
     char  pad32[0x39 - 0x32];
-    signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (C_vt_003ABFD4, signed compares)
-    bool  m_3A;                         // +0x3A (0x4AE1DA) custom soundtrack on (C_vt_003ABED4)
+    signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (CB3MyBurnoutSettingsAudioPage, signed compares)
+    bool  m_3A;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
     char  pad3B[0x3D - 0x3B];
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
     bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
@@ -147,20 +147,20 @@ typedef char CheckSize_CSaveJob[sizeof(CSaveJob) == 0x78 ? 1 : -1];      // the 
 
 // Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
 // The Inits are the classes' own (gamemodes/saveflow.h), called directly.
-class CSaveFlow : public C_vt_003AAE28           // 0x3F9BA0, vtable 0x3AAE28
+class CSaveFlow : public CB3MemCardMasterFSM           // 0x3F9BA0, vtable 0x3AAE28
 {
 public:
     void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22EF0
     {
-        C_vt_003AAE28::Init(context, table, clock);
+        CB3MemCardMasterFSM::Init(context, table, clock);
     }
 };
-class CSaveFlowMaster : public C_vt_003AAE00     // 0x3F9A30, vtable 0x3AAE00
+class CSaveFlowMaster : public CB3MemCardSlaveFSM     // 0x3F9A30, vtable 0x3AAE00
 {
 public:
     void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22660
     {
-        C_vt_003AAE00::Init(context, table, clock);
+        CB3MemCardSlaveFSM::Init(context, table, clock);
     }
 };
 

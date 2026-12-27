@@ -29,8 +29,8 @@ CFrontEndRequest g_frontEndRequest;
 void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_block73B8A0,
                                   &g_fe_5A3759, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_19fd };
 
-void C_vt_003ABE6C::Slot1() {}
-C_vt_003ABE6C g_screen;
+void CB3EventFinishedPage::Slot1() {}
+CB3EventFinishedPage g_screen;
 
 // The mode object at g_session+0x1B8: only slot 37 (+0x94) is called here.
 #define MODE_SLOT(n) void CModeIface::Slot##n() { g_ssClob(); }
@@ -78,7 +78,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 bool CB3PostEventComponent::Func_E5390() { g_ssSink[3] = (int)this; g_ssClob(); return true; }
 // 0xC4170 (this=ESI): holds a 16-aligned object (the game's frame is `and esp,-16`).
 static CVec4 *volatile g_be6cAligned;
-bool C_vt_003AB4B0::Func_C4170()
+bool CB3EventFinishedComponent::Func_C4170()
 {
     CVec4 v; v.x = 1.0f;
     g_be6cAligned = &v;

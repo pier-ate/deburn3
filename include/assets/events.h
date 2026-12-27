@@ -48,7 +48,7 @@ int        GetRegionCourseStatus(int region, int course, SProfileRecord *profile
 int        FindTrackIndex(CgsID id);                    // 0x00158640 (cdecl; camera/tracktables.h)
 
 // Text ids of the track variants' names (0x0039ECE0, parallel to g_trackVariants). Only read
-// inline: C_vt_003AB568::BuildList (0xCB36B) and 0xB46AE.
+// inline: CB3HSelectComponent::BuildList (0xCB36B) and 0xB46AE.
 extern const int        g_trackVariantNameIds[kNumTrackVariants];  // 0x0039ECE0
 inline int GetTrackVariantNameId(int index)
 {

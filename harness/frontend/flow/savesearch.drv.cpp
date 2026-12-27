@@ -8,7 +8,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -50,7 +50,7 @@ void CPopupView::Start()
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_clob(); g_sink[6] = 1; g_clob(); }
 
-C_vt_003AC1F8 g_state4F0;
+CB3BootMemoryCardState g_state4F0;
 CPopupView *volatile g_otherPopup;      // a second `this`, so the stand-ins keep it as a parameter
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)

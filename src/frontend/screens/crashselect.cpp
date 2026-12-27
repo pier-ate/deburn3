@@ -200,17 +200,17 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     StartSlideBar(w, 0.0f);
 }
 
-static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, bool locked)
+static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const UTF16 *text, bool locked)
 {
     item->text = text;
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z
+// FUNCTION: 0x00073ce0 ?Start@CB3CrashJunctionSelectPage@@QAE_N_NHHH@Z
 // Opens the screen: the 100 junctions (after an optional "random" row) with their texts and lock flags, the title
 // (one of three, or with the number a + 1 in it), the menu bar and the prompts.
 // `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
-bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
@@ -280,7 +280,7 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 // FUNCTION: 0x00074450
 // The screen's update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
 // Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
-void C_vt_003ABEBC::Slot0()
+void CB3CrashJunctionSelectPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

@@ -1,5 +1,5 @@
 // A screen of the driver details that shows one of three collections as a row of pictures with a text
-// (C_vt_003AC03C, g_screenMgr+0x1090). m_mode (+4) says which. g_feLobby is that row, not a lobby.
+// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_mode (+4) says which. g_feLobby is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,15 +38,15 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 
 // This screen's member at +4 (the class has only m_data there).
-static inline int &Mode(C_vt_003AC03C *s) { return *(int *)((char *)s + 4); }
+static inline int &Mode(CB3MyBurnoutRewardsHeadlinesPage *s) { return *(int *)((char *)s + 4); }
 
 // 0xD6160 / 0xD61E0 (rewardimage.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
 const unsigned short *ModeTextOn(int index, int mode);
-const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget);
+const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget);
 
 // FUNCTION: 0x00081090
 // Becomes the current screen and shows the first entry of the collection `mode`.
-bool C_vt_003AC03C::Show(int mode)
+bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(mode);
@@ -68,9 +68,9 @@ bool C_vt_003AC03C::Show(int mode)
     return true;
 }
 
-// FUNCTION: 0x00081140 ?Slot0@C_vt_003AC03C@@UAEXXZ
+// FUNCTION: 0x00081140 ?Slot0@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
-void C_vt_003AC03C::Slot0()
+void CB3MyBurnoutRewardsHeadlinesPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -109,14 +109,14 @@ void C_vt_003AC03C::Slot0()
 
 // FUNCTION: 0x00081290
 // Slot 1: clears the word at g_widgetMgr+0x5D38 (inside m_w5D20, 0x18 past its start).
-void C_vt_003AC03C::Slot1()
+void CB3MyBurnoutRewardsHeadlinesPage::Slot1()
 {
     *(int *)((char *)&g_widgetMgr + 0x5D38) = 0;
 }
 
 // FUNCTION: 0x000812a0
 // Sets the collection and its title.
-void C_vt_003AC03C::Func_812A0(int mode)
+void CB3MyBurnoutRewardsHeadlinesPage::Func_812A0(int mode)
 {
     Mode(this) = mode;
     switch (mode) {
@@ -134,7 +134,7 @@ void C_vt_003AC03C::Func_812A0(int mode)
 
 // FUNCTION: 0x00081320
 // Shows the picture and the text of entry `index`; both depend on the entry's flag (probably: already won).
-void C_vt_003AC03C::Func_81320(int index)
+void CB3MyBurnoutRewardsHeadlinesPage::Func_81320(int index)
 {
     unsigned char flag;
     if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))

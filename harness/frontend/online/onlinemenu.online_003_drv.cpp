@@ -13,7 +13,7 @@ void *volatile g_escape57C390[] = { &g_fe_57C390 };    // esc286: the game reads
 #define ONL_BUDDY
 #define ONL_LEAVEGAME
 #include "online_standins.h"
-extern COnlineScreen3ABDFC g_screen4BC0;
+extern CB3OnlineMenuPage g_screen4BC0;
 
 // esc160: the game activates this screen from flow states that are aligned and align for the call (0x6E730
 // realigns, 0x6EA50 pads); a provider like them.

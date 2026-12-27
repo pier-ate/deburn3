@@ -20,11 +20,11 @@ void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_4
                                 &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_19fd };
 
 // 0xCB560 (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
+void CB3ImageRowComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3ImageRowComponent::Slot0(int arg) { g_ssSink[1] = arg; }
 
-void C_vt_003ABE9C::Slot1() {}
-C_vt_003ABE9C g_screen;
+void CB3MyBurnoutRewardsPage::Slot1() {}
+CB3MyBurnoutRewardsPage g_screen;
 
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
 static volatile int g_9CSink[8];

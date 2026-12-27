@@ -1,4 +1,4 @@
-// The online option-list screen C_vt_003AC094 (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/
+// The online option-list screen CB3OnlinePlayerStatsPageStorage (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/
 // online/playerstats.cpp, 0xAE320-0xAF4D0): a scrolling list of 15 captions drawn as seven rows
 // around the selected one.
 #ifndef FRONTEND_ONLINE_PLAYERSTATS_H
@@ -94,7 +94,7 @@ typedef char CheckSize_CIconCell[sizeof(CIconCell) == 0x30 ? 1 : -1];
 struct CTexture;
 
 
-class COnlineScreen3AC094 : public CScreen
+class CB3OnlinePlayerStatsPage : public CScreen
 {
 public:
     void Slot0();

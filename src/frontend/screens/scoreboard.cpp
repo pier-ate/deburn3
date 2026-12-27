@@ -1,4 +1,4 @@
-// The score board of an online event (class C_vt_003ABFC4): one row per player, name and score, best score first.
+// The score board of an online event (class CB3CrashResultsPage): one row per player, name and score, best score first.
 #define OWN_g_textBank            // must stay
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -86,7 +86,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
-void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);    // 0x759F0 (screen on the stack, ret 4)
+void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);    // 0x759F0 (screen on the stack, ret 4)
 
 // The copy of a CFeTextRecord, inlined. The pairs at +0x10/+0x18/+0x30 must be copied as CVec2, +0x40 as a float.
 static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *o)
@@ -110,15 +110,15 @@ static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
     IntToWStr(p, n, 0, g_thousandSep);
 }
 int CompareResultEntries(const void *pa, const void *pb);
-void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);
+void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
-// FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@UAEXH@Z
+// FUNCTION: 0x000755e0 ?Slot2@CB3CrashResultsPage@@UAEXH@Z
 // Takes in a change of the board (ApplyDecrease), re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
-void C_vt_003ABFC4::Slot2(int arg)
+void CB3CrashResultsPage::Slot2(int arg)
 {
-    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
     if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
@@ -267,7 +267,7 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
 // Lays the board out: the number of rows, the column widths and gaps, the panel, and the header's last cell. That cell
 // shows the score to beat, or the leader's name once the first row has reached it.
 // The arm order (the name arm last, behind `if (0)`) and the store order of the columns must stay.
-void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
+void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
 {
     InitBoardLayout();
     void *mode = *(void **)((char *)g_session + 0x1B8);

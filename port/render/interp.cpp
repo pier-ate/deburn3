@@ -1435,7 +1435,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
     // the data range at the timer hook equals the option-off run's, apart from the flare ring above, the streaks'
     // vertex scratch past 0x4E1430 if ever used, and three w lanes of g_viewCamera's matrix 0x4D620C.. (the game's
     // own render leaves SSE garbage there); pc-port.md "60 Hz crash cameras: per-Swap code")
-    {0x4CFB20, 0x4D13C0},   // g_playerFlows (two CPlayerFlow, 0xC50 each): the w lanes of the flow cameras'
+    {0x4CFB20, 0x4D13C0},   // g_playerFlows (two CB3PlayerCameraManager, 0xC50 each): the w lanes of the flow cameras'
                             // matrices, which the extra frames' camera writes leave as NaN
     {0x4D6340, 0x4D63D0},   // g_boostEffectView (g_graphicsManager+0x1D0)
     {0x4D63E0, 0x4D6470},   // g_boostEffectView2 (split screen's second view)

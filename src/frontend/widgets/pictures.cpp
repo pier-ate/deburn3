@@ -29,7 +29,7 @@
 // FUNCTION: 0x000cb470
 // Shows `count` pictures. Picture i is the part d[i] to e[i] of texture g_feIconTextures[ids[i]], placed at a[i] with pivot
 // b[i] and size c[i] (all CVec2), in colour colours[i] (CVec4).
-bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a,
+bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids, const float *a,
                           const float *b, const float *c, const float *d, const float *e)
 {
     CONV_STACK_THIS();
@@ -52,7 +52,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
 
 // FUNCTION: 0x000cb560
 // Slot 1: takes the pictures off the screen. Must use FreeInline, not Free (0x1C68C0).
-void C_vt_003AB5B0::Release()
+void CB3ImageRowComponent::Release()
 {
     m_active = false;
     for (int i = 0; i < m_count; i++) {

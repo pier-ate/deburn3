@@ -16,7 +16,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -35,9 +35,9 @@ static void (*volatile g_clob)();
 static volatile int g_sink[24];
 
 // 0x921A0: this=EAX.
-bool COnlineScreen3ABF94::Activate() { g_sink[0] = (int)this; g_clob(); return true; }
+bool CB3OnlineBuddiesMenuPage::Activate() { g_sink[0] = (int)this; g_clob(); return true; }
 // 0xAF7B0: this on the stack (ret 4).
-bool COnlineScreen3ABE14::Activate()
+bool CB3OnlineReadMailMenuPage::Activate()
 {
     CONV_STACK_THIS();
     g_sink[1] = (int)this;
@@ -45,16 +45,16 @@ bool COnlineScreen3ABE14::Activate()
     return true;
 }
 // 0x92B30: this=EAX.
-void COnlineScreen3ABF94::PollNameEntry() { g_sink[2] = (int)this; g_clob(); }
+void CB3OnlineBuddiesMenuPage::PollNameEntry() { g_sink[2] = (int)this; g_clob(); }
 // 0x92E70: this=ESI.
-void COnlineScreen3ABF94::CloseBusyDialog()
+void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
 {
     g_clob();
     g_sink[3] = (int)this;
     g_sink[4] = (int)this;
 }
 // 0xAF9E0: this=EBX (two other callee-saved locals take ESI/EDI).
-void COnlineScreen3ABE14::SendEnteredText()
+void CB3OnlineReadMailMenuPage::SendEnteredText()
 {
     int x = g_sink[17], y = g_sink[18];
     g_clob();
@@ -68,7 +68,7 @@ void COnlineScreen3ABE14::SendEnteredText()
     g_sink[14] = x - y;
 }
 // 0xAFBE0: this=ECX.
-void COnlineScreen3ABE14::CancelWait() { g_sink[7] <<= (int)this; g_clob(); }
+void CB3OnlineReadMailMenuPage::CancelWait() { g_sink[7] <<= (int)this; g_clob(); }
 
 // 0xBC490: this=ECX, out on the stack, ret 4.
 bool CB3BuddyDisplayComponent::Func_BC490(char *out)
@@ -101,7 +101,7 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
     return 0;
 }
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object.
-bool COnlineScreen3ABE7C::Func_9C360(const char *a, int b, const char *c, int d)
+bool CB3OnlineJoinGamePage::Func_9C360(const char *a, int b, const char *c, int d)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -114,7 +114,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *a, int b, const char *c, int d)
     return true;
 }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8).
-bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
+bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -133,7 +133,7 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
     return true;
 }
 // 0xA4900: all on the stack (ret 0xC).
-bool COnlineScreen3AC08C::Activate(int a, bool c)
+bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -143,16 +143,16 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
     return true;
 }
 
-void COnlineScreen3ABF94::Slot0() {}
-void COnlineScreen3ABF94::Slot1() {}
-void COnlineScreen3ABE14::Slot0() {}
-void COnlineScreen3ABE14::Slot1() {}
+void CB3OnlineBuddiesMenuPage::Slot0() {}
+void CB3OnlineBuddiesMenuPage::Slot1() {}
+void CB3OnlineReadMailMenuPage::Slot0() {}
+void CB3OnlineReadMailMenuPage::Slot1() {}
 
-C_vt_003AC1CC g_state6F8;
+CB3OnlineBuddiesState g_state6F8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {
-    C_vt_003AC1CC *s = &g_state6F8;
+    CB3OnlineBuddiesState *s = &g_state6F8;
     if (msg == 99) {
         // a second caller with a variable index keeps GetMessage's index parameter from folding to 0
         static char text[8], date[8];

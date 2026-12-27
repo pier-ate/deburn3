@@ -6,7 +6,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -24,7 +24,7 @@ void *volatile g_escape[] = { &g_game, &g_frontEndRequest };
 // 0x17310: this=EAX, returns al.
 bool CB3Game::IsShowingReplay() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
 // 0x76010: this=ESI.
-bool C_vt_003ABE6C::Activate()
+bool CB3EventFinishedPage::Activate()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -34,7 +34,7 @@ bool C_vt_003ABE6C::Activate()
     return true;
 }
 
-C_vt_003AC1E8 g_state210;
+CB3EventFinishedState g_state210;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)
 {

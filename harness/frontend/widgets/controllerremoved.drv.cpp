@@ -79,8 +79,8 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 // 0x1C2790 SetupTextBox: the real sprites.cpp body, from controllerremoved.r2d5.cpp (esc678; was the esc415
 // clobber-set stand-in).
 
-void C_vt_003AB4B8::Release() {}
-C_vt_003AB4B8 g_w4B8;
+void CB3ControllerRemovedComponent::Release() {}
+CB3ControllerRemovedComponent g_w4B8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
 {

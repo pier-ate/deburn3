@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4B0 (g_widgetMgr+0x0A60, size 0x1C): two sprites under a root node that fade
+// Widget CB3EventFinishedComponent (g_widgetMgr+0x0A60, size 0x1C): two sprites under a root node that fade
 // and scale in while the screen opens or closes.
 #ifndef FRONTEND_RESULTHEADING_H
 #define FRONTEND_RESULTHEADING_H
@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
-class C_vt_003AB4B0 : public CFeWidget
+class CB3EventFinishedComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xC43C0 (update; arg = the frame time)

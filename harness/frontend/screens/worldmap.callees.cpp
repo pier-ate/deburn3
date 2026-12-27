@@ -1,4 +1,4 @@
-// Stand-ins for the callees of C_vt_003AC0D8::Func_74940 (0x74940) beyond screen_standins.h:
+// Stand-ins for the callees of CB3CrashNavPage::Func_74940 (0x74940) beyond screen_standins.h:
 // the music player (shared with flow/noticechoice), the region/profile helpers and the picker widgets.
 #include "../flow/noticechoice.music.cpp"
 #include "frontend/widgetmgr.h"

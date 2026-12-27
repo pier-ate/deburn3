@@ -1,5 +1,5 @@
 // The results board of an online race in two groups: a row per racer with rank, name, time (or a status text, or a
-// strip of icons) and score. The class C_vt_003ABF04 owns it.
+// strip of icons) and score. The class CB3RoadRageResultsPage owns it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -66,10 +66,10 @@ extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record templat
 // FUNCTION: 0x0008b210
 // Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
 // and starts the fade-in.
-bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
 {
     CVec4 aligned16;                    // ONLY-MATCHING: not used, makes the stack frame 16-byte aligned
-    ((COnlineScreen3ABF84 *)screen)->Open(mask);
+    ((CB3OnlineCrashResultsPage *)screen)->Open(mask);
     for (int i = 0; i < 6; i++) {
         g_onlineBoard[i].m_used = 0;
         *(int *)&g_onlineBoard[i].m_pad30[4] = 0;
@@ -100,10 +100,10 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb);
 
 // FUNCTION: 0x0008b300
 // Slot 2: adds the row, sorts the board and refreshes the screen.
-void C_vt_003ABF04::Slot2(int arg)
+void CB3RoadRageResultsPage::Slot2(int arg)
 {
     CONV_ALIGN_OBJ();
-    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     bool flag;
     if (g_widgetMgr.m_w49D0.m_active) {
@@ -279,11 +279,11 @@ static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecor
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x0008bd20 ?BoardShow@@YGXPAVC_vt_003ABF04@@@Z
+// FUNCTION: 0x0008bd20 ?BoardShow@@YGXPAVCB3RoadRageResultsPage@@@Z
 // Lays the results board out: the fixed texts, the column widths and gaps, the captions of row 0 (only columns 3 and
 // 4 have one), then the screen's corner points and the board widget's set-up, and fills the cells.
 // The captions must use full member paths, no row pointer.
-void __stdcall BoardShow(C_vt_003ABF04 *screen)
+void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
 {
     InitBoardLayout();
     RawAt<int>(g_fe_56D810, 8) = g_raceState.numRacers + 1;

@@ -1,4 +1,4 @@
-// C_vt_003ABDF4: the online lobby/game-list menu at 0x00564490 (src/frontend/online/lobbyroom.cpp,
+// CB3OnlineOpenLobbyPageStorage: the online lobby/game-list menu at 0x00564490 (src/frontend/online/lobbyroom.cpp,
 // 0xA6EE0-0xA9560). A screen (CScreen vtable at +0): a four-entry menu (list +0x2C, items +0x30), a
 // scrolling game list (list +0x28, scroll offset +0x460) and a state machine in m_state.
 #ifndef FRONTEND_ONLINE_LOBBYROOM_H
@@ -7,7 +7,7 @@
 #include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
 
-class COnlineScreen3ABDF4 : public CScreen
+class CB3OnlineOpenLobbyPage : public CScreen
 {
 public:
     void Slot0();                       // 0xA7130 (this ECX, a vtable slot): the state dispatcher
@@ -22,7 +22,7 @@ public:
     void PollPrompt6();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)
     void RestoreState();                // 0xA7F50 (this EAX)
-    void Func_A7D50();                  // 0xA7D50 (this EAX): called by C_vt_003AC130's result handler
+    void Func_A7D50();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void Func_A7410();                  // 0xA7410 (this on the stack, ret 4)
     void Func_A76D0();                  // 0xA76D0 (this EBX)
@@ -54,7 +54,7 @@ public:
     int        m_46c;                   // +0x46C (up to the next screen of g_screenMgr)
     CVec4 &Style(int row) { return *(CVec4 *)(m_styles + row * 0x50); }
 };
-typedef char CheckLayout_COnlineScreen3ABDF4[offsetof(COnlineScreen3ABDF4, m_scroll) == 0x460 ? 1 : -1];
+typedef char CheckLayout_COnlineScreen3ABDF4[offsetof(CB3OnlineOpenLobbyPage, m_scroll) == 0x460 ? 1 : -1];
 
 // Closes the arrows widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
 inline void CloseMenuWidget();
@@ -64,16 +64,16 @@ void Func_A8BA0();                      // 0xA8BA0
 // Closes the entry widgets (0xA8D70).
 void CloseEntryWidgets();
 
-#define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, COnlineScreen3ABDF4 *)  // 0x00564490 (g_screenMgr+0xB100)
+#define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 
 // Callback of the lobby library's player/game enumeration (0x1BB4B0): remembers the first name.
 bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
-                            int a7, COnlineScreen3ABDF4 *menu);    // 0xA8E40
+                            int a7, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
 
 
 // Row callback (0x1BB5B0, user = the menu): converts the name into the next row.
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
-                           int a7, COnlineScreen3ABDF4 *menu);     // 0xA8DD0
+                           int a7, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
 // Prompt callbacks (cdecl, called through pointers): 0xA9420 and 0xA94C0.
 void OnlinePromptCallbackA(char flag, void *user);   // cb(ok, user) of the buddy client
 void OnlinePromptCallbackB(char flag, void *user);

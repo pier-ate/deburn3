@@ -23,7 +23,7 @@ static void (*volatile g_efOp)();
 // esc355 (standinaudit DIFF rows): MenuAccept this=ESI, player=EAX (passed on to 0x17BB0); LoadMovie this on
 // the stack, ret 4; StreamReady this=ESI.
 bool CInput::MenuAccept(char player) { g_sink[0] = player; g_efOp(); g_sink[1] = (int)this; return pads[0].index != 0; }
-// esc431: 0x179D0 player=AL, edge=BL, this=ESI, calls out (gamemodes/crashmode.v02 / C_vt_003ABF14's SAME form; was a
+// esc431: 0x179D0 player=AL, edge=BL, this=ESI, calls out (gamemodes/crashmode.v02 / CB3TitleScreenPage's SAME form; was a
 // leaf with player=EAX, edge=ECX, ret 4).
 static volatile int g_btnSink[2];
 bool CInput::ButtonAPressed(bool edge, char player)
@@ -90,11 +90,11 @@ void CB3BackgroundComponent::FadeTo(float target) { CONV_STACK(target); g_fadeOp
 // esc355: Start / Update this=ESI (Start: mode on the stack, ret 4).
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_fadeOp(); m_style = (char)mode; g_sink[4] = (int)this; }
 void CB3BackgroundComponent::Update() { g_fadeOp(); m_fade += m_fadeTime; }
-bool C_vt_003AB518::IsDone() { g_sink[5] = (int)this; g_efOp(); return g_sink[6] != 0; }   // esc355: this=EAX (was ECX)
+bool CB3CreditsComponent::IsDone() { g_sink[5] = (int)this; g_efOp(); return g_sink[6] != 0; }   // esc355: this=EAX (was ECX)
 
-void C_vt_003ABEFC::Slot1() {}       // 0x20CD0, the shared empty function
+void CB3MoviePage::Slot1() {}       // 0x20CD0, the shared empty function
 
-C_vt_003ABEFC g_movieScreen;
+CB3MoviePage g_movieScreen;
 
 // Reached through the vtable (slot 0).
 extern "C" __declspec(dllexport) void HarnessEntry()

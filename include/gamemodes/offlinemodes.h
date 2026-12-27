@@ -61,7 +61,7 @@ CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int 
 // The base of all eleven offline modes. It owns the pair of trigger slots at +0x20 and adds the virtuals 65 and 66, which
 // the online modes do not have. Every mode overrides V23 and calls this one by its qualified name (0x26B90, 0x273F0), so
 // the base's own table is not in the game; V23 must be virtual all the same.
-class CModeSlotsBase : public CB3GameMode
+class CModeSlotsBase : public CB3StageLogic
 {
 public:
     virtual void V03();                     // 0x000277E0 (slot 3 of all eleven)
@@ -112,7 +112,7 @@ public:
 };
 
 // Burning lap: one car against the clock (g_game+0x2D9EC).
-class C_vt_003A9048 : public CModeRaceSlots
+class CB3OfflineBurningLapLogic : public CModeRaceSlots
 {
 public:
     virtual bool V01();                                                     // 0x24770
@@ -133,7 +133,7 @@ public:
 };
 
 // Crash, one player (g_game+0x2DAFC), and the base of the other four crash modes below.
-class C_vt_003A9170 : public CModeSlotsBase
+class CB3OfflineSingleCrashLogic : public CModeSlotsBase
 {
 public:
     virtual void V06();                                 // 0x269A0
@@ -141,7 +141,7 @@ public:
     virtual void V21(CRacer *racer, int other);         // 0x26A70 (slot 21, ret 8; `other` is a racer)
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x2BFE0 (CModeCRacing's)
     virtual void V19(CCarEntity *) {}                   // folded into 0x249B0
-    virtual void V23(CRacer *a, CRacer *b);             // folded with C_vt_003A9048's 0x26B90
+    virtual void V23(CRacer *a, CRacer *b);             // folded with CB3OfflineBurningLapLogic's 0x26B90
     virtual bool V45() { return true; }                 // folded into 0x29800
     virtual bool V09();                                 // 0x26A30
     virtual int  Slot13();                              // 0x268A0
@@ -174,7 +174,7 @@ public:
 };
 
 // Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupTeamCrash 0x5FB20). Probably Crash Party.
-class C_vt_003A93E8 : public C_vt_003A9170
+class CB3Offline2PCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
@@ -186,15 +186,15 @@ public:
 };
 
 // The same with one controller (g_game+0x2DBAC).
-class C_vt_003A9650 : public C_vt_003A9170
+class CB3OfflineCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
     virtual int  Slot13() { return 15; }                // folded into 0x15640
-    virtual bool V38();                                 // folded with C_vt_003A93E8's 0x15650 (gameobj)
+    virtual bool V38();                                 // folded with CB3Offline2PCrashPartyLogic's 0x15650 (gameobj)
 };
 
 // Crash with two players at once, rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
-class C_vt_003A9C40 : public C_vt_003A93E8
+class CB3OfflineTeamCrashLogic : public CB3Offline2PCrashPartyLogic
 {
 public:
     virtual int  Slot13() { return 13; }                // folded into 0x15630, 0x23C10
@@ -202,7 +202,7 @@ public:
 };
 
 // Crash with two players at once, rule 3 (g_game+0x2DC5C). Rules 2 and 3 are Double Impact and Team Crush; which is which is not known.
-class C_vt_003AA130 : public C_vt_003A9170
+class CB3OfflineCrashBattleLogic : public CB3OfflineSingleCrashLogic
 {
 public:
     virtual int  V10() { return 14; }                   // folded into 0x24B80, 0x24BA0, 0x29800
@@ -213,7 +213,7 @@ public:
 };
 
 // Race, one player (g_game+0x2D9A0).
-class C_vt_003A9770 : public CModeRaceSlots
+class CB3OfflineSingleRaceLogic : public CModeRaceSlots
 {
 public:
     virtual int Slot13();                               // 0x27170
@@ -225,15 +225,15 @@ public:
 };
 
 // Race, two players on a split screen (g_game+0x2DCB4).
-class C_vt_003A9FB8 : public C_vt_003A9770
+class CB3Offline2PRaceLogic : public CB3OfflineSingleRaceLogic
 {
 public:
     virtual int  V10() { return 2; }                    // folded into 0x271E0
-    virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // folded with C_vt_003A9B18's 0x243A0
+    virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // folded with CB3Offline2PRoadRageLogic's 0x243A0
 };
 
 // Road rage, one player (g_game+0x2DA88): take down as many rivals as possible.
-class C_vt_003A99A8 : public CModeRaceSlots
+class CB3OfflineRoadRageLogic : public CModeRaceSlots
 {
 public:
     virtual void ResetForRace();                        // 0x25AB0 (slot 27; shared with 0x3A9B18)
@@ -264,7 +264,7 @@ public:
 };
 
 // Road rage, two players (g_game+0x2DD00).
-class C_vt_003A9B18 : public C_vt_003A99A8
+class CB3Offline2PRoadRageLogic : public CB3OfflineRoadRageLogic
 {
 public:
     virtual bool V01();                                 // 0x243D0
@@ -276,7 +276,7 @@ public:
 };
 
 // Eliminator, probably (g_game+0x2DA38): V10 returns the eliminator's event type 6, and only events of a series use it.
-class C_vt_003A9D50 : public CModeRaceSlots
+class CB3OfflineLapEliminatorLogic : public CModeRaceSlots
 {
 public:
     virtual void ResetForRace();                        // 0x24DF0 (slot 27)

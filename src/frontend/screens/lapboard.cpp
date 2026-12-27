@@ -1,4 +1,4 @@
-// The results board of an online event with lap times (class C_vt_003ABEA4): a row per player with rank, name, two times
+// The results board of an online event with lap times (class CB3RaceResultsPage): a row per player with rank, name, two times
 // and score.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -75,13 +75,13 @@ extern const float krTableHeight = (krListBottom - krListTop) - 20.0f;  // 0x005
 inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krRankTextHeight + r * krHeadingGap + r * krFirstColumnWidth + r * krPopupWidth; }
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 #include "frontend/drivermenu.h"        // FormatTextArgs
 #include "frontend/feheap.h"            // g_feHeapLayers
 #include "game/racers.h"                // g_raceState
 
 // 0x89330 lays the board out.
-void __stdcall Func_89330(C_vt_003ABEA4 *screen);
+void __stdcall Func_89330(CB3RaceResultsPage *screen);
 
 // One row of g_onlineBoard as the reset below writes it (SOnlineBoardRow keeps the rest as padding).
 struct SBoardRowReset
@@ -183,10 +183,10 @@ extern UTF16 g_fe_467A28[9][5][35];
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
-bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
+bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen)
 {
     BoardAlign16();
-    reinterpret_cast<COnlineScreen3ABF84 *>(screen)->Open(mask);
+    reinterpret_cast<CB3OnlineCrashResultsPage *>(screen)->Open(mask);
     SBoardRowReset *rows = reinterpret_cast<SBoardRowReset *>(g_onlineBoard);
     for (int i = 0; i < 8; i++) {
         SBoardRowReset &r = rows[i];
@@ -233,19 +233,19 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
 }
 
 // FUNCTION: 0x00088cc0
-// Slot 0 of the online list screens (shared by C_vt_003ABEA4 and C_vt_003ABF04).
-void C_vt_003ABEA4::Slot0()
+// Slot 0 of the online list screens (shared by CB3RaceResultsPage and CB3RoadRageResultsPage).
+void CB3RaceResultsPage::Slot0()
 {
     if (g_feFade.m_phase == 5)
-        UpdateOnlineScreen(reinterpret_cast<COnlineScreen3ABF84 *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
+        UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@UAEXH@Z
+// FUNCTION: 0x00088cf0 ?Slot2@CB3RaceResultsPage@@UAEXH@Z
 // Takes in a change of the board (ApplyDecrease), re-sorts the eight records and
 // lays the four columns of the board out: names, two times (or --) and the scores.
-void C_vt_003ABEA4::Slot2(int arg)
+void CB3RaceResultsPage::Slot2(int arg)
 {
-    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    ((CB3OnlineCrashResultsPage *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
     if (g_widgetMgr.m_w49D0.m_active) {
@@ -357,10 +357,10 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
     return 0;
 }
 
-// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z
+// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVCB3RaceResultsPage@@@Z
 // Lays the board out: the cell sizes, the headings of the three number columns, the
 // rank labels in column 0 of the rows below and the panel (Func_ECB60 + Func_ED6C0).
-void __stdcall Func_89330(C_vt_003ABEA4 *screen)
+void __stdcall Func_89330(CB3RaceResultsPage *screen)
 {
     InitBoardLayout();
     g_fe_467980[0].a = 0.0f;

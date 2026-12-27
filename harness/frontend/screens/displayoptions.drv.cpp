@@ -18,7 +18,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
@@ -39,8 +39,8 @@ void CStateMachine::Update() {}
 void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
 
-void C_vt_003AC04C::Slot1() {}
-C_vt_003AC04C g_screen;
+void CB3MyBurnoutSettingsGameplayPage::Slot1() {}
+CB3MyBurnoutSettingsGameplayPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

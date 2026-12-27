@@ -1,4 +1,4 @@
-// The menu flow's Xbox Live sign-in state (C_vt_003AC170, g_menuFlow+0x630): m_88 is the sub-state; OnMessage hands a
+// The menu flow's Xbox Live sign-in state (CB3OnlineLoginToLobbyState, g_menuFlow+0x630): m_88 is the sub-state; OnMessage hands a
 // screen's result code to one of the handlers below (jump table at 0x6E660). The handlers' numbers follow their
 // addresses, not the sub-states.
 #include "core/consts/barrier.h"
@@ -49,36 +49,36 @@ struct SFlowState170 : CState
 };
 typedef char CheckLayout_SFlowState170[offsetof(SFlowState170, m_88) == 0x88 ? 1 : -1];
 
-static inline SFlowState170 *View(C_vt_003AC170 *s)
+static inline SFlowState170 *View(CB3OnlineLoginToLobbyState *s)
 {
     return static_cast<SFlowState170 *>(static_cast<CState *>(s));
 }
 
 // 0xA52F0: terms screen show (screen, name, tag, flag).
-bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
+bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag);
 // 0xA4900: list screen open (screen, a, b).
 #include "frontend/online/lobbylist.h"
-#define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
+#define OnlineListOpen(s, a, b) ((CB3OnlineLobbySelectPage *)(void *)(s))->Activate((a), (b) != 0)
 // 0xB4770: stats screen start.
 bool __stdcall FeStatsScreenStart(void *screen);
 // 0xFE760: lobby event text id.
 int LobbyEventTextId(int kind);
 
-static inline COnlineScreen3ABE34 *SignInScreen()
+static inline CB3OnlineSignInPage *SignInScreen()
 {
-    return reinterpret_cast<COnlineScreen3ABE34 *>(&g_screenMgr.m_s684C);
+    return reinterpret_cast<CB3OnlineSignInPage *>(&g_screenMgr.m_s684C);
 }
 
-static inline COnlineScreen3ABE44 *ServerScreen()
+static inline CB3OnlineConnectingPage *ServerScreen()
 {
-    return reinterpret_cast<COnlineScreen3ABE44 *>(&g_screenMgr.m_s6840);
+    return reinterpret_cast<CB3OnlineConnectingPage *>(&g_screenMgr.m_s6840);
 }
-void FlowState170_ShowEventPrompt(C_vt_003AC170 *state);
-void FlowState170_ShowLobbyError(C_vt_003AC170 *state);
+void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state);
+void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state);
 
 // FUNCTION: 0x0006e0c0
 // Sub-state 0, connecting: on to the terms screen, an error, or back.
-void FlowState170_Mode0(int result, C_vt_003AC170 *state)
+void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 {
     SFlowState170 *s = View(state);
     switch (result) {
@@ -120,7 +120,7 @@ void FlowState170_Mode0(int result, C_vt_003AC170 *state)
 
 // FUNCTION: 0x0006e1b0
 // Sub-state 1, the sign-in screen: connect (or go to the state that asks for a name first), or back.
-void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
+void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
 {
     CONV_STACK(state);
     switch (result) {
@@ -140,7 +140,7 @@ void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
 
 // FUNCTION: 0x0006e220
 // Sub-state 2, the terms screen: 0x17 back to the main menu, 0x16 show why the login failed, 0x13 logged in.
-void FlowState170_Mode2(int result, C_vt_003AC170 *state)
+void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
 {
     SFlowState170 *s = View(state);
     switch (result) {
@@ -182,7 +182,7 @@ void FlowState170_Mode2(int result, C_vt_003AC170 *state)
 
 // FUNCTION: 0x0006e340
 // Sub-state 3, the message about a failed login: back to the sign-in screen.
-void FlowState170_Mode3(int result, C_vt_003AC170 *state)
+void FlowState170_Mode3(int result, CB3OnlineLoginToLobbyState *state)
 {
     SFlowState170 *s = View(state);
     switch (result) {
@@ -250,7 +250,7 @@ void FlowState170_Mode5(int result)
 
 // FUNCTION: 0x0006e410
 // Sub-state 4, the screen started by FeStatsScreenStart: on to a waiting game or to the list screen.
-void FlowState170_Mode6(int result, C_vt_003AC170 *state)
+void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 {
     SFlowState170 *s = View(state);
     switch (result) {
@@ -282,11 +282,11 @@ void FlowState170_Mode7(int result)
 
 #define g_fe_55FC44 IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
-// FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z
+// FUNCTION: 0x0006e4c0 ?OnMessage@CB3OnlineLoginToLobbyState@@UAEXHHHH@Z
 // The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
 // left for) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
 // the current sub-state (jump table 0x6E660).
-void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
 {
     SFlowState170 *s = View(this);
     switch (msg) {
@@ -338,7 +338,7 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x0006e680
 // Sub-state 7: clears the lobby request flags and shows the lobby error text.
-void FlowState170_ShowLobbyError(C_vt_003AC170 *state)
+void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
 {
     View(state)->m_88 = 7;
     g_netSession.m_lobby.m_failed = false;
@@ -350,7 +350,7 @@ void FlowState170_ShowLobbyError(C_vt_003AC170 *state)
 
 // FUNCTION: 0x0006e6d0
 // Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
-void FlowState170_ShowEventPrompt(C_vt_003AC170 *state)
+void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
 {
     View(state)->m_88 = 6;
     int kind = g_xnetLink.m_18;

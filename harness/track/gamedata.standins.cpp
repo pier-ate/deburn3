@@ -18,9 +18,9 @@ extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };
 CStateMachine *g_flowPtr;
 
 // g_menuFlow (0x567170): only the CStateMachine part is used here; plain storage under the
-// CMenuFlow symbol (its constructor and screens live in the front end).
+// CB3MenuFlowFSM symbol (its constructor and screens live in the front end).
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
-#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 
 void CStateMachine::Update() { g_fp(); }        // 0x15570
 
@@ -35,7 +35,7 @@ void CRacer::Retire(int reason)
 
 // An instance of the single-race task for its vtable.
 #include "track/racetasks.h"
-CSingleRace g_singleRace;
+CB3SingleChallenge g_singleRace;
 
 // Address-taken in the game (see wave2-game-assets.md): stores through unknown pointers may change them.
 CSeriesInfo **volatile g_seriesInfoAddr = &g_seriesInfo;

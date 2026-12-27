@@ -1,4 +1,4 @@
-// A debug menu left in the game (C_vt_003ABFBC): unlocks or locks everything, shows all awards, and changes the points,
+// A debug menu left in the game (CB3MyBurnoutDevelopmentPage): unlocks or locks everything, shows all awards, and changes the points,
 // the money and single goals of the profile.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -46,10 +46,10 @@ inline float UnplacedConstants211(float r) { return r * krPopupWidth; }
 #include "profile/calculateddata.h"
 
 
-// FUNCTION: 0x0007adf0 ?Activate@C_vt_003ABFBC@@
+// FUNCTION: 0x0007adf0 ?Activate@CB3MyBurnoutDevelopmentPage@@
 // Opens the debug unlock menu: makes it the current screen, allocates the nine item texts,
 // fills in the four choice labels, builds the item list and sets up the list widget.
-bool C_vt_003ABFBC::Activate()
+bool CB3MyBurnoutDevelopmentPage::Activate()
 {
     SetCurrentScreen(this);
     CFeListPos *list = &m_list;
@@ -122,11 +122,11 @@ static __forceinline void StartBack(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0007af50 ?Slot0@C_vt_003ABFBC@@UAEXXZ
+// FUNCTION: 0x0007af50 ?Slot0@CB3MyBurnoutDevelopmentPage@@UAEXXZ
 // Per-frame input of the debug unlock menu: accept runs the chosen row (unlock/lock all, show the
 // award screens, step a goal), back leaves, up/down move the cursor and left/right change the
 // value of the row (two profile counters, the goal index, the mode index, the DNAS error).
-void C_vt_003ABFBC::Slot0()
+void CB3MyBurnoutDevelopmentPage::Slot0()
 {
     if (g_feFade.m_phase != 5) {
         return;
@@ -236,10 +236,10 @@ static __forceinline void Fill(CMenuItem *m, unsigned short *t)
     m->text = t;
 }
 
-// FUNCTION: 0x0007b320 ?BuildItems@C_vt_003ABFBC@@QAEXXZ
+// FUNCTION: 0x0007b320 ?BuildItems@CB3MyBurnoutDevelopmentPage@@QAEXXZ
 // Fills the debug menu's text lines (two profile counters, the mode and goal descriptions with
 // their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
-void C_vt_003ABFBC::BuildItems()
+void CB3MyBurnoutDevelopmentPage::BuildItems()
 {
     char text[0x40];
     SProfileRecord *profile = g_profile;

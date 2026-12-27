@@ -15,7 +15,7 @@ extern "C" char g_saveGameStorage[4];                     // 0x00420C88 (q31x: g
 char g_saveGameStorage[4];
 #pragma comment(linker, "/alternatename:?g_saveGame@@3VCSaveGame@@A=_g_saveGameStorage")
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (p8x)
-#pragma comment(linker, "/alternatename:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/alternatename:?g_statusTable@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_statusTable };
 CB3Game   g_game;
 CAppState  g_app;
@@ -30,7 +30,7 @@ char g_buddyClientStorage[0x124];
 void *volatile harness_escape_net[] = { g_netSessionStorage, g_buddyClientStorage };
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 struct CNetRaceCar { char pad[0x1A98]; void *ai; char pad1a9c[0x1AB0 - 0x1A9C]; };
 #define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[8])  // 0x0074A7C0
 void *volatile harness_escape_start[] = { g_menuFlowStorage, g_netRaceCars };

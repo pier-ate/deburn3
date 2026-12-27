@@ -26,11 +26,11 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
 void CB3BuddyDisplayComponent::Func_BC3E0() { ALIGN_NEED(); g_lstSink[2] = (int)this + 1; g_lstClob(); }  // ebp8 frame: W
 // 0xE3980 CB3ScrollVSelectComponent::Func_E3980: this=ECX; calls out.
 void CB3ScrollVSelectComponent::Func_E3980() { ((CLstPinned *)this)->Touch(); g_lstSink[3] = 1; }
-// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns
+// 0xE2880 CB3ScrollBarComponent::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns
 // to 16 (the a8330 stand-in's shape: pivot as a shift count keeps it in ECX, height stored before the call).
 static volatile float g_lstF;
 static CVec4 *volatile g_lstAligned16;
-bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
+bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

@@ -1,4 +1,4 @@
-// Menu-flow state of being in an online lobby (C_vt_003AC130, g_menuFlow+0x928; screen g_screenBDF4). +0x18 says which
+// Menu-flow state of being in an online lobby (CB3OnlineOpenLobbyState, g_menuFlow+0x928; screen g_screenBDF4). +0x18 says which
 // screen is shown: 0 the lobby, 1 a report, 2 a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -37,10 +37,10 @@ struct SFlowState130 : CState
 };
 
 // 0x6EF70: a result of the lobby screen.
-void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
+void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state);
 
 // The same body as PromptResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
-void __stdcall FlowState130_PromptResult2(int result, C_vt_003AC130 *state)
+void __stdcall FlowState130_PromptResult2(int result, CB3OnlineOpenLobbyState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
@@ -51,12 +51,12 @@ void __stdcall FlowState130_PromptResult2(int result, C_vt_003AC130 *state)
         break;
     }
 }
-void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
-void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state);
+void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state);
+void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *state);
 
 // FUNCTION: 0x0006eee0
 // Enter: opens the lobby screen, or goes to the awards first when an online event has just ended.
-void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
+void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
     switch (msg) {
@@ -89,7 +89,7 @@ void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x0006ef70
 // The lobby menu's result codes while the menu itself is up (mode 0): picks the next flow state
 // or opens one of the prompts (modes 1 and 2).
-void FlowState130_Mode0Result(int result, C_vt_003AC130 *state)
+void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
 {
     SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(state));
     switch (result) {
@@ -120,7 +120,7 @@ void FlowState130_Mode0Result(int result, C_vt_003AC130 *state)
         break;
     case 42:
         self->m_mode = 1;
-        reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0)
+        reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_s6BE0)
             ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), 2);
         break;
     case 44:
@@ -132,7 +132,7 @@ void FlowState130_Mode0Result(int result, C_vt_003AC130 *state)
 
 // FUNCTION: 0x0006f0c0
 // A result of the report screen, and with its twin above of the statistics: back to the lobby (code 1 or 3).
-void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state)
+void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {

@@ -1,4 +1,4 @@
-// Menu-flow state of a choice screen and the detail screen behind it (C_vt_003AC1F4, g_menuFlow+0x2C8).
+// Menu-flow state of a choice screen and the detail screen behind it (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +35,7 @@ inline float UnplacedConstants155(float r) { return r * krPopupWidth; }
 // (g_screenMgr+0xFF8) for the two stored choices, "back" returns to state +0x138 or re-shows the
 // choice screen in mode 1. ChoiceViewShow (0x89950) must be called directly, not through CChoiceView::Show, and in
 // each arm by itself.
-void C_vt_003AC1F4::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

@@ -21,8 +21,8 @@ static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentr
 void *volatile g_0B8Escape[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer,
                                  &g_feFade.m_19fd, &g_textBank, (void *)krItemTextCentreX, g_onlinePlayers };
 
-void C_vt_003AC0B8::Slot1() {}
-C_vt_003AC0B8 g_screen0B8;               // keeps the vtable (and Slot0) alive
+void CB3OnlineOptimatchOptionsPage::Slot1() {}
+CB3OnlineOptimatchOptionsPage g_screen0B8;               // keeps the vtable (and Slot0) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry(const SLobbyFilter *filter)
 {

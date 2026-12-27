@@ -31,7 +31,7 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b);
 // Fills the camera output from a placement: its matrix is used as-is (mode 0), offset by the
 // car's position (mode 1) or composed with the car's matrix (mode 2); FOV is scaled from a byte
 // to 0..120 degrees.
-bool C_vt_003A9384::Fill(CCamOut *out)
+bool CB3BehaviourKeyFrame::Fill(CCamOut *out)
 {
     CCamCar *car = (CCamCar *) g_slotCars[m_place->m_player].car;
     int mode = 0xF & m_place->m_flags;
@@ -68,7 +68,7 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
 
 // FUNCTION: 0x0015db50
 // The update: the same as Fill, but only for the placements that move with the car. In kind 1 the copy `pos` must stay.
-void C_vt_003A9384::FillPose(CCamOut *out, int unused)
+void CB3BehaviourKeyFrame::FillPose(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
     CCamCar *car = (CCamCar *)g_slotCars[m_place->m_player].car;

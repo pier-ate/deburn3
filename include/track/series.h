@@ -39,7 +39,7 @@ struct CLinkSetup
 struct CRacer;
 
 // The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:
-// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CSeries::Slot6 0x2D530 and CSingleRace::Slot6
+// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::Slot6 0x2D530 and CB3SingleChallenge::Slot6
 // 0x2D7A0, which end in it.
 class CRaceTaskBase
 {
@@ -47,7 +47,7 @@ public:
     virtual void Slot6();               // 0x0002D300 (shared with SeriesAbort)
 };
 
-class CSeries
+class CB3ChampionshipChallenge
 {
 public:
     virtual void Slot0();               // 0x0002D380 reset

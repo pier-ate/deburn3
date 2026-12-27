@@ -1,4 +1,4 @@
-// Widget / sound stand-ins for COnlineScreen3ABE34::Activate (0xB3020), taken from the shared
+// Widget / sound stand-ins for CB3OnlineSignInPage::Activate (0xB3020), taken from the shared
 // screen stand-ins (conventions from convprobe on the original).
 #define SS_FADE
 #define SS_PLAY

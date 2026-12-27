@@ -1,7 +1,7 @@
-// The camera that shows a player's crash (CFlowPartState; src/race/crashcamera.cpp): it tries shots around the crashed cars and takes the
-// one that shows most. And what it weighs them with, CFlowRecord (src/race/flowrecord.cpp): the cars worth looking at in a crash or
-// takedown, each with a score, in a tree of spheres. Records are 0x1050 bytes at 0x00737710, one per CPlayerFlow::m_index.
-// CFlowPartState is embedded at CPlayerFlow+0x18 (CPlayerFlowPart in race/playerflow.h names less of it).
+// The camera that shows a player's crash (CB3CrashCameraDirector; src/race/crashcamera.cpp): it tries shots around the crashed cars and takes the
+// one that shows most. And what it weighs them with, CB3CrashAnalyser (src/race/flowrecord.cpp): the cars worth looking at in a crash or
+// takedown, each with a score, in a tree of spheres. Records are 0x1050 bytes at 0x00737710, one per CB3PlayerCameraManager::m_index.
+// CB3CrashCameraDirector is embedded at CB3PlayerCameraManager+0x18 (CPlayerFlowPart in race/playerflow.h names less of it).
 #ifndef RACE_FLOWRECORD_H
 #define RACE_FLOWRECORD_H
 
@@ -9,7 +9,7 @@
 #include "cg1/spheretree.h"
 #include "camera/cameratuning.h"
 
-struct CPlayerFlow;
+struct CB3PlayerCameraManager;
 
 // Leaf the node tree points at; +0x00 doubles as an accumulator, +0x60 is the weight.
 struct CFlowLeaf
@@ -49,7 +49,7 @@ struct CFlowCar
 };
 
 // One car worth looking at: its sphere in the record's tree (0x70 bytes).
-struct CFlowEntry
+struct CB3ChildBody
 {
     SSphereNode node;               // +0x00
     CFlowCar   *m_car;              // +0x40
@@ -59,10 +59,10 @@ struct CFlowEntry
 };
 
 // The cars worth looking at.
-struct CFlowRecord : CSphereTree
+struct CB3CrashAnalyser : CSphereTree
 {
     char        pad44[0x2E0 - sizeof(CSphereTree)];
-    CFlowEntry  m_entries[30];      // +0x2E0
+    CB3ChildBody  m_entries[30];      // +0x2E0
     char        pad1000[4];
     int         m_cur;              // +0x1004 current entry
     char        pad1008[0x1030 - 0x1008];
@@ -88,28 +88,28 @@ struct CFlowRecord : CSphereTree
     float      SumWeights(CFlowNode *n);    // 0x164A60 (this=ECX, ret 4)
 };
 
-struct CFlowPartState;
+struct CB3CrashCameraDirector;
 // A shot: a camera pose and lens to be tried, built on the stack by UpdateReplay (the size is probably right, not certain).
-struct __declspec(align(16)) CFlowSnapshot
+struct __declspec(align(16)) CB3ClusterRig
 {
     char data[0xE0];
-    void Build(CFlowPartState *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
-    void Build2(CFlowPartState *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8)
+    void Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
+    void Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8)
     // 0x1664E0 (this=EAX, part on the stack, ret 4): final shot setup of the chosen
     // candidate; returns the flow weight inside its frustum (XMM0).
-    float Func_1664E0(CFlowPartState *part);
+    float Func_1664E0(CB3CrashCameraDirector *part);
 };
 // 0x15B170 (dst=EAX, src=ECX; camera/camerarig.cpp): copies a shot. Must have dst first, for 0x1662A0, 0x1659A0 and 0x165FA0, and
 // must return it.
-void *FlowSnapCopy(void *dst, const CFlowSnapshot *src);
+void *FlowSnapCopy(void *dst, const CB3ClusterRig *src);
 
 // The crash camera.
-struct CFlowPartState
+struct CB3CrashCameraDirector
 {
     unsigned     m_magicA;          // +0x00
     unsigned     m_magicB;          // +0x04
-    CFlowRecord *m_record;          // +0x08
-    CPlayerFlow *m_flow;            // +0x0C
+    CB3CrashAnalyser *m_record;          // +0x08
+    CB3PlayerCameraManager *m_flow;            // +0x0C
     void        *m_540;             // +0x10
     void        *m_context;         // +0x14
     float        m_18;              // +0x18 elapsed
@@ -124,14 +124,14 @@ struct CFlowPartState
     bool         m_33;              // +0x33
 
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
-    void Init(CPlayerFlow *flow);   // 0x165460 (this=EAX, flow=ECX)
+    void Init(CB3PlayerCameraManager *flow);   // 0x165460 (this=EAX, flow=ECX)
     bool Func_166C30(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
     bool Func_166D60(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
     bool Func_166C90(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
-    float Func_166DA0(bool a, CFlowSnapshot *snap, bool b);
+    float Func_166DA0(bool a, CB3ClusterRig *snap, bool b);
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4)
     // 0x1655A0 (this=EDI, rig and owner on the stack, ret 8): starts the camera rig in the next shot mode.
     void Func_1655A0(struct CCamRig *rig, struct CRigOwner *owner);
@@ -140,25 +140,25 @@ struct CFlowPartState
     bool Func_1662A0(void *p);
     // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks a camera distance triple for the part's
     // state and forwards to Func_166790 (returns its 0/1/2 in EAX; 0x1662A0 reads it).
-    int  Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);
+    int  Func_1666A0(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b);
     // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C): builds 16 candidate
     // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.
-    int Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3, int keep, bool b);
+    int Func_166790(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3, int keep, bool b);
 };
 
 bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (crashcamera.cpp; velocity a at c, velocity b at d)
 
-#define g_flowRecords IN_OBJECT(g_world, 0x128d10, CFlowRecord (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
+#define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90
 #define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 
 // A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
 struct CMatrix;
-struct CFlowEntryShot : CFlowEntry
+struct CFlowEntryShot : CB3ChildBody
 {
-    void StartShot(CFlowPartState *part, CMatrix *out);   // not used: 0x1654F0 is FlowStartShot below
+    void StartShot(CB3CrashCameraDirector *part, CMatrix *out);   // not used: 0x1654F0 is FlowStartShot below
 };
-void __stdcall FlowStartShot(CFlowPartState *part, CMatrix *out, CFlowEntry *entry);   // 0x1654F0 (entry=EDI, part and out on the stack, ret 8)
+void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3ChildBody *entry);   // 0x1654F0 (entry=EDI, part and out on the stack, ret 8)
 
 #endif

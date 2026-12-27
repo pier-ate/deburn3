@@ -72,8 +72,8 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
 void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
-void COnlineScreen3ABDF4::Slot1() {}    // 0x20CD0, the shared empty function
-COnlineScreen3ABDF4 g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
+void CB3OnlineOpenLobbyPage::Slot1() {}    // 0x20CD0, the shared empty function
+CB3OnlineOpenLobbyPage g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
 void *volatile g_onlEscape4[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.
@@ -94,8 +94,8 @@ void CSfxPlayer::Func_141440()
 }
 
 // Callbacks are passed to the lobby API by address.
-typedef bool (*PFN_NameCb)(const char *, int, int, int, int, int, int, int, COnlineScreen3ABDF4 *);
-typedef bool (*PFN_RowCb)(const char *, int, bool, int, int, int, int, int, COnlineScreen3ABDF4 *);
+typedef bool (*PFN_NameCb)(const char *, int, int, int, int, int, int, int, CB3OnlineOpenLobbyPage *);
+typedef bool (*PFN_RowCb)(const char *, int, bool, int, int, int, int, int, CB3OnlineOpenLobbyPage *);
 PFN_NameCb volatile g_pinNameCb = &OnlineMenuNameCallback;
 PFN_RowCb volatile g_pinRowCb = &OnlineMenuRowCallback;
 void (*volatile g_pinCloseMenuWidget)() = &CloseMenuWidget;
@@ -106,7 +106,7 @@ void (*volatile g_pinCloseEntry)() = &CloseEntryWidgets;
 void AlignedCaller(int n)
 {
     ONL_ALIGNED_FRAME();
-    COnlineScreen3ABDF4 *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     menu->PollLeavePrompt();
     menu->PollPrompt6();
     menu->LeaveState();
@@ -115,7 +115,7 @@ void AlignedCaller(int n)
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    COnlineScreen3ABDF4 *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     g_widgetMgr.m_w0D80.Func_D4700((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollLeavePrompt();
@@ -129,7 +129,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
-    COnlineScreen3ABDF4 *menu = &g_screenBDF4;
+    CB3OnlineOpenLobbyPage *menu = &g_screenBDF4;
     CScreen *s = menu;
     s->Slot0();
     menu->ResetMenu();

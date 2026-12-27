@@ -1,4 +1,4 @@
-// The menu flow's state for an online game's lobby (C_vt_003AC1E4, fields in CLobbyFlowState): the lobby page, the car
+// The menu flow's state for an online game's lobby (CB3OnlineLobbyState, fields in CLobbyFlowState): the lobby page, the car
 // choice, the game options and the players' cards, and the start of the race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -66,7 +66,7 @@ struct SLobbyRaceBlock
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_fe_463B0C)
 
-#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
+#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
 
 extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
 // A 64-bit id from its two halves (stored apart in the lobby records). Must go through the union.
@@ -100,7 +100,7 @@ void CLobbyFlowState::RejoinResult(int result)
     }
 }
 
-CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
+CgsID PickRandomTrackB();                               // 0x9AC40 (CB3OnlineGameOptionsPageStorage)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
 // Opens the lobby screen on the joined game's parameters. OnMessage must have it in each of its three arms.
@@ -119,13 +119,13 @@ static __forceinline void FormatUserName(CUtf8Text name, UTF16 *dst, const UTF16
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@
+// FUNCTION: 0x0006d4c0 ?OnMessage@CB3OnlineLobbyState@@
 // Message handler of the state. NOTIFY: result 0x28 means the game is gone, a message says why (c); any other result (b)
 // goes to the handler of the open screen, m_done (+0x18). ENTER: opens the lobby screen for the
 // game that was joined (picking a new random track or crash junction when that is set, after a race the player's own
 // game), or its car choice, and logs the buddy client in. UPDATE: opens the lobby screen once flag 0x80000 of the game
 // is set. The `return` of the c == 2 arm must stay.
-void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
+void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CLobbyFlowState *st = reinterpret_cast<CLobbyFlowState *>(this);
@@ -367,7 +367,7 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 42:
         m_done = 4;
-        ((COnlineScreen3ABE04 *)&g_screenMgr.m_s6BE0)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
+        ((CB3OnlineFeedbackPage *)&g_screenMgr.m_s6BE0)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
         break;
     case 44:
         m_done = 4;

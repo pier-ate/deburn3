@@ -76,7 +76,7 @@ UTF16 g_3EBDA0[2] = { '-', 0 };                          // 0x003EBDA0 a time th
 
 // FUNCTION: 0x000cbde0
 // Opens the box of kind `prompt` with `text` and the usual texts for its answers.
-void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
+void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
 {
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
@@ -87,11 +87,11 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
     SetPromptTexts(prompt, text, button1, button2, style, flag);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@CB3MessageBoxComponent@@QAE_NHPBG00H_N@Z
 // Opens the box: lays panel, text and answers out (a second time in the taller panel when the text runs into them), and
 // changes the button prompts at the bottom of the screen to those of the box; what they showed is kept for the close.
 // `style` picks the answer under the cursor. With `flag` the button prompts are left alone. The order of the stores must stay.
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
                                    int style, bool flag)
 {
@@ -221,10 +221,10 @@ static __forceinline void SetPromptRow(SPromptRow *row, const unsigned short *te
     row->b = 0;
 }
 
-// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z
+// FUNCTION: 0x000cc080 ?LayoutPrompt@CB3MessageBoxComponent@@QAEXPBM00PBG11H@Z
 // Lays the box out: the panel, the answers (in mode 8 the icons) in a column at its lower edge, and the text in the middle
 // of the room above them. boxA = corner of the panel, boxB = its size, boxC = where the text goes, each {x, y}.
-void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
+void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
                                  const unsigned short *text, const unsigned short *button1,
                                  const unsigned short *button2, int style)
 {
@@ -359,11 +359,11 @@ static __forceinline float RowSlideLeft(float c, float lo)
 #define ROW_SPRITE(i) \
     (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 
-// FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z
+// FUNCTION: 0x000cc440 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z
 // Moves the box on by one frame: while the menu opens (2) the answers slide in one after another, while it closes (3, 4)
 // they fade and the chosen one flashes, and in between (5) the bar follows the cursor and the answer under it pulses.
 // The mode must be read anew at every use, and the order of the cases must stay.
-void C_vt_003AB5A0::Slot0(int arg)
+void CB3MessageBoxComponent::Slot0(int arg)
 {
     CVec2 tmp;          // must be one variable for the function
     int n = 0;
@@ -507,9 +507,9 @@ static __forceinline void FreePromptSprite(CFeTexDict &dict, void *mem, int laye
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ
+// FUNCTION: 0x000ccc90 ?Func_CCC90@CB3MessageBoxComponent@@QAEXXZ
 // Slot 1 (Release): closes the box: frees its sprites and gives the button prompts back what they showed before.
-void C_vt_003AB5A0::Func_CCC90()
+void CB3MessageBoxComponent::Func_CCC90()
 {
     SPromptBarView *v = (SPromptBarView *)this;
     m_active = false;
@@ -549,7 +549,7 @@ void C_vt_003AB5A0::Func_CCC90()
 
 // FUNCTION: 0x000ccf00
 // Places answer `index` around x: 40 high in the second colour when it is under the cursor (`flag`), else 30.
-void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
+void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
 {
     float y;
     if (Raw<char>(0x94) == 8)
@@ -577,7 +577,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
 
 // FUNCTION: 0x000ccff0
 // Places icon `index` of the language choice around x; `held` is never read.
-void C_vt_003AB5A0::PlaceIcon(int index, float x, bool held)
+void CB3MessageBoxComponent::PlaceIcon(int index, float x, bool held)
 {
     float y;
     if (Raw<char>(0x94) == 8)
@@ -595,7 +595,7 @@ void C_vt_003AB5A0::PlaceIcon(int index, float x, bool held)
 
 // FUNCTION: 0x000cd0a0
 // Slides the highlight bar to the cursor row (t = 0..1 between the bar's edge and the row's width).
-void C_vt_003AB5A0::MoveBar(float t)
+void CB3MessageBoxComponent::MoveBar(float t)
 {
     int row = Raw<unsigned short>(0x0C);
     char mode = Raw<char>(0x94);
@@ -621,9 +621,9 @@ void C_vt_003AB5A0::MoveBar(float t)
     Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - t) + half) * 0.5f, t, &g_feFade.m_white);
 }
 
-// FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z
+// FUNCTION: 0x000cd190 ?Func_CD190@CB3MessageBoxComponent@@QAEXPBG@Z
 // Changes the text of the open box; it stays centred in the room above the answers.
-void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
+void CB3MessageBoxComponent::Func_CD190(const unsigned short *text)
 {
     float h = 0.0f;
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x84);
@@ -647,7 +647,7 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
 
 // FUNCTION: 0x000cd2a0
 // Moves the cursor with up / down and returns the answer the player picks (15 = none yet; 6 to 8 = a language).
-int C_vt_003AB5A0::Poll(char player, bool accept)
+int CB3MessageBoxComponent::Poll(char player, bool accept)
 {
     CONV_STACK(player);
     if (!m_active)
@@ -675,7 +675,7 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 #ifdef B3_WHOLE_PROGRAM
 // Slot 1 of vtable 0x3AB5A0 is 0xCCC90 itself: one function under two names.
-#pragma comment(linker, "/alternatename:?Release@C_vt_003AB5A0@@UAEXXZ=?Func_CCC90@C_vt_003AB5A0@@QAEXXZ")
+#pragma comment(linker, "/alternatename:?Release@CB3MessageBoxComponent@@UAEXXZ=?Func_CCC90@CB3MessageBoxComponent@@QAEXXZ")
 #endif
 
 #include "core/startvalue.h"

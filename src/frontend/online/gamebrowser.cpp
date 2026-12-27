@@ -79,24 +79,24 @@ inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * kr
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 #include "frontend/fetextures.h"                // g_feTexture46469C
 
-// FUNCTION: 0x000a9560 ?IsBelowLimit@COnlineScreen3ABE74@@
+// FUNCTION: 0x000a9560 ?IsBelowLimit@CB3OnlineOptimatchMenuPage@@
 // Whether the game in a row still has room. Must be `extern inline`: it decides Slot0's code around the call.
-extern inline __declspec(noinline) bool COnlineScreen3ABE74::IsBelowLimit(int row)
+extern inline __declspec(noinline) bool CB3OnlineOptimatchMenuPage::IsBelowLimit(int row)
 {
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
 
-// FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@
+// FUNCTION: 0x000a9590 ?Activate@CB3OnlineOptimatchMenuPage@@
 // (Body below, behind its declarations.)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
+void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen);      // 0xAAD00 (defined below)
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
 
 
 // Opens the screen: allocates row text buffers from the front end's text heap, sets up the widgets and the
 // "searching" text box, clears the nine entries and starts the game-list query.
-__declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
+__declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *filter)
 {
     CONV_STACK_THIS();
     SetCurrentScreen(this);
@@ -166,10 +166,10 @@ __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     return true;
 }
 
-// FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@
+// FUNCTION: 0x000a98e0 ?ShowLobbyError@CB3OnlineOptimatchMenuPage@@
 // Switches to the error state, closes the screen's open widgets (freeing their textures) and shows
 // the lobby error for `errorCode` as a prompt.
-void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
+void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
 {
     m_state = 3;
     if (g_widgetMgr.m_w49D0.m_active)
@@ -195,9 +195,9 @@ void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
     FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);
 }
 
-// FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCOnlineScreen3ABE74@@@Z
+// FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCB3OnlineOptimatchMenuPage@@@Z
 // Completion callback of the game-list query: collects the sessions, sorts the new ones.
-bool OnlineListGames(int count, COnlineScreen3ABE74 *screen)
+bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen)
 {
     if (count > 0) {
         int before = screen->m_count;
@@ -209,9 +209,9 @@ bool OnlineListGames(int count, COnlineScreen3ABE74 *screen)
     return true;
 }
 
-// FUNCTION: 0x000a9a50 ?OnlineListAddId@@YA_NHHHHDPAVCOnlineScreen3ABE74@@@Z
+// FUNCTION: 0x000a9a50 ?OnlineListAddId@@YA_NHHHHDPAVCB3OnlineOptimatchMenuPage@@@Z
 // Callback of the second query: remembers up to 20 ids (false once the list is full).
-bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74 *screen)
+bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen)
 {
     screen->m_flag1941 = flag;
     if (screen->m_idCount == 20) {
@@ -234,14 +234,14 @@ union SOnlineTrackRef
     SOnlineTrackWords w;
 };
 
-// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCB3OnlineOptimatchMenuPage@@@Z
 // Callback of the game-list query: filters one found session (video format, distance class, full, flags,
 // the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `kind` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
                    int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
-                   unsigned char flags, COnlineScreen3ABE74 *screen)
+                   unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
     if ((signed char)kind != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
         return true;
@@ -333,9 +333,9 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
 
 // ShowResults must make these calls through helpers of their own: called directly, the called functions take their
 // parameters in other registers.
-static __forceinline void ResultsRowHeader(COnlineScreen3ABE74 *s, int row, int kind) { s->SetRowHeader(row, kind); }
-static __forceinline void ResultsRowLabel(COnlineScreen3ABE74 *s, int row, int text) { s->SetRowLabel(row, text); }
-static __forceinline void ResultsRowCount(COnlineScreen3ABE74 *s, int cur, int max, int row)
+static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int kind) { s->SetRowHeader(row, kind); }
+static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int text) { s->SetRowLabel(row, text); }
+static __forceinline void ResultsRowCount(CB3OnlineOptimatchMenuPage *s, int cur, int max, int row)
 {
     s->SetRowCount(cur, max, row);
 }
@@ -345,11 +345,11 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowHeader/Label/Count are not
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@
+// FUNCTION: 0x000a9d10 ?ShowResults@CB3OnlineOptimatchMenuPage@@
 // Called when the game-list query has results to show. With none it shows the "no games" text box and
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
 // opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
-bool COnlineScreen3ABE74::ShowResults()
+bool CB3OnlineOptimatchMenuPage::ShowResults()
 {
     CONV_STACK_THIS();
     if (m_count == 0) {
@@ -470,10 +470,10 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
     return _stricmp(a->name, b->name);
 }
 
-// FUNCTION: 0x000aa240 ?SelectRow@COnlineScreen3ABE74@@
+// FUNCTION: 0x000aa240 ?SelectRow@CB3OnlineOptimatchMenuPage@@
 // Copies row `row`'s session into the join request block (m_08..m_5c) and points the request at
 // the net session. False if the row is past the sessions found.
-bool COnlineScreen3ABE74::SelectRow(int row)
+bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
 {
     if (row >= m_count)
         return false;
@@ -496,10 +496,10 @@ bool COnlineScreen3ABE74::SelectRow(int row)
     return true;
 }
 
-// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@
+// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@CB3OnlineOptimatchMenuPage@@
 // Selects the row's session, closes the front end's text widgets and shows the "joining <name>"
 // text box with its panel (state 7).
-bool COnlineScreen3ABE74::ShowJoinProgress(int row)
+bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
 {
     if (!SelectRow(row))
         return false;
@@ -536,8 +536,8 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_
 
 // Slot0, too, must make some of its calls through helpers (here and below): called directly, functions further down
 // take their parameters in other registers.
-static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
-static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { return s->IsBelowLimit(row); }
+static __forceinline bool JoinProgress(CB3OnlineOptimatchMenuPage *s, int row) { return s->ShowJoinProgress(row); }
+static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) { return s->IsBelowLimit(row); }
 
 // The text box and panel of Slot0's state 3: ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
@@ -580,11 +580,11 @@ static __forceinline void JoinPlayBack()
 static __forceinline void JoinSfxMove() { g_sfx.Func_141400(); }
 static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
-// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@
+// FUNCTION: 0x000aa4d0 ?Slot0@CB3OnlineOptimatchMenuPage@@
 // Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
 // state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
 // "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
-void COnlineScreen3ABE74::Slot0()
+void CB3OnlineOptimatchMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -788,13 +788,13 @@ void COnlineScreen3ABE74::Slot0()
 struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
 struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_iconRects[9] (the game copies them as two integer struct copies)
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
-static inline char *TableBar(COnlineScreen3ABE74 *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
+static inline char *TableBar(CB3OnlineOptimatchMenuPage *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
-// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z
+// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCB3OnlineOptimatchMenuPage@@@Z
 // Sets up the table's column geometry and its 10 x 5 grid of labels and cells: row 0 is the
 // caption row (text ids from g_onlineRowTexts), the other rows get the item colour, a pointer into the
 // row's text slots and the draw callbacks.
-void OnlineInitTable(COnlineScreen3ABE74 *screen)
+void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 {
     char *base = (char *)screen;
 #define OF(off) (*(float *)(base + (off)))
@@ -888,10 +888,10 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
 #undef OP
 }
 
-// FUNCTION: 0x000ab130 ?SetRowHeader@COnlineScreen3ABE74@@
+// FUNCTION: 0x000ab130 ?SetRowHeader@CB3OnlineOptimatchMenuPage@@
 // Sets the third cell of a table row, the game's race type: one of five texts from the text bank, or nothing
 // (kind 5 clears the text and the draw callbacks too).
-void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
+void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
 {
     Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
     Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
@@ -923,9 +923,9 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
     }
 }
 
-// FUNCTION: 0x000ab240 ?SetRowLabel@COnlineScreen3ABE74@@
+// FUNCTION: 0x000ab240 ?SetRowLabel@CB3OnlineOptimatchMenuPage@@
 // Sets the fourth cell of a table row, the game's car category; -1 clears it.
-void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
+void CB3OnlineOptimatchMenuPage::SetRowLabel(int row, int textIndex)
 {
     if (textIndex == -1) {
         Cell(row * 5 + 8).drawText = 0;
@@ -937,9 +937,9 @@ void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
     Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
 }
 
-// FUNCTION: 0x000ab2a0 ?SetRowCount@COnlineScreen3ABE74@@
+// FUNCTION: 0x000ab2a0 ?SetRowCount@CB3OnlineOptimatchMenuPage@@
 // Writes "cur/max" into the row's text buffer, or clears the cell for cur = -1.
-void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
+void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 {
     if (cur == -1) {
         Cell(row * 5 + 9).draw = 0;

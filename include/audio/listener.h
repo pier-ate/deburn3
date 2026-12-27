@@ -7,7 +7,7 @@
 #include "audio/soundparams.h"          // CVec3f
 #include "audio/soundmgr.h"
 
-class CPlayerFlow;                      // race/playerflow.h
+class CB3PlayerCameraManager;                      // race/playerflow.h
 
 // The audio engine's listener.
 struct CSoundListener
@@ -33,7 +33,7 @@ inline CSoundListener *CurrentListener()
 }
 
 // Moves the engine's listener with the player's camera.
-class C_vt_003AD188
+class CB3SoundListener
 {
 public:
     virtual void Update();              // slot 0, 0x0013FB30
@@ -42,12 +42,12 @@ public:
     float           m_04;               // +0x04
     CSoundListener *m_listener;         // +0x08
     bool            m_0c;               // +0x0C
-    CPlayerFlow    *m_flow;             // +0x10 &g_playerFlows[player] (network races only)
+    CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (network races only)
     int             m_slot;             // +0x14 the player's racer slot
     float           m_18;               // +0x18
 };
 
-extern C_vt_003AD188 g_listenerCtl[2];       // 0x00411E80, 0x00411E9C
+extern CB3SoundListener g_listenerCtl[2];       // 0x00411E80, 0x00411E9C
 
 
 // Stream-group level selection (0x0013F840, this=EAX, called from 0x13F610 with the pointer on its

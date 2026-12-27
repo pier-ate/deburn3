@@ -10,7 +10,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 8,0x015510,0x017740,53,medium,0.88,1.00,C1,header-inline copies start; rule: g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here,CViewSlot CPlayerFlowStorage CB3Game CTaskLink,game/gameobj.cpp:53,B3Game.cpp,high,src/game/gameobj.cpp
 9,0x017750,0x018280,29,high,1.00,1.00,,no call or data joins the two sides; rule: one class (CInput); rows 9-12 = CInput / save job / locks and status table / menu input; row 12 fixed by its table,CInput,input/menuinput.cpp:29,,,src/input/menuinput.cpp
 10,0x0182E0,0x018AC0,14,high,1.00,1.00,,header-inline copies start; rule: save job; between CInput and the locks,CSaveGame CSaveJob,game/savegame.cpp:14,,,src/game/savegame.cpp
-11,0x018B30,0x0196F0,8,high,1.00,1.00,,no call or data joins the two sides; rule: locks and CStatusTable (g_statusTable); row 12 is fixed by its table,CStatusTable,game/locks.cpp:8,,,src/game/locks.cpp
+11,0x018B30,0x0196F0,8,high,1.00,1.00,,no call or data joins the two sides; rule: locks and CB3MemoryManager (g_statusTable); row 12 is fixed by its table,CB3MemoryManager,game/locks.cpp:8,,,src/game/locks.cpp
 12,0x0198E0,0x019A10,3,high,1.00,1.00,T1,header-inline copies start; rule: reads the row's table 0x3843xx,CPadRepeat CMenuInput,input/menurepeat.cpp:3,,,src/input/menurepeat.cpp
 13,0x019FB0,0x01A8D0,10,high,1.00,1.00,,another vtable class (0x3A9ACC); header-inline copies start; rule: CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp),0x3A9ACC,app/worldtime.cpp:10,B3OnePlayerStage.cpp,high,src/app/worldtime.cpp
 14,0x01A8F0,0x01AF30,8,high,1.00,1.00,,another vtable class (0x3A9E5C); header-inline copies start; rule: CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it,0x3A9E5C,app/onlinestage.cpp:8,B3OnlineStage.cpp,high,src/app/onlinestage.cpp
@@ -34,7 +34,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 32,0x021BE0,0x022520,9,high,1.00,0.84,,another vtable class (0x3AADFC); rule: memory card states; rows 32 and 33 are twins (frame time in front),CSaveJob 0x3AADFC 0x3AADF8 0x3AADF4 0x3AADF0 0x3AADEC,profile/profiles.cpp:8 gamemodes/savewait.cpp:1,,,src/profile/profiles.cpp
 33,0x022660,0x022D30,6,low,0.50,0.56,,another vtable class (0x3AAE00); rule: memory card states of the second kind,0x3AAE00 0x3AAE44 0x3AAE40 0x3AAE24 0x3AAE20 0x3AAE1C,gamemodes/saveflow.cpp:6,,,src/gamemodes/saveflow.cpp
 34,0x022EF0,0x023B00,8,low,0.18,0.70,,another vtable class (0x3AAE28); rule: memory card states of the second kind,0x3AAE28 0x3AAE48,gamemodes/gamemode.cpp:8,,,src/gamemodes/memorytable.cpp
-35,0x023BB0,0x0242E0,11,medium,0.65,0.99,B1 T4,header-inline copies start,CB3GameMode,gamemodes/gamemode.cpp:11,B3GameMode.cpp,high,src/gamemodes/gamemode.cpp
+35,0x023BB0,0x0242E0,11,medium,0.65,0.99,B1 T4,header-inline copies start,CB3StageLogic,gamemodes/gamemode.cpp:11,B3GameMode.cpp,high,src/gamemodes/gamemode.cpp
 36,0x0243A0,0x0243A0,1,high,1.00,0.96,,another class; rule: (q5x) game mode 0x3A9B18; in this range a function that several vtables hold stands in the first of identical copies or in their common base class,CGameModeB,gamemodes/bothplayers.cpp:1,,,src/gamemodes/bothplayers.cpp
 37,0x0243D0,0x024400,2,medium,0.85,0.93,,another vtable class (0x3A9B18); rule: (q5x) game mode 0x3A9B18; in this range a function that several vtables hold stands in the first of identical copies or in their common base class,0x3A9B18,gamemodes/roadrage2p.cpp:2,,,src/gamemodes/roadrage2p.cpp
 38,0x024750,0x024BA0,18,high,1.00,1.00,,another vtable class (0x3A9048); rule: (q5x) game mode 0x3A9048; the row's own 3 and 300 are read by 0x24B50 and 0x249D0,0x3A9048,gamemodes/burninglap.cpp:18,,,src/gamemodes/burninglap.cpp
@@ -273,7 +273,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 271,0x0B2520,0x0B2E50,5,high,0.96,0.95,,another vtable class (0x3ABE84),COnlineScreenSelection 0x3ABE84,frontend/online/rankingchoice.cpp:5,,,src/frontend/online/rankingchoice.cpp
 272,0x0B2FB0,0x0B4590,14,high,0.96,1.00,B4 W6,another vtable class (0x3ABE34); rule: one class (vtable 0x3ABE34),0x3ABE34,frontend/online/signin.cpp:14,,,src/frontend/online/signin.cpp
 273,,,0,,,,,no function found: constants only or inlined,,,,,
-274,0x0B4650,0x0B4650,1,high,1.00,0.97,B1,another class,COnlineScreen6E20,online/trackrankings.cpp:1,,,src/online/trackrankings.cpp
+274,0x0B4650,0x0B4650,1,high,1.00,0.97,B1,another class,CB3OnlineTrackRecordsMenuPage,online/trackrankings.cpp:1,,,src/online/trackrankings.cpp
 275,0x0B4770,0x0B4770,1,high,1.00,1.00,B1 W3,no call or data joins the two sides,,online/uploadresultsstart.cpp:1,,,src/online/uploadresultsstart.cpp
 276,0x0B4930,0x0B4930,1,high,1.00,1.00,,another vtable class (0x3ABE64); rule: class 0x3ABE64 first part; rows 275 and 279 fixed,0x3ABE64,online/uploadresults.cpp:1,,,src/online/uploadresults.cpp
 277,0x0B4A90,0x0B4A90,1,high,1.00,0.78,,rule: stat keys; rows 275 and 279 fixed,,online/statkeys.cpp:1,,,src/online/statkeys.cpp
@@ -446,8 +446,8 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 444,0x163870,0x163C90,3,low,0.11,0.28,,,CCamPathObj,camera/cameratuning.cpp:3,,,src/camera/campath.cpp
 445,0x163D60,0x163D60,1,low,0.26,0.39,,another class,CKey,camera/cameratuning.cpp:1,,,src/camera/camerakey.cpp
 446,0x163DF0,0x163DF0,1,high,0.91,0.41,,no call or data joins the two sides,,race/movetreeleaf.cpp:1,,,src/race/movetreeleaf.cpp
-447,0x163E70,0x1650D0,19,low,0.35,0.82,B2,no call or data joins the two sides,CFlowRecord CFlowRay,race/flowrecord.cpp:19,,,src/race/flowrecord.cpp
-448,0x165140,0x166DA0,21,low,0.21,0.61,,,CFlowPartState CFlowSnapshot,race/crashcamera.cpp:21,,,src/race/crashcamera.cpp
+447,0x163E70,0x1650D0,19,low,0.35,0.82,B2,no call or data joins the two sides,CB3CrashAnalyser CFlowRay,race/flowrecord.cpp:19,,,src/race/flowrecord.cpp
+448,0x165140,0x166DA0,21,low,0.21,0.61,,,CB3CrashCameraDirector CB3ClusterRig,race/crashcamera.cpp:21,,,src/race/crashcamera.cpp
 449,0x166EB0,0x166EB0,1,medium,0.86,0.33,,another class,CPlayerFlowPart,race/placement.cpp:1,,,src/race/placement.cpp
 450,0x166EE0,0x166EE0,1,low,0.55,0.38,,another class,CPlacement,race/placement.cpp:1,,,src/race/placementmatrix.cpp
 451,0x166F80,0x167040,2,medium,0.81,0.37,,another class,CFlowCamera,race/flowcamera.cpp:2,,,src/race/flowcamera.cpp
@@ -486,7 +486,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 484,0x18B150,0x18BF50,6,low,0.54,0.51,,no call or data joins the two sides,CB3GameData,world/gamedatareset.cpp:1 world/pickups.cpp:5,B3GameData.cpp,high,src/world/pickups.cpp
 485,0x18BF70,0x18BF70,1,low,0.46,0.36,,no call or data joins the two sides,CVehicleModelSet,vehicle/modellights.cpp:1,,,src/vehicle/modellights.cpp
 486,0x18C260,0x18C3D0,6,medium,0.90,0.37,,another vtable class (0x3B11C8); header-inline copies start,CVehicleModelSet 0x3B11C8,vehicle/modelstats.cpp:6,,,src/vehicle/modelstats.cpp
-487,0x18C470,0x18DD20,17,medium,0.88,0.37,,another vtable class (0x3B11A0),0x3B11A0 CModelBase CModelSlot1,vehicle/vehiclemodel.cpp:17,B3PlayerCar.cpp,high,src/vehicle/vehiclemodel.cpp
+487,0x18C470,0x18DD20,17,medium,0.88,0.37,,another vtable class (0x3B11A0),0x3B11A0 CB3RaceCar CModelSlot1,vehicle/vehiclemodel.cpp:17,B3PlayerCar.cpp,high,src/vehicle/vehiclemodel.cpp
 488,0x18DE00,0x18E3E0,10,medium,0.82,0.37,,another vtable class (0x3B1204),0x3B1204 CRacer,vehicle/vehiclemodel.cpp:10,,,src/vehicle/modelbase.cpp
 489,0x18E670,0x18E670,1,high,0.90,0.35,,another vtable class (0x3B11A0),0x3B11A0,vehicle/b3playercar.cpp:1,,,src/vehicle/b3playercar.cpp
 490,0x18E6B0,0x18E710,2,high,0.90,0.36,,another vtable class (0x3B11C8),0x3B11C8,vehicle/vehiclemodel.cpp:2,,,src/vehicle/networkcar.cpp

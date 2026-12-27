@@ -63,7 +63,7 @@ float CFlowTimer::Elapsed()
     return t - f164;
 }
 // 0x167BF0 (this=ESI): the real body (src/race/playerflow.cpp).
-bool CPlayerFlow::CanContinue()
+bool CB3PlayerCameraManager::CanContinue()
 {
     unsigned __int64 flags = m_flags;
     bool ok;

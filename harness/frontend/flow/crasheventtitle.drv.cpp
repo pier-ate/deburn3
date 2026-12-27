@@ -7,7 +7,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -28,7 +28,7 @@ SProfileRecord *g_profile;
 
 static void (*volatile g_clob)();
 // 0x73AE0 stand-in: this on the stack, ret 4.
-bool C_vt_003AC00C::Activate()
+bool CB3CrashIntroPage::Activate()
 {
     CONV_STACK_THIS();
     g_clob();
@@ -36,8 +36,8 @@ bool C_vt_003AC00C::Activate()
 }
 void CModeIface::Slot06() { g_clob(); }
 
-C_vt_003AC110 g_state1E0;
-C_vt_003AC13C g_state1A8;
+CB3CrashIntroState g_state1E0;
+CB3CrashNavState g_state1A8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)
 {

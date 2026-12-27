@@ -75,8 +75,8 @@ int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void C_vt_003ABF5C::Slot1() {}
-C_vt_003ABF5C g_screen;
+void CB3MyBurnoutRewardsCarPage::Slot1() {}
+CB3MyBurnoutRewardsCarPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

@@ -119,7 +119,7 @@ static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
     ((CFeTally *)t)->Update(dt);
 }
 
-// 0xB5770 C_vt_003AB488::Open: Init's one caller; it realigns for itself and gives Init no aligned entry
+// 0xB5770 CB3AftermathComponent::Open: Init's one caller; it realigns for itself and gives Init no aligned entry
 // (Init realigns with `and esp,-8`). Layers come from registers, not constants. HarnessEntry_widgets_002_B5D80 is a
 // provider, so a direct caller would be AE: reach Init through a pointer instead (esc254 from ddc).
 static CFeTallyObj *g_initTally;
@@ -131,10 +131,10 @@ static __declspec(noinline) void InitTallyCall()
 }
 
 // TallyStartRow 0xB5D80 is declared in frontend/crashtally.h.
-// 0x73042 in C_vt_003AC0A4::Func_72FE0: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
+// 0x73042 in CB3CrashAftermathPage::Func_72FE0: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
 // indexed by the row: push value; ecx = arg; eax = kind; edx = &g_widgetMgr.m_w6468 (0x556398), so the
 // widget is raw storage at a link-time constant address like the original's (esc255 from ddc).
-static char g_tallyWidgetStorage[sizeof(C_vt_003AB488)];
+static char g_tallyWidgetStorage[sizeof(CB3AftermathComponent)];
 void *volatile g_escapeTallyWidget[] = { g_tallyWidgetStorage };
 // 0x72FE0 is entered aligned and pads its call (`push ecx`), so TallyStartRow, FeTallySetMode and their
 // callees run aligned (FeTallySetMode's `sub esp,0x18`); reached from a provider. FeTallySetMode's only
@@ -142,7 +142,7 @@ void *volatile g_escapeTallyWidget[] = { g_tallyWidgetStorage };
 static __declspec(noinline) void StartRowCaller(char *queue, int i)
 {
     ALIGN_NEED();
-    TallyStartRow(((int *)(queue + 4))[i], (C_vt_003AB488 *)g_tallyWidgetStorage, ((int *)(queue + 0x78))[i],
+    TallyStartRow(((int *)(queue + 4))[i], (CB3AftermathComponent *)g_tallyWidgetStorage, ((int *)(queue + 0x78))[i],
                   ((int *)(queue + 0xEC))[i]);
 }
 static __declspec(noinline) void StartRowProvider(char *queue, int i)
@@ -151,7 +151,7 @@ static __declspec(noinline) void StartRowProvider(char *queue, int i)
     StartRowCaller(queue, i);
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry_widgets_002_B5D80(C_vt_003AB488 *w, int parent, const wchar_t *text,
+extern "C" __declspec(dllexport) void HarnessEntry_widgets_002_B5D80(CB3AftermathComponent *w, int parent, const wchar_t *text,
                                                    int mode, int idx)
 {
     CFeTallyObj *t = (CFeTallyObj *)&w->m_tally;

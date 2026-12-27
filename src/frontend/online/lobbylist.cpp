@@ -1,4 +1,4 @@
-// The list of online lobbies to choose from (COnlineScreen3AC08C). Opened with a lobby's number it only goes there.
+// The list of online lobbies to choose from (CB3OnlineLobbySelectPage). Opened with a lobby's number it only goes there.
 // "Buddies" and "room" in the names mean the lobbies.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -52,10 +52,10 @@ inline float UnplacedConstants259(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@
+// FUNCTION: 0x000a4900 ?Activate@CB3OnlineLobbySelectPage@@
 // Makes this the current screen: the row text buffers and title, then the list of the lobbies (a = -1), or
 // the way to lobby `a`: at once (c set) or after leaving the game that is running.
-bool COnlineScreen3AC08C::Activate(int a, bool c)
+bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     SetCurrentScreen(this);
@@ -137,7 +137,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
 // ListBuddies callback: appends one entry; stops (false) when the list is full. The pointer `l` must stay.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
-    COnlineScreen3AC08C *s = (COnlineScreen3AC08C *)ctx;
+    CB3OnlineLobbySelectPage *s = (CB3OnlineLobbySelectPage *)ctx;
     s->m_entries[s->m_filled].id = id;
     strncpy(s->m_entries[s->m_filled].name, name, 0x21);
     s->m_entries[s->m_filled].a = a;
@@ -164,7 +164,7 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
 
 // The lobby failed (or refused) the request: close the prompt bar, clear the lobby flags and show
 // the lobby error text of the result count.
-static __forceinline void OnlineListLobbyFailed(COnlineScreen3AC08C *s)
+static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
     s->m_state = 3;
     if (g_widgetMgr.m_w0E70.m_active)
@@ -175,11 +175,11 @@ static __forceinline void OnlineListLobbyFailed(COnlineScreen3AC08C *s)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
 }
 
-// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@
+// FUNCTION: 0x000a4cb0 ?Slot0@CB3OnlineLobbySelectPage@@
 // Per-frame update by m_state: 0 waits until the game is left, 1 shows the list (up/down, accept selects a
 // lobby, back leaves), 2 waits for the way into the lobby, 3 the failure prompt. Case 0's failure must end
 // in `break`, and case 2 must set m_pad last.
-void COnlineScreen3AC08C::Slot0()
+void CB3OnlineLobbySelectPage::Slot0()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
@@ -304,10 +304,10 @@ void COnlineScreen3AC08C::Slot0()
     }
 }
 
-// FUNCTION: 0x000a5250 ?RefreshCounts@COnlineScreen3AC08C@@
+// FUNCTION: 0x000a5250 ?RefreshCounts@CB3OnlineLobbySelectPage@@
 // Writes the selected entry's two signed counts, separated by a caption, into the text buffer and
 // shows it in the caption widget.
-void COnlineScreen3AC08C::RefreshCounts()
+void CB3OnlineLobbySelectPage::RefreshCounts()
 {
     unsigned short minus = g_minusSign;
     int value = m_entries[m_pos].a;

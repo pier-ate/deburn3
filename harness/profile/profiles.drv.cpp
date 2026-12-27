@@ -10,9 +10,9 @@
 
 CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;
-C_vt_003AADFC g_vt_3AADFC;         // keeps the vtable (slot 0 = 0x21D60) alive
-C_vt_003AAE18 g_vt_3AAE18;
-C_vt_003AADF8 g_vt_3AADF8;         // keeps the vtable (slot 0 = 0x21EB0) alive
+CB3MCSlaveCheckForCardState g_vt_3AADFC;         // keeps the vtable (slot 0 = 0x21D60) alive
+CNullState g_vt_3AAE18;
+CB3MCSlaveExistingDataSizeCheckState g_vt_3AADF8;         // keeps the vtable (slot 0 = 0x21EB0) alive
 CSaveJob g_saveJob;         // keeps the vtable (slot 0 = 0x21D50) alive
 
 // 0x18250 StopRumble: mov edi,eax; ...; call 0x21b40; pop edi; ret
@@ -27,7 +27,7 @@ extern const char *g_slotNames[3];
 char *g_slotData = (char *)&g_saveGame;          // q31x: app/worldtime.cpp
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 const char *g_nm;
 CSaveJob g_job;
 static void (*volatile g_fpS)();
@@ -88,8 +88,8 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
 void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };
 
 #include "profiles_save.inc"
-C_vt_003AADF4 g_vt_3AADF4;         // keeps the vtable (slot 0 = 0x22040) alive
-C_vt_003AADF0 g_vt_3AADF0;         // keeps the vtable (slot 0 = 0x222C0) alive
+CB3MCSlaveSavingState g_vt_3AADF4;         // keeps the vtable (slot 0 = 0x22040) alive
+CB3MCSlaveLoadingState g_vt_3AADF0;         // keeps the vtable (slot 0 = 0x222C0) alive
 
 CSaveDevice *volatile g_devOther;
 CSaveGame *volatile g_gameOther;
@@ -105,12 +105,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
     g_sink = (int)CopySlotName(&g_nm);
     g_job.StartSlot(x, g_wname, 1);
     g_job.Setup();
-    g_vt_3AADFC.C_vt_003AADFC::OnMessage(x, 0, 0, 0);
-    g_vt_3AADF8.C_vt_003AADF8::OnMessage(x, 0, 0, 0);
+    g_vt_3AADFC.CB3MCSlaveCheckForCardState::OnMessage(x, 0, 0, 0);
+    g_vt_3AADF8.CB3MCSlaveExistingDataSizeCheckState::OnMessage(x, 0, 0, 0);
     // other devices, so LTCG cannot fold g_saveDevice into the stand-ins (the game passes this)
     g_sink = g_devOther->Close() + g_devOther->Read(g_slotData, x, x) + g_devOther->Write(g_slotData, x, x)
            + g_devOther->CreateSave(g_nm, 3) + g_gameOther->Validate(x);
     g_gameOther->Load(x);
-    g_vt_3AADF4.C_vt_003AADF4::OnMessage(x, 0, 0, x);
-    g_vt_3AADF0.C_vt_003AADF0::OnMessage(x, 0, 0, 0);
+    g_vt_3AADF4.CB3MCSlaveSavingState::OnMessage(x, 0, 0, x);
+    g_vt_3AADF0.CB3MCSlaveLoadingState::OnMessage(x, 0, 0, 0);
 }

@@ -1,4 +1,4 @@
-// The plainest of the online modes (C_vt_003A9528): one race from the start line to the results.
+// The plainest of the online modes (CB3OnlineSingleRaceLogic): one race from the start line to the results.
 // The base class shared with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -76,7 +76,7 @@ void CModeCRun::V32(int, int selected)
 }
 
 // FUNCTION: 0x00029920
-bool C_vt_003A9528::V01()
+bool CB3OnlineSingleRaceLogic::V01()
 {
     m_state = 1;
     g_race2E1F0 = 2;
@@ -94,7 +94,7 @@ bool C_vt_003A9528::V01()
 // FUNCTION: 0x00029970
 // Per-frame state machine of the online lobby/race mode: starts music, syncs the net clock,
 // waits in the lobby, runs the race, then returns to the front end.
-void C_vt_003A9528::V02()
+void CB3OnlineSingleRaceLogic::V02()
 {
     g_netSession.Func_FCE80(0);
     switch (m_state) {

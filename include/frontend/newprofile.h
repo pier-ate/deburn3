@@ -7,18 +7,18 @@
 // 0x7DEE0 (screen=ESI; called with g_screenMgr.m_s1810 from 0x68620): when the screen is in
 // state 0x11 and the name entry (g_widgetMgr+0x4014) is not empty, stores it in the profile and
 // shows the confirmation box.
-void FeProfileNameEntered(C_vt_003ABEF4 *screen);
+void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DFA0 (screen=EAX; called with g_screenMgr.m_s1810 from 0x68620): confirm on the name screen.
-void FeProfileNameConfirm(C_vt_003ABEF4 *screen);
+void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DBD0 (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from 0x68620): profile/save menu
 // key handler.
-void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key);
+void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key);
 // 0x7D8B0 (mode=EDI, screen=ESI): opens the prompt for a state.
-void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen);
+void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
-// Field view of C_vt_003AC0B0 (g_screenMgr+0x17D8).
+// Field view of CB3MyBurnoutProfileLoadPage (g_screenMgr+0x17D8).
 struct SSimpleScreenView
 {
     void           *vtable;             // +0x00
@@ -27,6 +27,6 @@ struct SSimpleScreenView
 };
 
 // 0x7E0D0 (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): the save-delete screen's start.
-bool FeDeleteScreenStart(C_vt_003AC0B0 *screen);
+bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen);
 
 #endif

@@ -94,7 +94,7 @@ void Func_122500(CVehicle *car)
 }
 
 // 0x10A8E0 (item=ECX, car=ESI): returns AL.
-bool AddContactTri(CMeshItem *item, CVtCar *car)
+bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 {
     g_s <<= (int)item;                  // shift count: item arrives in ECX
     g_clob(1);
@@ -207,15 +207,15 @@ void CEntityTable::ResetRacerSlot(int index)
     g_s += (int)this;
 }
 
-// 0x125BF0 C_vt_003B1188::Reset: this=ECX, caller-pop (virtual slot 3).
+// 0x125BF0 CB3VehiclePhysics::Reset: this=ECX, caller-pop (virtual slot 3).
 static int g_s1188;
-void C_vt_003B1188::Reset()
+void CB3VehiclePhysics::Reset()
 {
     g_s1188 = (int)this;
     g_clob(0);                          // the game's Reset calls out (0x109E40, 0x12FEE0): not a leaf (esc189)
 }
-typedef void (C_vt_003B1188::*PFN_Reset1188)();
-PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
+typedef void (CB3VehiclePhysics::*PFN_Reset1188)();
+PIN_METHOD(CB3VehiclePhysics, Reset, PFN_Reset1188);
 
 #if 0   // 0x11F890 is decompiled in src/vehicle/playercarrumble.cpp
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
@@ -254,7 +254,7 @@ int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: w
 
 // ---- p227_veh: callees of 0x11A490 / 0x11A8F0 / 0x11C490 ----
 // 0x109D20: this=EDI, aligned frame (rigidbody.cpp; NONMATCHING there).
-void CVtCar::CollectSurfaces()
+void CB3CollidingBody::CollectSurfaces()
 {
     ALIGN_NEED();
     int v = g_s;                        // takes ESI so `this` lands in EDI (as the game)

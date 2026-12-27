@@ -221,7 +221,7 @@ static __declspec(noinline) void CallP72(const CVec4 *a, const CVec4 *b, SFxGlow
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0 (contactimpulse.cpp's)

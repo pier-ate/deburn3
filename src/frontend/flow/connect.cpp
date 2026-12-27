@@ -1,4 +1,4 @@
-// Menu-flow state of the connection to Xbox Live and the lobby (C_vt_003AC17C, g_menuFlow+0x610). +0x18 is the
+// Menu-flow state of the connection to Xbox Live and the lobby (CB3OnlineOpenConnectionState, g_menuFlow+0x610). +0x18 is the
 // sub-state; each has its own handler for the screens' results.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -36,18 +36,18 @@ struct SFlowState17C : CState
     int m_mode;                         // +0x18
 };
 
-static inline SFlowState17C *View(C_vt_003AC17C *s)
+static inline SFlowState17C *View(CB3OnlineOpenConnectionState *s)
 {
     return static_cast<SFlowState17C *>(static_cast<CState *>(s));
 }
 
 // 0xFE760: the text id for an event of the lobby link.
 int LobbyEventTextId(int kind);
-void FlowState17C_ShowEventPrompt(C_vt_003AC17C *state);
+void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ec60
 // Result handler of sub-state 0.
-void __stdcall FlowState17C_6EC60(int result, C_vt_003AC17C *state)
+void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
@@ -62,11 +62,11 @@ void __stdcall FlowState17C_6EC60(int result, C_vt_003AC17C *state)
         break;
     }
 }
-void FlowState17C_ShowEventPrompt(C_vt_003AC17C *state);
+void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ecc0
 // Result handler of sub-state 1.
-void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
+void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
     case 1:
@@ -111,9 +111,9 @@ void FlowState17C_6ED80(int result)
     }
 }
 
-// FUNCTION: 0x0006ee00 ?OnMessage@C_vt_003AC17C@@
+// FUNCTION: 0x0006ee00 ?OnMessage@CB3OnlineOpenConnectionState@@
 // Message handler: msg 3 -> state 630; msg 5 -> per-sub-state result handler (result in a).
-void C_vt_003AC17C::OnMessage(int msg, int context, int a, int b)
+void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case 5:
@@ -139,7 +139,7 @@ void C_vt_003AC17C::OnMessage(int msg, int context, int a, int b)
 
 // FUNCTION: 0x0006ee90
 // Sub-state 2: shows the lobby event prompt (a retry prompt for the link-state events 3..5).
-void FlowState17C_ShowEventPrompt(C_vt_003AC17C *state)
+void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
 {
     View(state)->m_mode = 2;
     int kind = g_xnetLink.m_18;

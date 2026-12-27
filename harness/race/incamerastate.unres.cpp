@@ -18,7 +18,7 @@ static void (*volatile g_u98Clob)();
 static volatile int g_u98Sink[16];
 
 // 0x36220 (this=ESI, bit=ECX): the matched body of src/render/streaks.cpp (as harness/score/boostfx.drv.cpp).
-bool CPlayerFlow::TestFlag(int bit) const
+bool CB3PlayerCameraManager::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
@@ -41,7 +41,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 // 0x15EF20 CChaseState::Setup (this=EBX, slot=EAX, mode=EDX): w49g, the real body from camera/cameratuning.cpp
 // (incamerastate.setup.cpp) replaces the old stand-in (mode was ECX there: conv now SAME, 436 -> 434).
 // 0x15B690: this=EAX, mode=ECX, a=EDX (as race/playerflow.drv.cpp).
-void C_vt_003AA118::Start(int mode, int a)
+void CB3BehaviourEffect::Start(int mode, int a)
 {
     *(int *)this = mode;
     *((int *)this + 1) = a;

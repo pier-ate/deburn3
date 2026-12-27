@@ -1,4 +1,4 @@
-// Menu-flow state of the screen with the downloaded texts (C_vt_003AC128, g_menuFlow+0x6C0).
+// Menu-flow state of the screen with the downloaded texts (CB3OnlineNewsState, g_menuFlow+0x6C0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,12 +27,12 @@
 #include "frontend/online/newsandterms.h"
 
 // FUNCTION: 0x0006ebf0
-// Shows screen C_vt_003ABFA4 (g_screenMgr+0x9518).
-void C_vt_003AC128::OnMessage(int msg, int a, int b, int c)
+// Shows screen CB3OnlineNewsMenuPageStorage (g_screenMgr+0x9518).
+void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        reinterpret_cast<COnlineScreen3ABFA4 *>(&g_screenMgr.m_s9518)->Activate();     // 0xA66A0
+        reinterpret_cast<CB3OnlineNewsMenuPage *>(&g_screenMgr.m_s9518)->Activate();     // 0xA66A0
         break;
 
     case FLOW_MSG_RESULT:

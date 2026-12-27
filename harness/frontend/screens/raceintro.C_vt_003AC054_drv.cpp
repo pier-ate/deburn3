@@ -6,10 +6,10 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 
-void C_vt_003AC054::Slot1() { g_feClob1(); }
-C_vt_003AC054 g_screen;
+void CB3ChallengeInfoPage::Slot1() { g_feClob1(); }
+CB3ChallengeInfoPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AC054()
 {
     CScreen *s = &g_screen;

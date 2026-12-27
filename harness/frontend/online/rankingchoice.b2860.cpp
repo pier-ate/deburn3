@@ -1,4 +1,4 @@
-// Callees of 0xB2860 (COnlineScreen3ABE84::Func_B2860).
+// Callees of 0xB2860 (CB3OnlineSelectTrackPage::Func_B2860).
 #include "frontend/widgetmgr.h"
 #include "frontend/felist.h"
 #include "audio/sfxplayer.h"

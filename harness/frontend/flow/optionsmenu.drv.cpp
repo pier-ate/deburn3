@@ -5,7 +5,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -14,7 +14,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 // 0x85170 stand-in: screen=EAX (copied to ESI), plain ret; calls out.
 static void (*volatile g_clob85170)();
 static volatile int g_sink85170[4];
-bool C_vt_003AC0C8::Activate()
+bool CB3MyBurnoutSettingsPage::Activate()
 {
     short *p = (short *)this;
     p[2] = 0;
@@ -30,7 +30,7 @@ bool C_vt_003AC0C8::Activate()
     return true;
 }
 
-C_vt_003AC1AC g_state3C8;
+CB3MyBurnoutSettingsState g_state3C8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

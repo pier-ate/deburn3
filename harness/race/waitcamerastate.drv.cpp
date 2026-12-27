@@ -4,7 +4,7 @@
 
 #include "race/flowstates.h"
 
-C_vt_003A9D4C g_state;
+CB3PlayerCameraStateInactive g_state;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int ctx, int a, int b)
 {

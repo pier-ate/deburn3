@@ -66,7 +66,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     g_ssSink[9] = ((volatile int *)this)[2];
 }
 
-C_vt_003AC0D8 g_screen;
+CB3CrashNavPage g_screen;
 static __declspec(noinline) void CallAligned(bool state, bool title)
 {
     ALIGN_PROVIDER();

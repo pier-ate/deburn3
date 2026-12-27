@@ -67,7 +67,7 @@ public:
 
 // The camera that uses the rig; it can also glide from one placement to the next. (CCamRig above is a separate view of the same
 // family with another layout.)
-class C_vt_003A93D0 : public CCameraBase
+class CB3BehaviourCluster : public CCameraBase
 {
 public:
     virtual bool Fill(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
@@ -100,7 +100,7 @@ public:
 };
 
 // 0x15B320: the camera in EAX, dt in XMM5 (caller-pop); re-seeds the rig's pose.
-void CamReseed(C_vt_003A93D0 *cam, float dt);
+void CamReseed(CB3BehaviourCluster *cam, float dt);
 extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
 
 extern float g_camSlopeMin;                                           // 0x003F7128 (25.0)

@@ -6,13 +6,13 @@
 
 #define DECLARE_STATE(name) \
     class name : public CState { public: virtual void OnMessage(int msg, int context, int a, int b); }
-DECLARE_STATE(C_vt_003A9C3C);
-DECLARE_STATE(C_vt_003AA0DC);
-DECLARE_STATE(C_vt_003A9044);
+DECLARE_STATE(CB3PlayerCameraStateIntro);
+DECLARE_STATE(CB3PlayerCameraStateOutro);
+DECLARE_STATE(CB3PlayerCameraStatePlayer);
 
-C_vt_003A9C3C g_s1;
-C_vt_003AA0DC g_s2;
-C_vt_003A9044 g_s3;
+CB3PlayerCameraStateIntro g_s1;
+CB3PlayerCameraStateOutro g_s2;
+CB3PlayerCameraStatePlayer g_s3;
 bool g_replayCamera;                    // 0x0047A132
 int  g_replayCameraBase;                // 0x0047A134
 
@@ -20,7 +20,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x167CE0: this in ESI (arrives directly), what on the stack, ret 4.
-void CPlayerFlow::Func_167CE0(int what)
+void CB3PlayerCameraManager::Func_167CE0(int what)
 {
     CONV_STACK(what);
     g_fp();

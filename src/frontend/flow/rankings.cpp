@@ -1,4 +1,4 @@
-// Menu-flow state of the online rankings (C_vt_003AC108, g_menuFlow+0x6D8). +0x18 says which screen is shown: 0 the menu,
+// Menu-flow state of the online rankings (CB3OnlineRankingsState, g_menuFlow+0x6D8). +0x18 says which screen is shown: 0 the menu,
 // 1 the choice of a track or crash event, 2 and 3 the menu for that track or event, 4 to 6 the table opened from 0, 2
 // or 3, 7 an error message, 8 a player's statistics; +0x19 is the table to go back to from 8.
 #include "core/consts/barrier.h"
@@ -34,14 +34,14 @@ inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 
 // One handler per sub-state for the shown screen's results. `noinline` must stay.
 __declspec(noinline) bool FlowState108_6F760(int result);
-__declspec(noinline) bool FlowState108_6F700(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F620(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F690(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F470(C_vt_003AC108 *state, int result);
-__declspec(noinline) bool FlowState108_6F500(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F350(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F590(int result, C_vt_003AC108 *state);
-__declspec(noinline) bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F700(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F620(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F690(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F470(CB3OnlineRankingsState *state, int result);
+__declspec(noinline) bool FlowState108_6F500(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F350(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F590(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state);
 
 struct SFlowState108 : CState
 {
@@ -49,7 +49,7 @@ struct SFlowState108 : CState
     char m_pick;                        // +0x19
 };
 
-static inline SFlowState108 *View(C_vt_003AC108 *s)
+static inline SFlowState108 *View(CB3OnlineRankingsState *s)
 {
     return static_cast<SFlowState108 *>(static_cast<CState *>(s));
 }
@@ -59,24 +59,24 @@ static inline COnlineScreenSelection *SelectionScreen()
     return reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0);
 }
 
-static inline COnlineScreen3AC084 *VehicleScreenA()
+static inline CB3OnlineCrashRecordsMenuPage *VehicleScreenA()
 {
-    return reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s6E20);
+    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s6E20);
 }
 
-static inline COnlineScreen3AC084 *VehicleScreenB()
+static inline CB3OnlineCrashRecordsMenuPage *VehicleScreenB()
 {
-    return reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500);
+    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500);
 }
 
-static inline COnlineScreen3ABDEC *MenuScreen()
+static inline CB3OnlineRankingsMenuPage *MenuScreen()
 {
-    return reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC);
+    return reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC);
 }
 
 // FUNCTION: 0x0006f350
 // The menu: entries 0..4 open a table of their own, entry 5 the choice of a track or crash event.
-bool FlowState108_6F350(int result, C_vt_003AC108 *state)
+bool FlowState108_6F350(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     default:
@@ -119,7 +119,7 @@ bool FlowState108_6F350(int result, C_vt_003AC108 *state)
 
 // FUNCTION: 0x0006f470
 // The choice was made: opens the menu for the track (m_04 == 1) or for the crash event.
-bool FlowState108_6F470(C_vt_003AC108 *state, int result)
+bool FlowState108_6F470(CB3OnlineRankingsState *state, int result)
 {
     switch (result) {
     case 0x24:
@@ -127,22 +127,22 @@ bool FlowState108_6F470(C_vt_003AC108 *state, int result)
         return true;
     case 3:
         View(state)->m_mode = 0;
-        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+        reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
         return true;
     }
     if (SelectionScreen()->m_04 == 1) {
         View(state)->m_mode = 2;
-        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
         return true;
     }
     View(state)->m_mode = 3;
-    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
     return true;
 }
 
 // FUNCTION: 0x0006f500
 // The track's menu of two entries: opens table 5 or 6 for the track.
-bool FlowState108_6F500(int result, C_vt_003AC108 *state)
+bool FlowState108_6F500(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x24:
@@ -165,7 +165,7 @@ bool FlowState108_6F500(int result, C_vt_003AC108 *state)
 
 // FUNCTION: 0x0006f590
 // The crash event's menu of two entries: opens table 7 or 8 for the event.
-bool FlowState108_6F590(int result, C_vt_003AC108 *state)
+bool FlowState108_6F590(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 3:
@@ -188,7 +188,7 @@ bool FlowState108_6F590(int result, C_vt_003AC108 *state)
 
 // FUNCTION: 0x0006f620
 // The table of a track: 0x2C shows the chosen player's statistics, 3 goes back to the track's menu.
-bool FlowState108_6F620(int result, C_vt_003AC108 *state)
+bool FlowState108_6F620(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -201,7 +201,7 @@ bool FlowState108_6F620(int result, C_vt_003AC108 *state)
         return true;
     case 3:
         View(state)->m_mode = 2;
-        reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
         break;
     }
     return true;
@@ -209,7 +209,7 @@ bool FlowState108_6F620(int result, C_vt_003AC108 *state)
 
 // FUNCTION: 0x0006f690
 // The table of a crash event, as above.
-bool FlowState108_6F690(int result, C_vt_003AC108 *state)
+bool FlowState108_6F690(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -222,7 +222,7 @@ bool FlowState108_6F690(int result, C_vt_003AC108 *state)
         return true;
     case 3:
         View(state)->m_mode = 3;
-        reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
+        reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(SelectionScreen()->m_10);
         break;
     }
     return true;
@@ -230,7 +230,7 @@ bool FlowState108_6F690(int result, C_vt_003AC108 *state)
 
 // FUNCTION: 0x0006f700
 // A table opened from the first menu, as above.
-bool FlowState108_6F700(int result, C_vt_003AC108 *state)
+bool FlowState108_6F700(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -243,7 +243,7 @@ bool FlowState108_6F700(int result, C_vt_003AC108 *state)
         return true;
     case 3:
         View(state)->m_mode = 0;
-        reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+        reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
         break;
     }
     return true;
@@ -262,7 +262,7 @@ bool FlowState108_6F760(int result)
 
 // FUNCTION: 0x0006f7a0
 // The statistics were closed: reopens the table they were called from.
-bool FlowState108_6F7A0(int result, C_vt_003AC108 *state)
+bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
 {
     if (result != 0x24) {
         View(state)->m_mode = View(state)->m_pick;
@@ -321,7 +321,7 @@ bool FlowState108_6F7A0(int result, C_vt_003AC108 *state)
 // Message handler. msg 0 resets the sub-state, 2 closes the rank query, 3 is "state entered"
 // (b points at the message: its +8 is the entered state's id) and opens the screen for the
 // sub-state, 5 forwards the result code to the per-sub-state handler.
-void C_vt_003AC108::OnMessage(int msg, int a, int b, int c)
+void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case 0:
@@ -336,7 +336,7 @@ void C_vt_003AC108::OnMessage(int msg, int a, int b, int c)
                 SelectionScreen()->Func_B2520();
                 return;
             case 2:
-                reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+                reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
                 return;
             case 3:
                 VehicleScreenB()->Activate(SelectionScreen()->m_10);

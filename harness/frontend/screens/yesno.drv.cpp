@@ -23,7 +23,7 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     ALIGN_NEED();
@@ -38,9 +38,9 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
     g_ssSink[14] = prompt + (int)text + (int)button1 + (int)button2 + style;
     return true;        // esc618: the game ends `mov al,1`
 }
-// 0xD1440 CB3MessageBoxComponent::Release / 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) {}
+// 0xD1440 CB3ProfileMessageBoxComponent::Release / 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
 
@@ -48,11 +48,11 @@ void CB3PromptsComponent::Slot0(int arg) {}
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);
 bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(1, (int)this); return g_ssSink[17] != 0; }
-void C_vt_003ABE24::Slot1() {}
-C_vt_003ABE24 g_screen;
+void CB3NFSConfirmPage::Slot1() {}
+CB3NFSConfirmPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_screen.Activate();    // 0x67E9E: push 0x55A380
-    g_screen.C_vt_003ABE24::Slot0();
+    g_screen.CB3NFSConfirmPage::Slot0();
 }

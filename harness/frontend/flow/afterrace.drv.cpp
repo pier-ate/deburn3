@@ -23,14 +23,14 @@ extern const float g_k3A1A00 = 120.0f;
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 // The fields of g_game and the screen manager are reached through pointers in the game.
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_timeStep, &g_menuFlow, &g_netSession, &g_4D538C };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
-void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
+void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CONV_STACK(mask);
     g_onlSink[0] = (int)screen;
@@ -39,9 +39,9 @@ void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
     g_onlSink[1] = (int)mask + (int)(mask >> 32);
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-bool C_vt_003ABE0C::Func_89DC0(bool flag)
+bool CB3ReplayPage::Func_89DC0(bool flag)
 {
-    C_vt_003ABE0C *screen = this;
+    CB3ReplayPage *screen = this;
     CONV_STACK_THIS();
     g_onlSink[2] = flag;
     W4A_NEEDS_ALIGNED();
@@ -94,7 +94,7 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CFrontEndRequest g_frontEndRequest;
 // 0x76010: this=ESI.
-bool C_vt_003ABE6C::Activate()
+bool CB3EventFinishedPage::Activate()
 {
     W4A_NEEDS_ALIGNED();
     g_onlClob();
@@ -117,7 +117,7 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 }
 // p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
 // 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
-bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
+bool __stdcall Func_88890(int mask, CB3RaceResultsPage *screen)
 {
     CONV_STACK(screen);
     g_onlSink[15] = mask;
@@ -126,7 +126,7 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     g_onlSink[16] = (int)screen;
     return true;
 }
-bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
 {
     CONV_STACK(screen);
     g_onlSink[17] = mask;
@@ -184,7 +184,7 @@ const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C
 void *volatile g_drv6A480Esc[] = { &g_session, &g_localPlayerKey, &g_block73B8A0, &g_73B8A8, &g_raceState };
 // 0x6B130 Func_6B130: defined in src (the target).
 // 0x8A060: this=ESI (used twice after an opaque call), mask on the stack, ret 8.
-void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
+void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 {
     CONV_STACK(mask);
     W4A_NEEDS_ALIGNED();
@@ -246,17 +246,17 @@ bool NetAllPlayersFinished()
     return true;
 }
 
-C_vt_003AC150 g_flowState178;
+CB3OnlineEndOfRaceState g_flowState178;
 
 // Other callers in the TU (0x6A970, 0x6AE80, 0x6AF90, 0x6AB30, ...).
-void OtherCaller1(C_vt_003AC150 *s, int n)
+void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     if (n)
         s->AdvanceMode();
     ScreenSetMask(&g_screenMgr.m_s0D28, FlowLobbyMask());
 }
-void OtherCaller2(C_vt_003AC150 *s, int n)
+void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
@@ -266,14 +266,14 @@ void OtherCaller2(C_vt_003AC150 *s, int n)
         s->AdvanceMode();
 }
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
-static __declspec(noinline) void PlainCaller(C_vt_003AC150 *s, int n)
+static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)
 {
     s->Func_6A130(&g_screenMgr.m_s0D28, n);
 }
 
 // 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).
 // The aligned frame lives in its own helper (esc29): an aligned HarnessEntry would make PlainCaller aligned too.
-static __declspec(noinline) void AlignedCallers(C_vt_003AC150 *s, int msg, int n)
+static __declspec(noinline) void AlignedCallers(CB3OnlineEndOfRaceState *s, int msg, int n)
 {
     W4A_NEEDS_ALIGNED();
     s->OnMessage(msg, 0, n, 0);
@@ -282,7 +282,7 @@ static __declspec(noinline) void AlignedCallers(C_vt_003AC150 *s, int msg, int n
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
 {
-    C_vt_003AC150 *s = &g_flowState178;
+    CB3OnlineEndOfRaceState *s = &g_flowState178;
     AlignedCallers(s, msg, n);
     PlainCaller(s, n);
 }

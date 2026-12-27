@@ -521,7 +521,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
         QueryPerformanceCounter(&s_base);
         // $B3_FIXEDTIME (agent 50): the counter starts at 1000 s instead of the host's uptime. The game reads the
         // counter's absolute value as a seed: EnterCrash 0x169390 (src/race/crashcamerastate.cpp) picks the flow cameras'
-        // variant (CPlayerFlow +0x408 / +0x448 / +0x488, 0..11) from its low dword at every race start, which made the
+        // variant (CB3PlayerCameraManager +0x408 / +0x448 / +0x488, 0..11) from its low dword at every race start, which made the
         // race intro's fly-by and the intro cards differ run to run (port-testing.md "Synchronised intros").
         const char *e = getenv("B3_FIXEDTIME");
         if (e && atoi(e))

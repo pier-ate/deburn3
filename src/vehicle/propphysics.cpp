@@ -613,7 +613,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     m.row[3] = model->row[3];
     o->m_220 = cue;
     o->m_204 = (CMatrix *)model;
-    SetCarMatrix((CVtCar *)this, model);
+    SetCarMatrix((CB3CollidingBody *)this, model);
     ((CMatrix *)model)->row[0].w = m.row[0].w;
     ((CMatrix *)model)->row[1].w = m.row[1].w;
     ((CMatrix *)model)->row[2].w = m.row[2].w;
@@ -716,7 +716,7 @@ void CVehicle::Func_11A490()
         g_rumbleHead.m_0 = 0;
         g_rumbleHead.m_4 = g_rumblePoolA;
         g_rumbleHead.m_8 = g_rumblePoolB;
-        ((CVtCar *)this)->CollectSurfaces();
+        ((CB3CollidingBody *)this)->CollectSurfaces();
         int n = CarAt<CContactList *>(this, 0x200)->count;
         if (n <= 12) {
             saved->count = n;

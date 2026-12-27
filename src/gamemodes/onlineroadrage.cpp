@@ -1,4 +1,4 @@
-// The online team mode with a time limit (C_vt_003AA240): one team (the players whose key has m_32 set) races against the clock,
+// The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team (the players whose key has m_32 set) races against the clock,
 // the other tries to wreck its cars. `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
 // The base class shared with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
@@ -74,7 +74,7 @@ static __forceinline void BarTopUp(CBoostBar &bar, float amount)
     if (g_game.IsShowingReplay())
         return;
     float scaled = (bar.m_bonus + bar.m_multiplier) * amount;
-    CB3GameMode *mode;
+    CB3StageLogic *mode;
     if (g_game.current && (mode = g_game.current->mode) != 0)
         scaled = mode->GetBoostEarnScale() * BarCopy(scaled);
     float fill = BarCopy(scaled);
@@ -125,7 +125,7 @@ static inline CSessionTaskView *SessionTask()
 }
 
 // FUNCTION: 0x00028950
-bool C_vt_003AA240::V01()
+bool CB3OnlineRoadRageRaceLogic::V01()
 {
     m_state = 1;
     g_race2E1F0 = 2;
@@ -144,10 +144,10 @@ bool C_vt_003AA240::V01()
     return true;
 }
 
-// FUNCTION: 0x000289d0 ?V02@C_vt_003AA240@@UAEXXZ
+// FUNCTION: 0x000289d0 ?V02@CB3OnlineRoadRageRaceLogic@@UAEXXZ
 // Per-frame state machine of the online race mode (state at +0x60): 0 start, 1 music up,
 // 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing (retire/finish logic), 7 front end ready.
-void C_vt_003AA240::V02()
+void CB3OnlineRoadRageRaceLogic::V02()
 {
     g_netSession.Func_FCE80(0);
     switch (m_state) {
@@ -286,7 +286,7 @@ void CModeCStated::OnQuit()
 
 // FUNCTION: 0x00028e50
 // Slot 25: racer a has hit racer b in the way `kind`; b's car takes the damage for it, and hard hits also knock a part off.
-bool C_vt_003AA240::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
+bool CB3OnlineRoadRageRaceLogic::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 {
     bool ok = CModeCOnline::V25(kind, a, b, d);
     if (ok) {
@@ -320,7 +320,7 @@ bool C_vt_003AA240::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 // FUNCTION: 0x00028f10
 // Slot 29: a racer's car is wrecked. The racer retires and, unless a more important one is up, gets message 0x86.
 // ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the fields by their offsets.
-void C_vt_003AA240::V29(CRacer *racer)
+void CB3OnlineRoadRageRaceLogic::V29(CRacer *racer)
 {
     char *r = (char *)racer;
     if (!racer->progress.retired) {
@@ -343,7 +343,7 @@ void C_vt_003AA240::V29(CRacer *racer)
 #pragma inline_depth()
 
 // FUNCTION: 0x00028fd0
-void C_vt_003AA240::V30(CRacer *racer)
+void CB3OnlineRoadRageRaceLogic::V30(CRacer *racer)
 {
     if (!racer->progress.retired)
         racer->progress.retired = true;
@@ -351,7 +351,7 @@ void C_vt_003AA240::V30(CRacer *racer)
 
 // FUNCTION: 0x00028ff0
 // Slot 19: a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out (slot 29).
-void C_vt_003AA240::V19(CCarEntity *car)
+void CB3OnlineRoadRageRaceLogic::V19(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (RacerHasTarget(racer) && RacerTarget(racer))
@@ -366,9 +366,9 @@ void C_vt_003AA240::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
-// FUNCTION: 0x00029080 ?V20@C_vt_003AA240@@UAEXPAUCCarEntity@@@Z
+// FUNCTION: 0x00029080 ?V20@CB3OnlineRoadRageRaceLogic@@UAEXPAUCCarEntity@@@Z
 // Slot 20: the car's racer drops one boost level (unless it has finished).
-void C_vt_003AA240::V20(CCarEntity *car)
+void CB3OnlineRoadRageRaceLogic::V20(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == 0) {
         int idx = car->m_racer->progress.playerIndex;
@@ -392,10 +392,10 @@ void C_vt_003AA240::V20(CCarEntity *car)
     Func_197840(&car->m_racer->progress);
 }
 
-// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ
+// FUNCTION: 0x00029140 ?ResetForRace@CB3OnlineRoadRageRaceLogic@@UAEXXZ
 // Slot 27: the time limit follows from the track (by its id) and the number of laps. It goes to every racer of the racing team;
 // the others have no end of their own, and their boost bar may be kept full. Then the base reset.
-void C_vt_003AA240::ResetForRace()
+void CB3OnlineRoadRageRaceLogic::ResetForRace()
 {
     float startTime;
     switch (*(CgsID *)&g_raceState.f0c) {
@@ -467,13 +467,13 @@ void C_vt_003AA240::ResetForRace()
             racer->progress.startTimer = startTime;
         }
     }
-    CB3GameMode::ResetForRace();
+    CB3StageLogic::ResetForRace();
 }
 
 // FUNCTION: 0x000296c0
 // Slot 23 (racer a, racer b): when the player at this console is taken down by a car of the other team, the
 // player's car is wrecked at once; b gets 2000 points for a takedown of the racing team.
-void C_vt_003AA240::V23(CRacer *a, CRacer *b)
+void CB3OnlineRoadRageRaceLogic::V23(CRacer *a, CRacer *b)
 {
     if (a == &g_raceState.racerPool[0]) {
         if (!a->progress.finished && b->progress.finished) {
@@ -496,7 +496,7 @@ void C_vt_003AA240::V23(CRacer *a, CRacer *b)
 // FUNCTION: 0x00029780
 // Slot 31: event 1 for a human racer who has not finished
 // and a mode that scores awards adds a 3000 bonus to two of the racer's totals.
-void C_vt_003AA240::V31(CRacer *racer, int event)
+void CB3OnlineRoadRageRaceLogic::V31(CRacer *racer, int event)
 {
     if (racer->progress.kind == 0 && event == 1 && !racer->progress.finished) {
         if (g_game.current->mode->ScoreFlags()) {
@@ -507,13 +507,13 @@ void C_vt_003AA240::V31(CRacer *racer, int event)
 }
 
 // FUNCTION: 0x000297e0
-int C_vt_003AA240::V10()
+int CB3OnlineRoadRageRaceLogic::V10()
 {
     return 9;
 }
 
 // FUNCTION: 0x000297f0
-int C_vt_003AA240::Slot11()
+int CB3OnlineRoadRageRaceLogic::Slot11()
 {
     return 5;
 }
@@ -527,16 +527,16 @@ bool ModeReturnTrue()
 
 // FUNCTION: 0x00029810
 // Only the cars of the racing team take damage.
-void C_vt_003AA240::DrainBoost(CRacer *racer, int unused, int reason)
+void CB3OnlineRoadRageRaceLogic::DrainBoost(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
-        CB3GameMode::DrainBoost(racer, unused, reason);
+        CB3StageLogic::DrainBoost(racer, unused, reason);
 }
 
 // FUNCTION: 0x00029830
 // Slot 60 (value = the racer index): hands out the next entry of a fixed order, counting up in
 // m_7c for a human racer whose record has m_32 set (reading the table from its end), else in m_80.
-int C_vt_003AA240::Slot60(int value)
+int CB3OnlineRoadRageRaceLogic::Slot60(int value)
 {
     int order[6] = { 5, 4, 3, 0, 1, 2 };
     CRacer *racer = g_raceState.racers[value];

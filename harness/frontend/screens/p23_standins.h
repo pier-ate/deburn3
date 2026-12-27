@@ -1,10 +1,10 @@
 // Shared stand-ins for the p23_fe screen harnesses (include after screen_standins.h and the screenviews.h
 // header). Select the pieces with P23_* before including.
-//   P23_ICONSETUP 0xCB470 C_vt_003AB5B0::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
+//   P23_ICONSETUP 0xCB470 CB3ImageRowComponent::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
 //   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
 //   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
 //   P23_C9F50     0xC9F50 CB3HelpBarComponent::Func_C9F50 (this=ECX)
-//   P23_D5DD0     0xD5DD0 C_vt_003AB598::Func_D5DD0 (this=EBX)
+//   P23_D5DD0     0xD5DD0 CB3ReplaySymbolComponent::Func_D5DD0 (this=EBX)
 #ifndef HARNESS_P23_STANDINS_H
 #define HARNESS_P23_STANDINS_H
 
@@ -13,7 +13,7 @@
 #ifdef P23_ICONSETUP
 static void __fastcall P23SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(P23SinkFast);
-bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
+bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
                           const float *c, const float *d, const float *e)
 {
     CONV_STACK_THIS();
@@ -79,7 +79,7 @@ bool CB3HelpBarComponent::Func_C9F50()
 #endif
 
 #ifdef P23_D5DD0
-bool C_vt_003AB598::Func_D5DD0()
+bool CB3ReplaySymbolComponent::Func_D5DD0()
 {
 #ifdef P23_D5DD0_EBX
     // esc328: two locals live across calls (more uses than `this`) take ESI/EDI, so `this` (never written)

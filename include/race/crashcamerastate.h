@@ -7,7 +7,7 @@
 
 struct CRacer;
 
-class C_vt_003A94F4 : public CState
+class CB3PlayerCameraStateRollingStart : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168FC0
@@ -17,6 +17,6 @@ public:
 };
 
 // 0x169390 (flow=EAX, state=EDI; caller-pop): the state's method with its owner passed in EAX.
-void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self);
+void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 #endif

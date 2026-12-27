@@ -1,4 +1,4 @@
-// The screen after an event (C_vt_003ABE3C, g_screenMgr.m_s0D28): results and statistics, with a small menu (next
+// The screen after an event (CB3PostEventPage, g_screenMgr.m_s0D28): results and statistics, with a small menu (next
 // round, retry, quit ...) or, online, prompts and a countdown until everybody has finished.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -146,7 +146,7 @@ void CMaskScreenView::Func_87600(bool flag)
 
 // FUNCTION: 0x000877d0 ScreenSetMask
 // Sets which pad buttons the screen offers, and shows them in the prompt bar.
-void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
+void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
 {
     CMaskScreenView *s = View(screen);
     s->m_49 = (mask & 0x419E9003) != 0;
@@ -391,7 +391,7 @@ static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_w0D8
 // Per frame while the screen runs (phase 5): shows or hides the help text when the status flag changes. While the
 // results are still being shown, accept hurries them on; after that the title's medal is set once and the screen
 // takes the active player's input.
-void C_vt_003ABE3C::Slot0()
+void CB3PostEventPage::Slot0()
 {
     const unsigned short **bank;        // ONLY-MATCHING: set but never used
     CONV_ALIGN_NEED();
@@ -577,7 +577,7 @@ void CMaskScreenView::PromptCountdown()
         return;
     }
     FormatTextNumber((UTF16 *)m_44, 0x126, left);
-    C_vt_003AB5A0 *prompt = &g_widgetMgr.m_w0E70;
+    CB3MessageBoxComponent *prompt = &g_widgetMgr.m_w0E70;
     if (!((char *)prompt)[0xA])
         prompt->SetPrompt(3, (const unsigned short *)m_44, 1, false);
     else

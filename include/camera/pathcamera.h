@@ -5,8 +5,8 @@
 
 #include "camera/camerarig.h"           // CCamOut
 
-struct CFlowRecord;
-int FlowScanEntries(CFlowRecord *rec, float t0, float dt);          // 0x1653A0 (src/race/crashcamera.cpp; rec=EDI, t0=XMM0, dt=XMM1)
+struct CB3CrashAnalyser;
+int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt);          // 0x1653A0 (src/race/crashcamera.cpp; rec=EDI, t0=XMM0, dt=XMM1)
 
 // The path the camera rides: only its length is touched here.
 struct CCamPathObj
@@ -33,8 +33,8 @@ extern float g_camScanSpeedHigh;        // 0x3F710C (7.5)
 #include "core/vec4init.h"
 extern CVec4F g_camUp;                  // 0x414AE0 (0, 1, 0, 0) (race/movetreeleaf.cpp by its address)
 
-// C_vt_003A93BC (vtable 0x3A93BC; slot 2 0x159750, slot 3 0x159C00, slot 4 0x159A80).
-class C_vt_003A93BC
+// CB3BehaviourAftermath (vtable 0x3A93BC; slot 2 0x159750, slot 3 0x159C00, slot 4 0x159A80).
+class CB3BehaviourAftermath
 {
 public:
     virtual void V00() {}                               // 0x20CD0 (NullFunction)
@@ -47,7 +47,7 @@ public:
     CCamPathObj *m_path;        // +0x08
     char         m_pad0C[0x20 - 0x0C];
     float        m_targetRaw[4];// +0x20 a CVec4 (must stay an array: an aligned member would move the fields)
-    CFlowRecord *m_scan;        // +0x30
+    CB3CrashAnalyser *m_scan;        // +0x30
     float        m_t;           // +0x34 position along the path, 0..1
     float        m_speed;       // +0x38
     char         m_pad3C[0x44 - 0x3C];

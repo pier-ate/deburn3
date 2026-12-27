@@ -147,7 +147,7 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
 }
 
 // FUNCTION: 0x000f9850
-// The list widget's row bar (the sprite draw callback C_vt_003AB520::Select 0xEAA10 and 0xC5E55 store at
+// The list widget's row bar (the sprite draw callback CB3TabbedDisplayComponent::Select 0xEAA10 and 0xC5E55 store at
 // +0x3C) as one 10-vertex strip: a left cap, a middle stretched over two columns, a right cap.
 // ctx flags: 4 = the large size (caps 49/22 wide, other texture and uvs), 2 = the middle columns get the
 // g_feFade.m_panelA tint (else the edge tint), 1 = draw the right cap (else the middle's uvs continue).

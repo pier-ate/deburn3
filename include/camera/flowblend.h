@@ -1,10 +1,10 @@
 // The shaking and swaying of a player's camera: objects that turn and shift the pose of the current camera (0x20 bytes;
-// CPlayerFlow+0x500 and +0x520 hold C_vt_003AA118 ones). Their virtual functions are those of a camera.
+// CB3PlayerCameraManager+0x500 and +0x520 hold CB3BehaviourEffect ones). Their virtual functions are those of a camera.
 #ifndef CAMERA_FLOWBLEND_H
 #define CAMERA_FLOWBLEND_H
 #include "core/matrix.h"
 
-// The CPlayerFlow (race/playerflow.h) fields these objects touch: SFlowView, and what its m_2DC points to.
+// The CB3PlayerCameraManager (race/playerflow.h) fields these objects touch: SFlowView, and what its m_2DC points to.
 class CFlowSink
 {
 public:
@@ -43,7 +43,7 @@ public:
 };
 
 // The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.
-class C_vt_003AA118 : public CFlowBlend
+class CB3BehaviourEffect : public CFlowBlend
 {
 public:
     virtual void Reset();               // 0x15B670
@@ -64,7 +64,7 @@ struct CBlendWave
     float m_decayPower;                 // +0x14
 };
 
-// The object C_vt_003AA118::Update turns (the current camera's pose, CCamOut): a float at +0x10 and a pose at +0x20.
+// The object CB3BehaviourEffect::Update turns (the current camera's pose, CCamOut): a float at +0x10 and a pose at +0x20.
 struct CFlowPoseObj
 {
     char     pad00[0x10];

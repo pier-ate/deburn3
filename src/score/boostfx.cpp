@@ -147,7 +147,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction
 // (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
 void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
-                              CPlayerFlow *flow)
+                              CB3PlayerCameraManager *flow)
 {
     CONV_ALIGN_NEED();
     float a = LerpF(krBlurIdleScale, 0.45f, bar->m_04);
@@ -240,7 +240,7 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
     CONV_ALIGN_NEED();
     fx->m_50 = g_boostFxA;
     fx->m_54 = g_boostFxB;
-    CPlayerFlow *flow;
+    CB3PlayerCameraManager *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
         fx->m_58 = racer->progress.boostBar.m_08 * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC

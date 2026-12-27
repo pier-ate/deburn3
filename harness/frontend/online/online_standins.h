@@ -104,8 +104,8 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 
-// 0xD3AF0 C_vt_003AB4A0::Refresh: this=EDI (kept), calls out.
-bool C_vt_003AB4A0::Refresh()
+// 0xD3AF0 CB3PromptBarComponent::Refresh: this=EDI (kept), calls out.
+bool CB3PromptBarComponent::Refresh()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -180,8 +180,8 @@ char g_widgetMgrStorage[0x7700];
 #endif
 
 #ifdef ONL_POLL
-// 0xCD2A0 C_vt_003AB5A0::Poll: this=EDI (kept), player and accept on the stack, ret 8; calls out.
-int C_vt_003AB5A0::Poll(char player, bool accept)
+// 0xCD2A0 CB3MessageBoxComponent::Poll: this=EDI (kept), player and accept on the stack, ret 8; calls out.
+int CB3MessageBoxComponent::Poll(char player, bool accept)
 {
     CONV_STACK(player);
     CONV_STACK(accept);
@@ -198,15 +198,15 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 #endif
 
 #ifdef ONL_CCC90
-// 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
+// 0xCCC90 CB3MessageBoxComponent::Func_CCC90: this=ECX; calls out.
 // esc96: the game's CCC90 is NOT W (no aligned object of its own; the original's State3 0xB03B0 and PollAccept
 // 0xB0160, which call only Poll/CCC90/Play, are the two callees of the provider Slot0 0xAF960 it does not align
 // for), and SetPromptTexts 0xCBE40 IS W. ONL_FAITHFUL_W selects that model (CCC90 without the CVec2,
 // SetPromptTexts with a deleted double). esc97: every frontend/online driver that defines ONL_ALIGNED_CALLEE with
 // ONL_CCC90 or ONL_PROMPTTEXTS now defines ONL_FAITHFUL_W (the 7 esc96 losers were fixed in the source: callers
-// that call SetPromptTexts directly, W ResetMenu/Func_A84A0, W SetText CAD00 in C_vt_003ABE34). The old model
+// that call SetPromptTexts directly, W ResetMenu/Func_A84A0, W SetText CAD00 in CB3OnlineSignInPageStorage). The old model
 // stays the default only for drivers outside frontend/online.
-void C_vt_003AB5A0::Func_CCC90()
+void CB3MessageBoxComponent::Func_CCC90()
 {
     ((COnlPinned *)this)->Touch();
     g_onlSink[14] = 1;
@@ -218,10 +218,10 @@ void C_vt_003AB5A0::Func_CCC90()
 #endif
 
 #ifdef ONL_PROMPTTEXTS
-// 0xCBE40 C_vt_003AB5A0::SetPromptTexts: this=ECX, flag=AL, five stack arguments, ret 0x14.
+// 0xCBE40 CB3MessageBoxComponent::SetPromptTexts: this=ECX, flag=AL, five stack arguments, ret 0x14.
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
                                    int style, bool flag)
 {
@@ -524,8 +524,8 @@ void CB3TableComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29]
 #endif
 
 #ifdef ONL_REL_AB5D8
-// 0xE2CE0 C_vt_003AB5D8::Release (slot 1): this=ECX, calls out.
-void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 2; }
+// 0xE2CE0 CB3ScrollBarComponent::Release (slot 1): this=ECX, calls out.
+void CB3ScrollBarComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 2; }
 #endif
 
 

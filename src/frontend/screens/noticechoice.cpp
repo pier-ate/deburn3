@@ -1,4 +1,4 @@
-// The screen C_vt_003ABFE4 (g_screenMgr+0x2324): a menu of two entries. m_selection is the entry chosen last.
+// The screen CB3MyBurnoutTrainingPage (g_screenMgr+0x2324): a menu of two entries. m_selection is the entry chosen last.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,9 +54,9 @@ struct CPickView
 };
 
 // FUNCTION: 0x00085440
-// Becomes the current screen and builds the menu. Called by C_vt_003AC158::OnMessage (0x69B35).
+// Becomes the current screen and builds the menu. Called by CB3MyBurnoutTrainingState::OnMessage (0x69B35).
 // ONLY-MATCHING: the count set through a pointer of its own, the width copied as an int.
-bool C_vt_003ABFE4::Activate()
+bool CB3MyBurnoutTrainingPage::Activate()
 {
     CPickView *v = (CPickView *)this;
     SetCurrentScreen(this);
@@ -92,7 +92,7 @@ enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
 // FUNCTION: 0x00085590
 // Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.
-void C_vt_003ABFE4::Slot0()
+void CB3MyBurnoutTrainingPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

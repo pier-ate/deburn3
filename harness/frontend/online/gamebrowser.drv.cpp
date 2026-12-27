@@ -21,8 +21,8 @@ extern const int g_onlineRowTexts[]; extern const int g_onlineRowTexts[];
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 // 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
 void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
-// 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX, calls out.
-void C_vt_003AB550::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
+// 0xEDD80 CB3TextComponent::Release (called directly): this=ECX, calls out.
+void CB3TextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
 
@@ -93,8 +93,8 @@ void CNetSession::Func_1B7AB0(int id)
     ((COnlPinned *)this)->Touch();
     g_onlSink[6] = id;
 }
-void COnlineScreen3ABE74::Slot1() {}
-COnlineScreen3ABE74 g_screenBrowser;
+void CB3OnlineOptimatchMenuPage::Slot1() {}
+CB3OnlineOptimatchMenuPage g_screenBrowser;
 
 // Callees holding an aligned local (CCC90, ED140...) make their callers keep the stack aligned
 // (the dead push ecx slot); that needs at least two aligned caller functions.
@@ -111,7 +111,7 @@ void AlignedCaller2(int n)
     FeSetPrompt(6, g_textBank->strings[2], 4, true);
     g_screenBrowser.ShowLobbyError(n);
 }
-static COnlineScreen3ABE74 *volatile g_joinScr = &g_screenBrowser;
+static CB3OnlineOptimatchMenuPage *volatile g_joinScr = &g_screenBrowser;
 __declspec(noinline) void PlainJoinCaller(int row)
 {
     if (g_joinScr->ShowJoinProgress(row))
@@ -132,14 +132,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
 }
-void OnlineInitTable(COnlineScreen3ABE74 *s);      // 0xAAD00 (s=EAX)
+void OnlineInitTable(CB3OnlineOptimatchMenuPage *s);      // 0xAAD00 (s=EAX)
 __declspec(noinline) void TableCaller() { OnlineInitTable(&g_screenBrowser); }
 // 0xA9D10 is called from Slot0 (0xAA4D0, this pushed): a plain wrapper.
 __declspec(noinline) void ResultsCaller() { if (g_screenBrowser.ShowResults()) g_onlSink[12] = 1; }
 struct CFeSpriteSetup;
 void JoinPanelCaller(CFeSpriteSetup *panel);        // gamebrowser.join.cpp
 // 0xAA4D0 is a virtual slot: reached through the vtable, here by a qualified direct call.
-__declspec(noinline) void Slot0Caller() { g_screenBrowser.COnlineScreen3ABE74::Slot0(); }
+__declspec(noinline) void Slot0Caller() { g_screenBrowser.CB3OnlineOptimatchMenuPage::Slot0(); }
 // 0xA9590 is called from a flow state that keeps the stack aligned (0x6F0E0).
 __declspec(noinline) void AlignedActivate(int mode, void *filter)
 {

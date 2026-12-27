@@ -6,8 +6,8 @@
 #include "game/statustable.h"
 #include "game/locks.h"
 
-// It adds six locks (types 4 and 0x1D-0x20) and three physical buffers to CStatusTable.
-struct C_vt_003AAE48 : CStatusTable
+// It adds six locks (types 4 and 0x1D-0x20) and three physical buffers to CB3MemoryManager.
+struct CB3MemoryManagerXBox : CB3MemoryManager
 {
     virtual void V00();                         // slot 0, 0x22F60: allocates the buffers, lays out the table
     virtual void V01();                         // slot 1, 0x237D0: frees the buffers
@@ -26,8 +26,8 @@ struct C_vt_003AAE48 : CStatusTable
     CLock m_lock20;                             // +0x9DC
     void *m_buffers[3];                         // +0x9EC XPhysicalAlloc'd by slot 0 (0x22F60)
 };
-typedef char C_vt_003AAE48_size_check[sizeof(C_vt_003AAE48) == 0x9F8 ? 1 : -1];
+typedef char C_vt_003AAE48_size_check[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];
 
-extern C_vt_003AAE48 g_statusTable;             // 0x003F9CC0 (defined in core/objdata.cpp)
+extern CB3MemoryManagerXBox g_statusTable;             // 0x003F9CC0 (defined in core/objdata.cpp)
 
 #endif

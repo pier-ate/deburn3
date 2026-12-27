@@ -12,12 +12,12 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 extern bool g_debugSwitch_4A1D49;  extern bool g_debugSwitch_4A1D48;  extern bool g_debugSwitch_4A1D47;
 
 // The shared empty slot (0x20CD0) for the entries' unused slots.
-void C_vt_003ABF24::Slot0() {}
-void C_vt_003ABF24::Slot1() {}
-void C_vt_003AC074::Slot2() {}
-void C_vt_003AC01C::Slot2() {}
-void C_vt_003ABF64::Slot2() {}
-void C_vt_003ABF74::Slot1() { g_feClob1(); }
+void CB3CheatFunctionItem::Slot0() {}
+void CB3CheatFunctionItem::Slot1() {}
+void CB3CheatIntItem::Slot2() {}
+void CB3CheatBoolItem::Slot2() {}
+void CB3CheatTimeItem::Slot2() {}
+void CB3InGameCheatPage::Slot1() { g_feClob1(); }
 
 // ---- CRT _snprintf (0x243816, outside LTCG): cdecl, lets its pointers escape and writes the buffer.
 //      esc690: the body is in cheatmenu.snprintf.nogl.cpp (a /GL leaf is transparent to LTCG, esc689 rule 1).
@@ -37,11 +37,11 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_u8Sink += size;
 }
 
-C_vt_003ABF74 g_debugMenu;
-C_vt_003ABF24 g_e1;
-C_vt_003AC074 g_e2;
-C_vt_003AC01C g_e3;
-C_vt_003ABF64 g_e4;
+CB3InGameCheatPage g_debugMenu;
+CB3CheatFunctionItem g_e1;
+CB3CheatIntItem g_e2;
+CB3CheatBoolItem g_e3;
+CB3CheatTimeItem g_e4;
 
 extern "C" __declspec(dllexport) void HarnessEntry(UTF16 *buf)
 {

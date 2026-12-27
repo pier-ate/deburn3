@@ -1,4 +1,4 @@
-// The menu flow's saving state after an event (C_vt_003AC10C, g_menuFlow+0x4D8), and the choice of the state after it.
+// The menu flow's saving state after an event (CB3AutoSaveState, g_menuFlow+0x4D8), and the choice of the state after it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -86,10 +86,10 @@ static __forceinline void OpenSaveFlows()
     g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
 }
 
-// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z
+// FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
 // The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
 // g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
-void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
+void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_NOTIFY:

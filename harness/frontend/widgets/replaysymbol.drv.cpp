@@ -34,7 +34,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink
 // (0xD5xxx and their .CRT$XCU initialisers), never takes their addresses.
 void *volatile g_escape598[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_black,
                                  &g_feTexture46467C, &g_session, &g_game.crashSetup2P, &g_textBank, &g_graphicsManager.m_font };
-C_vt_003AB598 g_w598;
+CB3ReplaySymbolComponent g_w598;
 
 // The original caller (0x89DC0, realign16 frame) calls Func_D5DD0 with this=EBX.
 __declspec(noinline) void SetupCaller()

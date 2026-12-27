@@ -2,7 +2,7 @@
 // includes the src/ TU through PORT_ORIGINAL_TU). Nothing of the original is replaced.
 //
 // EnterCrash 0x169390 seeds a CRandom from the performance counter's low dword and picks the player flow cameras'
-// variant (0..11, CPlayerFlow +0x408 / +0x448 / +0x488) from it. Its ENTER runs at every race start, so the variant
+// variant (0..11, CB3PlayerCameraManager +0x408 / +0x448 / +0x488) from it. Its ENTER runs at every race start, so the variant
 // decides the race intro's fly-by and the crash cameras. On the console and in normal play it follows the clock.
 // Test aid (agent 50, docs/research/port-testing.md "Synchronised intros, turntables and movies"):
 // $B3_CRASHSEED=<n> makes that one read return n as its low dword, so a scripted run picks the same variant as the

@@ -75,9 +75,9 @@ static inline void CountDown(int &n)
 }
 
 // FUNCTION: 0x00018bd0
-// Virtual (slot 2/3 of CStatusTable, game/statustable.h).
+// Virtual (slot 2/3 of CB3MemoryManager, game/statustable.h).
 // Per-frame: run down every record's busy count, and the mode hold time.
-void CStatusTable::Update()
+void CB3MemoryManager::Update()
 {
     if (m_modeHold > 0 && --m_modeHold == 0)
         mode = -1;
@@ -150,7 +150,7 @@ void CStatusTable::Update()
 }
 
 // FUNCTION: 0x000190f0
-bool CStatusTable::SetMode(int newMode)
+bool CB3MemoryManager::SetMode(int newMode)
 {
     if (m_modeHold > 0)
         return false;
@@ -160,9 +160,9 @@ bool CStatusTable::SetMode(int newMode)
 }
 
 // FUNCTION: 0x00019110
-// Virtual (slot 2/3 of CStatusTable, game/statustable.h).
+// Virtual (slot 2/3 of CB3MemoryManager, game/statustable.h).
 // The lock of the record SetDone (0x19460) would mark, tried with the mode as owner.
-int CStatusTable::TryLock(int type, int index)
+int CB3MemoryManager::TryLock(int type, int index)
 {
     switch (type) {
     case 0:
@@ -245,7 +245,7 @@ int CStatusTable::TryLock(int type, int index)
 
 // FUNCTION: 0x00019460
 // Gives back the record that TryLock took: its busy count runs down from kStatusDone.
-void CStatusTable::SetDone(int type, int index)
+void CB3MemoryManager::SetDone(int type, int index)
 {
     switch (type) {
     case 0:
@@ -349,7 +349,7 @@ void CStatusTable::SetDone(int type, int index)
 
 // FUNCTION: 0x000196f0
 // The size of a type's records in the current mode.
-int CStatusTable::GetValue(int type)
+int CB3MemoryManager::GetValue(int type)
 {
     switch (type) {
     case 0:

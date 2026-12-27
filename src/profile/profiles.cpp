@@ -114,15 +114,15 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
     Start(name, resetProfile, slot);
 }
 
-// FUNCTION: 0x00021d50 ?OnMessage@C_vt_003AAE18@@UAEXHHHH@Z
-void C_vt_003AAE18::OnMessage(int, int, int, int)
+// FUNCTION: 0x00021d50 ?OnMessage@CNullState@@UAEXHHHH@Z
+void CNullState::OnMessage(int, int, int, int)
 {
 }
 
-// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z
+// FUNCTION: 0x00021d60 ?OnMessage@CB3MCSlaveCheckForCardState@@UAEXHHHH@Z
 // Save-flow state that polls the device (the poll's out-size reuses the message argument): the
 // flow is told how a failed poll ended.
-void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
+void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {
@@ -162,10 +162,10 @@ void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x00021eb0 ?OnMessage@C_vt_003AADF8@@UAEXHHHH@Z
+// FUNCTION: 0x00021eb0 ?OnMessage@CB3MCSlaveExistingDataSizeCheckState@@UAEXHHHH@Z
 // Save-flow state that walks the profile slots looking for each one's file: ENTER sets the job up over the current unit,
 // UPDATE advances m_step (the poll's out-size reuses the message argument).
-void C_vt_003AADF8::OnMessage(int msg, int context, int a, int b)
+void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
@@ -222,12 +222,12 @@ void C_vt_003AADF8::OnMessage(int msg, int context, int a, int b)
         break;
     }
 }
-// FUNCTION: 0x00022040 ?OnMessage@C_vt_003AADF4@@UAEXHHHH@Z
+// FUNCTION: 0x00022040 ?OnMessage@CB3MCSlaveSavingState@@UAEXHHHH@Z
 // ENTER cancels any device I/O and opens the current slot's file (CreateSave mode 2) unless the
 // SetState arg says it is open (then step 4 re-creates it with mode 4 once the device is idle or
 // reports error 9). UPDATE writes the block, closes the file, steps m_60 to m_5C, then reloads the
 // written slot into g_saveGame and notifies 0xC; any device error notifies 0xA (failed).
-void C_vt_003AADF4::OnMessage(int msg, int context, int a, int b)
+void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {
@@ -336,12 +336,12 @@ static __forceinline void ClearSaveBlock(SSaveBlock *blk)
     memset(blk->data, 0, blk->size);
 }
 
-// FUNCTION: 0x000222c0 ?OnMessage@C_vt_003AADF0@@UAEXHHHH@Z
+// FUNCTION: 0x000222c0 ?OnMessage@CB3MCSlaveLoadingState@@UAEXHHHH@Z
 // ENTER cancels any device I/O and points the job at the three slot blocks; UPDATE opens each slot's
 // file (m_10: 0 = unknown, 1 = no file, 2 = invalid), reads it into the block, closes it and validates
 // it (CSaveGame::Validate 2 = invalid: the block is cleared). Notify 0x10 when all are read, 0xF on a
 // device error.
-void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
+void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {
@@ -440,12 +440,12 @@ void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
 class CSaveFlowMasterObject : public CSaveFlowMaster
 {
 public:
-    C_vt_003AAE18 m_idle;               // +0x18
-    C_vt_003AADFC m_cancel;             // +0x30
-    C_vt_003AADF8 m_find;               // +0x50
-    C_vt_003AADF4 m_saving;             // +0x70
-    C_vt_003AADF0 m_load;               // +0x90
-    C_vt_003AADEC m_check;              // +0xB0
+    CNullState m_idle;               // +0x18
+    CB3MCSlaveCheckForCardState m_cancel;             // +0x30
+    CB3MCSlaveExistingDataSizeCheckState m_find;               // +0x50
+    CB3MCSlaveSavingState m_saving;             // +0x70
+    CB3MCSlaveLoadingState m_load;               // +0x90
+    CB3MCSlaveFormattingState m_check;              // +0xB0
 };
 typedef char CheckSize_CSaveFlowMasterObject[sizeof(CSaveFlowMasterObject) == 0xD0 ? 1 : -1];
 CSaveFlowMasterObject g_saveFlowMasterObject;            // 0x003F9A30

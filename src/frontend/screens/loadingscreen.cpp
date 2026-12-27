@@ -1,4 +1,4 @@
-// The loading screen (C_vt_003AC014): one of the pictures of Data\LoadScrn.bin with a hint that belongs to it.
+// The loading screen (CB3LoadingScreenPage): one of the pictures of Data\LoadScrn.bin with a hint that belongs to it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -78,11 +78,11 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
 }
 
-// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ
+// FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
 // (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also starts the
 // wait for the next picture. The locals `current` and `mode` must stay.
-bool C_vt_003AC014::Activate()
+bool CB3LoadingScreenPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     void *current = g_feFade.m_screen;
@@ -118,7 +118,7 @@ bool C_vt_003AC014::Activate()
 
 // FUNCTION: 0x00077b20
 // Per-frame update: shows the picture once it has been read, draws the loading frame, frees the entry widget.
-void C_vt_003AC014::Slot0()
+void CB3LoadingScreenPage::Slot0()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     if (g_feFade.m_carSlotsWait) {
@@ -141,7 +141,7 @@ void C_vt_003AC014::Slot0()
 }
 
 // 0xEDDC0: sets the widget's detail text from (kind, textId).
-bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
+bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId);
 
 // Hint text ids by the number after "CARS" (from 0) / after the other prefixes (from 1) in the picture's name.
 // 0x0038FC00 kTextIdsA, 0x0038FC1C kTextIdsCars

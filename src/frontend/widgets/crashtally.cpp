@@ -181,11 +181,11 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
     slot = 0;
 }
 
-// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ
+// FUNCTION: 0x000b5770 ?Open@CB3AftermathComponent@@QAE_NXZ
 // Opens the tally: its big texts and icons under a node at (320,170), scaled 0.8, a node for each player's row of small
 // icons at (35,344) and (565,344), the eight HUD_crash_* textures, and no icons yet.
 // `n0` and `layer` must be used twice as they are.
-bool C_vt_003AB488::Open()
+bool CB3AftermathComponent::Open()
 {
     char *self = (char *)this;
     int row;
@@ -220,7 +220,7 @@ bool C_vt_003AB488::Open()
 
 // FUNCTION: 0x000b5a40
 // Slot 0: updates the tally and advances the clock of every small icon.
-void C_vt_003AB488::Slot0(int arg)
+void CB3AftermathComponent::Slot0(int arg)
 {
     CONV_ALIGN_OBJ();                   // ONLY-MATCHING
     float dt = *(float *)&arg;
@@ -234,9 +234,9 @@ void C_vt_003AB488::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ
+// FUNCTION: 0x000b5ae0 ?Release@CB3AftermathComponent@@UAEXXZ
 // Slot 1: closes the tally: frees the three nodes, both rows of small icons and the big texts and icons.
-void C_vt_003AB488::Release()
+void CB3AftermathComponent::Release()
 {
     char *self = (char *)this;
     int layer = m_layer;
@@ -326,8 +326,8 @@ static __forceinline void PlayModeCue(int mode)
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
 
 // The tally sub-object of the widget (+0x10), and the node its sprites go under (w+0x70; not a layer).
-static __forceinline CFeTallyObj *TallyOf(C_vt_003AB488 *w) { return (CFeTallyObj *)&w->m_tally; }
-static __forceinline int TallyLayer(C_vt_003AB488 *w) { return TallyOf(w)->m_layerW; }
+static __forceinline CFeTallyObj *TallyOf(CB3AftermathComponent *w) { return (CFeTallyObj *)&w->m_tally; }
+static __forceinline int TallyLayer(CB3AftermathComponent *w) { return TallyOf(w)->m_layerW; }
 
 // The tally's sprites go under `parent`; its own sprite is allocated on first use.
 static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
@@ -390,7 +390,7 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
 }
 
 // Steps 19 and 20: the total as a money amount in the middle. Must be called in both cases, not once after the switch.
-static __forceinline void TallyShowPoints(C_vt_003AB488 *w, int points)
+static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
 {
     unsigned short *s = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
@@ -407,7 +407,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 // player 1 and 2. Steps: 3 adds two small icons, 4 / 5 count the points of a bonus, 6 pays them into the money bar,
 // 9 to 13 the multipliers, 14 to 16 a stolen score, 17 the medal, 18 who won, 19 / 20 the total; 0, 7, 8 are banners.
 // Step 17 passes an unset text for any other award, as the game does.
-void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
+void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
     bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B: CBreakerState +0x4FB, which has no name yet
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -672,7 +672,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 
 // FUNCTION: 0x000b69a0
 // Takes the big texts and icons off the screen and zeroes the clock.
-void C_vt_003AB488::ResetTally()
+void CB3AftermathComponent::ResetTally()
 {
     *(float *)&m_a4[0xd4 - 0xa4] = 0.0f;
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
@@ -686,7 +686,7 @@ void C_vt_003AB488::ResetTally()
 
 // FUNCTION: 0x000b69e0
 // Frees the two rows of five small icons.
-void C_vt_003AB488::FreeRows()
+void CB3AftermathComponent::FreeRows()
 {
     int layer = m_layer;
     for (int row = 0; row < 2; row++) {
@@ -701,7 +701,7 @@ void C_vt_003AB488::FreeRows()
 // FUNCTION: 0x000b6bb0
 // Adds a small icon for each player's bonus (A = player 1, B = player 2; 0 = none), plays the common sound and then
 // that of each bonus from 4 to 7. Player 2's icon gets the points of bonus A, as in the game.
-void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
+void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
 {
     if (modeA)
         w->AddTallyRow(true, w->GetCount(modeA), FeTallyPoints(modeA));
@@ -744,9 +744,9 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
 // FUNCTION: 0x000b6d00
 // Adds a small icon to the row of player 1 (`first`) or 2: `count` is really its texture, `points` the number that rises
 // from it. The rows grow from the edges of the screen inwards. The order of the locals must stay.
-void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
+void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
 {
-    C_vt_003AB488 *const self = this;
+    CB3AftermathComponent *const self = this;
     int n, col, sign;
     if (first) {
         n = *(int *)((char *)self + 0xc4);
@@ -776,7 +776,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 
 // FUNCTION: 0x000b6dc0
 // The texture of bonus `mode` (1-7; +0xA4, filled by Open), despite the name.
-int C_vt_003AB488::GetCount(int mode)
+int CB3AftermathComponent::GetCount(int mode)
 {
     int *counts = (int *)((char *)this + 0xa4);
     switch (mode) {
@@ -816,7 +816,7 @@ int FeTallyPoints(int mode)
 
 // FUNCTION: 0x000b6e70
 // Adds the points of bonus `mode` to the bonus total of player `idx` (+0xCC) and returns the total.
-int C_vt_003AB488::AddPoints(int mode, int idx)
+int CB3AftermathComponent::AddPoints(int mode, int idx)
 {
     int *score = (int *)((char *)this + 0xcc) + idx;
     switch (mode) {

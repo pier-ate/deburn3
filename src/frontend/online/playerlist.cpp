@@ -1,4 +1,4 @@
-// The online screen with a list of up to ten other players (C_vt_003AC0F0) and a menu of what can be done with one:
+// The online screen with a list of up to ten other players (CB3OnlinePlayersMenuPageStorage) and a menu of what can be done with one:
 // ask to be a friend, send a message, mute, statistics, feedback.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -65,7 +65,7 @@ const CVec2 kPanelSize(544.0f, 288.0f);                                 // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants266(float r) { return r * krColumnGap + r * krHeadingTextHeight + r * krPopupWidth; }
 
-// The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
+// The fields OnlineFriendsActivate fills (CB3OnlinePlayersMenuPage keeps them as padding).
 struct CFriendsScreenView
 {
     char     m_pad00[0xcf4];
@@ -90,7 +90,7 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 // Makes this the current screen: text buffers for the list of players, the title widgets and the first state.
 bool OnlineFriendsActivate(void *screen)
 {
-    COnlineScreen3AC0F0 *self = (COnlineScreen3AC0F0 *)screen;
+    CB3OnlinePlayersMenuPage *self = (CB3OnlinePlayersMenuPage *)screen;
     CFriendsScreenView *view = (CFriendsScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -124,15 +124,15 @@ bool OnlineFriendsActivate(void *screen)
     self->Func_ACB90();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     SetListPos(&self->m_nameList, 0, g_fe_57C390);
-    self->m_state = COnlineScreen3AC0F0::STATE_0;
+    self->m_state = CB3OnlinePlayersMenuPage::STATE_0;
     self->CloseWidgets();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2AF]);
     return true;
 }
 
-// FUNCTION: 0x000ab9c0 ?Slot0@COnlineScreen3AC0F0@@UAEXXZ
+// FUNCTION: 0x000ab9c0 ?Slot0@CB3OnlinePlayersMenuPage@@UAEXXZ
 // The per-frame state machine; only runs while the front end is in phase 5.
-void COnlineScreen3AC0F0::Slot0()
+void CB3OnlinePlayersMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -171,9 +171,9 @@ void COnlineScreen3AC0F0::Slot0()
     }
 }
 
-// FUNCTION: 0x000abb20 ?PollPrompt4@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000abb20 ?PollPrompt4@CB3OnlinePlayersMenuPage@@
 // State 4 (a prompt is up): accepting it rebuilds the menu.
-void COnlineScreen3AC0F0::PollPrompt4()
+void CB3OnlinePlayersMenuPage::PollPrompt4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -205,11 +205,11 @@ struct COnlineMenuKeys
     short m_B8;                         // +0xB8 page 3
 };
 
-// FUNCTION: 0x000abb90 ?Func_ABB90@COnlineScreen3AC0F0@@QAEXXZ
+// FUNCTION: 0x000abb90 ?Func_ABB90@CB3OnlinePlayersMenuPage@@QAEXXZ
 // State 3, the keyboard for a message: back returns to the menu (state 1), the d-pad moves its cursor,
 // accept presses the key, and the page buttons of the active player (or of any pad, page 4) switch pages.
 // Must be one if / else if chain without returns in the arms.
-void COnlineScreen3AC0F0::Func_ABB90()
+void CB3OnlinePlayersMenuPage::Func_ABB90()
 {
     COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
     if (in->m_58) {
@@ -265,9 +265,9 @@ void COnlineScreen3AC0F0::Func_ABB90()
     }
 }
 
-// FUNCTION: 0x000abd70 ?CloseWidgets@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000abd70 ?CloseWidgets@CB3OnlinePlayersMenuPage@@
 // Back to state 0: closes the widgets and shows the persona list again.
-void COnlineScreen3AC0F0::CloseWidgets()
+void CB3OnlinePlayersMenuPage::CloseWidgets()
 {
     m_state = STATE_0;
     if (g_widgetMgr.m_w0AC4.m_active)
@@ -315,8 +315,8 @@ static __forceinline bool RosterFlag(const char *name)
     return Test(e) == 1;
 }
 
-// COnlineScreen3AC0F0::AddItem written out: only the first entry must be a call of it.
-static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool enabled, int textId)
+// CB3OnlinePlayersMenuPage::AddItem written out: only the first entry must be a call of it.
+static __forceinline void AddItemInline(CB3OnlinePlayersMenuPage *s, int value, bool enabled, int textId)
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
     item->text = g_textBank->strings[textId];
@@ -327,7 +327,7 @@ static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool 
 }
 
 // The same for an entry whose flag is the negated argument. The negation must stay in here, not at the call.
-static __forceinline void AddItemWhenOffline(COnlineScreen3AC0F0 *s, int value, bool online, int textId)
+static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int value, bool online, int textId)
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
     item->text = g_textBank->strings[textId];
@@ -345,11 +345,11 @@ static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
     return g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
 }
 
-// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000abe10 ?BuildMenu@CB3OnlinePlayersMenuPage@@
 // Closes the widgets and builds the menu for the player from what the friends library says (pending = is a friend,
 // flagged = is muted, invited = asked us, blocked = was asked), then lays it out with the vertical menu widget and a
 // backing panel.
-void COnlineScreen3AC0F0::BuildMenu()
+void CB3OnlinePlayersMenuPage::BuildMenu()
 {
     m_state = STATE_MENU;
     if (g_widgetMgr.m_w0AC4.m_active)
@@ -390,13 +390,13 @@ void COnlineScreen3AC0F0::BuildMenu()
     MenuBackPanel(g_widgetMgr.m_w0AC4.m_layer)->SetupPanelEx(&kPanelAnchor, &g_fe_4A3088, &kPanelSize, 0x1f, 0);
 }
 
-// FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000ac170 ?Func_AC170@CB3OnlinePlayersMenuPage@@
 // State 0: the list of players. Up/down move the cursor, accept copies the player's name and builds the menu,
 // back/home leave the screen.
-void COnlineScreen3AC0F0::Func_AC170()
+void CB3OnlinePlayersMenuPage::Func_AC170()
 {
     COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
-    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
+    CB3TableSelectComponent &bar = g_widgetMgr.m_w4A10;
     if (!bar.m_active) {
         bar.m_active = true;
         bar.m_0B = false;
@@ -444,10 +444,10 @@ void COnlineScreen3AC0F0::Func_AC170()
     }
 }
 
-// FUNCTION: 0x000ac440 ?Func_AC440@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000ac440 ?Func_AC440@CB3OnlinePlayersMenuPage@@
 // State 1: the persona's menu. Up/down move the cursor; accept runs the entry's action (block /
 // text / report prompts, or leaves with a result code); back returns to the persona list.
-void COnlineScreen3AC0F0::Func_AC440()
+void CB3OnlinePlayersMenuPage::Func_AC440()
 {
     COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
     if (!m_name[0]) {
@@ -509,8 +509,8 @@ void COnlineScreen3AC0F0::Func_AC440()
     }
 }
 
-// FUNCTION: 0x000ac720 ?PollTab2@COnlineScreen3AC0F0@@
-void COnlineScreen3AC0F0::PollTab2()
+// FUNCTION: 0x000ac720 ?PollTab2@CB3OnlinePlayersMenuPage@@
+void CB3OnlinePlayersMenuPage::PollTab2()
 {
     if (PromptState() == 2) {
         if (g_game.input.MenuAccept(0)) {
@@ -521,10 +521,10 @@ void COnlineScreen3AC0F0::PollTab2()
 }
 void PromptCallbackB(char flag, void *user);
 
-// FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000ac760 ?Func_AC760@CB3OnlinePlayersMenuPage@@
 // State 7, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back),
 // back/other keys return to the menu. The repeated prompts must stay written out.
-void COnlineScreen3AC0F0::Func_AC760()
+void CB3OnlinePlayersMenuPage::Func_AC760()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
@@ -605,10 +605,10 @@ void PromptCallbackB(char flag, void *user)
     }
 }
 
-// FUNCTION: 0x000ac9a0 ?Func_AC9A0@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000ac9a0 ?Func_AC9A0@CB3OnlinePlayersMenuPage@@
 // State 5, "mute this player?": yes sends the request (its callback shows the result), back/other keys return to the
 // menu.
-void COnlineScreen3AC0F0::Func_AC9A0()
+void CB3OnlinePlayersMenuPage::Func_AC9A0()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, !OnlineIsController());
     if (result == 4) {
@@ -676,7 +676,7 @@ struct SOnlineCell3AC0F0
     void (*drawText)();
     void *data;
 };
-// The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
+// The table's records, laid over the screen (CB3OnlinePlayersMenuPage keeps them as padding in m_18).
 struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
 {
     SOnlineCell3AC0F0 m_col[4];
@@ -742,12 +742,12 @@ static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
     *out = BuddyRosterIsAsked(entry) == 1;
     return 0;
 }
-// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ
+// FUNCTION: 0x000acb90 ?Func_ACB90@CB3OnlinePlayersMenuPage@@QAEXXZ
 // Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
 // two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
 // rows 1.. show the player's icons when the friends library knows the name).
 // ONLY-MATCHING: the order of the statements and the form of the tests must stay.
-void COnlineScreen3AC0F0::Func_ACB90()
+void CB3OnlinePlayersMenuPage::Func_ACB90()
 {
     SOnlineTable3AC0F0 *t = (SOnlineTable3AC0F0 *)this;
     t->m_rowAxis = t->m_rows;
@@ -913,10 +913,10 @@ void COnlineScreen3AC0F0::Func_ACB90()
     }
 }
 
-// FUNCTION: 0x000add60 ?Func_ADD60@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000add60 ?Func_ADD60@CB3OnlinePlayersMenuPage@@
 // State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
 // result prompt (state 4); an empty text rebuilds the menu.
-void COnlineScreen3AC0F0::Func_ADD60()
+void CB3OnlinePlayersMenuPage::Func_ADD60()
 {
     if (m_state == STATE_3) {
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
@@ -944,9 +944,9 @@ void COnlineScreen3AC0F0::Func_ADD60()
     }
 }
 
-// FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000adee0 ?ResumeFromState3@CB3OnlinePlayersMenuPage@@
 // State 3 goes back to the menu and closes the keyboard (g_widgetMgr+0xF40).
-void COnlineScreen3AC0F0::ResumeFromState3()
+void CB3OnlinePlayersMenuPage::ResumeFromState3()
 {
     if (m_state == STATE_3) {
         m_state = STATE_MENU;
@@ -967,9 +967,9 @@ void PromptCallbackA(char flag, void *user)
     }
 }
 
-// FUNCTION: 0x000adf90 ?AddItem@COnlineScreen3AC0F0@@
+// FUNCTION: 0x000adf90 ?AddItem@CB3OnlinePlayersMenuPage@@
 // Appends an entry to the menu.
-void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
+void CB3OnlinePlayersMenuPage::AddItem(int value, bool enabled, int textId)
 {
     CMenuItem *item = &m_items[m_numItems];
     item->text = g_textBank->strings[textId];

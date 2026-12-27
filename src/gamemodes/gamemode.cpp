@@ -1,4 +1,4 @@
-// The base class of the game modes (CB3GameMode): how much damage each kind of hit does, the parts a damaged car loses, and
+// The base class of the game modes (CB3StageLogic): how much damage each kind of hit does, the parts a damaged car loses, and
 // the goals of an event. A racer's `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -45,7 +45,7 @@ const float krCrashCost[9] = { StartValue(0.04f), StartValue(0.04f), StartValue(
 inline float UnplacedConstants35(float r) { return r * krTimerBStart + r * krTimerCStart + r * krTimerCRestart; }
 
 
-// class C_vt_003AAE28: gamemodes/saveflow.h
+// class CB3MemCardMasterFSM: gamemodes/saveflow.h
 #include "gamemodes/saveflow.h"
 
 // The derived status table (0x3F9CC0): gamemodes/memorytable.h.
@@ -68,7 +68,7 @@ HEADER_INLINE(float MinF(float a, float b))
 struct CFrontEndRequest;
 
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
-extern class CMenuFlow g_menuFlow;  // 0x00567170
+extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner, vtable 0x3AC188)
 void __stdcall Func_61FC0(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
 
@@ -87,7 +87,7 @@ void ReturnToFrontEnd()
 
 // FUNCTION: 0x00023c10
 // The linker uses this copy for every `return false` virtual in the game (211 vtable slots).
-bool CB3GameMode::Slot63()
+bool CB3StageLogic::Slot63()
 {
     return false;
 }
@@ -95,7 +95,7 @@ bool CB3GameMode::Slot63()
 // FUNCTION: 0x00023c20
 // Damages a racer's car by the amount for `reason` (4 to 6 are per second). A crash (7, 8) leaves a last bit unless the car was
 // nearly wrecked before.
-void CB3GameMode::DrainBoost(CRacer *racer, int unused, int reason)
+void CB3StageLogic::DrainBoost(CRacer *racer, int unused, int reason)
 {
     bool nearlyEmpty = racer->progress.boost < g_k3A69C4;
     float amount;
@@ -282,18 +282,18 @@ void RefillBoost(CRacer *racer)
 
 // FUNCTION: 0x000241d0
 // Slot 57 of most modes.
-void CB3GameMode::GetQueryValue(int unused, const CModeQuery *query, int *out)
+void CB3StageLogic::GetQueryValue(int unused, const CModeQuery *query, int *out)
 {
     *out = query->m_value;
 }
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
-#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C (g_game+0x2DBAC)
-#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC (g_game+0x2DC5C)
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
-void CB3GameMode::ResetForRace()
+void CB3StageLogic::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numLocal; i++) {
         m_timerA[i] = 0.0f;
@@ -305,7 +305,7 @@ void CB3GameMode::ResetForRace()
 }
 
 // FUNCTION: 0x000242d0
-int CB3GameMode::Slot60(int value)
+int CB3StageLogic::Slot60(int value)
 {
     return value;
 }
@@ -313,13 +313,13 @@ int CB3GameMode::Slot60(int value)
 // FUNCTION: 0x000242e0
 // Counts an event of the race (called by the slot-23 overrides 0x278B0 and 0x29DF0) and, in a player's own event, checks the
 // goals; when one is met for the first time, the player gets a message.
-void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);
     if (!set)
         return;
     g_raceStats.Record(event, Slot44());
-    CB3GameMode *mode = g_game.current->mode;
+    CB3StageLogic *mode = g_game.current->mode;
     if (g_game.current != &g_special && mode != &g_teamRules2 && mode != &g_modeNoGoalsB &&
         mode != &g_teamRules3 && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
@@ -340,9 +340,9 @@ void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 // ONLY-MATCHING: this function is not in the game; nothing calls it and the linker drops it. It only takes the address of
 // RecordGoals, which makes the compiler keep that function's declared calling convention, as the game has it. The original
 // probably took the address in a class that was removed too.
-void LinkOnly_RecordGoalsPin(void (CB3GameMode::**record)(const CRaceEvent *, CRacer *))
+void LinkOnly_RecordGoalsPin(void (CB3StageLogic::**record)(const CRaceEvent *, CRacer *))
 {
-    *record = &CB3GameMode::RecordGoals;
+    *record = &CB3StageLogic::RecordGoals;
 }
 #endif
 

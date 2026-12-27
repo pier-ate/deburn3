@@ -46,10 +46,10 @@ extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
 // The flag at 0x0060EA28 is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h).
 
-// 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CB3Game's constructor body.
+// 0x00015900: vtable stores of one CB3PlayerCameraManager (this=ECX); 0x00015790 CB3Game's constructor body.
 struct CB3Game;
 void ConstructPlayerFlow(char *p);
-// 0x00015900 as a member (this=ECX like the original); raw storage of one CPlayerFlow.
+// 0x00015900 as a member (this=ECX like the original); raw storage of one CB3PlayerCameraManager.
 struct CPlayerFlowStorage { CPlayerFlowStorage *Construct(); };
 CB3Game *ConstructRaceObj(CB3Game *self);     // this=ESI
 

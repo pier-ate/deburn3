@@ -79,8 +79,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 
-void COnlineScreen3ABE84::Slot1() {}
-COnlineScreen3ABE84 g_screenBE84;
+void CB3OnlineSelectTrackPage::Slot1() {}
+CB3OnlineSelectTrackPage g_screenBE84;
 
 
 extern "C" __declspec(dllexport) void HarnessEntry()

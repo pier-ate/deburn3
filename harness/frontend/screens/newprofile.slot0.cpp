@@ -1,4 +1,4 @@
-// Stand-ins for C_vt_003ABEF4::Slot0 (0x7CF30): the CInput menu queries, the name keyboard's cursor and page
+// Stand-ins for CB3MyBurnoutProfileCreateNewPage::Slot0 (0x7CF30): the CInput menu queries, the name keyboard's cursor and page
 // calls, the keyboard sound cues, the screen fades and the save helpers it calls (ported from ddc, esc260).
 #include "frontend/newprofile.h"
 #include "frontend/onscreenkeyboard.h"

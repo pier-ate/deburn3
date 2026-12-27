@@ -1,5 +1,5 @@
-// Two front-end screens: a two-page choice of three entries each (C_vt_003ABF7C, g_screenMgr+0x3294) and a plain screen
-// with the game mode's text line (C_vt_003ABE0C).
+// Two front-end screens: a two-page choice of three entries each (CB3RecordsSelectPage, g_screenMgr+0x3294) and a plain screen
+// with the game mode's text line (CB3ReplayPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -70,7 +70,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     return true;
 }
 
-// The choice screen's fields as Slot0 uses them (C_vt_003ABF7C, g_screenMgr+0x3294).
+// The choice screen's fields as Slot0 uses them (CB3RecordsSelectPage, g_screenMgr+0x3294).
 struct CChoiceSlotView
 {
     void          *vptr;                // +0x00
@@ -103,11 +103,11 @@ static inline bool ChoiceListNext(CFeListPos *l)
     return true;
 }
 
-// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ
+// FUNCTION: 0x00089a20 ?Slot0@CB3RecordsSelectPage@@UAEXXZ
 // Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
 // to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
 // or leaves. The up and down moves must share one `if`.
-void C_vt_003ABF7C::Slot0()
+void CB3RecordsSelectPage::Slot0()
 {
     CChoiceSlotView *view = (CChoiceSlotView *)this;
     if (g_feFade.m_phase == 5) {
@@ -272,11 +272,11 @@ static __forceinline void FeFaderAlign89DC0()
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z
+// FUNCTION: 0x00089dc0 ?Func_89DC0@CB3ReplayPage@@QAE_N_N@Z
 // Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
 // with the help line when `flag` is set. The screen-state stores must come before the fader's, and the layers
 // must be read from g_widgetMgr.m_w0000, not through `fader`.
-bool C_vt_003ABE0C::Func_89DC0(bool flag)
+bool CB3ReplayPage::Func_89DC0(bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     FeFaderAlign89DC0();
@@ -319,7 +319,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
 // FUNCTION: 0x00089ee0
 // While idle: accept leaves; otherwise (with the flag set) shows the session's current text line
 // whenever it changes.
-void C_vt_003ABE0C::Slot0()
+void CB3ReplayPage::Slot0()
 {
     CScreenView0C *view = (CScreenView0C *)this;
     if (g_feFade.m_phase == 5) {

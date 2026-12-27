@@ -23,13 +23,13 @@
 
 // FUNCTION: 0x000243a0
 // Slot 65.
-bool C_vt_003A9B18::BothKindZero(const CRacer *a, const CRacer *b)
+bool CB3Offline2PRoadRageLogic::BothKindZero(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }
 
 // The same body once more; the linker folds the two.
-bool C_vt_003A9FB8::BothKindZero(const CRacer *a, const CRacer *b)
+bool CB3Offline2PRaceLogic::BothKindZero(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }

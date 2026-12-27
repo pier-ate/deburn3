@@ -1,5 +1,5 @@
-// The LOAD PROFILE screen (C_vt_003AC0B0), and the two functions that end the typing of a new profile's name
-// (screen C_vt_003ABEF4).
+// The LOAD PROFILE screen (CB3MyBurnoutProfileLoadPage), and the two functions that end the typing of a new profile's name
+// (screen CB3MyBurnoutProfileCreateNewPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -47,7 +47,7 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x0007dee0
 // The keyboard was closed with a name (state 0x11): stores it in the profile, unless it is empty, and asks the
 // autosave question.
-void FeProfileNameEntered(C_vt_003ABEF4 *screen)
+void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = *(int *)((char *)screen + 4);
     if (state != 0x11)
@@ -69,7 +69,7 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen)
 // FUNCTION: 0x0007dfa0
 // The keyboard was closed without a name, probably (called with g_screenMgr.m_s1810 from 0x68620):
 // in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
-void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
+void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = *(int *)((char *)screen + 4);
     if (state != 0x11)
@@ -95,7 +95,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
 // FUNCTION: 0x0007e0d0
 // Opens the LOAD PROFILE screen (called with g_screenMgr.m_s17D8 from 0x68980): makes it current and
 // opens its widgets, in state 0 (asks first) or 1 (g_game+0x2D09C set: looks for the profiles at once).
-bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
+bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -176,12 +176,12 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
     }
 }
 
-// FUNCTION: 0x0007e230 ?Slot0@C_vt_003AC0B0@@
-// Per-frame update of the LOAD PROFILE screen (menu-flow state C_vt_003AC200), only in front-end phase 5: polls the message box and acts on the choice.
+// FUNCTION: 0x0007e230 ?Slot0@CB3MyBurnoutProfileLoadPage@@
+// Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only in front-end phase 5: polls the message box and acts on the choice.
 // 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
 // 0/8/9 restart the load flow; 1/2 leave forward (2 in state 6: result 4 after a profile reset);
 // 12 = B leaves back.
-void C_vt_003AC0B0::Slot0()
+void CB3MyBurnoutProfileLoadPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

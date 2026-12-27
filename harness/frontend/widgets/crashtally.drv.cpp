@@ -42,7 +42,7 @@ void FeFreeRootSprite(CFeSpriteDef *node)
     }
 }
 
-C_vt_003AB488 g_w488;
+CB3AftermathComponent g_w488;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
 {

@@ -1171,7 +1171,7 @@ struct CResetCar
 void CPlayerCar::Func_106150()
 {
     CResetCar *c = (CResetCar *)this;
-    CVtCar *v = (CVtCar *)this;
+    CB3CollidingBody *v = (CB3CollidingBody *)this;
     c->m_1550 = false;
     if (c->m_210) {
         int slot = c->m_218;
@@ -1224,7 +1224,7 @@ void CPlayerCar::Func_106290()
         t = d->m_23D0;
     else
         t = m_BC;
-    SetCarMatrix((CVtCar *)this, m_matrix);
+    SetCarMatrix((CB3CollidingBody *)this, m_matrix);
     ZeroForcesV();
     if (Func_11F890(0, 0)) {
         Func_1204C0(t);

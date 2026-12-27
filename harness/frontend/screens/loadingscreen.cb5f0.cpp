@@ -1,5 +1,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
-// Harness: the real 0xCB5F0 (C_vt_003AB5C0::Func_CB5F0) for src/frontend/screens/loadingscreen.cpp. A stand-in took `this`
+// Harness: the real 0xCB5F0 (CB3LoadingBarComponent::Func_CB5F0) for src/frontend/screens/loadingscreen.cpp. A stand-in took `this`
 // in ESI, the game's body takes it in EBX, which decides the registers of Activate (0x778D0).
 #include "../../../src/frontend/widgets/loadingstrip.cpp"
 #include "../../../src/frontend/widgets/gradientbar.cpp"    // CFeBarSprite::Setup

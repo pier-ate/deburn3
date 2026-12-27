@@ -1,4 +1,4 @@
-// The online screen that asks for a player name (C_vt_003ABFAC): five names from the lobby server and an entry that opens
+// The online screen that asks for a player name (CB3OnlineDupNameMenuPageStorage): five names from the lobby server and an entry that opens
 // the on-screen keyboard. The name typed there registers the account.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -128,7 +128,7 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-static __forceinline void SetItem(COnlineScreen3ABFAC::SItem *item, const unsigned short *text, bool enabled)
+static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const unsigned short *text, bool enabled)
 {
     item->text = text;
     item->enabled = enabled;
@@ -201,7 +201,7 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
 
 // frontend/textpanel.h's BuildText and ShowTextPanel (mode true) with SetupPanelEx written out too:
 // the text box on the text-panel widget and the panel sprite behind it. `width` must be passed by value.
-static __forceinline bool BuildPromptText(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                           const unsigned short *text, float height, float width, int a, int b)
 {
     w->m_active = true;
@@ -219,7 +219,7 @@ static __forceinline bool BuildPromptText(C_vt_003AB550 *w, const CVec2 *textPos
     return true;
 }
 
-static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                         const unsigned short *text, float height)
 {
@@ -231,11 +231,11 @@ static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2
     return ok;
 }
 
-// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@
+// FUNCTION: 0x00090fc0 ?Activate@CB3OnlineDupNameMenuPage@@
 // Makes this the current screen: the five names from the lobby, the list widget over them and the text box on its panel.
 // `a`: an account is being made, the name starts as the account form's; `b` picks the text of the box.
 // The do loop and `rowSprites` must stay as they are.
-bool COnlineScreen3ABFAC::Activate(bool a, bool b)
+bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -334,12 +334,12 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     return true;
 }
 
-// FUNCTION: 0x000919f0 ?Slot0@COnlineScreen3ABFAC@@UAEXXZ
+// FUNCTION: 0x000919f0 ?Slot0@CB3OnlineDupNameMenuPage@@UAEXXZ
 // Per-frame update in phase 5. State 0: the keyboard cursor (up/down move, accept on the last entry opens
 // the keyboard, back leaves); 1: the keyboard (d-pad moves, accept selects, the shoulder buttons change
 // page, back closes it); 2: waits for the lobby request (success leaves, failure shows the error prompt);
 // 3: the error prompt.
-void COnlineScreen3ABFAC::Slot0()
+void CB3OnlineDupNameMenuPage::Slot0()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
@@ -478,11 +478,11 @@ void COnlineScreen3ABFAC::Slot0()
     }
 }
 
-// FUNCTION: 0x00091f10 ?ConfirmName@COnlineScreen3ABFAC@@
+// FUNCTION: 0x00091f10 ?ConfirmName@CB3OnlineDupNameMenuPage@@
 // The name was typed (state 1): converts it, checks its length (4..16) and that it does not start with
 // a digit, then registers the account (when the form was filled in) and waits (state 2), or shows the
 // error prompt (state 3).
-void COnlineScreen3ABFAC::ConfirmName()
+void CB3OnlineDupNameMenuPage::ConfirmName()
 {
     if (m_state != 1)
         return;
@@ -526,9 +526,9 @@ void COnlineScreen3ABFAC::ConfirmName()
     FeSetPrompt(0, g_textBank->strings[0xA2], 0xF, false);
 }
 
-// FUNCTION: 0x00092140 ?CloseCursor@COnlineScreen3ABFAC@@
+// FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@
 // Closes the keyboard. Called by Slot0 and the flow state (0x6CC60).
-void COnlineScreen3ABFAC::CloseCursor()
+void CB3OnlineDupNameMenuPage::CloseCursor()
 {
     if (m_state == 1) {
         m_state = 0;

@@ -48,8 +48,8 @@ bool CFeListPos::Next()
     return true;
 }
 
-void C_vt_003ABE2C::Slot1() { g_ssClob(); }
-C_vt_003ABE2C g_screen;
+void CB3MultiplayerModeSelectPage::Slot1() { g_ssClob(); }
+CB3MultiplayerModeSelectPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABE2C()
 {
     CScreen *s = &g_screen;

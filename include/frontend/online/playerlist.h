@@ -1,4 +1,4 @@
-// C_vt_003AC0F0 (g_screenMgr+0x5000; 0xAB850-0xADFE0): the online "friends / players" screen: a
+// CB3OnlinePlayersMenuPageStorage (g_screenMgr+0x5000; 0xAB850-0xADFE0): the online "friends / players" screen: a
 // six-entry menu built by BuildMenu (0xABE10) from what the buddy list reports, and a state
 // machine in m_state.
 #ifndef FRONTEND_ONLINE_PLAYERLIST_H
@@ -6,7 +6,7 @@
 
 #include "frontend/online/onlinescreens.h"
 
-class COnlineScreen3AC0F0 : public CScreen
+class CB3OnlinePlayersMenuPage : public CScreen
 {
 public:
     enum EState { STATE_0 = 0, STATE_MENU = 1, STATE_2 = 2, STATE_3 = 3, STATE_4 = 4, STATE_5 = 5,

@@ -60,7 +60,7 @@ extern CB3World g_world;                  // 0x0060EA00
 #include "core/vec4.h"
 #include <string.h>
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
-#include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
+#include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
 // The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
 // notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
@@ -69,7 +69,7 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 
 template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
 
-// Re-arms the flow's part state (CPlayerFlow+0x18): clears its counters and clocks and marks it live (+0x33).
+// Re-arms the flow's part state (CB3PlayerCameraManager+0x18): clears its counters and clocks and marks it live (+0x33).
 static inline void FlowPartArm(CPlayerFlowPart *part)
 {
     int p = (int)part;
@@ -83,9 +83,9 @@ static inline void FlowPartArm(CPlayerFlowPart *part)
 }
 
 // FUNCTION: 0x00167f50
-void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b)
 {
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     CStateMachine *sm = (CStateMachine *)context;
     switch (msg) {
     case STATEMSG_ENTER:
@@ -94,7 +94,7 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_UPDATE:
         if (FlowAt<char>(context, 0x4B))
-            ((CFlowPartState *)&flow->m_part)->Update(g_raceFrameTime);
+            ((CB3CrashCameraDirector *)&flow->m_part)->Update(g_raceFrameTime);
         return;
     case STATEMSG_NOTIFY:
         switch (a) {
@@ -123,10 +123,10 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
             sm->SetState(0xBA38E6DCF8C737FFui64, b);
             return;
         case 0x19:
-            ((CFlowPartState *)&flow->m_part)->Start(true);
+            ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
         case 6:
-            ((C_vt_003AA118 *)((char *)context + 0x500))->Start(0, 1);
+            ((CB3BehaviourEffect *)((char *)context + 0x500))->Start(0, 1);
             return;
         }
         return;
@@ -141,6 +141,6 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
-#include "camera/players.h"         // C_vt_003A9514::Init 0x15BFF0
+#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 extern bool g_raceAfterClip;

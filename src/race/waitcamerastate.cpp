@@ -23,7 +23,7 @@
 #include "core/consts/fardistance.h"
 #include "cg1/statemachine.h"
 
-#include "race/flowstates.h"     // C_vt_003A9D4C
+#include "race/flowstates.h"     // CB3PlayerCameraStateInactive
 
 static const CgsID kNextDefault = 0xBA38E6DC828A38A1ui64;
 static const CgsID kNext0F      = 0xBA38E6DCF8C737FFui64;
@@ -31,7 +31,7 @@ static const CgsID kNext11      = 0xBA38E6DCA6D42A7Fui64;
 static const CgsID kNext14      = 0xBA38E82B9CC11F7Fui64;
 
 // FUNCTION: 0x001682a0
-void C_vt_003A9D4C::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateInactive::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER: {

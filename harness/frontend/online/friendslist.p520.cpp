@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF94::Func_932B0 (0x932B0, the accept action); conventions
+// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::Func_932B0 (0x932B0, the accept action); conventions
 // from convprobe on the original.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"
@@ -118,8 +118,8 @@ int CBuddyList::IsJoinable(const char *name, bool *joinable)
     *joinable = P5BuddyJoinable(buddy) != 0;
     return 0;
 }
-// 0xCBDE0 C_vt_003AB5A0::SetPrompt: this on the stack, prompt=ESI, text/style/flag on the stack, ret 0x10.
-void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
+// 0xCBDE0 CB3MessageBoxComponent::SetPrompt: this on the stack, prompt=ESI, text/style/flag on the stack, ret 0x10.
+void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(text);

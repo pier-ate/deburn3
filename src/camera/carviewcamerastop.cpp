@@ -61,7 +61,7 @@ void ReleaseSlot(unsigned __int64 id);
 
 // FUNCTION: 0x0015e040
 // Releases the shot's replay camera slot (the 64-bit id at +0x20).
-void C_vt_003A975C::V01()
+void CB3BehaviourOffset::V01()
 {
     ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x20));
 }

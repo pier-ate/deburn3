@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x7EC80 C_vt_003AC09C::Slot0 (the name-entry page menu): the menu input
+// Stand-ins for the callees of 0x7EC80 CB3MyBurnoutProfileRenamePage::Slot0 (the name-entry page menu): the menu input
 // queries as real bodies (MenuAccept: this=ESI; the others this=EDX; player=AL), the widget page
 // selectors (this=EAX, call out) and the sound cues (this=EAX).
 #include "frontend/online/lobbypage.h"

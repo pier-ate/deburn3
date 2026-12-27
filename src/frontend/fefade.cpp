@@ -227,7 +227,7 @@ static __forceinline void FeFadeEnterMenu(CgsID menu)
     ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
 }
 
-// The same for the prompt widget's tick (C_vt_003AB4B8::Slot0 0xC2DF0, which calls FreeEntry 0xC3260).
+// The same for the prompt widget's tick (CB3ControllerRemovedComponent::Slot0 0xC2DF0, which calls FreeEntry 0xC3260).
 static __forceinline void FeTickPrompt(int dt)
 {
     g_widgetMgr.m_w5E20.Slot0(dt);

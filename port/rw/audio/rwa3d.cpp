@@ -1,5 +1,5 @@
 // PC port: 3D sound for RenderWare Audio's sounds and voice handles: the listener the game places
-// (C_vt_003AD188::Update 0x13FB30 through CListenerRef, src/cg1/audio/audioengine.cpp: position +0x30, velocity
+// (CB3SoundListener::Update 0x13FB30 through CListenerRef, src/cg1/audio/audioengine.cpp: position +0x30, velocity
 // +0x3C, front +0x48, up +0x54, right +0x60 = up x front, dirty bits +0x6C) and DirectSound 3D's model for a
 // source at a position with a velocity and a min / max distance:
 //   distance gain   (min / d) ^ rolloff for min < d, 1 inside min (DS3D's inverse distance law; the rolloff is
@@ -41,7 +41,7 @@ struct RwaListener {
 
 // The listener settings object (AudioCreateListenerObj; the game keeps it at g_soundMgr+0x530, CurrentListener()):
 // +0x64 rolloff factor (flag 0x10 in +0x70; CSoundMgr::InitEngine sets 0.01), +0x68 doppler factor (flag 0x20;
-// C_vt_003AD188::Reset 0x13FA60: 1 in a race, 0 during replays). The field roles follow DS3DLISTENER's order
+// CB3SoundListener::Reset 0x13FA60: 1 in a race, 0 during replays). The field roles follow DS3DLISTENER's order
 // (distance, rolloff, doppler factors) and the values the game writes; RenderWare only forwards them.
 struct RwaListenerObj {
     unsigned char pad00[0x60];

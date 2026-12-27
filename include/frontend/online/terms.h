@@ -1,4 +1,4 @@
-// The online terms-of-service screen C_vt_003AC0C0 (0xA52F0-0xA6140):
+// The online terms-of-service screen CB3OnlineLoginToLobbyPageStorage (0xA52F0-0xA6140):
 // downloads the EA terms text over HTTP and asks the player to accept.
 #ifndef FRONTEND_ONLINE_TERMS_H
 #define FRONTEND_ONLINE_TERMS_H
@@ -23,7 +23,7 @@ struct CFeTextBoxParams
 extern CFeTextBoxParams g_feTextBoxParams;      // 0x00571DA0
 extern CVec2 g_fe_4A3000;               // 0x004A3000 (0, 0)
 
-class COnlineScreen3AC0C0 : public CScreen
+class CB3OnlineLoginToLobbyPage : public CScreen
 {
 public:
     void Slot0();                       // 0xA5500
@@ -51,7 +51,7 @@ public:
     CFeListPos m_list;                  // +0x1C scroll bar list
 };
 
-typedef char CheckOff_AC0C0_state[offsetof(COnlineScreen3AC0C0, m_state) == 0x11 ? 1 : -1];
+typedef char CheckOff_AC0C0_state[offsetof(CB3OnlineLoginToLobbyPage, m_state) == 0x11 ? 1 : -1];
 
 void StartTosDownload();                // 0xA5800
 

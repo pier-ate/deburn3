@@ -58,9 +58,9 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
     sprite->textScale = *(CFeTextScale *)&ts;
 }
 
-// The caption arm (mode and a10 false) of C_vt_003AB550::BuildText and ShowTextPanel (frontend/textpanel.h): a line of
+// The caption arm (mode and a10 false) of CB3TextComponent::BuildText and ShowTextPanel (frontend/textpanel.h): a line of
 // text over a panel sprite. Each of the two functions must read the texture id itself.
-static __forceinline void BuildCaption(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                        const unsigned short *text, float height)
 {
     w->m_active = true;
@@ -72,7 +72,7 @@ static __forceinline void BuildCaption(C_vt_003AB550 *w, const CVec2 *textPos, c
     w->Raw<void *>(0x34) = 0;
 }
 
-static __forceinline void ShowCaptionPanel(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {

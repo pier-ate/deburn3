@@ -139,7 +139,7 @@ void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack,
 }
 #endif
 #ifdef NEED_V02_2AD10
-bool Func_2AD10(C_vt_003A98A0 *mode)                // mode=EBX
+bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)                // mode=EBX
 {
     g_fp();
     g_v02s += mode->m_11c;

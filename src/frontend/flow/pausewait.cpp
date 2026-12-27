@@ -1,4 +1,4 @@
-// Menu-flow state that waits for the pause menu to be called (C_vt_003AC1FC, g_menuFlow+0x1F8).
+// Menu-flow state that waits for the pause menu to be called (CB3EventState, g_menuFlow+0x1F8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +26,7 @@
 
 // FUNCTION: 0x000673e0
 // Waits until 0x4D537C is set while 0x4D5384 is still clear (-1), then moves to the pause menu's state at +0x90.
-void C_vt_003AC1FC::OnMessage(int msg, int a, int b, int c)
+void CB3EventState::OnMessage(int msg, int a, int b, int c)
 {
     if (msg == STATEMSG_UPDATE && g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
         g_menuFlow.SetState(kState_090, 0);

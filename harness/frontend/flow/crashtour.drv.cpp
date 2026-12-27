@@ -19,7 +19,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -38,7 +38,7 @@ int *g_lsBase;
 // esc45: the global goes to ECX and this to EDX through a pinned __fastcall sink (recipe 16).
 static void __fastcall LsSink(int a, int b) { g_sink[4] = a; g_sink[5] = b; }
 static void (__fastcall *volatile g_lsSink)(int, int) = LsSink;
-void CSeries::LoadStage(int stage)
+void CB3ChampionshipChallenge::LoadStage(int stage)
 {
     LsSink((int)g_lsBase, (int)this);
     m_stage = stage;
@@ -64,7 +64,7 @@ void CFrontEndRequest::Func_61E40()
     g_sink[5] += (int)this;
 }
 // 0x85F70: this=EBX, two stack args (ret 8).
-bool C_vt_003ABEEC::Activate(bool a, bool instant)
+bool CB3PausePage::Activate(bool a, bool instant)
 {
     CONV_STACK(a);
     CONV_STACK(instant);
@@ -103,7 +103,7 @@ extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 void *volatile g_escTour[] = { &g_tourSetup, &g_fe_463C63, &g_tourPairs };
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -142,7 +142,7 @@ CgsID PickRandomUnlocked()
 // 0x85700: this=EBX.
 static int g_actArr[8];
 static int g_actN;
-bool C_vt_003AC0E0::Activate()
+bool CB3PartyCrashSetupPage::Activate()
 {
     g_clob();
     int *p = g_actArr;
@@ -154,9 +154,9 @@ bool C_vt_003AC0E0::Activate()
     g_sink[14] += (int)this;
     return true;
 }
-C_vt_003AC16C g_state158;
+CB3PartyCrashSetupState g_state158;
 
-C_vt_003AC118 g_state090;
+CB3PauseState g_state090;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

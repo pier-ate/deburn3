@@ -100,7 +100,7 @@ void CVehicleAudioMgr::Func_13EF40() { g_sinkA = *(int *)this; g_fp(); }
 // 0x1B41F0: this=ECX.
 void CStateMachine::Shutdown() { g_fp(); g_sinkA = *(int *)this; }
 // 0x167940: this=ESI, dt on the stack, ret 4.
-void CPlayerFlow::Tick(float dt)
+void CB3PlayerCameraManager::Tick(float dt)
 {
     CONV_STACK(dt);
     if (!((char *)this)[0xC44])
@@ -109,7 +109,7 @@ void CPlayerFlow::Tick(float dt)
     g_sinkA = (int)dt + *(int *)this;
 }
 // 0x167BE0: virtual slot 1 (called through the object's vtable).
-void CPlayerFlow::Shutdown() { g_fp(); g_sinkA = 9; }
+void CB3PlayerCameraManager::Shutdown() { g_fp(); g_sinkA = 9; }
 // 0x1B57A0: this=EDI, on=AL.
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
 void CInput::SetRumbleEnabled(bool on)

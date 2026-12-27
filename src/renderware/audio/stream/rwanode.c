@@ -6,7 +6,7 @@
 #include "renderware/audio/rwanode.h"
 #include "renderware/audio/rwauuid.h"
 
-/* returns 0. The linker folded it with a function of the game (CB3GameMode::RetZero). */
+/* returns 0. The linker folded it with a function of the game (CB3StageLogic::RetZero). */
 // EXTERN: 0x00024B90
 void *_rwaNodeOutputNone(RwaObject *object, void *data);
 

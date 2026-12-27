@@ -1,4 +1,4 @@
-// The controller vibration screen (C_vt_003AC0D0, g_screenMgr+0x22C0): on / off for each player's controller, or in the
+// The controller vibration screen (CB3MyBurnoutSettingsControllerPage, g_screenMgr+0x22C0): on / off for each player's controller, or in the
 // pause menu for the local player's only.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -54,10 +54,10 @@ static inline void SetPadMenuBody(SMenuBody *b, int style)
     b->kind = 4;
 }
 
-// FUNCTION: 0x00082FC0 ?Func_82FC0@C_vt_003AC0D0@@QAE_N_N@Z
+// FUNCTION: 0x00082FC0 ?Func_82FC0@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
 // Shows the vibration settings. x = in game: one menu entry for the pad of the local player;
 // otherwise four entries, one per player. Both callers ignore the result.
-bool C_vt_003AC0D0::Func_82FC0(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Func_82FC0(bool x)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
@@ -150,7 +150,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // FUNCTION: 0x00083270
 // Per-frame input: up / down move, left / right switch the vibration (and let the flow state know), select, back and
 // button 12 leave. The order of the stores in each arm and the casts to char must stay.
-void C_vt_003AC0D0::Slot0()
+void CB3MyBurnoutSettingsControllerPage::Slot0()
 {
     char player = 0;
     if (g_feFade.m_phase != 5)
@@ -221,7 +221,7 @@ void C_vt_003AC0D0::Slot0()
 
 // FUNCTION: 0x000834f0
 // The screen is released.
-void C_vt_003AC0D0::Slot1()
+void CB3MyBurnoutSettingsControllerPage::Slot1()
 {
     if (!m_accepted)
         g_feFade.m_19fe = false;

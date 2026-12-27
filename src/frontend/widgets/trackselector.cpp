@@ -51,7 +51,7 @@ extern SVec2Init g_carArrowLeftUV1Data;  // 0x004073E0
 
 // FUNCTION: 0x000cae70
 // Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called from 0x80790.
-bool C_vt_003AB568::Init(int mode, int region, int index)
+bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
     m_active = true;
     m_0B = false;
@@ -69,7 +69,7 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
 
 // FUNCTION: 0x000caef0
 // Slot 1: closes the choice. Must be a loop.
-void C_vt_003AB568::Release()
+void CB3HSelectComponent::Release()
 {
     m_active = false;
     CFeSprite **p = &m_left;
@@ -82,7 +82,7 @@ void C_vt_003AB568::Release()
 }
 
 // FUNCTION: 0x000cb010
-CgsID C_vt_003AB568::Next()
+CgsID CB3HSelectComponent::Next()
 {
     if (++m_index >= m_count)
         m_index = 0;
@@ -92,7 +92,7 @@ CgsID C_vt_003AB568::Next()
 // FUNCTION: 0x000cb040
 // Shows the chosen entry: the right arrow at (610, 96), the name to its left and the left arrow before the name. Returns
 // the id of the entry.
-CgsID C_vt_003AB568::Refresh()
+CgsID CB3HSelectComponent::Refresh()
 {
     CTexture *tex = g_feTextures->Find("CarArrow");
     {
@@ -147,7 +147,7 @@ static __forceinline int IdRegionInline(CgsID id)
 // FUNCTION: 0x000cb1f0
 // Collects the ids and names of the entries: in mode 0 the tracks of the region, in modes 1 and 2 its crash junctions
 // (g_vehicleIds). Returns how many there are.
-int C_vt_003AB568::BuildList()
+int CB3HSelectComponent::BuildList()
 {
     int n = 0;
     if (m_mode != 0) {

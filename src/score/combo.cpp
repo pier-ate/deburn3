@@ -163,7 +163,7 @@ static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer
 {
     combo->Post(msg, value, 1, false);
     char *stats = (char *)racer + 0x10D0;
-    if (RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1) {
+    if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1) {
         int n = (int)(float)value;
         RawAt<int>(stats, 0x4C) += n;
         RawAt<int>(stats, 0xB0) += n;

@@ -152,7 +152,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 // FUNCTION: 0x000c3370
 // Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets m_94,
 // not the state). They are cut off by a node over the movie's picture (0x406EC0 to 0x570410).
-bool C_vt_003AB518::Func_C3370(bool startInState3)
+bool CB3CreditsComponent::Func_C3370(bool startInState3)
 {
     // C518Data's members, but they must be reached from `this`, not through a C518Data reference.
     m_active = true;
@@ -192,7 +192,7 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
 // FUNCTION: 0x000c3550
 // Slot 0: moves the credits on and changes the speed towards its target by one pixel per second each second. `arg` holds a
 // float.
-void C_vt_003AB518::Slot0(int arg)
+void CB3CreditsComponent::Slot0(int arg)
 {
     float dt = *(float *)& arg;
     Func_C36F0(arg);
@@ -210,7 +210,7 @@ void C_vt_003AB518::Slot0(int arg)
 
 // FUNCTION: 0x000c3620
 // Slot 1: closes the credits.
-void C_vt_003AB518::Release()
+void CB3CreditsComponent::Release()
 {
     C518Data &d = *(C518Data *)m_data;
     m_active = false;
@@ -240,16 +240,16 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 }
 
 // Must stay a wrapper: a direct call from 0xC36F0 changes the registers of Func_C3E90 (0xC3E90), which 0xC3D00 calls.
-static __forceinline void C518UpdateTarget(C_vt_003AB518 *w)
+static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
 {
     Func_C3D00(w);
 }
 
-// FUNCTION: 0x000c36f0 ?Func_C36F0@C_vt_003AB518@@QAEXH@Z
+// FUNCTION: 0x000c36f0 ?Func_C36F0@CB3CreditsComponent@@QAEXH@Z
 // The credits' frame. State 0 scrolls the lines up and adds the next one when it is due; after the last line has had time
 // to come up, state 1 holds the picture for 3 s, state 2 fades the lines (and has the movie darkened: m_fadeTime of the
 // background) and state 3 is the end. `arg` holds a float. The sprites must be read from `this` + 0x0C, not m_data.
-void C_vt_003AB518::Func_C36F0(int arg)
+void CB3CreditsComponent::Func_C36F0(int arg)
 {
     C518Data &d = *(C518Data *)m_data;
     float dt = *(float *)&arg;
@@ -310,7 +310,7 @@ void C_vt_003AB518::Func_C36F0(int arg)
 }
 
 // FUNCTION: 0x000c3c70
-bool C_vt_003AB518::IsDone()
+bool CB3CreditsComponent::IsDone()
 {
     C518Data &d = *(C518Data *)m_data;
     return d.state == 3 && d.m_A0 == 0.0f;
@@ -318,7 +318,7 @@ bool C_vt_003AB518::IsDone()
 
 // FUNCTION: 0x000c3ca0
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
-void C_vt_003AB518::NextSprite()
+void CB3CreditsComponent::NextSprite()
 {
     C518Data &d = *(C518Data *)m_data;
     int tex = g_feFade.m_texDict.m_textureId;  // must be read here
@@ -332,7 +332,7 @@ void C_vt_003AB518::NextSprite()
 // FUNCTION: 0x000c3d00
 // Adds the next line at the bottom (with flag 0x400 two texts beside each other) and works out the wait until the one
 // after it: the height of this line plus the gaps that its flags and the kind of the next line ask for, over the speed.
-void __stdcall Func_C3D00(C_vt_003AB518 *w)
+void __stdcall Func_C3D00(CB3CreditsComponent *w)
 {
     CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
     C518Data &d = *(C518Data *)((char *)w + 0xC);
@@ -388,11 +388,11 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 // A CVec2 temporary built in a call's argument list.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@
+// FUNCTION: 0x000c3e90 ?Func_C3E90@CB3CreditsComponent@@
 // Lays one text of the credits out at the lower edge of the picture and goes on to the next line of the table. Text 0xF90
 // stands for something else: a logo (kind 10) or, with any other kind, an empty line, for which it returns 0. Kinds 8 and 9
 // are texts with effects. After the last line it sets the clock that ends the credits.
-CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
+CGt2dFrame *CB3CreditsComponent::Func_C3E90(unsigned short style, int id)
 {
     C518Data &d = *(C518Data *)m_data;
     CGt2dFrame *ret = 0;

@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3AC08C::Activate (0xA4900) and the 0xA4BC0 callback;
+// Stand-ins for the callees of CB3OnlineLobbySelectPage::Activate (0xA4900) and the 0xA4BC0 callback;
 // conventions from convprobe on the original (shapes copied from friendslist.act.cpp and
 // terms.drv.cpp).
 #include "core/inobject.h"
@@ -48,7 +48,7 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     volatile int *p = &g_a8Sink[g_a8Sink[6]];
     g_a8Clob();

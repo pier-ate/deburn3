@@ -1,4 +1,4 @@
-// A screen after an event in one of three modes (C_vt_003ABF4C, g_screenMgr+0x37E0; widget CB3PostEventComponent).
+// A screen after an event in one of three modes (CB3EventPointsPage, g_screenMgr+0x37E0; widget CB3PostEventComponent).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +28,7 @@
 // FUNCTION: 0x00076430
 // Opens the screen: the mode (0..2) picks the title style and text and the row layout of the
 // widget at g_widgetMgr+0x6620.
-bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
+bool __stdcall Func_76430(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
@@ -69,7 +69,7 @@ bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 
 // FUNCTION: 0x00076500
 // Accept first hurries the widget to its end, and leaves the screen once it is there.
-void C_vt_003ABF4C::Slot0()
+void CB3EventPointsPage::Slot0()
 {
     bool b = g_widgetMgr.m_w6620.m_active && !g_widgetMgr.m_w6620.m_1c8[0x3C];
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = b;

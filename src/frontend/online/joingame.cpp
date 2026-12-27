@@ -1,4 +1,4 @@
-// The online list of games to join (COnlineScreen3ABE7C): asks the lobby for the games, shows them nine at a time, and
+// The online list of games to join (CB3OnlineJoinGamePage): asks the lobby for the games, shows them nine at a time, and
 // joins the chosen one, with a password if it needs one.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -89,11 +89,11 @@ static __forceinline void BrowseListGames(int first, void *screen)
 }
 #include "frontend/fetextures.h"        // g_feTexture46469C
 
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009c360 ?Func_9C360@CB3OnlineJoinGamePage@@
 // Opens the screen: allocates its text blocks, shows the title, the help bar and the text box with its panel. With a
 // host name (a game already chosen, e.g. a friend's) it remembers the names and asks the lobby to move to its room;
 // else it clears both tables and asks the lobby for the list of games.
-bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
+bool CB3OnlineJoinGamePage::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
 {
     CONV_STACK_THIS();
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
@@ -230,9 +230,9 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     return true;
 }
 
-// FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009c790 ?ShowLobbyError@CB3OnlineJoinGamePage@@
 // Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
-void COnlineScreen3ABE7C::ShowLobbyError(int code)
+void CB3OnlineJoinGamePage::ShowLobbyError(int code)
 {
     m_state = 4;
     if (g_widgetMgr.m_w49D0.m_active)
@@ -270,7 +270,7 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
 // the game's limit (g & 0xFF: 1, 2, 3 = 1000, 2000, 5000; other values: no limit).
 bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
-                      COnlineScreen3ABE7C *screen)
+                      CB3OnlineJoinGamePage *screen)
 {
     if ((kind & 7) != 4)
         return true;
@@ -344,10 +344,10 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
     return true;
 }
 
-// FUNCTION: 0x0009cb10 ?IsEntryJoinable@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009cb10 ?IsEntryJoinable@CB3OnlineJoinGamePage@@
 // An entry can be joined if it has room, has neither flag 1 nor 4, is valid, and its console runs at the same rate as
 // this one (flag 0x10: PAL 50 Hz, 0x20: not).
-int COnlineScreen3ABE7C::IsEntryJoinable(int index)
+int CB3OnlineJoinGamePage::IsEntryJoinable(int index)
 {
     if (m_listB[index].cur < m_listB[index].max && (m_listB[index].flags & 5) == 0 && m_listB[index].valid) {
         if ((m_listB[index].flags & 0x10) && g_graphicsManager.m_pal50)
@@ -387,7 +387,7 @@ typedef char CheckOffset_SJoinView[offsetof(SJoinView, ticks) == 0x1B00 ? 1 : -1
 
 // IsEntryJoinable's test (0x9CB10) expanded in UpdateList. Every field must go through the full table path, not through
 // a reference to the entry.
-static __forceinline int EntryJoinable(const COnlineScreen3ABE7C *s, int index)
+static __forceinline int EntryJoinable(const CB3OnlineJoinGamePage *s, int index)
 {
     if (s->m_listB[index].cur < s->m_listB[index].max && (s->m_listB[index].flags & 5) == 0 && s->m_listB[index].valid) {
         if (((s->m_listB[index].flags & 0x10) && g_graphicsManager.m_pal50) || ((s->m_listB[index].flags & 0x20) && !g_graphicsManager.m_pal50))
@@ -405,7 +405,7 @@ static __forceinline int LobbyTotalGames()
 }
 
 // UpdateList must call SetRowLabel (0x9E740) through this: called directly it takes `this` on the stack.
-static __forceinline void UpdateListSetRowLabel(COnlineScreen3ABE7C *s, int row, int textIndex)
+static __forceinline void UpdateListSetRowLabel(CB3OnlineJoinGamePage *s, int row, int textIndex)
 {
     s->SetRowLabel(row, textIndex);
 }
@@ -433,7 +433,7 @@ static __forceinline void ListCaptionText(CFeSpriteDef *sprite, float height, in
     sprite->textScale = *(CFeTextScale *)&ts;
 }
 // The widget's sprites are at +0x30 / +0x34.
-static __forceinline void ListCaption(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline void ListCaption(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                       const unsigned short *text, float height)
 {
     w->m_active = true;
@@ -444,7 +444,7 @@ static __forceinline void ListCaption(C_vt_003AB550 *w, const CVec2 *textPos, co
                     &g_feFade.colour, g_graphicsManager.m_font);
     *(void **)((char *)w + 0x34) = 0;
 }
-static __forceinline void ListCaptionPanel(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {
@@ -455,12 +455,12 @@ static __forceinline void ListCaptionPanel(C_vt_003AB550 *w, int flags, const CV
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
 
-// FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ
+// FUNCTION: 0x0009cb60 ?UpdateList@CB3OnlineJoinGamePage@@QAE_NXZ
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
 // markers and shows the help text. After 60 frames without entries it asks the lobby again.
-bool COnlineScreen3ABE7C::UpdateList()
+bool CB3OnlineJoinGamePage::UpdateList()
 {
     if (++JOIN_VIEW->ticks > 0x3C) {
         if (m_count == 0) {
@@ -623,7 +623,7 @@ bool COnlineScreen3ABE7C::UpdateList()
 // the same table from +0x1880): copies the entry's ids and name into the screen, resets the session
 // and sends the lobby the request (new game slot, name, password).
 // Entry fields: +0x1870 id, +0x1874, +0x1880 name, +0x18A0, +0x18AC the lobby slot.
-bool COnlineScreen3ABE7C::JoinEntry(int index)
+bool CB3OnlineJoinGamePage::JoinEntry(int index)
 {
     if (index >= m_count)
         return false;
@@ -691,12 +691,12 @@ static __forceinline void BrowseTextBoxParams()
     g_feTextBoxParams.b = -1;
 }
 
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009d580 ?Slot0@CB3OnlineJoinGamePage@@
 // Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
 // m_state: 0 browsing the list, 1 waiting for the join result, 2 no games found (asks again every 60 frames), 3 waiting
 // for the move to the chosen game's room and then joining it, 4 an error prompt is up, 5 the password keyboard.
 // The locals `request` and `name` must be declared at the top.
-void COnlineScreen3ABE7C::Slot0()
+void CB3OnlineJoinGamePage::Slot0()
 {
     SLobbyRequest request;
     UTF16 name[0x20];
@@ -1075,7 +1075,7 @@ struct SBarWords2 { int w[2]; };
 // Lays the five-column table out: the column and row tables, then for each of the ten rows the
 // cells, labels and bars (row 0 is the caption row; column 0 holds the row's icon, shown for a game with a password).
 // Cell(i * 5 + j), Label(..) and Bar(i - 1) must be written out at every use, not kept in a local.
-void COnlineScreen3ABE7C::Func_9E160()
+void CB3OnlineJoinGamePage::Func_9E160()
 {
     SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
     grid->cols = 10;
@@ -1160,10 +1160,10 @@ void COnlineScreen3ABE7C::Func_9E160()
     }
 }
 
-// FUNCTION: 0x0009e590 ?SetRowIcon@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009e590 ?SetRowIcon@CB3OnlineJoinGamePage@@
 // Shows or hides the icon of column 0 of a table row and tints the row's bar by whether the entry
 // can be joined.
-void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
+void CB3OnlineJoinGamePage::SetRowIcon(bool on, int row)
 {
     if (on) {
         Cell(row * 5 + 5).drawText = (void (*)())FeDrawIconTextAt;
@@ -1179,10 +1179,10 @@ void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
         Bar(row).colour = g_feFade.m_highlight;
 }
 
-// FUNCTION: 0x0009e600 ?SetRowHeader@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009e600 ?SetRowHeader@CB3OnlineJoinGamePage@@
 // Sets the caption of column 2 of a table row (one of five texts, or nothing) and tints it by
 // whether the entry can be joined.
-void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
+void CB3OnlineJoinGamePage::SetRowHeader(int row, int kind)
 {
     Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
     Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
@@ -1219,8 +1219,8 @@ void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
         Label(row * 5 + 7).colour = g_feFade.m_highlight;
 }
 
-// FUNCTION: 0x0009e740 ?SetRowLabel@COnlineScreen3ABE7C@@
-void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
+// FUNCTION: 0x0009e740 ?SetRowLabel@CB3OnlineJoinGamePage@@
+void CB3OnlineJoinGamePage::SetRowLabel(int row, int textIndex)
 {
     if (textIndex == -1) {
         Cell(row * 5 + 8).drawText = 0;
@@ -1237,9 +1237,9 @@ void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
         Label(row * 5 + 8).colour = g_feFade.m_highlight;
 }
 
-// FUNCTION: 0x0009e7d0 ?SetRowCount@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009e7d0 ?SetRowCount@CB3OnlineJoinGamePage@@
 // Writes "cur/max" into the row's text buffer (or clears the cell for cur = -1) and tints it.
-void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
+void CB3OnlineJoinGamePage::SetRowCount(int cur, int row, int max)
 {
     if (cur == -1) {
         Cell(row * 5 + 9).drawText = 0;
@@ -1259,10 +1259,10 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
 }
 
 
-// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@
+// FUNCTION: 0x0009e880 ?Func_9E880@CB3OnlineJoinGamePage@@
 // Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
 // message (the typed name formatted into the text, plus a panel behind it).
-void COnlineScreen3ABE7C::Func_9E880()
+void CB3OnlineJoinGamePage::Func_9E880()
 {
     if (m_state == 5) {
         int length = 0;
@@ -1297,8 +1297,8 @@ void COnlineScreen3ABE7C::Func_9E880()
     }
 }
 
-// FUNCTION: 0x0009ea00 ?HideDialog@COnlineScreen3ABE7C@@
-void COnlineScreen3ABE7C::HideDialog()
+// FUNCTION: 0x0009ea00 ?HideDialog@CB3OnlineJoinGamePage@@
+void CB3OnlineJoinGamePage::HideDialog()
 {
     if (m_state == 5)
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

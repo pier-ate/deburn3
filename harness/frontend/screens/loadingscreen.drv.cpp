@@ -56,7 +56,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
     g_ssF[2] = t + (float)(int)this;
 }
 // 0xEDDC0: three stack arguments, ret 0xC.
-bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
+bool __stdcall Func_EDDC0(CB3TipComponent *w, int kind, int textId)
 {
     CONV_STACK(w);
     CONV_STACK(kind);
@@ -72,9 +72,9 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[9] = (int)spr; }
 // 0x2F650: t on the stack, ret 4.
 void __stdcall RenderLoadingFrame(float t) { ALIGN_NEED(); CONV_STACK(t); g_ssF[0] = t; g_ssClob(); }
 // 0xC2ED0: this on the stack, ret 4.
-void C_vt_003AB4B8::Reset() { ALIGN_NEED(); CONV_STACK_THIS(); g_ssSink[3] = 1; g_ssClob(); }
-void C_vt_003AB4B8::Slot0(int arg) { g_ssSink[4] = arg; }
-void C_vt_003AB4B8::Release() { g_ssClob(); }
+void CB3ControllerRemovedComponent::Reset() { ALIGN_NEED(); CONV_STACK_THIS(); g_ssSink[3] = 1; g_ssClob(); }
+void CB3ControllerRemovedComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3ControllerRemovedComponent::Release() { g_ssClob(); }
 
 // ---- 0x778D0 callees ----
 #define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
@@ -83,8 +83,8 @@ static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgro
 void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_raceMusicId };
 // 0xCB5F0: the real body, loadingscreen.cb5f0.cpp.
 
-void C_vt_003AC014::Slot1() {}
-C_vt_003AC014 g_screen;
+void CB3LoadingScreenPage::Slot1() {}
+CB3LoadingScreenPage g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;

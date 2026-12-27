@@ -38,7 +38,7 @@ inline float UnplacedConstants325(float r) { return r * krListCentreY + r * krLi
 
 // FUNCTION: 0x000eefd0
 // Slot 1: takes the list off the screen. Must use FreeInLoop.
-void C_vt_003AB528::Release()
+void CB3VListComponent::Release()
 {
     int layer = m_layer;
     m_active = false;

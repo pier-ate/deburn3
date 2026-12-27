@@ -1,4 +1,4 @@
-// The terms-of-service text screen C_vt_003ABFA4 (g_screenMgr+0x9518, src/frontend/online/
+// The terms-of-service text screen CB3OnlineNewsMenuPageStorage (g_screenMgr+0x9518, src/frontend/online/
 // newsandterms.cpp, 0xA66A0-0xA6EE0): downloads the text with the lobby client's web transfer
 // and shows it in a scrolling text box.
 #ifndef FRONTEND_ONLINE_NEWSANDTERMS_H
@@ -6,7 +6,7 @@
 
 #include "frontend/online/onlinescreens.h"
 
-class COnlineScreen3ABFA4 : public CScreen
+class CB3OnlineNewsMenuPage : public CScreen
 {
 public:
     void Slot0();                       // 0xA6820

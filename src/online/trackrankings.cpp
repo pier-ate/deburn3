@@ -1,4 +1,4 @@
-// Opening the online screen COnlineScreen6E20 (g_screenMgr+0x6E20).
+// Opening the online screen CB3OnlineTrackRecordsMenuPage (g_screenMgr+0x6E20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,10 +28,10 @@ inline float UnplacedConstants274(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "assets/events.h"
 
-// FUNCTION: 0x000b4650 ?Open@COnlineScreen6E20@@
-// As COnlineScreen3AC084::Activate: a menu of two entries with the name of a track as its title. `vehicle` is that track's
+// FUNCTION: 0x000b4650 ?Open@CB3OnlineTrackRecordsMenuPage@@
+// As CB3OnlineCrashRecordsMenuPage::Activate: a menu of two entries with the name of a track as its title. `vehicle` is that track's
 // id.
-bool COnlineScreen6E20::Open(CgsID vehicle)
+bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
 {
     SetCurrentScreen(this);
 
@@ -41,7 +41,7 @@ bool COnlineScreen6E20::Open(CgsID vehicle)
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    COnlineScreen3AC084 *s = (COnlineScreen3AC084 *)this;
+    CB3OnlineCrashRecordsMenuPage *s = (CB3OnlineCrashRecordsMenuPage *)this;
     s->m_list.pos = 0;
     s->m_list.count = 2;
     CMenuItem *item = s->m_items;

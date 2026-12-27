@@ -1,4 +1,4 @@
-// A menu screen of four entries (C_vt_003AC0C8).
+// A menu screen of four entries (CB3MyBurnoutSettingsPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -39,10 +39,10 @@ struct CListScreenView
     CMenuItem   m_items[4];             // +0x08
 };
 
-// FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@
+// FUNCTION: 0x00085170 ?Activate@CB3MyBurnoutSettingsPage@@
 // Becomes the current screen, fills in the four rows, lays the list out and opens the fader. The pointers `count`
 // and `items` must stay (as in 0x85440, noticechoice.cpp).
-bool C_vt_003AC0C8::Activate()
+bool CB3MyBurnoutSettingsPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CListScreenView *view = (CListScreenView *)this;
@@ -74,7 +74,7 @@ bool C_vt_003AC0C8::Activate()
 // FUNCTION: 0x000852b0
 // While idle: up/down move the selection, back leaves (phase 4), accept leaves through the
 // fade-out (phase 3).
-void C_vt_003AC0C8::Slot0()
+void CB3MyBurnoutSettingsPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

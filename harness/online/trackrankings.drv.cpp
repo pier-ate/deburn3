@@ -27,9 +27,9 @@ int FindTrackIndex(CgsID id)
 }
 PIN_FUNC(FindTrackIndex);
 
-void COnlineScreen6E20::Slot0() { g_onlSink[20] = ((COnlineScreen3AC084 *)this)->m_list.pos; }
-void COnlineScreen6E20::Slot1() {}
-COnlineScreen6E20 g_screen6E20;
+void CB3OnlineTrackRecordsMenuPage::Slot0() { g_onlSink[20] = ((CB3OnlineCrashRecordsMenuPage *)this)->m_list.pos; }
+void CB3OnlineTrackRecordsMenuPage::Slot1() {}
+CB3OnlineTrackRecordsMenuPage g_screen6E20;
 CgsID g_onlVehicle[2];
 
 // 0x6F49A: this in EAX, the vehicle id pushed, then `mov al,1`.

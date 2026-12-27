@@ -55,7 +55,7 @@ void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, 
 // 123 -> 91, 0x123FD0 1086 -> 1080, 0x11ECF0 786 -> 770, nothing lost). Must stay unescaped: g_k39B2B0,
 // g_k3A69B4, g_audio3EBFD0 (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).
 void *volatile g_escPcr690[] = { &g_frameTime };
-bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
+bool (*volatile g_contactCb)(CMeshItem *, CB3CollidingBody *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
 int g_tuneSink;
@@ -77,7 +77,7 @@ PIN_METHOD(CVehicle, InitRacerSlot, PFN_irs);
 // esc448: 0x11BE50 keeps plain thiscall (this=ECX) at all three game call sites: pin it.
 // esc680: no pin needed, it is the car base's own virtual slot 0 (CCarSlot9Base::Func_11BE50).
 typedef void (CPlayerCar::*PFN_pc_i)(int);
-// 0x123000 is slot 0 of C_vt_003B1188 (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
+// 0x123000 is slot 0 of CB3VehiclePhysics (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
 void (CVehicle::*volatile harness_pin_crashparts)(float) = &CVehicle::CrashStep;   // (PIN_METHOD's name would make the TARGET substring ambiguous)
 
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)

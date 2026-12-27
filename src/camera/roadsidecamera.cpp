@@ -105,14 +105,14 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z
-// Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
+// FUNCTION: 0x0015f5e0?V02@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
+// Activates the shot (CB3PlayerCameraManager::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
 // further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
 // the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
 // with capped steps (as V04), fov 25, then Place(out, 5).
-bool C_vt_003A9AB8::V02(CCamOut *out)
+bool CB3BehaviourTrackSide::V02(CCamOut *out)
 {
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
     char *rc = (char *)racer;
@@ -263,11 +263,11 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
 // The same racer seen from +0x10, as V04 0x160080 takes it.
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
-// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z
+// FUNCTION: 0x00160080 ?V04@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
-void C_vt_003A9AB8::V04(CCamOut *out, float dt)
+void CB3BehaviourTrackSide::V04(CCamOut *out, float dt)
 {
     if (m_20 != 0)
         return;

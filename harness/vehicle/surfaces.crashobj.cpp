@@ -1,10 +1,10 @@
 // CCrashObj::Init (0x11A020, matched in src/vehicle/playercarrumble.cpp) for 0x114730's two call sites: the real
 // body, so LTCG gives it the game's convention (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4). Its
 // callees as in harness/b3_vehicle_playercarrumble.crashobj.cpp / .standins.cpp.
-// esc348: CVtCar is declared `class` before vehiclesim.h's `struct CVtCar;` so SetCarMatrix's mangled name
+// esc348: CB3CollidingBody is declared `class` before vehiclesim.h's `struct CB3CollidingBody;` so SetCarMatrix's mangled name
 // matches the driver's definition (`struct` left it unresolved: /FORCE gave Init a stack-arg call at
 // 0x10000000 and moved its vec from EBX to the stack, which cost 0x114730 its slot=ESI).
-class CVtCar;
+class CB3CollidingBody;
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
@@ -13,8 +13,8 @@ class CVtCar;
 #include "core/random.h"
 #include "vehicle/surfaces.h"
 #include "vehicle/vehiclesim.h"
-class CVtCar;
-void SetCarMatrix(CVtCar *car, const CMatrix *m);   // 0x10A440 (stand-in in surfaces.drv.cpp)
+class CB3CollidingBody;
+void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m);   // 0x10A440 (stand-in in surfaces.drv.cpp)
 #include "../../src/assets/hull.cpp"            // CHull::MakeBox 0x156510 (matching) as the real callee
 
 #define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
@@ -95,7 +95,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     savedMatrix.row[3] = model->row[3];
     obj->m_220 = cue;
     obj->m_204 = (CMatrix *)model;
-    SetCarMatrix((CVtCar *)this, model);
+    SetCarMatrix((CB3CollidingBody *)this, model);
     ((CMatrix *)model)->row[0].w = savedMatrix.row[0].w;
     ((CMatrix *)model)->row[1].w = savedMatrix.row[1].w;
     ((CMatrix *)model)->row[2].w = savedMatrix.row[2].w;

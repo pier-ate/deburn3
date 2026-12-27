@@ -1,7 +1,7 @@
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24) for a driver: the body of
 // src/hud/stylisedtext2d.cpp with its two callees (MeasurePromptText, the draw callbacks) and its tables opaque.
 // m1l: a sink with CONV_STACK on pos / pivot makes the callers' vector locals escape (h3s), and a body without an
-// 8-aligned local whose address goes to a call changes the callers' argument scheduling: COnlineScreen3ABF84::Refresh
+// 8-aligned local whose address goes to a call changes the callers' argument scheduling: CB3OnlineCrashResultsPage::Refresh
 // 0x97520 scored 9 with the sink, 30 with this body without `unit`, 0 as it stands. Include from one harness file per TU.
 #ifndef HARNESS_SETPROMPTTEXT_REAL_H
 #define HARNESS_SETPROMPTTEXT_REAL_H

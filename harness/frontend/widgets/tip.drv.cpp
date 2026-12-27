@@ -19,7 +19,7 @@
 // g4: &g_textBank escaped again (46 -> 44; esc567 had dropped it at 825 -> 820): it lies in an object whose address the image takes.
 void *volatile g_edEscape[] = { &g_feFade.m_texDict.m_textureId, &g_hudTextures, &g_textBank };
 
-void C_vt_003AB548::Slot0(int arg) {}
+void CB3TipComponent::Slot0(int arg) {}
 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[0] = (int)spr; }
 
@@ -53,7 +53,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 }
 #endif
 
-static __declspec(noinline) bool CallAligned(C_vt_003AB548 *w, int kind, int textId)
+static __declspec(noinline) bool CallAligned(CB3TipComponent *w, int kind, int textId)
 {
     ALIGN_PROVIDER();
     return Func_EDDC0(w, kind, textId);
@@ -64,7 +64,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int kind, int textId)
 }
 
 // ---- the driver of tip.cpp until q2x (tools/filemerge.py) ----
-C_vt_003AB548 g_w548;
+CB3TipComponent g_w548;
 
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003AB548(CFeWidget *w)
 {

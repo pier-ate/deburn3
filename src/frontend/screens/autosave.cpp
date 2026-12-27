@@ -46,7 +46,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (flow/autosave.cpp reads it too)
 
 // The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
-static inline unsigned short *&TextSlice(C_vt_003ABE4C *s) { return *(unsigned short **)((char *)s + 0xC); }
+static inline unsigned short *&TextSlice(CB3AutoSavePage *s) { return *(unsigned short **)((char *)s + 0xC); }
 
 // Back to the autosave question (the load-confirm prompt with the 0x8BC text): Screen_EnterState707E0(6)'s body, inline.
 __forceinline void AutosaveBackToAsk()
@@ -71,7 +71,7 @@ __forceinline void AutosaveBackToAsk()
 // FUNCTION: 0x0006fcf0
 // Opens the screen: heading, a slice of the text heap, and the first step (Func_709E0). SetText must be called in each
 // arm.
-bool C_vt_003ABE4C::Activate()
+bool CB3AutoSavePage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -107,7 +107,7 @@ static __forceinline void LeaveScreen(bool flag)
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0
 
 // The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
-static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
+static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 {
     *(int *)((char *)s + 4) = 0;
     *(float *)((char *)s + 8) = 0.0f;
@@ -125,7 +125,7 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// FUNCTION: 0x0006fda0 ?Slot0@C_vt_003ABE4C@@
+// FUNCTION: 0x0006fda0 ?Slot0@CB3AutoSavePage@@
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run. The body is at the
@@ -139,10 +139,10 @@ struct CAutosaveView
 
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 
-// FUNCTION: 0x00070400 ?Func_70400@C_vt_003ABE4C@@QAEXH@Z
+// FUNCTION: 0x00070400 ?Func_70400@CB3AutoSavePage@@QAEXH@Z
 // Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
 // to the next step and rebuilds the help/message widgets for it.
-void C_vt_003ABE4C::Func_70400(int key)
+void CB3AutoSavePage::Func_70400(int key)
 {
     int *step = (int *)((char *)this + 4);
     switch (*step) {
@@ -297,10 +297,10 @@ void Screen_EnterState707E0(int subState)
     }
 }
 
-// FUNCTION: 0x000709e0 ?Func_709E0@C_vt_003ABE4C@@
+// FUNCTION: 0x000709e0 ?Func_709E0@CB3AutoSavePage@@
 // Resets the load prompt to its first state: with autosave on, shows the "loading" message box (state 2) and starts the load;
 // otherwise shows the autosave question (state 0) with its confirm widget.
-void C_vt_003ABE4C::Func_709E0()
+void CB3AutoSavePage::Func_709E0()
 {
     const int kStateAsk = 0, kStateLoading = 2;
     *(float *)((char *)this + 8) = 0.0f;     // state timer
@@ -335,7 +335,7 @@ void C_vt_003ABE4C::Func_709E0()
     }
 }
 
-void C_vt_003ABE4C::Slot0()
+void CB3AutoSavePage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;

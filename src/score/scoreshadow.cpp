@@ -137,7 +137,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         if (!r[0x18F8])
             continue;
         if (RawAt<int>(r, 0x1920) == 0) {
-            if (((CPlayerFlow *)((char *)&g_game + 0x28980 + view * 0xC50))->CanContinue()) {
+            if (((CB3PlayerCameraManager *)((char *)&g_game + 0x28980 + view * 0xC50))->CanContinue()) {
                 ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), krShadowPlaneOffset);
             }
         } else {

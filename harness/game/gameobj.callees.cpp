@@ -203,7 +203,7 @@ void ApplyPauseRequests(CAppState *app)
     g_reqShow = false;
 }
 // 0x64490 (this=ESI)
-void CMenuFlow::EnterFromGame() BODY_ESI(25, this)
+void CB3MenuFlowFSM::EnterFromGame() BODY_ESI(25, this)
 // 0x1AA990 (mgr=EAX)
 void EntityMgr_Release(CB3World *mgr) BODY_EAX(26, mgr)
 // 0x1AA100 (mgr on the stack, ret 4)

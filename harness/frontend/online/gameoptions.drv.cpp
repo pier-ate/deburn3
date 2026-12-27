@@ -66,7 +66,7 @@ CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack;
 SProfileRecord *g_profile;              // 0x0044CFBC
 void *volatile g_escapeProfileECC = &g_profile;
 bool SProfileRecord::IsTrackOpen(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccSink[4] != 0; }
-void COnlineScreen3ABECC::Slot1() {}
+void CB3OnlineGameOptionsPage::Slot1() {}
 
 // Callees of 0x9A8D0 / 0x9BBA0.
 extern "C" char g_widgetMgrStorage[0x7640];
@@ -89,7 +89,7 @@ PFN_EccTouch volatile g_eccPinTouch = &CEccPinned::Touch;
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_eccSink[5] = m_enabled; g_eccClob(); }
 // 0xEDD80 / 0xF0910 / 0xD5AD0 Release (called directly or through the vtable): this=ECX.
-void C_vt_003AB550::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
+void CB3TextComponent::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
 void CB3VOptionsSelectComponent::Release() { ((CEccPinned *)this)->Touch(); }
 void CB3PromptsComponent::Release() { g_eccClob(); m_active = false; }
 // 0xF0CB0 SetItemOn: this=EDX, item=ECX, on on the stack, ret 4.
@@ -222,7 +222,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_eccSink[6] = a;
     g_eccSink[7] = b;
 }
-COnlineScreen3ABECC g_screenECC;
+CB3OnlineGameOptionsPage g_screenECC;
 
 void AlignedCaller(int n)
 {

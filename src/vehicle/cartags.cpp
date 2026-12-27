@@ -175,7 +175,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 if (*((char *)other + 0x18FA))
                     continue;
                 int place;
-                CB3GameMode *mode = g_session ? *(CB3GameMode **)((char *)g_session + 0x1B8) : 0;
+                CB3StageLogic *mode = g_session ? *(CB3StageLogic **)((char *)g_session + 0x1B8) : 0;
                 if (mode && mode->Slot44()) {
                     place = 0;
                     for (int j = 0; j < n; j++) {

@@ -1,4 +1,4 @@
-// Menu-flow state of the driver details menu (C_vt_003AC178, g_menuFlow+0x138).
+// Menu-flow state of the driver details menu (CB3MyBurnoutState, g_menuFlow+0x138).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,8 +25,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00069760
-// A seven-entry menu on screen C_vt_003ABEE4 (g_screenMgr+0x2F0); each entry leads to a state.
-void C_vt_003AC178::OnMessage(int msg, int a, int b, int c)
+// A seven-entry menu on screen CB3MyBurnoutPage (g_screenMgr+0x2F0); each entry leads to a state.
+void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:

@@ -1,4 +1,4 @@
-// Stand-ins for 0xB9180 (C_vt_003AB478::Layout, p414_fron): the sfx player, its cue helpers and the globals.
+// Stand-ins for 0xB9180 (CB3AwardTextComponent::Layout, p414_fron): the sfx player, its cue helpers and the globals.
 #include "frontend/rewardtext.h"
 #include "frontend/fecommon.h"
 #include "audio/sfxplayer.h"

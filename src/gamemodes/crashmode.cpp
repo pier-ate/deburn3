@@ -1,4 +1,4 @@
-// The crash mode for one player (C_vt_003A9170), also the base of the other crash modes: from the intro over the run to the results.
+// The crash mode for one player (CB3OfflineSingleCrashLogic), also the base of the other crash modes: from the intro over the run to the results.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -70,8 +70,8 @@ const float krResultTime    = 3.0f;
 // ONLY-MATCHING: takes the addresses of these globals, so that the compiler reads them again after each call.
 __declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
 
-// FUNCTION: 0x00025fc0 ?V00@C_vt_003A9170@@UAEXXZ
-void C_vt_003A9170::V00() { m_51 = false; m_40 = 0; }
+// FUNCTION: 0x00025fc0 ?V00@CB3OfflineSingleCrashLogic@@UAEXXZ
+void CB3OfflineSingleCrashLogic::V00() { m_51 = false; m_40 = 0; }
 
 // Raw field access for CRacer / CPlayerCar offsets that have no name yet.
 template <class T>
@@ -82,10 +82,10 @@ static inline T &RawField(void *base, int off)
 
 static const unsigned __int64 kStateRacePause = 0x94413EA3518C496Cui64;   // app/splitscreenstage.cpp's name
 
-// FUNCTION: 0x00025fd0 ?V01@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V01()
+// FUNCTION: 0x00025fd0 ?V01@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::V01()
 {
-    if (!static_cast<CModeSlots *>(static_cast<CB3GameMode *>(this))->ResetSlotsAndFlag())
+    if (!static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->ResetSlotsAndFlag())
         return false;
     m_51 = false;
     if (!g_raceOver) {
@@ -124,7 +124,7 @@ void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall Func_72A30(void *screen);    // 0x00072A30
 
-// FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ
+// FUNCTION: 0x00026050 ?V02@CB3OfflineSingleCrashLogic@@UAEXXZ
 // Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_50) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
 // end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
@@ -132,10 +132,10 @@ bool __stdcall Func_72A30(void *screen);    // 0x00072A30
 // (hud hidden; laps; or the delay), going to state 4 or 5. State 5: back to the front end.
 // Every state ends with the per-racer score update.
 // Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
-void C_vt_003A9170::V02()
+void CB3OfflineSingleCrashLogic::V02()
 {
     CONV_ALIGN_NEED();
-    static_cast<CModeSlots *>(static_cast<CB3GameMode *>(this))->Func_27700();
+    static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->Func_27700();
     int numRacers = g_raceState.numRacers;
     int i;
     switch (m_40) {
@@ -293,11 +293,11 @@ void C_vt_003A9170::V02()
         ScoreUpdate(&g_raceState.racers[i]->progress);
 }
 
-// FUNCTION: 0x00026890 ?V04@C_vt_003A9170@@UAEXXZ
-void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x00026890 ?V04@CB3OfflineSingleCrashLogic@@UAEXXZ
+void CB3OfflineSingleCrashLogic::V04() { m_51 = false; m_40 = 0; m_05 = false; }
 
 // FUNCTION: 0x000268a0
-int C_vt_003A9170::Slot13()
+int CB3OfflineSingleCrashLogic::Slot13()
 {
     CTaskView *owner = (CTaskView *)g_game.current->owner;
     if (owner) {
@@ -313,9 +313,9 @@ int C_vt_003A9170::Slot13()
     return 10;
 }
 
-// FUNCTION: 0x000268d0 ?OnQuit@C_vt_003A9170@@UAEXXZ
+// FUNCTION: 0x000268d0 ?OnQuit@CB3OfflineSingleCrashLogic@@UAEXXZ
 // Slot 7 (shared by 0x3A93E8, 0x3A9650, 0x3A9C40).
-void C_vt_003A9170::OnQuit()
+void CB3OfflineSingleCrashLogic::OnQuit()
 {
     ChangeState(&g_menuFlow, kState_030, 0);
     m_40 = 3;
@@ -332,7 +332,7 @@ void C_vt_003A9170::OnQuit()
 }
 
 // FUNCTION: 0x000269a0
-void C_vt_003A9170::V06()
+void CB3OfflineSingleCrashLogic::V06()
 {
     g_game.state = 4;
     g_4D538C = false;
@@ -340,11 +340,11 @@ void C_vt_003A9170::V06()
     m_50 = true;
 }
 
-// FUNCTION: 0x000269c0 ?V10@C_vt_003A9170@@UAEHXZ
-int C_vt_003A9170::V10() { return 10; }
+// FUNCTION: 0x000269c0 ?V10@CB3OfflineSingleCrashLogic@@UAEHXZ
+int CB3OfflineSingleCrashLogic::V10() { return 10; }
 
 // FUNCTION: 0x000269d0
-bool C_vt_003A9170::V33(int id)
+bool CB3OfflineSingleCrashLogic::V33(int id)
 {
     CRacer *racer = g_raceState.racers[id];
     int state = *(int *)((char *)racer + 0x16D8);
@@ -358,7 +358,7 @@ bool C_vt_003A9170::V33(int id)
 }
 
 // FUNCTION: 0x00026a30
-bool C_vt_003A9170::V09()
+bool CB3OfflineSingleCrashLogic::V09()
 {
     m_51 = false;
     m_40 = 3;
@@ -378,9 +378,9 @@ static __forceinline void KickSlotCar(CSlotCar *car)
     car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
 }
 
-// FUNCTION: 0x00026a70 ?V21@C_vt_003A9170@@UAEXPAUCRacer@@H@Z
+// FUNCTION: 0x00026a70 ?V21@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
 // Slot 21: the other car's flags say it was hit hard; flag the racer and kick the slot car.
-void C_vt_003A9170::V21(CRacer *racer, int arg)
+void CB3OfflineSingleCrashLogic::V21(CRacer *racer, int arg)
 {
     CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
     Func_197920(&racer->progress.opponent->progress, arg);
@@ -397,11 +397,11 @@ void C_vt_003A9170::V21(CRacer *racer, int arg)
     }
 }
 
-// FUNCTION: 0x00026b40 ?V08@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::V08() { return m_51; }
+// FUNCTION: 0x00026b40 ?V08@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::V08() { return m_51; }
 
 // FUNCTION: 0x00026b50
-void C_vt_003A9170::V20(CCarEntity *car)
+void CB3OfflineSingleCrashLogic::V20(CCarEntity *car)
 {
     CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {
@@ -411,51 +411,51 @@ void C_vt_003A9170::V20(CCarEntity *car)
     }
 }
 
-// FUNCTION: 0x00026b90 ?V23@C_vt_003A9048@@UAEXPAUCRacer@@0@Z
-void C_vt_003A9048::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+// FUNCTION: 0x00026b90 ?V23@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z
+void CB3OfflineBurningLapLogic::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
 // Slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
-void C_vt_003A9170::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
+void CB3OfflineSingleCrashLogic::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
 
 // Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
-void C_vt_003A9170::OnRacerResult(CRacer *racer, const CRaceResult *result)
+void CB3OfflineSingleCrashLogic::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
     m_4c[racer->progress.opponent->progress.slot] = RacerPoints(racer->progress.opponent);
 }
 
-// FUNCTION: 0x00026ba0 ?V25@C_vt_003A9170@@UAE_NHPAUCCarEntity@@0H@Z
-bool C_vt_003A9170::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
+// FUNCTION: 0x00026ba0 ?V25@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
+bool CB3OfflineSingleCrashLogic::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
 
-// FUNCTION: 0x00026bb0 ?GetQueryValue@C_vt_003A9170@@UAEXHPBUCModeQuery@@PAH@Z
-void C_vt_003A9170::GetQueryValue(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00026bb0 ?GetQueryValue@CB3OfflineSingleCrashLogic@@UAEXHPBUCModeQuery@@PAH@Z
+void CB3OfflineSingleCrashLogic::GetQueryValue(int, const CModeQuery *query, int *out)
 {
     *out = *(const int *)((const char *)query + 0x84);
 }
 
 // FUNCTION: 0x00026bd0
-void C_vt_003A9170::ResetForRace()
+void CB3OfflineSingleCrashLogic::ResetForRace()
 {
-    CB3GameMode::ResetForRace();
+    CB3StageLogic::ResetForRace();
     for (int i = 0; i < g_raceState.numLocal; i++)
         g_raceState.racerPool[i].progress.startTimer = krFirstStartTimer;
 }
 
-// FUNCTION: 0x00026c10 ?Slot63@C_vt_003A9170@@UAE_NXZ
-bool C_vt_003A9170::Slot63() { if (m_40 == 4) return true; return false; }
+// FUNCTION: 0x00026c10 ?Slot63@CB3OfflineSingleCrashLogic@@UAE_NXZ
+bool CB3OfflineSingleCrashLogic::Slot63() { if (m_40 == 4) return true; return false; }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ
+// FUNCTION: 0x00026c20 ?Func_26C20@CB3OfflineSingleCrashLogic@@QAEXXZ
 // Ends the race and opens the menu behind it. The modes' V02 have inlined copies (0x25271, 0x26F51).
-void C_vt_003A9170::Func_26C20()
+void CB3OfflineSingleCrashLogic::Func_26C20()
 {
     m_51 = true;
     g_game.b2E21E = true;
     bool paused = g_noFrontEndReturn;
     if (!paused) {
         void *session = (void *)g_session;
-        CB3GameMode *mode = *(CB3GameMode **)((char *)session + 0x1BC);
+        CB3StageLogic *mode = *(CB3StageLogic **)((char *)session + 0x1BC);
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
         // ONLY-MATCHING: mode->OnQuit() (slot 7) through the vtable, with an argument that the callee does not read.
-        typedef void (__fastcall *QuitFn)(CB3GameMode *mode, void *unused);
+        typedef void (__fastcall *QuitFn)(CB3StageLogic *mode, void *unused);
         (*(QuitFn **)mode)[7](mode, session);
 #else
         mode->OnQuit();

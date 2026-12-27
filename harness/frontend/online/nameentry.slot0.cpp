@@ -1,4 +1,4 @@
-// Stand-ins for COnlineScreen3ABFAC::Slot0 (0x919F0): the CInput menu queries, the keyboard widget's page
+// Stand-ins for CB3OnlineDupNameMenuPage::Slot0 (0x919F0): the CInput menu queries, the keyboard widget's page
 // selectors and cursor moves, and the keyboard sound cues.
 #include "frontend/online/nameentry.h"
 #include "frontend/onscreenkeyboard.h"

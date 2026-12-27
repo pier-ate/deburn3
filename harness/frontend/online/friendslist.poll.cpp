@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF94::PollNameEntry (0x92B30), PollRosterList (0x92EA0) and
+// Stand-ins for the callees of CB3OnlineBuddiesMenuPage::PollNameEntry (0x92B30), PollRosterList (0x92EA0) and
 // PollBuddyPrompt (0x93F40); conventions from convprobe on the original.
 #include "frontend/online/friendslist.h"
 #include "frontend/widgetmgr.h"

@@ -11,7 +11,7 @@ void CBoostBar::Add(float amount)
     if (g_game.IsShowingReplay())
         return;
     amount = (m_bonus + m_multiplier) * amount;
-    CB3GameMode *mode;
+    CB3StageLogic *mode;
     if (g_game.current && (mode = g_game.current->mode) != 0)
         amount = mode->GetBoostEarnScale() * amount;
     m_earned += amount;

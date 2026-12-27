@@ -85,10 +85,10 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
     spr->draw = DrawSplitBar;
 }
 
-// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z
+// FUNCTION: 0x000cd350 ?Setup@CB3MultiplayerWinsComponent@@QAE_NPBUCVec2f@@0@Z
 // Opens the bar with its top left corner at `a`, `b` large. The six sprites: the title (text 0x9CD), the two names, the two
 // numbers, the bar itself.
-bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
 {
     CTallyTextView *v = (CTallyTextView *)this;
     m_active = true;
@@ -123,7 +123,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 
 // FUNCTION: 0x000cd560
 // Slot 1: takes the bar off the screen. Must use FreeInLoop.
-void C_vt_003AB580::Release()
+void CB3MultiplayerWinsComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
@@ -146,7 +146,7 @@ static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
 
 // FUNCTION: 0x000cd5e0
 // Writes the name of each player over the bar and the number of rounds won into it. `c` must be a local.
-void C_vt_003AB580::LayoutTexts()
+void CB3MultiplayerWinsComponent::LayoutTexts()
 {
     CONV_STACK_THIS();
     CTallyTextView *v = (CTallyTextView *)this;

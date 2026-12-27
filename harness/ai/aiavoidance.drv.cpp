@@ -67,10 +67,10 @@ void ResetModelState(CB3AICar *self)
 bool CB3AICar::Slot0() { return false; }
 void CB3AICar::Slot1() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
 void CB3AICar::Slot2() {}
-void CModelBase::Slot3(int) {}
+void CB3RaceCar::Slot3(int) {}
 void CB3AICar::Slot4() {}
-CVec4 CModelBase::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
-int CModelBase::Slot6() { return 0; }
+CVec4 CB3RaceCar::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
+int CB3RaceCar::Slot6() { return 0; }
 bool CB3AICar::Slot7() { return true; }
 void CPlannedCar::Slot8(bool) {}
 

@@ -1,4 +1,4 @@
-// The screen of a message from another player (COnlineScreen3ABE14, g_screenMgr+0x6DF4): answer it on the keyboard, mute
+// The screen of a message from another player (CB3OnlineReadMailMenuPage, g_screenMgr+0x6DF4): answer it on the keyboard, mute
 // the sender, report them (result 0x26) or leave. The sender's name and the text are in g_menuFlow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -42,10 +42,10 @@ inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
 #include "cg1/buddyclient.h"
 #include "frontend/screenmgr.h"
 
-// FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@
+// FUNCTION: 0x000af7b0 ?Activate@CB3OnlineReadMailMenuPage@@
 // Makes the screen current: the title, the message, and a menu of four entries, or of one (leave) when the
 // sender's roster entry is of kind 1. The odd temporaries in both arms must stay.
-bool COnlineScreen3ABE14::Activate()
+bool CB3OnlineReadMailMenuPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     BuddyApiRefT *tmp7;
@@ -105,8 +105,8 @@ bool COnlineScreen3ABE14::Activate()
     return true;
 }
 
-// FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::Slot0()
+// FUNCTION: 0x000af960 ?Slot0@CB3OnlineReadMailMenuPage@@
+void CB3OnlineReadMailMenuPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -137,7 +137,7 @@ void OnlineShowPrompt(bool online, int index, int mode, void *user);
 // FUNCTION: 0x000af9e0
 // The answer was typed (called by the flow): in state 1 sends the text to the selected player, then waits on
 // the prompt (state 5); an empty text goes back to state 0.
-void COnlineScreen3ABE14::SendEnteredText()
+void CB3OnlineReadMailMenuPage::SendEnteredText()
 {
     switch (m_state) {
     case 1:
@@ -171,8 +171,8 @@ void COnlineScreen3ABE14::SendEnteredText()
     }
 }
 
-// FUNCTION: 0x000afb60 ?PollPrompt@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::PollPrompt()
+// FUNCTION: 0x000afb60 ?PollPrompt@CB3OnlineReadMailMenuPage@@
+void CB3OnlineReadMailMenuPage::PollPrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         m_state = 0;
@@ -182,8 +182,8 @@ void COnlineScreen3ABE14::PollPrompt()
     }
 }
 
-// FUNCTION: 0x000afbe0 ?CancelWait@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::CancelWait()
+// FUNCTION: 0x000afbe0 ?CancelWait@CB3OnlineReadMailMenuPage@@
+void CB3OnlineReadMailMenuPage::CancelWait()
 {
     switch (m_state) {
     case 1:
@@ -212,11 +212,11 @@ void OnlineShowPrompt(bool online, int index, int mode, void *user)
         RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - g_widgetMgr.m_w4BF0.m_scroll) * 0x30) = 0;
 }
 
-// FUNCTION: 0x000afcd0 ?State0@COnlineScreen3ABE14@@
+// FUNCTION: 0x000afcd0 ?State0@CB3OnlineReadMailMenuPage@@
 // State 0, the menu: accept runs the highlighted entry (0 asks whether to leave, 1 opens the keyboard, 2 asks
 // whether to mute the sender, 3 goes to the report screen); back asks the leave question; up/down move the
 // cursor.
-void COnlineScreen3ABE14::State0()
+void CB3OnlineReadMailMenuPage::State0()
 {
     if (g_game.input.MenuAccept(0)) {
         switch (m_list.pos) {
@@ -274,10 +274,10 @@ void COnlineScreen3ABE14::State0()
     }
 }
 
-// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@
+// FUNCTION: 0x000aff30 ?State1@CB3OnlineReadMailMenuPage@@
 // State 1, the keyboard (widget 0xF40): its input; back returns to state 0. Left must be this loop, and the rest
 // one else-if chain without `return` in its arms.
-void COnlineScreen3ABE14::State1()
+void CB3OnlineReadMailMenuPage::State1()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -341,8 +341,8 @@ void COnlineScreen3ABE14::State1()
     }
 }
 
-// FUNCTION: 0x000b0160 ?PollAccept@COnlineScreen3ABE14@@
-void COnlineScreen3ABE14::PollAccept()
+// FUNCTION: 0x000b0160 ?PollAccept@CB3OnlineReadMailMenuPage@@
+void CB3OnlineReadMailMenuPage::PollAccept()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_feFade.m_startFlag = false;
@@ -368,7 +368,7 @@ void OnlineSetLeavePrompt(bool variant, void *user)
 // FUNCTION: 0x000b0270
 // State 4, the mute question: yes mutes the sender (name at g_menuFlow+0x71E) and waits for the answer (state 2),
 // no goes back to the menu.
-void COnlineScreen3ABE14::State4()
+void CB3OnlineReadMailMenuPage::State4()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4: {
@@ -396,9 +396,9 @@ void COnlineScreen3ABE14::State4()
     }
 }
 
-// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@
+// FUNCTION: 0x000b03b0 ?State3@CB3OnlineReadMailMenuPage@@
 // State 3, the leave question: yes leaves the screen, no goes back to the menu.
-void COnlineScreen3ABE14::State3()
+void CB3OnlineReadMailMenuPage::State3()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 0:

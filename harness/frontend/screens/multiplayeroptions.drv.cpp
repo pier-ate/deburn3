@@ -86,11 +86,11 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void C_vt_003AC0E0::Slot1() { g_ssClob(); }
-void C_vt_003ABFE4::Slot1() { g_ssClob2(); }
+void CB3PartyCrashSetupPage::Slot1() { g_ssClob(); }
+void CB3MyBurnoutTrainingPage::Slot1() { g_ssClob2(); }
 
-C_vt_003AC0E0 g_s0E0;
-C_vt_003ABFE4 g_sFE4;
+CB3PartyCrashSetupPage g_s0E0;
+CB3MyBurnoutTrainingPage g_sFE4;
 
 // esc160: the game's caller 0x6B380 realigns (`and esp,-8`) and pads for Activate: a provider like it.
 __declspec(noinline) bool ActivateFromProvider()

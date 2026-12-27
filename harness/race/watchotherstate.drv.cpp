@@ -11,7 +11,7 @@ extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208 (core/rdataconst.
 
 #include "race/flowstates.h"
 
-C_vt_003A964C g_state;
+CB3PlayerCameraStateReplay g_state;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (inside g_game)
 void *volatile g_pins[] = { &g_raceFrameTime, &g_raceState };
 
@@ -19,7 +19,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x167CE0: this in ESI (arrives directly), what on the stack, ret 4.
-void CPlayerFlow::Func_167CE0(int what)
+void CB3PlayerCameraManager::Func_167CE0(int what)
 {
     CONV_STACK(what);
     g_fp();

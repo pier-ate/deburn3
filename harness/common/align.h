@@ -40,7 +40,7 @@ static __declspec(noinline) void AlignNeedLeaf3() { CVec2 v(3.0f, 4.0f); g_align
 // no aligned entry from it. Use it for a target that has `and esp,-8` in the original (it must not be AE) when the
 // direct caller would otherwise be a provider (keep HarnessEntry itself free of ALIGN_PROVIDER in that TU).
 // It only works from a caller that is not aligned itself: inside a HarnessEntry with a CVec2/CVec4 local the
-// address-take is an aligned edge (R7c) and the helper becomes AE anyway (esc29, C_vt_003ABF94).
+// address-take is an aligned edge (R7c) and the helper becomes AE anyway (esc29, CB3OnlineBuddiesMenuPageStorage).
 #define ALIGN_UNTRUSTED_CALL(stmt) \
     do { struct AlignUntrusted_ { static void Call() { stmt; } }; \
          static void (*volatile align_call_)() = &AlignUntrusted_::Call; align_call_(); } while (0)

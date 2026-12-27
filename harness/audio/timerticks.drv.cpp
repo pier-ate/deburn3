@@ -6,8 +6,8 @@
 
 // Only the address of the rules object is used; a plain stand-in type keeps the 67-slot vtable
 // out of the case.
-class CB3GameMode { public: int pad[4]; };
-#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8
+class CB3StageLogic { public: int pad[4]; };
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_mode4D4BD8};
 
@@ -19,7 +19,7 @@ bool CB3Game::IsShowingReplay()
     CLink *cur = current;
     if (!cur)
         return false;
-    CB3GameMode *m = cur->mode;
+    CB3StageLogic *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)

@@ -1,4 +1,4 @@
-// Stand-ins for the music player / soundtrack callees of 0x84A80 and 0x84B10 (screen C_vt_003ABED4).
+// Stand-ins for the music player / soundtrack callees of 0x84A80 and 0x84B10 (screen CB3MyBurnoutSettingsEATraxPage).
 // CMusicPlayer::Func_153230 and the g_musicPreset storage come from soundtrack.music.cpp.
 #include "common/conv.h"
 #include "common/pin.h"

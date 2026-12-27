@@ -27,15 +27,15 @@ va,name,from,to,row,confidence,kind
 0x0211B0,CPad::ClampedButton16,src/app/padcombo.cpp,src/app/padbuttons.cpp,28,low,merge
 0x021210,CPad::IsComboHeld,src/app/padcombo.cpp,src/app/padbuttons.cpp,28,low,merge
 0x0218A0,CInput::InitDevices,src/app/discerror.cpp,src/input/padassignment.cpp,30,low,split
-0x022520,C_vt_003AADEC::OnMessage,src/gamemodes/savewait.cpp,src/profile/profiles.cpp,32,low,merge
-0x022EF0,C_vt_003AAE28::Init,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x022F60,C_vt_003AAE48::V00,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x0237D0,C_vt_003AAE48::V01,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x023800,C_vt_003AAE48::Update,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x023870,C_vt_003AAE48::TryLock,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x0239E0,C_vt_003AAE48::SetDone,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x023AB0,C_vt_003AAE48::GetOwnerValue,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
-0x023B00,C_vt_003AAE48::GetValue,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x022520,CB3MCSlaveFormattingState::OnMessage,src/gamemodes/savewait.cpp,src/profile/profiles.cpp,32,low,merge
+0x022EF0,CB3MemCardMasterFSM::Init,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x022F60,CB3MemoryManagerXBox::V00,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x0237D0,CB3MemoryManagerXBox::V01,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x023800,CB3MemoryManagerXBox::Update,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x023870,CB3MemoryManagerXBox::TryLock,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x0239E0,CB3MemoryManagerXBox::SetDone,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x023AB0,CB3MemoryManagerXBox::GetOwnerValue,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
+0x023B00,CB3MemoryManagerXBox::GetValue,src/gamemodes/gamemode.cpp,src/gamemodes/memorytable.cpp,34,low,split
 0x02C140,DrawNearTrafficBounds,src/track/neartrafficdebug.cpp,src/gamemodes/normaliselength.cpp,52,low,merge
 0x02DDC0,HEADER_INLINE,src/track/vec2multiply.cpp,src/track/vec2subtract.cpp,57,low,inline copy
 0x02DDF0,CTexDict::Find,src/track/texdict.cpp,src/track/vec2subtract.cpp,57,low,merge
@@ -47,7 +47,7 @@ va,name,from,to,row,confidence,kind
 0x035EA0,ResetTrailBlend,src/render/streaks.cpp,src/render/render_r068.cpp,68,low,split
 0x035F40,BeginTrails,src/render/streaks.cpp,src/render/trailstyles.cpp,69,low,split
 0x036070,EndTrails,src/render/streaks.cpp,src/render/trailstyles.cpp,69,low,split
-0x036220,CPlayerFlow::TestFlag,src/render/streaks.cpp,src/render/C_vt_003AA0E0.cpp,70,low,split
+0x036220,CB3PlayerCameraManager::TestFlag,src/render/streaks.cpp,src/render/C_vt_003AA0E0.cpp,70,low,split
 0x036250,CTrailPool::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x0363C0,CTrailPool::Clear,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x036450,CTrail::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
@@ -78,8 +78,8 @@ va,name,from,to,row,confidence,kind
 0x05E6C0,CEventRequest::Reset,src/hud/stylisedtext2d.cpp,src/game/eventrecords.cpp,121,low,split
 0x05FFD0,CEventCars::PickRandomCars,src/frontend/eventcars.cpp,src/game/eventrecords.cpp,121,low,merge
 0x060120,CEventCars::PickCar,src/frontend/eventcars.cpp,src/game/eventrecords.cpp,121,low,merge
-0x064490,CMenuFlow::EnterFromGame,src/frontend/flow/enterfromgame.cpp,src/frontend/flow/menuflow.cpp,128,low,merge
-0x0787C0,C_vt_003ABEFC::Slot0,src/frontend/screens/movieupdate.cpp,src/frontend/screens/moviescreen.cpp,206,low,merge
+0x064490,CB3MenuFlowFSM::EnterFromGame,src/frontend/flow/enterfromgame.cpp,src/frontend/flow/menuflow.cpp,128,low,merge
+0x0787C0,CB3MoviePage::Slot0,src/frontend/screens/movieupdate.cpp,src/frontend/screens/moviescreen.cpp,206,low,merge
 0x0F9170,GetVehicleIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/vehicleicon.cpp,334,low,split
 0x0F91D0,GetFeIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/render_r335.cpp,335,low,split
 0x0F9240,CFeSpriteDef::SetupIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
@@ -116,12 +116,12 @@ va,name,from,to,row,confidence,kind
 0x106720,Func_106720,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,inline copy
 0x1068A0,Func_1068A0,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1069C0,BindMgrObj,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x106D00,CVtCar::Func_106D00,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x106EF0,CVtCar::ResetTarget,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x106D00,CB3CollidingBody::Func_106D00,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x106EF0,CB3CollidingBody::ResetTarget,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x106F20,CCarView::Func_106F20,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x1072A0,CVtCar::Func_1072A0,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x1072A0,CB3CollidingBody::Func_1072A0,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1073E0,Func_1073E0,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
-0x107940,CVtCar::SetFlagAndReset,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x107940,CB3CollidingBody::SetFlagAndReset,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x107950,BoxContactTriangles,src/traffic/carbody.cpp,src/vehicle/rigidbody.cpp,365,medium,split
 0x109EA0,CVehicleBaseView::Func_109EA0,src/vehicle/playercarrumble.cpp,src/vehicle/vtcar.cpp,366,low,split
 0x115FC0,CEntityTable::ResetRacerSlot,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
@@ -171,7 +171,7 @@ va,name,from,to,row,confidence,kind
 0x156AB0,CSkinData::Skin,src/assets/skin.cpp,src/assets/vehiclelist.cpp,416,low,merge
 0x156D50,CSkeleton::DrawDebug,src/assets/skeldebug.cpp,src/assets/vehiclelist.cpp,416,low,merge
 0x156F20,DrawMeshNormals,src/assets/meshdebug.cpp,src/assets/vehiclelist.cpp,416,low,merge
-0x159C00,C_vt_003A93BC::V03,src/camera/camerarig.cpp,src/camera/pathcamera.cpp,432,low,split
+0x159C00,CB3BehaviourAftermath::V03,src/camera/camerarig.cpp,src/camera/pathcamera.cpp,432,low,split
 0x163870,CCamPathObj::BuildTangents,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
 0x163A90,SmoothTangents,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
 0x163C90,CCamPathObj::PosAt,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
@@ -196,13 +196,13 @@ va,name,from,to,row,confidence,kind
 0x18DFD0,CB3AICar::Slot5,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E000,CB3AICar::Slot6,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E010,CB3AICar::Slot3,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
-0x18E040,C_vt_003B11C8::Slot4,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
+0x18E040,CB3NetworkCar::Slot4,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E050,CRacer::Retire,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E0E0,UpdateRacerGaps,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E2A0,IsRacerIdFree,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E2F0,?,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E3E0,Func_18E3E0,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
-0x18E6B0,C_vt_003B11C8::Slot8,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split
+0x18E6B0,CB3NetworkCar::Slot8,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split
 0x18E710,UpdateSpeedSpread,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split
 0x190220,CSnapshotBuffer::Prepare,src/score/score.cpp,src/vehicle/netsnapshot.cpp,494,low,split
 0x1B2C60,Utf8ToUnicode,src/cg1/string/unicode.cpp,src/cg1/string/utf8tounicode.cpp,526,low,split

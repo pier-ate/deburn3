@@ -1,4 +1,4 @@
-// The new profile screen (C_vt_003ABEF4): the name keyboard, "save your profile?", the choice of a save slot and the
+// The new profile screen (CB3MyBurnoutProfileCreateNewPage): the name keyboard, "save your profile?", the choice of a save slot and the
 // messages of the save itself.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -55,7 +55,7 @@ inline float UnplacedConstants215(float r) { return r * krPopupWidth; }
 // FUNCTION: 0x0007cd40
 // Makes this the current screen. Without a profile in use it starts with the prompt "new profile?" (state 1), else it
 // clears the profile and opens the name keyboard (state 0x11).
-bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
+bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     SProfileScreenView *view = (SProfileScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -128,21 +128,21 @@ static __forceinline void FeProfileShowKeyboard(int &state)
 }
 
 // Moves the screen to a new state with its timer cleared and opens that state's prompt.
-static __forceinline void FeProfileEnterState(C_vt_003ABEF4 *screen, int mode, int newState)
+static __forceinline void FeProfileEnterState(CB3MyBurnoutProfileCreateNewPage *screen, int mode, int newState)
 {
     *(int *)((char *)screen + 4) = newState;
     *(float *)((char *)screen + 0x20) = 0.0f;
     FeProfileMenuSetup(mode, screen);
 }
-__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen);
+__declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
-// FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@
+// FUNCTION: 0x0007cf30 ?Slot0@CB3MyBurnoutProfileCreateNewPage@@
 // Per-frame update, only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_w0F40):
 // the pad moves its cursor and A presses the key under it. Every other state polls the message
 // box (m_w68F0) and acts on the chosen item: 0 = the first item, 1 = the second, 2/3 = back,
 // 9..11 = save slot 0..2, 12 = B. State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
 // The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.
-void C_vt_003ABEF4::Slot0()
+void CB3MyBurnoutProfileCreateNewPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -418,7 +418,7 @@ void C_vt_003ABEF4::Slot0()
 
 // FUNCTION: 0x0007d880
 // Reloads the profile and the unlock tables after the saves were reset.
-void C_vt_003ABEF4::Slot1()
+void CB3MyBurnoutProfileCreateNewPage::Slot1()
 {
     ResetSaveFlows();
     ApplyProfile(g_profile);
@@ -430,7 +430,7 @@ void ShowPrompt6Off();                  // 0x00080170 (screens/saveprofile)
 #define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);     return;
 // FUNCTION: 0x0007d8b0
 // Shows the message box and the button help for one of the 16 modes.
-__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+__declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = *(int *)((char *)screen + 4);
     if (g_widgetMgr.m_w68F0.m_active)
@@ -503,10 +503,10 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVCB3MyBurnoutProfileCreateNewPage@@H@Z
 // The save system reports what happened (`key`, from the flow state at 0x68620): moves the screen to the next state and
 // opens its message. The arms must end in `break`, not `return`, and equal arms must stay separate.
-void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
+void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
     int &state = *(int *)((char *)screen + 4);
     int mode = 0x10;

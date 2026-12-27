@@ -90,7 +90,7 @@ int FindTrackIndex(CgsID id)
     }
     return -1;
 }
-// 0x9AC40 / 0x9ADB0 (C_vt_003ABECC, matched): returned in EDX:EAX.
+// 0x9AC40 / 0x9ADB0 (CB3OnlineGameOptionsPageStorage, matched): returned in EDX:EAX.
 static volatile CgsID g_pickSink;
 CgsID PickRandomTrackB() { g_pickSink = g_sk[8]; g_clob(); return g_pickSink; }
 CgsID __stdcall PickRandomTrackInRegion(int region) { CONV_STACK(region); g_pickSink = region; g_clob(); return g_pickSink; }
@@ -155,8 +155,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_clob();
 }
 
-void C_vt_003ABF1C::Slot1() {}
-C_vt_003ABF1C g_screen;
+void CB3SingleEventGameOptionsPage::Slot1() {}
+CB3SingleEventGameOptionsPage g_screen;
 
 static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }

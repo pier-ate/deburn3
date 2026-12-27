@@ -7,8 +7,8 @@
 #include "frontend/screenmgr.h"
 #include "game/eventrequest.h"      // g_eventRequest
 
-// C_vt_003ABFBC (g_screenMgr+0xF14, 0x55A2A4): the debug unlock menu ("Unlock All" / "Lock All" /
-// "Show All Race Awards"); flow state C_vt_003AC134 clears the three fields before Activate.
+// CB3MyBurnoutDevelopmentPage (g_screenMgr+0xF14, 0x55A2A4): the debug unlock menu ("Unlock All" / "Lock All" /
+// "Show All Race Awards"); flow state CB3MyBurnoutDevelopmentState clears the three fields before Activate.
 struct CUnlockMenuView
 {
     void *vptr;
@@ -39,7 +39,7 @@ struct CEventView
 inline CEventView &EventView() { return *(CEventView *)&g_eventRequest; }
 
 
-// The screen at g_screenMgr+0x2B8 (C_vt_003AC044, the car-selection view). 0x717B0 is its method that shows a car for a slot: this and nine arguments
+// The screen at g_screenMgr+0x2B8 (CB3CarSelectPage, the car-selection view). 0x717B0 is its method that shows a car for a slot: this and nine arguments
 // on the stack, ret 0x28.
 struct CCarShowView
 {
@@ -49,7 +49,7 @@ struct CCarShowView
     char  pad1C[0x38 - 0x1C];
 };
 inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_s02B8; }
-// 0x717B0 (as C_vt_003AC044::Show): shade of the slot, the owner id (0 = none) and whether it is a
+// 0x717B0 (as CB3CarSelectPage::Show): shade of the slot, the owner id (0 = none) and whether it is a
 // team event, a flag, a constant 1, then the car and its colour. Returns true; both callers
 // ignore it.
 bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
@@ -66,7 +66,7 @@ extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 
-// The screen at g_screenMgr+0x3294 (C_vt_003ABF7C): two stored choices and a method that shows
+// The screen at g_screenMgr+0x3294 (CB3RecordsSelectPage): two stored choices and a method that shows
 // the screen in a mode (0x89950: this=ESI, mode on the stack, ret 4).
 struct CChoiceView
 {
@@ -80,7 +80,7 @@ inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 
-// The screen at g_screenMgr+0xFF8 (C_vt_003ABFB4). 0x80730 opens it for two choices (this on the
+// The screen at g_screenMgr+0xFF8 (CB3MyBurnoutRecordsPage). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
 struct CDetailView
 {
@@ -92,7 +92,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (r
 
 
 // ---- screens of the 0x1030..0x1090 group (the extras menu, 0x692B0) ------------------------------
-// C_vt_003ABE9C (g_screenMgr+0x1030, 0x55A3C0): the list; m_cursor (0x55A3C4) is its selection.
+// CB3MyBurnoutRewardsPage (g_screenMgr+0x1030, 0x55A3C0): the list; m_cursor (0x55A3C4) is its selection.
 struct CExtrasList
 {
     void *vptr;                         // +0x00
@@ -105,7 +105,7 @@ inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; 
 bool __stdcall ExtrasListOpen(CExtrasList *list);
 inline void CExtrasList::Close() { ExtrasListOpen(this); }
 
-// C_vt_003AC004 (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
+// CB3MyBurnoutRewardsTrophiesPage (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
 struct CExtrasSlide
 {
     void *vptr;                         // +0x00
@@ -116,7 +116,7 @@ struct CExtrasSlide
 };
 inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }
 
-// C_vt_003ABF5C (+0x1078, 0x55A408).
+// CB3MyBurnoutRewardsCarPage (+0x1078, 0x55A408).
 struct CExtrasCredits
 {
     void *vptr;
@@ -125,17 +125,17 @@ struct CExtrasCredits
 };
 inline CExtrasCredits &ExtrasCredits() { return *(CExtrasCredits *)&g_screenMgr.m_s1078; }
 
-// C_vt_003AC03C (+0x1090, 0x55A420).
+// CB3MyBurnoutRewardsHeadlinesPage (+0x1090, 0x55A420).
 struct CExtrasMode
 {
     void *vptr;
     char  pad04[0xC];
-    // 0x00081090 (this and mode on the stack, ret 8): C_vt_003AC03C::Show (screenmgr.h).
-    void  Show(int mode) { ((C_vt_003AC03C *)this)->Show(mode); }
+    // 0x00081090 (this and mode on the stack, ret 8): CB3MyBurnoutRewardsHeadlinesPage::Show (screenmgr.h).
+    void  Show(int mode) { ((CB3MyBurnoutRewardsHeadlinesPage *)this)->Show(mode); }
 };
 inline CExtrasMode &ExtrasMode() { return *(CExtrasMode *)&g_screenMgr.m_s1090; }
 
-// C_vt_003ABEFC (+0x37E4, 0x55CB74), the movie screen: 0x782F0 starts a movie (this and two flags
+// CB3MoviePage (+0x37E4, 0x55CB74), the movie screen: 0x782F0 starts a movie (this and two flags
 // on the stack, movie id in EAX, ret 0xC).
 struct CMovieScreen
 {
@@ -151,7 +151,7 @@ struct CMovieScreen
 inline CMovieScreen &MovieScreen() { return *(CMovieScreen *)&g_screenMgr.m_s37E4; }
 
 
-// The popup screen at g_screenMgr+0x3184 (C_vt_003AC0E8, 0x55C514): the memory-card / save prompt.
+// The popup screen at g_screenMgr+0x3184 (CB3BootMemoryCardPage, 0x55C514): the memory-card / save prompt.
 struct CPopupView
 {
     void *vptr;                         // +0x00

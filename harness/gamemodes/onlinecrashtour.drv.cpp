@@ -30,7 +30,7 @@ static int g_sink9;
 void CFeFade::Reset() { g_fp(); g_sink9 = 1; }
 
 CB3Game g_game;
-CB3GameMode *g_modeSlots;
+CB3StageLogic *g_modeSlots;
 
 // Stand-ins: the session, its players and the lobby client (this registers as in the game).
 bool CNetSession::IsGameOwner()          // this=ESI
@@ -69,9 +69,9 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 // Slots the TU doesn't define are the shared stand-ins; the ones under test come from the source.
 #include "gamemodes/moderules.standins.h"
 
-C_vt_003A9280 g_mode;
+CB3OnlineCompCrashLogic g_mode;
 
-extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b)
 {
     int r = 0;
     mode->V00();
@@ -93,7 +93,7 @@ void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D8
 // ---- the driver of gamemodes_010.cpp until q2x (tools/filemerge.py) ----
 int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_010(CB3GameMode *mode)
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_010(CB3StageLogic *mode)
 {
     if (mode->Slot63())
         g_sink++;

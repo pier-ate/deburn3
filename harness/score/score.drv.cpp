@@ -45,9 +45,9 @@ int CLock::TryAcquire(int id)
 // the REAL bodies of src/audio/sfxplayer.cpp, linked through score.sfx.cpp (w49aj): seven stand-in bodies
 // (esc479/w25a/w49af) never gave pos=EAX car=EDX; the real ones do (conv SAME, sizes 0x186 / 0x194 as the game's).
 #include "audio/sfxplayer.h"
-extern "C" char g_playerFlowsStorage[0xC50 * 2];        // 0x004CFB20 (CPlayerFlow has virtuals: storage, not objects)
+extern "C" char g_playerFlowsStorage[0xC50 * 2];        // 0x004CFB20 (CB3PlayerCameraManager has virtuals: storage, not objects)
 char g_playerFlowsStorage[0xC50 * 2];
-#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 float g_boostBarSizes[4];               // 0x003F72E4
 void *volatile harness_escape_slam[] = { g_playerFlowsStorage, g_boostBarSizes };
 // 0x194600 ScoreLapEvent is real source now (p555); the pin keeps its stdcall convention for ScoreGateCheckA.
@@ -243,9 +243,9 @@ extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(char *p)
 // ScoreLapEvent 0x194600 (p555) callees: CRacer::Retire 0x18E050 (this=EAX, reason on the stack, ret 4) and the
 // single race's second rules object.
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sinkS = (int)this; g_sinkS = reason; g_fp(); }
-extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CB3GameMode has virtuals)
+extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CB3StageLogic has virtuals)
 char g_mode4D4BD8Storage[0x100];
-#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCB3GameMode@@A=_g_mode4D4BD8Storage")
+#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCB3StageLogic@@A=_g_mode4D4BD8Storage")
 void *volatile harness_escape_p555[] = { &g_timeStep };
 #define g_mvpSlotCars64B380 IN_OBJECT(g_world, 0x3c980, char (*)[0x30 * 8])  // 0x0064B380
 void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };

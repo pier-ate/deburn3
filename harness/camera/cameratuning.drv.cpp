@@ -69,7 +69,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
     return m;
 }
 #endif
-C_vt_003A975C g_shot;
+CB3BehaviourOffset g_shot;
 CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
 extern float g_camMountFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
@@ -96,8 +96,8 @@ extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_c
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_hudCarCount, &g_trafficSystem, g_trafficDrivers };
-C_vt_003A9C28 g_mountCam;
-C_vt_003A94FC g_chase;
+CB3BehaviourRaceCarFollow g_mountCam;
+CB3BehaviourRotate g_chase;
 
 
 // 0x1AEDB0 Register: this=EDI, cfg=EBX, name/group/flags on the stack (ret 0xC).
@@ -227,7 +227,7 @@ bool CB3Game::IsShowingReplay()
     CLink *cur = current;
     if (!cur)
         return false;
-    CB3GameMode *m = cur->mode;
+    CB3StageLogic *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -457,7 +457,7 @@ static __declspec(noinline) void CallPosAt(CCamPathObj *po, float t)
     CVec4 pa = po->PosAt(t);
     g_fsink = pa.x;
 }
-// 0x159835 (slot 2 of C_vt_003A93BC) has an aligned frame with a live CVec4 local.
+// 0x159835 (slot 2 of CB3BehaviourAftermath) has an aligned frame with a live CVec4 local.
 static __declspec(noinline) void CallBuild(CCamPathObj *po)
 {
     CVec4 keep;
@@ -469,13 +469,13 @@ static __declspec(noinline) void CallBuild(CCamPathObj *po)
 // 0x15EF20's callers hold no vector locals (R7d): keep the call out of HarnessEntry, which does.
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
 static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = Func_162440(*(const CVec4 *)p, slot); }
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
+extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,
                                                    CKeyIndex *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
-    C_vt_003A9C28 *mc = (C_vt_003A9C28 *)ko;
+    CB3BehaviourRaceCarFollow *mc = (CB3BehaviourRaceCarFollow *)ko;
     g_sink = mc->Fill((CCamOut *)ctl);       // slot 2 of 0x3A9C28 (virtual)
     CallBox(keys, n);
     v->V04((CCamOut *)ctl, t);              // slot 4 (virtual)
@@ -502,7 +502,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
 
-// ---- 0x160080 (C_vt_003A9AB8 slot 4) ----
+// ---- 0x160080 (CB3BehaviourTrackSide slot 4) ----
 extern float g_camAimStep;  extern float g_camAimLimit;                     // 0x3F7228 / 0x3F722C
 // 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque. esc564: one member
@@ -514,4 +514,4 @@ void CMatrix::Orthonormalise()
     g_fp();
     row[1].y = 1.0f;
 }
-C_vt_003A9AB8 g_aimCam;                 // keeps the vtable (and slot 4) alive
+CB3BehaviourTrackSide g_aimCam;                 // keeps the vtable (and slot 4) alive

@@ -1,4 +1,4 @@
-// The online screen C_vt_003ABE7C (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20): a list of games in the
+// The online screen CB3OnlineJoinGamePageStorage (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20): a list of games in the
 // lobby that the player can join. Two tables of nine 0x48-byte entries (m_listA at +0x15F8, m_listB at
 // +0x1880) drawn as rows of five cells (0x3C bytes) with 0x190-byte labels.
 #ifndef FRONTEND_ONLINE_JOINGAME_H
@@ -49,7 +49,7 @@ struct SOnlineBar                       // 0x40 bytes: a highlight bar behind a 
 extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
-class COnlineScreen3ABE7C : public CScreen
+class CB3OnlineJoinGamePage : public CScreen
 {
 public:
     void Slot0();                       // 0x9DDD0
@@ -105,6 +105,6 @@ typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 :
 // game of the "fles" kind to the screen's table. Always returns true (keeps the walk going).
 bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
-                      COnlineScreen3ABE7C *screen);
+                      CB3OnlineJoinGamePage *screen);
 
 #endif

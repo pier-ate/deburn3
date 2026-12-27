@@ -111,9 +111,9 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 #include "core/vec4init.h"
 extern CVec4F g_fe_4A32C0;              // 0x004A32C0 invisible, the colour at the start
 
-// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ
+// FUNCTION: 0x000c4170 ?Func_C4170@CB3EventFinishedComponent@@QAE_NXZ
 // Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
-bool C_vt_003AB4B0::Func_C4170()
+bool CB3EventFinishedComponent::Func_C4170()
 {
     m_active = true;
     m_0B = false;
@@ -157,7 +157,7 @@ bool C_vt_003AB4B0::Func_C4170()
 
 // FUNCTION: 0x000c43c0
 // Slot 0: moves the heading while the screen opens (2) or is open (5), and lets it fade while the screen closes (3, 4).
-void C_vt_003AB4B0::Slot0(int arg)
+void CB3EventFinishedComponent::Slot0(int arg)
 {
     switch (g_feFade.m_phase) {
     case 2:
@@ -175,10 +175,10 @@ void C_vt_003AB4B0::Slot0(int arg)
 }
 
 
-// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z
+// FUNCTION: 0x000c4450 ?Animate@CB3EventFinishedComponent@@QAEXH@Z
 // Moves the heading on by `dt` (it holds a float): it appears within 0.2 s and grows to 1.2 times its size, shrinks to its
 // size within 0.5 s, and 0.2 s later the line below appears. Jumps to the end when the player skips the table of results.
-void C_vt_003AB4B0::Animate(int dt)
+void CB3EventFinishedComponent::Animate(int dt)
 {
     if (m_time >= krBannerTime)
         return;
@@ -213,7 +213,7 @@ void C_vt_003AB4B0::Animate(int dt)
 
 // FUNCTION: 0x000c45d0
 // Slot 1: closes the heading.
-void C_vt_003AB4B0::Release()
+void CB3EventFinishedComponent::Release()
 {
     int layer = m_layer;
     m_active = false;

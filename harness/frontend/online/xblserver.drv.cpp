@@ -21,7 +21,7 @@ static volatile float g_onlF[16];
 static volatile int g_xblA, g_xblB, g_xblC;
 static void *volatile g_xblEsc4[4];
 
-void COnlineScreen3ABE44::Slot1() {}
+void CB3OnlineConnectingPage::Slot1() {}
 // w56b: 0x96520 PollAuth is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
 // EDI); the old this=EBX stand-in is gone.
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -147,7 +147,7 @@ bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
 void *volatile g_xblPinCb[] = { (void *)NetSessionLobbyCallbackA, (void *)NetSessionLobbyCallbackB };
-COnlineScreen3ABE44 g_screen6840;
+CB3OnlineConnectingPage g_screen6840;
 
 #include "common/align.h"
 static __declspec(noinline) void ActivateCaller()

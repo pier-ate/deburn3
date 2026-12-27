@@ -1,4 +1,4 @@
-// The online sign-in screen with the terms of service (C_vt_003AC0C0): logs in to the lobby and, when the server asks for
+// The online sign-in screen with the terms of service (CB3OnlineLoginToLobbyPageStorage): logs in to the lobby and, when the server asks for
 // it, downloads the terms, shows them and reports the answers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -55,10 +55,10 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 
-// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z
+// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVCB3OnlineLoginToLobbyPageStorage@@PBD1_N@Z
 // Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
-bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
+bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -70,7 +70,7 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    ((COnlineScreen3AC0C0 *)screen)->m_04 = text;
+    ((CB3OnlineLoginToLobbyPage *)screen)->m_04 = text;
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x62]);
     g_widgetMgr.m_w0000.Open(0);
     const unsigned short *help = g_textBank->strings[0xA2];
@@ -82,7 +82,7 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
                                       (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-    COnlineScreen3AC0C0 *s = (COnlineScreen3AC0C0 *)screen;
+    CB3OnlineLoginToLobbyPage *s = (CB3OnlineLoginToLobbyPage *)screen;
     s->m_flag = flag;
     s->m_name = name;
     s->m_state = 0;
@@ -93,10 +93,10 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     return true;
 }
 
-// FUNCTION: 0x000a5500 ?Slot0@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5500 ?Slot0@CB3OnlineLoginToLobbyPage@@
 // Per-frame update of the terms-of-service screen: runs the state machine in m_state (lobby
 // connect, download, text, accept prompt) while the screen is showing (phase 5).
-void COnlineScreen3AC0C0::Slot0()
+void CB3OnlineLoginToLobbyPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -179,9 +179,9 @@ void COnlineScreen3AC0C0::Slot0()
     }
 }
 
-// FUNCTION: 0x000a57a0 ?FreeBuffers@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a57a0 ?FreeBuffers@CB3OnlineLoginToLobbyPage@@
 // Releases the download's buffers and the terms text.
-void COnlineScreen3AC0C0::FreeBuffers()
+void CB3OnlineLoginToLobbyPage::FreeBuffers()
 {
     if (g_fe_57C1C4) {
         g_onlineFree(g_fe_57C1C4);
@@ -215,10 +215,10 @@ void StartTosDownload()
     g_fe_57C1C4 = 0;
 }
 
-// FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5890 ?PollDownload@CB3OnlineLoginToLobbyPage@@
 // The terms text download: nothing yet, failed (a prompt) or done (convert it and show it).
 // SkipBlockHeader must take the buffer from m_download.
-void COnlineScreen3AC0C0::PollDownload()
+void CB3OnlineLoginToLobbyPage::PollDownload()
 {
     int length = g_netSession.m_lobby.ReceiveWebText();
     if (length == 0)
@@ -245,9 +245,9 @@ void COnlineScreen3AC0C0::PollDownload()
     }
 }
 
-// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a59a0 ?ShowTermsText@CB3OnlineLoginToLobbyPage@@
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
-void COnlineScreen3AC0C0::ShowTermsText()
+void CB3OnlineLoginToLobbyPage::ShowTermsText()
 {
     g_widgetMgr.m_w4A30.ReleaseInline();
     g_widgetMgr.m_w4A70.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,(const unsigned short *)m_text, 0x65);
@@ -264,10 +264,10 @@ void COnlineScreen3AC0C0::ShowTermsText()
     g_widgetMgr.m_w0D08.Release();
 }
 
-// FUNCTION: 0x000a5aa0 ?PollTermsText@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5aa0 ?PollTermsText@CB3OnlineLoginToLobbyPage@@
 // State 10, the terms text on screen: accept closes the text and asks for the lobby's TOS
 // acknowledgement, back returns to the previous screen, up/down scroll the text.
-void COnlineScreen3AC0C0::PollTermsText()
+void CB3OnlineLoginToLobbyPage::PollTermsText()
 {
     if (g_game.input.MenuAccept(0)) {
         m_state = 0;
@@ -293,30 +293,30 @@ void COnlineScreen3AC0C0::PollTermsText()
         PlayFeStartSound();
     } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
         int row = m_list.pos;
-        int rowCount = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
         m_list.pos = row - 1;
         m_list.count = rowCount;
     } else if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
         int row = m_list.pos;
-        int rowCount = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_w4A70)->NumRows();
         m_list.pos = row + 1;
         m_list.count = rowCount;
     }
 }
 
-// FUNCTION: 0x000a5d80 ?ShowLoadFailedPrompt@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5d80 ?ShowLoadFailedPrompt@CB3OnlineLoginToLobbyPage@@
 // The terms text could not be loaded: close the entry widget's blocks and say so.
-void COnlineScreen3AC0C0::ShowLoadFailedPrompt()
+void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
 {
     m_state = 0xb;
     g_widgetMgr.m_w4A30.ReleaseInline();
     FeSetPrompt(7, g_textBank->strings[0xB2], 5, false);
 }
 
-// FUNCTION: 0x000a5e30 ?PollAccept@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5e30 ?PollAccept@CB3OnlineLoginToLobbyPage@@
 // The first of two yes / no questions (4 = yes, 5 = no); the lobby gets both answers through SendSpam, so they are
 // probably about advertising mail.
-void COnlineScreen3AC0C0::PollAccept()
+void CB3OnlineLoginToLobbyPage::PollAccept()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
@@ -330,9 +330,9 @@ void COnlineScreen3AC0C0::PollAccept()
     }
 }
 
-// FUNCTION: 0x000a5e70 ?ShowDeclinePrompt@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5e70 ?ShowDeclinePrompt@CB3OnlineLoginToLobbyPage@@
 // Asks the second question.
-void COnlineScreen3AC0C0::ShowDeclinePrompt()
+void CB3OnlineLoginToLobbyPage::ShowDeclinePrompt()
 {
     m_state = 0xc;
     if (g_widgetMgr.m_w0E70.m_active)
@@ -340,9 +340,9 @@ void COnlineScreen3AC0C0::ShowDeclinePrompt()
     FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
 }
 
-// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@CB3OnlineLoginToLobbyPage@@
 // The second answer: reports both to the lobby, then shows the text box and its panel again.
-void COnlineScreen3AC0C0::PollTermsPrompt()
+void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
@@ -362,9 +362,9 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
                                       (int)g_textBank->strings[0xB4], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }
 
-// FUNCTION: 0x000a6030 ?HandleLobbyStatus@COnlineScreen3AC0C0@@
+// FUNCTION: 0x000a6030 ?HandleLobbyStatus@CB3OnlineLoginToLobbyPage@@
 // The lobby connection finished: connect the buddy client, start the download, or give up.
-void COnlineScreen3AC0C0::HandleLobbyStatus()
+void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 {
     switch (*(int *)((char *)&g_netSession.m_lobby + 0xc)) {
     case 0: {
@@ -386,8 +386,8 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
     }
 }
 
-// FUNCTION: 0x000a60c0 ?PollDone@COnlineScreen3AC0C0@@
-void COnlineScreen3AC0C0::PollDone()
+// FUNCTION: 0x000a60c0 ?PollDone@CB3OnlineLoginToLobbyPage@@
+void CB3OnlineLoginToLobbyPage::PollDone()
 {
     // Must stay two equal cases.
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {

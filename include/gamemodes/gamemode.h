@@ -1,4 +1,4 @@
-// The rules of a game mode: what starts and ends an event, what gives and takes boost and points. CB3GameMode is the base
+// The rules of a game mode: what starts and ends an event, what gives and takes boost and points. CB3StageLogic is the base
 // class; the five online modes are below it, the eleven offline ones in gamemodes/offlinemodes.h. One object of each lies in
 // g_game, and an event's set-up (src/game/eventrecords.cpp) picks one. More in docs/research/classes.md section 4.
 //
@@ -32,7 +32,7 @@ struct CModeQuery
     int  m_98;                          // +0x98 (read by the group C override 0x2BF70)
 };
 
-class CB3GameMode
+class CB3StageLogic
 {
 public:
     // All 65 slots in order. A slot that every mode overrides is pure; the other defaults stand in game/gameobj.cpp.
@@ -118,7 +118,7 @@ public:
 };
 
 // The base of the five online modes: race, road rage and three kinds of crash. What follows +0x5F differs per class.
-class CModeCOnline : public CB3GameMode
+class CModeCOnline : public CB3StageLogic
 {
 public:
     // Every online mode overrides these two and calls them by their qualified names; they must stay virtual.
@@ -161,7 +161,7 @@ public:
 };
 typedef char CheckSize_CModeCOnline[sizeof(CModeCOnline) == 0x60 ? 1 : -1];
 
-// What four of the online modes share: a state machine whose state is in m_state. C_vt_003A98A0 overrides all four functions
+// What four of the online modes share: a state machine whose state is in m_state. CB3OnlineTurnBasedCrashLogic overrides all four functions
 // and has its own state at +0x68.
 class CModeCRun : public CModeCOnline
 {
@@ -210,7 +210,7 @@ public:
     virtual void V50(int selected, unsigned char flags);    // 0x2B0D0
     virtual void V51();                                 // 0x2A050
     virtual void V04();                                 // 0x29AE0
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x24940 (C_vt_003A9048's)
+    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x24940 (CB3OfflineBurningLapLogic's)
 };
 
 // States of the online race's state machine (m_state, +0x60).
@@ -228,7 +228,7 @@ enum ModeFlowState
 };
 
 // The online race (g_game+0x2DD74; rule 0 of SetupOnlineRace 0x5FD30).
-class C_vt_003A9528 : public CModeCStated
+class CB3OnlineSingleRaceLogic : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x29920
@@ -242,7 +242,7 @@ public:
 };
 
 // The online road rage, probably (g_game+0x2DDD8; rule 1 of SetupOnlineRace 0x5FD30; no other rule starts without crash events).
-class C_vt_003AA240 : public CModeCStated
+class CB3OnlineRoadRageRaceLogic : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x28950
@@ -271,7 +271,7 @@ public:
 };
 
 // An online crash mode in which all players drive at once (rule 3 of SetupOnlineRace 0x5FD30).
-class C_vt_003A9280 : public CModeCStates     // g_game+0x2DED0
+class CB3OnlineCompCrashLogic : public CModeCStates     // g_game+0x2DED0
 {
 public:
     virtual bool V01();                                 // 0x27D50
@@ -291,7 +291,7 @@ public:
 };
 
 // Another online crash mode in which all players drive at once (rule 2).
-class C_vt_003A9EA0 : public CModeCStates   // g_game+0x2DE5C
+class CB3OnlineCoOpCrashLogic : public CModeCStates   // g_game+0x2DE5C
 {
 public:
     virtual bool V01();                                 // 0x28450
@@ -309,7 +309,7 @@ public:
 };
 
 // The online crash mode in which the players take turns (rule 4: no opponents on the track). Probably the online Crash Party.
-class C_vt_003A98A0 : public CModeCRacing   // g_game+0x2DF44
+class CB3OnlineTurnBasedCrashLogic : public CModeCRacing   // g_game+0x2DF44
 {
 public:
     virtual bool V01();                                 // 0x2B5E0

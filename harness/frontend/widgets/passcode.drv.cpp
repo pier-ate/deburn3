@@ -11,15 +11,15 @@ extern const float g_k3A1A00 = 120.0f;
 extern const float g_k396EB0 = 320.0f;
 
 
-void C_vt_003AB4D8::Slot0(int arg) {}    // elsewhere
-C_vt_003AB4D8 g_entryBox;
+void CB3PassCodeComponent::Slot0(int arg) {}    // elsewhere
+CB3PassCodeComponent g_entryBox;
 
 extern "C" __declspec(dllexport) int HarnessEntry(int arg)
 {
     CVec2 aligned(1.0f, 2.0f);          // the caller (0xB3xxx) has an 8-aligned frame
     g_feSink[3] = (int)&aligned;
     g_feSink[4] = (int)&g_feFade.m_texDict.m_textureId;  // address-taken in the game
-    C_vt_003AB4D8 *w = &g_widgetMgr.m_w7634;
+    CB3PassCodeComponent *w = &g_widgetMgr.m_w7634;
     w->Init();                          // 0xB407A: result unused
     g_feSink[2] = w->NumRows();
     w->FreeExtra();

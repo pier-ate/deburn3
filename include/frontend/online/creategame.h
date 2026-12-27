@@ -1,4 +1,4 @@
-// The on-screen keyboard screen C_vt_003ABE54 (g_screenMgr+0x6B70 area; entry at 0x98050): a name
+// The on-screen keyboard screen CB3OnlineGameCreateOptionsPageStorage (g_screenMgr+0x6B70 area; entry at 0x98050): a name
 // entry with a keyboard widget (g_widgetMgr+0xF40). Source: src/frontend/online/creategame.cpp.
 #ifndef FRONTEND_ONLINE_CREATEGAME_H
 #define FRONTEND_ONLINE_CREATEGAME_H
@@ -6,7 +6,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "frontend/menudesc.h"
 
-class COnlineScreen3ABE54 : public CScreen
+class CB3OnlineGameCreateOptionsPage : public CScreen
 {
 public:
     void Slot0();                       // 0x98370
@@ -45,6 +45,6 @@ public:
     int  m_e8;                          // +0xE8 cursor of the page-3 list (m_94..m_96)
     char m_padec[0xf0 - 0xec];
 };
-typedef char CheckSize_COnlineScreen3ABE54[sizeof(COnlineScreen3ABE54) == 0xf0 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABE54[sizeof(CB3OnlineGameCreateOptionsPage) == 0xf0 ? 1 : -1];
 
 #endif

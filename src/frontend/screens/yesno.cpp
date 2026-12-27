@@ -1,4 +1,4 @@
-// A screen that asks one yes/no question (C_vt_003ABE24; title text 0xBE3, question 0x8C4).
+// A screen that asks one yes/no question (CB3NFSConfirmPage; title text 0xBE3, question 0x8C4).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +34,7 @@ inline float UnplacedConstants212(float r) { return r * krPopupWidth; }
 void ShowPromptBar();
 
 // FUNCTION: 0x0007b730
-bool C_vt_003ABE24::Activate()
+bool CB3NFSConfirmPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -61,10 +61,10 @@ static __forceinline void BackOut()
     PlayFeBackSound();
 }
 
-// FUNCTION: 0x0007b7c0 ?Slot0@C_vt_003ABE24@@
+// FUNCTION: 0x0007b7c0 ?Slot0@CB3NFSConfirmPage@@
 // The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
 // with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
-void C_vt_003ABE24::Slot0()
+void CB3NFSConfirmPage::Slot0()
 {
     if (g_feFade.m_phase == 5) {
         switch (g_widgetMgr.m_w0E70.Poll(0, true)) {

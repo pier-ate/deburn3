@@ -66,11 +66,11 @@ static __forceinline void SetNameCallback(void *screen)
 }
 #include "core/vec2init.h"
 
-// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ
+// FUNCTION: 0x000a6ee0 ?Open@CB3OnlineOpenLobbyPage@@QAE_NXZ
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.
-bool COnlineScreen3ABDF4::Open()
+bool CB3OnlineOpenLobbyPage::Open()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -131,9 +131,9 @@ bool COnlineScreen3ABDF4::Open()
     return true;
 }
 
-// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a7130 ?Slot0@CB3OnlineOpenLobbyPage@@
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
-void COnlineScreen3ABDF4::Slot0()
+void CB3OnlineOpenLobbyPage::Slot0()
 {
     if (g_feFade.m_phase != 5)
         return;
@@ -169,10 +169,10 @@ void COnlineScreen3ABDF4::Slot0()
     }
 }
 
-// FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a71e0 ?UpdateMenu@CB3OnlineOpenLobbyPage@@
 // States 0 and 9: the main menu. Accept runs the selected entry, back leaves the lobby.
 // Cases 0 and 1 must each carry the whole tail.
-void COnlineScreen3ABDF4::UpdateMenu()
+void CB3OnlineOpenLobbyPage::UpdateMenu()
 {
     if (m_state == STATE_WAITING) {
         // Called through a pointer: the game's call is virtual.
@@ -226,10 +226,10 @@ void COnlineScreen3ABDF4::UpdateMenu()
     }
 }
 
-// FUNCTION: 0x000a7410 ?Func_A7410@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a7410 ?Func_A7410@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 1, typing a chat line: moves over the on-screen keyboard and presses its keys; back (any pad's sixth repeat)
 // restores the saved state, MenuPressed10 leaves the screen.
-void COnlineScreen3ABDF4::Func_A7410()
+void CB3OnlineOpenLobbyPage::Func_A7410()
 {
     CONV_STACK_THIS();
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -317,7 +317,7 @@ void COnlineScreen3ABDF4::Func_A7410()
         }
     }
 }
-bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6, int a7, COnlineScreen3ABDF4 *menu);
+bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6, int a7, CB3OnlineOpenLobbyPage *menu);
 
 // CFeListPos::Next 0xCBDC0, inlined here.
 static inline bool ListNextInline(CFeListPos *l)
@@ -346,10 +346,10 @@ static __forceinline void LobbyBackSound(bool loud)
     g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, loud, 0.0f);
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a76d0 ?Func_A76D0@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 2 (the list of players): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
-void COnlineScreen3ABDF4::Func_A76D0()
+void CB3OnlineOpenLobbyPage::Func_A76D0()
 {
     CPad *pads[kNumPads];
     LobbyListUpdate(g_netSession.m_lobby.m_3f0);
@@ -438,10 +438,10 @@ done:
     Style(m_gameList.pos) = g_feFade.m_selected;
 }
 
-// FUNCTION: 0x000a7a00 ?Func_A7A00@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a7a00 ?Func_A7A00@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 3 (the menu of the picked player): greys the accept hint for a disabled item, and on accept runs it (ask as a
 // friend, write a message, mute, ...; the player's own row has another first item); back returns to the list of players.
-void COnlineScreen3ABDF4::Func_A7A00()
+void CB3OnlineOpenLobbyPage::Func_A7A00()
 {
     unsigned __int64 hintFlags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
     if (m_items[m_list.pos].enabled)
@@ -516,11 +516,11 @@ void COnlineScreen3ABDF4::Func_A7A00()
     }
 }
 
-// FUNCTION: 0x000a7d50 ?Func_A7D50@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a7d50 ?Func_A7D50@CB3OnlineOpenLobbyPage@@
 // The text entry was confirmed. State 1: the typed line goes out as a lobby chat message (an empty
 // line restores the previous state). State 5: it is sent as a buddy message to the picked name and
 // the result prompt is shown; an empty line returns to the menu.
-void COnlineScreen3ABDF4::Func_A7D50()
+void CB3OnlineOpenLobbyPage::Func_A7D50()
 {
     char chat[0x80];
     char text[200];
@@ -558,9 +558,9 @@ void COnlineScreen3ABDF4::Func_A7D50()
     }
 }
 
-// FUNCTION: 0x000a7f50 ?RestoreState@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a7f50 ?RestoreState@CB3OnlineOpenLobbyPage@@
 // Leaves a pop-up state (1 or 5) for the state saved in m_45c and sets that state up again.
-void COnlineScreen3ABDF4::RestoreState()
+void CB3OnlineOpenLobbyPage::RestoreState()
 {
     if (m_state == STATE_1 || m_state == STATE_5) {
         m_state = m_45c;
@@ -574,9 +574,9 @@ void COnlineScreen3ABDF4::RestoreState()
     }
 }
 
-// FUNCTION: 0x000a7fa0 ?LeaveState@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a7fa0 ?LeaveState@CB3OnlineOpenLobbyPage@@
 // Closes what the current state shows and opens the chat keyboard (Func_A80F0).
-void COnlineScreen3ABDF4::LeaveState()
+void CB3OnlineOpenLobbyPage::LeaveState()
 {
     char s = m_state;
     if (s == STATE_1)
@@ -602,9 +602,9 @@ static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *tex
     item->highlight = false;
 }
 
-// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a7ff0 ?ResetMenu@CB3OnlineOpenLobbyPage@@
 // Back to the four-entry main menu; leaves any lobby game still open.
-void COnlineScreen3ABDF4::ResetMenu()
+void CB3OnlineOpenLobbyPage::ResetMenu()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     m_state = STATE_MENU;
@@ -631,10 +631,10 @@ extern const CVec2 kHelpBoxPivot;  // 0x00406C68
 extern const CVec2 kHelpBoxSize;  // 0x00406C70
 extern const CVec2 kHelpTextSize;  // 0x00406C78
 
-// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a80f0 ?Func_A80F0@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Enters state 1, typing a chat line (the old state is kept in m_45c): closes the menu, opens the keyboard and moves
 // the chat box to its place above it. Func_A8BA0 undoes this.
-void COnlineScreen3ABDF4::Func_A80F0()
+void CB3OnlineOpenLobbyPage::Func_A80F0()
 {
     m_45c = m_state;
     m_state = STATE_1;
@@ -665,10 +665,10 @@ void COnlineScreen3ABDF4::Func_A80F0()
     w.Func_C21F0(9);
 }
 
-// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a8330 ?Func_A8330@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Opens the list of players (state 2): a framed table with a background panel, the scroll bar and
 // the button hints, and sets the nine row styles to the normal colour. The layout is at 0x405870..0x405880.
-void COnlineScreen3ABDF4::Func_A8330()
+void CB3OnlineOpenLobbyPage::Func_A8330()
 {
     CVec2 zero(0.0f, 0.0f);
     m_state = STATE_GAMELIST;
@@ -693,7 +693,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     m_gameList.pos = 0;
     CFeListPos *gameList = &m_gameList;
     gameList->count = 9;
-    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
+    CB3TableSelectComponent &bar = g_widgetMgr.m_w4A10;
     bar.Raw<CFeListPos *>(0x0C) = gameList;
     bar.m_active = true;
     bar.m_0B = false;
@@ -714,10 +714,10 @@ void COnlineScreen3ABDF4::Func_A8330()
     } while (--n);
 }
 
-// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a84a0 ?Func_A84A0@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 3: builds the menu for the picked player. The buddy list tells which of the five rows are greyed out
 // (`pending` = is a friend, `online` = is muted, `invited` = asked us, `blocked` = was asked by us).
-void COnlineScreen3ABDF4::Func_A84A0()
+void CB3OnlineOpenLobbyPage::Func_A84A0()
 {
     CONV_ALIGN_NEED();
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
@@ -786,11 +786,11 @@ struct SMenuStyle                                           // 0x50
     int             m_4c;
 };
 
-// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a86d0 ?Func_A86D0@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Sets up the table of the player list: every row gets the normal colour, the small font and its text slot; the
 // rows are 26 high, the one column is 216 wide.
 // Every table must be addressed from `this`, no pointer locals.
-void COnlineScreen3ABDF4::Func_A86D0()
+void CB3OnlineOpenLobbyPage::Func_A86D0()
 {
     RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
     RawAt<int>(this, 0x60) = 9;
@@ -880,7 +880,7 @@ void CloseEntryWidgets()
 
 // FUNCTION: 0x000a8dd0 ?OnlineMenuRowCallback@@
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
-                           int a7, COnlineScreen3ABDF4 *menu)
+                           int a7, CB3OnlineOpenLobbyPage *menu)
 {
     Utf8ToUnicode(name, menu->m_rows[menu->m_468], 0x20);
     if (first)
@@ -893,14 +893,14 @@ bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4,
 // FUNCTION: 0x000a8e40
 // Enumeration callback (0x1BB4B0, user = the menu): keeps the name of the entry.
 bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
-                            int a7, COnlineScreen3ABDF4 *menu)
+                            int a7, CB3OnlineOpenLobbyPage *menu)
 {
     strncpy(menu->m_name, name, sizeof(menu->m_name));
     return true;
 }
 
-// FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
-void COnlineScreen3ABDF4::PollLeavePrompt()
+// FUNCTION: 0x000a8e60 ?PollLeavePrompt@CB3OnlineOpenLobbyPage@@
+void CB3OnlineOpenLobbyPage::PollLeavePrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -909,10 +909,10 @@ void COnlineScreen3ABDF4::PollLeavePrompt()
     }
 }
 
-// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@CB3OnlineOpenLobbyPage@@
 // State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
 // The equal ends must be written in each case.
-void COnlineScreen3ABDF4::PollLobbyRequest()
+void CB3OnlineOpenLobbyPage::PollLobbyRequest()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetRequestStatus()) {
@@ -951,10 +951,10 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
 }
 void OnlinePromptCallbackB(char flag, void *user);
 
-// FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a8f80 ?Func_A8F80@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 7: the "mute this player?" prompt. Accept (4) sends the request for the picked name
 // and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
-void COnlineScreen3ABDF4::Func_A8F80()
+void CB3OnlineOpenLobbyPage::Func_A8F80()
 {
     int answer = g_widgetMgr.m_w0E70.Poll(0, true);
     if (answer == 4) {
@@ -1001,10 +1001,10 @@ void COnlineScreen3ABDF4::Func_A8F80()
     }
 }
 
-// FUNCTION: 0x000a9120 ?Func_A9120@COnlineScreen3ABDF4@@QAEXXZ
+// FUNCTION: 0x000a9120 ?Func_A9120@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 5, typing a message to the picked player: moves over the on-screen keyboard and presses its keys;
 // back (any pad's sixth repeat) returns to the player's menu.
-void COnlineScreen3ABDF4::Func_A9120()
+void CB3OnlineOpenLobbyPage::Func_A9120()
 {
     CONV_STACK_THIS();
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -1069,8 +1069,8 @@ void COnlineScreen3ABDF4::Func_A9120()
     }
 }
 
-// FUNCTION: 0x000a93b0 ?PollPrompt6@COnlineScreen3ABDF4@@
-void COnlineScreen3ABDF4::PollPrompt6()
+// FUNCTION: 0x000a93b0 ?PollPrompt6@CB3OnlineOpenLobbyPage@@
+void CB3OnlineOpenLobbyPage::PollPrompt6()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();

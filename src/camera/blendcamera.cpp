@@ -1,5 +1,5 @@
 // The camera that goes over from one camera to another (vtable 0x3AA0C4): it asks both for their pose and blends the two over
-// a given time. CFlowTimer (at CPlayerFlow+0x920) is that camera seen from its owner.
+// a given time. CFlowTimer (at CB3PlayerCameraManager+0x920) is that camera seen from its owner.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,8 +28,8 @@
 #include "core/vec4.h"
 #include "core/maths.h"
 
-// The timer's owner is its CPlayerFlow (SFlowView names the fields used here).
-static inline CPlayerFlow *OwnerOf(CFlowTimer *t) { return (CPlayerFlow *)t->owner; }
+// The timer's owner is its CB3PlayerCameraManager (SFlowView names the fields used here).
+static inline CB3PlayerCameraManager *OwnerOf(CFlowTimer *t) { return (CB3PlayerCameraManager *)t->owner; }
 
 // +0xC28 / +0xC2C of the owner: the two clocks the modes 0 and 1 count from.
 static inline float OwnerClock(const CFlowTimer *t, int which)
@@ -144,7 +144,7 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
         f16C = 0.0f;
         break;
     }
-    CPlayerFlow *o = OwnerOf(this);
+    CB3PlayerCameraManager *o = OwnerOf(this);
     o->m_flags &= ~(1ui64 << i170);
     o = OwnerOf(this);
     if (o->m_c44)
@@ -188,8 +188,8 @@ __forceinline bool CFlowTimer::Apply(const CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015d170 ?V02@CFlowTimerCamera@@
-bool CFlowTimerCamera::V02(const CCamOut *out)
+// FUNCTION: 0x0015d170 ?V02@CB3BehaviourInterpolate@@
+bool CB3BehaviourInterpolate::V02(const CCamOut *out)
 {
     return ((CFlowTimer *)this)->Apply(out);
 }
@@ -229,7 +229,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
     case 2:  t = f16C; break;
     }
     float p = (t - f164) / f168;
-    ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i174])->V04(rec60, dt);
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i174])->V04(rec60, dt);
     if (p >= 1.0f) {
         if (i180 == 2) {
             CVec4 acc;
@@ -283,7 +283,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
         s = (3.0f - p * 2.0f) * p * p;
         break;
     }
-    ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i170])->V04(rec10, dt);
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i170])->V04(rec10, dt);
     if (i180 == 2)
         TrackPose(&out->pos, dt);
     else
@@ -295,8 +295,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 #undef rec10
 #undef rec60
 
-// FUNCTION: 0x0015d340 ?V04@CFlowTimerCamera@@
-void CFlowTimerCamera::V04(CCamOut *out, float dt)
+// FUNCTION: 0x0015d340 ?V04@CB3BehaviourInterpolate@@
+void CB3BehaviourInterpolate::V04(CCamOut *out, float dt)
 {
     ((CFlowTimer *)this)->Update(out, dt);
 }
@@ -340,11 +340,11 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     if (b188)
         CopyPose(this, 0xB0, (CCamOut *)((char *)this + 0x10));
     else
-        ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i178])->V04((CCamOut *)((char *)this + 0xB0), dt);
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i178])->V04((CCamOut *)((char *)this + 0xB0), dt);
     if (b189)
         CopyPose(this, 0x100, (CCamOut *)((char *)this + 0x60));
     else
-        ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i17c])->V04((CCamOut *)((char *)this + 0x100), dt);
+        ((CB3BehaviourCluster *)OwnerOf(this)->m_states[i17c])->V04((CCamOut *)((char *)this + 0x100), dt);
     CVec4 acc;
     acc.x = 0.0f;
     acc.y = 0.0f;

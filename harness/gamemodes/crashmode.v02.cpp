@@ -1,4 +1,4 @@
-// p245: callee and global stand-ins for C_vt_003A99A8::V02 (0x25050). The music player methods come from
+// p245: callee and global stand-ins for CB3OfflineRoadRageLogic::V02 (0x25050). The music player methods come from
 // the front end's stand-ins (shaped like the originals).
 #define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
 #include "../frontend/flow/noticechoice.music.cpp"

@@ -41,7 +41,7 @@ inline float UnplacedConstants300(float r) { return r * krEntryTop + r * krShado
 
 // FUNCTION: 0x000cb380
 // Slot 0: shows the name of the chosen entry, centred at (320, 120), whenever the choice has changed.
-void C_vt_003AB4F8::Slot0(int arg)
+void CB3ItemNameComponent::Slot0(int arg)
 {
     if (g_feFade.m_phase == 5) {
         int pos = m_list->pos;
@@ -58,7 +58,7 @@ void C_vt_003AB4F8::Slot0(int arg)
 }
 
 // FUNCTION: 0x000cb450
-void C_vt_003AB4F8::Release()
+void CB3ItemNameComponent::Release()
 {
     m_active = false;
     g_feFade.m_texDict.Free(m_layer, m_sprite);

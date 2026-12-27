@@ -1,4 +1,4 @@
-// The Eliminator (C_vt_003A9D50): at the end of each lap the last racer is out, until one is left.
+// The Eliminator (CB3OfflineLapEliminatorLogic): at the end of each lap the last racer is out, until one is left.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -76,10 +76,10 @@ struct CRacerVtView
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
-// FUNCTION: 0x00024bb0 ?V02@C_vt_003A9D50@@UAEXXZ
+// FUNCTION: 0x00024bb0 ?V02@CB3OfflineLapEliminatorLogic@@UAEXXZ
 // Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numHumanRacers counts all that still
 // race), that racer has won (state 3, result 5), and the result is copied to +0x16D0. Then the shared 0x26D30.
-void C_vt_003A9D50::V02()
+void CB3OfflineLapEliminatorLogic::V02()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *racer = g_raceState.racers[i];
@@ -94,20 +94,20 @@ void C_vt_003A9D50::V02()
             CRacer *racer = g_raceState.racers[i];
             if (RawField<int>(racer, 0x134C) != 2)
                 continue;
-            ((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->V31(racer, 5);
+            ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->V31(racer, 5);
             RawField<int>(racer, 0x18F0) = RawField<int>(racer, 0x18D0);
             RawField<int>(racer, 0x18F4) = RawField<signed char>(g_slotCars[racer->progress.slot].car, 0x216);
             CRaceProgress *progress = &racer->progress;
             RawField<int>(progress, 8) = 5;
             RawField<int>(progress, 0x27C) = 3;
             if (g_session) {
-                CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+                CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
                 if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
                     if (!g_64B30C)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
-                    mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+                    mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
                     if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
                         if (g_64B30C)
                             break;
@@ -133,17 +133,17 @@ void C_vt_003A9D50::V02()
 }
 
 // FUNCTION: 0x00024df0
-void C_vt_003A9D50::ResetForRace()
+void CB3OfflineLapEliminatorLogic::ResetForRace()
 {
-    CB3GameMode::ResetForRace();
+    CB3StageLogic::ResetForRace();
     m_4c = 0;
     for (int i = 0; i < g_raceState.numRacers; i++)
         *(int *)((char *)g_raceState.racers[i] + 0x1394) = g_raceState.numRacers - 1;
 }
 
-// FUNCTION: 0x00024e30 ?V26@C_vt_003A9D50@@UAEXPAUCRacer@@@Z
+// FUNCTION: 0x00024e30 ?V26@CB3OfflineLapEliminatorLogic@@UAEXPAUCRacer@@@Z
 // A racer has finished a lap. If exactly one racer still has fewer laps than all others, that one is out.
-void C_vt_003A9D50::V26(CRacer *racer)
+void CB3OfflineLapEliminatorLogic::V26(CRacer *racer)
 {
     if (RawField<int>(racer, 0x10D8) != 2) {
         int count = 0;
@@ -170,7 +170,7 @@ void C_vt_003A9D50::V26(CRacer *racer)
 }
 
 // FUNCTION: 0x00024ee0
-bool C_vt_003A9D50::V33(int id)
+bool CB3OfflineLapEliminatorLogic::V33(int id)
 {
     // racerPool[0].progress + 8 (0x73B2A8) is not a named field yet.
     if (*(signed char *)((char *)g_playerCar + 0x218) == id
@@ -183,7 +183,7 @@ bool C_vt_003A9D50::V33(int id)
 // FUNCTION: 0x00024f10
 // Puts a racer out of the race: it gets the next number (m_4c), retires, and its car is thrown off the road. The other players
 // see a message with the number of racers left.
-void C_vt_003A9D50::Func_24F10(CRacer *finisher)
+void CB3OfflineLapEliminatorLogic::Func_24F10(CRacer *finisher)
 {
     *(short *)((char *)finisher + 0x10D2) = (short)++m_4c;
     finisher->Retire(2);

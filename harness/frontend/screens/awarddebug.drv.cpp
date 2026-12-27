@@ -23,9 +23,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, int up)
     AwardCaller(&g_counters[i], up);
 }
 
-// 0x7ADF0 C_vt_003ABFBC::Activate (p211_fe): called from 0x67E3E with this in EAX.
-C_vt_003ABFBC g_unlockMenu;
-void C_vt_003ABFBC::Slot1() {}
+// 0x7ADF0 CB3MyBurnoutDevelopmentPage::Activate (p211_fe): called from 0x67E3E with this in EAX.
+CB3MyBurnoutDevelopmentPage g_unlockMenu;
+void CB3MyBurnoutDevelopmentPage::Slot1() {}
 extern "C" __declspec(dllexport) void HarnessActivate() { g_unlockMenu.Activate(); }
 // 0x7AF50 Slot0: reached through the vtable.
 extern "C" __declspec(dllexport) void HarnessSlot0() { CScreen *s = &g_unlockMenu; s->Slot0(); }

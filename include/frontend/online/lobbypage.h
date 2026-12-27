@@ -1,4 +1,4 @@
-// CB3OnlineLobbyPage, the online lobby screen C_vt_003ABF34 (src/frontend/online/lobbypage.cpp,
+// CB3OnlineLobbyPage, the online lobby screen CB3OnlineLobbyPageStorage (src/frontend/online/lobbypage.cpp,
 // 0x9EA20-0xA4900, size 0x13B0): the player/game list with its detail rows.
 #ifndef FRONTEND_ONLINE_LOBBYPAGE_H
 #define FRONTEND_ONLINE_LOBBYPAGE_H
@@ -91,8 +91,8 @@ bool OnPlayerName(const char *tag, const char *name);                           
 #else
 extern bool g_fe_5A3759;  // 0x005A3759
 #endif
-// C_vt_003AB590's Release as the game inlines it: frees the widget's block on its layer.
-inline void FeReleaseBlockWidget(C_vt_003AB590 &w)
+// CB3TableSelectComponent's Release as the game inlines it: frees the widget's block on its layer.
+inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 {
     if (w.m_active) {
         void *&block = w.Raw<void *>(0x14);

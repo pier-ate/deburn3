@@ -11,63 +11,63 @@ void CStateMachine::Update()
 }
 
 // Stand-ins for the menu states (src/frontend/flow/ TUs).
-void C_vt_003AC160::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC148::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC118::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC100::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC178::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC150::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC124::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC110::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1FC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1E8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1D8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC11C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC104::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1F4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1D0::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1BC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC138::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC114::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC200::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1EC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1DC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC134::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1AC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC184::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC174::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC168::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC158::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC140::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC120::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1F8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1E0::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1C8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC164::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1A8::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC144::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC17C::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC170::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC128::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC108::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1CC::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC180::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC154::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC130::OnMessage(int msg, int a, int b, int c) {}
-void C_vt_003AC1B0::OnMessage(int msg, int a, int b, int c) {}
+void CB3LoadingState::OnMessage(int msg, int a, int b, int c) {}
+void CB3GameState::OnMessage(int msg, int a, int b, int c) {}
+void CB3PauseState::OnMessage(int msg, int a, int b, int c) {}
+void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MainMenuState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c) {}
+void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c) {}
+void CB3CarSelectState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c) {}
+void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineEndOfRaceState::OnMessage(int msg, int a, int b, int c) {}
+void CB3CrashNavState::OnMessage(int msg, int a, int b, int c) {}
+void CB3ChallengeInfoState::OnMessage(int msg, int a, int b, int c) {}
+void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c) {}
+void CB3EventState::OnMessage(int msg, int a, int b, int c) {}
+void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c) {}
+void CB3ReplayState::OnMessage(int msg, int a, int b, int c) {}
+void CB3PostEventState::OnMessage(int msg, int a, int b, int c) {}
+void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c) {}
+void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutStatsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c) {}
+void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c) {}
+void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c) {}
+void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c) {}
+void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c) {}
+void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c) {}
+void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c) {}
+void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c) {}
+void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineGameCreateState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineJoinGameState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineOpenConnectionState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineLoginToLobbyState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineOptimatchState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c) {}
+void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c) {}
+void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c) {}
 
 extern "C" int __cdecl _purecall() { return 0; }
 
@@ -75,6 +75,6 @@ extern "C" int __cdecl _purecall() { return 0; }
 // Init and GetStates are only reached through the vtable.
 extern "C" __declspec(dllexport) void HarnessEntry(int a, CStateClock *b)
 {
-    CMenuFlow *flow = &g_menuFlow;
+    CB3MenuFlowFSM *flow = &g_menuFlow;
     flow->Init(a, flow->GetStates(), b);
 }

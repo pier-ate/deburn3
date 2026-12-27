@@ -21,7 +21,7 @@
 #include "online_standins.h"
 #include "render/graphicsmgr.h"
 
-bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
+bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag);
 
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body, holding an
 // aligned local so that its callers keep the stack aligned.
@@ -51,10 +51,10 @@ void (*g_onlineFree)(void *mem);
 extern "C" void ProtoHttpDestroy(ProtoHttpRefT *http) { g_crtEsc[0] = http; g_onlClob(); }
 PIN_FUNC(ProtoHttpDestroy);
 // FreeBuffers has no direct callers (its address is taken): standard thiscall.
-typedef void (COnlineScreen3AC0C0::*PFN_FreeBuffers)();
-PFN_FreeBuffers volatile g_keepFreeBuffers = &COnlineScreen3AC0C0::FreeBuffers;
-void COnlineScreen3AC0C0::Slot1() {}
-COnlineScreen3AC0C0 g_screenTos;
+typedef void (CB3OnlineLoginToLobbyPage::*PFN_FreeBuffers)();
+PFN_FreeBuffers volatile g_keepFreeBuffers = &CB3OnlineLoginToLobbyPage::FreeBuffers;
+void CB3OnlineLoginToLobbyPage::Slot1() {}
+CB3OnlineLoginToLobbyPage g_screenTos;
 
 // Prompt callees hold an aligned local: their callers keep the stack aligned (the dead push ecx slot);
 // that needs two aligned caller functions and an aligned HarnessEntry (wave3-frontend-2 rule 4).
@@ -76,7 +76,7 @@ extern const float krBoxPixelWidth;      // 0x0056ECCC (defined by the source)
 static CVec2 g_tcPivot2;
 __declspec(noinline) void InitSecondSite()
 {
-    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init((const CVec2 *)g_onlEsc3[1], &g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], krBoxPixelWidth);
+    ((CB3ScrollBarComponent *)g_onlEsc3[2])->Init((const CVec2 *)g_onlEsc3[1], &g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], krBoxPixelWidth);
 }
 // esc188: OnlineTermsShow 0xA52F0 is called from its own helper with a dead double (CONV_ALIGN_NEED), not
 // under ONL_ALIGNED_FRAME's CVec2: a CVec2 anywhere above it re-homes SetHelp's help=EBX onto the stack (esc57)
@@ -167,13 +167,13 @@ bool CNetComms::VoiceInit()
 // p378: PollTermsText (0xA5AA0) callees.
 #include "game/raceobj.h"
 #include "common/conv.h"
-// 0xD03D0 C_vt_003AB498::Release (slot 1, called directly): this=ECX, calls out.
-void C_vt_003AB498::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[20] = 1; }
+// 0xD03D0 CB3PageTextComponent::Release (slot 1, called directly): this=ECX, calls out.
+void CB3PageTextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[20] = 1; }
 // 0xD0560 ScrollUp: this=ECX, returns AL.  0xD0440 ScrollDown: this=EAX, returns AL.
-bool C_vt_003AB498::ScrollUp() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); return g_onlSink[21] != 0; }
+bool CB3PageTextComponent::ScrollUp() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); return g_onlSink[21] != 0; }
 #include "common/leafclob.h"
 // esc151: reads two members first like the real body (this=EAX; the plain store gave ECX, standinaudit DIFF).
-bool C_vt_003AB498::ScrollDown()
+bool CB3PageTextComponent::ScrollDown()
 {
     ONL_ALIGNED_FRAME();
     int a = ((int *)this)[12], b = ((int *)this)[13];
@@ -182,8 +182,8 @@ bool C_vt_003AB498::ScrollDown()
     LEAF_CLOBBER();     // esc186: a leaf in the game (was g_onlClob())
     return g_onlSink[23] != 0;
 }
-// 0xD06D0 C_vt_003AB4D8::NumRows (the shared body): this=EAX.
-int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+// 0xD06D0 CB3PassCodeComponent::NumRows (the shared body): this=EAX.
+int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
 char *g_lobbyRecord;
 // The lobby library (cdecl, outside LTCG).
 static void *volatile g_tosEsc[4];

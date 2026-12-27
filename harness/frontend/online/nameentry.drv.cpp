@@ -23,12 +23,12 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-void COnlineScreen3ABFAC::Slot1() {}
-COnlineScreen3ABFAC g_screenA, g_screenB;
+void CB3OnlineDupNameMenuPage::Slot1() {}
+CB3OnlineDupNameMenuPage g_screenA, g_screenB;
 // g_menuFlow is a member of a bigger object in the game: raw storage.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_abfacEscape[] = { g_menuFlowStorage };
 
 // CDDD0 holds an aligned local, so its callers keep the stack aligned (the dead push ecx slot;

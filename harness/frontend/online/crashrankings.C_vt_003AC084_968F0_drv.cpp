@@ -10,18 +10,18 @@
 #define ONL_SETTEXT_CAD00
 #define ONL_SETTEXT_ALIGN
 #include "online_standins.h"
-COnlineScreen3AC084 g_screen6E20;
-extern COnlineScreen3ABF84 g_screen9500;
-void COnlineScreen3ABF84::Slot1() {}
+CB3OnlineCrashRecordsMenuPage g_screen6E20;
+extern CB3OnlineCrashResultsPage g_screen9500;
+void CB3OnlineCrashResultsPage::Slot1() {}
 extern "C" char g_widgetMgrStorage[0x8000];
 extern char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 struct COnlinePlayerInput { char pad[0x188]; };
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 extern const float g_k395D54 = 140.0f;  // 0x00395D54
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 volatile int g_sinkP;
-void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
     ALIGN_NEED();
     g_sinkP = (int)screen;

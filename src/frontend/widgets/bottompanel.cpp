@@ -96,7 +96,7 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 // FUNCTION: 0x000d3af0
 // Opens the panels: m_0c is the upper one, m_14 the lower one. Outside the menus (g_session is not g_frontEnd) a copy of the
 // upper one (m_10) lies on the layer above. In phase 0 everything starts below the screen.
-bool C_vt_003AB4A0::Refresh()
+bool CB3PromptBarComponent::Refresh()
 {
     int panelLayer = m_layer;
     m_active = true;
@@ -144,10 +144,10 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
         d[i] = s[i];
 }
 
-// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@
+// FUNCTION: 0x000d3d00 ?Slot0@CB3PromptBarComponent@@
 // Slot 0: while the help bar is shown, raises the upper panel over the lower one (it slides while the screen opens or
 // closes, 2 to 4), else keeps both in one place. In the other phases it slides everything in from below.
-void C_vt_003AB4A0::Slot0(int arg)
+void CB3PromptBarComponent::Slot0(int arg)
 {
     switch (g_feFade.m_phase) {
     case 2:
@@ -178,7 +178,7 @@ void C_vt_003AB4A0::Slot0(int arg)
 }
 
 // FUNCTION: 0x000d3e40
-void C_vt_003AB4A0::Release()
+void CB3PromptBarComponent::Release()
 {
     int layer = m_layer;
     int textLayer = layer + 1;

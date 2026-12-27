@@ -1,4 +1,4 @@
-// CStatusTable: the game's shared memory buffers. Slot 0 (0x22F60) of the derived C_vt_003AAE48 allocates three blocks and lays them
+// CB3MemoryManager: the game's shared memory buffers. Slot 0 (0x22F60) of the derived CB3MemoryManagerXBox allocates three blocks and lays them
 // out as a list of CLock entries behind the vtable pointer; a loader takes an entry with TryAcquire(mode) and gets its buffer.
 // Entries are selected by (type, index) and by the table's mode (+0x984: 0, 1 or 2), so that the front end and the two race modes
 // share the same memory. Both methods are virtual and are reached only by tail jumps from derived overrides (0x23A64 and 0x23B6C).
@@ -14,7 +14,7 @@ enum
     kStatusDone = 2,
 };
 
-struct CStatusTable
+struct CB3MemoryManager
 {
     // +0x000 vptr. m_recXXX is the entry at +0xXXX. Owner -1 = any mode.
     CLock m_rec004;                     // +0x004 type 14: Data/Global.txd (game/gameobj.cpp)
@@ -56,7 +56,7 @@ struct CStatusTable
     // The base vtable (never emitted in the game) as the derived one 0x3AAE48 shows it: slot 2
     // 0x23800 calls Update, and slots 3, 4 and 6 tail-jump to TryLock (0x23994), SetDone (0x23A64)
     // and GetValue (0x23B6C). Slots 0, 1 and 5 are unknown.
-    virtual void V00();                         // 0x00022F60 (the derived C_vt_003AAE48::V00; CB3Game::Init calls it directly, this=ECX)
+    virtual void V00();                         // 0x00022F60 (the derived CB3MemoryManagerXBox::V00; CB3Game::Init calls it directly, this=ECX)
     virtual void V01();
     virtual void Update();                      // slot 2, 0x00018BD0 (this=ECX; game/locks.cpp)
     virtual int  TryLock(int type, int index);  // slot 3, 0x00019110 (this=ECX, ret 8; game/locks.cpp)
@@ -66,6 +66,6 @@ struct CStatusTable
 
     bool SetMode(int newMode);                  // 0x000190F0 (this=EAX, mode=ECX; game/locks.cpp)
 };
-typedef char CStatusTable_size_check[sizeof(CStatusTable) == 0x98C ? 1 : -1];
+typedef char CStatusTable_size_check[sizeof(CB3MemoryManager) == 0x98C ? 1 : -1];
 
 #endif

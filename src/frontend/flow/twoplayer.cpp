@@ -1,4 +1,4 @@
-// Menu-flow state of the game for two players on one console (C_vt_003AC1D4, g_menuFlow+0x100): the players' names, the
+// Menu-flow state of the game for two players on one console (CB3TwoPlayerModeSelectState, g_menuFlow+0x100): the players' names, the
 // kind of game, then the event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -58,11 +58,11 @@ void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self);   // 0x6C700 (below)
 
 void FlowStepDEnter(CFlowSel1D4 *self);   // FlowStepD's twin, below
 
-// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z
+// FUNCTION: 0x0006c410 ?OnMessage@CB3TwoPlayerModeSelectState@@UAEXHHHH@Z
 // Entering the state opens the menu of the kinds of game (or, coming back with c = 3, the screen for choosing the
 // event); results come from that menu, from the event screens and from the keyboard for the names. m_18 is the
 // step: 0 the names, 1 the menu, 2 the event. The enter arm must call FlowStepDEnter, not FlowStepD (0x6C5EE).
-void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
+void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     CFlowSel1D4 *self = (CFlowSel1D4 *)this;
@@ -171,7 +171,7 @@ void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self)
 }
 
 // FUNCTION: 0x0006c720
-// Clears the tour pick and refills the five-item screen C_vt_003ABE2C (g_screenMgr+0x30D0) for the
+// Clears the tour pick and refills the five-item screen CB3MultiplayerModeSelectPage (g_screenMgr+0x30D0) for the
 // current front-end mode, then opens it.
 void FlowStepD(CFlowSel1D4 *self)
 {
@@ -185,7 +185,7 @@ void FlowStepD(CFlowSel1D4 *self)
     g_fe_55C44C[1] = 0;
     g_fe_55C44C[2] = 0;
     g_fe_55C44C[3] = 4;
-    C_vt_003ABE2C *s = &g_screenMgr.m_s30D0;
+    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_s30D0;
     s->Reset();
     g_fe_559F70[0] = 0;
     g_fe_559F70[1] = 0;
@@ -248,7 +248,7 @@ void FlowStepDEnter(CFlowSel1D4 *self)
     g_fe_55C44C[1] = 0;
     g_fe_55C44C[2] = 0;
     g_fe_55C44C[3] = 4;
-    C_vt_003ABE2C *s = &g_screenMgr.m_s30D0;
+    CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_s30D0;
     s->Reset();
     g_fe_559F70[0] = 0;
     g_fe_559F70[1] = 0;

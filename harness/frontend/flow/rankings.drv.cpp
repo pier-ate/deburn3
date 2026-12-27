@@ -6,7 +6,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -32,7 +32,7 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 }
 
 // 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
-bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_STACK(titleId);
     CONV_STACK_THIS();
@@ -77,7 +77,7 @@ bool CLobbyClient::CloseRankQuery()
 }
 
 // 0xAF4D0: this on the stack (ret 4).
-bool COnlineScreen3ABDEC::Activate()
+bool CB3OnlineRankingsMenuPage::Activate()
 {
     CONV_STACK_THIS();
     g_sink[1] = (int)this;
@@ -87,7 +87,7 @@ bool COnlineScreen3ABDEC::Activate()
 }
 
 // 0x967D0: this=EAX, vehicle on the stack (ret 8).
-bool COnlineScreen3AC084::Activate(CgsID vehicle)
+bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
 {
     g_sink[2] = (int)this;
     g_sink[3] = (int)vehicle;
@@ -97,7 +97,7 @@ bool COnlineScreen3AC084::Activate(CgsID vehicle)
 }
 
 // 0xB4650: this=EAX, vehicle on the stack (ret 8).
-bool COnlineScreen6E20::Open(CgsID vehicle)
+bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
 {
     g_sink[4] = (int)this;
     g_sink[5] = (int)vehicle;
@@ -131,32 +131,32 @@ bool COnlineScreenSelection::Func_B2520()
 
 void COnlineScreenSelection::Slot0() {}
 void COnlineScreenSelection::Slot1() {}
-void COnlineScreen6E20::Slot0() {}
-void COnlineScreen6E20::Slot1() {}
-void COnlineScreen3AC084::Slot0() {}
-void COnlineScreen3AC084::Slot1() {}
-void COnlineScreen3ABDEC::Slot0() {}
-void COnlineScreen3ABDEC::Slot1() {}
+void CB3OnlineTrackRecordsMenuPage::Slot0() {}
+void CB3OnlineTrackRecordsMenuPage::Slot1() {}
+void CB3OnlineCrashRecordsMenuPage::Slot0() {}
+void CB3OnlineCrashRecordsMenuPage::Slot1() {}
+void CB3OnlineRankingsMenuPage::Slot0() {}
+void CB3OnlineRankingsMenuPage::Slot1() {}
 
-C_vt_003AC108 g_state6D8;
+CB3OnlineRankingsState g_state6D8;
 
 bool FlowState108_6F760(int result);
-bool FlowState108_6F700(int result, C_vt_003AC108 *state);
-bool FlowState108_6F620(int result, C_vt_003AC108 *state);
-bool FlowState108_6F690(int result, C_vt_003AC108 *state);
-bool FlowState108_6F470(C_vt_003AC108 *state, int result);
-bool FlowState108_6F500(int result, C_vt_003AC108 *state);
-bool FlowState108_6F350(int result, C_vt_003AC108 *state);
-bool FlowState108_6F590(int result, C_vt_003AC108 *state);
-bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
+bool FlowState108_6F700(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F620(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F690(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F470(CB3OnlineRankingsState *state, int result);
+bool FlowState108_6F500(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F350(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F590(int result, CB3OnlineRankingsState *state);
+bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state);
 
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     CgsID v = g_sink[b];
     OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
-    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
-    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v);
-    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 1);
+    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v);
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 1);
     OnlineSettingsOpen(&g_screenMgr.m_s6E40, b, v + 2);
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
 }
@@ -165,15 +165,15 @@ static __declspec(noinline) void ExtraCallerB(int b)
     CgsID v = g_sink[b + 2];
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
     OnlineSettingsOpen(&g_screenMgr.m_s6E40, b + 1, v);
-    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 3);
-    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v + 4);
-    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 3);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v + 4);
+    reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
     OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
 {
-    C_vt_003AC108 *s = &g_state6D8;
+    CB3OnlineRankingsState *s = &g_state6D8;
     switch (sel) {
     case 0: return FlowState108_6F760(b);
     case 1: return FlowState108_6F700(b, s);

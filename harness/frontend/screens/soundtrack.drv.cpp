@@ -21,15 +21,15 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 int SongFlagsToChoice(unsigned flags);
 void ApplySongOptions();
-void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
-void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
-void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen);
-void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);
-void __stdcall Func_84570(C_vt_003ABED4 *screen);
-void C_vt_003ABED4_Layout(C_vt_003ABED4 *screen);
+void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song);
+void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);
+void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);
 volatile int g_drvSink;
 
-C_vt_003ABED4 g_screen;
+CB3MyBurnoutSettingsEATraxPage g_screen;
 extern const int g_soundtrackModeTextIds[2];
 extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
@@ -55,13 +55,13 @@ void CB3BackgroundComponent::FadeTo(float target)
 // isn't known aligned): call it from a function reached through a pointer, likewise.
 // The screen lives in g_screenMgr in the game, whose address escapes: Activate's stores through
 // `this` may alias the front-end globals, so pass a screen LTCG can't see through. (dds1, from ddc)
-C_vt_003ABED4 *volatile g_activateScreen = &g_screen;
+CB3MyBurnoutSettingsEATraxPage *volatile g_activateScreen = &g_screen;
 static __declspec(noinline) void ActivateCaller() { g_activateScreen->Activate(); }   // 0x696BB: this=EBX
 void (*volatile g_activateCaller)() = ActivateCaller;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenI12 *s = &g_screen;
-    g_screen.C_vt_003ABED4::Slot0();
+    g_screen.CB3MyBurnoutSettingsEATraxPage::Slot0();
     s->Slot1();
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);

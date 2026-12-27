@@ -1,4 +1,4 @@
-// The car-unlock screen (C_vt_003ABFF4, g_screenMgr+0x37D0): the new car turning in the showroom, with its name, its
+// The car-unlock screen (CB3CarAwardPage, g_screenMgr+0x37D0): the new car turning in the showroom, with its name, its
 // description and two sound streams, an intro and the sound under the car.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -115,7 +115,7 @@ static __forceinline void SetMusicMode(int mode)
     }
 }
 
-// The car-unlock screen (this = C_vt_003ABFF4 at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
+// The car-unlock screen (this = CB3CarAwardPage at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
 // FlowStepA (flow/awards.cpp) declares the same one-method view.
 struct CCarUnlockScreen
 {
@@ -236,7 +236,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 // FUNCTION: 0x000714a0
 // Per-frame update: plays the second stream while m_w60C0.m_0c is 0 and the first one after that; once the
 // texts have run their time it shows the accept prompt, and accept leaves.
-void C_vt_003ABFF4::Slot0()
+void CB3CarAwardPage::Slot0()
 {
     CMovieGainsView *v = (CMovieGainsView *)this;
     if (!g_widgetMgr.m_w60C0.m_0c) {
@@ -274,7 +274,7 @@ void C_vt_003ABFF4::Slot0()
 
 // FUNCTION: 0x000715f0
 // Leaving: stops and releases both streams and puts the music back to mode 1.
-void C_vt_003ABFF4::Slot1()
+void CB3CarAwardPage::Slot1()
 {
     CMovieGainsView *v = (CMovieGainsView *)this;
     v->m_stream4->Stop();

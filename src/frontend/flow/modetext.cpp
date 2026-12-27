@@ -1,4 +1,4 @@
-// Menu-flow state that only shows the screen at g_screenMgr+0xD1C (C_vt_003AC1D8, g_menuFlow+0x228).
+// Menu-flow state that only shows the screen at g_screenMgr+0xD1C (CB3ReplayState, g_menuFlow+0x228).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +40,7 @@
 #include "track/series.h"
 
 // FUNCTION: 0x0006c180
-void C_vt_003AC1D8::OnMessage(int msg, int a, int b, int c)
+void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

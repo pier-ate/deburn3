@@ -5,7 +5,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -16,7 +16,7 @@ CB3Game g_game;
 // 0x7E960 stand-in: screen on the stack, ret 4; calls out.
 static void (*volatile g_clob7E960)();
 static volatile int g_sink7E960[4];
-bool C_vt_003ABE5C::Activate()
+bool CB3MyBurnoutProfilePage::Activate()
 {
     CONV_STACK_THIS();
     g_clob7E960();
@@ -24,7 +24,7 @@ bool C_vt_003ABE5C::Activate()
     return true;
 }
 
-C_vt_003AC114 g_state338;
+CB3MyBurnoutProfileState g_state338;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

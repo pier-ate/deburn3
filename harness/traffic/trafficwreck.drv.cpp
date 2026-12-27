@@ -22,9 +22,9 @@ typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, Func_120800, PFN_120800);
 
 // q30x: slots 1 and 3 of the table 0x3B11EC (debug/entitymgr_types.h g_vtPoolCar): their addresses are taken.
-typedef void (C_vt_003B11EC::*PFN_1213A0)();
-PIN_METHOD(C_vt_003B11EC, Func_1213A0, PFN_1213A0);
-PIN_METHOD(C_vt_003B11EC, Func_1213B0, PFN_1213A0);
+typedef void (CB3TrafficPhysics::*PFN_1213A0)();
+PIN_METHOD(CB3TrafficPhysics, Func_1213A0, PFN_1213A0);
+PIN_METHOD(CB3TrafficPhysics, Func_1213B0, PFN_1213A0);
 
 // The engine step is reached from unaligned callers (0x11BE50, 0x11ECF0): no aligned frame in HarnessEntry (R7d).
 static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int arg, float rpm)
@@ -34,7 +34,7 @@ static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int ar
 
 static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int arg, float rpm);
 
-void __fastcall PoolCarUpdate(CCarView *self, int, float dt);      // 0x120F30 (slot 0 of C_vt_003B11EC; p561)
+void __fastcall PoolCarUpdate(CCarView *self, int, float dt);      // 0x120F30 (slot 0 of CB3TrafficPhysics; p561)
 // esc464: a vtable slot in the game, so its address is taken and the declared convention (ECX) holds; with the
 // tow link drafted (aligned frame) the unpinned copy took this in EAX.
 PIN_FUNC(PoolCarUpdate);

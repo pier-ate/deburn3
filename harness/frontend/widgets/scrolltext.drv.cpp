@@ -4,8 +4,8 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
-void C_vt_003AB498::Slot0(int arg) {}
-C_vt_003AB498 g_w498;
+void CB3PageTextComponent::Slot0(int arg) {}
+CB3PageTextComponent g_w498;
 // esc399 probe: escape the text-box border so stores through sprite pointers may alias it.
 extern CVec2 s_border;
 void *volatile g_w498BorderEscape[] = { &s_border };
@@ -15,7 +15,7 @@ void *volatile g_w498BorderEscape[] = { &s_border };
 int AlignedCaller(CFeWidget *w, int n)
 {
     FE_ALIGNED_FRAME();
-    C_vt_003AB498 *box = (C_vt_003AB498 *)((char *)&g_w498 + n);
+    CB3PageTextComponent *box = (CB3PageTextComponent *)((char *)&g_w498 + n);
     w->Release();
     box->PlaceCursor();
     if (box->ScrollUp())                // ecx = box
@@ -27,7 +27,7 @@ int AlignedCaller(CFeWidget *w, int n)
 int AlignedCaller2(int n)
 {
     FE_ALIGNED_FRAME();
-    C_vt_003AB498 *box = (C_vt_003AB498 *)((char *)&g_w498 + n * 2);
+    CB3PageTextComponent *box = (CB3PageTextComponent *)((char *)&g_w498 + n * 2);
     box->PlaceCursor();
     if (box->ScrollDown())
         return 3;

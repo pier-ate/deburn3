@@ -1,4 +1,4 @@
-// Menu-flow state of the choice of the songs (C_vt_003AC184, g_menuFlow+0x3E0).
+// Menu-flow state of the choice of the songs (CB3MyBurnoutSettingsEATraxState, g_menuFlow+0x3E0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,9 +26,9 @@
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x00069660
-// Shows screen C_vt_003ABED4 (g_screenMgr+0x18F0) with its options cleared; results 1 and 3
+// Shows screen CB3MyBurnoutSettingsEATraxPage (g_screenMgr+0x18F0) with its options cleared; results 1 and 3
 // both lead back to state +0x3C8.
-void C_vt_003AC184::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

@@ -1,4 +1,4 @@
-// Menu-flow state of the extras (C_vt_003AC138, g_menuFlow+0x318): the menu, and a screen or film for the chosen entry;
+// Menu-flow state of the extras (CB3MyBurnoutRewardsState, g_menuFlow+0x318): the menu, and a screen or film for the chosen entry;
 // m_phase says which one is open.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -29,7 +29,7 @@
 
 // FUNCTION: 0x000692b0
 // ExtrasList().Close() (0x813B0) opens the menu, in spite of its name.
-void C_vt_003AC138::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:
@@ -60,7 +60,7 @@ void C_vt_003AC138::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00069340
 // A result from the list: "accept" opens the entry's screen, "back" returns to state +0x138.
 // `m_phase = 1` must stand once, after the switch.
-void C_vt_003AC138::ResultMenu(int b)
+void CB3MyBurnoutRewardsState::ResultMenu(int b)
 {
     CONV_STACK_THIS();                  // ONLY-MATCHING
     if (b != 0) {
@@ -91,7 +91,7 @@ void C_vt_003AC138::ResultMenu(int b)
 
 // FUNCTION: 0x000693f0
 // A result of the entry's screen: back to the menu, or (entry 0) plays the chosen film. Case 3 must stand first.
-void C_vt_003AC138::ResultSub(int b)
+void CB3MyBurnoutRewardsState::ResultSub(int b)
 {
     switch (b) {
     case 3:
@@ -110,7 +110,7 @@ void C_vt_003AC138::ResultSub(int b)
 
 // FUNCTION: 0x00069440
 // The film is over: back to the entry's screen. The odd form of the test must stay.
-void C_vt_003AC138::ResultMovie(int b)
+void CB3MyBurnoutRewardsState::ResultMovie(int b)
 {
     if (b == 0 || (b > 1 && b <= 3)) {
         m_phase = 0;

@@ -10,7 +10,7 @@ static volatile int g_sink[8];
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -22,8 +22,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 CFrontEndRequest g_frontEndRequest;
 void *volatile g_escape[] = { &g_frontEndRequest };
 
-// 0x7AC40 C_vt_003AC05C::Activate: this on the stack, ret 4.
-bool C_vt_003AC05C::Activate()
+// 0x7AC40 CB3MyBurnoutAutoSavePage::Activate: this on the stack, ret 4.
+bool CB3MyBurnoutAutoSavePage::Activate()
 {
     CONV_STACK_THIS();
     g_clob();
@@ -31,16 +31,16 @@ bool C_vt_003AC05C::Activate()
     return true;
 }
 
-// 0x7ADF0 C_vt_003ABFBC::Activate: this=EAX, calls out.
-bool C_vt_003ABFBC::Activate()
+// 0x7ADF0 CB3MyBurnoutDevelopmentPage::Activate: this=EAX, calls out.
+bool CB3MyBurnoutDevelopmentPage::Activate()
 {
     g_sink[1] = (int)this;
     g_clob();
     return true;
 }
 
-C_vt_003AC168 g_state460;
-C_vt_003AC134 g_state3B0;
+CB3MyBurnoutAutoSaveState g_state460;
+CB3MyBurnoutDevelopmentState g_state3B0;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {

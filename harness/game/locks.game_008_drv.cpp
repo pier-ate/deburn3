@@ -3,9 +3,9 @@
 // forwards the rest to the base (0x23B68: mov [esp+4],edx; jmp 0x196F0).
 #include "game/statustable.h"
 
-struct CModeStatus : CStatusTable
+struct CModeStatus : CB3MemoryManager
 {
-    char m_pad[0x994 - sizeof(CStatusTable)];
+    char m_pad[0x994 - sizeof(CB3MemoryManager)];
     int  m_994;
     char m_pad2[0x9a4 - 0x998];
     int  m_9a4;
@@ -28,12 +28,12 @@ struct CModeStatus : CStatusTable
                 return m_9b4;
             return m_9a4;
         }
-        return CStatusTable::GetValue(type);
+        return CB3MemoryManager::GetValue(type);
     }
 };
 extern CModeStatus g_status;
 
-extern "C" __declspec(dllexport) int HarnessEntry_game_008(CStatusTable *t, int type)
+extern "C" __declspec(dllexport) int HarnessEntry_game_008(CB3MemoryManager *t, int type)
 {
     return t->GetValue(type);
 }

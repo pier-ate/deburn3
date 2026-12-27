@@ -98,10 +98,10 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z
+// FUNCTION: 0x000d0150 ?Setup@CB3PageTextComponent@@QAE_NPBUCVec2f@@0PBGH@Z
 // Opens the box at `pos`, `size` large, with `text`. The text stands under a node that cuts it off at the edges; there is no
 // bar yet. `pivot` must be declared before `anchor`.
-bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
@@ -145,7 +145,7 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
 
 // FUNCTION: 0x000d03d0
 // Slot 1: closes the box.
-void C_vt_003AB498::Release()
+void CB3PageTextComponent::Release()
 {
     m_active = false;
     g_feFade.m_texDict.Free(m_layer + 1, m_text);
@@ -163,7 +163,7 @@ void C_vt_003AB498::Release()
 // FUNCTION: 0x000d0440
 // Moves the bar down by a line, or the text up once the bar is at the bottom. Returns false at the end of the text. The goto
 // must stay.
-bool C_vt_003AB498::ScrollDown()
+bool CB3PageTextComponent::ScrollDown()
 {
     CFeSpriteDef *text = m_text;
     CFeSpriteDef *frame = m_frame;
@@ -198,7 +198,7 @@ bool C_vt_003AB498::ScrollDown()
 
 // FUNCTION: 0x000d0560
 // Moves the bar up by a line, or the text down once the bar is at the top. Returns false at the beginning of the text.
-bool C_vt_003AB498::ScrollUp()
+bool CB3PageTextComponent::ScrollUp()
 {
     float step = krWindowRowTotalHeight;
     float y = m_cursorY - step;
@@ -223,7 +223,7 @@ bool C_vt_003AB498::ScrollUp()
 
 // FUNCTION: 0x000d0610
 // Puts the bar on the current line; makes it first if there is none.
-void C_vt_003AB498::PlaceCursor()
+void CB3PageTextComponent::PlaceCursor()
 {
     int root = g_feFade.m_texDict.m_textureId;
     if (!m_cursor)

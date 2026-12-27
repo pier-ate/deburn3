@@ -53,9 +53,9 @@ extern CFeTextBoxParams g_feTextBoxParams;
 void *volatile g_w010Escape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_texDict.m_textureId, &g_feTextBoxParams, &g_feFade, &g_textBank,
                                   &g_graphicsManager.m_font };
 
-void C_vt_003AB550::Slot0(int arg) {}
-C_vt_003AB590 g_w590;
-C_vt_003AB550 g_w550;
+void CB3TextComponent::Slot0(int arg) {}
+CB3TableSelectComponent g_w590;
+CB3TextComponent g_w550;
 
 // esc36: 0xED960 (Slot0) is only reached through the vtable and realigns as a provider, so it is called
 // from the non-aligned HarnessEntry; the aligned frame (+provider) that gives EDA80 its aligned entry

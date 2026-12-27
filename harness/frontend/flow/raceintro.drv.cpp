@@ -5,7 +5,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -21,10 +21,10 @@ struct CPinnedHelper { void Touch(); };
 void CPinnedHelper::Touch() { g_sink722C0[3] = (int)this; g_clob722C0(); }
 typedef void (CPinnedHelper::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedHelper::Touch;
-// 0x722C0 C_vt_003AC054::Open (this=ECX, canRestart=AL, b on the stack, ret 4).
-bool C_vt_003AC054::Open(bool canRestart, bool b)
+// 0x722C0 CB3ChallengeInfoPage::Open (this=ECX, canRestart=AL, b on the stack, ret 4).
+bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 {
-    C_vt_003AC054 *screen = this;
+    CB3ChallengeInfoPage *screen = this;
     CONV_STACK(b);
     g_clob722C0();
     screen->m_04 = b;
@@ -40,7 +40,7 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     return true;
 }
 
-C_vt_003AC124 g_state1C8;
+CB3ChallengeInfoState g_state1C8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)
 {

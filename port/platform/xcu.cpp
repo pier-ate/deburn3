@@ -55,7 +55,7 @@ static bool Construct(unsigned initialiser)
         new (PortXbeAddress(0x559390)) CScreenMgr;
         return true;
     case 0x26B320:   // mov eax,0x567170; jmp 0x64230: g_menuFlow
-        new (PortXbeAddress(0x567170)) CMenuFlow;
+        new (PortXbeAddress(0x567170)) CB3MenuFlowFSM;
         return true;
     case 0x2B7CD0:   // mov ebx,0x572980; call 0xFC3D0: g_netSession
         ((CNetSession *)PortXbeAddress(0x572980))->Func_FC3D0();
@@ -85,7 +85,7 @@ static bool Construct(unsigned initialiser)
         // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
         // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
         // (EntityMgr_LoadStep): give it the real class's port vtable (default-init: only the vptr is written)
-        new (PortXbeAddress(0x739C60)) C_vt_003B122C;
+        new (PortXbeAddress(0x739C60)) CB3CrashScore;
         return true;
     }
     return false;

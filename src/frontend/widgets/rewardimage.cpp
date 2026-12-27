@@ -1,4 +1,4 @@
-// The large picture of a collected reward on the screens C_vt_003AC03C and C_vt_003AC004: bright if the player has it, dark
+// The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark
 // if not. Also the texts that go with it. There are three kinds of rewards (`mode` 0 to 2) with ten entries each.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
@@ -80,7 +80,7 @@ const unsigned short *ModeTextOn(int index, int mode)
 // FUNCTION: 0x000d61e0
 // The text while the player does not have it. In mode 0 that is one of the texts made by BuildMilestoneTexts (+0x18). For
 // other modes the result has no meaning; the code at the end must stay.
-const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
+const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget)
 {
     CONV_STACK(widget);
     switch (mode) {
@@ -93,8 +93,8 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     case 3 :
         return g_textBank->strings[g_modeTextIds3[index]];
     }
-    C_vt_003AB570 *tmp1;
-    C_vt_003AB570 *tmp2 = tmp1;
+    CB3RewardImageComponent *tmp1;
+    CB3RewardImageComponent *tmp2 = tmp1;
     tmp1 = widget;
     return (const unsigned short *)(tmp2);
 }
@@ -102,7 +102,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
 // FUNCTION: 0x000d6250
 // Writes the ten texts that say what is needed for a reward of mode 0, with the number from g_milestoneNeed. Their text ids
 // follow the ten of g_modeTextIdsOn0. Does nothing if they are there already.
-void C_vt_003AB570::BuildMilestoneTexts()
+void CB3RewardImageComponent::BuildMilestoneTexts()
 {
     const unsigned short **slots = (const unsigned short **)((char *)this + 0x18);
     if (*slots)
@@ -128,7 +128,7 @@ void C_vt_003AB570::BuildMilestoneTexts()
 }
 
 // Must stay a wrapper: a direct call from Func_D6320 changes the registers of WStrFormat.
-static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
+static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 {
     w->BuildMilestoneTexts();
 }
@@ -136,7 +136,7 @@ static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
 // FUNCTION: 0x000d6320
 // Shows picture `index` of kind `mode`, dark if `c` is set. `a` 0: at the right, else in the middle of the screen. Mode 1 is
 // 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_0c is never allocated here.
-bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
+bool CB3RewardImageComponent::Func_D6320(int a, int index, int c, int mode)
 {
     BuildMilestoneTextsW(this);
     m_active = true;
@@ -197,7 +197,7 @@ half:
 }
 
 // FUNCTION: 0x000d65b0
-void C_vt_003AB570::Release()
+void CB3RewardImageComponent::Release()
 {
     m_active = false;
     if (m_0c) {

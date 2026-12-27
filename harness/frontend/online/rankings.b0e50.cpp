@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF9C::Func_B0E50 (0xB0E50), p355_fron.
+// Stand-ins for the callees of CB3OnlineRecordsDisplayMenuPage::Func_B0E50 (0xB0E50), p355_fron.
 #include "frontend/online/rankings.h"
 #include "net/netsession_min.h"
 #include "cg1/lobbyclient.h"

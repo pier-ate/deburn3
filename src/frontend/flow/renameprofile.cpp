@@ -1,4 +1,4 @@
-// Menu-flow state of changing the profile's name (C_vt_003AC1DC, g_menuFlow+0x380).
+// Menu-flow state of changing the profile's name (CB3MyBurnoutProfileRenameState, g_menuFlow+0x380).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,9 +26,9 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00068c50
-// Shows screen C_vt_003AC09C (g_screenMgr+0x180C) and forwards the keyboard's results back to it (0x1B typed, 0x1A
+// Shows screen CB3MyBurnoutProfileRenamePage (g_screenMgr+0x180C) and forwards the keyboard's results back to it (0x1B typed, 0x1A
 // left). Case 0x19 probably held code in the original that the compiler dropped; it must stay.
-void C_vt_003AC1DC::OnMessage(int msg, int a, int b, int c)
+void CB3MyBurnoutProfileRenameState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

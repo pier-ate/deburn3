@@ -3,7 +3,7 @@
 
 // FUNCTION: 0x00022520
 // Polls the save device; the result reuses the message argument as its out-parameter.
-void C_vt_003AADEC::OnMessage(int msg, int context, int a, int b)
+void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {

@@ -19,13 +19,13 @@ CB3Game     g_game;
 unsigned int g_2dBatchCount;
 
 // p419_mix: BreakerAddHit (0x17E150) globals.
-C_vt_003B122C g_breakerObj;
+CB3CrashScore g_breakerObj;
 char         g_hitCar[0x10];
 void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_game.crashSetup2P };
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
-bool C_vt_003B122C::Init() { g_opaque(); return true; }   // 0x17D790 (real body in crashcount.cpp)
+bool CB3CrashScore::Init() { g_opaque(); return true; }   // 0x17D790 (real body in crashcount.cpp)
 // 0x17E2F0 Draw is the real body (src); its callees:
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };

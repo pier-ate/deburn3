@@ -1,4 +1,4 @@
-// Menu-flow state of the language screen (C_vt_003AC1B4).
+// Menu-flow state of the language screen (CB3LanguageSelectState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,9 +29,9 @@
 const float krLanguageScreenIdleSeconds = 10.0f;
 
 // FUNCTION: 0x000677b0
-// The language screen (C_vt_003AC034, g_screenMgr+0x3200). Leaves for +0xC0 when a language is
+// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Leaves for +0xC0 when a language is
 // picked or after ten idle seconds.
-void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c)
+void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:

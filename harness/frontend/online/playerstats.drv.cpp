@@ -31,8 +31,8 @@ extern float g_fe_56F208, g_fe_56F1F4;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
 void *volatile g_acEscape[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_feFade.m_white, &g_graphicsManager.m_font };
 
-void COnlineScreen3AC094::Slot1() {}
-COnlineScreen3AC094 g_screenList;
+void CB3OnlinePlayerStatsPage::Slot1() {}
+CB3OnlinePlayerStatsPage g_screenList;
 
 // 0x1C3750 / 0x1C4750: only their addresses are stored in the rows.
 struct CFeStyledCell; struct CFeIconXform;
@@ -76,7 +76,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
 extern "C" __declspec(dllexport) void HarnessEntry(int k)
 {
     if (k == 2) {
-        COnlineScreen3AC094 *s = &g_screenList;
+        CB3OnlinePlayerStatsPage *s = &g_screenList;
         s->Slot0();
     } else if (k == 3)
         g_screenList.Func_AE800();

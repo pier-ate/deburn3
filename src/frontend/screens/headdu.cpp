@@ -1,4 +1,4 @@
-// The language screen (C_vt_003AC034, g_screenMgr+0x3200). Picks English, German or Spanish and loads that language's
+// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Picks English, German or Spanish and loads that language's
 // Data/Global??.bin (the text bank) and Data/Head??.bin.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -81,7 +81,7 @@ bool CB3Game::SetHeadBank(void *data)
 // FUNCTION: 0x000774b0
 // Becomes the current screen and asks for a language, starting on the console's. The backdrop must be opened with
 // the inline OpenBackground.
-bool C_vt_003AC034::Activate()
+bool CB3LanguageSelectPage::Activate()
 {
     SetCurrentScreen(this);
     g_frontEnd.Func_154A0();
@@ -120,7 +120,7 @@ bool C_vt_003AC034::Activate()
 // FUNCTION: 0x000776d0
 // Waits for the choice, loads the language's two files into the buffers that are there already and leaves when both
 // have been read. `m_chosen = true` must stand in each of the three arms.
-void C_vt_003AC034::Slot0()
+void CB3LanguageSelectPage::Slot0()
 {
     const char *globalName;
     const char *headName;
@@ -183,7 +183,7 @@ void C_vt_003AC034::Slot0()
 }
 
 // FUNCTION: 0x000778c0
-void C_vt_003AC034::Slot1()
+void CB3LanguageSelectPage::Slot1()
 {
     m_state = 0x18;
 }

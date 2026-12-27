@@ -42,8 +42,8 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
     return 0;
 }
 PIN_FUNC(XLaunchNewImageA);
-// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+// 0xD1660 CB3ProfileMessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -78,14 +78,14 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssClob();
     g_ssSink[25] = (int)dst + (int)fmt;
 }
-// 0xD1440 CB3MessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
-void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+// 0xD1440 CB3ProfileMessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3ProfileMessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 // 0xD5AD0 CB3PromptsComponent::Release (this=ECX).
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3ProfileMessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Slot0(int arg) {}
-// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
+// 0xD0890 CB3ProfileMessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+bool CB3ProfileMessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -108,9 +108,9 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
 
 CPopupView *volatile g_otherPopup;
 
-void C_vt_003AC0E8::Slot1() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
-static C_vt_003AC0E8 s_ac0e8;           // emits the vtable (Slot0 reached only through it)
-C_vt_003AC0E8 *volatile g_ac0e8 = &s_ac0e8;
+void CB3BootMemoryCardPage::Slot1() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
+static CB3BootMemoryCardPage s_ac0e8;           // emits the vtable (Slot0 reached only through it)
+CB3BootMemoryCardPage *volatile g_ac0e8 = &s_ac0e8;
 extern "C" __declspec(dllexport) void HarnessEntry(int id)
 {
     CPopupViewEx *p = (CPopupViewEx *)g_otherPopup;

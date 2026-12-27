@@ -1,4 +1,4 @@
-// h8w: the real body of CFeSprite::SetText (0xF68E0) for C_vt_003AB478::Func_B8BC0 (0xB8BC0), as h6w did for 0xCB5F0.
+// h8w: the real body of CFeSprite::SetText (0xF68E0) for CB3AwardTextComponent::Func_B8BC0 (0xB8BC0), as h6w did for 0xCB5F0.
 #include "core/inobject.h"
 #include "render/graphicsmgr.h"
 #include "../../../src/frontend/render/textsprites.cpp"

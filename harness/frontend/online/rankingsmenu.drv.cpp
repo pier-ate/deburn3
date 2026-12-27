@@ -18,8 +18,8 @@ extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 
-void COnlineScreen3ABDEC::Slot1() {}    // 0x20CD0, the shared empty function
-COnlineScreen3ABDEC g_screen6DBC;
+void CB3OnlineRankingsMenuPage::Slot1() {}    // 0x20CD0, the shared empty function
+CB3OnlineRankingsMenuPage g_screen6DBC;
 
 // The flow states call the activation with this on the stack and test AL.
 extern "C" __declspec(dllexport) int HarnessEntry(int n)

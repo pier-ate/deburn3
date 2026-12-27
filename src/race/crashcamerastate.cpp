@@ -27,21 +27,21 @@
 #include <xtl.h>
 
 // Raw views of fields that include/race/playerflow.h does not name.
-static inline unsigned char &FlowByte(CPlayerFlow *f, int off) { return *(unsigned char *)((char *)f + off); }
-static inline int &FlowInt(CPlayerFlow *f, int off)             { return *(int *)((char *)f + off); }
-static inline float &FlowFloat(CPlayerFlow *f, int off)         { return *(float *)((char *)f + off); }
+static inline unsigned char &FlowByte(CB3PlayerCameraManager *f, int off) { return *(unsigned char *)((char *)f + off); }
+static inline int &FlowInt(CB3PlayerCameraManager *f, int off)             { return *(int *)((char *)f + off); }
+static inline float &FlowFloat(CB3PlayerCameraManager *f, int off)         { return *(float *)((char *)f + off); }
 
 // CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self);
+void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 // FUNCTION: 0x00168FC0
 // Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
 // update it steps the partner flow through its two-stage restart (0x12 then 0x13) once the delay m_1c runs out.
 // The two Update transitions must each keep their own copy of the partner-flow restart.
-void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
+void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notification, int param)
 {
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg)
     {
     case STATEMSG_INIT:
@@ -62,12 +62,12 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
                 FlowInt(flow, 0xA94) = mode;
                 FlowInt(flow, 0xAA0) = 1;
                 FlowInt(flow, 0xAA4) = 1;
-                CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+                CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
                 FlowInt(flow, 0xA90) = 2;
                 FlowFloat(flow, 0xA88) = 0.5f;
                 FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
                 partner->m_flags &= ~(unsigned __int64)4;
-                partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+                partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
                 if (partner->m_c44)
                     partner->m_states[10]->Enter(partner->m_context);
                 partner->m_flags |= PLAYERFLOW_FLAG_400;
@@ -106,7 +106,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
         if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x12 && m_1c <= 0.0f)
         {
             flow->Func_167CE0(0x12);
-            CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+            CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             FlowInt(flow, 0xA90) = 0x12;
             FlowInt(flow, 0xA94) = 0x13;
             FlowInt(flow, 0xAA0) = 3;
@@ -114,7 +114,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
             FlowFloat(flow, 0xA88) = g_k3925A4;
             FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
             partner->m_flags &= ~(unsigned __int64)0x40000;
-            partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+            partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             if (partner->m_c44)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
@@ -123,7 +123,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
         }
         if (!flow->TestFlag(10) && FlowInt(flow, 0xA94) == 0x13 && m_1c <= 0.0f)
         {
-            CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+            CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             FlowInt(flow, 0xA90) = 0x13;
             FlowInt(flow, 0xA94) = 2;
             FlowInt(flow, 0xAA0) = 3;
@@ -131,7 +131,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
             FlowFloat(flow, 0xA88) = 1.0f;
             FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
             partner->m_flags &= ~(unsigned __int64)0x80000;
-            partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+            partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
             if (partner->m_c44)
                 partner->m_states[10]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
@@ -147,7 +147,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
 // FUNCTION: 0x00169390
 // Enters the crash state: seeds a random generator from the performance counter, picks a random
 // camera variant (0-11) for the flow, and starts the partner flow's sub-state 10 (the one at flow+0xA80).
-void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
+void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
 {
     __declspec(align(8)) LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
@@ -160,7 +160,7 @@ void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
     FlowByte(flow, 0x448) = cameraVariant;
     FlowByte(flow, 0x488) = cameraVariant;
     flow->Func_167CE0(0x11);
-    CPlayerFlow *partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+    CB3PlayerCameraManager *partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
     FlowInt(flow, 0xA90) = 0x11;
     FlowInt(flow, 0xA94) = 0x12;
     FlowInt(flow, 0xAA0) = 3;
@@ -168,7 +168,7 @@ void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
     FlowFloat(flow, 0xA88) = g_k3925A4;
     FlowInt(flow, 0xA84) = *(int *)((char *)partner + 0xC2C);
     partner->m_flags &= ~(unsigned __int64)0x20000;
-    partner = *(CPlayerFlow **)((char *)flow + 0xA80);
+    partner = *(CB3PlayerCameraManager **)((char *)flow + 0xA80);
     if (partner->m_c44)
         partner->m_states[10]->Enter(partner->m_context);
     partner->m_flags |= PLAYERFLOW_FLAG_400;

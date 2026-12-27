@@ -1,4 +1,4 @@
-// Stand-ins for C_vt_003ABF54::Slot0 (0x7F1E0) beyond saveprofile.menu.cpp: the save-flow helpers and
+// Stand-ins for CB3MyBurnoutProfileSavePage::Slot0 (0x7F1E0) beyond saveprofile.menu.cpp: the save-flow helpers and
 // widget calls it makes.
 #include "frontend/online/lobbypage.h"
 #include "frontend/onscreenkeyboard.h"
@@ -37,12 +37,12 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     g_kbSink[38] = flag;
     g_kbClob();
 }
-// 0xD0860 CB3MessageBoxComponent::Func_D0860: this=EBX, textId=EDX, four arguments on the stack, ret 0x10.
+// 0xD0860 CB3ProfileMessageBoxComponent::Func_D0860: this=EBX, textId=EDX, four arguments on the stack, ret 0x10.
 // esc420: the game's real body (a wrapper that forwards this=EBX to Func_D0890 with the text looked up);
 // the opaque stand-in had this=EAX/textId=ECX.
 static void __fastcall D0860Regs(int a, int b) { g_kbSink[39] = a + b; }
 PIN_FUNC(D0860Regs);
-void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, bool c)
+void CB3ProfileMessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(b);

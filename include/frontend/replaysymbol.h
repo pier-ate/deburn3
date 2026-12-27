@@ -1,4 +1,4 @@
-// Widget C_vt_003AB598 (g_widgetMgr+0x5B3C, size 0x1C): two icon sprites plus two sliding bars
+// Widget CB3ReplaySymbolComponent (g_widgetMgr+0x5B3C, size 0x1C): two icon sprites plus two sliding bars
 // that are hidden while the special-event link (g_special) is current.
 #ifndef FRONTEND_REPLAYSYMBOL_H
 #define FRONTEND_REPLAYSYMBOL_H
@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
-class C_vt_003AB598 : public CFeWidget
+class CB3ReplaySymbolComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xD6070 (update)

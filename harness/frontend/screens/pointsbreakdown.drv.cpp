@@ -21,8 +21,8 @@ bool CB3PostEventComponent::Func_E78B0(int mode)
     return true;
 }
 
-void C_vt_003ABF4C::Slot1() {}
-C_vt_003ABF4C g_screen;
+void CB3EventPointsPage::Slot1() {}
+CB3EventPointsPage g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int mode)
 {

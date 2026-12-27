@@ -38,12 +38,12 @@ inline float RacerSpeed(const CRacer *r)
     return *(const float *)((const char *)r + 0x64);
 }
 
-#include "race/flowstates.h"     // C_vt_003A964C
+#include "race/flowstates.h"     // CB3PlayerCameraStateReplay
 
 // FUNCTION: 0x00168d60
 // Re-arms the pick timer from the watched racer's speed (2*speed clamped to 15..50, divided by the speed,
 // at most 3 s) and watches the flow's own racer again (state 8, m_b80 clear).
-void C_vt_003A964C::PickNext(CPlayerFlow *flow)
+void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
 {
     const CRacer *racer = g_raceState.racers[flow->m_racer];
     float wait = ClampF(2.0f * RacerSpeed(racer), 15.0f, 50.0f);
@@ -64,9 +64,9 @@ void C_vt_003A964C::PickNext(CPlayerFlow *flow)
 }
 
 // FUNCTION: 0x00168e50
-void C_vt_003A964C::OnMessage(int msg, int context, int a, int b)
+void CB3PlayerCameraStateReplay::OnMessage(int msg, int context, int a, int b)
 {
-    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
     switch (msg) {
     case STATEMSG_ENTER:
         PickNext(flow);

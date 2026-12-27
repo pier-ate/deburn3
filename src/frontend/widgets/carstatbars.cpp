@@ -91,7 +91,7 @@ int CFeLobby::SlotIndex(int slot)
 extern CVec2 g_carCursorPos[2];         // 0x00570088
 
 // FUNCTION: 0x000beb80
-void C_vt_003AB578::Init()
+void CB3CarStatsComponent::Init()
 {
     Register(3);
     m_cur[0] = g_k3A69C4;
@@ -235,11 +235,11 @@ static __forceinline CVec2 CursorPlus(const CVec2 &t, const CVec2 &o)
     return r;
 }
 
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@
+// FUNCTION: 0x000bec10 ?Open@CB3CarStatsComponent@@
 // Opens the two bars, hidden at first: labels "TOP SPEED" and "WEIGHT" (texts 0x16E / 0x170), dark and white arrows, all
 // under one node (m_rootPos, which slides) and cut off by another (m_root: the strip at y = 384, 32 high). `b` keeps them
 // hidden for good.
-bool C_vt_003AB578::Open(bool b)
+bool CB3CarStatsComponent::Open(bool b)
 {
     m_active = true;
     m_0B = false;
@@ -301,7 +301,7 @@ bool C_vt_003AB578::Open(bool b)
 // FUNCTION: 0x000bf4c0
 // Takes the values of the shown car (0.1 to 1; 0.1 while there is none), and whether the bars should be seen at all: only
 // for an entry whose flag is 0 (probably a car the player owns).
-void C_vt_003AB578::RefreshTargets()
+void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_w60C0.m_slotB;
     unsigned char flag;
@@ -322,7 +322,7 @@ void C_vt_003AB578::RefreshTargets()
 // FUNCTION: 0x000bf5f0
 // Moves both bars towards their values, cuts the white pictures off after a whole number of tenths, and shows or hides
 // the three layers.
-void C_vt_003AB578::Update(float dt)
+void CB3CarStatsComponent::Update(float dt)
 {
     if (m_target[0] > m_cur[0]) {
         m_cur[0] = dt * krFillSpeed + m_cur[0];
@@ -372,7 +372,7 @@ __declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progres
 
 // FUNCTION: 0x000bf7f0
 // Slot 0: the bars rise into their strip while the menu opens (2) and sink while it closes (3). `arg` holds a float.
-void C_vt_003AB578::Slot0(int arg)
+void CB3CarStatsComponent::Slot0(int arg)
 {
     if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
         CVec2 p(kCursorRootPosition.x, (1.0f - g_feFade.m_progress) * kCursorRootSize.y);
@@ -384,7 +384,7 @@ void C_vt_003AB578::Slot0(int arg)
 
 // FUNCTION: 0x000bf860
 // Slot 1: closes the bars.
-void C_vt_003AB578::Release()
+void CB3CarStatsComponent::Release()
 {
     m_active = false;
     for (int i = 0; i < 2; i++) {

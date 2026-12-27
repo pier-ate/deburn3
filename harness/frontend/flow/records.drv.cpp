@@ -6,7 +6,7 @@
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
-#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
@@ -54,7 +54,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     return true;
 }
 
-C_vt_003AC1F4 g_state2C8;
+CB3MyBurnoutRecordsState g_state2C8;
 CChoiceView *volatile g_otherChoice;   // a second `this`, so the stand-in keeps it as a parameter
 CDetailView *volatile g_otherDetail;
 

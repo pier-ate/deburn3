@@ -52,7 +52,7 @@ public:
 // Slot2 = activate, Slot3 = format the line into a UTF16 buffer (passed as an int).
 
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
-class C_vt_003ABF24 : public CScreenItemI15
+class CB3CheatFunctionItem : public CScreenItemI15
 {
 public:
     void Slot0();
@@ -67,7 +67,7 @@ public:
 
 // size <= 0x18
 // A time entry (seconds, FLT_MAX = none), shown as mm:ss:hh.
-class C_vt_003ABF64 : public CScreenItemI15
+class CB3CheatTimeItem : public CScreenItemI15
 {
 public:
     void Slot0();                       // 0x77300
@@ -84,7 +84,7 @@ public:
 
 // size <= 0xc
 // A YES/NO entry.
-class C_vt_003AC01C : public CScreenItemI15
+class CB3CheatBoolItem : public CScreenItemI15
 {
 public:
     void Slot0();                       // 0x772A0
@@ -98,7 +98,7 @@ public:
 
 // size <= 0x18
 // An integer entry.
-class C_vt_003AC074 : public CScreenItemI15
+class CB3CheatIntItem : public CScreenItemI15
 {
 public:
     void Slot0();                       // 0x77220
@@ -122,7 +122,7 @@ struct CMenuItem
 };
 
 // The debug / cheat menu (at most 0x154 bytes).
-class C_vt_003ABF74 : public CScreen
+class CB3InGameCheatPage : public CScreen
 {
 public:
     void Slot0();                       // 0x76C90 (this in EBX)
@@ -134,16 +134,16 @@ public:
     void BuildList();                   // 0x76E80 (this EAX)
     void Apply();                       // 0x771D0 (this EAX)
 
-    C_vt_003ABF24   m_item04;   // +0x4
-    C_vt_003AC074   m_item14;   // +0x14
-    C_vt_003AC074   m_item2C;   // +0x2c
-    C_vt_003AC074   m_item44;   // +0x44
-    C_vt_003AC074   m_item5C;   // +0x5c
-    C_vt_003ABF64   m_item74;   // +0x74
-    C_vt_003AC01C   m_item8C;   // +0x8c
-    C_vt_003AC01C   m_item98;   // +0x98
-    C_vt_003AC01C   m_itemA4;   // +0xa4
-    C_vt_003AC01C   m_itemB0;   // +0xb0
+    CB3CheatFunctionItem   m_item04;   // +0x4
+    CB3CheatIntItem   m_item14;   // +0x14
+    CB3CheatIntItem   m_item2C;   // +0x2c
+    CB3CheatIntItem   m_item44;   // +0x44
+    CB3CheatIntItem   m_item5C;   // +0x5c
+    CB3CheatTimeItem   m_item74;   // +0x74
+    CB3CheatBoolItem   m_item8C;   // +0x8c
+    CB3CheatBoolItem   m_item98;   // +0x98
+    CB3CheatBoolItem   m_itemA4;   // +0xa4
+    CB3CheatBoolItem   m_itemB0;   // +0xb0
     CFeListPos      m_list;     // +0xbc
     CMenuItem       m_menu[9];  // +0xc0
     CScreenItemI15 *m_shown[9]; // +0x108
@@ -152,7 +152,7 @@ public:
 };
 
 // size <= 0x8
-class C_vt_003ABDE4 : public CScreenI12
+class CB3ErrorPage : public CScreenI12
 {
 public:
     void Slot0();
@@ -165,7 +165,7 @@ private:
 };
 
 // size <= 0x38
-class C_vt_003ABDEC : public CScreen
+class CB3OnlineRankingsMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -175,7 +175,7 @@ private:
 };
 
 // size <= 0x470
-class C_vt_003ABDF4 : public CScreen
+class CB3OnlineOpenLobbyPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -185,7 +185,7 @@ private:
 };
 
 // size <= 0x3c
-class C_vt_003ABDFC : public CScreen
+class CB3OnlineMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -195,7 +195,7 @@ private:
 };
 
 // size <= 0x5c
-class C_vt_003ABE04 : public CScreen
+class CB3OnlineFeedbackPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -205,7 +205,7 @@ private:
 };
 
 // size <= 0xc
-class C_vt_003ABE0C : public CScreen
+class CB3ReplayPage : public CScreen
 {
 public:
     void Slot0();
@@ -216,7 +216,7 @@ private:
 };
 
 // size <= 0x2c
-class C_vt_003ABE14 : public CScreen
+class CB3OnlineReadMailMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -227,7 +227,7 @@ private:
 
 // size <= 0xa4
 
-// The layout shared by the menu screens C_vt_003ABE1C (g_screenMgr+0x214) and C_vt_003ABE2C
+// The layout shared by the menu screens CB3GenericVSelectPage (g_screenMgr+0x214) and CB3MultiplayerModeSelectPage
 // (+0x30D0): up to ten items; the flow states fill in the ids and counts, then call the screen's
 // Activate. Reset (0x79FF0, this=EDX) is the shared out-of-line copy.
 class CMenuScreen : public CScreen
@@ -251,7 +251,7 @@ public:
 
 // size <= 0xa4
 // The flow states set m_cursor and call Activate (0x765E0, this in EAX).
-class C_vt_003ABE1C : public CMenuScreen
+class CB3GenericVSelectPage : public CMenuScreen
 {
 public:
     void Slot0();
@@ -261,7 +261,7 @@ public:
 
 // size <= 0x8
 // A message screen: a text with button prompts.
-class C_vt_003ABE24 : public CScreen
+class CB3NFSConfirmPage : public CScreen
 {
 public:
     void Slot0();
@@ -272,7 +272,7 @@ private:
 };
 
 // size <= 0xa4
-class C_vt_003ABE2C : public CMenuScreen
+class CB3MultiplayerModeSelectPage : public CMenuScreen
 {
 public:
     void Slot0();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
@@ -282,7 +282,7 @@ public:
 
 // size <= 0x394
 // The Xbox Live sign-in / account screen.
-class C_vt_003ABE34 : public CScreen
+class CB3OnlineSignInPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -293,7 +293,7 @@ private:
 
 // size <= 0x50
 // The screen after an event: results and statistics (its members: frontend/posteventpage.h).
-class C_vt_003ABE3C : public CScreen
+class CB3PostEventPage : public CScreen
 {
 public:
     void Slot0();
@@ -303,7 +303,7 @@ private:
 };
 
 // size <= 0xc
-class C_vt_003ABE44 : public CScreen
+class CB3OnlineConnectingPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -313,7 +313,7 @@ private:
 };
 
 // size <= 0x10
-class C_vt_003ABE4C : public CScreen
+class CB3AutoSavePage : public CScreen
 {
 public:
     void Slot0();
@@ -326,7 +326,7 @@ private:
 };
 
 // size <= 0xf0
-class C_vt_003ABE54 : public CScreen
+class CB3OnlineGameCreateOptionsPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -336,7 +336,7 @@ private:
 };
 
 // size <= 0x8
-class C_vt_003ABE5C : public CScreen
+class CB3MyBurnoutProfilePage : public CScreen
 {
 public:
     void Slot0();
@@ -347,7 +347,7 @@ public:
 };
 
 // size <= 0xd0
-class C_vt_003ABE64 : public CScreen
+class CB3OnlineUploadResultsPage : public CScreen
 {
 public:
     void Slot0();
@@ -360,7 +360,7 @@ private:
 
 // size <= 0xc
 // The short screen between the intro of an event and its results.
-class C_vt_003ABE6C : public CScreen
+class CB3EventFinishedPage : public CScreen
 {
 public:
     void Slot0();
@@ -373,7 +373,7 @@ private:
 
 // size <= 0x1950
 // The online game browser: a table of games to join.
-class C_vt_003ABE74 : public CScreen
+class CB3OnlineOptimatchMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -384,7 +384,7 @@ private:
 
 // size <= 0x1b20
 // The online list of games to join, also those with a password.
-class C_vt_003ABE7C : public CScreen
+class CB3OnlineJoinGamePageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -394,7 +394,7 @@ private:
 };
 
 // size <= 0x660
-class C_vt_003ABE84 : public CScreen
+class CB3OnlineSelectTrackPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -404,7 +404,7 @@ private:
 };
 
 // size <= 0x34
-class C_vt_003ABE8C : public CScreen
+class CB3OnlineGameCreatePageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -424,7 +424,7 @@ private:
 
 // size <= 0x38
 // The list of extras.
-class C_vt_003ABE9C : public CScreen
+class CB3MyBurnoutRewardsPage : public CScreen
 {
 public:
     void Slot0();
@@ -435,7 +435,7 @@ private:
 
 // size <= 0x40
 // The results board of an online event with lap times.
-class C_vt_003ABEA4 : public CScreenItemI14
+class CB3RaceResultsPage : public CScreenItemI14
 {
 public:
     void Slot0();
@@ -448,7 +448,7 @@ private:
 
 // size <= 0x730
 // The driver details page: a scrolling list of 30 figures from the profile.
-class C_vt_003ABEB4 : public CScreen
+class CB3MyBurnoutRewardsStatsPage : public CScreen
 {
 public:
     void Slot0();
@@ -458,13 +458,13 @@ public:
 private:
     char m_data[0x72c];
 };
-// 0x82290: refreshes the five visible goal names and texts of a C_vt_003ABEB4 (screen on the
+// 0x82290: refreshes the five visible goal names and texts of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
-void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen);
+void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
 
 // size <= 0x4cc
 // Picks one of the 100 crash junctions from a list, for the crash modes with several players.
-class C_vt_003ABEBC : public CScreen
+class CB3CrashJunctionSelectPage : public CScreen
 {
 public:
     void Slot0();
@@ -482,10 +482,10 @@ public:
     } m_items[101];                     // +0x10 (entry 0 is the optional "any" row)
     const unsigned short *m_texts[101]; // +0x338 the same texts
 };
-typedef char CheckSize_C_vt_003ABEBC[sizeof(C_vt_003ABEBC) == 0x4cc ? 1 : -1];
+typedef char CheckSize_C_vt_003ABEBC[sizeof(CB3CrashJunctionSelectPage) == 0x4cc ? 1 : -1];
 
 // size <= 0x58
-class C_vt_003ABEC4 : public CScreen
+class CB3MyBurnoutExtrasPage : public CScreen
 {
 public:
     void Slot0();
@@ -506,7 +506,7 @@ public:
 
 // size <= 0x708
 // The options of an online game, for setting one up or searching for one.
-class C_vt_003ABECC : public CScreen
+class CB3OnlineGameOptionsPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -517,7 +517,7 @@ private:
 
 // size <= 0x9d0
 // The soundtrack screen: which songs play where, or a custom soundtrack.
-class C_vt_003ABED4 : public CScreenI12
+class CB3MyBurnoutSettingsEATraxPage : public CScreenI12
 {
 public:
     void Slot0();
@@ -526,7 +526,7 @@ public:
 
     char m_04[0x938 - 0x04];
     int  m_938;                         // +0x938 (cleared on entry; the song previewed)
-    int  m_93C;                         // +0x93C option values, cleared by state C_vt_003AC184
+    int  m_93C;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];
     int  m_95C;                         // +0x95C the flags of the selected song (0x84A00)
@@ -539,10 +539,10 @@ public:
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
     bool SetSongChoice(int song, int choice);   // 0x84A00 (this=EBX, song=EDX, choice on the stack, ret 4)
 };
-typedef char CheckSize_C_vt_003ABED4[sizeof(C_vt_003ABED4) == 0x9D0 ? 1 : -1];
+typedef char CheckSize_C_vt_003ABED4[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0x9D0 ? 1 : -1];
 
 // size <= 0x10
-class C_vt_003ABEDC : public CScreen
+class CB3ConfirmPage : public CScreen
 {
 public:
     void Slot0();
@@ -552,7 +552,7 @@ private:
 };
 
 // size <= 0x850
-class C_vt_003ABEE4 : public CScreen
+class CB3MyBurnoutPage : public CScreen
 {
 public:
     void Slot0();
@@ -568,17 +568,17 @@ public:
     CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
     char m_pad848[8];
 };
-typedef char CheckSize_C_vt_003ABEE4[sizeof(C_vt_003ABEE4) == 0x850 ? 1 : -1];
+typedef char CheckSize_C_vt_003ABEE4[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1];
 
 // size <= 0x6c
 struct COnlinePlayerInput;
-class C_vt_003ABEEC;
-void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
-void Func_86D90(C_vt_003ABEEC *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
-void Func_86E70(C_vt_003ABEEC *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
+class CB3PausePage;
+void Func_863F0(CB3PausePage *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
+void Func_86D90(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
+void Func_86E70(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
 // The online menu inside a game: voice, friends and presence.
-class C_vt_003ABEEC : public CScreen
+class CB3PausePage : public CScreen
 {
 public:
     void Slot0();                       // 0x86C60
@@ -595,7 +595,7 @@ public:
 
 // size <= 0x24
 // The profile screen.
-class C_vt_003ABEF4 : public CScreen
+class CB3MyBurnoutProfileCreateNewPage : public CScreen
 {
 public:
     void Slot0();
@@ -606,9 +606,9 @@ private:
 
 // size <= 0x10
 // Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
-typedef char CheckSize_C_vt_003ABE1C[sizeof(C_vt_003ABE1C) == 0xA4 ? 1 : -1];
+typedef char CheckSize_C_vt_003ABE1C[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 : -1];
 
-class C_vt_003ABEFC : public CScreen
+class CB3MoviePage : public CScreen
 {
 public:
     void Slot0();                       // 0x787C0
@@ -621,11 +621,11 @@ public:
     bool  m_skippable;                  // +0x0E
     bool  m_keepMusic;                  // +0x0F
 };
-typedef char CheckSize_C_vt_003ABEFC[sizeof(C_vt_003ABEFC) == 0x10 ? 1 : -1];
+typedef char CheckSize_C_vt_003ABEFC[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
 // size <= 0x40
 // The results board of an online race in two groups.
-class C_vt_003ABF04 : public CScreenItemI14
+class CB3RoadRageResultsPage : public CScreenItemI14
 {
 public:
     void Slot0();
@@ -637,7 +637,7 @@ private:
 };
 
 // size <= 0x1c
-class C_vt_003ABF14 : public CScreen
+class CB3TitleScreenPage : public CScreen
 {
 public:
     void Slot0();
@@ -647,7 +647,7 @@ private:
 };
 
 // size <= 0x6c8
-class C_vt_003ABF1C : public CScreen
+class CB3SingleEventGameOptionsPage : public CScreen
 {
 public:
     void Slot0();
@@ -665,7 +665,7 @@ private:
 
 // size <= 0x13b0
 // The online lobby: the players of the joined game.
-class C_vt_003ABF34 : public CScreen
+class CB3OnlineLobbyPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -675,7 +675,7 @@ private:
 };
 
 // size <= 0xe8
-class C_vt_003ABF3C : public CScreen
+class CB3CreateAccount2MenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -685,7 +685,7 @@ private:
 };
 
 // size <= 0x2c
-class C_vt_003ABF44 : public CScreen
+class CB3MyBurnoutProgressPage : public CScreen
 {
 public:
     void Slot0();
@@ -693,13 +693,13 @@ public:
     bool Show();                        // 0x80290 (this on the stack, ret 4)
     void Func_806D0();                  // 0x806D0 (this on the stack, ret 4): re-opens the +0xD80 prompt for the cursor item at +8
 public:
-    int  m_selection;                   // +0x04, cleared by state C_vt_003AC1D0's init
+    int  m_selection;                   // +0x04, cleared by state CB3MyBurnoutProgressState's init
 private:
     char m_data[0x24];
 };
 
 // size <= 0x4
-class C_vt_003ABF4C : public CScreen
+class CB3EventPointsPage : public CScreen
 {
 public:
     void Slot0();
@@ -708,7 +708,7 @@ private:
 };
 
 // size <= 0x28
-class C_vt_003ABF54 : public CScreen
+class CB3MyBurnoutProfileSavePage : public CScreen
 {
 public:
     void Slot0();
@@ -718,7 +718,7 @@ private:
 };
 
 // size <= 0x18
-class C_vt_003ABF5C : public CScreen
+class CB3MyBurnoutRewardsCarPage : public CScreen
 {
 public:
     void Slot0();
@@ -729,7 +729,7 @@ private:
 };
 
 // size <= 0x70
-class C_vt_003ABF7C : public CScreen
+class CB3RecordsSelectPage : public CScreen
 {
 public:
     void Slot0();
@@ -740,7 +740,7 @@ private:
 
 // size <= 0x50
 // The score table during an online crash game.
-class C_vt_003ABF84 : public CScreenItemI14
+class CB3OnlineCrashResultsPageStorage : public CScreenItemI14
 {
 public:
     void Slot0();
@@ -752,7 +752,7 @@ private:
 };
 
 // size <= 0x160
-class C_vt_003ABF94 : public CScreen
+class CB3OnlineBuddiesMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -763,7 +763,7 @@ private:
 
 // size <= 0xf30
 // The online leaderboards.
-class C_vt_003ABF9C : public CScreen
+class CB3OnlineRecordsDisplayMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -773,17 +773,17 @@ private:
 };
 
 // size <= 0x38
-class C_vt_003ABFA4 : public CScreen
+class CB3OnlineNewsMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
-    void Slot1();                       // (Activate 0xA66A0: COnlineScreen3ABFA4, frontend/online/newsandterms.h)
+    void Slot1();                       // (Activate 0xA66A0: CB3OnlineNewsMenuPage, frontend/online/newsandterms.h)
 private:
     char m_data[0x34];
 };
 
 // size <= 0x58
-class C_vt_003ABFAC : public CScreen
+class CB3OnlineDupNameMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -794,7 +794,7 @@ private:
 
 // size <= 0xc
 // A menu with a "< name >" selector for tracks or crash junctions and a list for the shown one.
-class C_vt_003ABFB4 : public CScreen
+class CB3MyBurnoutRecordsPage : public CScreen
 {
 public:
     void Slot0();
@@ -805,7 +805,7 @@ private:
 
 // size <= 0x84
 // The debug unlock menu ("Unlock All" / "Lock All" / "Show All Race Awards").
-class C_vt_003ABFBC : public CScreen
+class CB3MyBurnoutDevelopmentPage : public CScreen
 {
 public:
     void Slot0();
@@ -820,11 +820,11 @@ public:
     CMenuItem       m_menu[9];          // +0x18
     unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feFade.m_strings.m_next)
 };
-typedef char CheckSize_C_vt_003ABFBC[sizeof(C_vt_003ABFBC) == 0x84 ? 1 : -1];
+typedef char CheckSize_C_vt_003ABFBC[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84 ? 1 : -1];
 
 // size <= 0x48
 // The score board of an online event.
-class C_vt_003ABFC4 : public CScreenItemI14
+class CB3CrashResultsPage : public CScreenItemI14
 {
 public:
     void Slot0();
@@ -837,7 +837,7 @@ private:
 
 // size <= 0x58
 // The sound options.
-class C_vt_003ABFD4 : public CScreen
+class CB3MyBurnoutSettingsAudioPage : public CScreen
 {
 public:
     void Slot0();                       // 0x82BB0 (850 bytes)
@@ -851,7 +851,7 @@ public:
 
 // size <= 0x50
 // Typing a name on the on-screen keyboard.
-class C_vt_003ABFDC : public CScreen
+class CB3MultiplayerNamesPage : public CScreen
 {
 public:
     void Slot0();                       // 0x7A6C0 (1220 bytes)
@@ -870,7 +870,7 @@ public:
 
 // size <= 0x1c
 // A list with two entries to pick from.
-class C_vt_003ABFE4 : public CScreen
+class CB3MyBurnoutTrainingPage : public CScreen
 {
 public:
     void Slot0();
@@ -883,7 +883,7 @@ private:
 };
 
 // size <= 0x54
-class C_vt_003ABFEC : public CScreen
+class CB3MainMenuPage : public CScreen
 {
 public:
     void Slot0();
@@ -896,7 +896,7 @@ private:
 
 // size <= 0x10
 // The movie / music volume screen.
-class C_vt_003ABFF4 : public CScreen
+class CB3CarAwardPage : public CScreen
 {
 public:
     void Slot0();
@@ -922,7 +922,7 @@ public:
 };
 
 // size <= 0x10
-class C_vt_003AC004 : public CScreen
+class CB3MyBurnoutRewardsTrophiesPage : public CScreen
 {
 public:
     void Slot0();
@@ -933,7 +933,7 @@ private:
 };
 
 // size <= 0x4
-class C_vt_003AC00C : public CScreen
+class CB3CrashIntroPage : public CScreen
 {
 public:
     void Slot0();
@@ -942,7 +942,7 @@ public:
 };
 
 // size <= 0x10
-class C_vt_003AC014 : public CScreen
+class CB3LoadingScreenPage : public CScreen
 {
 public:
     void Slot0();
@@ -953,7 +953,7 @@ private:
 };
 
 // size <= 0xcc
-class C_vt_003AC02C : public CScreen
+class CB3CreateAccount1MenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -965,7 +965,7 @@ private:
 // size <= 0x94
 // The language select screen (g_screenMgr+0x3200, headdu.cpp): picks English, German (Du) or
 // Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
-class C_vt_003AC034 : public CScreen
+class CB3LanguageSelectPage : public CScreen
 {
 public:
     void Slot0();                       // 0x776D0
@@ -981,10 +981,10 @@ public:
     char           m_8F;
     int            m_state;             // +0x90 1/0x18 = start the loads, 2 = loading, 0x17 = done
 };
-typedef char CheckSize_C_vt_003AC034[sizeof(C_vt_003AC034) == 0x94 ? 1 : -1];
+typedef char CheckSize_C_vt_003AC034[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
 
 // size <= 0x10
-class C_vt_003AC03C : public CScreen
+class CB3MyBurnoutRewardsHeadlinesPage : public CScreen
 {
 public:
     void Slot0();
@@ -998,7 +998,7 @@ private:
 
 // size <= 0x38
 // The car selection: a carousel of cars, the car on its stage and its stats.
-class C_vt_003AC044 : public CScreen
+class CB3CarSelectPage : public CScreen
 {
 public:
     void Slot0();
@@ -1010,11 +1010,11 @@ public:
     bool  m_35;                         // +0x35 the help text is stale
     char  m_36[2];
 };
-typedef char CheckSize_C_vt_003AC044[sizeof(C_vt_003AC044) == 0x38 ? 1 : -1];
+typedef char CheckSize_C_vt_003AC044[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
 // An options menu with two items.
-class C_vt_003AC04C : public CScreen
+class CB3MyBurnoutSettingsGameplayPage : public CScreen
 {
 public:
     void Slot0();
@@ -1026,13 +1026,13 @@ private:
 
 // size <= 0x8
 // The pause menu.
-class C_vt_003AC054 : public CScreen
+class CB3ChallengeInfoPage : public CScreen
 {
 public:
     void Slot0();
     void Slot1();
     // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
-    // (called by the flow state C_vt_003AC124).
+    // (called by the flow state CB3ChallengeInfoState).
     bool Open(bool canRestart, bool b);
 
     bool m_04;                          // +0x4 (b)
@@ -1041,7 +1041,7 @@ public:
 };
 
 // size <= 0x4
-class C_vt_003AC05C : public CScreen
+class CB3MyBurnoutAutoSavePage : public CScreen
 {
 public:
     void Slot0();
@@ -1051,7 +1051,7 @@ private:
 };
 
 // size <= 0x8
-class C_vt_003AC064 : public CScreenI12
+class CB3AwardPresentationPage : public CScreenI12
 {
 public:
     void Slot0();
@@ -1066,7 +1066,7 @@ extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
 // A notice: the legal text before the intro movies, or a message.
-class C_vt_003AC06C : public CScreen
+class CB3PlayVideoPage : public CScreen
 {
 public:
     void Slot0();
@@ -1079,7 +1079,7 @@ private:
 };
 
 // size <= 0x18
-class C_vt_003AC084 : public CScreen
+class CB3OnlineCrashRecordsMenuPageStorage : public CScreen
 {
 public:
     void Slot0();                       // 0x968F0
@@ -1089,12 +1089,12 @@ private:
 };
 
 // The same screen under another class; the game shares one table (0x3AC084) between the two.
-class C_vt_003AC084_2 : public C_vt_003AC084
+class CB3OnlineTrackRecordsMenuPageStorage : public CB3OnlineCrashRecordsMenuPageStorage
 {
 };
 
 // size <= 0x1790
-class C_vt_003AC08C : public CScreen
+class CB3OnlineLobbySelectPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -1104,7 +1104,7 @@ private:
 };
 
 // size <= 0xc20
-class C_vt_003AC094 : public CScreen
+class CB3OnlinePlayerStatsPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -1114,7 +1114,7 @@ private:
 };
 
 // size <= 0x4
-class C_vt_003AC09C : public CScreen
+class CB3MyBurnoutProfileRenamePage : public CScreen
 {
 public:
     void Slot0();
@@ -1127,7 +1127,7 @@ private:
 
 // size <= 0x17c
 // The results of an event, counted up row by row.
-class C_vt_003AC0A4
+class CB3CrashAftermathPage
 {
 public:
     virtual void Slot0();
@@ -1145,7 +1145,7 @@ private:
 
 // size <= 0xc
 // Asks whether to delete a saved profile.
-class C_vt_003AC0B0 : public CScreen
+class CB3MyBurnoutProfileLoadPage : public CScreen
 {
 public:
     void Slot0();
@@ -1155,7 +1155,7 @@ private:
 };
 
 // size <= 0x54
-class C_vt_003AC0B8 : public CScreen
+class CB3OnlineOptimatchOptionsPage : public CScreen
 {
 public:
     void Slot0();
@@ -1169,7 +1169,7 @@ private:
 };
 
 // size <= 0x20
-class C_vt_003AC0C0 : public CScreen
+class CB3OnlineLoginToLobbyPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -1179,7 +1179,7 @@ private:
 };
 
 // size <= 0x28
-class C_vt_003AC0C8 : public CScreen
+class CB3MyBurnoutSettingsPage : public CScreen
 {
 public:
     void Slot0();
@@ -1195,7 +1195,7 @@ private:
 
 // size <= 0x60
 // The controller (vibration) options screen (g_screenMgr+0x22C0).
-class C_vt_003AC0D0 : public CScreen
+class CB3MyBurnoutSettingsControllerPage : public CScreen
 {
 public:
     void Slot0();                       // 0x83270
@@ -1212,7 +1212,7 @@ public:
 
 // size <= 0x30
 // The World Tour: picks a region, then an event or a vehicle on its map (CB3GlobeComponent, CB3SatNavComponent).
-class C_vt_003AC0D8 : public CScreen
+class CB3CrashNavPage : public CScreen
 {
 public:
     void Slot0();                       // 0x74C60 (2412 bytes)
@@ -1235,11 +1235,11 @@ public:
         short pad06;
     } m_items[3];                       // +0x18..0x30
 };
-typedef char CheckSize_C_vt_003AC0D8[sizeof(C_vt_003AC0D8) == 0x30 ? 1 : -1];
-typedef char CheckSize_C_vt_003AC0D8[sizeof(C_vt_003AC0D8) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AC0D8[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AC0D8[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
 
 // size <= 0xbc
-class C_vt_003AC0E0 : public CScreen
+class CB3PartyCrashSetupPage : public CScreen
 {
 public:
     void Slot0();
@@ -1254,7 +1254,7 @@ private:
 
 // size <= 0x10
 // The memory-card / save prompt.
-class C_vt_003AC0E8 : public CScreen
+class CB3BootMemoryCardPage : public CScreen
 {
 public:
     void Slot0();                       // 0x70CB0
@@ -1264,7 +1264,7 @@ private:
 };
 
 // size <= 0xd50
-class C_vt_003AC0F0 : public CScreen
+class CB3OnlinePlayersMenuPageStorage : public CScreen
 {
 public:
     void Slot0();
@@ -1274,7 +1274,7 @@ private:
 };
 
 // size <= 0x6c8
-class C_vt_003AC0F8 : public CScreen
+class CB3MultiplayerGameOptionsPage : public CScreen
 {
 public:
     void Slot0();
@@ -1303,96 +1303,96 @@ class CScreenMgr
 public:
     CScreenMgr();
 
-    C_vt_003ABFEC  m_s0000;
-    C_vt_003ABEEC  m_s0054;
-    C_vt_003ABF74  m_s00C0;
-    C_vt_003ABE1C  m_s0214;
-    C_vt_003AC044  m_s02B8;
-    C_vt_003ABEE4  m_s02F0;
-    C_vt_003AC0E0  m_s0B40;
-    C_vt_003AC014  m_s0BFC;
-    C_vt_003AC054  m_s0C0C;
-    C_vt_003AC00C  m_s0C14;
-    C_vt_003ABEA4  m_s0C18;
-    C_vt_003ABFC4  m_s0C58;
-    C_vt_003ABF04  m_s0CA0;
-    C_vt_003AC0D8  m_s0CE0;
-    C_vt_003ABE6C  m_s0D10;
-    C_vt_003ABE0C  m_s0D1C;
-    C_vt_003ABE3C  m_s0D28;
-    C_vt_003ABEDC  m_s0D78;
-    C_vt_003AC064  m_s0D88;
-    C_vt_003AC0A4  m_s0D90;
-    C_vt_003ABDE4  m_s0F0C;
-    C_vt_003ABFBC  m_s0F14;
-    C_vt_003ABEC4  m_s0F98;
-    C_vt_003ABE24  m_s0FF0;
-    C_vt_003ABFB4  m_s0FF8;
-    C_vt_003ABF44  m_s1004;
-    C_vt_003ABE9C  m_s1030;
-    C_vt_003AC004  m_s1068;
-    C_vt_003ABF5C  m_s1078;
-    C_vt_003AC03C  m_s1090;
-    C_vt_003ABEB4  m_s10A0;
-    C_vt_003ABE5C  m_s17D0;
-    C_vt_003AC0B0  m_s17D8;
-    C_vt_003ABF54  m_s17E4;
-    C_vt_003AC09C  m_s180C;
-    C_vt_003ABEF4  m_s1810;
-    C_vt_003AC0C8  m_s1834;
-    C_vt_003ABFD4  m_s185C;
-    C_vt_003AC04C  m_s18B4;
-    C_vt_003ABED4  m_s18F0;
-    C_vt_003AC0D0  m_s22C0;
-    C_vt_003AC05C  m_s2320;
-    C_vt_003ABFE4  m_s2324;
-    C_vt_003ABF1C  m_s2340;
-    C_vt_003AC0F8  m_s2A08;
-    C_vt_003ABE2C  m_s30D0;
-    C_vt_003ABE4C  m_s3174;
-    C_vt_003AC0E8  m_s3184;
-    C_vt_003ABFDC  m_s3194;
-    C_vt_003ABF14  m_s31E4;
-    C_vt_003AC034  m_s3200;
-    C_vt_003ABF7C  m_s3294;
-    C_vt_003ABEBC  m_s3304;
-    C_vt_003ABFF4  m_s37D0;
-    C_vt_003ABF4C  m_s37E0;
-    C_vt_003ABEFC  m_s37E4;
+    CB3MainMenuPage  m_s0000;
+    CB3PausePage  m_s0054;
+    CB3InGameCheatPage  m_s00C0;
+    CB3GenericVSelectPage  m_s0214;
+    CB3CarSelectPage  m_s02B8;
+    CB3MyBurnoutPage  m_s02F0;
+    CB3PartyCrashSetupPage  m_s0B40;
+    CB3LoadingScreenPage  m_s0BFC;
+    CB3ChallengeInfoPage  m_s0C0C;
+    CB3CrashIntroPage  m_s0C14;
+    CB3RaceResultsPage  m_s0C18;
+    CB3CrashResultsPage  m_s0C58;
+    CB3RoadRageResultsPage  m_s0CA0;
+    CB3CrashNavPage  m_s0CE0;
+    CB3EventFinishedPage  m_s0D10;
+    CB3ReplayPage  m_s0D1C;
+    CB3PostEventPage  m_s0D28;
+    CB3ConfirmPage  m_s0D78;
+    CB3AwardPresentationPage  m_s0D88;
+    CB3CrashAftermathPage  m_s0D90;
+    CB3ErrorPage  m_s0F0C;
+    CB3MyBurnoutDevelopmentPage  m_s0F14;
+    CB3MyBurnoutExtrasPage  m_s0F98;
+    CB3NFSConfirmPage  m_s0FF0;
+    CB3MyBurnoutRecordsPage  m_s0FF8;
+    CB3MyBurnoutProgressPage  m_s1004;
+    CB3MyBurnoutRewardsPage  m_s1030;
+    CB3MyBurnoutRewardsTrophiesPage  m_s1068;
+    CB3MyBurnoutRewardsCarPage  m_s1078;
+    CB3MyBurnoutRewardsHeadlinesPage  m_s1090;
+    CB3MyBurnoutRewardsStatsPage  m_s10A0;
+    CB3MyBurnoutProfilePage  m_s17D0;
+    CB3MyBurnoutProfileLoadPage  m_s17D8;
+    CB3MyBurnoutProfileSavePage  m_s17E4;
+    CB3MyBurnoutProfileRenamePage  m_s180C;
+    CB3MyBurnoutProfileCreateNewPage  m_s1810;
+    CB3MyBurnoutSettingsPage  m_s1834;
+    CB3MyBurnoutSettingsAudioPage  m_s185C;
+    CB3MyBurnoutSettingsGameplayPage  m_s18B4;
+    CB3MyBurnoutSettingsEATraxPage  m_s18F0;
+    CB3MyBurnoutSettingsControllerPage  m_s22C0;
+    CB3MyBurnoutAutoSavePage  m_s2320;
+    CB3MyBurnoutTrainingPage  m_s2324;
+    CB3SingleEventGameOptionsPage  m_s2340;
+    CB3MultiplayerGameOptionsPage  m_s2A08;
+    CB3MultiplayerModeSelectPage  m_s30D0;
+    CB3AutoSavePage  m_s3174;
+    CB3BootMemoryCardPage  m_s3184;
+    CB3MultiplayerNamesPage  m_s3194;
+    CB3TitleScreenPage  m_s31E4;
+    CB3LanguageSelectPage  m_s3200;
+    CB3RecordsSelectPage  m_s3294;
+    CB3CrashJunctionSelectPage  m_s3304;
+    CB3CarAwardPage  m_s37D0;
+    CB3EventPointsPage  m_s37E0;
+    CB3MoviePage  m_s37E4;
     C_vt_003ABE94  m_s37F4;
-    C_vt_003AC06C  m_s37F8;
-    C_vt_003ABF34  m_s3810;
-    C_vt_003ABDFC  m_s4BC0;
-    C_vt_003ABE54  m_s4BFC;
-    C_vt_003ABE8C  m_s4CEC;
-    C_vt_003ABE7C  m_s4D20;
-    C_vt_003ABE44  m_s6840;
-    C_vt_003ABE34  m_s684C;
-    C_vt_003ABE04  m_s6BE0;
-    C_vt_003AC0C0  m_s6C3C;
-    C_vt_003ABF94  m_s6C5C;
-    C_vt_003ABDEC  m_s6DBC;
-    C_vt_003ABE14  m_s6DF4;
-    C_vt_003AC084  m_s6E20;
+    CB3PlayVideoPage  m_s37F8;
+    CB3OnlineLobbyPageStorage  m_s3810;
+    CB3OnlineMenuPageStorage  m_s4BC0;
+    CB3OnlineGameCreateOptionsPageStorage  m_s4BFC;
+    CB3OnlineGameCreatePageStorage  m_s4CEC;
+    CB3OnlineJoinGamePageStorage  m_s4D20;
+    CB3OnlineConnectingPageStorage  m_s6840;
+    CB3OnlineSignInPageStorage  m_s684C;
+    CB3OnlineFeedbackPageStorage  m_s6BE0;
+    CB3OnlineLoginToLobbyPageStorage  m_s6C3C;
+    CB3OnlineBuddiesMenuPageStorage  m_s6C5C;
+    CB3OnlineRankingsMenuPageStorage  m_s6DBC;
+    CB3OnlineReadMailMenuPageStorage  m_s6DF4;
+    CB3OnlineCrashRecordsMenuPageStorage  m_s6E20;
     char           m_pad6E38[0x8];
-    C_vt_003ABF9C  m_s6E40;
-    C_vt_003AC08C  m_s7D70;
-    C_vt_003AC084_2  m_s9500;
-    C_vt_003ABFA4  m_s9518;
-    C_vt_003ABE74  m_s9550;
-    C_vt_003AC0B8  m_sAEA0;
-    C_vt_003AC02C  m_sAEF4;
-    C_vt_003ABF3C  m_sAFC0;
-    C_vt_003ABFAC  m_sB0A8;
-    C_vt_003ABDF4  m_sB100;
-    C_vt_003ABECC  m_sB570;
+    CB3OnlineRecordsDisplayMenuPageStorage  m_s6E40;
+    CB3OnlineLobbySelectPageStorage  m_s7D70;
+    CB3OnlineTrackRecordsMenuPageStorage  m_s9500;
+    CB3OnlineNewsMenuPageStorage  m_s9518;
+    CB3OnlineOptimatchMenuPageStorage  m_s9550;
+    CB3OnlineOptimatchOptionsPage  m_sAEA0;
+    CB3CreateAccount1MenuPageStorage  m_sAEF4;
+    CB3CreateAccount2MenuPageStorage  m_sAFC0;
+    CB3OnlineDupNameMenuPageStorage  m_sB0A8;
+    CB3OnlineOpenLobbyPageStorage  m_sB100;
+    CB3OnlineGameOptionsPageStorage  m_sB570;
     C_vt_003ABFFC  m_sBC78;
     C_vt_003ABFFC_2  m_sBC7C;
-    C_vt_003ABF84  m_sBC80;
-    C_vt_003ABE64  m_sBCD0;
-    C_vt_003AC094  m_sBDA0;
-    C_vt_003ABE84  m_sC9C0;
-    C_vt_003AC0F0  m_sD020;
+    CB3OnlineCrashResultsPageStorage  m_sBC80;
+    CB3OnlineUploadResultsPage  m_sBCD0;
+    CB3OnlinePlayerStatsPageStorage  m_sBDA0;
+    CB3OnlineSelectTrackPageStorage  m_sC9C0;
+    CB3OnlinePlayersMenuPageStorage  m_sD020;
 };
 
 extern CScreenMgr g_screenMgr;         // 0x00559390

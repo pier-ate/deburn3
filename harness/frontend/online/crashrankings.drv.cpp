@@ -13,8 +13,8 @@
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-void COnlineScreen3AC084::Slot1() {}
-COnlineScreen3AC084 g_screen9500;
+void CB3OnlineCrashRecordsMenuPage::Slot1() {}
+CB3OnlineCrashRecordsMenuPage g_screen9500;
 CgsID g_onlVehicle[2];
 
 // 0x6F4B9: this in EAX, the vehicle id pushed, then `mov al,1; ret`.
