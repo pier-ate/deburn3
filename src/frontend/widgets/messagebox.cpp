@@ -141,7 +141,7 @@ static __forceinline CFeSpriteDef *MsgBoxAlloc(int parent, int layer)
 {
     CFeBlock *block = MsgBoxMoveBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 
@@ -782,7 +782,7 @@ static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 {
     CFeBlock *block = MsgBoxMoveBlock(&layer->blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 

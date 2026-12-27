@@ -33,11 +33,16 @@ struct CCarouselView
 {
     char            m_00[0x0C];
     CFeLobbyEntry   m_entries[40];      // +0x0C (two groups of 20; flag of entry i+20 at +0x103)
-    char            m_1EC[0x234 - 0x1EC];
+    struct CFeSpriteDef *m_pictures[4]; // +0x1EC the visible rows
+    char            m_1FC[0x234 - 0x1FC];
     int             m_234;              // +0x234 (0x556324)
-    int             m_state;            // +0x238 (0x556328; 3 and 4 are the in-race states)
+    int             m_state;            // +0x238 (0x556328; 3 and 4: the class changes)
     char            m_23C[0x244 - 0x23C];
     int             m_selected;         // +0x244 (0x556334)
+    int             m_count;            // +0x248
+    int             m_countB;           // +0x24C entries of the second group
+    char            m_250[0x260 - 0x250];
+    int             m_onlyCar;          // +0x260 the one car to show, -1 = all
 
     // 0xBEB10 (this=ECX, slot=EAX): a slot's index modulo its player's count (0 in states 3, 4).
     int SlotIndex(int slot);

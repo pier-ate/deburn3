@@ -318,7 +318,7 @@ static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
 {
     CFeBlock *block = FeTakeBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 

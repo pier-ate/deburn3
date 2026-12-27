@@ -82,12 +82,30 @@ public:
 
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_root;                // +0x12C
-    int           m_recordText;
-    int           m_page;                // +0x134 (0 = idle)
-    int           m_numItems;                // +0x138 number of items in use
-    int           m_clock;
-    CFeSpriteDef *m_140[34];            // +0x140 per-item sprite
-    signed char   m_1c8[0x208 - 0x1c8]; // +0x1C8 per-item type
+    int           m_recordText;         // +0x130 (a pointer) "NEW RECORD"
+    int           m_page;               // +0x134 (0 = idle)
+    int           m_numItems;           // +0x138 number of items in use
+    float         m_clock;              // +0x13C
+    // Per value (its row in the summary, its place in the standings):
+    unsigned short *m_valueTexts[8];    // +0x140 the counting number
+    unsigned short *m_gainTexts[8];     // +0x160 "+n", what is still to come (page 1)
+    int           m_oldValues[8];       // +0x180 it counts from here
+    int           m_newValues[8];       // +0x1A0 to here
+    signed char   m_places[8];          // +0x1C0 the place of the row in the new order
+    signed char   m_rowTypes[8];        // +0x1C8 SetRowType's a, 12 = unused
+    signed char   m_barKinds[8];        // +0x1D0 SetRowType's b
+    short         m_tags[8][2];         // +0x1D8 the figures of the race results, 0x400 = the text is there
+    signed char   m_scanPos;            // +0x1F8 -1 = the values still count, then the place FindNextRowToMove tests
+    signed char   m_movingRow;          // +0x1F9 the row that changes places with the one above, -1 = none
+    signed char   m_playerRow;          // +0x1FA the local player's row, -1 = none
+    bool          m_raised;             // +0x1FB the moving row lies on the upper layers
+    signed char   m_introDone;          // +0x1FC the player's row has pulsed for the first time
+    signed char   m_countValues;        // +0x1FD the standings count their values first
+    signed char   m_nextCarRow;         // +0x1FE the row of a car just won, -1 = none
+    char          m_1ff;
+    int           m_summaryMode;        // +0x200 PrepareSummary's mode
+    bool          m_finished;           // +0x204 everything has been shown
+    char          m_205[0x208 - 0x205];
 };
 
 typedef char CheckSize_C_vt_003AB500[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];

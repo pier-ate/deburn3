@@ -5,6 +5,8 @@
 #include "frontend/feheap.h"
 #include "core/vec2.h"
 
+struct CTexture;
+
 class CB3CarouselComponent : public CFeWidget
 {
 public:
@@ -30,22 +32,47 @@ public:
     CVec2 GetEntryPosition(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX): position of list row `index`
     void Init();                        // 0xBCB10 (this=EAX)
 
-    struct Entry { char pad[3]; unsigned char unlocked; char pad2[8]; };    // 12 bytes
-    char  m_0C[0x10 - 0x0C];
-    Entry m_entriesA[20];               // +0x10
-    Entry m_entriesB[20];               // +0x100
-    char  m_1F0[0x234 - 0x1F0];
-    int   m_kind;                        // +0x234 (4: use m_entriesB while m_state is 3 or 4)
+    struct Entry                        // 12 bytes (CFeLobbyEntry in felobby.h is another view of it)
+    {
+        CTexture     *tex;              // +0x00 the picture; for a car its +0x69 is the number of colours
+        signed char   idx;              // +0x04 number in the class, -1 for the other kinds
+        signed char   cls;              // +0x05 the class, 9 for the other kinds
+        unsigned char drawUnlocked;     // +0x06
+        unsigned char unlocked;         // +0x07
+        signed char   colour;           // +0x08 the chosen colour
+        char          pad09[3];
+    };
+    Entry m_entriesA[20];               // +0x0C
+    Entry m_entriesB[20];               // +0xFC the new class while the class changes
+    struct CFeSpriteDef *m_pictures[4]; // +0x1EC the visible rows
+    struct CFeSpriteDef *m_locks[4];    // +0x1FC the "?" of a locked car
+    struct CFeSpriteDef *m_panel;       // +0x20C
+    struct CFeSpriteDef *m_bar;         // +0x210 behind the selected row
+    struct CFeSpriteDef *m_node;        // +0x214 the node the rows hang on
+    struct CFeSprite *m_className;      // +0x218
+    struct CFeSprite *m_carName;        // +0x21C
+    struct CFeSprite *m_upArrow;        // +0x220
+    struct CFeSprite *m_downArrow;      // +0x224
+    struct CFeSprite *m_leftArrow;      // +0x228 beside the name of the class
+    struct CFeSprite *m_rightArrow;     // +0x22C
+    int   m_layout;                     // +0x230 0 = the car list, 1 = the narrower list of the other kinds
+    int   m_kind;                       // +0x234 (4: use m_entriesB while m_state is 3 or 4)
     int   m_state;                      // +0x238 (0 = idle)
     float m_stateTime;                  // +0x23C
     int   m_prevPos;                    // +0x240
     int   m_pos;                        // +0x244
     int   m_count;                      // +0x248
-    char  m_24C[0x258 - 0x24C];
+    int   m_countB;                     // +0x24C entries in m_entriesB
+    int   m_colour;                     // +0x250 the colour to begin with
+    int   m_prevPage;                   // +0x254 the class before the change
     int   m_page;                       // +0x258
     int   m_mode;                       // +0x25C (9 = paged)
-    char  m_260[0x268 - 0x260];
+    int   m_onlyCar;                    // +0x260 the one car to show, -1 = all
+    bool  m_heavyweights;               // +0x264 class 6 can be chosen
+    bool  m_special;                    // +0x265 class 5, and the tenth car of each class, can be chosen
+    char  m_266[0x268 - 0x266];
 };
+typedef char CheckSize_CB3CarouselComponent[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
 
 
 #include "cg1/cgsid.h"

@@ -177,14 +177,14 @@ void CB3EventFinishedPage::Update()
     switch (g_feFade.m_phase) {
     case 2:
     case 5:
-        if (g_widgetMgr.m_postEvent.Raw<bool>(0x204)) {
+        if (g_widgetMgr.m_postEvent.m_finished) {
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Prepare(0x10, 3);
             }
         } else if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_postEvent.Raw<float>(0x13C) = krPopupWidth;
+            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
         }
         break;
     }

@@ -9,7 +9,10 @@ struct CTexture
 {
     char        pad[0x14];
     D3DPalette *palette;                // 0x14
-    char  pad18[0x48 - 0x18];
+    char  pad18[0x38 - 0x18];
+    int   width;                        // 0x38 in pixels
+    int   height;                       // 0x3C
+    char  pad40[0x48 - 0x40];
     char  name[32];                     // 0x48
 };
 

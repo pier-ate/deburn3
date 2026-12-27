@@ -551,7 +551,7 @@ static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
 {
     CFeBlock *block = TakeEntryBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 
@@ -1278,7 +1278,7 @@ static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
 {
     CFeBlock *block = PickTakeBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 // PickAlloc with the layer as a byte offset into the layer table, which the caller works out once per iteration.
@@ -1286,7 +1286,7 @@ static __forceinline CFeSpriteDef *PickAllocAtOffset(int parent, int off)
 {
     CFeBlock *block = PickTakeBlock((CFeBlockList *)((char *)g_feFade.m_texDict.m_layers + off + offsetof(CFeHeapLayer, blocks)));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 
@@ -3119,7 +3119,7 @@ static __forceinline CFeSpriteDef *AllocInline(int layer, int parent)
 {
     CFeBlock *block = FeMoveBlockW(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 

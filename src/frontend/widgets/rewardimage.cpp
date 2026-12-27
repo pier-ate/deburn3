@@ -151,8 +151,8 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
         pos.y = krTitleY;
     }
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
-    int *icon = (int *)GetFeIcon(index, mode);
-    CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
+    C2DTexture *icon = GetFeIcon(index, mode);
+    CVec2 size((float)icon->width, (float)icon->height);
     m_image = g_feFade.m_texDict.Alloc(tex, m_layer);
     CVec4 colour;
     if (m_text) {

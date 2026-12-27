@@ -256,14 +256,48 @@ public:
     // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget; returns true.
     bool Setup(int a, int b, int c, int d, int e, int f);
     void Init();                        // 0xE9D20 (this=EAX): registers the widget (2 layers), clears its lists
-    // +0x60 item count, +0x64 selected index.
-    void Select(int index);             // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
+    void Select(int index);            // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
     void SelectPrev();                  // 0xEA950 (this=EAX): one up, with the VERTICAL cue
     void SelectNext();                  // 0xEA9B0 (this=EAX): one down, with the VERTICAL cue
     void BuildPage(int cur);         // 0xEAC60 (this=ESI, cur on the stack, ret 4)
+
+    // The three sprites of a row of the page on the right. A target has an icon and its text in `bar`; `label` is only
+    // used by the tables.
+    struct SRow { struct CFeSpriteDef *icon, *bar, *label; };
+
 private:
-    char m_data[0x1bc];
+    char                 m_0C[0x10 - 0x0C];
+public:
+    int                  m_id[2];           // +0x10 the CgsID of the track or car in two halves
+private:
+    char                 m_18[0x30 - 0x18];
+public:
+    struct CFeSpriteDef *m_panel;           // +0x30 on the right
+    struct CFeSpriteDef *m_bars[6];         // +0x34 one bar per row
+    struct CFeSpriteDef *m_sideLines[2];    // +0x4C along the panel's left edge
+    struct CFeSpriteDef *m_acrossLine;      // +0x54 across to the panel's right edge
+    int                  m_numSideLines;    // +0x58
+    struct CFeSpriteDef *m_titleStrip;      // +0x5C under the column titles
+    int                  m_numRows;         // +0x60
+    int                  m_selected;        // +0x64
+    struct CFeSpriteDef *m_labels[6];       // +0x68 one per row
+    SRow                 m_page[6];         // +0x80
+    int                  m_mode;            // +0xC8 see Setup
+    unsigned short     (*m_cellTexts)[16];  // +0xCC in the front end's string buffer
+    struct CGt2dFrame   *m_root;            // +0xD0
+    struct CGt2dFrame   *m_trophyRoot;      // +0xD4 mode 4: of the trophy, the part that pulses
+    struct CGt2dFrame   *m_iconNodes[5];    // +0xD8 mode 4: a node for each target's icon
+    struct CGt2dFrame   *m_textNodes[5];    // +0xEC and text
+    float                m_pulseTime;       // +0x100 -1 = no pulse
+    int                  m_lineMode;        // +0x104 the mode again, for the lines
+    int                  m_fitPanel;        // +0x108 the panel is as high as the rows
+    bool                 m_10C;             // +0x10C set by Setup, no reader known
+    char                 m_newTarget;       // +0x10D the target that pulses, -1 = none left
+    unsigned short       m_fittedNames[5][2][9];    // +0x10E written by FeFitText
+private:
+    char                 m_1C2[0x1c8 - 0x1c2];
 };
+typedef char CheckSize_CB3TabbedDisplayComponent[sizeof(CB3TabbedDisplayComponent) == 0x1c8 ? 1 : -1];
 
 // The turning globe of the World Tour, which moves from one region to the next.
 class CB3GlobeComponent : public CFeWidget       // size <= 0xc0
