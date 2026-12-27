@@ -276,21 +276,34 @@ public:
     // transition from m_region to `target`, the direction/step code goes to m_state.
     void __fastcall TurnTo(int target);
 private:
-    char m_pad0C[0x20 - 0x0C];
+    char m_pad0C[0x10 - 0x0C];
 public:
-    struct CFeSpriteDef *m_sprite;      // +0x20
+    CVec4 m_globePos;                   // +0x10 where the globe stands
+    struct CFeSpriteDef *m_sprite;      // +0x20 the globe
 private:
     char m_pad24[0x30 - 0x24];
 public:
-    void *m_blk[9];                     // +0x30..+0x50 (sprite blocks freed by Release 0xC7AF0)
-    int   m_state;
-    int   m_region;
-    int   m_targetRegion;
-    float m_stateTime;
-    float m_spinAngle;
+    struct CFeSpriteDef *m_strip[9];    // +0x30 the strip at the bottom: its bar, then icon, tick, "n/" and total twice
+                                        //       (the region's, all regions')
+    int   m_state;                      // +0x54
+    int   m_region;                     // +0x58
+    int   m_targetRegion;               // +0x5C
+    float m_stateTime;                  // +0x60
+    float m_spinAngle;                  // +0x64
 private:
-    char m_pad68[0xc0 - 0x68];
+    char m_pad68[0x6c - 0x68];
+public:
+    float m_stripTime;                  // +0x6C the strip's own clock (it fades in while below 0.25)
+    int   m_regionFinished[3];          // +0x70 events and junctions finished with gold, per region
+    int   m_regionTotal[3];             // +0x7C all of them, per region
+    int   m_finished;                   // +0x88 the same for the whole world; Prepare counts it three times over
+    int   m_total;                      // +0x8C
+    unsigned short m_regionFinishedText[6];     // +0x90 "n/"
+    unsigned short m_regionTotalText[6];        // +0x9C
+    unsigned short m_finishedText[6];           // +0xA8 "n/"
+    unsigned short m_totalText[6];              // +0xB4
 };
+typedef char CheckSize_CB3GlobeComponent[sizeof(CB3GlobeComponent) == 0xc0 ? 1 : -1];
 
 // The message box: a text over the screen with one or more answers to choose from.
 class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
