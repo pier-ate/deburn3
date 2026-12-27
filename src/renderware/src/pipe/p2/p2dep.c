@@ -517,24 +517,20 @@ static void _MyEnumPipelineClustersCallBack(RxClusterDefinition *clusterDef, RwU
 
 /* what is left of all this in the unlocked pipeline: see CalcUnlockPersistentMemSize in p2define.c */
 // FUNCTION: 0x001ECB20
-// NONMATCHING: 2 instructions. The game computes the packet's size as (n - 1) * 0x1C + 0x30, ours is folded to n * 0x1C + 0x14. With the
-//   size built up in two statements the arithmetic is the game's, but then `pipeline` comes in ECX and not on the stack (28 rows).
-//   The game evicts `pipeline` in the last loop (0x1ECD0C), and one value more that lives across an inner loop does that here as well
-//   (`slotClusterRefs` stored into itself behind _ReqGetEntry: 11 rows, but a frame of 0x24). Keeping the size in `numClusters` gives 2
-//   rows and wrong code. Constant locals do not stop the folding. Tried: about 60,000 forms, by menus and the permuter.
 static RwInt32 _ForAllNodesWriteClusterAllocations(RxPipeline *pipeline, rxScopeTrace *scopes)
 {
     RwUInt32 numInputRequirements = _CountInputRequirements(pipeline);
     RwUInt32 numClusters = _ForAllPipelineClusters(scopes, NULL, NULL);
     RxPipelineCluster *clusters;
-    RwUInt32 i, j, k;
+    RwUInt32 i, j, k, size;
     RwUInt8 *end = (RwUInt8 *)StalacTiteAlloc(0);
     RwUInt8 *start = (RwUInt8 *)StalacMiteAlloc(0);
 
     memset(start, 0, end - start);
 
-    pipeline->embeddedPacket =
-        (RxPacket *)StalacMiteAlloc((pipeline->packetNumClusterSlots - 1) * sizeof(RxCluster) + sizeof(RxPacket));
+    /* a variable, or the compiler adds up the constants */
+    size = (pipeline->packetNumClusterSlots - 1) * sizeof(RxCluster);
+    pipeline->embeddedPacket = (RxPacket *)StalacMiteAlloc(size + sizeof(RxPacket));
     pipeline->embeddedPacket->numClusters = (RwUInt16)pipeline->packetNumClusterSlots;
     pipeline->embeddedPacket->pipeline = pipeline;
     pipeline->embeddedPacketState = 0;
@@ -570,7 +566,17 @@ static RwInt32 _ForAllNodesWriteClusterAllocations(RxPipeline *pipeline, rxScope
                 }
             }
             node->slotClusterRefs[entry->slotIndex] = cluster;
-            node->slotsContinue[entry->slotIndex + 1] = entry->continuityMask;
+            {
+                RwUInt32 slot = entry->slotIndex;
+
+                /* ONLY-MATCHING: both branches are the same and the test leaves no code. It is a second use of `entry` and `j`, which takes EBX
+                   away from `pipeline` (rank 66 against 60 of the last loop's `j`). What the original had here is not known. */
+                if ((RwUInt32)entry < j) {
+                    node->slotsContinue[slot + 1] = entry->continuityMask;
+                } else {
+                    node->slotsContinue[slot + 1] = entry->continuityMask;
+                }
+            }
             throughAll &= entry->continuityMask;
         }
         node->slotsContinue[0] = throughAll;

@@ -884,7 +884,8 @@ read before it is set. Neither was taken over.
 
 **Open** (9 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`;
 `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80` and `0x2068B0` were written once and not worked on, so
-the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section.
+the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section, six of the others in
+"Rules from the converters, second round (rwaJ)".
 
 ## Rules from three audio files that hung on one function each (rwaI)
 
@@ -1025,6 +1026,79 @@ thirteen conditions (468 forms, one second) showed which place and which two val
 `rwtrace.py --slots`, a local that is written in the same block in which the parameter is read for the last time counts as living together with it. So
 `newSize = GetSize(.., size)` did not get the place of `size`. It took another parameter's, and the next local made the frame 4 bytes larger. `mov [size], eax` behind such
 a call therefore means `size = GetSize(.., size)`.
+
+## Rules from the converters, second round (rwaJ)
+
+`convert/rwaconvert.c`, six of its nine open functions. Each rule names the function it was seen in; most rest on one function.
+
+**1. Integer sums are ordered by variable number, the highest first.** A variable gets its number when the code first mentions it, not where it is
+declared, and the sum's result takes over the first operand's register. `IMAEncodeSample` (`0x206F50`) wanted `value - (step >> 1) + difference`. That
+order came with `step >> 1` written in both sums, no `step >>= 1`, and no copy of the parameter.
+
+**2. The order of base and index follows the number of the temporary, modulo 256.** `[esi+edi]` or `[edi+esi]`: the larger number is first. `ConvertDepth`
+(`0x205560`) had one such pair the wrong way round and needed about 120 more temporaries in front of it. Its twelve loops come from one macro, so
+one more local and one more pair of brackets in the macro were enough.
+
+**3. An assignment inside an argument moves the address behind the later argument's push.** `f(from, &(entry = &found[n])->from, TRUE)`: `0x204720`. The
+scheduler breaks a tie by the place in the code.
+
+**4. A state shift written in both arms of an `if` differs from one behind it.** `beforeLast = last; last = value;` belonged to the macro for one sample
+(`GameCubeDecode` `0x206600`, 78 rows to 19). It changes the ranks and keeps equal products from being moved in front of the test.
+
+**5. A value that is computed once in front of a loop may be written inside it.** `VAGEncodeBlock` (`0x2068B0`) had 29 rows left after about 150,000 variants:
+two stack slots exchanged, two products in the wrong order. `scale = (RwReal)(1 << shift);` as a statement of the loop solved all of them. The compiler
+moves it out, but behind the addresses it moves out before it, so those are alive while the conversion needs its slot. Sign of it: `lea r,[table+i*8+4]`
+stands in front of the `shl`, though the shift belongs to the first statement in front of the loop.
+
+**6. `imul r,r,-28` beside `imul r,r,28` is a value derived from a loop variable.** `left -= n * 28` gives one product and a `sub`. `count = numSamples - position;`
+with `position += n * 28` gives both products and two additions (`VAGEncode` `0x206D30`, 85 rows to 13).
+
+**7. The register of a split `add [slot],k` tells the order of the statements.** `ltcg-matching.md` "t6x" describes this ring: EAX, ECX, EDX, ESI, EDI, EBX,
+from the end of the block backwards, busy registers skipped, and an addition whose result is in a register takes a step too. `VAGEncode`'s game code has EDI
+for `left` where ours had ESI: one step more behind it. Moving `target++` between `position += ..` and `written += 16` gave that step and the match. No
+other form of the loop had moved those 13 rows (about 60,000 variants). To see the steps for a C file, set a breakpoint at `0x10785179` with `rwtrace.Job.run`.
+
+**8. A loaded local pins its register against the ones around it.** In `VAGDecode` (`0x206E80`, open) the filter's number is in EDI because the shift is already
+in ECX: the shift is computed between or in front of the two table reads.
+
+**A trace on a template sees both versions.** `rwtrace.py --choice` finds a function by the start of its name. If the template includes the source file, rename the
+source's version to something with another beginning (`#define VAGDecode SrcVagDec`), or the trace shows the wrong one.
+
+**Open:** `0x206E80`, `0x2051F0`, `0x205D80`; the notes are in the source.
+
+## Rules from the last functions of nearly complete files (rwaF)
+
+`xbox/rwavoice.c` (`0x20B610`, `0x20BEB0`, `0x20D130`), `core/rwasoundmgr.c` (`0x1FBE70`), `stream/rwamixer.c` (`0x208A30`) and `src/pipe/p2/p2dep.c` (`0x1ECB20`) are
+complete. `0x1FFB10` (1 row) and `0x209BF0` (7 rows) stay open; their notes say what is known.
+
+**1. Base and index of an address follow a number modulo 4, and the cause can stand far above.** In `0x208A30` one store had `[ecx+eax+4]` for `[eax+ecx+4]`. About 25,000
+forms of that store changed nothing. `rwtrace.py --operands` gave `t#19a > [t#184+0] > 4`: a load through temporary N has the key (N mod 4) * 4000h + 8, a temporary M
+has M * 40h, and the larger one comes first. 184h is 0 modulo 4. `memcpy` in place of a struct assignment, 24 lines further up, makes one temporary fewer (183h), and the
+function matches. So read the number first. Then change the statements in front one at a time and read it again; most spellings do not move it at all.
+
+**2. A rank can be calculated.** It is the sum over the blocks of N * use, minus N for a block that the value only passes through; both count with the block's weight. N is
+the number of values *named* in the block. In `0x1ECB20` `pipeline` had 66 and `j` 60, and `--keys "pipeline@1-6"` gave the game's code. So 6 points were missing, and every
+single change could be measured against that. What names a value: a variable whose expression has two operations or more (`size = (n + 3) & ~3;` was worth 2 points and left
+the code as it was). What does not: a local for a single load, accessor functions, `do { } while (0)`, jumps, and assignments of a value to itself.
+
+**3. Two equal branches add a use (rwaH, rule 7), and the condition decides whether it helps.** In `0x1ECB20` the store of `slotsContinue` stands in both branches of
+`if (entry < j)`. Of the conditions tried at seven stores, those with `j` and `entry` or `node` came to 2 rows. These were the order of two loads: what must be loaded first
+is read into a local in front of the test. The form is marked `ONLY-MATCHING`.
+
+**4. Sums that the game does not simplify.** `(n - 1) * 0x1C + 0x30` in the game means that the product was a variable; as one expression it becomes `n * 0x1C + 0x14`, with
+any casts (1,728 forms, 4 codes). In `0x1FBE70` four sizes as plain locals were still put together to one expression (1,620 forms, one code). As members of a local
+structure they stay apart.
+
+**5. Scratch registers show the order of the source's blocks.** They are given out in turn, in the order that the blocks have at that time. In `0x1FBE70` the clean-up had to
+come before the success block, so it stands inside the loop.
+
+**6. A local's block decides its stack slot.** `volumes` in `0x20D130`: declared inside the macro it shares a slot, in the block around it gets its own (86 rows to 18), at
+the top of the function it conflicts with too much (106 rows).
+
+**7. All functions match and `rwlink.py` still says PLACE: look at the constants.** In `rwavoice.c` pi / 2 stands in front of `VoicePan`'s other constants. That needs
+`PanAngle` as an inline function; with a macro the code was the same and 17 constants stood elsewhere.
+
+**Trap.** In a template a helper between the `// FUNCTION:` line and the function takes the address. Then the tool measures the helper.
 
 ## The rest, in four packages
 

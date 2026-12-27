@@ -5,6 +5,8 @@
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
+#include <string.h>
+
 #include "renderware/audio/rwastream.h"
 #include "renderware/audio/rwauuid.h"
 
@@ -236,8 +238,6 @@ static void *MixerAttrGetOutput(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x00208A30
-// NONMATCHING: one row, the order of base and index in the store of outputs[i].index (0x208B6A: the game [eax+ecx+4], here [ecx+eax+4]). Tried:
-// about 35 spellings of the store, inline setters, types of the member, order and scope of the locals, rwperm (dp, 3 minutes)
 static RwaObject *MixerConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
     RwaMixer       *mixer = (RwaMixer *)(object + 1);
@@ -254,7 +254,7 @@ static RwaObject *MixerConstruct(RwaObject *object, RwaObject *parent, void *par
         RwaImplementationCreate(RwaInterfaceFind(&rwaUUIDNodeInterface), object->cls, NULL, 0);
     numSubstreams = mixerParams->node.header->numSubstreams;
     mixer->allocator = mixerParams->allocator;
-    mixer->header = *mixerParams->node.header;
+    memcpy(&mixer->header, mixerParams->node.header, sizeof(mixer->header));
     mixer->numBuffers = mixerParams->node.numBuffers;
     /* 0x10 bytes more for each input buffer than the tables have */
     size = (mixer->numBuffers * sizeof(RwaBufferDesc) + 2 * sizeof(RwUInt32) + sizeof(RwaBufferRelease) + sizeof(RwaMixerOutput)) *

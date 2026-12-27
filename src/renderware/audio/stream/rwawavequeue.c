@@ -574,7 +574,10 @@ void _rwaWaveQueueDestroyVoices(RwaNode *node, RwaObjectFreeFn freeFn, void *dat
 
 // FUNCTION: 0x001FFB10
 // NONMATCHING: one instruction: the game clears EDI once more behind the loop, where nothing needs it. Tried: for / while / do, all orders of
-// the loop's two exits, ?: for the two wraps, scopes of the locals, rwperm (dp, 3 minutes)
+// the loop's two exits, ?: for the two wraps, scopes of the locals, rwperm (dp, 3 minutes), 17,000 combinations with one zero more (737 codes).
+// It is the constant 0 that lives across the loop: `wave` has EDI in it, so 0 is loaded again at the loop's end, like `index` in front of it.
+// Here that piece is dropped because nothing behind the loop is worth a register for it. No change of ranks (rwtrace.py --keys) brings it back,
+// so the source has one use of 0 more behind the loop, which leaves no code.
 RwBool _rwaWaveQueueFill(RwaWaveSource *source)
 {
     RwBool result = FALSE;

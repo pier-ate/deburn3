@@ -5,20 +5,19 @@
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */
 #include "renderware/rwcore.h"
+#include "renderware/audio/rwacore.h"
 #include "renderware/audio/rwastream.h"
-
-/* alignment of the memory, W 0x1F5990 (core/rwacore.c) */
-// GLOBAL: 0x00764170
-extern RwUInt32 _rwaUnknown764170;
 
 /* the bytes of a name with its 0, and what follows it is aligned again */
 #define NAMESIZE(name) \
-    ((RWSRCGLOBAL(stringFuncs).vecStrlen(name) + _rwaUnknown764170) & ~(_rwaUnknown764170 - 1))
+    ((RWSRCGLOBAL(stringFuncs).vecStrlen(name) + _rwaMemoryAlignment) & ~(_rwaMemoryAlignment - 1))
 
 // FUNCTION: 0x00209BF0
 // NONMATCHING: 7 rows, all in the loop of the segments' names: the game loads header->segments into ECX and makes the segment's address
 // (lea eax,[ebx+ecx]) before it loads the name, here the name is loaded first; the size of the name is then in ECX instead of EDX. Tried: the
-// segment, its id or its name in a local, sums and indexes, every scope of the counters, rwperm (mix, 2 x 3 minutes)
+// segment, its id or its name in a local, sums and indexes, every scope of the counters, rwperm (mix, 2 x 3 minutes), 32,000 combinations of
+// these with inline helpers and other forms of the loops in front. It is not the order of the operands (the running offset stands first in
+// both): the game keeps the address as a value of its own and loads through it, here the load of the name takes the sum into its operand.
 RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
 {
     RwUInt8          *memory = (RwUInt8 *)(header + 1);
@@ -100,7 +99,7 @@ RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
             if (!_rwaWaveFormatStream((RwaWaveFormat *)memory, memory, FALSE, FALSE)) {
                 return NULL;
             }
-            memory += (_rwaWaveFormatGetStreamSize((RwaWaveFormat *)memory) + _rwaUnknown764170 - 1) & ~(_rwaUnknown764170 - 1);
+            memory += (_rwaWaveFormatGetStreamSize((RwaWaveFormat *)memory) + _rwaMemoryAlignment - 1) & ~(_rwaMemoryAlignment - 1);
         }
     }
     /* the files have the numbers of one channel */
