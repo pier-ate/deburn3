@@ -57,7 +57,7 @@ class CPlayerCar : public CCarFields
 {
 public:
     CPlayerInput *m_input;          // +0x1550
-    bool          m_1554;           // +0x1554
+    bool          m_removed;           // +0x1554
 
     // The virtual functions have no bodies under these names. A car's table is one of those in vehicle/cartables.h
     // (local player 0x3B1160, AI 0x3B1240, network player 0x3B1138), which also holds the AI's and the network

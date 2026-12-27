@@ -16,11 +16,11 @@
 // SFx*Dmg = SCarDamage (car+0xCC4), SFxWheelRec = SCarWheel (car+0x820).
 #include "physics/cardamage.h"
 
-// One particle (0x30 bytes); m_0c is the live-time/size field cleared when the list is reset.
+// One particle (0x30 bytes); m_time is the live-time/size field cleared when the list is reset.
 struct SFxParticle
 {
     char  pad00[0x0C];
-    float m_0c;                         // +0x0C
+    float m_time;                         // +0x0C
     char  pad10[0x30 - 0x10];
 };
 
@@ -47,12 +47,12 @@ void ArmTimer(SFxTimer *t);           // 0x188720 (t in EAX)
 struct SFxCar
 {
     char          pad00[0x10];
-    char          m_10[0x68 - 0x10];    // +0x10 (passed on by pointer)
-    bool          m_68;                 // +0x68
+    char          m_definition[0x68 - 0x10];    // +0x10 (passed on by pointer)
+    bool          m_lights;                 // +0x68
     char          pad69[0x18FA - 0x69];
     bool          m_crashing;               // +0x18FA
     char          pad18FB[0x1900 - 0x18FB];
-    unsigned char m_1900;               // +0x1900
+    unsigned char m_sidedIndicators;               // +0x1900
 };
 
 struct CB3EffectsManager;
@@ -68,7 +68,7 @@ struct CB3EffectsManager
     char                streaks[24][0x100];                                                 // +0x90 CStreak (render/trails.h)
     struct SSparks { char pad0000[0xE114]; void *texture; char padE118[0xE150 - 0xE118]; };  // CSparkPool (render/sparkpool.h)
     SSparks             sparks[4];      // +0x1890
-    struct STrail { char pad00[0xEC]; int m_ec; };                                          // CTrail (render/trails.h)
+    struct STrail { char pad00[0xEC]; int texture; };                                          // CTrail (render/trails.h)
     STrail              trails[6];      // +0x39DD0
     char                skidMgr[1];     // +0x3A370 (CSkidMgr)
     char                pad3A371[0x5B9B0 - 0x3A371];
@@ -81,8 +81,8 @@ struct CB3EffectsManager
     char                pad64560[0x64578 - 0x64560];
     float               m_poolArg;      // +0x64578 the effects' time (0x17E490 stores 0.0f)
     float               m_frameTime;    // +0x6457C
-    float               m_64580;        // +0x64580 scales the upward push of the sparks along a line (0x181A80)
-    unsigned            m_64584;        // +0x64584 (bit 0 flips the wheel order)
+    float               m_sparkLift;        // +0x64580 scales the upward push of the sparks along a line (0x181A80)
+    unsigned            m_frameCount;        // +0x64584 (bit 0 flips the wheel order)
 
     void Construct();                   // 0x17E8A0 (this in EBX; CB3EffectsManager::Construct)
     void ClearLists();                  // 0x17F6E0 (this in EAX)
@@ -155,7 +155,7 @@ struct CRacer;
 struct SFxPlaceCar
 {
     char     pad000[0x70];
-    CMatrix  m_70;                      // +0x70
+    CMatrix  m_invMatrix;                      // +0x70
     char     pad0B0[0x204 - 0xB0];
     CMatrix *m_matrix;                  // +0x204
     char     pad208[0x1580 - 0x208];
@@ -196,7 +196,7 @@ void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SFxMat
 
 // ---- 0x184AD0 (car impact effect) ----
 struct SFxImpRacer { char pad00[0x1920]; int m_kind; };
-struct SFxImpDef { char pad00[0x34]; float m_34; };
+struct SFxImpDef { char pad00[0x34]; float m_posY; };
 struct SFxImpDmg { char pad00[0x49C]; float m_groundHeight; };
 struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
 {
@@ -262,7 +262,7 @@ void FxTrailSparks(CB3EffectsManager *fx, SFxTrailCar *car);
 struct SFxCrashRacer                                       // the racer at car+0x13F4
 {
     char    pad00[0x16C4];
-    float   m_16c4;                                        // +0x16C4
+    float   m_carHealth;                                        // +0x16C4
     char    pad16C8[0x1930 - 0x16C8];
     CMatrix m_replayMatrix;                                        // +0x1930
     char    pad1970[0x19AB - 0x1970];
@@ -341,7 +341,7 @@ struct CCarEntity;
 struct SFxUpdCar                                           // the car record as 0x181900 sees it
 {
     char           pad00[0xB0];
-    CVec4          m_b0;                                    // +0xB0
+    CVec4          m_velocity;                                    // +0xB0
     char           padC0[0x1D0 - 0xC0];
     CVec4          boxMax;                                   // +0x1D0
     CVec4          boxMin;                                   // +0x1E0
@@ -394,14 +394,14 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
 struct SFxSparkDef
 {
     const char *name;                   // +0x00
-    int         m_04;                   // +0x04
-    int         m_08;                   // +0x08
+    int         count;                   // +0x04
+    int         blendMode;                   // +0x08
     float       m_0c;                   // +0x0C (the values of the table are floats up to its end)
     float       size;                   // +0x10
     float       colA[4];                // +0x14
     float       colB[4];                // +0x24
     float       m_34[4];                // +0x34
-    float       m_44;                   // +0x44
+    float       fadeHeight;                   // +0x44
     float       m_48[2];                // +0x48
 };
 extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8

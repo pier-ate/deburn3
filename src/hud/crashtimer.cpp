@@ -61,7 +61,7 @@ static __forceinline void CrashTimerDigits(wchar_t *p, int n)
 // The countdown tick. Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
 static __forceinline void CrashTimerTick()
 {
-    g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 
 // FUNCTION: 0x0004fa10

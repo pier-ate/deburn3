@@ -47,7 +47,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 {
     m_hudWasHidden = false;
     m_clearUpRequested = false;
-    m_6e = false;
+    m_clearUpRequested2 = false;
     m_guestsReady = false;
     m_restartOrdered = false;
     m_state = 1;
@@ -190,7 +190,7 @@ bool CModeCStates::ClearUpCrash(int id)
     if (a->m_id == id)
         m_clearUpRequested = true;
     if (b->m_id == id)
-        m_6e = true;
+        m_clearUpRequested2 = true;
     return false;
 }
 

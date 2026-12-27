@@ -77,7 +77,7 @@ void CMusicPlayerImpl::ResetState()
     m_volume = 1.0f;
     m_fade = 1.0f;
     m_streamState = 6;
-    Utf8ToUnicode("EATrax", (UTF16 *)((char *)&g_musicPreset + 0xC), 0x20);
+    Utf8ToUnicode("EATrax", (UTF16 *)g_musicPreset.name, 0x20);
     m_playMode = 2;
     m_soundtrack = g_musicPreset;
     m_playMode = 2;
@@ -609,7 +609,7 @@ void CMusicPlayer::Init()
     p->m_prepareState = 1;
     p->m_identIndex = 0;
     p->m_djOff = false;
-    p->m_62e = true;
+    p->m_musicEnabled = true;
     p->m_soundtrackIndex = 0;
     p->m_canSkip = true;
     p->ResetState();
@@ -693,7 +693,7 @@ bool CMusicPlayer::Release()
             return false;
         }
         Stop();
-        p->m_62e = true;
+        p->m_musicEnabled = true;
         p->m_prepareState = 0x18;
     }
     // SetMode(0) open-coded: the original reads m_mode twice (the switch value, then the compare).
@@ -901,7 +901,7 @@ void CMusicPlayerImpl::UpdateMenuMusic()
     CONV_STACK_THIS();
     if (g_movieNumber < 0x1A)           // not the movie behind the menus
         return;
-    switch (m_5fc) {
+    switch (m_djMenuMode) {
     case 0:
     case 1:
     case 2:
@@ -1283,13 +1283,13 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 struct CSessionModeObj
 {
     char pad00[0x38];
-    int  m_38;                          // +0x38
+    int  m_numRaces;                          // +0x38
 };
 struct CSessionRec
 {
     char             pad00[4];
-    int              m_04;              // +0x04
-    CSessionModeObj *m_08;              // +0x08
+    int              m_state;              // +0x04
+    CSessionModeObj *m_series;              // +0x08
 };
 struct CSessionInfo                     // g_session as seen by the music code
 {
@@ -1364,8 +1364,8 @@ void __stdcall BuildEventDjBankPath(char *path)
         } else {
             CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
             bool multi = false;
-            if (rec->m_04 == 1)
-                multi = rec->m_08->m_38 > 1;
+            if (rec->m_state == 1)
+                multi = rec->m_series->m_numRaces > 1;
             if (multi)
                 name = "djmgp";
             else
@@ -1397,7 +1397,7 @@ void CMusicPlayer::StopDjStream()
 void CMusicPlayer::StopAll()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    p->m_5fc = 0;
+    p->m_djMenuMode = 0;
     p->m_djSong = -1;
     p->m_djNumSongs = -1;
     p->m_djFirst = 0;
@@ -1535,8 +1535,8 @@ bool CMusicPlayer::PrepareStep(int a)
     case 6: case 0x17: {
         mp->StopAll();
         unsigned r = g_rand4A1BE0.Int();
-        IMPL->m_djWait = (float)r * g_breakerRandScale * kTen + krMusicWaitSeconds;
-        if (IMPL->m_62e && mp->m_state) {
+        IMPL->m_djWait = (float)r * g_breakerRandScale * g_k3A7F34 + krMusicWaitSeconds;
+        if (IMPL->m_musicEnabled && mp->m_state) {
             if (a == 5)
                 IMPL->m_songFlags |= SONGF_PAUSED;
             else
@@ -1558,7 +1558,7 @@ bool CMusicPlayer::PrepareStep(int a)
         state = 7;
     }
     case 7:
-        if (IMPL->m_62e) {
+        if (IMPL->m_musicEnabled) {
             IMPL->UpdateStream();
             if (mp->m_isBuiltIn && IMPL->m_streamState != 2)
                 return false;
@@ -1608,7 +1608,7 @@ CMusicEntry g_musicEntries[44] = {                       // 0x003EC450
     { 41, 0, 3258, 3259, 3260, 0x0000000F }, { 42, 0, 3261, 3262, 3263, 0x0000000F },
     { 43, 0, 3264, 3265, 3266, 0x0000000F },
 };
-CMusicPreset g_musicPreset = { 0, 44, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
+CMusicPreset g_musicPreset = { 0, 44, { 0 }, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
 const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (nothing reads these two)
 const char *g_soundRadioGroup = "Sound/Radio";           // 0x003EC8CC
 const char *g_awdDir = "sound\\";                        // 0x003EC8D0

@@ -10,15 +10,15 @@ struct CTargetSet
     CRenderTarget m_c;
 };
 
-// 0x2ECC0: three targets, sizes from a descriptor, each followed by m_90 = 1.
+// 0x2ECC0: three targets, sizes from a descriptor, each followed by m_lodScale = 1.
 extern "C" __declspec(dllexport) void HarnessEntry(CTargetSize *size, CTargetSet *set)
 {
     set->m_a.Create(size->width, size->height, size->depth);
-    set->m_a.m_90 = 1.0f;
+    set->m_a.m_lodScale = 1.0f;
     set->m_b.Create(0, 0, 0);
-    set->m_b.m_90 = 1.0f;
+    set->m_b.m_lodScale = 1.0f;
     set->m_c.Create(0, 0, 0);
-    set->m_c.m_90 = 1.0f;
+    set->m_c.m_lodScale = 1.0f;
 }
 
 // ---- the driver of movie_002.cpp until q2x (tools/filemerge.py) ----
@@ -36,5 +36,5 @@ extern "C" __declspec(dllexport) void HarnessEntry_movie_002(CBlurSetup *s, int 
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, flags);
     *(int *)((char *)g_rasterSlots + slot) = (int)s + 0x890;
     s->m_target.CreateFromRasters(raster, zRaster);
-    s->m_target.m_90 = 1.0f;
+    s->m_target.m_lodScale = 1.0f;
 }

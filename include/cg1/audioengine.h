@@ -293,9 +293,9 @@ extern "C" void Rw1FB1A0(int a, int b);                          // 0x001FB1A0
 // Init block read by 0x1CC2C0 (a stack copy built by the caller at 0x1CD200).
 struct SVoiceInitCfg
 {
-    int  m_00;
-    int  m_04, m_08, m_0c, m_10, m_14, m_18;   // +0x04 .. +0x18
-    bool m_1c;                                 // +0x1C
+    int  m_effects;
+    int  m_bin10, m_bin14, m_bin18, m_bin1c, m_bin20, m_bin24;   // +0x04 .. +0x18
+    bool m_surround;                                 // +0x1C
 };
 void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0 (voice=EAX, cfg=EDI)
 

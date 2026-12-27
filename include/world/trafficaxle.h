@@ -10,15 +10,6 @@
 
 struct CB3TrafficVehicle;
 
-// What CB3TrafficVehicle::m_10c points to when the driver follows a scripted lane: the start point
-// and path.
-struct SScriptedLane
-{
-    char           pad00[0x5C];
-    short          point;               // +0x5C
-    unsigned char  path;                // +0x5E
-};
-
 // The axle's four edge-vertex indices. Must stay a union with a name of its own: the compiler copies a nameless one member by
 // member, the shorts and then the pair again (0x1A8A59).
 union STrafficQuad

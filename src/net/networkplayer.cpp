@@ -439,18 +439,17 @@ SRec16 SObjD0::GetRec() const
 // velocity points along the car's forward row instead.
 void CVehicle::SetVelocity(const CVec4 &v)
 {
-    char *raw = (char *)this;
-    float *vel = (float *)(raw + 0xB0);
+    float *vel = &m_velocityX;
     vel[0] = v.x;
     vel[1] = v.y;
     vel[2] = v.z;
     float lenSq = v.Dot(v);
     if (lenSq < 2.3283064e-10f) {
         m_speed = 0.0f;
-        *(CVec4 *)(raw + 0xC0) = ((CMatrix *)m_matrix)->row[2];
+        m_direction = ((CMatrix *)m_matrix)->row[2];
         return;
     }
-    CVec4 *dir = (CVec4 *)(raw + 0xC0);
+    CVec4 *dir = &m_direction;
     *dir = v;
     m_speed = dir->NormaliseLength();
 }
@@ -777,7 +776,7 @@ haveSlot:
     m_id = playerId;
     self->m_live = false;
     m_port = a28;
-    m_04 = a4;
+    m_transport = a4;
     return true;
 }
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -1282,7 +1281,7 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
         else
             diff = now - old;
         if (diff > 4)
-            *(int *)((char *)&g_game + 0x2e1c8) = 1;
+            g_game.netStampJumped = 1;
         RACE->stampsBehind = 0;
     }
     RACE->boosting = 0;
@@ -1344,13 +1343,13 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     if (g_trafficDrivers[id].m_flags & 2) {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
             return;
     } else {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
             return;
         CRacer *race = p->m_car->m_racer;
@@ -1391,7 +1390,7 @@ SMatPair &SMatPair::operator=(const SMatPair &o)
 static __forceinline CCarObject *DriverCar(int id)
 {
     if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
-        CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (slot && slot->type == 4)
             return slot->obj;
     }
@@ -1435,7 +1434,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
     unsigned char id = m_explodedTrafficIn;
     if (id != 0xff) {
         if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
-            CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+            CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
             if (slot && slot->type == 4)
                 ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
         }
@@ -1466,7 +1465,7 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
     int id = e->driverId;
     if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
         return 0;
-    CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+    CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
     if (!slot || slot->type != 4)
         return 0;
     return (SPoseCar *)slot->obj;
@@ -1789,7 +1788,7 @@ void CNetPlayer::SendCarPose()
     tail.shunted = m_eventShunted;
     tail.crashBreaker = m_eventCrashBreaker;
     tail.scoreStealer = m_eventScoreStealer;
-    tail.inactive = NRAW(unsigned char, &LOCAL_RACER, 0x19a8) == 0;
+    tail.inactive = *(unsigned char *)&LOCAL_RACER.progress.active == 0;
     tail.racerSlot = ((CRacer *)m_race)->progress.slot;
     int len;
     if (gate) {
@@ -1843,7 +1842,7 @@ void CNetPlayer::SendCarPose()
 void CB3NetworkPlayer::Reset()
 {
     g_netComms.RemoveVoicePeer(m_id);
-    m_04 = 0;
+    m_transport = 0;
     m_id = -1;
     strncpy(m_addr, "0.0.0.0", sizeof(m_addr));
     m_address = -1;
@@ -2071,12 +2070,12 @@ struct SLocalSlotView { char pad[0x13F4]; char *m_racer; };
 
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
-// The race object's byte at +0x19A8 (inlined accessors).
-static inline bool NetRaceFlag(CNetVObj *race) { return *((char *)race + 0x19a8) != 0; }
+// Whether the racer takes part (inlined accessors).
+static inline bool NetRaceFlag(CNetVObj *race) { return *(char *)&((CRacer *)race)->progress.active != 0; }
 static inline void NetRaceSetFlag(CNetVObj *race, bool on)
 {
-    if (*((bool *)race + 0x19a8) != on) {
-        *((bool *)race + 0x19a8) = on;
+    if (((CRacer *)race)->progress.active != on) {
+        ((CRacer *)race)->progress.active = on;
         race->S08(on);
     }
 }
@@ -2127,7 +2126,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
                 r->m_showAward = 1;
             }
             // must go through the inline helper, not call Play directly
-            SfxPlayInline(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
         }
     }
     p->m_explodedTrafficIn = tail->explodedTraffic;
@@ -2174,7 +2173,7 @@ void ClearPlayerLive(CNetPlayer *p)
 {
 #define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
     if (g_onlineMenus) {
-        unsigned char *b = (unsigned char *)p + 0x4b0;
+        unsigned char *b = (unsigned char *)&p->m_live;
         if (*b) {
             *b = 0;
             p->m_lookupState = 0;
@@ -2798,7 +2797,7 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
 // Posts the snapshot message (type 0x12): the 0x60-byte snapshot header goes to +0x10.
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)
 {
-    memcpy((char *)m + 0x10, snap, 0x60);
+    memcpy(m + 1, snap, 0x60);
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)
         clock = 0;

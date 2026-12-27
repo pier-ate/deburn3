@@ -428,7 +428,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         return;
     if (0.0f >= dist)
         return;
-    if (D->m_46 && one == 2)
+    if (D->m_fragile && one == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -455,8 +455,8 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = 2;
     }
-    D->m_3C = two;
-    D->m_40 = one;
+    D->m_hitterType = two;
+    D->m_hitKind = one;
     D->m_hitStrength = dist;
     D->m_car = car;
     D->m_carId = id;
@@ -476,7 +476,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         D->m_hitStrength *= 0.00015625f;
         break;
     }
-    if (D->m_46)
+    if (D->m_fragile)
         D->m_hitStrength *= 1.5f;
     const CMatrix *om = (const CMatrix *)D->m_owner;
     CMatrix inv;
@@ -497,7 +497,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     } else {
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->m_46)       // must stay an if/else, not one *= with a choice
+        if (D->m_fragile)       // must stay an if/else, not one *= with a choice
             *hd *= g_debrisScaleB;
         else
             *hd *= g_debrisScaleA;
@@ -506,7 +506,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->m_ac0) {
+        if (D->m_model->m_canDeform) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
@@ -1040,7 +1040,7 @@ void CVehicle::GetDrivingControls()
         c->m_buttons |= 2;
     if (pad->Button18() > 0.1f)
         c->m_buttons |= 0x10;
-    if (*((char *)&g_graphicsManager + 0xC))
+    if (g_graphicsManager.m_mirrored)
         c->m_steer = 0.0f - c->m_steer;
     bool boosting = c->m_autoBoost;
     if (c->m_racer->m_boostLocked && c->m_racer->m_boosting)
@@ -1183,9 +1183,9 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
     if (!g_noFrontEndReturn) {
         int slot = car->m_racer->m_playerIndex;
 #if defined(_M_IX86) && _MSC_VER < 1400
-        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();
+        const CMatrix *m = &((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();
 #else
-        const CMatrix &mRef = ((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();     // the reference keeps the temporary alive
+        const CMatrix &mRef = ((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();     // the reference keeps the temporary alive
         const CMatrix *m = &mRef;
 #endif
         CMatrix m2;
@@ -1485,7 +1485,7 @@ void CVehicle::ActivateCrashBreaker()
         *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
         combo->m_showAward = true;
     }
-    g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 #pragma inline_depth()
 

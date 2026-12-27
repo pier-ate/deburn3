@@ -85,6 +85,11 @@ const float krPartWornLow = krPartWearLow * krPartWornShare;            // 0x005
 // in the code below, where the name would change the order of the instructions.
 inline float UnplacedConstants380(float r) { return r * krPartTurnAngle + r * krPartValue80 + r * krPartHitTurn + r * krPartNarrowShare + r * krPartDoorLow1 + r * krPartDoorLow2 + r * krPartPushScale; }
 
+// A field of the car's damage (SCarDamage) or of its part model (SCarPartModel), `off` bytes further on: the game steps through
+// the matrices of the parts in bytes, 0x40 for one a part, 0x80 for two. Must be written so.
+#define DAMAGE_AT(T, p, off, field) (*(T *)((char *)(p) + (off) + offsetof(SCarDamage, field)))
+#define MODEL_AT(T, p, off, field)  (*(const T *)((char *)(p) + (off) + offsetof(SCarPartModel, field)))
+
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
 {
@@ -269,7 +274,7 @@ struct SHullBlock
     int            m_14;                    // +0x14
     char           count;                   // +0x18: points in use
     unsigned char  numTris;                 // +0x19
-    char           m_1a;                    // +0x1A
+    char           m_numEdges;                    // +0x1A
 };
 #define HULL_BLK ((SHullBlock *)hull->m_arr)
 // One triangle: the three corner indices at byte offset `base` of the index list.
@@ -286,7 +291,7 @@ void BuildPartHull(CPartHull *hull, const CVec4 *src)
         HULL_BLK->pts[i] = src[i];
     HULL_BLK->count = 12;
     HULL_BLK->numTris = (char)((HULL_BLK->count - 2) * 2);
-    HULL_BLK->m_1a = (char)((HULL_BLK->count - 2) * 3);
+    HULL_BLK->m_numEdges = (char)((HULL_BLK->count - 2) * 3);
     HULL_BLK->m_14 = 0;
     unsigned char *t;
     HULL_TRI(0, 0, 1, 2);
@@ -907,8 +912,8 @@ void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v)
     CMatrix tmp = m;
     *(CMatrix *)(pose + o0) = tmp;
     *(CVec4 *)((char *)fx->m_pose + o0) *= len0;
-    *(CVec4 *)((char *)fx->m_pose + o1 + 0x710) *= len1;
-    *(CVec4 *)((char *)fx->m_pose + o1 + 0x720) *= len2;
+    DAMAGE_AT(CVec4, fx->m_pose, o1, partInput[0].row[1]) *= len1;
+    DAMAGE_AT(CVec4, fx->m_pose, o1, partInput[0].row[2]) *= len2;
 }
 
 // FUNCTION: 0x001295b0 RotateAbout
@@ -967,9 +972,9 @@ extern CVec4F g_partAngleAxis2;  // 0x0040AF80 (.data; second axis vector after 
             unsigned char st_ = ((unsigned char *)m_pose)[0x4B2 + i_];                                         \
             if (st_ == 0 || st_ == 1) {                                                                        \
                 int off_ = i_ << 7;                                                                            \
-                *(float *)((char *)m_pose + off_ + 0xC74) = *(float *)((char *)m_model + off_ + 0x2E4) * (RATIO); \
-                CMatrix r_ = *(const CMatrix *)((char *)m_model + off_ + 0x7B0) * *(const CMatrix *)((char *)m_pose + off_ + 0xC40); \
-                CVec4 *d_ = (CVec4 *)((char *)m_pose + off_ + 0x940);                                          \
+                DAMAGE_AT(float, m_pose, off_, partPairB[1].row[3].y) = MODEL_AT(float, m_model, off_, pairRest[1].row[3].y) * (RATIO); \
+                CMatrix r_ = MODEL_AT(CMatrix, m_model, off_, partRest[9]) * DAMAGE_AT(const CMatrix, m_pose, off_, partPairB[1]); \
+                CVec4 *d_ = &DAMAGE_AT(CVec4, m_pose, off_, partPairA[1]);                                     \
                 d_[0].v = r_.row[0].v;                                                                         \
                 d_[1].v = r_.row[1].v;                                                                         \
                 d_[2].v = r_.row[2].v;                                                                         \
@@ -1070,7 +1075,7 @@ static inline void SetFlapY(CPartFx *fx, float y)
 // The flap part's height; must be a helper.
 static inline void SetPartH(SPartPose *pose, int off, float h)
 {
-    *(float *)((char *)pose + off + 0xC74) = h;
+    DAMAGE_AT(float, pose, off, partPairB[1].row[3].y) = h;
 }
 #pragma inline_depth(0)
 
@@ -1225,9 +1230,9 @@ void CPartFx::DeformRoof(float t)
             unsigned char state = ((unsigned char *)m_pose)[0x4B2 + i];
             if (state == 0 || state == 1) {
                 off = i << 7;
-                SetPartH(m_pose, off, *(const float *)((char *)m_model + off + 0x2E4) * ratio);
-                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
+                SetPartH(m_pose, off, MODEL_AT(float, m_model, off, pairRest[1].row[3].y) * ratio);
+                CMatrix r = MODEL_AT(CMatrix, m_model, off, partRest[9]) * DAMAGE_AT(const CMatrix, m_pose, off, partPairB[1]);
+                CMatrix &d = DAMAGE_AT(CMatrix, m_pose, off, partPairA[1]);
                 d.row[0] = r.row[0];
                 d.row[1] = r.row[1];
                 d.row[2] = r.row[2];
@@ -1253,9 +1258,9 @@ void CPartFx::DeformRoof(float t)
             unsigned char state = ((unsigned char *)pose)[0x4B2 + i];
             if (state == 0 || state == 1) {
                 off = i << 7;
-                *(float *)((char *)pose + off + 0xC74) = *(const float *)((char *)model + off + 0x2E4) * ratio;
-                CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-                CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
+                DAMAGE_AT(float, pose, off, partPairB[1].row[3].y) = MODEL_AT(float, model, off, pairRest[1].row[3].y) * ratio;
+                CMatrix r = MODEL_AT(CMatrix, m_model, off, partRest[9]) * DAMAGE_AT(const CMatrix, m_pose, off, partPairB[1]);
+                CMatrix &d = DAMAGE_AT(CMatrix, m_pose, off, partPairA[1]);
                 d.row[0] = r.row[0];
                 d.row[1] = r.row[1];
                 d.row[2] = r.row[2];
@@ -1314,29 +1319,29 @@ void CPartFx::DeformDoor(int type, float duration, float intensity)
     float *swing = &((SCarDamage *)m_pose)->partWear[i];
     *swing = intensity * 0.25f + *swing;
     int off = i << 7;
-    float angle = SignedAngleAbout(&g_partAngleAxis, (const CVec4 *)((char *)m_pose + off + 0xC20), &g_partAngleAxis2);
+    float angle = SignedAngleAbout(&g_partAngleAxis, &DAMAGE_AT(const CVec4, m_pose, off, partPairB[0].row[2]), &g_partAngleAxis2);
     if (angle > 180.0f)
         angle -= 360.0f;
     float d = amount - angle;
     float lim = ClampF(d, -krPartSwingAngle, kTwenty);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
     CVec4 keep0;
-    keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
-    CopyMatrixRows((CMatrix *)((char *)m_pose + ((i + 0x18) << 7)),
-                   RotateMatrixAbout((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0));
-    ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
+    keep0.v = DAMAGE_AT(CVec4, m_pose, off, partPairB[0].row[3]).v;
+    CopyMatrixRows((CMatrix *)((char *)m_pose + ((i + 0x18) << 7)),             // partPairB[2 * i]
+                   RotateMatrixAbout(&MODEL_AT(CMatrix, m_model, off, pairRest[0]), -lim, &g_partAngleAxis2, 0));
+    DAMAGE_AT(CVec4, m_pose, off, partPairB[0].row[3]).v = keep0.v;
     CVec4 keep1;
-    keep1.v = ((CVec4 *)((char *)m_pose + off + 0xC70))->v;
-    CopyMatrixRows((CMatrix *)((char *)m_pose + off + 0xC40),
-                   RotateMatrixAbout((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0));
-    ((CVec4 *)((char *)m_pose + off + 0xC70))->v = keep1.v;
+    keep1.v = DAMAGE_AT(CVec4, m_pose, off, partPairB[1].row[3]).v;
+    CopyMatrixRows(&DAMAGE_AT(CMatrix, m_pose, off, partPairB[1]),
+                   RotateMatrixAbout(&MODEL_AT(CMatrix, m_model, off, pairRest[1]), lim, &g_partAngleAxis2, 0));
+    DAMAGE_AT(CVec4, m_pose, off, partPairB[1].row[3]).v = keep1.v;
     {
-        CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
-        PF_ROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
+        CMatrix r2 = MODEL_AT(CMatrix, m_model, off, partRest[8]) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
+        PF_ROWS((char *)m_pose + ((i + 0x12) << 7), &r2);                       // partPairA[2 * i]
     }
     {
-        CMatrix r3 = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-        PF_ROWS((char *)m_pose + off + 0x940, &r3);
+        CMatrix r3 = MODEL_AT(CMatrix, m_model, off, partRest[9]) * DAMAGE_AT(const CMatrix, m_pose, off, partPairB[1]);
+        PF_ROWS(&DAMAGE_AT(CMatrix, m_pose, off, partPairA[1]), &r3);
     }
     MarkPart(type);
     if (duration > 0.0f) {
@@ -1370,13 +1375,13 @@ float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, floa
     *angleOut = SignedAngleAbout((const CVec4 *)((char *)model + modelOff), (const CVec4 *)((char *)pose + poseOff),
                                  &g_partAngleAxis);
     int pairOff = idxB * 0x80;
-    CVec4 posePt = Vec4Add(*(const CVec4 *)((char *)m_pose + pairOff + 0xC30),
-                           *(const CVec4 *)((char *)m_pose + pairOff + 0xC70)) * kHalf;
-    CVec4 modelPt = Vec4Add(*(const CVec4 *)((char *)m_model + pairOff + 0x2A0),
-                            *(const CVec4 *)((char *)m_model + pairOff + 0x2E0)) * kHalf;
+    CVec4 posePt = Vec4Add(DAMAGE_AT(const CVec4, m_pose, pairOff, partPairB[0].row[3]),
+                           DAMAGE_AT(const CVec4, m_pose, pairOff, partPairB[1].row[3])) * g_k3B1684;
+    CVec4 modelPt = Vec4Add(MODEL_AT(CVec4, m_model, pairOff, pairRest[0].row[3]),
+                            MODEL_AT(CVec4, m_model, pairOff, pairRest[1].row[3])) * g_k3B1684;
     posePt.v = TransformPoint(*(const CMatrix *)((char *)m_pose + poseOff), posePt).v;
     modelPt.v = TransformPoint(*(const CMatrix *)((char *)m_model + modelOff), modelPt).v;
-    const CVec4 &pivot = *(const CVec4 *)((char *)m_pose + idxA * 0x40 + 0x1B0);
+    const CVec4 &pivot = DAMAGE_AT(const CVec4, m_pose, idxA * 0x40, partBase[0].row[3]);
     posePt -= pivot;
     modelPt -= pivot;
     if (squash)
@@ -1444,8 +1449,8 @@ void CPartFx::SolvePairBend(float intensity, float duration, int flag)
     if (i < 0)
         return;
     PF_DAMAGE->partWear[i] += intensity * 0.25f;
-    float r0 = ((float *)PF_DAMAGE->pairData)[i * 2];
-    float r1 = ((float *)PF_DAMAGE->pairData)[i * 2 + 1];
+    float r0 = PF_DAMAGE->pairLength[i * 2];
+    float r1 = PF_DAMAGE->pairLength[i * 2 + 1];
     const CVec4 *poseA = &PF_DAMAGE->partPairB[i * 2].row[3];
     CVec4 poseSpan;
     poseSpan.v = _mm_sub_ps(PF_DAMAGE->partPairB[i * 2 + 1].row[3].v, poseA->v);
@@ -1469,13 +1474,13 @@ void CPartFx::SolvePairBend(float intensity, float duration, int flag)
                 angle -= 360.0f;
         }
         float clamped = ClampF(angle, -25.0f, 25.0f);
-        r0 = ((float *)PF_DAMAGE->pairData)[i * 2];
-        r1 = ((float *)PF_DAMAGE->pairData)[i * 2 + 1];
+        r0 = PF_DAMAGE->pairLength[i * 2];
+        r1 = PF_DAMAGE->pairLength[i * 2 + 1];
         float angA, angB;
         if (!TriangleAngles(r0, r1, len, &angA, &angB))
             return;
-        ((float *)PF_DAMAGE->pairData)[i * 2] = r0;
-        ((float *)PF_DAMAGE->pairData)[i * 2 + 1] = r1;
+        PF_DAMAGE->pairLength[i * 2] = r0;
+        PF_DAMAGE->pairLength[i * 2 + 1] = r1;
         float c = ((modelLen * modelLen + len * len) - z * z) / (modelLen * len * 2.0f);
         c = ClampF(c, -1.0f, 1.0f);
         float acosDeg = ACosDeg(c);
@@ -1665,7 +1670,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
     SCarPartFx *fx = (SCarPartFx *)this;
     CPartFx *parts = (CPartFx *)this;   // the same object
     *(CgsID *)&fx->m_owner = id;
-    fx->m_047 = 1;
+    fx->roofCrushed = 1;
     fx->damage->deformed = 1;
     parts->DeformRoof(intensity * krPartHitSwing);
     fx->hitStrength = intensity;
@@ -1710,7 +1715,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     if (intensity <= 0.0f)
         return;
     {
-        ((unsigned char *)m_b)[part + 0x101C] = 1;
+        ((SCarDamage *)m_b)->partFlags[part] = 1;
         for (int n = 8; n; n--) {
             switch (((CPartLayout *)m_c)->m_partType[part]) {
             case 0:
@@ -1859,7 +1864,7 @@ void __stdcall BlendPartSkin(void *record)
             dmg->partBase[i] = rc;
         }
     }
-    if (fx->m_047)
+    if (fx->roofCrushed)
         return;
     for (int k = 0; k < 6; k++) {
         if (fx->damage->wheelState[k] == 3)
@@ -2069,8 +2074,8 @@ void CPartDyn::AddWear(float t)
 void CPartDyn::LatchBrokenPoints()
 {
     SPartSrc *src = m_owner->m_model;
-    unsigned char n = src->m_16b6;
-    CVec4 *p = src->m_168c;
+    unsigned char n = src->m_numSteamPoints;
+    CVec4 *p = src->m_steamPoints;
     unsigned char bit = 1;
     const float thresh = 0.3f;
     if (n) {
@@ -2102,7 +2107,7 @@ void CPartDyn::WearByHit(float a)
         {
             {
                 int i = 0;
-                while (i < *(signed char *)(src + 0xc)) {
+                while (i < ((SCarPartModel *)src)->numParts) {
                     {
                         float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int)m_pose + (i << 1) * 2 * 16 + 0x1b0));
                         if (d < 0.0f)
@@ -2113,10 +2118,10 @@ void CPartDyn::WearByHit(float a)
                 }
             }
         }
-        if ((*(float *)((char *)m_owner->m_model + 0xe94) + *(float *)((char *)m_owner->m_model + 0xe84)) * krPartHalf > *(float *)((char *)this + 0x144)) {
+        if ((((SCarPartModel *)m_owner->m_model)->anchorB.y + ((SCarPartModel *)m_owner->m_model)->anchorA.y) * krPartHalf > *(float *)((char *)this + 0x144)) {
             {
                 int i = 0;
-                if (i < *(signed char *)((char *)m_owner->m_model + 0xd)) {
+                if (i < ((SCarPartModel *)m_owner->m_model)->numWheels) {
                     do {
                         d2 = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
                         if (d2 < 0.0f) {
@@ -2128,7 +2133,7 @@ void CPartDyn::WearByHit(float a)
                             }
                         }
                         i++;
-                    } while (i < *(signed char *)((char *)m_owner->m_model + 0xd));
+                    } while (i < ((SCarPartModel *)m_owner->m_model)->numWheels);
                 }
             }
         }
@@ -2715,7 +2720,7 @@ void CPartDyn::WorkInHit()
                 r2 = (n2 + r2) * krPartHalf;
             }
             SolveHitHinge(fx);
-            if (fx->m_046 && s != 8) {
+            if (fx->fragile && s != 8) {
                 // The pragmas below keep operator=, operator+=, unary - and Normalise as calls (0x116A0, 0x13BD0,
                 // 0x11570, 0x11640).
                 CVec4 d = Vec4Sub(fx->damage->partInput[s].row[3],
@@ -2790,7 +2795,7 @@ void CPartDyn::WorkInHit()
         // CSkinData::flags bit 1, tested as a byte after the shift
         if ((unsigned char)(*(unsigned int *)&fx->def->model->hull[0x14] >> 1) & 1) {
 #define OWN_HULL (((CB3VehiclePhysics *)fx->car)->Trail())  // the car's own hull
-            fx->m_045 = 1;
+            fx->hullRefitted = 1;
             SkinPoints((CSkinData *)fx->def->model->hull, fx->damage->partResult);
             CTrailState *owner = OWN_HULL;
             CopyTrailState(owner, (const CTrailState *)fx->def->model->hull);
@@ -2940,7 +2945,7 @@ bool CPartDyn::ClearOpposedHit(int type)
 {
     if (type == 0 || type == 1 || type == 4 || type == 5) {
         int off = g_partSlotTable[type] << 6;
-        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
+        float d = DAMAGE_AT(float, m_pose, off, partInput[0].row[3]) - MODEL_AT(float, m_model, off, anchors[0].b);
         if (krPartStillDistance > Abs(d))
             return false;
         MATCH_VOLATILE union { float f; unsigned int u; } s;
@@ -3019,7 +3024,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         return;
     if (0.0f >= dist)
         return;
-    if (fx->m_046 && one == 2)
+    if (fx->fragile && one == 2)
         return;
     CVec4 d;
     d.v = dir->v;                       // must be copied through `.v`
@@ -3047,8 +3052,8 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         else if (owner == 0x77042838671E0800ULL)
             fx->weightClass = 2;
     }
-    fx->m_03c = two;
-    fx->m_040 = one;
+    fx->hitterType = two;
+    fx->hitKind = one;
     fx->hitStrength = dist;
     fx->car = (int)car;
     fx->m_owner = owner;                // must be set here
@@ -3067,7 +3072,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         fx->hitStrength = dist * 0.00015625f;
         break;
     }
-    if (fx->m_046)
+    if (fx->fragile)
         fx->hitStrength = fx->hitStrength * 1.5f;
     CMatrix mat;                        // must be copied row by row
     const CMatrix *src = &fx->def->m;
@@ -3088,7 +3093,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
     } else {
         float t = fx->hitStrength;
         v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
-        if (fx->m_046)
+        if (fx->fragile)
             *v *= g_debrisScaleB;
         else
             *v *= g_debrisScaleA;
@@ -3154,8 +3159,8 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     SCarDamage *damage = (SCarDamage *)damage_;
     SCarDefinition *def = (SCarDefinition *)def_;
     CRandom *rng = (CRandom *)fx;
-    fx->m_045 = 0;
-    fx->m_046 = 0;
+    fx->hullRefitted = 0;
+    fx->fragile = 0;
     fx->damageScale = 1.0f;
     fx->m_18c = 0;
     for (int i = 0; i < def->model->numParts; i++) {
@@ -3190,7 +3195,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
             PartSetIdentity(&damage->partPairA[i * 2 + j]);
             if (def->model) {
                 damage->partPairB[i * 2 + j] = def->model->pairRest[i * 2 + j];
-                damage->pairData[i * 2 + j] = def->model->m_a90[i * 2 + j];
+                *(int *)&damage->pairLength[i * 2 + j] = *(const int *)&def->model->pairLength[i * 2 + j];    // copied as an int
             }
         }
     }
@@ -3222,11 +3227,11 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     fx->damage = 0;
     fx->model = 0;
     fx->weightClass = 0;
-    fx->m_044 = 0;
+    fx->wreckOnWall = 0;
     fx->totalWear = 0.0f;
-    fx->m_03c = 8;
-    fx->m_040 = 4;
-    fx->m_045 = 0;
+    fx->hitterType = 8;
+    fx->hitKind = 4;
+    fx->hullRefitted = 0;
     for (i = 0; i < 6; i++)
         fx->wearBefore[i] = 0.0f;
     fx->nearestDist = 0.0f;

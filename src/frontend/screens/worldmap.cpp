@@ -128,7 +128,7 @@ bool CB3CrashNavPage::Prepare(int a, int mode, int b)
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
     SetCurrentScreen(this);
-    g_sfx.Play(g_sfx.m_channelB, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_frontEndBank, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);
     g_musicPlayer.SetModeForwarded(1);
     m_region = a;
     m_mapPrepared = false;

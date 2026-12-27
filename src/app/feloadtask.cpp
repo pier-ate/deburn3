@@ -416,9 +416,9 @@ void CB3FrontEnd::Stop()
     if (task->mode)
         task->mode->Stop();
     g_memoryManager.m_modeHold = 2;
-    if (g_musicPlayer.m_5fc) {
+    if (g_musicPlayer.m_djMenuMode) {
         g_musicPlayer.m_djDone = false;
-        g_musicPlayer.m_5fc = 0;
+        g_musicPlayer.m_djMenuMode = 0;
     }
     g_musicPlayer.SetMode(0);
     d->m_263 = false;

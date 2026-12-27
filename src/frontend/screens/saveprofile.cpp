@@ -124,7 +124,7 @@ void CB3MyBurnoutProfileSavePage::Update()
     if (s->m_step == 0xE) {
         if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
-            g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuRight(0)) {
@@ -262,9 +262,9 @@ void CB3MyBurnoutProfileSavePage::Update()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             break;
         case 15:
@@ -680,9 +680,9 @@ void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }

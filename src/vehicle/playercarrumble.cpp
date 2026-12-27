@@ -1061,7 +1061,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
 {
     CVehicle *car = (CVehicle *)this;
-    car->BindModel(&((CRacer *)in)->Matrix(), (char *)in + 0x90);
+    car->BindModel(&((CRacer *)in)->Matrix(), ((CRacer *)in)->damage);
     m_racer = (CRacer *)in;
     m_tuning = AcquireTuning(&g_tuningBank, car);
     m_gearbox.Init((CCarView *)this);
@@ -1113,10 +1113,10 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_powerslide = 0;
     m_streamIndex = 0;
     m_trafficInvulnerableTime = 0.0f;
-    m_153D = 0;
+    m_noSteerDrag = 0;
     m_behindPlayer = 0;
     m_trafficInvulnerable = 0;
-    m_1540 = 0;
+    m_usedRamp = 0;
     m_comHeight = (m_boxMax.y - m_boxMin.y) * 0.1f;
     m_maxSpeedInBoost = m_tuning->m_maxSpeedInBoost;
     m_steerAwaySide = 0;
@@ -1531,7 +1531,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         return;
     if (0.0f >= dist)
         return;
-    if (D->m_46 && one == 2)
+    if (D->m_fragile && one == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -1558,8 +1558,8 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = 2;
     }
-    D->m_3C = two;
-    D->m_40 = one;
+    D->m_hitterType = two;
+    D->m_hitKind = one;
     D->m_hitStrength = dist;
     D->m_car = car;
     D->m_carId = id;
@@ -1579,7 +1579,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         D->m_hitStrength *= 0.00015625f;
         break;
     }
-    if (D->m_46)
+    if (D->m_fragile)
         D->m_hitStrength *= 1.5f;
     const CMatrix *om = (const CMatrix *)D->m_owner;
     CMatrix inv;
@@ -1600,7 +1600,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     } else {
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (D->m_46)
+        if (D->m_fragile)
             *hd *= g_debrisScaleB;
         else
             *hd *= g_debrisScaleA;
@@ -1609,7 +1609,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->m_ac0) {
+        if (D->m_model->m_canDeform) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
@@ -2691,7 +2691,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
     }
     // Rolling/steering drag (off while the boost or the launch pulls, below the top speed).
     float sq;
-    if (c->m_powerslide == 0 && !c->m_153D) {
+    if (c->m_powerslide == 0 && !c->m_noSteerDrag) {
         sq = c->m_steerDragCoef * spd;
         sq *= steer;
         sq *= steer;
@@ -3153,10 +3153,10 @@ void CCarSlot9Base::StepPhysics(int arg)
         return;
     if (m_driverKind == 3)
         return;
-    if (!m_1540) {
+    if (!m_usedRamp) {
         for (int w = 0; w < m_numWheels; w++) {
             if (*(char *)&m_wheels[w].m_surface == 0x26) {
-                m_1540 = 1;
+                m_usedRamp = 1;
                 return;
             }
         }

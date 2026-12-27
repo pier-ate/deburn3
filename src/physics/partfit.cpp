@@ -77,7 +77,7 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     SPartMatrixSlot m2, m3;
     CONV_STACK(def_); CONV_STACK(damage_);
     model = 0;
-    m_044 = 0;
+    wreckOnWall = 0;
     damage = 0;
     hits[0].dirTime.w = 0.0f;
     hits[1].dirTime.w = 0.0f;
@@ -87,12 +87,12 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     rngSeed = 0xfd462907;
     def = def_;
     model = def_->model;
-    PartProbeExtents((const SPartMesh *)((char *)def_->model + 0x1060), (CPartProbe *)this, m_028);
+    PartProbeExtents((const SPartMesh *)def_->model->hull, (CPartProbe *)this, meshExtents);
     CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
     CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
     def = 0;
     model = 0;
-    m_047 = 0;
+    roofCrushed = 0;
     ((CPartEffects *)this)->Reset((CCarDef *)def_, (CCarDamage *)damage_);
     return true;
 }

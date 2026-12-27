@@ -220,7 +220,7 @@ struct CNetPlayer
     int          m_eventCooldown;               // +0x4DA4 messages to go until a received event counts again
     char         pad4da8[8];
 
-    char *LobbyName() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby
+    char *LobbyName() { return m_lobbyInfo.name; }      // the player's record key for the lobby
     void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93
     void ReceiveMessage(CNetMsgHeader *msg, int size);   // 0x1B7040 (this=EBX, msg=EAX, size on the stack, ret 4): routes an incoming message to its out slot
     void UnRegisterAllMessages();                         // 0x1B7380 (this=EDI)
@@ -249,12 +249,9 @@ struct CNetPlayer
 struct SNetSlot
 {
     int            id;              // +0x00 player id, -1 = free
-    union
-    {
-        char          name[0x10];   // +0x04 the player's name, UTF-8
-        unsigned char m_04;         // its first byte
-    };
-    unsigned char  m_14, m_15, m_16, m_17;      // +0x14
+    char           name[16];        // +0x04
+    // +0x14 to +0x43: the player's score as it was sent (SPeerMsg, src/net/networkplayer.cpp)
+    unsigned char  m_tag, finished, retired, playerFinished;     // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
     float          bestLapTime;            // +0x20
@@ -317,12 +314,12 @@ struct CNetSession
     int            m_nextSeen;                  // +0x39C next one to be overwritten
     CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
     SPeerLink      m_peerLink;                  // +0x4E0
-    char           padfac[0x91b8 - 0xfac];      // CNetComms (g_netComms) at +0xFAC
+    char           m_comms[0x91b8 - 0xfac];     // +0xFAC the start of a CNetComms (g_netComms, net/netvoice.h)
     struct VoipRefT *m_voip;                    // +0x91B8 CNetComms::m_voip
     char           pad91bc[0x92a8 - 0x91bc];
     CXNetLink   m_link;                        // +0x92A8 the Xbox Live link (g_xnetLink)
     CLobbyClient m_lobby;                       // +0x937C (0x57BCFC)
-    char         pad984c[0x9a18 - 0x937c - sizeof(CLobbyClient)];     // CBuddyClient at +0x984C, CRecentPlayers at +0x9970
+    char         m_buddies[0x9a18 - 0x937c - sizeof(CLobbyClient)];   // +0x984C a CBuddyClient, CRecentPlayers at +0x9970
     SLobbyPlayerInfo m_localPlayer;                // +0x9A18 what the lobby says about the local player
     int          m_lobbyAddressParsed;                        // +0x9A50 (1 = address parsed)
     bool         m_9A54;                        // +0x9A54
@@ -336,12 +333,14 @@ struct CNetSession
     SNetSlot     m_slots[NET_MAX_PLAYERS];      // +0x30800 (reset by 0x0FE520)
     int          m_numSlots;                    // +0x30A80
     int          m_phase;                       // +0x30A84 (0x17 = in a game)
-    char         pad30a88[0x30d70 - 0x30a88];
+    char         pad30a88[0x30d10 - 0x30a88];
+    char         m_clockPair[0x60];             // +0x30D10 a SNetMsgPair (cg1/netclock.h)
     float        m_clockSamples[4];                    // +0x30D70 clock offset samples
     int          m_numClockReplies;                       // +0x30D80
     char         pad30d84;
     unsigned char m_numClockSamples;                      // +0x30D85 number of samples in m_clockSamples
-    char         pad30d86[0x30d98 - 0x30d86];
+    char         pad30d86[0x30d90 - 0x30d86];
+    char         m_clockPairTable[8];           // +0x30D90 a CNetMsgPairTable: the owner's pairs, one per player
     float        m_sessionClock;                       // +0x30D98 (0xFDE90: compared with the peer list's time)
     int          m_numListed;                   // +0x30D9C players the lobby has named since the list was begun
     int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty

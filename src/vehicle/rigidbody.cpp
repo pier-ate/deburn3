@@ -137,13 +137,13 @@ struct CRumbleSlotB
     char         pad208[0x215 - 0x208];
     char         m_driverKind;                 // +0x215
     char         pad216[0x220 - 0x216];
-    CVec4        m_220;                 // +0x220
-    CVec4        m_230;                 // +0x230
-    CVec4        m_240;                 // +0x240
-    CVec4        m_250;                 // +0x250
+    CVec4        m_partMatrixRight;                 // +0x220
+    CVec4        m_partMatrixUp;                 // +0x230
+    CVec4        m_partMatrixAt;                 // +0x240
+    CVec4        m_partMatrixPos;                 // +0x250
     CVec4        m_centreOffset;                 // +0x260
-    CZero8       m_270;                 // +0x270
-    CZero8       m_290;                 // +0x290
+    CZero8       m_scrapeEmitter;                 // +0x270
+    CZero8       m_trailScrape;                 // +0x290
     int          m_ownerCar;                 // +0x2B0
     float        m_age;                 // +0x2B4
     unsigned short m_partIndex;               // +0x2B8
@@ -169,18 +169,18 @@ void ConstructBodyPart(CRumbleSlotB *slot)
     g_rumbleHead.m_idList = g_rumblePoolB;
     PrepareCollidingBody((CRumbleSlot *)slot);
     slot->m_driverKind = 7;
-    slot->m_220 = g_vecX;
-    slot->m_230 = g_vecY;
-    slot->m_240 = g_vecZ;
-    slot->m_250 = g_vecOrigin;
+    slot->m_partMatrixRight = g_vecX;
+    slot->m_partMatrixUp = g_vecY;
+    slot->m_partMatrixAt = g_vecZ;
+    slot->m_partMatrixPos = g_vecOrigin;
     slot->m_ownerCar = 0;
     slot->m_partIndex = 0;
     slot->m_2bb = 0;
     slot->m_partKind = 3;
     slot->m_centreOffset = CVec4(_mm_setzero_ps());
     slot->m_age = 0.0f;
-    memset(&slot->m_270, 0, sizeof(slot->m_270));
-    memset(&slot->m_290, 0, sizeof(slot->m_290));
+    memset(&slot->m_scrapeEmitter, 0, sizeof(slot->m_scrapeEmitter));
+    memset(&slot->m_trailScrape, 0, sizeof(slot->m_trailScrape));
     CRumbleTable *table = &slot->m_hullStorage;
     memset(table, 0, sizeof(CRumbleTable));
     table->m_planes = table->m_planeStore;
@@ -191,9 +191,9 @@ void ConstructBodyPart(CRumbleSlotB *slot)
 }
 
 // ---- 0x1069C0 binds a manager object (the 0x4E0-byte records of the entity table) to a car part ----
-struct CBindWheel { float m_00; char pad04[0xC0 - 4]; };            // 0xC0 per wheel at car+0x870
-struct CBindPartRec { char pad00[0x0C]; signed char m_0c; char pad0d[3]; CMatrix m_10; };   // 0x50 bytes
-struct CBindRecTable { char pad00[8]; CBindPartRec *m_8; };
+struct CBindWheel { float m_radius; char pad04[0xC0 - 4]; };            // 0xC0 per wheel at car+0x870
+struct CBindPartRec { char pad00[0x0C]; signed char m_box; char pad0d[3]; CMatrix m_matrix; };   // 0x50 bytes
+struct CBindRecTable { char pad00[8]; CBindPartRec *m_parts; };
 struct CBindDamage { char pad000[0x180]; CMatrix m_partBase[16]; char pad580[0x1024 - 0x580]; CBindRecTable *m_looseParts; };
 struct CBindDef { char pad00[0x40]; unsigned char *m_model; };         // box/extent tables: CVec4 pairs from +0xEA0, flag bytes from +0xADC
 struct CBindCar
@@ -268,7 +268,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
     bound->m_skipNextStep = 0;
     if (kind == 0) {
         bound->m_matrix = owner->m_wheelMounts[part];
-        float radius = owner->m_wheels[part].m_00;
+        float radius = owner->m_wheels[part].m_radius;
         bound->m_hullReady = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         bound->m_boundRadius = radius;
@@ -298,12 +298,12 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
             bound->m_centreOffset.y = 0.0f;
         }
     } else if (kind == 2) {
-        CBindPartRec *rec = &owner->m_damage->m_looseParts->m_8[part];
-        bound->m_partMatrix = rec->m_10;
+        CBindPartRec *rec = &owner->m_damage->m_looseParts->m_parts[part];
+        bound->m_partMatrix = rec->m_matrix;
         bound->m_matrix = &bound->m_partMatrix;
         bound->m_hullReady = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
-        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_model + (rec->m_0c + 0x7B) * 32);
+        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_model + (rec->m_box + 0x7B) * 32);
         CVec4 *ext = &bound->m_boxMax;
         ext[0] = srcBox[0];
         ext[1] = srcBox[1];
@@ -1056,10 +1056,10 @@ struct CBodyReset
     char          pad00[0x10];
     CMat3         m_local;              // +0x10 inertia tensor
     CMat3         m_world;              // +0x40 world-space tensor
-    CVec4         m_invMatrixRight, m_invMatrixUp, m_invMatrixAt, m_a0;   // +0x70 unit axes X, Y, Z and the origin
-    float         m_velocityX, m_velocityY, m_velocityZ, m_speed, m_c0, m_c4, m_c8;     // +0xB0
-    CVec4         m_d0[7];              // +0xD0
-    float         m_140, m_144, m_148;  // +0x140
+    CVec4         m_invMatrixRight, m_invMatrixUp, m_invMatrixAt, m_invMatrixPos;   // +0x70 unit axes X, Y, Z and the origin
+    float         m_velocityX, m_velocityY, m_velocityZ, m_speed, m_directionX, m_directionY, m_directionZ;     // +0xB0
+    CVec4         m_vectors[7];              // +0xD0
+    float         m_contactAxisX, m_contactAxisY, m_contactAxisZ;  // +0x140
     CVec4         m_carContactPoint;                // +0x150
     CVec4         m_contactPoint;                // +0x160 (the 0x60 bytes +0x160..+0x1BF are cleared)
     CVec4         m_contactNormal;                // +0x170
@@ -1069,7 +1069,7 @@ struct CBodyReset
     float         m_hitStrength;                // +0x194
     int           m_contactKind;                // +0x198
     char          pad19c[0x1c0 - 0x19c];
-    float         m_1c0, m_1c4, m_1c8, m_boundRadius;   // +0x1C0
+    float         m_boundCentreX, m_boundCentreY, m_boundCentreZ, m_boundRadius;   // +0x1C0
     CVec4         m_boxMax, m_boxMin;         // +0x1D0
     float         m_mass, m_comHeight, m_restitution, m_1fc;   // +0x1F0
     CRumbleHead  *m_contacts;                // +0x200
@@ -1109,25 +1109,25 @@ bool __stdcall PrepareCollidingBody(CRumbleSlot *slot)
     s->m_invMatrixRight = g_vecX;
     s->m_invMatrixUp = g_vecY;
     s->m_invMatrixAt = g_vecZ;
-    s->m_a0 = g_vecOrigin;
+    s->m_invMatrixPos = g_vecOrigin;
     s->m_velocityX = 0.0f;
     s->m_velocityY = 0.0f;
     s->m_velocityZ = 0.0f;
     s->m_speed = 0.0f;
-    s->m_c0 = 0.0f;
-    s->m_c4 = 0.0f;
-    s->m_c8 = 1.0f;
+    s->m_directionX = 0.0f;
+    s->m_directionY = 0.0f;
+    s->m_directionZ = 1.0f;
     CVec4 zero4(_mm_setzero_ps());
-    s->m_d0[0] = zero4;
-    s->m_d0[1] = zero4;
-    s->m_d0[2] = zero4;
-    s->m_d0[3] = zero4;
-    s->m_d0[4] = zero4;
-    s->m_d0[5] = zero4;
-    s->m_d0[6] = zero4;
-    s->m_144 = 0.0f;
-    s->m_148 = 0.0f;
-    s->m_140 = 1.0f;
+    s->m_vectors[0] = zero4;
+    s->m_vectors[1] = zero4;
+    s->m_vectors[2] = zero4;
+    s->m_vectors[3] = zero4;
+    s->m_vectors[4] = zero4;
+    s->m_vectors[5] = zero4;
+    s->m_vectors[6] = zero4;
+    s->m_contactAxisY = 0.0f;
+    s->m_contactAxisZ = 0.0f;
+    s->m_contactAxisX = 1.0f;
     s->m_matrix = 0;
     memset(&s->m_contactPoint, 0, 0x60);
     s->m_hitStrength = 0.0f;
@@ -1140,9 +1140,9 @@ bool __stdcall PrepareCollidingBody(CRumbleSlot *slot)
     *b20c = 0;
     int *p208 = &s->m_hull;
     *p208 = 0;
-    s->m_1c0 = 0.0f;
-    s->m_1c4 = 0.0f;
-    s->m_1c8 = 0.0f;
+    s->m_boundCentreX = 0.0f;
+    s->m_boundCentreY = 0.0f;
+    s->m_boundCentreZ = 0.0f;
     s->m_boundRadius = 0.0f;
     s->m_comHeight = 0.0f;
     s->m_restitution = 0.1f;

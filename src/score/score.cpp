@@ -253,8 +253,8 @@ void RegisterScoreTuning()
     RegisterScoreInt(g_nearMissAwards, "Near Miss Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_positionPoints,"Take Race Position BP", "Score/Burnout Points", 5);
     RegisterScoreInt(g_takedownChainPoints, "Double Takedown BP", "Score/Burnout Points", 4);
-    RegisterScoreInt((char *)g_takedownChainPoints + 0x10, "Takedown Spree BP", "Score/Burnout Points", 4);
-    RegisterScoreInt((char *)g_takedownChainPoints + 0x20, "Double Revenge BP", "Score/Burnout Points", 2);
+    RegisterScoreInt(&g_takedownChainPoints[4], "Takedown Spree BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(&g_takedownChainPoints[8],"Double Revenge BP", "Score/Burnout Points", 2);
     RegisterScoreInt(g_roadRageTakedownPoints, "Road Rage Takedown BP", "Score/Burnout Points", 8);
 
     RegisterScoreFloat(g_airMinima, "Air Category Minima (Metres)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
@@ -491,8 +491,8 @@ void UnregisterScoreTuning()
     UnregisterValue(g_nearMissAwards);
     UnregisterValue(g_positionPoints);
     UnregisterValue(g_takedownChainPoints);
-    UnregisterValue((char *)g_takedownChainPoints + 0x10);
-    UnregisterValue((char *)g_takedownChainPoints + 0x20);
+    UnregisterValue(&g_takedownChainPoints[4]);
+    UnregisterValue(&g_takedownChainPoints[8]);
     UnregisterValue(g_roadRageTakedownPoints);
     UnregisterValue(g_airMinima);
     UnregisterValue(g_oncomingMinima);
@@ -778,7 +778,7 @@ void __fastcall HandleNonFatalCollision(CRaceProgress *p, int arg)
             p->nonFatalHitTime = p->time;
         }
     }
-    int leader = ((CB3TrafficVehicle *)arg)->m_leader;      // a trailer counts as the car that tows it
+    int leader = (int)((CB3TrafficVehicle *)arg)->m_leader;     // a trailer counts as the car that tows it
     if (leader)
         arg = leader;
     unsigned char id = ((CB3TrafficVehicle *)arg)->m_index;
@@ -1505,7 +1505,7 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     if (!SESSION_MODE()->IsCrashBattle())
         return false;
     CRacerEndBlock *other = &g_raceState.racers[racer->progress.slot == 0]->progress.finalScore;
-    if (SESSION_MODE()->GetOnlineGameModeType() != 4 || force || ((CModeCStates *)SESSION_MODE())->m_73) {
+    if (SESSION_MODE()->GetOnlineGameModeType() != 4 || force || ((CModeCStates *)SESSION_MODE())->m_resultsSent) {
         if (other->finishReason) {
             if (scoreStolen || other->scoreStolen) {
                 int t = crashDamage;
@@ -2493,7 +2493,7 @@ void DetectAndScoreNearMiss(CRaceProgress *p)
         CB3TrafficVehicle *tc = &g_trafficDrivers[id];
         if (!DetectNormalNearMiss(p, tc))
             continue;
-        CB3TrafficVehicle *leader = (CB3TrafficVehicle *)tc->m_leader;
+        CB3TrafficVehicle *leader = tc->m_leader;
         if (leader)
             id = leader->m_index;
         if (!(mph >= g_nearMissMinSpeed))

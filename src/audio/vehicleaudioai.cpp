@@ -172,7 +172,7 @@ void CVehicleAudioAI::Load(CgsID id)
         char name[16];
         CgsIDToTrimmedString(id, name);
         sprintf(m_cfgPath, "../Export/ValueDB/VehicleAudioAI/%s.cfg", name);
-        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudioAI", (float *)((char *)m_cfg + 0x24), m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudioAI", &((CVehicleAudioCfg *)m_cfg)->m_volume, m_cfgPath, 0.0f, 0.0f, 0, 0);
     }
 }
 
@@ -181,9 +181,9 @@ void CVehicleAudioAI::Load(CgsID id)
 void CVehicleAudioAI::Release()
 {
     if (m_registered) {
-        UnregisterValue((char *)m_cfg + 0x24);
+        UnregisterValue(&((CVehicleAudioCfg *)m_cfg)->m_volume);
         if (m_registered) {
-            ((char *)m_cfg)[0x2c] = 0;
+            ((CVehicleAudioCfg *)m_cfg)->m_inUse = false;
             int numCfgs = g_numVehicleCfgs - 1;
             m_cfg = 0;
             g_numVehicleCfgs = numCfgs;

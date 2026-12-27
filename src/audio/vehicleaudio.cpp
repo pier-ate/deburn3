@@ -102,7 +102,7 @@ struct CCarLayers
     char pad116A[0x14C8 - 0x116A];
     int  m_gear;                        // +0x14C8
     char pad14CC[0x1540 - 0x14CC];
-    bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
+    bool m_usedRamp;                        // +0x1540 (replay: starts the track alarm loop)
 };
 
 
@@ -320,11 +320,11 @@ void CVehicleAudio::FindConfig(CgsID id)
 struct CRacerUC
 {
     char  pad00[0x10C3];
-    bool  m_10C3;                       // +0x10C3
+    bool  m_boostStart;                       // +0x10C3
     char  pad10C4[0x11EE - 0x10C4];
-    bool  m_11EE;                       // +0x11EE
+    bool  m_boosting;                       // +0x11EE
     char  pad11EF[0x1350 - 0x11EF];
-    float m_1350;                       // +0x1350 time of the next event
+    float m_startTime;                       // +0x1350 the world time at which the race started
     char  pad1354[0x1920 - 0x1354];
     int   m_kind;                       // +0x1920
 };
@@ -340,8 +340,8 @@ void CVehicleSound::Update(int a)
     const CRacerUC *r = (const CRacerUC *)racer;
     self->m_layers.Update(racer);
     if (1.0f > self->m_boostInGain)
-        self->m_boostInGain += g_timeStep * kFifth;
-    if (r->m_11EE) {
+        self->m_boostInGain += g_timeStep * g_k3A69B4;
+    if (r->m_boosting) {
         StartBoostSound(self, racer);
         UpdateBoostSound(racer, self);
         self->m_boostSoundEnd = 0.0f;
@@ -367,13 +367,13 @@ void CVehicleSound::Update(int a)
             self->m_boostSoundEnd = 0.0f;
         }
     }
-    if (r->m_kind == 0 && r->m_10C3) {
-        if (Abs(r->m_1350 - g_worldTime) < kHundredth) {
+    if (r->m_kind == 0 && r->m_boostStart) {
+        if (Abs(r->m_startTime - g_worldTime) < g_k3A7ED8) {
             self->m_boostSoundEnd = g_worldTime + 1.2f;
             StartBoostSound(self, racer);
         }
     }
-    if (!r->m_11EE)
+    if (!r->m_boosting)
         self->m_boostInReady = true;
     CVehicleAudio::UpdateBoostOut(self, racer);
     CVehicleAudio::UpdateHorn(self, racer);
@@ -900,7 +900,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     t = speed;
                 if (!(Abs(hi - lo) <= kNearZero)) {       // must stay `!(<=)`: a NaN range enters
                     t = (t - lo) / (hi - lo);
-                    ((float *)((char *)set + 0x1E0))[car->m_model->m_layer] = t;
+                    set->m_whooshPitch[car->m_model->m_layer] = t;
                     p.layer = (g_vehicleSoundLayerMin - 1.0f) * t + 1.0f;
                 }
                 if (car->m_model->m_boosting) {

@@ -68,7 +68,7 @@ bool CNetworkCarSlots::SetInput(CPlayerInput *in)
     ((CCarSlot9Base *)this)->CCarSlot9Base::PrepareCar(in);     // 0x11A8F0: the base's slot 6
     car->m_streamIndex = 0;
     car->m_buttons = 0;
-    car->m_1554 = false;
+    car->m_removed = false;
     return true;
 }
 
@@ -117,7 +117,7 @@ bool CPlayerCar::WeWantToDoPhysics()
     if (0 > WorldSectionAt(&g_worldStreams[0], &m_matrix->row[3])) {
         return false;
     }
-    if (m_1554) {
+    if (m_removed) {
         return false;
     }
     CMatrix *mat = m_matrix;
@@ -252,7 +252,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             g_racerTimers[slot].timeLeft = -1.0f;
             ClearCrashingBodies((CEntityTable *) & g_carMgr, slot);
             StopCrashing();
-            m_1554 = false;
+            m_removed = false;
             ApplyNetMotion();
             m_input->m_smoothCorrection = PredictCorrection(this, arg, &tmp);
             m_input->m_smoothCorrection = false;
@@ -268,7 +268,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
         in = m_input;
         if (in->m_smoothCorrection && in->m_localPhysics) {
             StepCorrection();
-        } else if (!m_1554) {
+        } else if (!m_removed) {
             in->m_correctionSteps = 0;
             PlaceAt(&tmp);
         }
@@ -281,7 +281,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
         in = m_input;
         if (in->m_smoothCorrection && in->m_localPhysics) {
             StepCorrection();
-        } else if (!m_1554) {
+        } else if (!m_removed) {
             in->m_correctionSteps = 0;
             PlaceAt(&tmp);
         }
@@ -329,7 +329,7 @@ __forceinline void CPlayerCar::UnpackControls()
     m_brake = (float)(in->m_netPedals >> 5) * 0.14285715f;
     m_steer = (float)in->m_netSteer * 0.007874016f;
     m_buttons = 0;
-    if (*((char *)&g_graphicsManager + 0xC))
+    if (g_graphicsManager.m_mirrored)
         m_steer = 0.0f - m_steer;
     if ((in->m_netButtons & 8) && m_gearbox.m_gear > 0)
         m_buttons = 4;

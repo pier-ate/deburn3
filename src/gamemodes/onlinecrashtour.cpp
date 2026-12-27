@@ -75,7 +75,7 @@ void CModeCRun::Construct()
 bool CB3OnlineCompCrashLogic::Prepare()
 {
     m_clearUpRequested = false;
-    m_6e = false;
+    m_clearUpRequested2 = false;
     m_hudWasHidden = false;
     m_guestsReady = false;
     m_restartOrdered = false;
@@ -84,7 +84,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
     RwXbSetRenderState(0x7F, 0x80000001);
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
-    m_73 = false;
+    m_resultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
     m_numCrashes[0] = 0;
@@ -162,7 +162,7 @@ void CB3OnlineCompCrashLogic::Update()
     case 7:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
-            m_73 = true;
+            m_resultsSent = true;
             m_state = 9;
         }
         break;

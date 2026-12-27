@@ -13,17 +13,17 @@
 void CSfxPlayer::PlayCountdown(int step)
 {
     if (step == 1) {
-        Play(m_channelB, 0xBC3DD2765F800000ui64, 0.4f, 1.0f, false, 0.0f);
+        Play(m_frontEndBank, 0xBC3DD2765F800000ui64, 0.4f, 1.0f, false, 0.0f);
         return;
     }
     if (step == 2) {
-        Play(m_channelB, 0xBC3DD29C85200000ui64, 0.5f, 1.0f, false, 0.0f);
+        Play(m_frontEndBank, 0xBC3DD29C85200000ui64, 0.5f, 1.0f, false, 0.0f);
         return;
     }
     if (step == 3) {
-        Play(m_channelB, 0xBC3DD2C2AAC00000ui64, 0.6f, 1.0f, false, 0.0f);
+        Play(m_frontEndBank, 0xBC3DD2C2AAC00000ui64, 0.6f, 1.0f, false, 0.0f);
         return;
     }
     if (step == 4)
-        Play(m_channelB, 0xBC3DD2E8D0600000ui64, 0.75f, 1.0f, false, 0.0f);
+        Play(m_frontEndBank, 0xBC3DD2E8D0600000ui64, 0.75f, 1.0f, false, 0.0f);
 }

@@ -209,7 +209,7 @@ void CSaveJob::Init()
     m_block = 0;
     m_68 = 0;
     m_slot = 3;
-    m_64 = -1;
+    m_maxSize = -1;
     g_saveGame.m_checksum = 0;
     memset(g_saveGame.m_empty, 1, sizeof(g_saveGame.m_empty));
     g_saveGame.m_loadTime = 0.0f;

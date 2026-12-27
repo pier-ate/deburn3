@@ -287,16 +287,16 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         CPad *p = pads[i];
         if (p && p->menu.rep[0].pressed) {
             w.SelectNextLeft();
-            g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
     }
     if (g_game.input.MenuRight(0)) {
         w.SelectNextRight();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         w.SelectNextUp();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuDown(0)) {
         w.SelectNextDown();
         g_sfx.PlayKbMove();

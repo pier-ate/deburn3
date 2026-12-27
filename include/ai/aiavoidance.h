@@ -47,7 +47,11 @@ struct __declspec(align(16)) CAIAvoidRacer
     CVec4          m_lastRight;         // +0x1AE0
     CVec4          m_firstDir;          // +0x1AF0
     CVec4          m_firstRight;        // +0x1B00
-    char           m_pad1B10[0x1BB8 - 0x1B10];
+    char           m_pad1B10[0x1B61 - 0x1B10];
+    bool           m_diverted;          // +0x1B61 CAISplineBlock::m_diverted
+    char           m_pad1B62[0x1B90 - 0x1B62];
+    bool           m_aimAtTarget;       // +0x1B90 CAIPlanner::m_aimAtTarget
+    char           m_pad1B91[0x1BB8 - 0x1B91];
     CAIAvoidRacer *m_chasedRacer;              // +0x1BB8
     char           m_pad1BBC[0x1BF4 - 0x1BBC];
     int            m_cornerSide;        // +0x1BF4

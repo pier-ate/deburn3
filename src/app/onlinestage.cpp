@@ -229,8 +229,8 @@ void CB3OnlineStage::Stop()
     if (mode)
         mode->Stop();
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
-    SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
+    CNetMsgPairTable *pairTable = (CNetMsgPairTable *)g_netSession.m_clockPairTable;
+    SNetMsgPair *pair = (SNetMsgPair *)g_netSession.m_clockPair;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         pairTable->UnregisterAll();
     else
@@ -242,7 +242,9 @@ void CB3OnlineStage::Stop()
     g_raceStartTime = now;
     g_raceViewFlag = true;
     g_raceStartTime2 = now;
-    for (char *p = (char *)&g_netSession + 0xA034; (int)p < (int)&g_netSession + 0x30DB4; p += 0x4DB0)
+    // Must step from flag to flag, with the addresses compared as signed numbers.
+    for (char *p = (char *)&g_netSession.m_playerPool[0].m_inGame; (int)p < (int)&g_netSession.m_playerPool[NET_MAX_PLAYERS].m_inGame;
+         p += sizeof(CNetPlayer))
         *p = 0;
     step = 0x18;
     g_frameTimerMode = 1;

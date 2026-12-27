@@ -62,7 +62,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     };
     static float g_fxFireAcc[3];                // 0x007547E4: fractional segment counts carried between calls
     float epoch = g_fxEpoch;
-    CRandom *rng = (CRandom *)((char *)this + 0xF0);
+    CRandom *rng = &m_rng;
     CVec4 dirScale;
     float amount = FxRand(rng);
     // 0.8 to 1.2 times the intensity
@@ -104,7 +104,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeD;            // (u, v, inner width, time)
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (k->streak << 8));
+        CStreak *streak = (CStreak *)g_effectsManager.streaks[k->streak];
         while (n) {
             CVec4 q1;
             q1 = RandPointInRange(rng, &rangeA);
@@ -196,7 +196,7 @@ static __forceinline void SphereDirInto(CVec4 &d, CVec4 &t, float yaw, float pit
 // The fire system's random generator. Must stay fetched at each use, not kept in a local.
 static __forceinline CRandom *FireRng(SFxFireSys *sys)
 {
-    return (CRandom *)((char *)sys + 0xF0);
+    return &sys->m_rng;
 }
 
 // The car's three axes, later scaled to the box (the scaled y is never read).
@@ -286,7 +286,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
         int count = rec->count;
-        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (rec->streak << 8));
+        CStreak *streak = (CStreak *)g_effectsManager.streaks[rec->streak];
         float inv = 1.0f / (float)(count - 1);
         hi1.z = rec->maxZ;
         range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);

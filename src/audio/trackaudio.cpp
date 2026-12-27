@@ -10,6 +10,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/objectaxes.h"
+#include "physics/cardamage.h"
 #include "core/consts/speeds.h"
 #include "core/consts/smallranges.h"
 #include "core/consts/irradiance.h"
@@ -43,6 +44,7 @@
 
 #include "core/random.h"                 // CRandom::Int (0x14F690's in-line steps on the pair at +0x520)
 #include "audio/ambientaudio.h"
+#include "race/playerflow.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krCueRepeatTime     = 3.0f;
@@ -905,14 +907,14 @@ void CTrackAudio::Update()
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer &racer = g_raceState.racerPool[playerIdx];
-        if (*((char *)&racer + 0x18FA))
+        if (racer.progress.crashing)
             active = true;
         if (boostModeActive && racer.progress.carHealth <= 0.0f) {
             active = false;
             boostEmpty = true;
         }
-        const CQuat &cameraQuat = *(const CQuat *)((char *)&g_game + 0x28BF0 + playerIdx * 0xC50);
-        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)((const char *)&cameraQuat + 0x10));
+        const CQuat &cameraQuat = *(const CQuat *)g_playerFlows[playerIdx].m_pose.m_orientation;
+        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)(&cameraQuat + 1));   // the pose's m_position; must be read so
     }
     m_clockNotNormal = g_clockState != 1;
     UpdateHornLoop();
@@ -932,7 +934,7 @@ void CTrackAudio::Update()
             CVoice *voice = m_airRamVoice;
             if (voice && voice->m_id == m_airRamVoiceId && voice->IsPlaying()) {
                 CSoundParams params;
-                const CVec3f *carPos = (const CVec3f *)((char *)&g_raceState.racerPool[0] + 0x40);
+                const CVec3f *carPos = (const CVec3f *)&g_raceState.racerPool[0].matrix[12];    // the position
                 params.m_x = carPos->x;
                 params.m_y = carPos->y;
                 params.m_z = carPos->z;
@@ -1071,7 +1073,7 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
         if (m_racer->m_kind == 0 && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
             bool play = true;
             if (g_game.IsCrashMode()) {
-                if (m_1540) {
+                if (m_usedRamp) {
                     audio->StartHeartbeat();
                     if (g_worldTime - audio->m_heartbeatTime < 1.0f)
                         return;
@@ -1331,9 +1333,10 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK_ASM(car);
-    char *rec = *(char **)(*(char **)(*(char **)(*(char **)((char *)car + 0x2B0) + 0xCC4) + 0x1024) + 8)
-              + *(short *)((char *)car + 0x2B8) * 0x50;
-    unsigned __int64 key = *(unsigned __int64 *)rec;
+    // +0x2B0 the lorry that lost it, +0x2B8 which part of the load it is
+    const SCarPayloadPart *rec = (*(CCarEntity **)((char *)car + 0x2B0))->m_damage->payload->parts
+                               + *(short *)((char *)car + 0x2B8);
+    unsigned __int64 key = *(const unsigned __int64 *)rec;
     if (krCueRepeatTime > t || m_payloadCooldown)
         return;
     CgsID id;
@@ -1578,8 +1581,8 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 5: case 6:
             if (typeA != 0) {
                 CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_220)
-                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
+                if (carB->m_cueFlags)
+                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
@@ -1600,8 +1603,8 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 5: case 6:
             if (cue->m_b->m_type != 0) {
                 CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_220)
-                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
+                if (carB->m_cueFlags)
+                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
@@ -2192,7 +2195,7 @@ struct CRacerCarInfo
         char      padB4[0xC0 - 0xB4];
     }             m_wheels[4];          // +0x820
     char          padB20[0xCC4 - 0xB20];
-    struct { char pad[0x1016]; unsigned char m_1016; } *m_car;     // +0xCC4
+    struct { char pad[0x1016]; unsigned char m_pointMask; } *m_car;     // +0xCC4 an SCarDamage
 };
 struct CRacerTrack
 {
@@ -2383,7 +2386,7 @@ void CTrackAudio::PlayKerbBounces()
 
 // FUNCTION: 0x00150d40
 // Single-player only: when the sound position is within 50 m of listener 0 (and, in replays, inside the
-// listener's cone; otherwise the current event isn't the excluded one), fades out the crash stream and sets the crash flags.
+// listener's cone; otherwise the camera does not show the end of the race), fades out the crash stream and sets the crash flags.
 // The callers go through the StartCone150D40 wrapper.
 void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
 {
@@ -2393,12 +2396,11 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
         if (!IsInListenerCone(0, soundPos, 0.8660254f))
             return;
     } else {
-        // 0x004CFB24 = g_game+0x28984: the first player flow's +4 (g_playerFlows 0x4CFB20; audio/musicplayer's g_musicFlowTarget)
-        CEventInfo *event = *(CEventInfo **)((char *)&g_game + 0x28984);
-        CgsID eventId = 0;              // 0 when there is no event (both halves in registers)
-        if (event)
-            eventId = event->id;
-        if (eventId == 0xBA38E7C8878337FFui64)
+        CState *state = g_playerFlows[0].m_current;
+        CgsID stateId = 0;              // 0 when there is no state (both halves in registers)
+        if (state)
+            stateId = state->m_id;
+        if (stateId == 0xBA38E7C8878337FFui64)      // "S_PCOUTRO___"
             return;
     }
     CVec4 offset = Vec4Sub(*soundPos, m_listenerMatrix[0].row[3]);
@@ -2767,7 +2769,7 @@ void CTrackAudio::UpdateRadiatorSteam()
         active = 0;
         pos.z = p.z;
         if (racer->m_info &&
-            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_crashing) || g_forceRadiatorSteam)) {
+            (((racer->m_info->m_car->m_pointMask & 0x0F) && racer->m_crashing) || g_forceRadiatorSteam)) {
             active = 1;
             if (!m_radiatorSteamVoice) {
                 float startTime;
@@ -2817,7 +2819,7 @@ void CTrackAudio::UpdateFireLoop()
         active = 0;
         pos.y = p.y;
         pos.z = p.z;
-        if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_crashing) {
+        if ((racer->m_info->m_car->m_pointMask & 0xF0) && racer->m_crashing) {
             active = 1;
             if (!m_carFireVoice) {
                 float startTime;

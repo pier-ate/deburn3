@@ -135,7 +135,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
         if (b == 0x28) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
-            g_sfx.Play(g_sfx.m_channelB, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
             st->m_done = 3;
             if (c == 0) {
                 g_screenMgr.m_error.Show(0x81, 0x44F, 2);

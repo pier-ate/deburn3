@@ -204,7 +204,7 @@ struct SCrashTableInit
     int           m_seedA;              // +0x00
     int           m_seedB;              // +0x04
     char          pad08[5];
-    bool          m_0d;                 // +0x0D
+    bool          m_crashStreamHeld;                 // +0x0D
     bool          m_0e;                 // +0x0E
     char          pad0F[0x110 - 0x0F];
     CCrashSlotRec slots[6];             // +0x110

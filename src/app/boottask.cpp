@@ -419,7 +419,7 @@ void CCarViewer::Update()
         owner->Update();
     SCarDefinition *car = (SCarDefinition *)g_raceState.racers[0]->matrix;
     SCarPayload *list = car->model->payloads;
-    SCarDamage *damage = (SCarDamage *)((char *)g_raceState.racers[0] + 0x90);
+    SCarDamage *damage = &g_raceState.racers[0]->Damage();
     if (list)
         damage->payload = &list[d->m_payload];
     SCarPartModel *model = car->model;
@@ -563,7 +563,7 @@ void CCarViewer::Update()
     float stick = ActiveOnlinePad()->Value(13);
     if (!(Abs(stick) < 0.3f)) {
         if (d->m_248 != 2) {
-            SCarDamage *r = (SCarDamage *)((char *)g_raceState.racers[0] + 0x90);
+            SCarDamage *r = &g_raceState.racers[0]->Damage();
             r->deformed = 0;
             for (int k = 0; k < 6; k++)
                 r->partFlags[k] = 0;
@@ -604,7 +604,7 @@ void CCarViewer::Render()
     BtBeginFrame();
     CRacer *racer = g_raceState.racers[0];
     SCarDefinition *car = (SCarDefinition *)racer->matrix;
-    SCarDamage *damage = (SCarDamage *)((char *)racer + 0x90);
+    SCarDamage *damage = &racer->Damage();
     SCarPartModel *model = car->model;
     if (((SBootState *)this)->m_showOverlay) {
         g_graphicsManager.m_currentView = &g_viewCamera;
@@ -647,7 +647,7 @@ void CCarViewer::Render()
                         CMatrix wheel;
                         wheel = product;
                         tail = wheel.row[3];
-                        float length = *(float *)&model->m_a90[j];
+                        float length = model->pairLength[j];
                         const CVec4 &axis = wheel.row[2];
                         CVec4 reach;
                         reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);

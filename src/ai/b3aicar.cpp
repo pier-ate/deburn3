@@ -41,6 +41,7 @@
 #include "core/matrix.h"
 #include "vehicle/vtcar.h"
 #include "fx/fxtypes.h"
+#include "physics/cardamage.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 extern const float g_k3A2928;                            // 0x003A2928 100.0f (aituning.cpp: the copy all code reads)
@@ -122,7 +123,7 @@ struct CSnapSessionView
 struct CAIDriverStartView
 {
     char           pad00[0x50];
-    char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
+    SCarPartModel *m_model;             // +0x50 the car's model (SCarDefinition::model)
     char           pad54[0x19E0 - 0x54];
     float          m_checkpointTimes[8];           // +0x19E0
     char           pad1A00[0x1BE4 - 0x1A00];
@@ -173,8 +174,8 @@ bool CB3AICar::Prepare()
     m_lastDriveDir.v = _mm_setzero_ps();
     v->m_skipNextUpdate = false;
     v->m_crashProtected = false;
-    v->m_carLength = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
-    v->m_carWidth = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
+    v->m_carLength = v->m_model->anchorA.z - v->m_model->anchorB.z;
+    v->m_carWidth = v->m_model->anchorA.x - v->m_model->anchorB.x;
     v->m_roadHeight = 0.0f;
     v->m_nextCheckpoint = -1;
     v->m_framesBelowRoad = 0;
@@ -328,7 +329,7 @@ struct CAISplineEntry { unsigned short m_pos; char pad02[14]; };
 struct CAISplineTable
 {
     char            pad00[8];
-    int             m_08;
+    int             m_numSlices;
     char            pad0c[4];
     unsigned        m_count;            // +0x10
     char            pad14[0x30 - 0x14];
@@ -554,7 +555,7 @@ void CB3AICar::UpdateAICheckpoint()
     int pos = v->m_lastSlice;
     int diff;
     if (pos > v->m_slice)
-        diff = AbsInt(pos - SplineTable()->m_08 - v->m_slice);
+        diff = AbsInt(pos - SplineTable()->m_numSlices - v->m_slice);
     else
         diff = AbsInt(pos - v->m_slice);
     if (v->m_nextCheckpoint != -1 && diff <= 1) {
@@ -593,7 +594,7 @@ struct CAIDriverFollowView
     char           pad1BDA[6];
     float          m_carAcross;              // +0x1BE0
     char           pad1BE4[0x2440 - 0x1BE4];
-    char          *m_car;               // +0x2440
+    CAIMoveCar    *m_car;               // +0x2440
     char           pad2444[0x244C - 0x2444];
     float          m_roadHeight;              // +0x244C
     char           pad2450[0x245A - 0x2450];
@@ -624,7 +625,7 @@ void CB3AICar::CheckSunkBelowRoad()
         float ac = (T[c].y - ya) * t1 + ya;
         float y = (ac - bd) * t2 + bd;
         v->m_roadHeight = v->m_posY - y;
-        float diff = v->m_roadHeight - *(float *)(v->m_car + 0x870);
+        float diff = v->m_roadHeight - v->m_car->m_wheelRadius;
         if (diff > -krGapAhead) {
             v->m_lastGoodSlice = v->m_slice;
             v->m_framesBelowRoad = 0;

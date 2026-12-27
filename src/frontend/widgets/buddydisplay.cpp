@@ -442,7 +442,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         }
     }
     if (!m_hadMsg && newMsg)
-        SfxPlayInline(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
     m_hadMsg = newMsg;
 }
 
@@ -538,11 +538,11 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
 
     if (m_online >= 0) {
         if (online < m_online && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_channelB, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
         if (online > m_online && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_channelB, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
     }

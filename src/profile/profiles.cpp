@@ -173,7 +173,7 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
             g_saveDevice.Poll(1, 0);
         g_saveJob.m_blocksEnd = &g_saveJob.m_current;
         g_saveJob.m_block = &g_saveJob.m_blocks[0];
-        g_saveJob.m_64 = g_saveDevice.m_current->m_maxSize;
+        g_saveJob.m_maxSize = g_saveDevice.m_current->m_maxSize;
         m_step = 1;
         break;
     case STATEMSG_UPDATE:
@@ -303,7 +303,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             if ((SSaveBlock *)g_saveJob.m_block < (SSaveBlock *)g_saveJob.m_blocksEnd)
                 return;
             g_saveGame.Load(g_saveJob.m_slot);
-            g_saveJob.m_00 = g_saveJob.m_slot;
+            g_saveJob.m_loadedSlot = g_saveJob.m_slot;
             g_memCardMaster.Notify(0xC, 0);
             m_step = 6;
             return;

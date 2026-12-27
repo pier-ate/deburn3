@@ -37,7 +37,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_coclob(1);
     m_speed = x;
     g_coclob(2);
-    m_220 = (int)this;
+    m_cueFlags = (int)this;
 }
 
 // The real Init and what it touches of the object (src/vehicle/playercarrumble.cpp).

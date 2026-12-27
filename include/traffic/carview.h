@@ -39,12 +39,12 @@ struct CCarDamageView
 struct CCarSnapshot
 {
     CVec4         m_vec[4];             // +0x00
-    int           m_40[6];              // +0x40
-    char          m_58;                 // +0x58
-    char          m_59;                 // +0x59
-    char          m_5A;                 // +0x5A
-    char          m_5B;                 // +0x5B
-    int           m_5C[9];              // +0x5C
+    int           m_modelAndTilt[6];              // +0x40
+    char          m_lights;                 // +0x58
+    char          m_colour;                 // +0x59
+    char          m_streamSection;                 // +0x5A
+    char          m_visible;                 // +0x5B
+    int           m_light[9];              // +0x5C
 };
 
 // The car.
@@ -78,11 +78,15 @@ struct CCarView
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
     unsigned char m_collisionOff;          // +0x1353
-    char          pad1354[0x2424 - 0x1354];
+    char          pad1354[0x13D4 - 0x1354];
+    float         m_maxSpeedInBoost;    // +0x13D4
+    char          pad13D8[0x13F4 - 0x13D8];
+    struct CRacer *m_racer;             // +0x13F4 (game/racers.h)
+    char          pad13F8[0x2424 - 0x13F8];
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
     char          pad2429[3];
-    char          m_242C;               // +0x242C
+    char          m_sectionLoaded;               // +0x242C
 
     // 0x00120800 (virtual slot 8 of C_vt_003B1138 / C_vt_003B1240; this=ECX, one stack argument, ret 4).
     void DoCrashBreaker(int arg);

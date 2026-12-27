@@ -159,7 +159,7 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
         if (count == 1)
             EliminateRacer(g_raceState.racers[best]);
         if (racer->progress.kind == 0)
-            g_sfx.Play(g_sfx.m_channelA, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
     }
 }
 

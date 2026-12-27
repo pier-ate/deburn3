@@ -25,9 +25,9 @@ inline CB3TrafficVehicle *GetTrafficDriver(unsigned char index)
 // FUNCTION: 0x0019dbf0
 void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 {
-    const SScriptedLane *scripted = (const SScriptedLane *)driver->m_leader;
-    if (scripted) {
-        m_path = scripted->path;
+    const CTrafficAxle *leaderAxles = (const CTrafficAxle *)driver->m_leader;       // the towing vehicle begins with its two axles
+    if (leaderAxles) {
+        m_path = leaderAxles[1].m_path;
     } else {
         m_path = driver->m_route->m_path;
     }
@@ -67,10 +67,10 @@ bool CTrafficAxle::Advance()
     CB3TrafficVehicle *driver = GetTrafficDriver(m_driver);
     int point;
     CTrafficPath *startPath;
-    const SScriptedLane *scriptedLane = (const SScriptedLane *)driver->m_leader;
+    const CTrafficAxle *leaderAxles = (const CTrafficAxle *)driver->m_leader;
     if (driver->m_leader) {
-        point = ((const SScriptedLane *)driver->m_leader)->point;
-        startPath = ((const SScriptedLane *)driver->m_leader)->path == noPath ? 0 : &g_trafficPaths[scriptedLane->path];
+        point = ((const CTrafficAxle *)driver->m_leader)[1].m_point;
+        startPath = ((const CTrafficAxle *)driver->m_leader)[1].m_path == noPath ? 0 : &g_trafficPaths[leaderAxles[1].m_path];
     } else {
         point = (int)driver->m_route->m_pathParam;
         startPath = driver->m_route->m_path == noPath ? 0 : &g_trafficPaths[driver->m_route->m_path];

@@ -620,7 +620,7 @@ afterRank:
         widget->m_messageShown[3] = true;
         shown = BarText(0x88C);
         type = 9;
-        g_sfx.Play(g_sfx.m_channelA, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
     } else if (widget->m_showFinalLap && widget->m_progress->lap + 1 == lapsLeft &&
                BarWindow(widget, entry, widget->m_progress->lapStartTime)) {
         shown = BarText(0x7F1);
@@ -649,10 +649,10 @@ afterRank:
 
     switch (type) {
     case 9:
-        g_sfx.Play(g_sfx.m_channelA, 0x5370D087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x5370D087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
         return;
     case 14:
-        g_sfx.Play(g_sfx.m_channelA, 0xBEBB1CDB8DB40000ULL, 0.9f, 1.0f, false, 0.75f);
+        g_sfx.Play(g_sfx.m_gameBank, 0xBEBB1CDB8DB40000ULL, 0.9f, 1.0f, false, 0.75f);
         return;
     case 4: {
         int diff = 0;
@@ -677,18 +677,18 @@ afterRank:
         return;
     }
     case 10:                            // cases 10-12 must stay three copies
-        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
         break;
     case 11:
-        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
         break;
     case 12:
-        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
         break;
     }
     if (type == 1 || type == 2 || type == 5 || type == 6 || type == 7 || type == 8) {
-        g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ULL, 0.75f, 1.0f, true, 0.0f);
-        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 0.5f, 1.0f, true, 0.25f);
+        g_sfx.Play(g_sfx.m_gameBank, 0xB9A33E7654300000ULL, 0.75f, 1.0f, true, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 0.5f, 1.0f, true, 0.25f);
     }
 }
 

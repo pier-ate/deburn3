@@ -291,7 +291,7 @@ struct CCarLayers
     char pad116A[0x14C8 - 0x116A];
     int  m_gear;                        // +0x14C8
     char pad14CC[0x1540 - 0x14CC];
-    bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
+    bool m_usedRamp;                        // +0x1540 (replay: starts the track alarm loop)
 };
 
 // The surface byte of a wheel record (+0xB0). Must be an 8-bit bitfield, as in the game.
@@ -336,7 +336,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     float volScale = 1.0f;
     float pitchScale = 1.0f;
     CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
-    if (car->m_1540)
+    if (car->m_usedRamp)
         g_trackAudio.StartHeartbeat();
     const unsigned char *wheels[2];
     wheels[0] = (const unsigned char *)car->m_wheels[2];

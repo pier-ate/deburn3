@@ -65,7 +65,7 @@ struct CVehicleModelSet
     CLightSlot         m_rearLights[2];     // +0x3A8
     CLightSlot8        m_indicators[4];     // +0x3C8
     char               pad3E8[0x454 - 0x3E8];
-    int                m_454;           // +0x454 (passed to CModelFx2::Update)
+    int                m_boxTexture;           // +0x454 (passed to CModelFx2::Update)
     char               pad458[0x560 - 0x458];
     int                m_loaded;        // +0x560
     CVehicleModelData *m_data;          // +0x564

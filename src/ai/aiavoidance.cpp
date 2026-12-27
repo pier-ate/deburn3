@@ -996,10 +996,9 @@ void CB3AIAvoidanceMap::AddTrafficCars()
         CVec4 vel;
         if (!d->m_route) {
             // m_leader is the lead car. Must be read at every use, without a local.
-            if (!d->m_leader || !((CB3TrafficVehicle *)d->m_leader)->m_route)
+            if (!d->m_leader || !d->m_leader->m_route)
                 continue;
-            vel = g_trafficFrames[((CB3TrafficVehicle *)d->m_leader)->m_route->m_index].m.row[2] *
-                  ((CB3TrafficVehicle *)d->m_leader)->m_route->m_speed;
+            vel = g_trafficFrames[d->m_leader->m_route->m_index].m.row[2] * d->m_leader->m_route->m_speed;
         } else
             vel = g_trafficFrames[d->m_route->m_index].m.row[2] * d->m_route->m_speed;
         if (d->m_flags & 2)
@@ -1213,7 +1212,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
             nx = s->m_track->m_nodes[nx].m_next[1];
         }
     }
-    if (*((unsigned char *)m_racer + 0x1B90))
+    if (m_racer->m_aimAtTarget)
         return;
     for (i = 0; i < 1; i++) {
         CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;

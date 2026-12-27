@@ -689,16 +689,16 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         if (p->m_pan != FLT_MIN)
             RwSoundSetPan(ch->handleB, p->m_pan);
     }
-    if (p->m_2c != FLT_MIN) {
-        float a = Sin((p->m_2c + 3.0f) * 0.785398185f);
-        float b = Sin((p->m_2c + 1.0f) * 0.785398185f);
+    if (p->m_channelPan != FLT_MIN) {
+        float a = Sin((p->m_channelPan + 3.0f) * 0.785398185f);
+        float b = Sin((p->m_channelPan + 1.0f) * 0.785398185f);
         RwVoiceSetChannelLevel((void *)ch->levelsA, ch->countA, a);
         if (ch->handleB)
             RwVoiceSetChannelLevel((void *)ch->levelsB, ch->countB, b);
     }
     float v;
-    if (p->m_30 >= 0.0f) {
-        ch->gain = p->m_30;
+    if (p->m_gain >= 0.0f) {
+        ch->gain = p->m_gain;
         gainSet = true;
     }
     {
@@ -1643,15 +1643,15 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
     v->b37 = 0;
     v->h0c = Rw1FAFA0(0, 0, 0, 0, 0);
     v->h04 = Rw1F6370(1, 7);
-    v->b38 = (char)Rw1F63B0(v->h04, 0, cfg->m_04);
-    v->b39 = (char)Rw1F63B0(v->h04, 0, cfg->m_08);
-    v->b3a = (char)Rw1F63B0(v->h04, 0, cfg->m_14);
-    v->b3b = (char)Rw1F63B0(v->h04, 0, cfg->m_18);
-    v->b3c = (char)Rw1F63B0(v->h04, 0, cfg->m_0c);
-    v->b3d = (char)Rw1F63B0(v->h04, 0, cfg->m_10);
+    v->b38 = (char)Rw1F63B0(v->h04, 0, cfg->m_bin10);
+    v->b39 = (char)Rw1F63B0(v->h04, 0, cfg->m_bin14);
+    v->b3a = (char)Rw1F63B0(v->h04, 0, cfg->m_bin20);
+    v->b3b = (char)Rw1F63B0(v->h04, 0, cfg->m_bin24);
+    v->b3c = (char)Rw1F63B0(v->h04, 0, cfg->m_bin18);
+    v->b3d = (char)Rw1F63B0(v->h04, 0, cfg->m_bin1c);
     Rw1F63B0(v->h04, 0, 8);
     v->h08 = Rw1F5AA0(v->h04);
-    if (cfg->m_1c)
+    if (cfg->m_surround)
         Rw1FB1A0(v->h0c, v->h08);
     ((CVoice *)voice)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
     v->b00 = 0;
@@ -2359,14 +2359,14 @@ void CSoundPlayer::Init(SPlayerInit *init)
     }
     SVoiceInitCfg cfg;
     Rw1FBE70(init->m_effects, self->m_effectHandles, 24);
-    cfg.m_00 = (int)init->m_effects;
-    cfg.m_1c = init->m_surround;
-    cfg.m_04 = RemapMixBin(init->m_mix10);
-    cfg.m_08 = RemapMixBin(init->m_mix14);
-    cfg.m_14 = RemapMixBin(init->m_mix20);
-    cfg.m_18 = RemapMixBin(init->m_mix24);
-    cfg.m_0c = RemapMixBin(init->m_mix18);
-    cfg.m_10 = RemapMixBin(init->m_mix1c);
+    cfg.m_effects = (int)init->m_effects;
+    cfg.m_surround = init->m_surround;
+    cfg.m_bin10 = RemapMixBin(init->m_mix10);
+    cfg.m_bin14 = RemapMixBin(init->m_mix14);
+    cfg.m_bin20 = RemapMixBin(init->m_mix20);
+    cfg.m_bin24 = RemapMixBin(init->m_mix24);
+    cfg.m_bin18 = RemapMixBin(init->m_mix18);
+    cfg.m_bin1c = RemapMixBin(init->m_mix1c);
     CPoolVoice *voice = self->m_voices;
     for (int i = 0; i < 140; i++, voice++)
         InitPoolVoice(voice, &cfg);

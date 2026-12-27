@@ -70,7 +70,7 @@ struct CEnvChannel                      // 0x70 bytes
 {
     CVec4 m_points[6];
     const CEnvTarget *m_rec;
-    char m_64[0x0C];
+    char m_pad64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
     bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX)
@@ -79,10 +79,10 @@ struct CEnvChannel                      // 0x70 bytes
 // A pickup of the event.
 struct CEnvSlotRec                      // 0x20 bytes
 {
-    char          m_00[0x10];
+    char          m_pos[0x10];
     unsigned char m_kind;               // +0x10 (g_pickupNames)
     unsigned char m_modes;              // +0x11 which sort of round it is for: 1 plain, 2 FlagB, 4 FlagA of the game mode
-    char          m_12[0x20 - 0x12];
+    char          m_pad12[0x20 - 0x12];
 };
 
 // The event's data block (+0x56C).
@@ -147,7 +147,7 @@ public:
     int         m_gridRecs[6];               // +0x370
     CEnvTimer   m_timers[4];            // +0x388
     CEnvPair    m_pairs[12];            // +0x3C8
-    char        m_428[0x458 - 0x428];
+    char        m_nearRampKinds[0x458 - 0x428];
     char        m_filePath[0x100];      // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
     int         m_crashEvent[2];        // +0x558 a CgsID
     int         m_lock;                  // +0x560
@@ -169,8 +169,8 @@ public:
     // For Update (0x18BC90); +0x428, +0x42C and +0x56C are fields inside the unnamed parts above.
     unsigned char m_numSlots;           // +0x58C slots updated per frame
     CEnvData *&Data() { return *(CEnvData **)&m_564[0x56C - 0x564]; }
-    int      &Field428() { return *(int *)&m_428[0]; }
-    int      &Field42C() { return *(int *)&m_428[4]; }
+    int      &NearRampKinds() { return *(int *)&m_nearRampKinds[0]; }
+    int      &NearRampKind1() { return *(int *)&m_nearRampKinds[4]; }
     void Update();                      // 0x0018BC90 (this ESI)
 };
 

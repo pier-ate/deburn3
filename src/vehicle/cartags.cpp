@@ -138,7 +138,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
         if (!self->progress.crashing && !self->progress.finishReason) {
             int n = g_raceState.numRacers;
             CVec4 camPos;
-            camPos = *(CVec4 *)((char *)g_graphicsManager.m_currentView->m_target + 0x30);
+            camPos = g_graphicsManager.m_currentView->m_target->m_placement.pos;
             float dist[kMaxRacers];
             int order[kMaxRacers];
             for (int i = 0; i < n; i++) {
@@ -358,7 +358,7 @@ struct CTagView
     float        farZ;                  // +0x88
 };
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
-#define TAG_CLIP_MATRIX (*(const CMatrix *)((const char *)&g_graphicsManager + 0x580))
+#define TAG_CLIP_MATRIX (*(const CMatrix *)g_graphicsManager.m_viewProjMatrix)
 struct CTagV3 { float x, y, z; };       // a point without w (RwV3d-like)
 struct CTagV4 { float x, y, z, w; };    // an unaligned 4-vector (movups store)
 

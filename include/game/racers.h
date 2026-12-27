@@ -13,7 +13,8 @@ struct CMoveSegment;
 struct CAIPlanner;
 struct CAIBehaviour;
 struct CRoadSeg;
-struct CMatrix;                         // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
+struct SCarDamage;
+struct CMatrix;                        // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
 struct CVec4;
 
 // The part of a racer's AI driver read here.
@@ -303,7 +304,8 @@ struct CRacer                           // 0x27E0 bytes
     float         speed;                // 0x0064 metres per second
     char          pad0068;
     char          snapFlag;             // 0x0069 sent in the net snapshot
-    char          pad006A[0x520 - 0x6A];
+    char          pad006A[0x90 - 0x6A];
+    char          damage[0x490];        // 0x0090 the start of the car's SCarDamage (Damage()), which reaches to 0x10C0
     float         ground[4];            // 0x0520 the road under the car: its normal and the height over it (Ground())
     char          pad0530[0x10C0 - 0x530];
     bool          airborne;             // 0x10C0
@@ -319,6 +321,7 @@ struct CRacer                           // 0x27E0 bytes
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
     __forceinline const CVec4 &Position() const { return *(const CVec4 *)&matrix[12]; }    // +0x40
     __forceinline CVec4 &Ground() { return *(CVec4 *)ground; }              // +0x520
+    __forceinline SCarDamage &Damage() { return *(SCarDamage *)damage; }    // +0x90 (physics/cardamage.h)
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 
@@ -349,7 +352,7 @@ struct CRaceState
 {
     CSplit  *splits;                    // 0x00 (0x73A184)
     int      numSplits;                 // 0x04 (0x73A188)
-    char     pad08[0x0C - 0x08];
+    int      numFinished;               // 0x08 (0x73A18C) racers that came to the end of the race; the next one's rank
     int      f0c;                       // 0x0C (0x73A190) copied into the net snapshot header
     int      f10;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) probably

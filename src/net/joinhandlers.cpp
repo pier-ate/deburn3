@@ -103,7 +103,7 @@ public:
     char   pad04[4];
     int    m_08, m_0c;
     char   pad10[0x72 - 0x10];
-    bool   m_72, m_73;
+    bool   m_72, m_resultsSent;
 };
 static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
 // The two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC, not the mode object's.
@@ -148,22 +148,22 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     session->m_numSlots = n + 1;
     SNetSlot *ns = &session->m_slots[session->m_numSlots - 1];
     if (msg->flags & NETMSG_PENDING) {
-        *(SJoinData *)&ns->m_14 = msg->data;
+        *(SJoinData *)&ns->m_tag = msg->data;
         msg->flags &= ~NETMSG_PENDING;
     }
     CNetPlayer *p = session->FindPlayer(id);
-    strncpy((char *)&ns->m_04, ((CNetPlayerNameView *)p)->GetName(), 0x10);
+    strncpy(ns->name,((CNetPlayerNameView *)p)->GetName(), 0x10);
     ns->id = id;
     ns->hasResult = 1;
     if (RACER()) {
-        UnpackPeer((const SPeerMsg *)&ns->m_14, (SPeerRec *)((char *)RACER() + 0x10d0));
+        UnpackPeer((const SPeerMsg *)&ns->m_tag, (SPeerRec *)&RACER()->progress);
         RACER()->Retire(ns->finishReason);
-        if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->SwapStolenScores(false, RACER())) {
-            CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
+        if (RACER()->progress.finalScore.SwapStolenScores(false, RACER())) {
+            CRacerEndBlock *e = &RACER()->progress.finalScore;
             ns->scoreChange += e->crashTotal - g_localCrashScore;
             ModeMoveScore(e->crashTotal, g_localCrashScore);
         }
-        PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)((char *)RACER() + 0x16d0));
+        PackPeer((SPeerMsg *)&ns->m_tag, (const SPeerRec *)&RACER()->progress.finalScore);
     }
     if (ModeKind(Mode()) == 5 && Mode()->m_72) {
         if (g_localFinishState) {
@@ -193,7 +193,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
         ModeAddScore(Mode(), g_localCrashScore);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
-        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_73 : Mode()->m_72;
+        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_72;
         if (flag) {
             int a = Sess()->m_08, b = Sess()->m_0c;
             int delta;

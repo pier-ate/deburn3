@@ -1177,7 +1177,7 @@ void FillOnlineTeamResult(CFrontEndRequest *request)
                 id = g_netSession.m_players[i]->id;
         }
         SNetSlot *slot = g_netSession.FindSlot(id);
-        if (slot && ((CModeCStates *)g_game.current->mode)->m_73) {
+        if (slot && ((CModeCStates *)g_game.current->mode)->m_resultsSent) {
             int other = slot->crashTotal;
             if (g_localCrashScore > other)
                 request->m_titleStyle = 11;

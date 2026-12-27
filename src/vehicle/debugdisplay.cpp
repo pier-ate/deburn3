@@ -376,7 +376,7 @@ queue:
         if (g_debugVertCount > 0x3D) {
             BeginDebugDraw();
             BindDrawTexture(0);
-            D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
             ResetAlphaBlend();
             g_debugVertCount = 0;
@@ -468,7 +468,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     if (n > 0x3D) {
         BeginDebugDraw();
         BindDrawTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();
         g_debugVertCount = 0;
@@ -481,7 +481,7 @@ static __forceinline void DrawQueuedDebugVerts()
     if (g_debugVertCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
-        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();
         g_debugVertCount = 0;
@@ -493,7 +493,7 @@ static __forceinline void DrawQueuedDebugVerts()
 // or by the kind of surface.
 void DrawStreamDebug(CDebugDisplay *d)
 {
-    const float *carPos = (const float *)((char *)&g_raceState.racerPool[0] + 0x40);   // first racer's position
+    const float *carPos = &g_raceState.racerPool[0].matrix[12];     // the first racer's position
     CVec4 pos;
     pos.x = carPos[0];
     pos.y = carPos[1];

@@ -178,7 +178,7 @@ public:
     int            m_prepareState;      // +0x5F0 step of PrepareStep
     int            m_state;             // +0x5F4 step of the mode's update
     int            m_mode;              // +0x5F8 volatile in CMusicPlayer
-    int            m_5fc;               // +0x5FC 3 and 4 let the DJ talk in the menus
+    int            m_djMenuMode;               // +0x5FC 3 and 4 let the DJ talk in the menus
     int            m_djSong;            // +0x600 the talk picked in the DJ bank
     int            m_djNumSongs;        // +0x604 how many the bank has; -1 no bank open
     int            m_djFirst;           // +0x608 the talks to pick from: m_djFirst ..
@@ -194,7 +194,7 @@ public:
     float          m_identVolume;       // +0x628
     bool           m_djOff;               // +0x62C the DJ option is off: he does not talk (set by CSoundMgr::ApplyOptions, CGameOptions::ApplySound)
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus
-    bool           m_62e;               // +0x62E
+    bool           m_musicEnabled;               // +0x62E
     bool           m_skipped;           // +0x62F the start button skipped the song this frame
     bool           m_canSkip;           // +0x630 the start button may skip a song
 };

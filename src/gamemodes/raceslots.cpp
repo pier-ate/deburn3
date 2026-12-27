@@ -29,6 +29,7 @@ const float krStartCountdown = 4.5f;
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
 #include "game/raceobj.h"
+#include "track/series.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
@@ -262,7 +263,7 @@ int CB3OfflineSingleRaceLogic::GetTitleType()
         case 0:
             return g_raceState.numLocal > 1 ? 11 : 7;
         case 1:
-            if (*(int *)(*(char **)(g_game.series.pad + 8) + 0x38) > 1)
+            if (g_game.series.info->numStages > 1)
                 return 5;
             return g_raceState.numRemote != 1 ? 0 : 3;
         }

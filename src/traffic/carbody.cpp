@@ -129,15 +129,15 @@ void CWheelRec::Reset()
     m_rideHeight = 0.0f;
     m_68 = 0.0f;
     m_skidState = 0;
-    m_A0 = 0;
-    m_A1 = 0;
-    m_A2 = 0;
-    m_A4 = 0;
-    m_A5 = 0;
-    m_A6 = 0;
-    m_A7 = 0;
-    m_90 = 0;
-    m_94 = -krTrailerUp;
+    m_smoke = 0;
+    m_dust = 0;
+    m_dirt = 0;
+    m_fxFrac0 = 0;
+    m_fxFrac1 = 0;
+    m_fxFrac2 = 0;
+    m_fxFrac3 = 0;
+    m_skid = 0;
+    m_skidTime = -krTrailerUp;
     m_surface = 0;
     m_bump = 0;
     m_onGround = 0;
@@ -169,7 +169,7 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 struct CRumbleSlot;
 bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
 // The car's own hull, a CTrailState at +0x220 (the arrays of the CHull stand behind it).
-#define CAR_HULL(car) ((CHull *)&(car)->m_220)
+#define CAR_HULL(car) ((CHull *)&(car)->m_cueFlags)
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
@@ -310,9 +310,9 @@ void ConstructVehiclePhysics(CVehicle *car)
     car->m_hull = CAR_HULL(car);
     car->m_boxMin = g_carVecZero;
     car->m_boxMax = g_carVecZero;
-    car->m_1C0 = g_carVecZero.x;
-    car->m_1C4 = g_carVecZero.y;
-    car->m_1C8 = g_carVecZero.z;
+    car->m_boundCentreX = g_carVecZero.x;
+    car->m_boundCentreY = g_carVecZero.y;
+    car->m_boundCentreZ = g_carVecZero.z;
     car->m_boundRadius = 2.0f;
 }
 
@@ -393,9 +393,9 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(still)
     m_hullReady = 2;
-    _mm_store_ss(&m_1C0, zero);
-    _mm_store_ss(&m_1C4, zero);
-    _mm_store_ss(&m_1C8, zero);
+    _mm_store_ss(&m_boundCentreX, zero);
+    _mm_store_ss(&m_boundCentreY, zero);
+    _mm_store_ss(&m_boundCentreZ, zero);
     *(int *)&m_boundRadius = *(int *)&def->model->boundRadius;
     const CVec4 *box = &def->model->anchorA;
     m_boxMax = box[0];

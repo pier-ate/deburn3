@@ -149,16 +149,16 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
     gmBase = gmAlias = gmBase;
     CRenderTarget *mainTarget = (CRenderTarget *)&gmBase->m_fullView;
     CreateTarget(mainTarget, gmBase->m_width, gmBase->m_height, gmBase->m_bitsPerPixel);
-    mainTarget->m_90 = 1.0f;
+    mainTarget->m_lodScale = 1.0f;
     CRenderTarget *viewA = (CRenderTarget *)&gmBase->m_halfViews[0];
     RwV2d *viewWindowRecip = (RwV2d *)&((SRenderView *)mainTarget)->invWindowX;
     {
         CreateTarget(viewA, 0, 0, 0);
     }
-    viewA->m_90 = 1.0f;
+    viewA->m_lodScale = 1.0f;
     CRenderTarget *viewB = (CRenderTarget *)&gmBase->m_halfViews[1];
     CreateTarget(viewB, 0, 0, 0);
-    viewB->m_90 = 1.0f;
+    viewB->m_lodScale = 1.0f;
     float windowX = Tan(0.261799395f) * mainTarget->m_viewScale;
     {
         ((SRenderView *)mainTarget)->windowX = windowX;

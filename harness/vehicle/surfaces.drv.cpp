@@ -339,12 +339,12 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     r.m_vec[2] = p->m_vec[2];
     r.m_vec[3] = p->m_vec[3];
     for (int i = 0; i < 6; i++)
-        r.m_40[i] = p->m_40[i];
-    r.m_58 = p->m_58;
-    r.m_59 = p->m_59;
-    r.m_5A = p->m_5A;
-    r.m_5B = p->m_5B;
-    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
+        r.m_modelAndTilt[i] = p->m_modelAndTilt[i];
+    r.m_lights = p->m_lights;
+    r.m_colour = p->m_colour;
+    r.m_streamSection = p->m_streamSection;
+    r.m_visible = p->m_visible;
+    memcpy(r.m_light, p->m_light, sizeof(r.m_light));
 }
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
 bool CVehicle::BindModel(const void *a, const void *b)

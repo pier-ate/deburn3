@@ -212,7 +212,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
 }
 
 // (0x164DB0 is now decompiled in crashcamera.cpp; its data:)
-struct SFlowSlot { void *m_entity; int m_04; char m_disabled; char pad09[7]; };
+struct SFlowSlot { void *m_entity; int m_takenTime; char m_disabled; char pad09[7]; };
 extern float g_flowReachSqB;  extern float g_flowReachSqA;
 
 // 0x1B0820 SphereTest: node=EAX, query=ESI, out buffer on the stack (caller-pop).

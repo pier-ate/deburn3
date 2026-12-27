@@ -89,11 +89,11 @@ struct CSfxPlayer
     int        m_lastPlayers;           // +0x70 players in the lobby last frame (-1: not known yet)
     int        m_timeMark;              // +0x74 the time mark the last mark cue was for (hud/timewidget.cpp; 2 at the start)
     // +0x78/+0x7C are pointers to sound banks (Play passes them to FindBankSound 0x1C99D0), declared as int.
-    int        m_channelA;              // +0x78
-    int        m_channelB;              // +0x7C
+    int        m_gameBank;              // +0x78
+    int        m_frontEndBank;              // +0x7C
 
-    // 0x00140110 (this=ESI, inGame=AL): resets the cues and swaps the front-end bank (m_channelB)
-    // for the game mode's bank (m_channelA) or back; false while a bank is still being released.
+    // 0x00140110 (this=ESI, inGame=AL): resets the cues and swaps the front-end bank (m_frontEndBank)
+    // for the game mode's bank (m_gameBank) or back; false while a bank is still being released.
     bool LoadBanks(bool inGame);
     void Init();                        // 0x0013FE10 (this=EAX; registers Sound/HUD.cfg)
 

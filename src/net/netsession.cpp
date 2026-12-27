@@ -162,11 +162,11 @@ __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 // their loop is written out. This is why the vtables 0x3AC7CC, 0x3AC6F8 and 0x3AC6E8 belong to this file.
 CNetSession::CNetSession()
 {
-    char *rec = (char *)this + 0x9A60;
+    CNetPlayer *rec = m_playerPool;
     for (int n = 8; n != 0; n--) {
         ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
-        func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
-        rec += 0x4DB0;
+        func_00011000((Unk *)rec->m_trafficPoses, 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
+        rec++;
     }
 }
 
@@ -377,7 +377,7 @@ void CNetSession::Update()
         if (m_players[i])
             m_players[i]->UpdateReceive();
     m_lobby.Update();
-    CBuddyClient *buddy = (CBuddyClient *)((char *)this + 0x984C);
+    CBuddyClient *buddy = (CBuddyClient *)m_buddies;
     if (buddy->m_created && buddy->m_ref) {
         BuddyApiFlush(buddy->m_ref);
         BuddyApiUpdate(buddy->m_ref);
@@ -1051,7 +1051,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
                 p->m_port = outB;
                 QueueReliableMsg(&p->m_connectMsg, 6);
                 p->m_connectTime = now;
-                ((CNetComms *)((char *)sess + 0xFAC))->ConnectVoicePeer(p->id, p->m_addressText);
+                ((CNetComms *)sess->m_comms)->ConnectVoicePeer(p->id, p->m_addressText);
             } else {
                 p->m_lookupState = 4;
             }

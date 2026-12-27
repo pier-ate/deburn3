@@ -186,7 +186,7 @@ void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 // builds the track's gamedata path and switches the menu flow and game to the loading state.
 void CB3ChampionshipChallenge::LoadStage(int stage)
 {
-    CLinkSetup *linkSetup = (CLinkSetup *)((char *)g_game.current + 8);
+    CLinkSetup *linkSetup = g_game.current->Setup();
     m_stage = stage;
     CSeriesStage *stageInfo = &m_info->stages[stage];
     linkSetup->track = stageInfo->track;

@@ -99,7 +99,7 @@ void CB3TrafficSystem::Init()
     for (int driverIdx = 0; driverIdx < 254; driverIdx++) {
         CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_drivers[driverIdx];
         if (driverIdx < 253) {
-            driver->m_next = (int)(driver + 1);
+            driver->m_next = driver + 1;
         } else {
             driver->m_next = 0;
             m_pendingTail = driver;
@@ -163,7 +163,7 @@ CB3TrafficVehicle *CB3TrafficSystem::PopPending()
     CB3TrafficVehicle *d = m_pendingHead;
     if (!d)
         return 0;
-    m_pendingHead = (CB3TrafficVehicle *)d->m_next;
+    m_pendingHead = d->m_next;
     d->m_next = 0;
     SetSlotBit(m_freeDrivers, d->m_index);
     m_numPending++;
@@ -424,7 +424,7 @@ void CB3TrafficSystem::QueuePending(CB3TrafficVehicle *d)
         m_pendingTail = d;
         d->m_next = 0;
     } else {
-        m_pendingTail->m_next = (int)d;
+        m_pendingTail->m_next = d;
         d->m_next = 0;
         m_pendingTail = d;
     }
@@ -439,7 +439,7 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
         m_removedTail = d;
         d->m_next = 0;
     } else {
-        m_removedTail->m_next = (int)d;
+        m_removedTail->m_next = d;
         d->m_next = 0;
         m_removedTail = d;
     }
@@ -567,7 +567,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
                 return 0;
             }
             cur->m_trailer = t;
-            t->m_leader = (int)cur;
+            t->m_leader = cur;
             t->m_speed = cur->m_speed;
             t->m_colour = a0;
             if (t->m_body != 0)
@@ -605,7 +605,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         return 0;
     }
     d->m_trailer = t;
-    t->m_leader = (int)d;
+    t->m_leader = d;
     t->m_speed = d->m_speed;
     if (t->m_body != 0)
         route->rearZ = t->m_body->boxMin.z + t->m_frontHitch + d->m_rearHitch;
@@ -1566,7 +1566,7 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
                 ts->m_pendingTail = d;
                 d->m_next = 0;
             } else {
-                ts->m_pendingTail->m_next = (int)d;
+                ts->m_pendingTail->m_next = d;
                 d->m_next = 0;
                 ts->m_pendingTail = d;
             }
@@ -1629,7 +1629,7 @@ void UpdateTrafficSystem(void *traffic)
             rcs[r] = rc;
             unsigned short p = ((CRacerCalls *)rc)->Progress();
             progress[r] = p;
-            float v = *(float *)((char *)rc + 0x1358);
+            float v = rc->progress.cleanDistance;
             if (v > best) {
                 leadProgress = p;
                 leadLap = (unsigned char)(rc->progress.lap + 1);

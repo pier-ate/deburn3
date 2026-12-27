@@ -33,12 +33,12 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     CBoostBar *m_self;                  // +0x00 points at itself after Reset
     float      m_speedBlur;
     float      m_blurStrength;
-    float      m_0c;
-    float      m_10;
+    float      m_lateRamp;
+    float      m_boostRamp;
     float      m_flame;                 // +0x14 flame strength: 2.0 when a boost starts, then decays
     float      m_pending;               // +0x18 accumulated since the last boost
     float      m_carried;               // +0x1C min(fill / max size, pending * 0.4)
-    float      m_20;
+    float      m_onsetPulse;
     float      m_startTime;             // +0x24 race time the current boost started (-1)
     float      m_endTime;               // +0x28 race time the last boost ended (-1)
     int        m_2c;

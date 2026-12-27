@@ -230,7 +230,7 @@ struct CSpeedMatchRacer
     struct CSpeedMatchCar *m_car;       // +0x2440
     char                pad2444[0x2450 - 0x2444];
     int                 m_attackMode;         // +0x2450
-    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
+    CRaceProgress      *Progress() { return &((CRacer *)this)->progress; }
 };
 // The racer's progress block (+0x10D0) as CalcSpeedMatchSpeed's boost test reads it.
 struct CSpeedMatchProg
@@ -251,7 +251,7 @@ struct CSpeedMatchCar
     char  pad00[0x1570];
     float m_boostEndedTime;                       // +0x1570
 };
-// The block at racer+0x119C whose +0x34/+0x38 floats CalcSpeedMatchSpeed compares.
+// The racer's CBoostBar (racer+0x119C) as CalcSpeedMatchSpeed compares its two floats.
 struct CSpeedMatchSteer
 {
     char  pad00[0x34];
@@ -380,8 +380,8 @@ bool CB3AIDriver::Prepare()
     memset(m_earliestTimes, 0, sizeof(m_earliestTimes));
     memset(m_latestTimes, 0, sizeof(m_latestTimes));
     m_matchedCar = 0;
-    m_a20 = 0.0f;
-    m_a24 = 0.0f;
+    m_lastSpeed = 0.0f;
+    m_lastTargetSpeed = 0.0f;
     m_nextGrantTime = 0.0f;
     m_boostGrantTime = -1.0f;
     m_wasTargetAhead = false;
@@ -437,7 +437,7 @@ void CB3AIDriver::Update()
     UpdateBoostGrant();
     if (m_timeError > 0.0f && m_catchupOver)
         if (m_catchupOver) {
-            m_racer->progress.car->m_1553 = 1;
+            m_racer->progress.car->m_aheadOfTime = 1;
         }
 }
 
@@ -904,7 +904,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         return r;
     }
     if (d->m_mode == 4) {
-        float steerDiff = ((CSpeedMatchSteer *)((char *) d->m_racer + 0x119C))->Diff();
+        float steerDiff = ((CSpeedMatchSteer *)&((CRacer *) d->m_racer)->progress.boostBar)->Diff();
         CSpeedMatchRacer *me = d->m_racer;
         CRaceProgress *mp = &((CRacer *) me)->progress;
         bool flag = true;
@@ -950,8 +950,8 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 m_wasTargetAhead = ahead;
             }
             m_matchedCar = (int) d->m_target;
-            m_a20 = speedA;
-            m_a24 = speedB;
+            m_lastSpeed = speedA;
+            m_lastTargetSpeed = speedB;
         } else {
             result = matched;
             if (m_matchedCar == (int) t) {
