@@ -6,27 +6,11 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "frontend/felist.h"            // CFeListPos
 
-struct CFont;
-struct SBuddyRowText                    // 0x50: one coloured text line of the roster (starts at the
-{                                       // colour, +0x20 into the game's 0x50 record)
-    CVec4                 colour;       // +0x00
-    CVec2                 pivot;        // +0x10
-    char                  m_18[0x20 - 0x18];
-    float                 height;       // +0x20
-    CFont                *font;         // +0x24
-    const unsigned short *text;         // +0x28
-    int                   style;         // +0x2C
-    char                  m_30[0x50 - 0x30];
-};
-struct SBuddyCell                       // 0xC: draw callbacks and their data
-{
-    void *draw;                         // +0x00
-    void *drawText;                     // +0x04
-    void *data;                         // +0x08
-};
+#include "frontend/fegrid.h"            // CFeGrid, CFeStyledCell
+
 struct SBuddyRowSlot                    // 0x30: four cells (icon, icon, name, state)
 {
-    SBuddyCell cell[4];
+    CFeGridCell cell[4];
 };
 struct SBuddyIcon                       // 0x40: draw context of a row icon
 {
@@ -37,23 +21,6 @@ struct SBuddyIcon                       // 0x40: draw context of a row icon
     CVec2 uv1;                          // +0x28
     int   texture;                      // +0x30
     char  m_34[0x40 - 0x34];
-};
-struct SBuddyDim                        // 0xC: size of a row or column of the table
-{
-    float a;                            // +0x00
-    float b;                            // +0x04
-    bool  c;                            // +0x08
-    char  m_09[3];
-};
-struct SBuddyTable                      // 0x20 (at +0x18 of the widget)
-{
-    CVec2      size;                    // +0x00
-    int        rows;                    // +0x08
-    int        cols;                    // +0x0C
-    SBuddyDim *rowDims;                 // +0x10
-    SBuddyDim *colDims;                 // +0x14
-    SBuddyRowSlot *cells;               // +0x18
-    unsigned short *textEnd;            // +0x1C
 };
 
 class CB3BuddyDisplayComponent : public CFeWidget
@@ -70,17 +37,17 @@ public:
     int           m_online;             // +0x0C number of buddies online at the last refresh
     bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
     char          m_11[0x18 - 0x11];
-    SBuddyTable   m_table;              // +0x18
-    SBuddyDim     m_rowDims[10];        // +0x38
-    SBuddyDim     m_colDims[4];         // +0xB0
+    CFeGrid       m_table;              // +0x18
+    CFeGridMetric m_rowDims[10];        // +0x38
+    CFeGridMetric m_colDims[4];         // +0xB0
     SBuddyRowSlot m_hdrRow;             // +0xE0 header row (cells 2 and 3 used)
     SBuddyRowSlot m_rows[9];            // +0x110
     SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
     SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
-    char          m_740[0x760 - 0x740];
-    SBuddyRowText m_names[9];           // +0x760
-    SBuddyRowText m_states[9];          // +0xA30
-    char          m_D00[0xE20 - 0xD00];
+    CFeStyledCell m_names[9];           // +0x740
+    CFeStyledCell m_states[9];          // +0xA10
+    char          m_CE0[0xD80 - 0xCE0];
+    CFeStyledCell m_titles[2];          // +0xD80 the headings of the two text columns
     unsigned short *m_nameA[9];         // +0xE20 display name buffers
     unsigned short *m_nameB[9];         // +0xE44 roster name buffers
     unsigned short *m_textEnd;              // +0xE68 end of the name buffers
@@ -102,7 +69,7 @@ extern CVec2 g_buddyListPosition;               // 0x00406790 (.data, 48.0, 112.
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];
 typedef char CheckOff_BuddyRows[BUDDY_OFF(m_rows) == 0x110 ? 1 : -1];
 typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_icons2) == 0x500 ? 1 : -1];
-typedef char CheckOff_BuddyNames[BUDDY_OFF(m_names) == 0x760 ? 1 : -1];
+typedef char CheckOff_BuddyNames[BUDDY_OFF(m_names) == 0x740 ? 1 : -1];
 typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_nameA) == 0xE20 ? 1 : -1];
 typedef char CheckOff_BuddyTable[BUDDY_OFF(m_table) == 0x18 ? 1 : -1];
 typedef char CheckSize_BuddyWidget[sizeof(CB3BuddyDisplayComponent) == 0xE90 ? 1 : -1];

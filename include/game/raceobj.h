@@ -56,7 +56,10 @@ struct CSeriesView
     char        pad[0xC];               // vptr, m_04, m_info
     CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_event
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
-    char        pad14[0x50 - 0x14];
+    int         points[6];              // +0x14 by racer
+    int         lastPoints[6];          // +0x2C before the last race
+    char        order[6];               // +0x44 racer index by position
+    char        lastOrder[6];           // +0x4A before the last race
     int         totalPoints;            // +0x50 (0x4D5260) burnout points of the player in all its races
     int         totalTakedowns;         // +0x54 (0x4D5264)
 };

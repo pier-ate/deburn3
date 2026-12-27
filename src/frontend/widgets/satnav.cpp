@@ -695,7 +695,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
     int textId = 0;
     int n;
     if (g_menuFlow.m_current) {
-        CgsID page = *(CgsID *)((char *)g_menuFlow.m_current + 8);
+        CgsID page = g_menuFlow.m_current->m_id;
         if (page == 0x94413FC15F5A6380ui64 || page == 0x9441407F0FDC9797ui64) {
             if (!w.m_isCrashJunction)
                 return;
@@ -800,9 +800,9 @@ end:
         }
         ShowWhole(label);
 
-        int *ev = (int *)FindEventVehicle(e->index);
+        CVehicle *ev = FindEventVehicle(e->index);
         if (!w.m_isCrashJunction && ev && icon != 0x3E &&
-            (*(CgsID *)&ev[0x10 / 4] != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
+            (ev->m_10 != 0 && icon != 0x3B || ev->m_30 == 2 && icon == 0x38)) {
             CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
             if (!e->badge)
@@ -1152,12 +1152,12 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             m_numUnlocked[s] = unlocked;
             if (ProfileEntryState(profile, 0x386, i) == 3)
                 m_numGold[s]++;
-            char *vehicle = (char *)FindEventVehicle(i);
+            CVehicle *vehicle = FindEventVehicle(i);
             if (!vehicle)
                 continue;
-            if (*(CgsID *)(vehicle + 0x10) != 0 && ProfileEntryState(profile, 0x386, i) != 3)
+            if (vehicle->m_10 != 0 && ProfileEntryState(profile, 0x386, i) != 3)
                 m_numWithCar[s]++;
-            else if (*(int *)(vehicle + 0x30) == 2 && ProfileEntryState(profile, 0x386, i) < 1)
+            else if (vehicle->m_30 == 2 && ProfileEntryState(profile, 0x386, i) < 1)
                 m_numWithCar[s]++;
         }
     } else {
@@ -1190,9 +1190,9 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             m_numUnlocked[s] = unlocked;
             if (ProfileEntryState(profile, 0x3CF, i) == 3)
                 ++m_numGold[s];
-            char *vehicle = (char *)FindVehicle(i);
+            CVehicle *vehicle = FindVehicle(i);
             if (vehicle) {
-                if (*(CgsID *)(vehicle + 0x10) != 0)
+                if (vehicle->m_10 != 0)
                     m_numWithCar[s]++;
             }
         }
@@ -1617,7 +1617,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC),
+        m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, (int)g_feIconTextures[111],
                                      &m_outlineList);
     }
     {
@@ -1640,7 +1640,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         OpenIntro();
         m_cursor.x = krCursorStartX;
         m_cursor.y = krCursorStartY;
-        *((char *)&g_game + 0x2D09A) = 0;
+        g_frontEnd.m_232 = false;
         switch (b) {
         case 0:
         case 2:
@@ -1674,8 +1674,6 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
 }
 extern float g_fe4A1D68;                // 0x004A1D68
 
-// The loader's state words (g_movieState = +0x23C and the flags at +0x240 / +0x232, all inside g_frontEnd).
-template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_frontEnd + offset); }
 extern void *g_junctionMovieSprite;                // 0x004A1D58 (a block of the texture heap, layer + 8)
 
 // FUNCTION: 0x000d9730 ?UpdateFrame@CB3SatNavComponent@@
@@ -1697,23 +1695,23 @@ void CB3SatNavComponent::UpdateFrame(int arg)
     case 3:
     case 4:
         FadeOutSlots(arg);
-        if (FeLoaderRaw<int>(0x240) != 0x1A) {
+        if (g_frontEnd.m_movieNumber != 0x1A) {
             if (g_junctionMovieSprite) {
                 g_feFade.m_texDict.Free(m_layer + 8, g_junctionMovieSprite);
                 g_junctionMovieSprite = 0;
             }
             g_frontEnd.CloseMovie();
             g_frontEnd.StopMovie();
-            FeLoaderRaw<int>(0x240) = 0x1A;
+            g_frontEnd.m_movieNumber = 0x1A;
             bool idle = false;          // must stay a loop on a flag, not `while (state != 0x17)`
             while (!idle) {
-                if (FeLoaderRaw<int>(0x23C) == 0x17)
+                if (g_frontEnd.m_movieState == 0x17)
                     idle = true;
                 else
                     WidgetStreamPoll();
             }
         }
-        FeLoaderRaw<bool>(0x232) = false;
+        g_frontEnd.m_232 = false;
         // fall through
     case 2:
         {
@@ -1847,15 +1845,15 @@ void CB3SatNavComponent::Release()
                 *GetOnlineMemHooks() = g_defaultMemHooks;
                 g_memHookOwner = 0;
             }
-            void **data = (void **)((char *)buf + 4);
+            void **data = &buf->m_buf;
             if (*data) {
                 g_onlineFree(*data);
                 *data = 0;
             }
-            ((int *)buf)[2] = 0;
-            ((int *)buf)[3] = 0;
-            ((int *)buf)[4] = 0;
-            ((char *)buf)[0] = 0;
+            buf->m_base = 0;
+            buf->m_end = 0;
+            buf->m_cur = 0;
+            buf->m_used = 0;
         }
         ld_->m_state = 0x18;
         g_frontEnd.StopMovie();
@@ -1868,7 +1866,7 @@ void CB3SatNavComponent::Release()
                 WidgetStreamPoll();
         }
     }
-    FeLoaderRaw<bool>(0x232) = false;
+    g_frontEnd.m_232 = false;
     m_listBuilt = false;
 }
 
@@ -2193,7 +2191,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
             }
         }
     }
-    *((char *)&g_game + 0x2D09A) = 1;
+    g_frontEnd.m_232 = true;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
         SfxPlayInline(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
@@ -2241,7 +2239,7 @@ static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *lis
     tint.w = 0.0f;
     CVec2 scale(0.0f, 0.0f);
     CVec2 origin(0.0f, 0.0f);
-    w->m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+    w->m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, (int)g_feIconTextures[111], list);
 }
 
 // FUNCTION: 0x000daed0?OpenEntryView@CB3SatNavComponent@@QAEXXZ
@@ -2449,7 +2447,7 @@ void CB3SatNavComponent::UpdateEntryView()
     CVec2 anchor(kEntrySize.x / m_zoomScale.x, kEntrySize.y / m_zoomScale.y);
     CVec2 size = anchor;
     int l8 = m_layer + 8;
-    int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
+    int carCount = (int)g_feIconTextures[111];
     CVec2 sc;
     if (m_isCrashJunction) {
         int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
@@ -2547,7 +2545,7 @@ void CB3SatNavComponent::UpdateEntryView()
         sc.x = s_maxScale;
     if (sc.y > s_maxScale)
         sc.y = s_maxScale;
-    *((char *)&g_game + 0x2D09A) = 1;
+    g_frontEnd.m_232 = true;
     int sel = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     int last = m_shownEvent;
     if (last != sel) {
@@ -2605,7 +2603,7 @@ void CB3SatNavComponent::UpdateEntryView()
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &m_outlineList);
+        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * g_k3A69B4, (int)g_feIconTextures[111], &m_outlineList);
         m_outlineChanged = 0;
     }
     float t64 = g_entryViewTime;
@@ -3055,19 +3053,19 @@ void CB3SatNavComponent::CloseEventList()
         FreeLayerBlock(m_downArrow, l13);
         m_downArrow = 0;
     }
-    if (FeLoaderRaw<int>(0x240) != 0x1A) {
+    if (g_frontEnd.m_movieNumber != 0x1A) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
-        FeLoaderRaw<int>(0x240) = 0x1A;
+        g_frontEnd.m_movieNumber = 0x1A;
         bool idle = false;              // must stay a loop on a flag
         while (!idle) {
-            if (FeLoaderRaw<int>(0x23C) == 0x17)
+            if (g_frontEnd.m_movieState == 0x17)
                 idle = true;
             else
                 WidgetStreamPoll();
         }
     }
-    FeLoaderRaw<bool>(0x232) = true;
+    g_frontEnd.m_232 = true;
 }
 
 // CFeTexDict::Alloc (0x1C6850) inlined, for the last three sprites of OpenIntro; it calls Alloc for the first two.
@@ -3113,8 +3111,8 @@ static __forceinline void FeQuadSize(CVec2 *p, const CVec2 &v) { CVec2 r = v; *p
 static __forceinline void FeEndViewQuad(CFeSpriteDef *quad, const CVec2 &uv0, const CVec2 &uv1, const CVec2 &anchor,
                                         const CVec2 &size)
 {
-    FeQuadUv0(&((CVec2 *)((char *)quad + 0x20))[0], uv0);
-    FeQuadUv1(&((CVec2 *)((char *)quad + 0x20))[1], uv1);
+    FeQuadUv0(&((CVec2 *)&quad->invSize)[0], uv0);
+    FeQuadUv1(&((CVec2 *)&quad->invSize)[1], uv1);
     ((float *)quad)[0x30 / 4] = 1.0f;
     ((float *)quad)[0x34 / 4] = 0.7f;
     FeQuadPos(&quad->pos, anchor);
@@ -3349,7 +3347,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         break;
     }
     case 5: {
-        *((char *)&g_game + 0x2D09A) = 1;
+        g_frontEnd.m_232 = true;
         float x = (m_stateTime - krIntroPhase4) / krIntroTextTime;
         if (x > 1.0f)
             x = 1.0f;
@@ -3839,8 +3837,7 @@ void CB3SatNavComponent::BuildEventSlots()
         locked = g_calculatedData.m_crashUnlocked[entry] == 0;
     if (isVehicle || !veh || locked)
         return;
-    char *v = (char *)veh;
-    if (!((*(__int64 *)(v + 0x10) != 0 && status != 3) || (*(int *)(v + 0x30) == 2 && status <= 0)))
+    if (!((veh->m_10 != 0 && status != 3) || (veh->m_30 == 2 && status <= 0)))
         return;
     m_countSlot.panel = g_feFade.m_texDict.Alloc(root, l11);
     CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);
@@ -4272,15 +4269,15 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
         blink.z = 1.0f;
         blink.w = a;
         colour = blink;
-        count = *(int *)((char *)&g_carSlots + 0x5C0);
+        count = (int)g_feIconTextures[112];
     } else {
         colour.x = colour.y = colour.z = 1.0f;
         if (m_viewState == 3) {
             colour.w = 1.0f;
-            count = *(int *)((char *)&g_carSlots + 0x5BC);
+            count = (int)g_feIconTextures[111];
         } else {
             colour.w = dt;
-            count = *(int *)((char *)&g_carSlots + 0x5C0);
+            count = (int)g_feIconTextures[112];
         }
     }
     m_outline->m_color = colour;

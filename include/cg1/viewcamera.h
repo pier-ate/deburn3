@@ -19,6 +19,7 @@ struct CViewTarget
     float    m_fov;                     // +0x10 degrees
     char     m_pad14[0x0C];
     CQuatPos m_placement;               // +0x20
+    class CViewCamera *m_camera;        // +0x40 the camera that follows it
 };
 
 // 0x1C8870: the matrix that maps a world point to texture coordinates of the camera's view (with

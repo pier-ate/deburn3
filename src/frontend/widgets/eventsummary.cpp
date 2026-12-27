@@ -45,6 +45,7 @@
 #include "game/racers.h"                  // g_raceState
 #include "game/raceobj.h"                 // g_race
 #include "app/racetask.h"                 // g_currentEvent, g_onlineStage
+#include "track/racetasks.h"              // g_turnBasedChallenge
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                     // g_2dCorners
 
@@ -366,7 +367,7 @@ static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *
         pos.y = krUpperPromptY;
     else
         pos.y = krLowerPromptY;
-    FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_graphicsManager.m_font, (const wchar_t *)text, &pos, &pivot,
+    FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font, (const wchar_t *)text, &pos, &pivot,
                        &g_feFade.m_white, 1, 1, 0, krPromptTextSize, 0, FLT_MAX);
 }
 
@@ -432,7 +433,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 10;
-            int v = (*(int **)((char *)&g_raceState + 0x119c))[kRacerOrder[i]];
+            int v = g_raceState.racerPool[0].progress.takedownTargets[kRacerOrder[i]];
             FeWriteSigned(buf, v);
             BuildRow(i, buf, g_textBank->strings[0x3090 / 4], true);
         }
@@ -443,7 +444,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             g_feFade.m_strings.m_next += 10;
-            float t = (*(float **)((char *)&g_raceState + 0x1198))[kRacerOrder[i]];
+            float t = g_raceState.racerPool[0].progress.lapTimeTargets[kRacerOrder[i]];
             unsigned short *s = g_feFade.m_strings.AddTime(t);
             BuildRow(i, s, kRowBlanks, false);
         }
@@ -543,13 +544,13 @@ bool CB3EventSummaryComponent::Show(int mode)
     case 15:
     case 20: {
         m_rows = 0;
-        int kind = *(unsigned char *)((char *)&g_game + 0x2e181);
+        int kind = g_turnBasedChallenge.m_race;
         if (g_onlineStage) {
             if (g_game.current->mode->IsCooperative())
                 count = g_currentEvent->crashBreakerCars;
             else
                 count = g_currentEvent->crashBreakerCars;
-            text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
+            text[0] = g_raceState.racerPool[0].progress.name;
         } else {
             int id;
             if (g_game.current->mode->IsCooperative()) {

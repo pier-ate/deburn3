@@ -392,7 +392,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 // Step 17 passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
-    bool breakerFlag = (&g_breakerState.m_cooperative)[1];         // 0x73A15B: CBreakerState +0x4FB, which has no name yet
+    bool breakerFlag = g_breakerState.m_scoreStealer;
 #if defined(_M_IX86) && _MSC_VER < 1400
     const wchar_t *textL;                                   // cases 5 and 17; case 17 passes it unset for some awards
 #else
@@ -459,7 +459,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             int idx = breakerFlag ? side.player == 0 : side.player;
             int count = w->m_bonusPoints[idx];
             if (count > 0)
-                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
+                g_helpBar.SetAmount(g_raceState.racerPool[side.player].progress.finalScore.crashDamage + count, idx == 1);
         }
         CFeTallyObj *t = TallyOf(w);
         if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
@@ -627,13 +627,13 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             text = (const wchar_t *)g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
-            CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984));
+            CUniText name(g_raceState.racerPool[0].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         } else {
             text = (const wchar_t *)g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
-            CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984));
+            CUniText name(g_raceState.racerPool[1].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         }
         FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);

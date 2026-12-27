@@ -223,7 +223,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     }
     if (*t == 0) {
         *text = ctx->text;
-        pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
+        pos->x = ctx->gap * scale->x + pos->x;
         return n;
     }
     *text = t;
@@ -321,7 +321,7 @@ static __forceinline CGt2dFrame *FeAddChildInlineC(CGt2dFrame *parent)
     float *raw = (float *)block;
     raw[2] = 0.0f;
     raw[3] = 0.0f;
-    *(CGt2dFrame **)((char *)block + 0x50) = parent;
+    ((CGt2dFrame *)(block + 1))->parent = parent;
     raw[4] = 1.0f;
     raw[5] = 1.0f;
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
@@ -351,7 +351,7 @@ static __forceinline CGt2dFrame *FeAddChildInlineE(CGt2dFrame *parent)
     float *raw = (float *)block;
     raw[2] = 0.0f;
     raw[3] = 0.0f;
-    *(CGt2dFrame **)((char *)block + 0x50) = parent;
+    ((CGt2dFrame *)(block + 1))->parent = parent;
     raw[4] = 1.0f;
     raw[5] = 1.0f;
     block++;

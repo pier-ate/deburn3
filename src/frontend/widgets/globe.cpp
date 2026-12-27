@@ -120,7 +120,7 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
 static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *texture, const CVec2 &uv0,
                                        const CVec2 &uv1, const CVec2 &anchor, const CVec2 &size)
 {
-    CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);   // an image sprite has a CFeImageCtx from +0x20
+    CFeImageCtx *ctx = (CFeImageCtx *)&spr->invSize;   // an image sprite has a CFeImageCtx from +0x20
     ctx->texture = texture;
     ctx->palette = 0;
     ctx->uv0 = uv0;
@@ -184,7 +184,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     m_state = 0;
     m_stateTime = 0.0f;
     profile = g_profile;
-    *((char *)&g_game + 0x2d09a) = 0;
+    g_frontEnd.m_232 = false;
 
     for (int i = 0; i < 3; i++) {
         m_regionFinished[i] = 0;
@@ -235,7 +235,7 @@ bool CB3GlobeComponent::Prepare(int sel)
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(krStripX, krStripY);
         m_strip[0] = spr;
-        int *kind = (int *)((char *)spr + 0x20);
+        int *kind = (int *)&spr->invSize;
         *kind = 7;
         spr->pos = anchor - pivot * size;
         spr->size = size;
@@ -376,7 +376,7 @@ static __forceinline void GlobeMoveCue()
 
 // The parts of states 3 and 4, turning in one direction or the other; the game has all of it twice.
 #define TG(g) ((SGlobeSprite *)(g)->m_sprite)
-#define TGD(g) ((SGlobeData *)((char *)(g)->m_sprite + 0x20))
+#define TGD(g) ((SGlobeData *)&(g)->m_sprite->invSize)
 #define TGPOS(g) ((g)->m_globePos)
 // The pragma must stay: it keeps CVec4::operator= (0x116A0) a call here.
 #pragma inline_depth(0)
@@ -540,7 +540,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
     }
 #define GS ((SGlobeSprite *)m_sprite)
-#define GD ((SGlobeData *)((char *)m_sprite + 0x20))
+#define GD ((SGlobeData *)&m_sprite->invSize)
 #define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&m_globePos; }
 #define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->highlightRegion = (a); d_->highlight = (b); }
 #define SPRITE_FLAGS() { GS->globeAlpha = 0xff; GS->reveal = 0xff; SET_B3637(0xff, 0); }
@@ -572,7 +572,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             m_stateTime = 0.0f;
             m_state = 1;
             BLOCK_BORDER(globe_c6720_copy)
-            ((SGlobeData *)((char *)sprite + 0x20))->pos = *(SGlobeVec3 *)&m_globePos;
+            ((SGlobeData *)&sprite->invSize)->pos = *(SGlobeVec3 *)&m_globePos;
             GS->Sp()->SetAngles(pitch, yaw);
             SPRITE_FLAGS();
             GS->Sp()->SetScale(1.0f, 0.0f);
@@ -746,7 +746,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             float *timer = &m_stateTime;           // must go through a pointer
             CFeSpriteDef *sprite = m_sprite;    // must be read before the store
             *timer = 0.0f;
-            SGlobeData *data = (SGlobeData *)((char *)sprite + 0x20);
+            SGlobeData *data = (SGlobeData *)&sprite->invSize;
             data->pos = *(SGlobeVec3 *)&m_globePos;
         }
         GS->Sp()->SetAngles(pitch, yaw);

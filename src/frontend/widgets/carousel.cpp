@@ -34,6 +34,7 @@
 #include "frontend/felobby.h"
 #include "cg1/fenode.h"
 #include "frontend/carview.h"              // g_feShowCars
+#include "physics/cardamage.h"             // SCarPartModel
 #include "frontend/scrollbar.h"            // CFeSprite
 #include "frontend/fesprite.h"
 #include "net/fesprites.h"             // g_feFade.m_text
@@ -720,7 +721,7 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
 // The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
 static __forceinline CCarouselPicture *FeCursorPlayer(int cursor)
 {
-    return *(CCarouselPicture **)(g_feShowCars[cursor].m_model + 0x60);
+    return (CCarouselPicture *)g_feShowCars[cursor].m_model->colourTexture;
 }
 
 // FUNCTION: 0x000bdf90

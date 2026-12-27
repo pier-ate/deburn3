@@ -655,7 +655,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
         if (style == 0) {
             const UTF16 *fmt = g_textBank->strings[752];
             s.empty[0] = 0;
-            s.name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            s.name = g_raceState.racerPool[0].progress.name;
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else if (style == 1) {
             int id = -1;
@@ -665,7 +665,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
             SNetSlot *slot = FeTitleFindSlot(id);
             const UTF16 *fmt = g_textBank->strings[752];
             s.name = 0;
-            Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
+            Utf8ToUnicode(slot->name, s.empty, 30);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else {
             WStrCopy(buf, g_textBank->strings[2569]);
@@ -673,7 +673,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     } else if (style < 2) {
         const UTF16 *fmt = g_textBank->strings[752];
         s.empty[0] = 0;
-        s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
+        s.name = g_raceState.racerPool[style].progress.name;
         WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
     } else {
         const UTF16 *src = g_textBank->strings[2569];

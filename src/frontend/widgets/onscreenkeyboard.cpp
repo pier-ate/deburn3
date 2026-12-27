@@ -479,7 +479,7 @@ void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *
     rect.size = rect.size * style->scale;
     CVec4 tinted = rect.colour * style->colour;
     rect.colour = Vec4Min(tinted, maxColour);
-    ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + 0x20);
+    ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + 0x20);  // ONLY-MATCHING: not &sprite.invSize
 }
 
 #include "core/vec4init.h"

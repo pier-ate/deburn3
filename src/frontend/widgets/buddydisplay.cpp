@@ -87,9 +87,6 @@ static __forceinline CVec4 White()
     SetWhite(c);
     return c;
 }
-// The titles of the two text columns (+0xDA0, 0x50 apart). Not a member yet, because the end of the last one overlaps
-// m_nameA. Must stay a macro.
-#define HeaderText(w, k) (((SBuddyRowText *)((char *)(w) + 0xDA0))[k])
 // Sets a node back to the origin, size 1, white. Prepare must do it twice, for the local and for m_root.
 static inline void ResetSprite(CFeSpriteDef *s)
 {
@@ -198,7 +195,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         taken = block;
     }
     CFeSpriteDef *root = (CFeSpriteDef *)(taken + 1);
-    *(int *)((char *)root + 0x48) = tex;
+    ((CGt2dFrame *)root)->parent = (CGt2dFrame *)tex;
     ResetSprite(root);
     m_root = root;
     ResetSprite(m_root);
@@ -227,55 +224,55 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_buddyTableSize);
     }
 
-    m_table.rowDims = &m_rowDims[0];
-    m_table.colDims = &m_colDims[0];
+    m_table.rowMetrics = &m_rowDims[0];
+    m_table.colMetrics = &m_colDims[0];
     m_table.rows = 10;
     m_table.cols = 4;
-    m_table.cells = &m_hdrRow;
-    m_table.textEnd = m_textEnd;
-    m_table.size = g_buddyTableSize;
-    m_colDims[0].a = krIconColumnWidth;
-    m_colDims[0].b = krIconColumnMargin;
-    m_colDims[0].c = true;
-    m_colDims[1].a = krColumnGap;
-    m_colDims[1].b = krNameColumnMargin;
-    m_colDims[1].c = true;
-    m_colDims[2].a = krColumnGap;
-    m_colDims[2].b = krStateColumnWidth;
-    m_colDims[2].c = false;
-    m_colDims[3].a = krColumnGap;
-    m_colDims[3].b = 0.0f;
-    m_colDims[3].c = true;
-    m_rowDims[0].a = krHeaderRowShare;
-    m_rowDims[0].b = krHeaderRowMargin;
-    m_rowDims[0].c = false;
+    m_table.cells = m_hdrRow.cell;
+    m_table.textBuffer = m_textEnd;
+    m_table.maxSize = g_buddyTableSize;
+    m_colDims[0].gap = krIconColumnWidth;
+    m_colDims[0].size = krIconColumnMargin;
+    m_colDims[0].flexible = true;
+    m_colDims[1].gap = krColumnGap;
+    m_colDims[1].size = krNameColumnMargin;
+    m_colDims[1].flexible = true;
+    m_colDims[2].gap = krColumnGap;
+    m_colDims[2].size = krStateColumnWidth;
+    m_colDims[2].flexible = false;
+    m_colDims[3].gap = krColumnGap;
+    m_colDims[3].size = 0.0f;
+    m_colDims[3].flexible = true;
+    m_rowDims[0].gap = krHeaderRowShare;
+    m_rowDims[0].size = krHeaderRowMargin;
+    m_rowDims[0].flexible = false;
     int i;
     for (i = 1; i < 10; i++) {
-        m_rowDims[i].a = krBuddyRowShare;
-        m_rowDims[i].b = krBuddyRowMargin;
-        m_rowDims[i].c = false;
+        m_rowDims[i].gap = krBuddyRowShare;
+        m_rowDims[i].size = krBuddyRowMargin;
+        m_rowDims[i].flexible = false;
     }
 
-    HeaderText(this, 0).colour = g_feFade.m_highlight;
-    HeaderText(this, 0).height = krNameHeaderSize;
-    HeaderText(this, 0).font = g_graphicsManager.m_fontSmall;
-    HeaderText(this, 0).style = 0;
-    HeaderText(this, 0).text = g_textBank->strings[0x26];
-    HeaderText(this, 0).pivot = CVec2(0.0f, 0.5f);
-    HeaderText(this, 1).colour = g_feFade.m_highlight;
-    HeaderText(this, 1).height = krStateHeaderSize;
-    HeaderText(this, 1).font = g_graphicsManager.m_fontSmall;
-    HeaderText(this, 1).style = 0;
-    HeaderText(this, 1).text = g_textBank->strings[0x27];
-    HeaderText(this, 1).pivot = CVec2(0.0f, 0.5f);
+    m_titles[0].colour = g_feFade.m_highlight;
+    m_titles[0].height = krNameHeaderSize;
+    m_titles[0].font = g_graphicsManager.m_fontSmall;
+    m_titles[0].style = 0;
+    m_titles[0].text = g_textBank->strings[0x26];
+    m_titles[0].pivot = CVec2(0.0f, 0.5f);
+    m_titles[1].colour = g_feFade.m_highlight;
+    m_titles[1].height = krStateHeaderSize;
+    m_titles[1].font = g_graphicsManager.m_fontSmall;
+    m_titles[1].style = 0;
+    m_titles[1].text = g_textBank->strings[0x27];
+    m_titles[1].pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
-    m_hdrRow.cell[2].drawText = (void *)FeDrawCellText;
-    m_hdrRow.cell[2].data = (char *)this + 0xD80;
-    m_hdrRow.cell[3].drawText = (void *)FeDrawCellText;
+    m_hdrRow.cell[2].measure = (void *)FeDrawCellText;
+    m_hdrRow.cell[2].data = &m_titles[0];
+    m_hdrRow.cell[3].measure = (void *)FeDrawCellText;
     m_hdrRow.cell[3].draw = (void *)DrawFeCellFitB;
-    m_hdrRow.cell[3].data = (char *)this + 0xDD0;
+    m_hdrRow.cell[3].data = &m_titles[1];
     m_hdrRow.cell[0].draw = 0;
-    m_hdrRow.cell[0].drawText = 0;
+    m_hdrRow.cell[0].measure = 0;
     m_hdrRow.cell[0].data = 0;
 
     for (i = 0; i < 9; i++) {
@@ -308,19 +305,19 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         for (int j = 0; j < 4; j++) {
             if (j == 3) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].drawText = (void *)FeDrawCellText;
-                m_rows[i].cell[j].data = (char *)&m_names[i] - 0x20;
+                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].data = &m_names[i];
             } else if (j == 2) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].drawText = (void *)FeDrawCellText;
-                m_rows[i].cell[j].data = (char *)&m_states[i] - 0x20;
+                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].data = &m_states[i];
             } else if (j == 0) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].drawText = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
                 m_rows[i].cell[j].data = &m_icons[i];
             } else if (j == 1) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].drawText = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
                 m_rows[i].cell[j].data = &m_icons2[i];
             }
         }

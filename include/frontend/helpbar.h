@@ -67,6 +67,7 @@ struct CFeHelpCtx
     const unsigned short *text;
     float                 offset;
     float                 width;
+    float                 gap;          // +0x0C between the end of the text and its repetition
 };
 // 0x000C9B00: lays out one line of the help text from `text` at `pos`, advancing
 // both, and fills g_2dCorners/g_2dUVs; returns the rectangle count. Five stack arguments, caller-pop.

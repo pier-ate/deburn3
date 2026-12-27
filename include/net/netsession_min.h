@@ -249,8 +249,11 @@ struct CNetPlayer
 struct SNetSlot
 {
     int            id;              // +0x00 player id, -1 = free
-    unsigned char  m_04;            // +0x04
-    char           pad05[0x14 - 0x05];
+    union
+    {
+        char          name[0x10];   // +0x04 the player's name, UTF-8
+        unsigned char m_04;         // its first byte
+    };
     unsigned char  m_14, m_15, m_16, m_17;      // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
