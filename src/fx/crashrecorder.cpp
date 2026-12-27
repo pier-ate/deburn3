@@ -81,7 +81,7 @@ enum { TEXT_RACER_CAR = 0x8C5, TEXT_UNKNOWN_CAR = 0x797 };
 int CarNameText(const CCarEntity *car)
 {
     if (car) {
-        switch (car->m_control) {
+        switch (car->m_driverKind) {
         case 1:
         case 2:
         case 3:

@@ -69,7 +69,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 typedef char CheckSize_CBoostBar[sizeof(CBoostBar) == 0x58 ? 1 : -1];
 
 // The racer fields the boost code reads are CRaceProgress::time, boostBar and playerIndex
-// (include/game/racers.h, which embeds this bar); the car fields are CCarEntity::m_control and
+// (include/game/racers.h, which embeds this bar); the car fields are CCarEntity::m_driverKind and
 // m_racer (include/vehicle/carentity.h).
 
 #endif

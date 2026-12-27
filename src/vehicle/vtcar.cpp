@@ -273,7 +273,7 @@ void StopImmediately(CPlayerCar *car)
     CPlayerCar *tmp0 = car;
     car->m_velocityZ = 0.0f;
     CPlayerCar *tmp1 = tmp0;
-    tmp1->m_BC = 0.0f;
+    tmp1->m_speed = 0.0f;
     car->m_direction = car->m_matrix->row[2];
     car->ZeroForces();
 }

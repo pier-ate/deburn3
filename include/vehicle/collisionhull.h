@@ -46,7 +46,13 @@ struct CCollisionPair
     char           pad004[0x30 - 0x04];
     CMatrix        matrixA;             // +0x030
     CMatrix        prevMatrixA;         // +0x070
-    char           pad0B0[0xF0 - 0xB0];
+    // Results of BuildContactManifold (a car against the world). It also leaves the two ends of the contact in the first
+    // two rows of matrixB, which is not used for the world.
+    CVec4          point;               // +0x0B0
+    CVec4          normalLocal;         // +0x0C0
+    CVec4          push;                // +0x0D0
+    unsigned short faceInfo;            // +0x0E0 the surface of the face that was hit
+    char           pad0E2[0xF0 - 0xE2];
     CHull         *hullB;               // +0x0F0
     void          *dataB;               // +0x0F4
     char           pad0F8[0x100 - 0xF8];

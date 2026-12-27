@@ -15,7 +15,9 @@ struct CVehicleInfo
 
 struct CVehicle                         // 0x40 bytes
 {
-    char          pad00[0x34];
+    char          pad00[0x10];
+    CgsID         m_10;                 // +0x10 0 = the vehicle cannot be won (what the id names is not known)
+    char          pad18[0x34 - 0x18];
     CVehicleInfo *info;                 // +0x34
     char          pad38[0x40 - 0x38];
     void SetForwardSpeed(float t);          // 0x1204C0 (this=EAX, t=XMM0; src/vehicle/playercarrumble.cpp; the game-mode AI code reaches it through this view)

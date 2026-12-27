@@ -982,11 +982,11 @@ bool CB3RaceCar::Prepare()
     case 24: {
         v->m_19a9 = false;
         int idx;
-        if (g_session && *(CSessionSlotMap **)((char *)g_session + 0x1B8))
-            idx = (*(CSessionSlotMap **)((char *)g_session + 0x1B8))->MapSlot(v->m_slot);
+        if (g_session && g_session->m_mode)
+            idx = ((CSessionSlotMap *)g_session->m_mode)->MapSlot(v->m_slot);
         else
             idx = v->m_slot;
-        v->m_carSlot = (CKeyPosHolder **)((char *)&g_vehicleModelSet + 0x370 + idx * 4);
+        v->m_carSlot = (CKeyPosHolder **)&g_vehicleModelSet.m_startPlaces[idx];
         if (g_vehicleModelSet.m_loaded && g_vehicleModelSet.m_altData->m_numBrakeLights > 0 && v->m_lightSet >= 0) {
             int off = v->m_lightSet << 4;
             v->m_brakeLights = (char *)&g_vehicleModelSet.m_brakeLights + off;
@@ -1214,7 +1214,7 @@ void CB3RaceCar::Update()
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
             if (m->m_kind != 2) {
                 if (m->m_crashing) {
-                    StopRaceCarCrashing(*((signed char *)car + 0x218), (CCrashRecords *)g_crashActionDirector);
+                    StopRaceCarCrashing(car->m_racerIndex, (CCrashRecords *)g_crashActionDirector);
                 } else {
                     bool b = true;          // must stay an `if`, not `!= 0`
                     if (!m->m_controlsOn)
@@ -1303,15 +1303,13 @@ static float kShakeAmpD = 10.0f;        // 0x3F7380
 static float kShakeSpinB = 720.0f;      // 0x3F7384
 
 // The mark-window test of CRaceProgress::TimeSinceMarkA (0x198190) and its siblings, expanded: true while the
-// followed racer's race time (+0x10DC) is within `margin` of its mark at +markOff (a negative mark = unset). Like
-// those members it reads the followed racer through the progress pointer (progress +0xC8 = racer +0x1198) at
-// every use.
-static __forceinline void *ShakeFollowed(CRaceProgress *q) { return *(void **)((char *)q + 0xC8); }
-static __forceinline bool ShakeMarkWithin(CRaceProgress *q, int markOff, float margin)
+// racer's race time is within `margin` of `mark` (a negative mark = unset). Like those members it must go through the
+// `racer` pointer at every use.
+static __forceinline bool ShakeMarkWithin(CRaceProgress *q, float CRaceProgress::*mark, float margin)
 {
-    if (0.0f > *(float *)((char *)ShakeFollowed(q) + markOff))
+    if (0.0f > q->racer->progress.*mark)
         return false;
-    if (*(float *)((char *)ShakeFollowed(q) + 0x10DC) > *(float *)((char *)ShakeFollowed(q) + markOff) + margin)
+    if (q->racer->progress.time > q->racer->progress.*mark + margin)
         return false;
     return true;
 }
@@ -1333,7 +1331,7 @@ void UpdateWobble(void *racer)
     pivot.z = 0.0f;
     float t, w;
     if (!m->m_wobbleKind) {
-        if (ShakeMarkWithin(&((CRacer *)m)->progress, 0x1598, kShakeDur)) {
+        if (ShakeMarkWithin(&((CRacer *)m)->progress, &CRaceProgress::slammedTime, kShakeDur)) {
             pivot.z = ((float *)m->m_model)[0xE88 / 4];
             m->m_replayMatrix.row[0] = m->m_matrix.row[0];
             CMatrix *place = &m->m_replayMatrix;
@@ -1358,7 +1356,7 @@ void UpdateWobble(void *racer)
     }
     if (m->m_wobbleKind != 1)
         return;
-    if (!ShakeMarkWithin(&((CRacer *)m)->progress, 0x158C, kShakeDurB))
+    if (!ShakeMarkWithin(&((CRacer *)m)->progress, &CRaceProgress::slamTime, kShakeDurB))
         return;
     t = m->m_time - m->m_lastKickTime;
     w = (1.0f - t / kShakeDurB) * Sin(kShakeSpinB * t * DEG_TO_RAD) * kShakeAmpD;
@@ -1394,7 +1392,9 @@ void CB3RaceCar::Release()
         }
         if (v->m_model) {
             {
-                ((CPartEffects *)((char *)this + 0x390))->Reset((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
+#define OWN_DAMAGE ((SCarDamage *)((char *)this + 0x90))     // behind the racer's own SCarDefinition at +0x10
+                ((CPartEffects *)&OWN_DAMAGE->fx)->Reset((CCarDef *)((CRacer *)this)->matrix, (CCarDamage *)OWN_DAMAGE);
+#undef OWN_DAMAGE
             }
             v->m_model = 0;
         }
@@ -1456,22 +1456,22 @@ void DrawModel(CModelDrawView *m)
 {
     if (!m->m_visible)
         return;
-    if (!*(bool *)((char *)&g_graphicsManager + 0x5E))
+    if (!g_graphicsManager.m_raceCarDrawOn)
         return;
     CViewCamera *view = g_graphicsManager.m_currentView;
     CVec4 d;
     d.v = _mm_sub_ps(m->m_matrix.row[3].v, view->m_target->m_placement.pos.v);
     float distSq = LengthSq(d);
-    float t0 = *(float *)((char *)&g_graphicsManager + 0x70) * *(float *)((char *)view + 0x90);
+    float t0 = g_graphicsManager.m_raceCarLodFar * *(float *)((char *)view + 0x90);
     int lod;
     if (distSq > t0 * t0) {
         lod = 0;
     } else {
-        float t1 = *(float *)((char *)&g_graphicsManager + 0x6C) * *(float *)((char *)view + 0x90);
+        float t1 = g_graphicsManager.m_raceCarLodMid * *(float *)((char *)view + 0x90);
         if (distSq > t1 * t1) {
             lod = 1;
         } else {
-            float t2 = *(float *)((char *)&g_graphicsManager + 0x68) * *(float *)((char *)view + 0x90);
+            float t2 = g_graphicsManager.m_raceCarLodNear * *(float *)((char *)view + 0x90);
             lod = distSq > t2 * t2 ? 2 : 3;
         }
     }
@@ -1502,14 +1502,14 @@ void DrawModel(CModelDrawView *m)
 // The position (+0x40), returned through the hidden result pointer.
 CVec4 CB3RaceCar::GetPosition()
 {
-    return *(const CVec4 *)((const char *)this + 0x40);
+    return ((const CRacer *)this)->Position();
 }
 
 // FUNCTION: 0x0018e000 ?GetSlice@CB3RaceCar@@
 // Returns the int at +0x18D0.
 int CB3RaceCar::GetSlice()
 {
-    return *(int *)((char *)this + 0x18D0);
+    return ((CRacer *)this)->progress.slice;
 }
 
 // FUNCTION: 0x0018e010
@@ -1544,11 +1544,11 @@ void CRacer::Retire(int reason)
     r->m_retiredSection = ((CSlotCarView *)g_slotCars[r->m_slot].car)->m_streamSection;
     progress.SetFinished(reason);    // 0x1986A0, score.cpp
     if (!g_64B30C) {
-        *(CProgressCopy *)((char *)this + 0x16D0) = *(CProgressCopy *)&progress;
+        *(CProgressCopy *)&progress.finalScore = *(CProgressCopy *)&progress;
         if (reason == 1) {
             int *counter = (int *)((char *)&g_raceState + 8);
             ++*counter;
-            *(short *)((char *)this + 0x16D0) = (short)*counter;
+            progress.finalScore.rank = (short)*counter;
         }
     }
 }
@@ -1567,12 +1567,12 @@ static __forceinline float RacerDistance(CRacer *racer)
     float seg = sp[p->split].distance - start;
     if (g_raceState.pointToPoint)
         return p->splitFrac * seg + start;
-    return RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
+    return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
 // FUNCTION: 0x0018e0e0
-// Rubber-band gap of a racer: the distance to every other racer is stored at +0x18A4[i]; the biggest 0.005-scaled
-// lead of an AI-controlled racer (or of a racer in last place) goes to +0x11E8, capped at 8.
+// Rubber-band gap of a racer: stores the distance to every other racer; the biggest 0.005-scaled lead of an
+// AI-controlled racer (or of a racer in last place) becomes the bonus of its boost bar, capped at 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
 {
     float best = 0.0f;
@@ -1596,11 +1596,11 @@ void __stdcall UpdateRacerGaps(CRacer *me)
             if (g_raceState.pointToPoint)
                 d = p->splitFrac * seg + start;
             else
-                d = RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
+                d = RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
             mine = d;
         }
         float gap = RacerDistance(other) - mine;
-        ((float *)((char *)me + 0x18A4))[i] = gap;
+        me->progress.gaps[i] = gap;
         if (other->progress.kind == 2) {
             if (gap > 0.0f) {
                 float v = gap * 0.005f;
@@ -1617,9 +1617,9 @@ void __stdcall UpdateRacerGaps(CRacer *me)
         }
     }
     if (best > 8.0f)
-        *(float *)((char *)me + 0x11E8) = 8.0f;
+        me->progress.boostBar.m_bonus = 8.0f;
     else
-        *(float *)((char *)me + 0x11E8) = best;
+        me->progress.boostBar.m_bonus = best;
 }
 
 // FUNCTION: 0x0018e2a0

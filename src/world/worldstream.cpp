@@ -138,7 +138,7 @@ bool CWorldStream::Start(bool flag, int owner)
         m_busy = true;
         m_state = 2;
     case 2 :
-        memset(m_light, 0, sizeof (m_light));
+        memset(m_nearShown, 0, sizeof (m_nearShown));
         memset(m_near[0], 0, sizeof (m_near[0]));
         memset(m_near[1], 0, sizeof (m_near[1]));
         memset(m_near[2], 0, sizeof (m_near[2]));
@@ -619,7 +619,7 @@ void CWorldStream::Link()
                             m_near[1][i] = light;
                         }
                     }
-                    m_near[2][i] = (SStreamBlock *)((char *) light + 0xA8);
+                    m_near[2][i] = (SStreamBlock *)light->m_A8;
                     break;
                 }
             }

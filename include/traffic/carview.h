@@ -13,13 +13,13 @@ struct CCarDef;
 class CPlayerCar;                       // vehicle/playercar.h's view (racestate.h has another)
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
-// Per-wheel record (0xC0 bytes, array at car+0x870): two bytes read by 0x125CF0.
+// Per-wheel record (0xC0 bytes, array at car+0x870 = &CWheelRec::m_radius): two bytes read by 0x125CF0.
 struct CWheelFlags
 {
     char          pad00[0x60];
-    unsigned char m_60;                 // +0x60
+    unsigned char m_surface;            // +0x60
     char          pad61[2];
-    char          m_63;                 // +0x63
+    char          m_onGround;           // +0x63
     char          pad64[0xC0 - 0x64];
 };
 
@@ -31,11 +31,11 @@ struct CCarDamageView
     char          pad4CC[0xF78 - 0x4CC];
     float         m_wheelWear[16];            // +0xF78 per-wheel (6) then per-part float
     char          padFB8[0x1023 - 0xFB8];
-    unsigned char m_1023;               // +0x1023
-    signed char  *m_1024;               // +0x1024 (first byte = a count)
+    unsigned char m_payloadDropped;     // +0x1023
+    signed char  *m_payload;            // +0x1024 a SCarPayload (first byte = the number of loose bodies)
 };
 
-// The 0x80-byte block at car+0x1360 that 0x120EC0 copies.
+// A SCarDefinition (physics/cardamage.h) as 0x120EC0 copies it, from a traffic car's +0x70 to a crashed car's +0x1360.
 struct CCarSnapshot
 {
     CVec4         m_vec[4];             // +0x00
@@ -52,7 +52,7 @@ struct CCarView
 {
     char          pad000[0xBC];
     float         m_speed;              // +0xBC
-    CVec4         m_vel;                // +0xC0
+    CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                 // +0xE0 (0x120AA0 removes the part along the matrix's first row)
     CVec4         m_force[5];           // +0xF0 impulse, angular impulse, force, torque, +0x130
@@ -62,7 +62,10 @@ struct CCarView
     unsigned char m_contactSurface;                // +0x190
     char          pad191[0x198 - 0x191];
     int           m_contactKind;                // +0x198
-    char          pad19C[0x204 - 0x19C];
+    char          pad19C[0x1D0 - 0x19C];
+    CVec4         m_boxMax;             // +0x1D0 the car's box, in its own frame
+    CVec4         m_boxMin;             // +0x1E0
+    char          pad1F0[0x204 - 0x1F0];
     CMatrix      *m_matrix;             // +0x204 (position row at +0x30)
     char          pad208[0x212 - 0x208];
     char          m_touching;                // +0x212
@@ -74,7 +77,7 @@ struct CCarView
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
-    unsigned char m_1353;               // +0x1353
+    unsigned char m_flags1353;          // +0x1353
     char          pad1354[0x2424 - 0x1354];
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
@@ -144,108 +147,15 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool 
 // 0x00120EC0 (dst=EAX, src=ECX).
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst);
 
-// The gear table at car+0x1448: the float ratios from +0x08 (count at +0x84), picks the working
-// value stored at +0x54.
-struct CGearbox
-{
-    char  pad00[8];
-    float m_ratio[6];                   // +0x08 (the table runs on past +0x20 for m_count entries)
-    float m_final;                      // +0x20
-    float m_idle;                       // +0x24 idle rpm
-    float m_limit;                      // +0x28
-    float m_down;                       // +0x2C down-shift rpm
-    char  pad30[0x38 - 0x30];
-    int m_maxRpm;                 // +0x38
-    float m_torque;                     // +0x3C
-    int   m_currentMaxRpm;                         // +0x40
-    float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
-    float m_boost, m_boostRange;        // +0x4C / +0x50 slipstream boost
-    float m_result;                     // +0x54
-    float m_shiftTime;                         // +0x58
-    int   m_shifting;                         // +0x5C
-    int   m_60;                         // +0x60
-    char  pad64[4];
-    unsigned m_randomA;                      // +0x68 low half of a 64-bit id
-    unsigned m_randomB;                      // +0x6C high half
-    int   m_manual;                         // +0x70 manual box
-    int   m_74;                         // +0x74
-    int   m_shiftUpHeld;                         // +0x78
-    int   m_shiftDownHeld;                         // +0x7C
-    int   m_gear;                         // +0x80
-    int   m_count;                      // +0x84
-    float m_88;                         // +0x88
-    float m_8C;                         // +0x8C
-    CCarView *m_owner;                     // +0x90 owning car
-    // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
-    bool Init(CCarView *owner);
-    // 0x00121560 (this=ESI, boost=EDI, three stack dwords, ret 0xC; result in ST0): the drive force.
-    // Must keep boost behind wheel, for the calls at 0x11F38C and 0x11F3B4.
-    float Step(float pedal, float wheel, int boost, int autoBox);
-    void ClearState()
-    {
-        m_result = 0.0f;
-        m_shiftTime = 0.0f;
-        m_shifting = 0;
-        m_60 = 0;
-        m_currentMaxRpm = m_maxRpm;
-        m_randomB = 0x02B9D6F8;
-        m_randomA = 0xFD462907;
-        int *z = &m_74;                 // must write the four zeros through a pointer (0x1214A0)
-        z[0] = 0;
-        z[1] = 0;
-        z[2] = 0;
-        z[3] = 0;
-    }
-    // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): picks the gear ratio into
-    // m_result and returns the gear index it stopped at (EAX).
-    int Select(float a, float b, float x, float y);
-};
+#include "vehicle/gearbox.h"            // CGearbox, at car+0x1448
 
 #endif
 
-// A 3x3 matrix in three 16-byte rows (w lanes unused).
-struct CMat3
-{
-    CVec4 row[3];
-    CMat3() {}
-    CMat3 &operator=(const CMat3 &o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; return *this; }
-};
+#include "core/mat3.h"
 // 0x00108F90 (m=EAX): transposes in place. 0x00109040 (out=EAX, a=EDX, b on the stack, ret 4; returns out).
 // Mat3Mul must keep writing to `out` and returning it, not return a matrix by value: 0x121EB0 uses one matrix for both of its
 // products.
 void Mat3Transpose(CMat3 *m);
 CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a);
 
-// Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
-// matrix pointer at +0xB8 (CBodyView's layout).
-struct CInertiaView
-{
-    CMat3    m_local;                   // +0x00
-    CMat3    m_world;                   // +0x30
-    char     pad60[0xB8 - 0x60];
-    CMat3   *m_basis;                   // +0xB8
-    // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
-    void Init(float a, float b, float c);
-};
-
-// One 0xC0-byte wheel record in the car at +0x820 (0x00121C90, this=EDX): all zero except the up vector
-// (0,1,0) at +0x20 and -1 at +0x94.
-struct CWheelRec
-{
-    CVec4          m_pos, m_contactPoint, m_contactNormal, m_lastPos, m_lastContactPoint;
-    char           pad50[4];
-    float          m_driveTorque, m_spinAngle, m_spinRate, m_lastRideHeight, m_rideHeight, m_68;
-    char           pad6C[8];
-    float          m_restHeight;
-    int            m_skidState;
-    char           pad7C[0x90 - 0x7C];
-    int            m_90;
-    float          m_94;
-    char           pad98[8];
-    unsigned char  m_A0, m_A1, m_A2, m_A3, m_A4, m_A5, m_A6, m_A7;
-    char           padA8[8];
-    short          m_surface;
-    unsigned char  m_bump, m_onGround, m_landed;
-    char           padB5[0xC0 - 0xB5];
-    void Reset();
-};
+#include "vehicle/carfields.h"          // CWheelRec, CInertiaView

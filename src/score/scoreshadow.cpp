@@ -32,6 +32,7 @@
 #include "world/worldstream.h"
 #include "traffic/trafficcar.h"
 #include "vehicle/carentity.h"
+#include "vehicle/poolcar.h"
 #include "physics/cardamage.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
@@ -134,7 +135,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     SetupBlobShadow();
     for (int i = 0; i < numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (!r->progress.m828)
+        if (!r->progress.visible)
             continue;
         if (r->progress.kind == RACERKIND_PLAYER) {
             if (g_playerFlows[view].CanContinue()) {
@@ -153,16 +154,16 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
             continue;
         if (!d->m_visible)
             continue;
-        SCarPartModel *model = traffic->m_models[d->m_modelIndex];
+        SCarPartModel *model = (SCarPartModel *)traffic->m_models[d->m_modelIndex];
         if (!model)
             continue;
         ((CScoreShadowCaster *)&d->m_matrix)->DrawShadow(&d->m_matrix.row[1], model->wheelScale, krShadowPlaneOffset);
     }
     for (int i = 0; i < g_hudCarCount; i++) {
-        CCarEntity *c = (CCarEntity *)g_hudCars[i];
-        if (!c->m_visible)
+        CPoolCar *c = (CPoolCar *)g_hudCars[i];
+        if (!c->m_ownDef.visible)
             continue;
-        ((CScoreShadowCaster *)((char *)c + 0x1360))->DrawShadow(&CVec4(c->m_ground.v), c->m_ground.w, krShadowPlaneOffset);
+        ((CScoreShadowCaster *)&c->m_ownDef)->DrawShadow(&CVec4(((CVec4 *)c->m_ownDamage.groundNormal)->v), c->m_ownDamage.groundDist, krShadowPlaneOffset);
     }
     SetAlphaBlendStages();
 }

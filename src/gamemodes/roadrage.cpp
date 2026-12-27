@@ -568,7 +568,7 @@ bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
     if (m_playerCanBeWrecked) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
-            if (racer && racer->progress.car->m_slot == id) {
+            if (racer && racer->progress.car->m_racerIndex == id) {
                 if (racer->progress.boost == 0.0f || racer->progress.livesLeft == 0)
                     return false;
             }

@@ -29,18 +29,7 @@ const float krWreckStayTime = 19.0f;
 const float krOffTrackTime  = 12.0f;
 const float krUnseenTime    = 3.0f;
 
-// Full view of the lane set (CJunctionLaneSet only declares the first four lanes' arrays).
-struct CJunctionLaneSetFull
-{
-    int path[6];                        // +0x00 per lane: index into g_trafficPaths
-    int minParam[4];                    // +0x18
-    int maxParam[4];                    // +0x28
-    int limit[6];                       // +0x38 per lane: cars past this parameter block the lane
-    int m_50;
-    int count;                          // +0x54 number of lanes
-};
-
-static __forceinline bool LaneIsClear(const CJunctionLaneSetFull *l, int lane)
+static __forceinline bool LaneIsClear(const CJunctionLaneSet *l, int lane)
 {
     int maxP = l->maxParam[lane];
     unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
@@ -52,7 +41,7 @@ static __forceinline bool LaneIsClear(const CJunctionLaneSetFull *l, int lane)
 
 
 // The lane-clear test for lanes beyond the first two: every lane's cars past its limit block the junction.
-static __forceinline bool LanesBeyondClear(CTrafficJunction *j, const CJunctionLaneSetFull *l)
+static __forceinline bool LanesBeyondClear(CTrafficJunction *j, const CJunctionLaneSet *l)
 {
     int n = l->count;
     if (!j->m_hasSecondEntry)
@@ -83,7 +72,7 @@ static __forceinline void ReleaseQueued(CTrafficJunction *j, int lane)
 }
 
 // Lanes 0 and 1 (the second only when m_hasSecondEntry) are blocked.
-static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneSetFull *l)
+static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneSet *l)
 {
     return !(LaneIsClear(l, 0) && (!j->m_hasSecondEntry || LaneIsClear(l, 1)));
 }
@@ -145,7 +134,7 @@ void CTrafficJunction::Update(bool flag, float now)
         if (!JunctionAllClear(this, 0))
             return;
         {
-            const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
+            const CJunctionLaneSet *l = m_lanes;
             if (!LaneIsClear(l, 2))
                 return;
             if (!LanesBeyondClear(this, l))
@@ -164,7 +153,7 @@ void CTrafficJunction::Update(bool flag, float now)
         StepLane(0);
         StepLane(1);
         ReleaseQueued(this, 2);
-        const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
+        const CJunctionLaneSet *l = m_lanes;
         dt = now - m_lastReleaseTime;
         bool a = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(2);
@@ -209,7 +198,7 @@ void CTrafficJunction::Update(bool flag, float now)
         StepLane(1);
         StepLane(2);
         ReleaseQueued(this, 3);
-        const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
+        const CJunctionLaneSet *l = m_lanes;
         dt = now - m_lastReleaseTime;
         bool a = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(3);
@@ -295,7 +284,7 @@ bool CTrafficJunction::LaneClear(int lane)
 {
     if (lane == 1 && !m_hasSecondEntry)
         return true;
-    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
+    const CJunctionLaneSet *l = m_lanes;
     int maxP = l->maxParam[lane];
     unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
     if (c == TRAFFICCAR_NONE)
@@ -424,7 +413,7 @@ void CTrafficJunction::UpdateLane(int lane, bool flag)
 // LaneClear's test without the lane-1 check: the lane's first car is past maxParam (or there is none).
 static __forceinline bool LaneCarPast(CTrafficJunction *j, int lane)
 {
-    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
+    const CJunctionLaneSet *l = (const CJunctionLaneSet *)j->m_lanes;
     int maxP = l->maxParam[lane];
     unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
     if (c == TRAFFICCAR_NONE)
@@ -448,7 +437,7 @@ bool JunctionAllClear(CTrafficJunction *junction, int lane)
             return false;
     }
     bool hasSecondEntry = junction->m_hasSecondEntry;
-    const CJunctionLaneSetFull *laneSet = (const CJunctionLaneSetFull *)junction->m_lanes;
+    const CJunctionLaneSet *laneSet = (const CJunctionLaneSet *)junction->m_lanes;
     int laneCount = laneSet->count;
     if (!hasSecondEntry)
         laneCount++;

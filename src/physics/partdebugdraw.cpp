@@ -120,39 +120,27 @@ void CPhysicsDebug::DrawRect(float x0, float y0, float z0, float x1, float y1, f
 static inline CVec4 &OwnerVec(void *base, int off) { return *(CVec4 *)((char *)base + off); }
 static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *)base + off); }
 
-// Fields by byte offset in the two blocks 0x131F60 reads: m_owner (the car's damage record) and m_model (the car's
-// model). Both are void* in CPhysicsDebug.
-static inline CVec4 &VecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
-static inline float &FloatAt(void *base, int off) { return *(float *)((char *)base + off); }
-// The pose arrays of the car damage record (SCarDamage, physics/cardamage.h), as DrawOverlay reads them.
-struct SOverlayPoses
-{
-    char    pad000[0x180];
-    CMatrix partBase[6];                // +0x180
-    char    pad300[0x700 - 0x300];
-    CMatrix partInput[8];               // +0x700
-    char    pad900[0xC00 - 0x900];
-    CMatrix pairB[6][2];                // +0xC00 two per part
-    char    padF00[0xF30 - 0xF00];
-    float   pairData[6][2];             // +0xF30 two per part
-};
-// A small marker rect where the model's bound segment (ent[lo]..ent[hi]) meets the owner's line.
+// The two blocks 0x131F60 reads: m_owner (the car's damage record) and m_model (the car's model). Both are void* in
+// CPhysicsDebug.
+static inline SCarDamage *PoseOf(void *owner) { return (SCarDamage *)owner; }
+static inline SCarPartModel *ModelOf(void *model) { return (SCarPartModel *)model; }
+// A small marker rect where the segment between the rest places of the parts `lo` and `hi` passes part 3.
 // `r` and `d` must be vectors of the caller, the same ones for both ticks.
 static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
 {
     void *m = dbg->m_model;
     CVec4 L;
-    L = VecAt(m, lo);
-    d = Vec4Sub(VecAt(m, hi), L);
+    L = ModelOf(m)->inputs()[lo].row[3];
+    d = Vec4Sub(ModelOf(m)->inputs()[hi].row[3], L);
     d.x = 0.0f;
     d.Normalise();
-    float t = Vec4Sub(VecAt(m, 0x160), L).Dot(d);
+    float t = Vec4Sub(ModelOf(m)->inputs()[3].row[3], L).Dot(d);
     void *o = dbg->m_owner;
     d = Vec4Add(L, d * t);              // the direction's vector now holds the point on the segment
-    float len = VecAt(o, 0x7c0).Length();
-    d.x = (d.x - VecAt(o, 0x7f0).x) * len + VecAt(o, 0x7f0).x;
+    float len = PoseOf(o)->partInput[3].row[0].Length();
+    d.x = (d.x - PoseOf(o)->partInput[3].row[3].x) * len + PoseOf(o)->partInput[3].row[3].x;
     CVec4 half = ((CPartFxEnd *)dbg)->PartAnchor(false, 0) * 0.5f;
-    r.v = _mm_add_ps(_mm_sub_ps(d.v, VecAt(o, 0x7f0).v), half.v);
+    r.v = _mm_add_ps(_mm_sub_ps(d.v, PoseOf(o)->partInput[3].row[3].v), half.v);
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
 }
 
@@ -160,8 +148,8 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
 // `v` must be the caller's vector that later holds the ticks' centres, and the result must be returned by value.
 static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bool wide, CVec4 &v)
 {
-    v = Vec4Add(VecAt(o, 0x730 + idx * 0x40), VecAt(o, 0x720 + idx * 0x40) * FloatAt(m, 0xa70 + idx * 4));
-    v.y += (FloatAt(m, 0xa4 + other * 0x40) - FloatAt(m, 0xa4 + idx * 0x40)) * (wide ? 0.4f : 0.5f);
+    v = Vec4Add(PoseOf(o)->partInput[idx].row[3], PoseOf(o)->partInput[idx].row[2] * ModelOf(m)->partScale[idx]);
+    v.y += (ModelOf(m)->inputs()[other].row[3].y - ModelOf(m)->inputs()[idx].row[3].y) * (wide ? 0.4f : 0.5f);
     return v;
 }
 
@@ -181,10 +169,10 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     dbg->m_matrix = matrix;
     if (matrix == 0)
         return;
-    dbg->m_model = *(void **)((char *)matrix + 0x40);
+    dbg->m_model = ((const SCarDefinition *)matrix)->model;
     if (dbg->m_model == 0)
         return;
-    if (*(int *)((char *)dbg->m_model + 0xac0) == 0)
+    if (ModelOf(dbg->m_model)->canDeform == 0)
         return;
 
     CVec4 red, yellow, green, red2;
@@ -200,8 +188,8 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CVec4 centre;                           // scratch point: the two box anchors, then the two suspension ticks' rect centres
     CVec4 dir;                              // scratch: the ticks' direction, then the point on the segment
     for (int i = 0; i < 8; i++) {
-        float s = FloatAt(dbg->m_model, 0xa70 + i * 4);
-        const SOverlayPoses *poses = (const SOverlayPoses *)dbg->m_owner;
+        float s = ModelOf(dbg->m_model)->partScale[i];
+        const SCarDamage *poses = (const SCarDamage *)dbg->m_owner;
         p = poses->partInput[i].row[3];
         d = poses->partInput[i].row[2] * s;
         d = Vec4Add(p, d);
@@ -223,20 +211,20 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         void *o = dbg->m_owner;
         CVec4 a = PartAnchorAt(o, m, 3, 7, true, centre);
         CVec4 b = PartAnchorAt(o, m, 0, 6, false, centre);
-        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);
+        dbg->DrawRect(ModelOf(m)->anchorB.x, ModelOf(m)->anchorB.y, a.z, ModelOf(m)->anchorA.x, ModelOf(m)->anchorA.y, a.z, &green);
         m = dbg->m_model;
-        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), b.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), b.z, &green);
+        dbg->DrawRect(ModelOf(m)->anchorB.x, ModelOf(m)->anchorB.y, b.z, ModelOf(m)->anchorA.x, ModelOf(m)->anchorA.y, b.z, &green);
     }
 
-    DrawSuspensionTick(dbg, 0xe0, 0x1a0, &red2, centre, dir);
-    DrawSuspensionTick(dbg, 0x120, 0x1e0, &red2, centre, dir);
+    DrawSuspensionTick(dbg, 1, 4, &red2, centre, dir);
+    DrawSuspensionTick(dbg, 2, 5, &red2, centre, dir);
 
-    for (int i = 0; i < ((const signed char *)(*(void **)((char *)dbg->m_matrix + 0x40)))[0xc]; i++) {
+    for (int i = 0; i < ((const SCarDefinition *)dbg->m_matrix)->model->numParts; i++) {
         for (int k = 0; k < 2; k++) {
-            CMatrix r = ((SOverlayPoses *)dbg->m_owner)->pairB[i][k] * ((SOverlayPoses *)dbg->m_owner)->partBase[i];
+            CMatrix r = PoseOf(dbg->m_owner)->partPairB[i * 2 + k] * PoseOf(dbg->m_owner)->partBase[i];
             CMatrix m;
             m = r;
-            float s = ((SOverlayPoses *)dbg->m_owner)->pairData[i][k];
+            float s = *(float *)&PoseOf(dbg->m_owner)->pairData[i * 2 + k];
             p = m.row[3];
             d = m.row[2] * s;
             d = Vec4Add(p, d);

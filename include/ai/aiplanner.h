@@ -60,16 +60,25 @@ struct __declspec(align(16)) CAIPlanner
     CRacer         *m_chasedRacer;              // +0x1B8 racer being chased (0 = none)
     char            m_pad1BC[0x1D0 - 0x1BC];
     float           m_roadSpeed;              // +0x1D0
-    char            m_pad1D4[0x1D8 - 0x1D4];
-    short           m_node;             // +0x1D8 (-1 = none)
-    char            m_pad1DA[0x1F3 - 0x1DA];
+    struct CRoadSeg *m_seg;             // +0x1D4 the road segment it follows
+    short           m_node;             // +0x1D8 the node of m_seg (-1 = none)
+    char            m_pad1DA[0x1DC - 0x1DA];
+    float           m_targetAcross;     // +0x1DC how far across the lane m_targetPoint lies, 0..1 (0x178190)
+    float           m_carAcross;        // +0x1E0 the same for the car (0x175B10)
+    float           m_1e4;              // +0x1E4
+    float           m_1e8;              // +0x1E8
+    float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
+    bool            m_1f0;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
+    bool            m_1f1;              // +0x1F1 the same for kind 4
+    bool            m_1f2;              // +0x1F2
     char            m_1f3;              // +0x1F3
     int             m_cornerSide;              // +0x1F4
     int             m_cornerStage;              // +0x1F8
     int             m_cornerKind;              // +0x1FC
     CVec4           m_targetPoint;              // +0x200
     short           m_node210;          // +0x210
-    short           m_driftCorner;
+    char            m_driftCorner;      // +0x212
+    char            m_213;              // +0x213 the corner's speed is raised by 2 % (0x176150)
     short           m_cornerStartNode;              // +0x214
     short           m_cornerApexNode;              // +0x216
     short           m_node218;          // +0x218
@@ -83,9 +92,19 @@ struct __declspec(align(16)) CAIPlanner
     short           m_edgeNodes[3];           // +0x264
     char            m_pad26A[2];
     int             m_edgeSides[3];           // +0x26C
-    char            m_pad278[0x296 - 0x278];
+    char            m_pad278[0x280 - 0x278];
+    CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
+    unsigned char   m_lane;             // +0x290 0xFF = none
+    bool            m_291;              // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
+    bool            m_292;              // +0x292 the same for kinds 1 and 3
+    bool            m_293;              // +0x293
+    bool            m_294;              // +0x294
+    bool            m_295;              // +0x295
     bool            m_forceTarget;              // +0x296
-    char            m_pad297[0x2A4 - 0x297];
+    char            m_pad297[0x298 - 0x297];
+    float           m_cornerSpeed;      // +0x298 the speed to take the corner at
+    float           m_29c;              // +0x29C
+    float           m_cornerAngle;      // +0x2A0 degrees between its first and its last node (0x1772A0)
     short           m_2a4;              // +0x2A4
     short           m_2a6;              // +0x2A6
     char            m_pad2A8[0x2B0 - 0x2A8];

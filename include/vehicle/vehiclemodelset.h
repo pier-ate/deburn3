@@ -60,7 +60,7 @@ struct CVehicleModelSet
 {
     CModelFx1          m_fx1[20];       // +0x000
     CModelFx2          m_fx2[5];        // +0x140
-    char               pad370[0x388 - 0x370];
+    void              *m_startPlaces[6];    // +0x370 per racer slot: a matrix (row 3 = position), where the car starts
     CLightSlot         m_brakeLights[2];    // +0x388
     CLightSlot         m_rearLights[2];     // +0x3A8
     CLightSlot8        m_indicators[4];     // +0x3C8

@@ -372,7 +372,7 @@ void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
         break;
     }
     for (int i = 0; i < model->numParts; i++)
-        damage->hingeAngle[i] = model->partWeight[i] * d->m_partsOpen;
+        damage->hingeAngle[i] = model->hingeLimit[i] * d->m_partsOpen;
 }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)

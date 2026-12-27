@@ -74,10 +74,14 @@ struct CTrafficPath
 {
     CDistancePath  curve;               // +0x00
     unsigned short laneBase;            // +0x04 first entry in g_laneCars
-    char           m_pad06[0x46 - 0x06];
-    unsigned char  firstCar;            // +0x46 car nearest the end, 0xFF = none
+    unsigned char  nodes[24];           // +0x06 the road nodes that start cars on it (index into CB3TrafficSystem::m_nodes)
+    unsigned char  nodeLinks[24];       // +0x1E and which link of each node it is
+    unsigned char  lanes[16];           // +0x36 its lane entries (CPathLanes)
+    unsigned char  firstCar;           // +0x46 car nearest the end, 0xFF = none
     unsigned char  ownIndex;                // +0x47 a path index (the axles switch to it on a hit)
-    char           m_pad48[0x4C - 0x48];
+    unsigned char  numNodes;            // +0x48
+    unsigned char  numLanes;            // +0x49
+    char           m_pad4A[0x4C - 0x4A];
 
     CTrafficCar *CarNear(float param);  // 0x0019E2A0 (this EAX, param on the stack)
 };
@@ -106,7 +110,8 @@ struct CLightLanes
     int          *approachParam;        // +0x04 per lane
     int           m_08;
     int          *path;                 // +0x0C per lane: index into g_paths
-    char          m_pad10[5];
+    unsigned char glows[4];             // +0x10 its lamps: index into CB3TrafficSystem's glow points
+    unsigned char numGlows;             // +0x14
     unsigned char numLanes;             // +0x15
 };
 

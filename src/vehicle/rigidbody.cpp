@@ -69,7 +69,7 @@ extern inline CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     CVec4 out;
     CVec4 tmp0;
     tmp0 = Vec4Cross(m_angVelocity, Vec4Sub(*p, pos));
-    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)& m_velocityX);
+    out.v = _mm_add_ps(tmp0.v, Velocity().v);
     return out;
 }
 
@@ -116,12 +116,18 @@ bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270
 struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
 struct CRumbleTable
 {
-    char *m_0;                          // +0x00 (+0x1C)
-    char *m_planes;                          // +0x04 (+0x40)
-    char *m_verts;                          // +0x08 (+0x100)
-    char *m_c;                          // +0x0C (+0x180)
-    char *m_10;                         // +0x10 (+0x1A4)
-    char  m_data[0x210 - 20];
+    // A CHull (vehicle/collisionhull.h): five pointers to the arrays of a box, which stand behind it.
+    char *m_0;                          // +0x00
+    char *m_planes;                     // +0x04
+    char *m_verts;                      // +0x08
+    char *m_c;                          // +0x0C the edges
+    char *m_10;                         // +0x10
+    char  m_counts[8];                  // +0x14
+    char  m_store0[0x40 - 0x1C];        // +0x1C
+    char  m_planeStore[0x100 - 0x40];   // +0x40
+    char  m_vertStore[0x180 - 0x100];   // +0x100
+    char  m_edgeStore[0x1A4 - 0x180];   // +0x180
+    char  m_store10[0x210 - 0x1A4];     // +0x1A4
 };
 struct CRumbleSlotB
 {
@@ -173,15 +179,15 @@ void ConstructBodyPart(CRumbleSlotB *slot)
     slot->m_partKind = 3;
     slot->m_centreOffset = CVec4(_mm_setzero_ps());
     slot->m_age = 0.0f;
-    memset((char *)slot + 0x270, 0, 0x20);
-    memset((char *)slot + 0x290, 0, 0x20);
+    memset(&slot->m_270, 0, sizeof(slot->m_270));
+    memset(&slot->m_290, 0, sizeof(slot->m_290));
     CRumbleTable *table = &slot->m_hullStorage;
     memset(table, 0, sizeof(CRumbleTable));
-    table->m_planes = (char *)table + 0x40;
-    table->m_0 = (char *)table + 0x1C;
-    table->m_verts = (char *)table + 0x100;
-    table->m_c = (char *)table + 0x180;
-    table->m_10 = (char *)table + 0x1A4;
+    table->m_planes = table->m_planeStore;
+    table->m_0 = table->m_store0;
+    table->m_verts = table->m_vertStore;
+    table->m_c = table->m_edgeStore;
+    table->m_10 = table->m_store10;
 }
 
 // ---- 0x1069C0 binds a manager object (the 0x4E0-byte records of the entity table) to a car part ----
@@ -238,11 +244,11 @@ static __forceinline CVec4 BoxSum(const CVec4 &a, const CVec4 &b)
 template <class T> static __forceinline void InitBoxHull(T *o)
 {
     CRumbleTable *b = &o->m_hullStorage;
-    b->m_planes = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_verts = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
+    b->m_planes = b->m_planeStore;
+    b->m_0 = b->m_store0;
+    b->m_verts = b->m_vertStore;
+    b->m_c = b->m_edgeStore;
+    b->m_10 = b->m_store10;
     ((CHull *)b)->MakeBox(*(const CHullVec *)&o->m_boxMin, *(const CHullVec *)&o->m_boxMax);
 }
 
@@ -438,8 +444,8 @@ void CCarView::StartLoosePart()
         part->m_angMomentum = part->m_ownerCar->m_angMomentum;
         float massRatio = part->m_mass / part->m_ownerCar->m_mass;
         part->m_angMomentum *= massRatio;
-        const CVec4 &wheelVel = *(const CVec4 *)((char *) part->m_ownerCar + 0xD70 + part->m_partIndex * 0xC0);
-        part->m_angMomentum += TransformDirection(*part->m_ownerCar->m_matrix, wheelVel);
+        const CVec4 &hingeSpin = ((CVehicle *)part->m_ownerCar)->m_partBodies[part->m_partIndex].m_angMomentum;
+        part->m_angMomentum += TransformDirection(*part->m_ownerCar->m_matrix, hingeSpin);
         part->m_angMomentum *= 2.5f;
     }
     if (part->m_partKind == 1) {
@@ -466,7 +472,7 @@ struct CVehicleBox
 // The offset at +0x260 turned by the car's matrix is added to its position; the copy at +0x70 follows.
 static __forceinline void MoveByOffset(CB3CollidingBody *car)
 {
-    car->m_matrix->row[3] += TransformDirection(*car->m_matrix, *(const CVec4 *)((char *)car + 0x260));
+    car->m_matrix->row[3] += TransformDirection(*car->m_matrix, car->m_centreOffset);
     car->m_invMatrix = *car->m_matrix;
     NormaliseLook(&car->m_invMatrix);
 }

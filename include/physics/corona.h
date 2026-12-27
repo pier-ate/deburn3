@@ -7,6 +7,7 @@
 
 #include "core/inobject.h"
 #include "core/vec4.h"
+#include "core/random.h"
 #include "render/shapeparticles.h"
 #include "render/skids.h"
 #include "render/sparks.h"
@@ -64,7 +65,7 @@ struct CB3EffectsManager
     char                pad00[0x0C];
     SFxList             lists[3];       // +0x0C
     CShapeParticlePool  pools[4];       // +0x30 (stride 0x18)
-    char                pad90[0x1890 - 0x90];
+    char                streaks[24][0x100];                                                 // +0x90 CStreak (render/trails.h)
     struct SSparks { char pad0000[0xE114]; void *texture; char padE118[0xE150 - 0xE118]; };  // CSparkPool (render/sparkpool.h)
     SSparks             sparks[4];      // +0x1890
     struct STrail { char pad00[0xEC]; int m_ec; };                                          // CTrail (render/trails.h)
@@ -74,9 +75,13 @@ struct CB3EffectsManager
     char                scrapeMgr[1];   // +0x5B9B0 (CScrapeMgr)
     char                pad5B9B1[0x64540 - 0x5B9B1];
     CVec4               m_anchor;       // +0x64540
-    char                pad64550[0x64578 - 0x64550];
-    float               m_poolArg;      // +0x64578 (time passed on to DrawShapePool 0x3C390; 0x17E490 stores 0.0f)
-    char                pad6457C[8];
+    int                 m_frameSeed;    // +0x64550 a new random number each frame (0x17F360); seeds the exhaust glow's generator
+    char                pad64554[4];
+    CRandom             m_rng;          // +0x64558
+    char                pad64560[0x64578 - 0x64560];
+    float               m_poolArg;      // +0x64578 the effects' time (0x17E490 stores 0.0f)
+    float               m_frameTime;    // +0x6457C
+    float               m_64580;        // +0x64580 scales the upward push of the sparks along a line (0x181A80)
     unsigned            m_64584;        // +0x64584 (bit 0 flips the wheel order)
 
     void Construct();                   // 0x17E8A0 (this in EBX; CB3EffectsManager::Construct)
@@ -309,7 +314,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
 // ---- 0x181780 (vehicle fire, per-point effect) ----
 struct SFxFirePts { char pad00[0x1690]; SFxGlowPoint *pts; char pad1694[0x16B7 - 0x1694]; unsigned char count; };   // +0x1690 / +0x16B7
 struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float speed; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
-struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
+struct SFxFireDmg { char pad00[0x49C]; float groundDist; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C height above the ground, +0x1015 pending effects, +0x1016 point bits
 // 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC): spawns one flame at pos.
 struct SSparkParticle                   // 0x30 bytes, stepped by UpdateSparks 0x18AF90
 {
@@ -409,7 +414,7 @@ extern CRandom g_trailRng;              // 0x0045D1A0
 
 
 // ---- 0x184590 (hit effects: sparks, steam and rumble for one contact) ----
-struct SFxRumbleRacer { char pad00[0x18FA]; char m_crashing; char pad18FB[0x1920 - 0x18FB]; int m_kind; char pad1924[0x27D0 - 0x1924]; int m_playerIndex; };
+struct SFxRumbleRacer { char pad00[0x18FA]; char m_crashing; char m_stoppedCrashing; char pad18FC[0x1920 - 0x18FC]; int m_kind; char pad1924[0x27D0 - 0x1924]; int m_playerIndex; };
 struct SFxRumbleCar                      // the car record as 0x184590 sees it
 {
     char            pad000[0x204];

@@ -2225,14 +2225,15 @@ bool CB3Score::Prepare(int slot)
 
 // ---- CB3Score::Update (0x1935F0, ScoreUpdate below) and its detectors --------------------------------------------------
 #include "vehicle/vehiclesim.h"     // CVehicle::SetForwardSpeed 0x1204C0, ActivateCrashBreaker 0x119C90
-#include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
+#include "vehicle/poolcar.h"
+#include "ai/aiplanner.h"          // CAIPlanner::Reset 0x179760
 
 struct CB3HUDManager;
 extern CB3HUDManager  g_hudManager;                                     // 0x0054F900
 void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hudmanager.cpp)
 #define g_scoreNumSplits IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188 g_raceState.numSplits
 #define g_scoreNumPlayerCars IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
-#define g_scorePlayerCars IN_OBJECT(g_world, 0x59490, CLocalCarEntity (*)[])  // 0x00667E90 two of them
+#define g_scorePlayerCars IN_OBJECT(g_world, 0x59490, CVehicle (*)[])  // 0x00667E90 two of them
 #define g_scoreMode4D4B8C IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C the burning lap's rules, which alone pay for fast boosting
 extern int   g_scoreAirPoints[];                  // 0x003A4A00 points per level of fast boosting
 
@@ -2589,7 +2590,7 @@ struct SNearTrafficLists                      // the start of the entity table: 
     unsigned char counts[6];            // +0x60
 };
 #define g_nearTrafficLists IN_OBJECT(g_world, 0x3c910, SNearTrafficLists *)  // 0x0064B310
-#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, CTrafficCarEntity *(*)[])  // 0x00731E90 traffic cars by id
+#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 traffic cars by id
 
 // False in the modes that pay no boost. Must stay __forceinline.
 static __forceinline bool MvpModePaysBoost()
@@ -2823,7 +2824,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
     int i;
     for (i = 0; i < g_scoreNumRacers; i++) {
         CCarEntity *car = SLOT_CAR(i);
-        int idx = car->m_slot;
+        int idx = car->m_racerIndex;
         CRacer *racer = g_scoreRacers[i];
         if (idx == -1 || racer == p->racer || !racer->progress.crashing)
             continue;
@@ -2845,15 +2846,15 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
         }
     }
     for (int k = 0; k < g_nearTrafficLists.counts[slot]; k++) {
-        CTrafficCarEntity *tc = g_mvpFlowCars731E90[g_nearTrafficLists.ids[slot][k]];
-        int idx = tc->m_slot;
+        CPoolCar *tc = g_mvpFlowCars731E90[g_nearTrafficLists.ids[slot][k]];
+        int idx = ((CVehicle *)tc)->m_racerIndex;
         if (idx == -1 || !(p->time > p->crashEscapeTime[idx] + g_crashEscapeClearTime))
             continue;
-        const CMatrix *m = tc->m_matrix;                        // must be a local
-        isNear[idx] = DetectCrashNearMiss(p, idx, m, MODEL_BOX(tc->m_model));
+        const CMatrix *m = ((CVehicle *)tc)->m_matrix;          // must be a local
+        isNear[idx] = DetectCrashNearMiss(p, idx, m, MODEL_BOX((char *)tc->m_ownDef.model));
         if (!isNear[idx])
             continue;
-        m = tc->m_matrix;                                       // the game reads the pointer again after the call
+        m = ((CVehicle *)tc)->m_matrix;                         // the game reads the pointer again after the call
         own = p->racer;
         float dy = m->row[3].y - own->Position().y;
         float d = Vec4Sub(m->row[3], own->Position()).Length();
@@ -2973,7 +2974,7 @@ void ScoreUpdate(CRaceProgress *progress)
                 if (racer->progress.kind == RACERKIND_PLAYER) {
                     if (racer->progress.out) {
                         racer->progress.out = false;
-                        racer->progress.car->m_1534 = 1.0f;
+                        racer->progress.car->m_crashResistance = 1.0f;
                         if (racer->progress.car->m_powerslide == 4)
                             racer->progress.car->m_powerslide = 0;
                     }
@@ -2992,7 +2993,7 @@ void ScoreUpdate(CRaceProgress *progress)
             if (p->lapStart == -1.0f)
                 ProgressStartLap(p);
         } else {
-            p->racer->progress.m828 = false;
+            p->racer->progress.visible = false;
             p->time = 0.0f;
             p->awardedRank = p->rank;
         }
@@ -3169,7 +3170,7 @@ void ScoreUpdate(CRaceProgress *progress)
                 racer = p->racer;
                 if (racer->progress.kind == RACERKIND_PLAYER && racer->progress.crashing) {
                     int idx = racer->progress.playerIndex;
-                    CVehicle *car = idx < g_scoreNumPlayerCars ? (CVehicle *)&g_scorePlayerCars[idx] : 0;
+                    CVehicle *car = idx < g_scoreNumPlayerCars ? &g_scorePlayerCars[idx] : 0;
                     ScoreCarCue(car);
                     p->crashBreakerUsed = true;
                 }
@@ -3309,7 +3310,7 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
             NOTIFY_CAMERA(SlotRacer(who)->progress.playerIndex, kindFlag, 0);
             g_sfx.PlayShunt(pos, (CCarEntity *)mine, (CCarEntity *)other);
         } else {
-            NOTIFY_CAMERA(SlotRacer(who)->progress.playerIndex, kindSide, (int)&((CCarEntity *)other)->m_hitSide);
+            NOTIFY_CAMERA(SlotRacer(who)->progress.playerIndex, kindSide, (int)&((CCarEntity *)other)->m_steerAwaySide);
             g_sfx.PlaySlam(pos, (CCarEntity *)mine, (CCarEntity *)other);
         }
     }
@@ -3498,7 +3499,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
         CRacer *r = ((CAwardTracker *)record)->m_racer;
         if (r && r->progress.crashing && r->progress.kind == RACERKIND_PLAYER) {
             int n = r->progress.playerIndex;
-            CLocalCarEntity *car = n < g_scoreNumPlayerCars ? &g_scorePlayerCars[n] : 0;
+            CVehicle *car = n < g_scoreNumPlayerCars ? &g_scorePlayerCars[n] : 0;
             if (car->m_aftertouched && r->progress.state != RACESTATE_FINISHED) {
                 int s = p->racer->progress.slot;
                 r->progress.takedownTimes[s] = r->progress.time;

@@ -25,26 +25,69 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
 extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 (0xFF = free; CB3TrafficSystem::m_laneMask)
 extern unsigned char g_edgeBits[];                      // 0x00498D80 (2 bits per lane edge point)
 
-// What CB3TrafficSystem::m_data points to (the level's traffic description).
+// One spawn entry (0x18 bytes) of the level's traffic description; the first table's entries also carry the lane keys.
+struct CSpawnEntry
+{
+    int keyA;                           // +0x00 the vehicle's id (a CgsID)
+    int keyB;                           // +0x04
+    int m_08;
+    int m_0C;
+    int weight;                         // +0x10
+    int m_14;
+};
+// The entries of one kind of vehicle.
+struct CSpawnTable
+{
+    CSpawnEntry *entries;               // +0x00
+    int          count;                 // +0x04
+    int          modulus;               // +0x08
+};
+
+// What CB3TrafficSystem::m_data points to (the level's traffic description). camera/trackscene.h's CTrackScene, which turns
+// its offsets into pointers, is the same block.
 struct CTrafficData
 {
-    char m_pad00[0x38];
-    int  numLights;                     // +0x38
+    int           fixedKeys[5][2];      // +0x00 the ids of vehicles chosen one by one
+    char         m_pad28[0x2C - 0x28];
+    struct CJunctionLaneSet *junctions; // +0x2C the lanes of each junction (world/trafficjunction.h)
+    int           numJunctions;         // +0x30
+    struct CLightLanes *lightLanes;     // +0x34 the lanes of each traffic light
+    int           numLights;            // +0x38
+    struct CNodeLinks *nodeLinks;       // +0x3C the lanes of each road node
+    int           numNodes;             // +0x40
+    struct CLaneInfo *laneInfos;        // +0x44
+    int           numLaneInfos;         // +0x48
+    struct CLoadSection *sections;      // +0x4C
+    int           numSections;          // +0x50
+    CSpawnTable   tables[6];            // +0x54 kinds 1, 2, 5, 3, 4, 11
+    char          m_pad9C[0xAC - 0x9C];
+    struct CGlowPoint *glowPoints;      // +0xAC where they are (world/trafficnode.h)
+    int           numGlows;             // +0xB0 lamps of the traffic lights
+    unsigned char flags;                // +0xB4 TRAFFICDATA_*
+    unsigned char fixedMask;            // +0xB5 which of fixedKeys are in use
+    unsigned char numFixed;             // +0xB6
 };
+enum { TRAFFICDATA_TIMED_SECTIONS = 1, TRAFFICDATA_FLAG2 = 2, TRAFFICDATA_SCRIPTED = 4 };
 
 // The traffic system.
 class CB3TrafficSystem
 {
 public:
     CTrafficData   *m_data;                 // +0x00
-    char            m_pad0004[0x117CC - 4];
-    CTrafficLight   m_lights[1];            // +0x117CC (0x18 bytes each; indexed up to m_numLights)
-    char            m_pad117E4[0x127D0 - 0x117E4];
+    unsigned char   m_nodes[255][0x118];    // +0x00004 CRoadNode records (world/roadnet.h), m_numNodes in use
+    unsigned char   m_junctions[7][0x20];   // +0x116EC CTrafficJunction records (world/trafficjunction.h), m_numJunctions in use
+    CTrafficLight   m_lights[128];          // +0x117CC m_numLights in use
+    unsigned char   m_laneEntries[128][8];  // +0x123CC CLaneEntry records (world/trafficnode.h), m_numLaneEntries in use
+    char            m_pad127CC[0x127D0 - 0x127CC];
     unsigned char   m_drivers[254][0x180];  // +0x127D0 CB3TrafficVehicle records (g_trafficDrivers; typed through the casts in Init)
     unsigned char   m_cars[254][0x50];      // +0x2A4D0 CTrafficCar records (g_trafficCars)
-    char            m_pad2F430[0x343F0 - 0x2F430];
-    struct SCarPartModel *m_models[24];     // +0x343F0 the loaded car models (physics/cardamage.h), by CB3TrafficVehicle::m_modelIndex
-    char            m_pad34450[0x34454 - 0x34450];
+    unsigned char   m_frames[254][0x50];    // +0x2F430 CTrafficFrame records (g_trafficFrames): place and speed of each car on its lane
+    unsigned __int64 m_modelIds[12];        // +0x34390 (CgsID) the vehicles of this track
+    int             m_models[12];           // +0x343F0 their models (SCarPartModel *, physics/cardamage.h), by CB3TrafficVehicle::m_modelIndex:
+                                            //          the memory locks held for them
+    int             m_modelLaneValues[12];  // +0x34420 g_laneValues of each (SetLaneByKey)
+    signed char     m_numModels;            // +0x34450
+    char            m_pad34451[3];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
     unsigned char   m_racerFlag[6][254];    // +0x35C24
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
@@ -67,8 +110,8 @@ public:
     CB3TrafficVehicle *m_removedHead;          // +0x36370 queue of removed drivers
     CB3TrafficVehicle *m_removedTail;          // +0x36374
     unsigned char   m_removedRing[0x20];    // +0x36378
-    char            m_pad36398;
-    unsigned char   m_removedRingPos;       // +0x36399
+    unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
+    unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
     unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_laneMask, 0xFF = free)
     float           m_nextSectionTime;                // +0x363A0
@@ -79,16 +122,33 @@ public:
     unsigned char   m_maxDrivers;                // +0x363AB
     unsigned char   m_numPending;           // +0x363AC
     unsigned char   m_numNodes;             // +0x363AD live entries of the node table at +4
-    unsigned char   m_363AE;                // +0x363AE
+    unsigned char   m_numLaneEntries;       // +0x363AE
     unsigned char   m_numLights;            // +0x363AF
-    unsigned char   m_363B0;                // +0x363B0
+    unsigned char   m_numJunctions;         // +0x363B0
     unsigned char   m_section;                // +0x363B1
-    char            m_pad363B2[0x363B4 - 0x363B2];
+    unsigned char   m_stage;                // +0x363B2 step of the load of m_section (StepSectionLoad)
+    unsigned char   m_sub;                  // +0x363B3
     unsigned char   m_laneChoice[3];        // +0x363B4
-    char            m_pad363B7[2];
+    unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next section starts at a time
+    unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
     unsigned char   m_hasEdgeBits;          // +0x363B9
-    char            m_pad363BA[0x363BC - 0x363BA];
+    unsigned char   m_363BA;                // +0x363BA TRAFFICDATA_FLAG2 (traffic lights and junctions)
+    unsigned char   m_active;               // +0x363BB
     unsigned char   m_movingForward;                // +0x363BC
+    unsigned char   m_loadingSection;       // +0x363BD StepSectionLoad runs
+    unsigned char   m_363BE;                // +0x363BE
+    char            m_pad363BF;
+    char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
+    int             m_37400;                // +0x37400
+    int             m_37404;                // +0x37404
+    float           m_37408[26];            // +0x37408 three rows of eight, then two more
+    char            m_pad37470[0x374F0 - 0x37470];
+    bool            m_modelRead;            // +0x374F0 set by the load queue when a model is in
+    signed char     m_loadingModel;         // +0x374F1 index into m_modelIds
+    char            m_pad374F2[2];
+    int             m_modelLoadId;          // +0x374F4 request in the load queue
+    int             m_loadState;            // +0x374F8 UpdateLoad's
+    int             m_modelLoadState;       // +0x374FC UpdateModelLoad's: 1, 0x18 = restart, 2 = start next, 3 = wait, 0x17 = finished
 
     void Init();                                        // 0x1A3EA0 (this=EAX)
     void ResetAll();                                    // 0x1A10E0 (this=ESI)
@@ -111,6 +171,8 @@ public:
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];
+typedef char CheckSize_TrafficWorld[sizeof(CB3TrafficSystem) == 0x37500 ? 1 : -1];
+typedef char CheckSize_TrafficWorldDrivers[offsetof(CB3TrafficSystem, m_drivers) == 0x127D0 ? 1 : -1];
 typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_movingForward) == 0x363BC ? 1 : -1];
 #define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0
 

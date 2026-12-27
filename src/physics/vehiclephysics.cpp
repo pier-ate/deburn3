@@ -205,7 +205,7 @@ void CopyTuning(CVehicleTuning *record, CVehicle *car)
     d[0x32D] = s[0x34];
     d[0x32C] = s[0x36];
     for (int i = 0; i < car->m_numWheels; i++) {
-        int *wheelVar = (int *)((char *)&car->m_wheels[i] + 0x24);
+        int *wheelVar = (int *)&car->m_wheels[i].m_restHeight;
         if (i < 2)
             *wheelVar = d[0xCA0 / 4];   // front wheels
         else

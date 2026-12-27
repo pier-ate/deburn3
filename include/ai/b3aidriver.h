@@ -13,13 +13,17 @@ struct CB3AIDriver
     CRacer *m_racer;                    // +0x7A0 the car this driver steers
     char    m_pad7A4[0x7B0 - 0x7A4];
     CVec4   m_wantedDir;                      // +0x7B0 (Prepare clears it)
-    int     m_earliestTimes[0x40];                // +0x7C0 (Prepare clears it)
-    int     m_latestTimes[0x40];                // +0x8C0 (Prepare clears it)
+    float   m_earliestTimes[8][8];      // +0x7C0 [checkpoint][lap] seconds from the checkpoint before (GenerateProfile)
+    float   m_latestTimes[8][8];        // +0x8C0 the same for the slowest wanted
     float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC
     float   m_aggression, m_difficultyShare, m_catchupEndLap, m_startAggression, m_aggressionGain, m_maxAggression;                 // +0x9E0..0x9F4
     int     m_difficultyType;                      // +0x9F8
-    float   m_latestTime, m_a00, m_a04, m_a08, m_a0c;                        // +0x9FC..0xA0C
-    unsigned char m_a10;                // +0xA10
+    float   m_latestTime;               // +0x9FC race time at which it should pass the checkpoint at the latest
+    float   m_earliestTime;             // +0xA00 and at the earliest
+    float   m_timeError;                // +0xA04 how far outside the two it was: < 0 late, > 0 early
+    float   m_targetSpeed;              // +0xA08 the speed it aims for (UpdateTargetSpeed)
+    float   m_a0c;                      // +0xA0C
+    unsigned char m_checkpoint;         // +0xA10 CRaceProgress::nextCheckpoint as last seen, 0xFF = none
     unsigned char m_difficulty;         // +0xA11 CalcDifficultyIndex result
     bool    m_a12, m_a13, m_a14, m_a15, m_a16;   // +0xA12..0xA16
     bool    m_a17;                      // +0xA17

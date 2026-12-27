@@ -10,6 +10,7 @@
 #include "vehicle/carentity.h"
 #include "game/racers.h"
 #include "traffic/carview.h"
+#include "vehicle/poolcar.h"
 #include "core/matrix.h"
 #include "core/rdataconst.h"
 
@@ -27,11 +28,11 @@ inline float UnplacedConstants379(float r) { return r * krDebrisValueA; }
 // traffic (4, 5), 0 otherwise.
 CgsID VehicleIdOf(const CCarEntity *car)
 {
-    char control = car->m_control;
+    char control = car->m_driverKind;
     if (control == 4 || control == 5)
-        return g_trafficCarIds[*((const unsigned char *)car + 0x242A)];
+        return g_trafficCarIds[((const CPoolCar *)car)->m_modelIndex];
     if (control == 1 || control == 2 || control == 3)
-        return *(const CgsID *)&car->m_racer->progress.snapA;
+        return car->m_racer->progress.CarId();
     return 0;
 }
 
@@ -48,8 +49,8 @@ struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) 
 // (+0x1E0 min, +0x1D0 max), in the direction dir; both are taken to world space by the car's matrix.
 void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
 {
-    CVec4 *lo = (CVec4 *)((char *)this + 0x1E0);
-    CVec4 *hi = (CVec4 *)((char *)this + 0x1D0);
+    CVec4 *lo = &m_boxMin;
+    CVec4 *hi = &m_boxMax;
     CVec4 d;
     CVec4 local;
     local.v = _mm_add_ps(lo->v, _mm_mul_ps(((const CVec4 *)&a)->v, _mm_sub_ps(hi->v, lo->v)));
@@ -59,7 +60,7 @@ void CCarView::HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist)
     d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
     CgsID owner = VehicleIdOf((const CCarEntity *)this);
     if (owner != 0)
-        ImpactVehicleDeform(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
+        ImpactVehicleDeform(m_damage, 0xC, &((SCarDamage *)m_damage)->fx, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }
 
 // FUNCTION: 0x00127180

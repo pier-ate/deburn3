@@ -81,7 +81,7 @@ static __forceinline void FinishLocalRacer(CRacer *r, int reason)
 {
     ((CLink *)g_session)->mode->OnRaceCarFinished(r, reason);
     r->progress.retiredSlice = r->progress.slice;
-    r->progress.retiredSection = ((CCarEntity *)g_slotCars[r->progress.slot].car)->m_streamSlot;
+    r->progress.retiredSection = ((CCarEntity *)g_slotCars[r->progress.slot].car)->m_streamSection;
     CRaceProgress *p = &r->progress;
     p->finishReason = reason;
     p->state = RACESTATE_FINISHED;

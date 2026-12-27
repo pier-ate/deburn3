@@ -159,7 +159,7 @@ void DetachNextPart(CRacer *racer)
             }
         }
         if (part >= 0 && CarDamage(car)->m_partState[part] == PART_ATTACHED) {
-            if (car->m_control == 1)
+            if (car->m_driverKind == 1)
                 CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
             CarEffects(car)->PlayEffect(car, *(const CgsID *)&racer->progress.snapA, 1.0f, krPartEffectTime);
             char &state = CarDamage(car)->m_partState[part];
@@ -213,7 +213,7 @@ void UpdateCarDamage()
                 }
                 if (part >= 0) {
                     if (CarDamage(car)->m_partState[part] == PART_ATTACHED) {
-                        if (car->m_control == 1) {
+                        if (car->m_driverKind == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
                         }
                         CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, krPartEffectTime);
@@ -255,7 +255,7 @@ void UpdateCarDamage()
                 if (part >= 0) {
                     char s = CarDamage(car)->m_partState[part];
                     if (s == PART_ATTACHED || s == PART_LOOSE) {
-                        if (car->m_control == 1) {
+                        if (car->m_driverKind == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
                         }
                         CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, krPartEffectTime);

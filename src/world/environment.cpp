@@ -60,6 +60,7 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
 #include "core/maths.h"                 // Sqrt
 #include "world/worldenv.h"             // g_pickupState
+#include "camera/trackdata.h"
 
 // ==== data this file owns ====
 CEnvironment g_environment;                              // 0x0060e040
@@ -127,12 +128,6 @@ void CEnvironment::FixupPointers()
     }
 }
 
-// Fields of CEnvironment that environment.h still hides in padding.
-template <class T> static inline T &EnvField(CEnvironment *e, int offset)
-{
-    return *(T *)((char *)e + offset);
-}
-
 // The nine sun keys (0x003A3F80): azimuth and elevation in degrees (see BlendEnvSun), and probably a scale. 0..2 are for the
 // tracks in the USA, 3..6 for Europe, 7 and 8 for Asia.
 extern const float g_envSunKeys[9][3] = {
@@ -160,18 +155,18 @@ extern int g_sunTexA;                                               // 0x0045BC1
 // FUNCTION: 0x001888f0 ?LoadStep@CEnvironment@@QAE_NXZ
 bool CEnvironment::LoadStep()
 {
-    switch ((*(int *)((char *)this + 0x140))) {
+    switch (m_loadState) {
     case 1:
     case 0x18:
-        if ((*(unsigned *)((char *)this + 0x144)) > 0 || m_loaded == true)
+        if (m_loadId > 0 || m_loaded == true)
             return true;
         m_loaded = false;
-        (*(int *)((char *)this + 0x140)) = 2;
+        m_loadState = 2;
         return false;
     case 2: {
         char path[0x100];
-        int buffer = g_memoryManager.AcquireBlock(4, 0);
-        (*(int *)((char *)this + 0x148)) = buffer;
+        CEnvironment *buffer = (CEnvironment *)g_memoryManager.AcquireBlock(4, 0);
+        m_loadBuffer = buffer;
         if (!buffer)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
@@ -179,21 +174,21 @@ bool CEnvironment::LoadStep()
         else
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "enviro.dat");
-        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_loaded, (void *)(*(int *)((char *)this + 0x148)), g_memoryManager.GetBlockSize(4));
-        (*(int *)((char *)this + 0x140)) = 3;
+        m_loadId = g_loadQueue.Load(path, &m_loaded, m_loadBuffer, g_memoryManager.GetBlockSize(4));
+        m_loadState = 3;
     }
     // fall through
     case 3: {
         if (!m_loaded)
             return false;
-        (*(int *)((char *)this + 0x144)) = 0;
-        ((CEnvironment *)(*(int *)((char *)this + 0x148)))->FixupPointers();
-        *(CEnvHeader *)this = *(CEnvHeader *)(*(int *)((char *)this + 0x148));
-        (*(int *)((char *)this + 0x148)) = 0;
-        CVec4 *dir = (CVec4 *)((char *)this + 0x80);
+        m_loadId = 0;
+        m_loadBuffer->FixupPointers();
+        *(CEnvHeader *)this = *(CEnvHeader *)m_loadBuffer;
+        m_loadBuffer = 0;
+        CVec4 *dir = &m_sunDir;
         dir->v = (-*dir).v;
-        (*(float *)((char *)this + 0x90)) = (float)*(int *)&g_graphicsManager * (*(float *)((char *)this + 0x90));
-        (*(int *)((char *)this + 0x140)) = 0x16;
+        m_flareSize = (float)g_graphicsManager.m_width * m_flareSize;
+        m_loadState = 0x16;
     }
     // fall through
     case 0x16:
@@ -213,23 +208,22 @@ bool CEnvironment::LoadStep()
                 m_hasFlare = true;
             }
         }
-        (*(float *)((char *)this + 0x134)) = 0.0f;
+        m_skyTime = 0.0f;
         m_sunTexA = 0;
         m_sunTexB = 0;
         m_sunTexC = 0;
         m_flareTex = 0;
-        (*(float *)((char *)this + 0x138)) = 0.00208333344f;   // 1/480 (0x3B2034)
-        // Must stay: the two vectors indexed on the member array, the ints through an entry pointer. SEntryView stands in
-        // for the CEnvEntry fields include/world/environment.h does not name yet (v10 at +0x10, vals at +0x20).
-        struct SEntryView { CVec4 sunDir; CVec4 v10; int vals[8]; };
+        m_skySpeed = 0.00208333344f;    // 1/480 (0x3B2034)
+        // Must stay: the two vectors indexed on the member array, the eight floats (m_fogEnd and what follows it) copied as
+        // ints through an entry pointer.
         for (int i = 0; i < 2; i++) {
-            m_entries[i].m_sunDir.v = ((CVec4 *)((char *)this + 0x80))->v;
-            ((SEntryView *)m_entries)[i].v10.v = ((CVec4 *)this)->v;
-            SEntryView *e = (SEntryView *)&m_entries[i];
+            m_entries[i].m_sunDir.v = m_sunDir.v;
+            m_entries[i].m_fogColour.v = m_fogColour.v;
+            CEnvEntry *e = &m_entries[i];
             for (int k = 0; k < 8; k++)
-                e->vals[k] = (*(int *)((char *)this + 0x10 + k * 4));
+                ((int *)&e->m_fogEnd)[k] = ((const int *)&m_fogEnd)[k];
         }
-        (*(int *)((char *)this + 0x140)) = 0x17;
+        m_loadState = 0x17;
         return true;
     }
     return true;
@@ -286,14 +280,14 @@ void CEnvironment::ResetLighting()
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING
     m_loaded = false;
     m_hasFlare = false;
-    CVec4 *dir = (CVec4 *)((char *)this + 0x80);
+    CVec4 *dir = &m_sunDir;
     dir->x = 1.0f;
     dir->y = 1.0f;
     dir->z = 1.0f;
     dir->Normalise();
-    ((CVec4 *)((char *)this + 0xB0))->v = dir->v;
-    ((CVec4 *)((char *)this + 0xF0))->v = dir->v;
-    *(int *)((char *)this + 0x140) = 0x18;
+    m_entries[0].m_sunDir.v = dir->v;
+    m_entries[1].m_sunDir.v = dir->v;
+    m_loadState = 0x18;
 }
 #pragma inline_depth()
 void UpdateSunByPlace(CEnvironment *env, int racer);
@@ -303,13 +297,13 @@ void UpdateSunByPlace(CEnvironment *env, int racer);
 // of UpdateSunByPlace's parameters must stay.
 void CEnvironment::Update(float dt)
 {
-    float t = EnvField<float>(this, 0x138) * dt + EnvField<float>(this, 0x134) + 1.0f;
-    EnvField<float>(this, 0x134) = t - (float)(int)t;
+    float t = m_skySpeed * dt + m_skyTime + 1.0f;
+    m_skyTime = t - (float)(int)t;
     bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);
-        *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = EnvField<int>(this, 0xD0 + i * 0x40);
+        *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = *(const int *)&m_entries[i].m_fogEnd;
     }
 }
 
@@ -318,7 +312,7 @@ void CEnvironment::Update(float dt)
 void CEnvironment::DrawEffect()
 {
     if (m_loaded) {
-        float t = EnvField<float>(this, 0x134);
+        float t = m_skyTime;
         unsigned __int64 flags = g_playerFlows[m_entry].m_flags;
         if ((flags & 0x10) || (flags & 8)) {
             if (t >= 0.75f)
@@ -391,7 +385,7 @@ void CEnvironment::DrawEffectsAndFlare()
             c.x = 0.5f;
             c.y = 1.0f;
             c.z = 1.0f;
-            c.w = EnvField<float>(this, 0x134) * 2.0f;
+            c.w = m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, &c);
             DrawEffectStripPass(6);
         }
@@ -444,7 +438,7 @@ void CEnvironment::RenderBackdropTexture()
     origin.y = 0.0f;
     if (!m_loaded)
         return;
-    CVec4 sunDir = *(CVec4 *)&m_entries[m_entry];
+    CVec4 sunDir = m_entries[m_entry].m_sunDir;
     PushEffectTarget();
     C2DTexture *tex = (C2DTexture *)g_sunTexA;
     if (tex) {
@@ -457,14 +451,14 @@ void CEnvironment::RenderBackdropTexture()
     HudBeginBatch();
     Set2DStateA(3);
     Set2DMode(3);
-    // u of the time-of-day column: the first racer's clock over the track record's +8 (g_pickupState[0]).
-    char *track = *(char **)&g_pickupState[0];
+    // u of the time-of-day column: how much of the track the first racer has done.
+    const CTrackData *track = *(const CTrackData **)&g_pickupState[0];
     float u;
     if (!track)
         u = 0.015625f;
     else
-        u = ((float)*(int *)((char *)&g_raceState.racerPool[0] + 0x141c) + *(float *)((char *)&g_raceState.racerPool[0] + 0x1418))
-            / (float)*(int *)(track + 8) * 0.46875f + 0.015625f;
+        u = ((float)g_raceState.racerPool[0].progress.split + g_raceState.racerPool[0].progress.splitFrac)
+            / (float)track->numSplits * 0.46875f + 0.015625f;
     CVec2 corners[26];
     CVec2 uvs[26];
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
@@ -583,9 +577,9 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
 // Sets the direction of the sun for a racer from its place on the track, with the sun keys of the track's region.
 void UpdateSunByPlace(CEnvironment *env, int racer)
 {
-    CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
+    CEnvEntry *entry = &env->m_entries[racer];
     CVec4 pos;
-    pos = *(const CVec4 *)((char *)&g_raceState.racerPool[racer] + 0x40);
+    pos = g_raceState.racerPool[racer].Position();
     // f0c, f10: the track ID (must stay read in the call)
     switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
@@ -705,7 +699,7 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     entry->m_sunDir.x = cosAz * cosEl;
     entry->m_sunDir.y = sinEl;
     entry->m_sunDir.z = sinAz * cosEl;
-    *(float *)((char *)entry + 0x2C) = key.extra;
+    entry->m_sunKeyValue = key.extra;
 }
 
 // ==== data this file owns ====

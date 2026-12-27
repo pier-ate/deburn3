@@ -90,7 +90,7 @@ void CB3OfflineLapEliminatorLogic::Update()
                 continue;
             ((CLink *)g_session)->mode->OnRaceCarFinished(racer, FINISH_WON);
             racer->progress.retiredSlice = racer->progress.slice;
-            racer->progress.retiredSection = ((CCarEntity *)g_slotCars[racer->progress.slot].car)->m_streamSlot;
+            racer->progress.retiredSection = ((CCarEntity *)g_slotCars[racer->progress.slot].car)->m_streamSection;
             CRaceProgress *progress = &racer->progress;
             progress->finishReason = FINISH_WON;
             progress->state = RACESTATE_FINISHED;
@@ -166,7 +166,7 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 // FUNCTION: 0x00024ee0
 bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int id)
 {
-    if (g_playerCar->m_slot == id && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
+    if (g_playerCar->m_racerIndex == id && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
         return false;
     return true;
 }

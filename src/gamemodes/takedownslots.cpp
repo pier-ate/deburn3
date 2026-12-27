@@ -82,7 +82,7 @@ static __forceinline void SetModelOutInline(CRacer *racer, bool on)
         return;
     }
     CCarEntity *car = racer->progress.car;
-    car->m_1534 = 1.0f;
+    car->m_crashResistance = 1.0f;
     car = racer->progress.car;
     if (car->m_powerslide == 4)
         car->m_powerslide = 0;

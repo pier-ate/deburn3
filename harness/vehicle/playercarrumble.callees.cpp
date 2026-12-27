@@ -61,9 +61,9 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
                     int w;
                     do {
                         i--;
-                        if (m_wheels[i].m_63) {
+                        if (m_wheels[i].m_onGround) {
                             if (m_damage->m_wheelState[i] != 3) {
-                                char tmp9 = m_wheels[i].m_60;
+                                char tmp9 = m_wheels[i].m_surface;
                                 unsigned long tmp8 = tmp9;
                                 w = tmp8 & 0xFF;
                                 if (w >= 0) {

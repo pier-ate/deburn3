@@ -85,7 +85,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     float dt = g_timeStep;
 
     // Must be a char local, tested twice.
-    char boostHeld = car->m_damage->m_1030[3];
+    char boostHeld = car->m_damage->boostStart;
     if (boostHeld && m_flame == 0.0f) {
         m_flame = krFlameStartLevel;
         m_carried = MinF(m_pending * krFlameCarriedShare, m_self->m_fill / g_boostBarSizes[3]);

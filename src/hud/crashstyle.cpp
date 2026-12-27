@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "hud/crashbreakerwidget.h"
-#include "vehicle/carentity.h"
+#include "vehicle/vehiclesim.h"
 #include "core/conv.h"
 #include "core/byval.h"
 
@@ -101,7 +101,7 @@ void CB3HUDCrashStyle::Update(float dt)
 {
     CRacer *racer = m_progress->racer;
     int slot = racer->progress.slot;
-    const CLocalCarEntity *car = (const CLocalCarEntity *)g_racerSlots[slot].m_object;
+    const CVehicle *car = (const CVehicle *)g_racerSlots[slot].m_object;
     int count = HudBreakersLeft(slot);
 
     if (count == 0 && !car->m_crashbreakerReady && car->m_crashed) {

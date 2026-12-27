@@ -47,7 +47,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "app/racetask.h"               // g_onlineStage
 #include "core/maths.h"
 #include "cg1/viewcamera.h"             // SFlowPose::m_view
-#include "vehicle/carentity.h"          // CLocalCarEntity
+#include "vehicle/carentity.h"
 #include <math.h>
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
@@ -550,7 +550,7 @@ noted:
     if (!(g_game.worldRunning && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
         g_game.runWorldRequest = true;
     CB3CrashAnalyser *rec = m_record;
-    CLocalCarEntity *car = (CLocalCarEntity *)rec->m_entries[rec->m_cur].m_car;
+    CVehicle *car = (CVehicle *)rec->m_entries[rec->m_cur].m_car;
     float f = 0.0f;
     bool built = false;
     float left = m_timeLeft;

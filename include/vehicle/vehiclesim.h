@@ -1,6 +1,6 @@
 // CVehicle: the driving simulation of a car: suspension, tyres, gearbox, drag and crash steps
 // (src/vehicle/playercarrumble.cpp, 0x117240-0x120800). The same object as CPlayerCar (vehicle/playercar.h) and
-// CCarEntity (vehicle/carentity.h). Many members are named by offset.
+// CCarEntity (vehicle/carentity.h); the members they share are in vehicle/carfields.h.
 #ifndef VEHICLE_VEHICLESIM_H
 #define VEHICLE_VEHICLESIM_H
 
@@ -9,49 +9,42 @@
 #include "core/matrix.h"
 #include "physics/vehicletuning.h"
 #include "world/worldstream.h"
+#include "vehicle/carfields.h"
 
-// The racer's record: only the flag at +0x1171 is touched here.
-struct CRacerFlags
+// A car as the driving simulation sees it. The members up to +0x1550 are CCarFields'.
+struct CVehicle : public CCarFieldsAfter<CCarVtbl>
 {
-    char pad000[0x1171];
-    bool m_retired;                // +0x1171
-};
-
-// Per-wheel state, 0xC0 bytes, array at CVehicle+0x870.
-struct CWheelState
-{
-    float m_00;                 // +0x00
-    char  pad04[8];
-    float m_0C;                 // +0x0C = vehicle speed / m_00
-    char  pad10[0xC0 - 0x10];
-};
-
-// A car as the driving simulation sees it.
-struct CVehicle
-{
-    char          pad000[0xBC];
-    float         m_speed;                  // +0xBC
-    char          pad0C0[0x204 - 0xC0];
-    CMatrix      *m_matrix;                 // +0x204 (row 3 = position)
-    char          pad208[0x216 - 0x208];
-    char          m_streamSection;                    // +0x216
-    char          m_streamIndex;                    // +0x217 index of the world streamer this car uses
-    char          pad218[0x220 - 0x218];
-    int           m_220;                      // +0x220
-    float         m_endTime;                    // +0x224 (-1 = none)
-    char          pad228[0x870 - 0x228];
-    CWheelState   m_wheels[4];              // +0x870
-    char          padB70[0xCC4 - 0xB70];
-    void         *m_partState;              // +0xCC4
-    char          padCC8[0x1169 - 0xCC8];
-    char          m_numWheels;              // +0x1169
-    char          pad116A[0x1353 - 0x116A];
-    unsigned char m_flags1353;              // +0x1353
-    char          pad1354[0x13F4 - 0x1354];
-    CRacerFlags  *m_racer;                  // +0x13F4
-    CVehicleTuning *m_tuning;               // +0x13F8 (registered tuning record, released by 0x104C70)
-    char          pad13FC[0x3A80 - 0x13FC];  // the object is larger than this view
-    char          m_savedSimState[1];                // +0x3A80 sub-object passed to 0x118E60
+    char          pad1550[0x1552 - 0x1550];
+    char          m_brakingHard;            // +0x1552 AI cars only
+    char          pad1553[0x1580 - 0x1553];
+    // From here on: the local player's car only (table 0x3B1160, 0x4AD0 bytes).
+    CRacer       *m_playerRacer;            // +0x1580 the same racer as m_racer
+    char          pad1584[0x1590 - 0x1584];
+    CMatrix       m_wallQuads[42];          // +0x1590 the SDebugWallBuffer (debug/entitymgr.cpp): walls near the car
+    CMatrix       m_wallTris[42];           // +0x2010
+    char          pad2A90[0x3A50 - 0x2A90];
+    int           m_numWallQuads;           // +0x3A50
+    int           m_numWallVerts;           // +0x3A54
+    int           m_numWallTris;            // +0x3A58
+    char          pad3A5C[0x3A69 - 0x3A5C];
+    bool          m_nearWalls;              // +0x3A69 the end of the SDebugWallBuffer
+    char          pad3A6A[0x3A70 - 0x3A6A];
+    float         m_3A70;                   // +0x3A70
+    float         m_lastBoost;              // +0x3A74 g_worldTime when the player last boosted, -1 = not yet
+    float         m_aftertouchRoll;         // +0x3A78
+    int           m_3A7C;                   // +0x3A7C
+    char          m_savedSimState[0x1040];           // +0x3A80 sub-object passed to 0x118E60 (a CCarSimState)
+    char          m_4AC0;                   // +0x4AC0
+    char          m_boostStartJolt;         // +0x4AC1 the pad has shaken for this boost start
+    char          m_mayCrash;               // +0x4AC2 the player may crash the car on purpose
+    char          m_4AC3;                   // +0x4AC3
+    char          m_4AC4;                   // +0x4AC4 boosts without the button
+    char          m_aftertouched;           // +0x4AC5 the player has steered the wreck in this crash
+    char          m_crashbreakerReady;      // +0x4AC6
+    char          m_slowMotion;             // +0x4AC7
+    char          m_4AC8;                   // +0x4AC8
+    char          pad4AC9[3];
+    int           m_startStream;            // +0x4ACC m_streamIndex at the start
 
     // 0x00118E10 (this=ECX; virtual, no direct callers).
     void MarkRacerFlag();
@@ -115,6 +108,7 @@ struct CVehicle
     void UpdateWheelStates();                     // 0x0011FFA0 (this=ESI)
     bool BindModel(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; carbody.cpp)
 };
+typedef char CheckSize_CVehicle[sizeof(CVehicle) == 0x4AD0 ? 1 : -1];
 
 // The base class of all moving bodies: its integration step (slot 0) and its contact step (slot 4). The vehicles
 // (tables 0x3B1108 and 0x3B1120) override both and then call these. They must stay virtual. No object of this

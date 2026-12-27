@@ -58,6 +58,17 @@ struct SCarPayload
     SCarPayloadPart *parts;             // +0x08
 };
 
+// SCarPartModel::pointLists / pointCounts. 0..7 are the glow lists (0x186E70 family).
+enum ECarPoints
+{
+    CAR_POINTS_STEAM = 10,              // 0x181610, 0x12C5F0
+    CAR_POINTS_FIRE = 11,               // 0x181780
+    CAR_POINTS_FRONT_AXLE = 14,         // the axles: 0x1A7210
+    CAR_POINTS_REAR_AXLE = 15,
+    CAR_POINTS_FRONT_HITCH = 16,        // where a trailer is fastened to its truck (0x120F30)
+    CAR_POINTS_REAR_HITCH = 17          // where a truck's trailer is fastened
+};
+
 // The part model at definition+0x40 (also CPartFx+0x18). Readers: 0x128680, 0x128830, 0x128C30, 0x12A8B0,
 // 0x12AD60, 0x12B280, 0x12B590, 0x12C3F0, 0x12C5F0, 0x12C670, 0x12D460, 0x12D640, 0x12E450, 0x12F8E0,
 // 0x12FEE0, 0x130C80, 0x11C490, 0x122830, 0x1253C0, 0x126D40, 0x181610, 0x181780, 0x18EF10.
@@ -68,7 +79,7 @@ struct SCarPartModel
     signed char    numWheels;               // +0x00D second count (0x12C670)
     char           pad00e[0x14 - 0x0E];
     float          boundRadius;         // +0x014 copied to the car's m_boundRadius (0x122830)
-    float          wheelScale;          // +0x018 factor on wheelRadius (0x120BA0)
+    float          wheelScale;          // +0x018 factor on wheelRadius (0x120BA0); traffic uses it as the radius (0x1A7210)
     float          wheelRadius[6];      // +0x01C
     char           pad034[0x60 - 0x34];
     struct CPackedTexture *colourTexture;   // +0x060 0 = none; its m_numSurfaces is the number of colours (the car viewer 0x12AC0)
@@ -82,21 +93,21 @@ struct SCarPartModel
     CMatrix        partRest[20];        // +0x570 rest matrix per part (0x128680 ModelPartMatrix)
     float          partScale[8];        // +0xA70 (0x128C30, 0x12AD60, 0x130C80 reads [0] and [3])
     int            m_a90[12];           // +0xA90 copied to damage +0xF30, two per part (0x12FEE0)
-    char           padac0[4];
+    int            canDeform;           // +0xAC0 0 = the parts never bend, the car only wears (0x12B390, 0x12E4D0)
     int            partType[CAR_MAX_PARTS]; // +0xAC4 one type id per part (0x12B280; gamemodes CPartLayout)
-    unsigned char  partKind[0x20];      // +0xADC byte per part, compared with 0/2 (0x12B590, 0x126D40)
-    float          partWeight[8];       // +0xAFC float per part (0x126D40)
+    unsigned char  partKind[0x20];      // +0xADC the axis of the part's hinge: 0 = x, 1 = y, 2 = z (0x126520, 0x12B590)
+    float          hingeLimit[8];       // +0xAFC per part: how far it opens, degrees (0x126D40)
     char           padb1c[0xB80 - 0xB1C];
     CMatrix        bodyRest[6];         // +0xB80 copied to damage +0x000 (0x12FEE0)
     CMatrix        partBase[CAR_MAX_PARTS]; // +0xD00 copied to damage +0x180; row 3 read by 0x12B590
     CVec4          anchorA;             // +0xE80 probe segment end a (0x130B40, 0x12C670, 0x18EF10)
     CVec4          anchorB;             // +0xE90 probe segment end b
-    char           padea0[0x1664 - 0xEA0];
-    SCarFxPoint   *pointLists[12];      // +0x1664 glow lists 0..7 (0x186E70 family), [10] = steam
-                                        //         (+0x168C, 0x181610, 0x12C5F0), [11] = fire (+0x1690, 0x181780)
-    char           pad1694[0x16AC - 0x1694];
-    unsigned char  pointCounts[12];     // +0x16AC [10] = steam (+0x16B6), [11] = fire (+0x16B7)
-    char           pad16B8[0x16C0 - 0x16B8];
+    CVec4          partBox[CAR_MAX_PARTS][2]; // +0xEA0 per part: box corners (0x122830, 0x126D40)
+    CVec4          payloadBox[8][2];    // +0xF60 the same for the payload parts (0x1069C0)
+    char           hull[0x1664 - 0x1060]; // +0x1060 the car's hull, copied to car +0x220 (0x122C20)
+    SCarFxPoint   *pointLists[18];      // +0x1664 per ECarPoints: the points of that kind on the car
+    unsigned char  pointCounts[18];     // +0x16AC and how many there are
+    char           pad16BE[2];
     SCarPayload   *payloads;            // +0x16C0 the loads a lorry can carry (0x120BA0)
     char           pad16C4[4];
     signed char    numPayloads;         // +0x16C8
@@ -108,7 +119,7 @@ CARDAMAGE_OFFSET_CHECK(SCarPartModel, partRest, 0x570);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partScale, 0xA70);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partType, 0xAC4);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partKind, 0xADC);
-CARDAMAGE_OFFSET_CHECK(SCarPartModel, partWeight, 0xAFC);
+CARDAMAGE_OFFSET_CHECK(SCarPartModel, hingeLimit, 0xAFC);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, bodyRest, 0xB80);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partBase, 0xD00);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, anchorA, 0xE80);
@@ -121,11 +132,15 @@ struct SCarDefinition
 {
     CMatrix        m;                   // +0x00 (row 3 at +0x30: 0x186D50 SFxFlashDef::pos)
     SCarPartModel *model;               // +0x40
-    char           pad44[0x54 - 0x44];
-    float          speed;                // +0x54 age (SFxFireDef; 0x11C720)
+    float          m_44;                // +0x44 0, 1, 0, 1 in a crashed traffic car (0x120BA0; CB3TrafficVehicle +0xB4)
+    float          m_48;                // +0x48
+    float          m_4c;                // +0x4C
+    float          m_50;                // +0x50
+    float          speed;               // +0x54 m/s, copied from the car (0x11C720)
     unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50)
     signed char    colour;              // +0x59 index of the car's colour
-    char           pad5a[2];
+    signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
+    unsigned char  visible;             // +0x5B its sphere is in the view (0x314F0)
     void          *m_5c;                // +0x5C point / UV source (corona.h SFxCrashCar::def, SFxTrailOwner)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
@@ -202,7 +217,7 @@ struct SCarDamage
     CMatrix        partBase[CAR_MAX_PARTS]; // +0x180 from model->partBase; rows read by 0x12B590, 0x12C670
     SCarPartFx     fx;                  // +0x300
     float          groundNormal[3];            // +0x490 (0x122830)
-    float          heat;                // +0x49C burn amount (SFxFireDmg; 0x122830, 0x181780, 0x183EF0, 0x185360)
+    float          groundDist;          // +0x49C height above the ground, 9999 if none within 30 m (0x1239C0)
     char           pad4a0[0x4AC - 0x4A0];
     unsigned char  wheelState[6];       // +0x4AC per wheel, 3 = gone (0x125CF0, 0x125E20; reset loop of 6)
     unsigned char  partState[CAR_MAX_PARTS]; // +0x4B2 per part (EPartState; 0x12A8B0, 0x12D640, 0x11C490)
@@ -218,40 +233,46 @@ struct SCarDamage
     int            pairFlag[12];        // +0xF00 zeroed per pair (0x12FEE0)
     int            pairData[12];        // +0xF30 from model->m_a90 (0x12FEE0)
     float          hingeAngle[6];       // +0xF60 per part: how far it is open, degrees (the car viewer 0x12930)
-    int            wheelTimer2[6];      // +0xF78 zeroed with wheelState
-    float          partF90[6];          // +0xF90 per part (0x12A8B0, 0x12C5F0, 0x12CDC0, 0x1253C0, 0x126D40)
-    float          partFA8[6];          // +0xFA8 random fill 0.05..0.1 per part (0x12FEE0)
-    float          partFC0[6];          // +0xFC0 random fill 0.085..0.17 (0x12FEE0, 0x12CDC0)
-    float          partFD8[6];          // +0xFD8 random fill 0.14..0.2 (0x12FEE0)
+    float          wheelWear[6];        // +0xF78 above 0.3 the wheel tilts (state 2), above 0.5 it comes off (0x123000)
+    float          partWear[6];         // +0xF90 per part (0x12A8B0, 0x12C5F0, 0x12CDC0, 0x1253C0, 0x126D40)
+    float          wearToBend[6];       // +0xFA8 per part: above it state 1 (0x12C860); random 0.05..0.1 (0x12FEE0)
+    float          wearToHang[6];       // +0xFC0 above it state 2, the part hangs on its hinge (0x123000); random 0.085..0.17
+    float          wearToTear[6];       // +0xFD8 this much from one hit tears the part off (0x12C860); random 0.14..0.2
     float          m_ff0[4];            // +0xFF0 (0x122830, 0x125100)
     float          partTarget[3];           // +0x1000 (0x10E610, 0x122830)
     float          partTargetTime;              // +0x100C (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
-    int            m_1010;              // +0x1010 (0x12C530 accumulates as float; zeroed by 0x12FEE0)
+    float          wear;                // +0x1010 of the whole car (0x12C530); sets `level`
     unsigned char  level;               // +0x1014 0 healthy, 1 worn, 2 worst (gamemodes CCarDamage::m_level)
     unsigned char  pending;             // +0x1015 pending effect flags (0x10E610, 0x10ED30, 0x125100, 0x12C530)
     unsigned char  pointMask;           // +0x1016 one bit per steam/fire point (0x181610, 0x181780, 0x12C5F0)
-    unsigned char  m_1017[4];           // +0x1017 (0x122830)
+    char           sparkCarry[4];       // +0x1017 per spark kind: the fraction of a spark carried to the next frame (0x185360, 0x186030)
     unsigned char  deformed;              // +0x101B (0x12AD60)
-    unsigned char  partFlags[7];        // +0x101C per part (MarkPart 0x128830, 0x12B280)
-    unsigned char  m_1023;              // +0x1023 (0x122830, 0x125AC0)
+    unsigned char  partFlags[6];        // +0x101C per part (MarkPart 0x128830, 0x12B280)
+    unsigned char  somethingGone;       // +0x1022 a part or a wheel is in state 3 (0x314F0)
+    unsigned char  payloadDropped;      // +0x1023 the load has fallen off (0x125AC0)
     const SCarPayload *payload;         // +0x1024 what the car carries, 0 = nothing (0x120BA0)
     int            gear;              // +0x1028 (0x11C720)
     int            engineRpm;              // +0x102C (0x11C720)
-    unsigned char  m_1030[4];           // +0x1030 (0x11C720)
+    // The state of the drive, copied from the car by 0x11C720.
+    char           inAir;               // +0x1030
+    char           boosting;            // +0x1031
+    char           powersliding;        // +0x1032
+    char           boostStart;          // +0x1033
 };
 CARDAMAGE_OFFSET_CHECK(SCarDamage, fx, 0x300);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, heat, 0x49C);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, groundDist, 0x49C);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelState, 0x4AC);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partState, 0x4B2);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partResult, 0x500);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partInput, 0x700);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partPairB, 0xC00);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelTimer2, 0xF78);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, partF90, 0xF90);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelWear, 0xF78);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, partWear, 0xF90);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partTargetTime, 0x100C);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, level, 0x1014);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partFlags, 0x101C);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, m_1030, 0x1030);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, inAir, 0x1030);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelSpinRate, 0x4E8);
 
 // ---------------------------------------------------------------------------------------------------------
 // One wheel (0xC0 bytes, four from car+0x820). The fx code (0x1807C0 FxWheelEffect, SFxWheelRec in
@@ -338,10 +359,13 @@ struct SCarBody
     char           pad219[0x220 - 0x219];
     int            m_220;               // +0x220 (CVehicle::m_220)
     float          m_224;               // +0x224 (-1 = none)
-    char           pad228[0x2B0 - 0x228];
+    char           pad228[0x290 - 0x228];
+    char           trailScrape[0x20];   // +0x290 a prop's scrape emitter (CScrapeEmitter, 0x1868A0)
     void          *trailOwner;          // +0x2B0 (SFxTrailCar)
     float          trailTime;           // +0x2B4 trail time left (0..1.5 s)
-    char           pad2b8[0x730 - 0x2B8];
+    char           pad2b8[2];
+    unsigned char  partKind;            // +0x2BA (CCarFields::m_partKind)
+    char           pad2bb[0x730 - 0x2BB];
     float          m_730[0x80 / 4];     // +0x730 per-wheel suspension floats (0x730..0x7AC, four groups of 4)
     char           pad7b0[0x820 - 0x7B0];
     SCarWheel      wheels[CAR_MAX_WHEELS]; // +0x820
@@ -354,8 +378,10 @@ struct SCarBody
     unsigned short surface;              // +0x1160
     char           pad1162[0x1169 - 0x1162];
     signed char    numWheels;           // +0x1169
-    char           pad116a[0x13F4 - 0x116A];
-    void          *racer;               // +0x13F4 (CPlayerRacer / SFxCrashRacer)
+    char           pad116a[0x11B0 - 0x116A];
+    char           scrapeEmitter[0x20]; // +0x11B0 CScrapeEmitter (render/sparks.h)
+    char           pad11d0[0x13F4 - 0x11D0];
+    void          *racer;              // +0x13F4 (CPlayerRacer / SFxCrashRacer)
     void          *tuning;              // +0x13F8 (CVehicleTuning)
     char           pad13fc[0x1550 - 0x13FC];
     void          *input;               // +0x1550 (CPlayerInput)

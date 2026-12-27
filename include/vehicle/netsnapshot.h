@@ -54,7 +54,13 @@ extern CSnapshotBuffer g_snapshot;  // 0x0064B288
 
 // --- Other modules' state read by FillHeader -----------------
 // The race state (counts at 0x73A1C0/4, racers) is include/game/racers.h.
-struct CSnapSession { char pad[0x70]; __int64 id; };
+struct CSnapSession                     // the running stage (CB3Stage, game/eventrequest.h)
+{
+    char    pad00[0x70];
+    __int64 id;                         // +0x70
+    char    pad78[0x1B8 - 0x78];
+    class CB3StageLogic *m_mode;        // +0x1B8 the mode's rules object
+};
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4 (1, 3, ...)

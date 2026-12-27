@@ -25,14 +25,21 @@ struct CAIRacerBack                     // what +0x1198 points at
 // The racer itself.
 struct CAIRacerView
 {
-    char          m_pad0000[0x1198];
+    char          m_pad0000[0x10];
+    CVec4         m_right;              // +0x10 the car's matrix
+    CVec4         m_up;                 // +0x20
+    CVec4         m_forward;            // +0x30
+    CVec4         m_pos;                // +0x40
+    char          m_pad0050[0x1198 - 0x50];
     CAIRacerBack *m_self;               // +0x1198
     char          m_pad119C[0x18A4 - 0x119C];
     float         m_gaps[6];            // +0x18A4 per racer slot (indexed by m_slot; ai/aibehaviour 0x169BD0)
     char          m_pad18BC[0x18C4 - 0x18BC];
     CAISegHolder *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
-    char          m_pad18CA[0x18FA - 0x18CA];
+    char          m_pad18CA[0x18E0 - 0x18CA];
+    CVec4         m_roadDir;            // +0x18E0 direction of the road
+    char          m_pad18F0[0x18FA - 0x18F0];
     bool          m_crashing;               // +0x18FA
     char          m_pad18FB[0x1920 - 0x18FB];
     int           m_kind;               // +0x1920

@@ -83,7 +83,7 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 // EAX, ECX, EDX and XMM0.
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
-    CPartState *s = (CPartState *)car->m_partState;
+    CPartState *s = (CPartState *)car->m_damage;
     int *t = (int *)((char *)s + 0x1000);
     t[0] = ((const int *)target)[0];
     t[1] = ((const int *)target)[1];
@@ -91,7 +91,7 @@ void SetPartTarget(const CPartVec3 *target, CVehicle *car)
     float time = g_worldTime;
     s->m_flags |= 0x18;
     s->m_targetTime = time;
-    ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
+    ((CPartState *)car->m_damage)->m_dirty |= 0xF0;
     s->m_flags &= 0xF9;
     if (2 != s->m_mode) {
         s->m_mode = 2;

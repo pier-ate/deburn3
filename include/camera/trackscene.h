@@ -1,4 +1,4 @@
-// Two blocks of a track's data, loaded by 0x18B250: the traffic description (CTrackScene; world/trafficnode.h's CTrafficDataEx is
+// Two blocks of a track's data, loaded by 0x18B250: the traffic description (CTrackScene; world/trafficnet.h's CTrafficData is
 // the same block) and the road splines. All pointers are stored as offsets
 // from the block's load address and fixed up once: CTrackScene::Relocate (0x158B70, block at
 // [0x6137E0]), CTrackSplines::Relocate (0x158CC0, block at loader+0x570), and

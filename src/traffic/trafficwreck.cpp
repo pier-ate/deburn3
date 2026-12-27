@@ -22,6 +22,7 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "traffic/carbody.h"
+#include "vehicle/poolcar.h"
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krTowRestLength     = 0.3f;
@@ -41,15 +42,6 @@ inline float UnplacedConstants376(float r) { return r * krTowRestLength + r * kr
 
 // Defined elsewhere: HitAtBoxPoint 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (surfaces.cpp).
 
-// The tow hitch record a car points to at +0x13A0 (read by PoolCarUpdate's tow link).
-struct STowHitch
-{
-    char         pad0[0x16A4];
-    const CVec4 *m_front;               // +0x16A4 hitch point used while this car is the trailer (mode 1)
-    const CVec4 *m_rear;                // +0x16A8 hitch point at the rear
-    char         pad16AC[0x16BC - 0x16AC];
-    char         m_mode;                // +0x16BC
-};
 struct CImpactBody;
 float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
                             const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (contactimpulse.cpp)
@@ -133,43 +125,44 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 // flag +0x20E for itself and its tow partner (+0x2424), pulls a truck and its trailer together by their hitch points or
 // lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
 // Must call even the small vector operators (0x115C0, 0x13C60, 0x38BC0, 0x11570), so the body is under inline_depth(0),
-// copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!car[0x242C])` tests.
+// copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!POOL->m_242C)` tests.
 #pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
-    char *car = (char *)self;
-    if (!car[0x210])
+    CVehicle *car = (CVehicle *)self;
+#define POOL ((CPoolCar *)car)
+    if (!car->m_crashed)
         return;
     // must be two full conditions
-    if (car[0x242C] && (signed char)car[0x216] == -1) {
-        car[0x242C] = 0;
-        car[0x1353] |= 3;
+    if (POOL->m_242C && car->m_streamSection == -1) {
+        POOL->m_242C = 0;
+        car->m_flags1353 |= 3;
         ClearContactState(0, (CPlayerCar *)car);
-    } else if (!car[0x242C] && (signed char)car[0x216] != -1) {
-        car[0x242C] = 1;
+    } else if (!POOL->m_242C && car->m_streamSection != -1) {
+        POOL->m_242C = 1;
         ResetForces(self);
     }
-    if (!car[0x242C]) {
-        car[0x1353] |= 3;
+    if (!POOL->m_242C) {
+        car->m_flags1353 |= 3;
         ClearContactState(0, (CPlayerCar *)car);
     }
-    if (!car[0x242C])
+    if (!POOL->m_242C)
         return;
-    char *partner = *(char **)(car + 0x2424);
+    CVehicle *partner = (CVehicle *)POOL->m_towPartner;
     if (partner) {
-        if ((signed char)car[0x216] != -1 && (signed char)partner[0x216] != -1) {
-            car[0x20E] = 0;
-            partner[0x20E] = 0;
+        if (car->m_streamSection != -1 && partner->m_streamSection != -1) {
+            car->m_atRest = 0;
+            partner->m_atRest = 0;
         } else {
-            car[0x20E] = 1;
-            partner[0x20E] = 1;
+            car->m_atRest = 1;
+            partner->m_atRest = 1;
         }
-        if (!car[0x20E] || !(*(char **)(car + 0x2424))[0x20E]) {
-            car[0x20E] = 0;
-            (*(char **)(car + 0x2424))[0x20E] = 0;
+        if (!car->m_atRest || !((CVehicle *)POOL->m_towPartner)->m_atRest) {
+            car->m_atRest = 0;
+            ((CVehicle *)POOL->m_towPartner)->m_atRest = 0;
         }
     } else {
-        car[0x20E] = (signed char)car[0x216] == -1;
+        car->m_atRest = car->m_streamSection == -1;
     }
     if (self->m_isTrailer == 1) {
         // The tow link (0x121051-0x121383): a spring between the hitch points of the car and its trailer.
@@ -177,19 +170,19 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         imp.x = 0.0f;
         imp.y = 0.0f;
         imp.z = 0.0f;
-        const STowHitch *hitch = *(const STowHitch **)(car + 0x13A0);
+        const SCarPartModel *hitch = POOL->m_ownDef.model;
         CVec4 a;
         bool towing;
-        if (hitch->m_mode == 1) {
-            a.v = hitch->m_front->v;
+        if (hitch->pointCounts[CAR_POINTS_FRONT_HITCH] == 1) {
+            a.v = hitch->pointLists[CAR_POINTS_FRONT_HITCH]->pos.v;
             towing = false;
         } else {
-            a.v = hitch->m_rear->v;
+            a.v = hitch->pointLists[CAR_POINTS_REAR_HITCH]->pos.v;
             towing = true;
         }
         CCarView *other = self->m_towed;
         CVec4 b;
-        b.v = (*(const STowHitch **)((char *)other + 0x13A0))->m_rear->v;
+        b.v = ((CPoolCar *)other)->m_ownDef.model->pointLists[CAR_POINTS_REAR_HITCH]->pos.v;
         CVec4 pb, pa, va, vb;               // hitch points and their velocities, in the world
         CVec4 j;                            // the impulse
         pb.v = TransformPoint(*other->m_matrix, b).v;
@@ -223,8 +216,8 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             diff.v = (-diff).v;
             CVec4 &force = self->m_force[4];
             force.v = _mm_add_ps(force.v, diff.v);
-            if (5.0f > self->m_speed && (*(CCarView **)(car + 0x2424))->m_speed > 5.0f) {
-                CVec4 v = self->m_vel;
+            if (5.0f > self->m_speed && ((CVehicle *)POOL->m_towPartner)->m_speed > 5.0f) {
+                CVec4 v = self->m_direction;
                 v *= 5.0f;
                 ((CVehicle *)self)->SetVelocity(v);
             }
@@ -249,7 +242,8 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
                 self->ReleaseTowed();
         }
     }
-    ((CVehicle *)car)->CrashStep(dt);
+    car->CrashStep(dt);
+#undef POOL
 }
 #pragma inline_depth()
 
@@ -276,7 +270,7 @@ void ResetForces(CCarView *car)
     car->m_force[3].v = _mm_setzero_ps();
     car->m_force[4].v = _mm_setzero_ps();
     if (!was) {
-        car->m_1353 |= 3;
+        car->m_flags1353 |= 3;
         ClearContactState(0, (CPlayerCar *)car);
     }
 }
@@ -289,7 +283,7 @@ void CCarView::ReleaseTowed()
     if (m_towed) {
         float f = m_towed->m_speed * krTowRollResistance;
         if (f > m_speed) {
-            CVec4 v = m_vel;
+            CVec4 v = m_direction;
             v *= f;
             ((CVehicle *)this)->SetVelocity(v);
         }
@@ -391,14 +385,14 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             limit *= 1.05f;
     }
     float load;
-    if (m_result >= limit - 0.001f) {
+    if (m_engineSpeed >= limit - 0.001f) {
         if (revCur == revMax && !boost) {
             if (gear == 0)
                 revCur = revMax - rng.Float() * revMax * 0.1f;
             else
                 revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
         }
-        m_result -= 20.0f;
+        m_engineSpeed -= 20.0f;
         pedal = (w / limit) * -1.0f;
         if (pedal > 0.0f)
             pedal = 0.0f;
@@ -419,18 +413,18 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             dn = 8.0f;
             up = boost ? 45.0f : 15.0f;
         }
-        if (up + m_result < w)
-            m_result = up + m_result;
-        else if (w < m_result - dn)
-            m_result = m_result - dn;
+        if (up + m_engineSpeed < w)
+            m_engineSpeed = up + m_engineSpeed;
+        else if (w < m_engineSpeed - dn)
+            m_engineSpeed = m_engineSpeed - dn;
         else
-            m_result = w;
+            m_engineSpeed = w;
         float mph = m_owner->m_speed * 2.2369363f;
-        if (m_result < idle || mph < 1.0f) {
+        if (m_engineSpeed < idle || mph < 1.0f) {
             static float g_engineIdleTune[2] = { 16.0f, 0.1f };     // 0x0041A4F8 (.data): idle jitter, idle margin
-            if (m_result <= idle + g_engineIdleTune[1]) {
+            if (m_engineSpeed <= idle + g_engineIdleTune[1]) {
                 float r = RandStep(&rng);
-                m_result = r * g_engineIdleTune[0] + idle;
+                m_engineSpeed = r * g_engineIdleTune[0] + idle;
             }
             if (pedal <= 0.0f && (m_gear == 1 || m_gear == -1 || m_manual != 0)) {
                 m_gear = 0;
@@ -439,16 +433,16 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             }
         }
     }
-    if (m_result < m_knee1)
-        load = (m_result / m_knee1 + 1.0f) * 0.5f;
-    else if (m_knee2 < m_result)
-        load = ((limit - m_result) / (limit - m_knee2)) * 0.25f + 0.75f;
+    if (m_engineSpeed < m_knee1)
+        load = (m_engineSpeed / m_knee1 + 1.0f) * 0.5f;
+    else if (m_knee2 < m_engineSpeed)
+        load = ((limit - m_engineSpeed) / (limit - m_knee2)) * 0.25f + 0.75f;
     else
         load = 1.0f;
     if (autoBox)
         load = 2.0f;
     if (m_gear == -1)
-        load = (limit - m_result) / limit;
+        load = (limit - m_engineSpeed) / limit;
     if (boost) {
         CCarView *car = m_owner;
         if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
@@ -467,7 +461,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 
 // FUNCTION: 0x00121b50
 // The lowest gear that keeps the engine below its limit at car speed x (y is the wheels' radius, probably), and the engine
-// speed there in m_result. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
+// speed there in m_engineSpeed. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: must be read again in the else
 {
     float limit = m_limit * 0.10471976f;
@@ -483,6 +477,6 @@ int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MAT
     } else {
         v = y;
     }
-    m_result = v;
+    m_engineSpeed = v;
     return i;
 }

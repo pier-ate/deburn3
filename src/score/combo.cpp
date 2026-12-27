@@ -66,6 +66,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 #include "vehicle/carentity.h"
 #include "vehicle/entitytable.h"
+#include "vehicle/poolcar.h"
 
 // The compiler's own copy of the header inline (score/combo.h), called where it is not inlined.
 // FUNCTION: 0x00199350 ?Post@CScoreCombo@@
@@ -336,7 +337,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                         if (*(const CgsID *)&g_raceState.f0c != g_takedownZones[i].track)
                             continue;
                         CCarEntity *car = (CCarEntity *)g_slotCars[victim->progress.slot].car;
-                        int slot = car->m_streamSlot;
+                        int slot = car->m_streamSection;
                         if (slot < 0)
                             continue;
                         int section = g_worldStreams[car->m_streamIndex].SectionOfB(slot);
@@ -363,8 +364,8 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
                     if (driver->m_type == 4) {
-                        CTrafficCarEntity *car = (CTrafficCarEntity *)((CEntitySlot *)driver->m_16c)->obj;
-                        CTrafficCarEntity *towed = car->m_towed;
+                        CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_16c)->obj;
+                        CPoolCar *towed = car->m_towPartner;
                         if (towed)
                             driver = &g_trafficDrivers[towed->m_driver];
                     }
@@ -375,7 +376,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                             if (GetTrackRegion(track) != g_takedownCars[i].region || model != g_takedownCars[i].model)
                                 continue;
                             if (g_takedownCars[i].variant >= 0) {
-                                if ((char)driver->m_171 == (char)g_takedownCars[i].variant) {
+                                if ((char)driver->m_payload == (char)g_takedownCars[i].variant) {
                                     msg = g_takedownCars[i].msg;
                                     points = 1500;
                                     special = true;
