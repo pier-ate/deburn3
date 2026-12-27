@@ -162,9 +162,8 @@ static __forceinline void CopyResourceImage(CTexDict *dict, unsigned size, char 
     dst += size;
 }
 
-#define GM_FIELD(off) (reinterpret_cast<DWORD *>(reinterpret_cast<char *>(this) + (off)))
-#define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
-#define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
+#define GM_VS(decl, fn, member) D3DDevice_CreateVertexShader(decl, fn, &member, 0)
+#define GM_PS(def, member) D3DDevice_CreatePixelShader(&def, &member)
 void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 
 // FUNCTION: 0x0003c8a0
@@ -172,12 +171,12 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
 {
-    *GM_FIELD(0x3B8) = 0;
+    m_3b8 = 0;
     BYTE videoFlags = (BYTE)XGetVideoFlags();
     DWORD widescreen = videoFlags & XC_VIDEO_FLAGS_WIDESCREEN;
     m_widescreen = widescreen == XC_VIDEO_FLAGS_WIDESCREEN;
-    *GM_FIELD(0x4F8) = 640;
-    *GM_FIELD(0x4FC) = 480;
+    m_blurSourceWidth = 640;
+    m_blurSourceHeight = 480;
     OpenRenderWare(videoFlags, widescreen == XC_VIDEO_FLAGS_WIDESCREEN);
     CreateBlurTargets(this);
 
@@ -187,70 +186,70 @@ void CGraphicsManager::Construct()
     CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);
 
     InitBlurEffects(this);
-    GM_VS(g_vsDeclCar, g_vsCarCode, 0x3D0);
-    GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, 0x3D4);
-    GM_PS(g_psCarGlassDef, 0x3D8);
-    GM_PS(g_psCarGlassReflectionDef, 0x3DC);
-    GM_PS(g_ps3E8468, 0x3E0);
-    GM_PS(g_ps3E8648, 0x3E8);
-    GM_PS(g_ps3E8738, 0x3EC);
-    GM_PS(g_ps3E8558, 0x3E4);
-    GM_VS(g_vsDeclTrack, g_vsTrackCode, 0x3F0);
-    GM_VS(g_vsDecl38758C, g_vs3E88C0, 0x3F4);
-    GM_VS(g_vsDecl38758C, g_vs3E89E8, 0x3F8);
-    GM_VS(g_vsDecl38758C, g_vsTrackCameraTintCode, 0x3FC);
-    GM_PS(g_ps3E8D08, 0x400);
-    GM_PS(g_ps3E8DF8, 0x404);
-    GM_PS(g_ps3E8EE8, 0x408);
-    GM_PS(g_ps3E8FD8, 0x40C);
-    GM_PS(g_ps3E90C8, 0x410);
-    GM_PS(g_psTrackCameraTintDef, 0x414);
-    GM_VS(g_vsDecl3875D4, g_vs3E92A8, 0x420);
-    GM_VS(g_vsDecl3875E8, g_vs3E9360, 0x424);
-    GM_PS(g_ps3E93E8, 0x428);
-    GM_PS(g_ps3E94D8, 0x42C);
-    GM_PS(g_ps3E95C8, 0x430);
-    GM_VS(g_vsDecl3875F8, g_vs3E96B8, 0x434);
-    GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, 0x438);
-    GM_PS(g_psBlobShadowDef, 0x43C);
-    GM_PS(g_ps3E98C8, 0x440);
-    GM_VS(g_vsDeclTrack, g_vsBlurCode, 0x460);
-    GM_PS(g_psBlurDef, 0x464);
-    GM_VS(g_vsDeclTrack, g_vs3EA4D0, 0x468);
-    GM_PS(g_ps3EA588, 0x46C);
-    GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, 0x418);
-    GM_PS(g_psTrackAdditiveDef, 0x41C);
-    GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, 0x444);
-    GM_VS(g_vsDeclSkyDome, g_vs3E9A50, 0x448);
-    GM_PS(g_psSkyDomeDef, 0x44C);
-    GM_VS(g_vsDeclFlareA, g_vsFlareACode, 0x458);
-    GM_PS(g_psFlareADef, 0x45C);
-    GM_VS(g_vsDeclFlareB, g_vsFlareBCode, 0x450);
-    GM_PS(g_psFlareBDef, 0x454);
-    GM_PS(g_psCompositeDef, 0x4A4);
-    GM_VS(g_vsDeclBloomBright, g_vsBloomBrightCode, 0x48C);
-    GM_VS(g_vsDeclBloomBlur, g_vsBloomBlurCode, 0x490);
-    GM_VS(g_vsDeclComposite, g_vsCompositeCode, 0x494);
-    GM_PS(g_psBloomBrightDef, 0x498);
-    GM_PS(g_psBloomBlurVDef, 0x49C);
-    GM_PS(g_psBloomBlurHDef, 0x4A0);
-    GM_VS(g_vsDeclShapeParticle, g_vsShapeParticleCode, 0x470);
-    GM_PS(g_psScreenBlurDef, 0x474);
-    GM_PS(g_psScreenBlur2Def, 0x478);
-    GM_PS(g_psTrailDef, 0x480);
-    GM_VS(g_vsDeclTrail, g_vsTrailCode, 0x47C);
-    GM_PS(g_psTrackScreenSpaceDef, 0x488);
-    GM_VS(g_vsDeclTrack, g_vsTrackScreenSpaceCode, 0x484);
+    GM_VS(g_vsDeclCar, g_vsCarCode, m_carVS);
+    GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, m_carSkinnedVS);
+    GM_PS(g_psCarGlassDef, m_carGlassPS);
+    GM_PS(g_psCarGlassReflectionDef, m_carGlassReflectionPS);
+    GM_PS(g_ps3E8468, m_carOpaquePS);
+    GM_PS(g_ps3E8648, m_carPassMask02PS);
+    GM_PS(g_ps3E8738, m_carPassMaskFCPS);
+    GM_PS(g_ps3E8558, m_carBlendedPS);
+    GM_VS(g_vsDeclTrack, g_vsTrackCode, m_trackVS);
+    GM_VS(g_vsDecl38758C, g_vs3E88C0, m_trackTintVS);
+    GM_VS(g_vsDecl38758C, g_vs3E89E8, m_trackTintFlag40VS);
+    GM_VS(g_vsDecl38758C, g_vsTrackCameraTintCode, m_trackCameraTintVS);
+    GM_PS(g_ps3E8D08, m_trackPS);
+    GM_PS(g_ps3E8DF8, m_trackKind6PS);
+    GM_PS(g_ps3E8EE8, m_trackKind1PS);
+    GM_PS(g_ps3E8FD8, m_trackKind7PS);
+    GM_PS(g_ps3E90C8, m_trackKind10PS);
+    GM_PS(g_psTrackCameraTintDef, m_trackCameraTintPS);
+    GM_VS(g_vsDecl3875D4, g_vs3E92A8, m_trackKind9VS);
+    GM_VS(g_vsDecl3875E8, g_vs3E9360, m_trackKind8VS);
+    GM_PS(g_ps3E93E8, m_trackKind8PS);
+    GM_PS(g_ps3E94D8, m_trackKind8Flag18PS);
+    GM_PS(g_ps3E95C8, m_trackKind8Flag80PS);
+    GM_VS(g_vsDecl3875F8, g_vs3E96B8, m_434);
+    GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, m_blobShadowVS);
+    GM_PS(g_psBlobShadowDef, m_blobShadowPS);
+    GM_PS(g_ps3E98C8, m_440);
+    GM_VS(g_vsDeclTrack, g_vsBlurCode, m_blurVS);
+    GM_PS(g_psBlurDef, m_blurPS);
+    GM_VS(g_vsDeclTrack, g_vs3EA4D0, m_waterVS);
+    GM_PS(g_ps3EA588, m_waterPS);
+    GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, m_trackAdditiveVS);
+    GM_PS(g_psTrackAdditiveDef, m_trackAdditivePS);
+    GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, m_skyDomeVS);
+    GM_VS(g_vsDeclSkyDome, g_vs3E9A50, m_skyDomeMode4VS);
+    GM_PS(g_psSkyDomeDef, m_skyDomePS);
+    GM_VS(g_vsDeclFlareA, g_vsFlareACode, m_sunTestVS);
+    GM_PS(g_psFlareADef, m_sunTestPS);
+    GM_VS(g_vsDeclFlareB, g_vsFlareBCode, m_sunVS);
+    GM_PS(g_psFlareBDef, m_sunPS);
+    GM_PS(g_psCompositeDef, m_compositePS);
+    GM_VS(g_vsDeclBloomBright, g_vsBloomBrightCode, m_bloomVS_A);
+    GM_VS(g_vsDeclBloomBlur, g_vsBloomBlurCode, m_bloomVS_B);
+    GM_VS(g_vsDeclComposite, g_vsCompositeCode, m_compositeVS);
+    GM_PS(g_psBloomBrightDef, m_bloomBrightPS);
+    GM_PS(g_psBloomBlurVDef, m_bloomBlurVPS);
+    GM_PS(g_psBloomBlurHDef, m_bloomBlurHPS);
+    GM_VS(g_vsDeclShapeParticle, g_vsShapeParticleCode, m_shapeParticleVS);
+    GM_PS(g_psScreenBlurDef, m_screenBlurPS);
+    GM_PS(g_psScreenBlur2Def, m_screenBlurPS2);
+    GM_PS(g_psTrailDef, m_trailPS);
+    GM_VS(g_vsDeclTrail, g_vsTrailCode, m_trailVS);
+    GM_PS(g_psTrackScreenSpaceDef, m_trackScreenSpacePS);
+    GM_VS(g_vsDeclTrack, g_vsTrackScreenSpaceCode, m_trackScreenSpaceVS);
 
-    *GM_FIELD(0x9C4) = 0x900;
-    *GM_FIELD(0x9BC) = 0;
-    InitCubeProbe((SCubeProbe *)GM_FIELD(0x9D0));
-    *GM_FIELD(0x4F0) = 0;
-    *GM_FIELD(0x4F4) = 0;
+    m_rsDefault93 = 0x900;
+    m_netClock = 0;
+    InitCubeProbe((SCubeProbe *)((char *)this + 0x9D0));    // behind the declared members, see render/water.h
+    m_texAnimPhase = 0;
+    m_texAnimTick = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
-    CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
+    CRenderTarget *target = (CRenderTarget *)m_sceneTarget;
     target->CreateFromRasters(raster, zRaster);
     target->m_90 = 1.0f;
 
@@ -363,8 +362,8 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     m_safeAreaLeft = 0;
     m_safeAreaRight = 0;
     m_safeAreaTop = 16;
-    m_9a8 = 640;
-    m_9ac = 448;
+    m_safeAreaWidth = 640;
+    m_safeAreaHeight = 448;
     RwEngineInit(NULL, 1, 0x4000);
     RwEngineFunc_1DD310(0);
     RwEngineFunc_1ED200();

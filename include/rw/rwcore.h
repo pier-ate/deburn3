@@ -25,9 +25,18 @@ struct RwRaster
 
 struct RwCamera
 {
-    char      m_pad[0x60];
+    char      m_pad[4];
+    void     *parentFrame;              // +0x04 (RwObjectGetParent)
+    char      m_pad08[0x60 - 8];
     RwRaster *frameBuffer;              // +0x60 (RwCameraSetRaster is a field store in release builds)
     RwRaster *zBuffer;                  // +0x64 (RwCameraSetZRaster)
+    RwReal    viewWindowX, viewWindowY; // +0x68 tangent of half the angle of view
+    RwReal    recipViewWindowX, recipViewWindowY;   // +0x70
+    RwReal    viewOffsetX, viewOffsetY; // +0x78
+    RwReal    nearPlane;                // +0x80
+    RwReal    farPlane;                 // +0x84
+    RwReal    fogPlane;                 // +0x88
+    RwReal    zScale, zShift;           // +0x8C
 };
 
 enum RwRasterType

@@ -78,7 +78,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     CMatrix m;
     CViewTarget *tg = g_graphicsManager.m_currentView->m_target;     // must stay a local
     m = tg->m_placement.ToMatrix();
-    CVec4 eye = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 eye = *(CVec4 *)g_graphicsManager.m_eye;
     CVec4 right;
     right.v = m.row[0].v;
     CVec4 up;

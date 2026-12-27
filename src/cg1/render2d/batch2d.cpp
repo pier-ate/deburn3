@@ -278,15 +278,15 @@ void Present2D()
     g_2dTexture = NULL;
     RwXbSetVertexShader(g_2dVSHandle);
     RwXbSetPixelShader(0);
-    char *dev = (char *)D3D__pDevice;
-    D3DResource *res = *(D3DResource **)(dev + 0xF98);
+    SD3DDeviceIndices *dev = (SD3DDeviceIndices *)D3D__pDevice;
+    D3DResource *res = (D3DResource *)dev->indexBuffer;
     if (res) {
-        ((DWORD *)res)[2] = *(DWORD *)(dev + 0x2C);
-        res = *(D3DResource **)(dev + 0xF98);
+        ((DWORD *)res)[2] = dev->time;
+        res = (D3DResource *)dev->indexBuffer;
         if (!((res->Common -= 0x80000) & 0x78FFFF))
             D3D::DestroyResource(res);
     }
-    *(D3DResource **)(dev + 0xF98) = NULL;
+    dev->indexBuffer = NULL;
     D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // as in Flush2D
     if (!g_blurSlotQueued[0xE * 4]) {
         g_blurSlotQueued[0xE * 4] = 1;

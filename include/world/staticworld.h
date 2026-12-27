@@ -40,16 +40,26 @@ enum
 {
     MATERIAL_SLOT1 = 1,                 // slot 1 present
     MATERIAL_SLOT2 = 2,                 // slot 2 present
+    MATERIAL_SPINS = 4,                 // turned about z by `spin`
 };
 
-// A material: up to three textures.
+// A kind of scenery that is drawn many times (debug/entitymgr.cpp): its box and up to three meshes. The names
+// CMaterial and CTexSlot are ours and wrong: a slot is a vertex buffer with the arguments of its draw
+// (SMeshBuffer, render/lightvolume.h), and the materials are the CStaticInstance records.
 struct CMaterial                        // 0x70 bytes
 {
-    char          pad00[0x20];
-    CTexSlot      slots[3];             // +0x20, +0x34, +0x48
-    char          pad5C[0x62 - 0x5C];
-    unsigned char flags;                // +0x62 MATERIAL_*
-    char          pad63[0x70 - 0x63];
+    float         box[8];               // +0x00 a CLightBox: max, min
+    CTexSlot      slots[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
+    short         meshMaterial[3];      // +0x5C the material of each mesh (index into CStaticWorld::instances)
+    union
+    {
+        unsigned char  flags;           // +0x62 MATERIAL_*
+        signed char    flagsSigned;
+        unsigned short flagsWord;
+    };
+    float         nearDistance;         // +0x64 the near mesh is drawn up to here
+    float         farDistance;          // +0x68 nothing is drawn beyond
+    float         spin;                 // +0x6C angle about z (MATERIAL_SPINS)
 
     void Relocate()
     {
@@ -64,9 +74,12 @@ struct CMaterial                        // 0x70 bytes
 // One piece of a mesh.
 struct CMeshPart                        // 0x90 bytes
 {
-    char  pad00[0x88];
-    char *data;                         // +0x88 relative to the part
-    char  pad8C[0x90 - 0x8C];
+    float corners[8][4];                // +0x00 the corners of its box (the frustum test)
+    int   primitive;                    // +0x80 the three arguments of the draw (LightDraw)
+    int   count;                        // +0x84
+    char *data;                         // +0x88 the indices; relative to the part
+    char  next;                         // +0x8C next part of the same material in the block (-1 ends the chain)
+    char  pad8D[3];
 };
 
 // The pieces that share a piece of resource data.
@@ -91,8 +104,12 @@ struct CMeshGroup
 };
 
 // The renderer for static meshes (e.g. 0x7397B0).
+struct CStaticWorld;
 struct CMeshRenderer
 {
+    int           pad00;
+    CStaticWorld *world;                // +0x04 the track in memory (0x7397B4, also g_streamIndex)
+
     void RenderGroup(CMeshGroup *group);    // 0x001AD050 (this on the stack, group=EBX, ret 4)
     // 0x0019B1B0 (this on the stack, list=EDI, ret 4). Must stay a member of CMeshRenderer, not
     // of the list, for the call at 0x1AE27C.
@@ -111,23 +128,25 @@ struct CMeshGroupList
     void Relocate();                    // 0x0019B4A0 (this=ESI)
 };
 
-// A water type (0x28 bytes), indexed by a water group's data (RenderWater).
-struct CWaterType
+enum
 {
-    char          pad00[0x1C];
-    float         scroll;                 // +0x1C UV scroll
-    char          pad20[0x25 - 0x20];
-    unsigned char flags;                  // +0x25 (2 = scrolls)
-    char          pad26[0x28 - 0x26];
+    STATIC_MATERIAL_ASCENDING = 0x10,   // its instances are drawn from the first block to the last, not in reverse
+    STATIC_MATERIAL_SCROLLS = 0x200,    // the texture moves (water)
 };
 
+// A material of the track: the shader type and its textures (CLightVolume::SetType takes one).
 struct CStaticInstance                  // 0x28 bytes
 {
-    char   pad00[0xC];
-    char **refs;                        // +0x0C relative to the instance; entries too
+    int    type;                        // +0x00
+    char   pad04[0xC - 0x4];
+    char **refs;                        // +0x0C the textures; relative to the instance, entries too
     char   pad10;
     char   numRefs;                     // +0x11
-    char   pad12[0x28 - 0x12];
+    char   pad12[0x1C - 0x12];
+    float  scroll;                      // +0x1C texture scroll
+    char   pad20[0x24 - 0x20];
+    unsigned short flags;               // +0x24 STATIC_MATERIAL_*
+    char   pad26[0x28 - 0x26];
 };
 
 // A packed texture block (cg1/packedtexture.h): Relocate is CPackedTexture::Fixup (0x001C8E20,
@@ -145,7 +164,8 @@ struct CStaticWorld
     short            numInstances;      // +0x0C
     short            pad0E;
     char            *data10;            // +0x10
-    char             pad14[2];
+    signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws listsA below this one,
+    signed char      firstListMode2;    // +0x15 mode 1 the ones below this, mode 2 the rest
     short            numObjects;        // +0x16
     CWorldObject   **objects;           // +0x18
     short            numListsA;         // +0x1C

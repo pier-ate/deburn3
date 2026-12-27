@@ -66,8 +66,8 @@ struct Mat16 { float f[16]; };
 // and the quad strip's coordinates.
 void SetupBlobShadow()
 {
-    RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x438));
-    RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x43C));
+    RwXbSetVertexShader(g_graphicsManager.m_blobShadowVS);
+    RwXbSetPixelShader(g_graphicsManager.m_blobShadowPS);
     g_rwBoundTexture = g_hudTextures->Find("blobbyshadow");
     RwXbSetRenderState(0x3C, 1);
     RwXbSetRenderState(0x3B, 1);

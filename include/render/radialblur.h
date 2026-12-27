@@ -34,9 +34,9 @@ struct SBlurPart
     float          f4;                  // +0x04 blend/level, set by SetPartMode
     float          f8;                  // +0x08 default level
     int            off_c;               // +0x0C file offset until Relocate, then a pointer
-    int            f10, f14;
+    int            f10, f14;            // +0x10 number of indices (low 16 bits), +0x14 blended
     unsigned short mask;                // +0x18 pass mask
-    unsigned char  mode;                // +0x1A
+    unsigned char  mode;                // +0x1A index into SModelDrawState::textures
     unsigned char  pad1b;
 };
 
@@ -61,6 +61,89 @@ struct SBlurFile
 };
 void RelocateBlurFile(SBlurFile *file);                     // 0x31010 (file in EBX)
 
+// One level of detail of a car model as loaded: SBlurFile, its two vertex buffers and the body without its panels.
+struct SModelBlurFile : SBlurFile
+{
+    struct SData                        // a D3DVertexBuffer
+    {
+        unsigned int flags;             // +0x48 / +0x54 (bits 16-18: memory type)
+        unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
+        char         pad[4];
+    } blob[2];                          // stream 0 (0x18 bytes per vertex), stream 1 (8 bytes)
+    SBlurSet     set60;                 // +0x60 embedded set
+};
+
+struct CPackedTexture;
+struct CEngineSoundCfg;
+
+// A loaded car model (0x1C8E20 / 0x31010 / 0x159470 turn the offsets of its parts into pointers). The same object as
+// SCarPartModel (physics/cardamage.h), which has the rest poses of the parts.
+struct SLoadedModel
+{
+    char            pad00[0x0C];
+    signed char     numPanels;          // +0x0C parts besides the wheels (at most 6)
+    signed char     numWheels;          // +0x0D
+    char            pad0E[2];
+    int             m_10;               // +0x10
+    float           radius;             // +0x14 of the bounding sphere (PrepareTrafficView 0x314F0)
+    char            pad18[0x4C - 0x18];
+    SModelBlurFile *blur[5];            // +0x4C by level of detail; 0 = the model has none
+    CPackedTexture *tex;                // +0x60
+    SBlurSet       *setA;               // +0x64
+    SBlurSet       *setB;               // +0x68
+    char            pad6c[0x1060 - 0x6C];
+    int             tab1060[5];         // +0x1060 offsets from +0x1060
+    char            pad1074[0x1664 - 0x1074];
+    int             tab1664[3][6];      // +0x1664
+    char            pad16ac[0x16c0 - 0x16AC];
+    char           *list16c0;           // +0x16C0 the attached parts (0: none); 12 bytes each
+    char           *p16c4;              // +0x16C4
+    signed char     count16c8;          // +0x16C8
+    char            pad16c9[0x16dc - 0x16C9];
+    CEngineSoundCfg *cfg[2];            // +0x16DC
+};
+
+// Where and how a car is drawn (0x80 bytes: a racer's car +0x10, a traffic car +0x1360, `m` of a CVehicleModel).
+struct SCarPlacement
+{
+    CMatrix        matrix;              // +0x00
+    SLoadedModel  *model;               // +0x40
+    float          rollSin, rollCos;    // +0x44 tilt of the body about its z axis
+    float          pitchSin, pitchCos;  // +0x4C ... and about its x axis
+    float          m_54;                // +0x54
+    unsigned char  passMask;            // +0x58 bits 0xFC: the passes that change parts' pixel shader (DrawPart)
+    signed char    palette;             // +0x59 the paint: which palette of the car's texture
+    char           m_5A;                // +0x5A
+    signed char    visible;             // +0x5B 0 = outside the view, 1 = wholly in it
+    float          light[9];            // +0x5C coefficients of the light at the car (BuildBlurMatrix 0x313E0)
+};
+
+// The levels of the reflection on a car's paint (0x45BB20, written by ResetBlurSlotTable).
+struct SBlurTuneTab
+{
+    int   m_00, m_04;
+    float c[8];                         // +0x08 per palette
+    float a[8];                         // +0x28
+    float b[8];                         // +0x48
+    float f68, f6c;                     // +0x68, +0x6C the same two for glass
+};
+
+// The state shared by the draws of all cars (0x4D6C90 g_blurSlotTable). DrawBlurParts and DrawPart are declared with a
+// CGraphicsManager * for it, which is wrong.
+struct SModelDrawState
+{
+    int           m_slots[6];           // +0x000
+    bool          m_18;                 // +0x018
+    char          pad019[0x334 - 0x19];
+    CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
+    char          pad348[0x350 - 0x348];
+    float         glassConst[4];        // +0x350 vertex shader constant 0x6F for glass (g_blurTune)
+    float         paintConst[4];        // +0x360 ... and for everything else
+    SBlurTuneTab *tune;                 // +0x370
+    signed char   palette;              // +0x374 SCarPlacement::palette
+    bool          cullCCW;              // +0x375 cull the counter-clockwise faces instead of the clockwise ones
+};
+
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void ResetBlurDeviceState();                                // 0x31800
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
@@ -73,14 +156,24 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
                                     float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): sets up a mesh's vertices for
-// drawing. The two structs are opaque here (vertex buffers at geo+0x48 and +0x54, matrix source at src+0x5C).
+// drawing. geo is the SModelBlurFile, src the SCarPlacement.
 struct SBlurGeometry;
 struct SBlurGeometrySrc;
 void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 #include "track/texdict.h"
 
-bool ResetBlurSlotTable(void *table);                       // 0x30150 (table in EAX)
+// The fields of the D3D device (D3D__pDevice 0x0035FB48; no XDK header has them) that the inlined code of
+// D3DDevice_SetIndices(NULL, 0) uses.
+struct SD3DDeviceIndices
+{
+    char          pad000[0x2C];
+    unsigned int  time;                 // +0x02C the fence that an unbound resource is marked with (D3DResource::Lock)
+    char          pad030[0xF98 - 0x30];
+    unsigned int *indexBuffer;          // +0xF98 the bound D3DIndexBuffer
+};
+
+bool ResetBlurSlotTable(void *table);                      // 0x30150 (table in EAX)
 CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b);   // 0x302A0 (result slot in EAX, three stack args)
 

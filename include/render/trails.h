@@ -45,6 +45,7 @@ struct CStreakStyle
     float scaleB;                       // +0x54 colour scale of the second
     float dirY;                         // +0x58 vertical squash of the direction
     bool  bright;                       // +0x5C clamps the colours at 1.99 instead of 1
+    bool  f5D;                          // +0x5D drawn in the first pass too (CoronaFxDraw 0x17F7E0)
 };
 
 // A streak type (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
@@ -128,7 +129,8 @@ struct CTrailDef
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
     float drag;                         // +0x54
-    float f58, f5C;                     // +0x58
+    float width;                        // +0x58 half the ribbon's width (DrawTrailRing)
+    float length;                       // +0x5C seconds of the view's history that the ribbon covers
     int   points;                       // +0x60 points for the normal pool
     int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
     const char *texture;                // +0x68 "fxspark"
@@ -153,6 +155,7 @@ struct __declspec(align(16)) CTrail
     CVec4            colour[4];         // +0x00 def colours * 128
     CTrailPool       pools[2];          // +0x40, +0x94
     const CTrailDef *def;               // +0xE8
+    void            *texture;           // +0xEC the def's texture, set by the owner (0x17EE00)
 
     void Init(int type);                // 0x36450 (this in ESI, type in EAX)
     void AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big);   // 0x365D0

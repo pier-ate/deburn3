@@ -81,7 +81,7 @@ void Render_Begin()
     CVec4 col = g_environment.m_entries[g_environment.m_entry].m_sunDir;      // the sun's direction
     CVec4 negCol = NegatedColour(col);
     const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_entry] + 0x10);
-    CVec4 lightB = *(CVec4 *)(0x660 + (char *) & g_graphicsManager);
+    CVec4 lightB = *(CVec4 *)g_graphicsManager.m_eye;
     float m2 = -2.0f;
     SConst4 fog(krOneOverFarDistance, 0.0f, e.m_fogEnd, 0.0f);
     float b;
@@ -105,7 +105,7 @@ void Render_Begin()
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     RwXbSetStageState(0, 5, 2);
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *) & g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     D3DDevice_SetVertexShaderConstant1(0x61, &negCol);
     D3DDevice_SetVertexShaderConstant1(0x60, &lightB);
 }
@@ -136,8 +136,6 @@ void ResetBlurPassStates()
         g_4A1D10 = NULL;
     }
 }
-
-static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
 
 class CViewCamera;
 // A type record as SetType 0x393C0 reads it: kind = which shaders, flags = render states.
@@ -171,10 +169,10 @@ void CLightVolume::SetType(int *t)
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         if (ty->flags & 0x40)
-            RwXbSetVertexShader(GmShader(0x3F8));
+            RwXbSetVertexShader(g_graphicsManager.m_trackTintFlag40VS);
         else
-            RwXbSetVertexShader(GmShader(0x3F4));
-        RwXbSetPixelShader(GmShader(0x40C));
+            RwXbSetVertexShader(g_graphicsManager.m_trackTintVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind7PS);
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
@@ -185,10 +183,10 @@ void CLightVolume::SetType(int *t)
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         if (ty->flags & 0x40)
-            RwXbSetVertexShader(GmShader(0x3F8));
+            RwXbSetVertexShader(g_graphicsManager.m_trackTintFlag40VS);
         else
-            RwXbSetVertexShader(GmShader(0x3F4));
-        RwXbSetPixelShader(GmShader(0x408));
+            RwXbSetVertexShader(g_graphicsManager.m_trackTintVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind1PS);
         if (ty->flags & 0x10)
             RwXbSetRenderStateOOL(0x3D, 4);
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
@@ -200,8 +198,8 @@ void CLightVolume::SetType(int *t)
         vc.x = krHalfFrame; vc.y = 320.0f; vc.z = 240.0f; vc.w = -240.0f;
         CVec4 e = env;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x484));
-        RwXbSetPixelShader(GmShader(0x488));
+        RwXbSetVertexShader(g_graphicsManager.m_trackScreenSpaceVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackScreenSpacePS);
         D3DDevice_SetVertexShaderConstant1(0x64, &vc);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
@@ -210,22 +208,22 @@ void CLightVolume::SetType(int *t)
         CVec4 pc;
         CVec4 e = env;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x410));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind10PS);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 6: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x404));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind6PS);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 4:
-        RwXbSetVertexShader(GmShader(0x418));
-        RwXbSetPixelShader(GmShader(0x41C));
+        RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
         RwXbSetRenderStateOOL(0x97, 1);
         RwXbSetRenderStateOOL(0x3B, 1);
         RwXbSetRenderStateOOL(0x43, 0x1010101);
@@ -236,18 +234,18 @@ void CLightVolume::SetType(int *t)
         return;
     case 8: {
         CVec4 pc;
-        RwXbSetVertexShader(GmShader(0x424));
+        RwXbSetVertexShader(g_graphicsManager.m_trackKind8VS);
         if (ty->flags & 0x18) {
-            RwXbSetPixelShader(GmShader(0x42C));
+            RwXbSetPixelShader(g_graphicsManager.m_trackKind8Flag18PS);
             pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f;
             pc.w = ty->factor;
         } else if (ty->flags & 0x80) {
-            RwXbSetPixelShader(GmShader(0x430));
+            RwXbSetPixelShader(g_graphicsManager.m_trackKind8Flag80PS);
             CVec4 e = env;
             pc.x = e.x; pc.y = e.y; pc.z = e.z;
             pc.w = ty->factor;
         } else {
-            RwXbSetPixelShader(GmShader(0x428));
+            RwXbSetPixelShader(g_graphicsManager.m_trackKind8PS);
             pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f;
             pc.w = ty->factor;
         }
@@ -257,11 +255,11 @@ void CLightVolume::SetType(int *t)
     case 9: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x420));
+        RwXbSetVertexShader(g_graphicsManager.m_trackKind9VS);
         if (ty->flags & 0x18)
-            RwXbSetPixelShader(GmShader(0x404));
+            RwXbSetPixelShader(g_graphicsManager.m_trackKind6PS);
         else
-            RwXbSetPixelShader(GmShader(0x400));
+            RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
@@ -274,8 +272,8 @@ void CLightVolume::SetType(int *t)
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         const CVec4 &right = target->m_placement.ToMatrix().row[0];
         c10.x = right.x; c10.y = right.y; c10.z = right.z; c10.w = 1.0f;
-        RwXbSetVertexShader(GmShader(0x3FC));
-        RwXbSetPixelShader(GmShader(0x414));
+        RwXbSetVertexShader(g_graphicsManager.m_trackCameraTintVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackCameraTintPS);
         D3DDevice_SetVertexShaderConstant1(0x64, &pc);
         D3DDevice_SetVertexShaderConstant1(0x65, &c40);
         D3DDevice_SetVertexShaderConstant1(0x67, &c10);
@@ -286,8 +284,8 @@ void CLightVolume::SetType(int *t)
     default: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x400));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
@@ -299,7 +297,7 @@ void CLightVolume::SetType(int *t)
     if (*t == 3) {
         RwXbSetStageState(1, 0, 3);
         RwXbSetStageState(1, 1, 3);
-        g_rwXbStageTexture[1] = (char *)&g_graphicsManager + 0x890;
+        g_rwXbStageTexture[1] = g_graphicsManager.m_blurSurfaces[0];
     } else {
         g_rwXbStageTexture[1] = 0;
     }
@@ -362,13 +360,10 @@ void SetBlurPassStates()
     RwXbSetStageState(0, 4, 2);
 }
 
-// Words of CGraphicsManager that include/render/graphicsmgr.h still holds as padding (an array of
-// shader handles at 0x468 and the trail textures at 0x4AC); read through the object's address.
-#define GM_WORD(off) (*(DWORD *)((char *)&g_graphicsManager + (off)))
-
 // FUNCTION: 0x00039f60
-// Sets up the trail pass's draw state: the vertex-shader constant, the shaders, the render states
-// and the stage states of two stages (stage 0 reading the trail texture, stage 1 a bump matrix).
+// Sets up the draw state of the pass with the water's textures (the name with "Trail" is ours and wrong): the vertex-shader
+// constant, the shaders, the render states and the stage states of two stages (stage 0 the bump map of this moment, stage 1
+// "WaterFresnel" with a bump matrix).
 void SetTrailPassStates()
 {
     SConst4 constTemplate(0.0f, 0.0f, 0.5f, -0.5f);
@@ -379,9 +374,9 @@ void SetTrailPassStates()
     RwXbSetRenderState(0x43, 0x01010101);
     RwXbSetRenderState(0x93, 0);
     RwXbSetRenderState(0x3C, 0);
-    RwXbSetVertexShader(GM_WORD(0x468));
-    RwXbSetPixelShader(GM_WORD(0x46C));
-    g_rwXbStageTexture[0] = (void *)((DWORD *)((char *)&g_graphicsManager + 0x4AC))[g_graphicsManager.m_texAnimPhase];
+    RwXbSetVertexShader(g_graphicsManager.m_waterVS);
+    RwXbSetPixelShader(g_graphicsManager.m_waterPS);
+    g_rwXbStageTexture[0] = (&g_graphicsManager.m_waterTextures[1])[g_graphicsManager.m_texAnimPhase];
     RwXbSetStageState(0, 5, 2);
     RwXbSetStageState(0, 10, 0xE0000000);
     RwXbSetStageState(0, 11, 0);
@@ -391,7 +386,7 @@ void SetTrailPassStates()
     RwXbSetStageState(0, 1, 1);
     float minusOne = -1.0f;
     RwXbSetStageState(0, 6, *(RwUInt32 *)&minusOne);
-    g_rwXbStageTexture[1] = (void *)GM_WORD(0x4A8);
+    g_rwXbStageTexture[1] = g_graphicsManager.m_waterTextures[0];
     RwXbSetStageState(1, 0, 3);
     RwXbSetStageState(1, 1, 3);
     RwXbSetStageState(1, 0x16, 0);
@@ -432,8 +427,8 @@ void CLightVolume::SetTypeB(int *typeRecord)
     RwXbSetRenderState(0x43, 0x10101);
     switch (*typeRecord) {
     case 4:
-        RwXbSetVertexShader(GmShader(0x418));
-        RwXbSetPixelShader(GmShader(0x41C));
+        RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
         RwXbSetRenderStateOOL(0x97, 1);
         RwXbSetRenderStateOOL(0x3B, 1);
         g_2dBoundTexture = NULL;
@@ -445,15 +440,15 @@ void CLightVolume::SetTypeB(int *typeRecord)
         psConst.y = envColor.y;
         psConst.z = envColor.z;
         psConst.w = rec->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x410));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind10PS);
         RwXbSetRenderStateOOL(0x43, 0x1010101);
         D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
     case 3:
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x400));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         break;
     case 6: {
         CVec4 psConst;
@@ -461,8 +456,8 @@ void CLightVolume::SetTypeB(int *typeRecord)
         psConst.y = 0.0f;
         psConst.z = 0.0f;
         psConst.w = rec->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x404));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackKind6PS);
         D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
@@ -472,8 +467,8 @@ void CLightVolume::SetTypeB(int *typeRecord)
         psConst.y = 0.0f;
         psConst.z = 0.0f;
         psConst.w = rec->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x400));
+        RwXbSetVertexShader(g_graphicsManager.m_trackVS);
+        RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }

@@ -38,7 +38,7 @@ void UnregisterScoreTuning();           // 0x00192320 (score.cpp)
 void UnregisterBoostBarTuning();        // 0x0017A320
 void UnregisterRumbleTuning();          // 0x000201A0
 
-#define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8 (RwCamera *)
+#define g_rwCamera IN_OBJECT(g_graphicsManager.m_fullView.camera, 0, void **)  // 0x004D64D8 (RwCamera *)
 
 // The members of CB3Game (game/raceobj.h) that main() touches.
 struct CRaceObjMainView

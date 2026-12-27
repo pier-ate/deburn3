@@ -62,13 +62,13 @@ struct SViewConstBlock
     D3DVIEWPORT8   viewport;            // +0x100 device viewport
     char           pad118[8];
     CMatrix        texMatrix;           // +0x120 texture-projection matrix (BuildTexProjMatrix)
-    int            pos[3];              // +0x160 the render target camera's position (raw dwords)
+    int            pos[3];              // +0x160 the camera's position (raw dwords)
     int            pad16C;
-    int            field170;            // +0x170 render target field +0x84
+    int            farPlane;            // +0x170 the distance of the far plane (a float, copied as an integer)
 };
 
-// The render target description 0x40660 reads (also a CLightRig: GetShaderLighting runs on it).
-struct SRtDesc
+// The RwFrame of the view's camera: its world matrix. (The RwCamera itself is also the CLightRig that GetShaderLighting runs on.)
+struct SCameraFrame
 {
     char  pad0[0x50];
     float cam[4][4];                    // +0x50 camera matrix: right, up, at, position
@@ -80,13 +80,13 @@ struct SRtDesc
 #include "game/racers.h"
 #include "vehicle/vehiclesim.h"
 
-// Copies the render target's +0x78/+0x7C pair to the manager and refreshes its view block. Must stay an inlined helper: all
+// Copies the view's size to the manager and refreshes its view block. Must stay an inlined helper: all
 // callers in the game (0x135C7, 0x3DA87, 0x1AE7AB) have it inline in the same form.
-static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
+static __forceinline void RefreshViewBlock(CGraphicsManager *gm, const SRenderView *target)
 {
-    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
-    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
-    UpdateViewBlock(gm, (char *)gm + 0x500);
+    gm->m_viewWidth = target->width;
+    gm->m_viewHeight = target->height;
+    UpdateViewBlock(gm, gm->m_viewMatrix);
 }
 
 // FUNCTION: 0x0003d9e0
@@ -95,26 +95,25 @@ static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
 // refreshes the shader constants.
 void CGraphicsManager::RenderWater(int pass)
 {
-    char *self = (char *)this;
     BeginView(pass);
     if (pass == 0) {
         D3DVIEWPORT8 vp;
-        vp.X = *(DWORD *)(self + 0x9B0);
-        vp.Y = *(DWORD *)(self + 0x9B8);
-        vp.Width = *(DWORD *)(self + 0x9A8);
-        vp.Height = *(DWORD *)(self + 0x3C0) - *(DWORD *)(self + 0x9B8) * 2;
+        vp.X = m_safeAreaLeft;
+        vp.Y = m_safeAreaTop;
+        vp.Width = m_safeAreaWidth;
+        vp.Height = m_displayHeight - m_safeAreaTop * 2;
         vp.MinZ = 0.0f;
         vp.MaxZ = 1.0f;
         D3DDevice_SetViewport(&vp);
     }
-    char *target = *(char **)(self + 0x3B0);
-    int w = *(int *)(*(char **)(target + 0x58) + 0x68);
-    *(int *)(self + 0x9A0) = w;
-    int h = *(int *)(*(char **)(target + 0x58) + 0x6C);
-    *(int *)(self + 0x9A4) = h;
-    *(int *)(self + 0x990) = 0;
-    *(int *)(self + 0x994) = 0;
-    RefreshViewBlock(this, target);
+    const SRenderView *view = (const SRenderView *)m_currentView;
+    int windowX = *(const int *)&view->camera->viewWindowX;     // copied as integers: floats would go through an XMM register
+    *(int *)&m_viewWindowX = windowX;
+    int windowY = *(const int *)&view->camera->viewWindowY;
+    *(int *)&m_viewWindowY = windowY;
+    m_viewX = 0;
+    m_viewY = 0;
+    RefreshViewBlock(this, view);
 }
 
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
@@ -146,10 +145,9 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm);
 // order of ih and texQ and the split arm in front must stay as they are.
 void CGraphicsManager::CompositeView(const float *view)
 {
-    char *self = (char *)this;
     RestoreBackBuffer(this);
     bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_crashSceneActive;
-    g_rwXbStageTexture[0] = self + 0x890;
+    g_rwXbStageTexture[0] = m_blurSurfaces[0];
     RwXbSetStageState(0, 0, 3);
     CvStageState(0, 1, 3);
     CvStageState(1, 0, 3);
@@ -158,8 +156,8 @@ void CGraphicsManager::CompositeView(const float *view)
     RwXbSetRenderState(0x93, 0);
     RwXbSetRenderState(0x3B, 0);
     RwXbSetRenderState(0x3C, 0);
-    RwXbSetVertexShader(*(RwUInt32 *)(self + 0x494));
-    RwXbSetPixelShader(*(RwUInt32 *)(self + 0x4A4));
+    RwXbSetVertexShader(m_compositeVS);
+    RwXbSetPixelShader(m_compositePS);
     CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
     float cw = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
     c.x = 0.0f;
@@ -167,17 +165,17 @@ void CGraphicsManager::CompositeView(const float *view)
     c.z = 0.0f;
     c.w = cw;
     D3DDevice_SetPixelShaderConstant(0, &c, 1);
-    g_rwXbStageTexture[0] = self + 0x890;
-    g_rwXbStageTexture[1] = self + 0x8D8;
+    g_rwXbStageTexture[0] = m_blurSurfaces[0];
+    g_rwXbStageTexture[1] = m_blurSurfaces[3];
     int ih;
     float texH, texQ;
     if (split) {
         texH = 240.0f;
-        ih = *(int *)(self + 0x3C0) / 2;
+        ih = m_displayHeight / 2;
         texQ = 60.0f;
     } else {
         texH = 480.0f;
-        ih = *(int *)(self + 0x3C0) - *(int *)(self + 0x9B8);
+        ih = m_displayHeight - m_safeAreaTop;
         texQ = 120.0f;
     }
     RwXbFlushRenderStates();
@@ -187,45 +185,45 @@ void CGraphicsManager::CompositeView(const float *view)
         if (g_compositeParity % 2 == 0) {
             D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
             D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)m_safeAreaTop);
             D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
             D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight), (float)m_safeAreaTop);
             D3DDevice_SetVertexData2f(9, 640.0f, texH);
             D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight), (float)ih);
             D3DDevice_SetVertexData2f(9, 0.0f, texH);
             D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+            D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)ih);
         } else {
             D3DDevice_SetVertexData2f(9, 0.0f, texH);
             D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+            D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)ih);
             D3DDevice_SetVertexData2f(9, 640.0f, texH);
             D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight), (float)ih);
             D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
             D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
-            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)),
-                                      (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+            D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight),
+                                      (float)(m_displayHeight - m_safeAreaTop));
             D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
             D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
-            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+            D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)(m_displayHeight - m_safeAreaTop));
         }
         g_compositeParity++;
     } else {
         D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
         D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)m_safeAreaTop);
         D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
         D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight), (float)m_safeAreaTop);
         D3DDevice_SetVertexData2f(9, 640.0f, texH);
         D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+        D3DDevice_SetVertexData2f(0, (float)(m_displayWidth - m_safeAreaRight), (float)ih);
         D3DDevice_SetVertexData2f(9, 0.0f, texH);
         D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+        D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)ih);
     }
     EndOutOfLine();
     RwXbSetStageState(0, 0, 1);
@@ -603,7 +601,7 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 {
     CONV_STACK(gm);
     D3DSurface *backBuffer = D3DDevice_GetBackBuffer2(0);
-    D3DDevice_SetRenderTarget(backBuffer, *(D3DSurface **)((char *)gm + 0x868));
+    D3DDevice_SetRenderTarget(backBuffer, gm->m_bootDepthStencil);
     D3DResource_Release(backBuffer);
 }
 
@@ -615,7 +613,7 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out)
 {
     CONV_STACK(gm);
-    const float *size = (const float *)((const char *)gm + 0x9A0);
+    const float *size = &gm->m_viewWindowX;
     float sx = -0.5f / size[0];
     float sy = -0.5f / size[1];
     CVec4 c = cam->row[0] * sx;
@@ -681,28 +679,27 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 {
     CONV_STACK(gm);
     SViewConstBlock *b = (SViewConstBlock *)blockArg;
-    char *target = *(char **)((char *)gm + 0x3B0);
-    char *rt = *(char **)(target + 0x58);
-    const int *camPos = (const int *)(*(SRtDesc **)(rt + 4))->cam[3];
+    RwCamera *camera = ((SRenderView *)gm->m_currentView)->camera;
+    const int *camPos = (const int *)((SCameraFrame *)camera->parentFrame)->cam[3];
     for (int k = 0; k < 3; k++)
         b->pos[k] = camPos[k];
     // Must be stored through a reference: a direct store comes one instruction later.
-    int &field170 = b->field170;
-    field170 = *(int *)(rt + 0x84);
+    int &farPlane = b->farPlane;
+    farPlane = *(int *)&camera->farPlane;
     D3DDevice_GetTransform(D3DTS_VIEW, (D3DMATRIX *)b->view);
     D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)b->proj);
     D3DDevice_GetViewport(&b->viewport);
     XGMatrixMultiply((XGMATRIX *)b->viewProj, (XGMATRIX *)b->view, (XGMATRIX *)b->proj);
     XGMatrixTranspose((XGMATRIX *)b->viewProjT, (XGMATRIX *)b->viewProj);
     CMatrix cam;
-    const float (*src)[4] = (*(SRtDesc **)(rt + 4))->cam;
+    const float (*src)[4] = ((SCameraFrame *)camera->parentFrame)->cam;
     for (int i = 0; i < 4; i++) {
         cam.row[i].x = src[i][0];
         cam.row[i].y = src[i][1];
         cam.row[i].z = src[i][2];
     }
     BuildTexProjMatrix(&cam, gm, &b->texMatrix);
-    ((CLightRig *)rt)->GetShaderLighting((CShaderLighting *)((char *)gm + 0x680));
+    ((CLightRig *)camera)->GetShaderLighting((CShaderLighting *)gm->m_viewFrustum);
 }
 
 // The per-level swizzle: always on, except in a test link without the C runtime, which the XG calls crash.
@@ -1010,10 +1007,6 @@ static __forceinline void BlurBottomQuadPos(SScreenBlurVertex *q, int w, int h, 
     BlurVertex(&q[3], 0.0f, (float)h, d);
 }
 
-// An int member of the graphics manager by its offset. 0x4F8 / 0x4FC: width and height of the screen, 0x604 / 0x60C: top and height
-// of the view (the device viewport's Y and Height).
-static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
-
 // FUNCTION: 0x00041480 FeViewPassA
 // First pass of the speed blur: the back buffer is drawn into gm+0x8A8 (320x240) with four taps per pixel, shifted inward
 // (vertically only at the outer edge), so the picture is smeared towards the centre, the more the nearer a pixel is to the edge
@@ -1023,14 +1016,13 @@ void FeViewPassA(CFeViewRecord *recp)
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     CONV_ALIGN_NEED();                  // must stay: FeViewDrawPasses 0x42AD0 aligns the stack for this call
     const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
-    char *gm = (char *)&g_graphicsManager;
     // Tap k lies o<k> / p[k - 1] texels inside the edge. p0 must be a variable: it gives the copies of y0 and y1 that the game
     // makes for tap 0 (0x41868, 0x41B16).
     float p0 = 0.0f;
     float p[3];                                     // must be one array, not three floats
     float o1 = rec->tapX;
     o1 *= 3.0f;
-    p[0] = (float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2) * rec->tapY;
+    p[0] = (float)(g_graphicsManager.m_blurSourceHeight / 2) / (float)(g_graphicsManager.m_blurSourceWidth / 2) * rec->tapY;
     p[0] *= 3.0f;
     float o2 = o1 * 2.0f;
     p[1] = p[0] * 2.0f;
@@ -1039,8 +1031,8 @@ void FeViewPassA(CFeViewRecord *recp)
     float x1 = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
     float x0 = (float)g_graphicsManager.m_safeAreaLeft;
     float top = (float)g_graphicsManager.m_safeAreaTop;
-    float y0 = (float)(DWORD)BlurGmInt(0x604) + top;
-    float y1 = (float)(DWORD)BlurGmInt(0x60C) - top;
+    float y0 = (float)g_graphicsManager.m_viewport[1] + top;
+    float y1 = (float)g_graphicsManager.m_viewport[3] - top;
     float ymid = (y1 - y0) * 0.5f + top;
     float shift = (float)g_graphicsManager.m_displayWidth * 0.5f - (float)g_graphicsManager.m_displayWidth * rec->centreX;
     shift *= 0.05f;
@@ -1053,7 +1045,7 @@ void FeViewPassA(CFeViewRecord *recp)
         // One-quad variant (0x415E3..0x41851): one quad over the whole target, top taps / bottom taps,
         // diffuse alpha only (the game stores alpha << 24 without the 0xFFFFFF here).
         float lx0 = dx + x0, rx0 = dx + x1;
-        int w = BlurGmInt(0x4F8) / 2, h = BlurGmInt(0x4FC) / 2;
+        int w = g_graphicsManager.m_blurSourceWidth / 2, h = g_graphicsManager.m_blurSourceHeight / 2;
         SetBlurTap(&one[0], 0, lx0, y0 + p0);
         SetBlurTap(&one[1], 0, rx0, y0 + p0);
         SetBlurTap(&one[2], 0, rx0, y1 - p0);
@@ -1075,7 +1067,7 @@ void FeViewPassA(CFeViewRecord *recp)
         // Two quads (0x41856..0x41D26): top and bottom halves, split at the middle line.
         DWORD d = a | 0xFFFFFF;
         float lx0 = dx + x0, rx0 = dx + x1;
-        int w = BlurGmInt(0x4F8) / 2, h = BlurGmInt(0x4FC) / 2;
+        int w = g_graphicsManager.m_blurSourceWidth / 2, h = g_graphicsManager.m_blurSourceHeight / 2;
         SetBlurTap(&qa[0], 0, lx0, y0 + p0);
         SetBlurTap(&qa[1], 0, rx0, y0 + p0);
         SetBlurTap(&qa[2], 0, rx0, ymid);
@@ -1118,7 +1110,7 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DDevice_SetPixelShaderConstant(1, c[1], 1);
     D3DDevice_SetPixelShaderConstant(2, c[2], 1);
     D3DSurface *src = D3DDevice_GetBackBuffer2(0);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
+    D3DDevice_SetRenderTarget((D3DSurface *)g_graphicsManager.m_blurSurfaces[1], NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
     if (rec->oneQuad) {                 // must stay: tested again here
@@ -1148,16 +1140,16 @@ void FeViewPassB(CFeViewRecord *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
-    int w2 = BlurGmInt(0x4F8) / 2, h2i = BlurGmInt(0x4FC) / 2;
-    float hw = (float)(BlurGmInt(0x4F8) / 2);
-    float hh = (float)(BlurGmInt(0x4FC) / 2);
+    int w2 = g_graphicsManager.m_blurSourceWidth / 2, h2i = g_graphicsManager.m_blurSourceHeight / 2;
+    float hw = (float)(g_graphicsManager.m_blurSourceWidth / 2);
+    float hh = (float)(g_graphicsManager.m_blurSourceHeight / 2);
     // The tap rectangle. left and top must be variables although they are 0: they give the copies that the game makes of
     // q1, q2, hh and iu (0x420C3, 0x42444, 0x41F04, 0x42076).
     float left = 0.0f, top = 0.0f;
     float bottom = top + hh;
     float hm = bottom * 0.5f;
-    float vpH = (float)(DWORD)BlurGmInt(0x60C);
-    float vpY = (float)(DWORD)BlurGmInt(0x604);
+    float vpH = (float)g_graphicsManager.m_viewport[3];
+    float vpY = (float)g_graphicsManager.m_viewport[1];
     float ymid = vpH * 0.5f + vpY;
     float mu = rec->sizeW * 2.5f;
     float mv = rec->sizeH * 2.5f;
@@ -1239,9 +1231,9 @@ void FeViewPassB(CFeViewRecord *recp)
     D3DDevice_SetPixelShaderConstant(0, c0, 1);
     D3DDevice_SetPixelShaderConstant(1, c1, 1);
     RestoreBackBuffer(&g_graphicsManager);
-    g_rwXbStageTexture[0] = (char *)&g_graphicsManager + 0x8A8;
-    g_rwXbStageTexture[1] = (char *)&g_graphicsManager + 0x8A8;
-    g_rwXbStageTexture[2] = (char *)&g_graphicsManager + 0x8A8;
+    g_rwXbStageTexture[0] = g_graphicsManager.m_blurSurfaces[1];
+    g_rwXbStageTexture[1] = g_graphicsManager.m_blurSurfaces[1];
+    g_rwXbStageTexture[2] = g_graphicsManager.m_blurSurfaces[1];
     g_rwXbStageTexture[3] = rec->mask;
     if (rec->oneQuad) {
         RwXbDrawWithState(8, 4, (int)one, sizeof(SScreenBlurVertex));
@@ -1262,72 +1254,3 @@ void FeViewDrawPasses(CFeViewRecord *rec)
     }
 }
 
-#if 0  // an older version of RenderEnvCube above, not built
-struct CRaceState;
-class CB3World;
-extern CB3World g_world;                                          // 0x0060EA00 (app/racetask.h)
-
-// The six cube faces of 0x3FA20 (race: `stream` is the world stream, drawn by 0x1ADA40). The lobby
-// version 0x3FEE0 is RenderLobbyCube above.
-static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
-{
-    char *gm = (char *)gmObj;
-    {
-        CopyViewBlock(gm + 0x500, gm + 0x6E0);
-        *(CVec4 *)(gm + 0x660) = *(const CVec4 *)pos;
-        *(float *)(gm + 0x664) += 0.5f;
-        D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)(gm + 0x9D0));
-        memcpy(gm + 0x540, gm + 0x9D0, 0x40);                           // the device's projection, now the probe's
-        *(int *)(gm + 0x998) = 0x80;
-        *(int *)(gm + 0x99C) = 0x80;
-        *(int *)(gm + 0x990) = 0;
-        *(int *)(gm + 0x994) = 0;
-        *(float *)(gm + 0x9A0) = 1.0f;
-        *(float *)(gm + 0x9A4) = 1.0f;
-        *(int *)(gm + 0x9C4) = 0x901;
-        CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
-        window.x = 1.0f;
-        window.y = 1.0f;
-        offset.x = 0.0f;
-        offset.y = 0.0f;
-        for (int face = 0; face < 6; face++) {
-            SetCubeFaceView((SCubeProbe *)(gm + 0x9D0), (const CVec4 *)(gm + 0x660), face);
-            memcpy(gm + 0x500, gm + 0xA10, 0x40);
-            D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)(gm + 0x500));
-            BuildFrustumPlanes((CFrustumPlanes *)(gm + 0x680), *(const CMatrix *)(gm + 0xA50), window, offset, 0.1f, 200.0f);
-            XGMatrixMultiply((XGMATRIX *)(gm + 0x580), (XGMATRIX *)(gm + 0x500), (XGMATRIX *)(gm + 0x540));
-            XGMatrixTranspose((XGMATRIX *)(gm + 0x5C0), (XGMATRIX *)(gm + 0x580));
-            BuildTexProjMatrix((const CMatrix *)(gm + 0xA50), gmObj, (CMatrix *)(gm + 0x620));
-            D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-            RenderStreamCube((CWorldStream *)stream);
-            if (g_environment.m_loaded) {
-                float c[4];
-                c[0] = 0.5f;
-                c[1] = 1.0f;
-                c[2] = 1.0f;
-                c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
-                D3DDevice_SetVertexShaderConstant1(0x60, c);
-                BeginEffectPass();
-                CubeDrawEffectStrip(4);
-                CubeDrawEffectStrip(5);
-                EndEffectPass();
-            }
-            g_environment.SpawnFlareB();
-        }
-        *(int *)(gm + 0x9C4) = 0x900;
-        CopyViewBlock(gm + 0x6E0, gm + 0x500);
-        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)(gm + 0x500));
-        D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)(gm + 0x540));
-    }
-}
-
-void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
-{
-    char *gm = (char *)gmObj;
-    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
-    if (cubeFlags[0] | cubeFlags[1])
-        Mvp_CubeFaces(gmObj, pos, (char *)&g_world + 0x12ADC8 + view * 0x1CC);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
-}
-
-#endif

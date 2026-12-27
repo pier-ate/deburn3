@@ -56,8 +56,6 @@ struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DI
     float t[4][2];
 };
 
-static __forceinline int Mvp_GmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
-
 static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
 {
     v->x = x;
@@ -96,17 +94,16 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
 // scale, then pow(s, -1.25) three times; each zoomed rectangle is clamped to the safe area.
 void DrawScreenBlur(const float *p)
 {
-    char *gm = (char *)&g_graphicsManager;
-    int hw = Mvp_GmInt(0x4F8) / 2, hh = Mvp_GmInt(0x4FC) / 2;
+    int hw = g_graphicsManager.m_blurSourceWidth / 2, hh = g_graphicsManager.m_blurSourceHeight / 2;
     // the safe area; right must stay first
-    float right = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    float left = (float)Mvp_GmInt(0x9B0);
-    float ym = (float)Mvp_GmInt(0x9B8);
-    float top = (float)(DWORD)Mvp_GmInt(0x604) + ym;
-    float bottom = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    float right = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
+    float left = (float)g_graphicsManager.m_safeAreaLeft;
+    float ym = (float)g_graphicsManager.m_safeAreaTop;
+    float top = (float)g_graphicsManager.m_viewport[1] + ym;
+    float bottom = (float)g_graphicsManager.m_viewport[3] - ym;
     BLOCK_BORDER(safeArea);             // ONLY-MATCHING: keeps the arithmetic of the taps from moving up
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    CVec2 size((float)Mvp_GmInt(0x4F8), (float)Mvp_GmInt(0x4FC));
+    CVec2 size((float)g_graphicsManager.m_blurSourceWidth, (float)g_graphicsManager.m_blurSourceHeight);
     CVec2 c(p[4], p[5]);
     CVec2 s(p[6], p[7]);
     c.x *= size.x;
@@ -136,7 +133,7 @@ void DrawScreenBlur(const float *p)
     D3DDevice_SetPixelShaderConstant(1, c1, 1);
     D3DDevice_SetPixelShaderConstant(2, c2, 1);
     D3DSurface *src = D3DDevice_GetBackBuffer2(0);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
+    D3DDevice_SetRenderTarget((D3DSurface *)g_graphicsManager.m_blurSurfaces[1], NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
     RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
@@ -168,9 +165,8 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
 // four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
 void DrawScreenBlur2(const float *p)
 {
-    char *gm = (char *)&g_graphicsManager;
     double k = powf(-1.1f, 3.0f);
-    float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
+    float hw = (float)(g_graphicsManager.m_blurSourceWidth / 2), hh = (float)(g_graphicsManager.m_blurSourceHeight / 2);
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
     CVec2 c(p[4], p[5]);
     CVec2 s(p[6], p[7]);
@@ -182,24 +178,24 @@ void DrawScreenBlur2(const float *p)
     SetBlurTap(v, 2, c, hw, hh, s, k);
     SetBlurTap(v, 3, c, hw, hh, s, k);
     // the safe rectangle; must stay written out field by field, without locals for its edges
-    float ym = (float)Mvp_GmInt(0x9B8);
-    v[0].x = (float)Mvp_GmInt(0x9B0);
-    v[0].y = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    float ym = (float)g_graphicsManager.m_safeAreaTop;
+    v[0].x = (float)g_graphicsManager.m_safeAreaLeft;
+    v[0].y = (float)g_graphicsManager.m_viewport[1] + ym;
     v[0].z = 0.0f;
     v[0].rhw = 1.0f;
     v[0].diffuse = diffuse;
-    v[1].x = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    v[1].y = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    v[1].x = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
+    v[1].y = (float)g_graphicsManager.m_viewport[1] + ym;
     v[1].z = 0.0f;
     v[1].rhw = 1.0f;
     v[1].diffuse = diffuse;
-    v[2].x = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    v[2].y = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    v[2].x = (float)g_graphicsManager.m_displayWidth - (float)g_graphicsManager.m_safeAreaRight;
+    v[2].y = (float)g_graphicsManager.m_viewport[3] - ym;
     v[2].z = 0.0f;
     v[2].rhw = 1.0f;
     v[2].diffuse = diffuse;
-    v[3].x = (float)Mvp_GmInt(0x9B0);
-    v[3].y = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    v[3].x = (float)g_graphicsManager.m_safeAreaLeft;
+    v[3].y = (float)g_graphicsManager.m_viewport[3] - ym;
     v[3].z = 0.0f;
     v[3].rhw = 1.0f;
     v[3].diffuse = diffuse;
@@ -213,7 +209,7 @@ void DrawScreenBlur2(const float *p)
     D3DDevice_SetPixelShaderConstant(1, c1, 1);
     RestoreBackBuffer(&g_graphicsManager);
     for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = gm + 0x8A8;
+        g_rwXbStageTexture[s] = g_graphicsManager.m_blurSurfaces[1];
     RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
     SetPlainTexturedPassStates();
 }

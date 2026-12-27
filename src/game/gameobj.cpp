@@ -1086,7 +1086,7 @@ void CB3Game::Update()
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     g_graphicsManager.m_feClearedFlag = false;
-    RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
+    RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
     reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->m_cutThisFrame = false;    // +0x295C6
     reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->m_cutThisFrame = false;    // +0x2A216
 }

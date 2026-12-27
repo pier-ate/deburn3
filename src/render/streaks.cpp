@@ -152,9 +152,6 @@ struct CStreakUV { float u, v; };       // the vertex's texture coordinates as a
 CStreakVertex g_streakVerts[3580 * 4];  // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
 
-// g_graphicsManager fields without a name yet.
-#define STREAK_GM(T, off) (*(T *)((char *)&g_graphicsManager + (off)))
-
 static __forceinline unsigned int StreakPackColour(float r, float a, float g, float b)
 {
     int ia = FloatToInt(a);             // alpha is converted first, and lands above the red byte
@@ -251,16 +248,18 @@ void CStreak::DrawList(CStreakList *list)
     float t, a;                         // t: third LerpCall argument of every arm; a: spin angle of the four spinning modes
     CStreakViewCameraView *view = (CStreakViewCameraView *)g_graphicsManager.m_currentView;
     CStreakRwCameraView *cam = view->camera;
-    proj = STREAK_GM(CMatrix, 0x620);   // must be an assignment, not an initialiser (world too)
-    CVec2 g = *(const CVec2 *)&STREAK_GM(float, 0x9A0);
+    // m_texProjMatrix. ONLY-MATCHING: by its offset (the member's name turns a product further down round), and an assignment, not
+    // an initialiser (world too).
+    proj = *(CMatrix *)((char *)&g_graphicsManager + 0x620);
+    CVec2 g = *(const CVec2 *)&g_graphicsManager.m_viewWindowX;
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
     float invX = inv2.x;
     float zmin = MaxF(view->nearClip, s->nearFadeStart * invX * 1.25f);
     float zmax = MinF(((CStreakViewCameraView *)g_graphicsManager.m_currentView)->farClip, s->farLimit * invX);
     float nearRange = 1.0f / (s->nearFadeRange * invX);
     float farRange = 1.0f / (s->farFadeRange * invX);
-    float W = (float)STREAK_GM(int, 0x998);
-    float H = (float)STREAK_GM(int, 0x99C);
+    float W = (float)g_graphicsManager.m_viewWidth;
+    float H = (float)g_graphicsManager.m_viewHeight;
     float gx = g.x;
     float gy = g.y;
     float half = s->maxPixelSize * 0.5f;
@@ -346,7 +345,7 @@ void CStreak::DrawList(CStreakList *list)
             off[2].y = sz.y;
             off[3].x = sz.x;
             off[3].y = 0.0f - sz.y;
-            world = STREAK_GM(CMatrix, 0x500);
+            world = *(CMatrix *)((char *)&g_graphicsManager + 0x500);   // m_viewMatrix; ONLY-MATCHING: as proj above
 
             __m128 rot[4];                      // corner directions of case 4 / lobes of case 5
             CVec4 *r = (CVec4 *)rot;

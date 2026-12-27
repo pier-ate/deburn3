@@ -23,12 +23,6 @@ extern CLightVolume g_lightVolume;                  // 0x00549E50
 struct CSnapSession;
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 
-template <typename T>
-static __forceinline T &F(const void *base, int offset)
-{
-    return *(T *)((char *)base + offset);
-}
-
 // FUNCTION: 0x0003A840
 // Draws `count` instances of the volume's mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (rangeMode 1:
 // only within near, 2: only beyond near; always within far), unless `all` also a test for being in front of the eye (view
@@ -36,13 +30,12 @@ static __forceinline T &F(const void *base, int offset)
 // view-projection gm+0x5C0 goes to the vertex shader. The products must stay an array, a[4], with this sum.
 void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all)
 {
-    const char *gm = (const char *)&g_graphicsManager;
     CVec4 negDir;
     {
-        CVec4 dir = F<CVec4>(gm, 0x690);
+        CVec4 dir = ((const CVec4 *)g_graphicsManager.m_viewFrustum)[1];
         negDir = -dir;
     }
-    CVec4 eye = F<CVec4>(gm, 0x660);
+    CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
     int n = count;
     if (n <= 0)
         return;
@@ -67,7 +60,7 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
         M.row[3].w = 1.0f;
         CVec4 out[4];
         for (int i = 0; i < 4; i++) {
-            const CVec4 &vp = F<CVec4>(gm, 0x5C0 + i * 16);
+            const CVec4 &vp = ((const CVec4 *)g_graphicsManager.m_shadowConst)[i];
             __m128 a[4];
             a[0] = _mm_mul_ps(M.row[0].v, vp.v);
             a[1] = _mm_mul_ps(M.row[1].v, vp.v);
@@ -78,8 +71,8 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
         }
         // Must stay the public call, here and in the Lit draw below: the direct one changes 0x38200.
         D3DDevice_SetVertexShaderConstant(16, out, 4);
-        const char *vb = (const char *)lv->vertexBuffer;
-        LightDraw(6, F<int>(vb, 0xC), F<int>(vb, 0x10));
+        const SMeshBuffer *vb = (const SMeshBuffer *)lv->vertexBuffer;
+        LightDraw(6, vb->count, vb->indices);
     }
 }
 
@@ -137,8 +130,7 @@ static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, co
 // Must stay: C copied in both arms of hasMatrix, three separate axes, litZ and litY named in front of lit.
 void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
 {
-    const char *gm = (const char *)&g_graphicsManager;
-    const float *eye = (const float *)(gm + 0x660);
+    const float *eye = g_graphicsManager.m_eye;
     int n = count;
     if (n <= 0)
         return;
@@ -180,7 +172,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         if (!all) {
             CVec4 corners[8];
             TransformPointsForced(&C, corners, lv->corners, 8);
-            if (!FrustumTest((void *)(gm + 0x680), corners))
+            if (!FrustumTest((void *)g_graphicsManager.m_viewFrustum, corners))
                 continue;
         }
         CMatrix W;
@@ -194,11 +186,11 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         W.row[1].w = 0.0f;
         W.row[2].w = 0.0f;
         W.row[3].w = 1.0f;
-        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)(gm + 0x580));
+        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)g_graphicsManager.m_shadowMatrix);
         XGMatrixTranspose(&P, &P);
         D3DDevice_SetVertexShaderConstant(16, &P, 4);
         if (*lv->type == 9) {
-            CVec4 light = *(const CVec4 *)((const char *)&g_environment + 0xB0 + F<int>(&g_environment, 0x130) * 0x40);
+            CVec4 light = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             CVec4 xAxis;
             CVec4 yAxis;
             CVec4 zAxis;
@@ -236,7 +228,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
             float pc[4] = { M.row[0].w, M.row[1].w, M.row[2].w, 0.0f };
             D3DDevice_SetPixelShaderConstant(2, pc, 1);
         }
-        const char *vb = (const char *)lv->vertexBuffer;
-        LightDraw(6, F<int>(vb, 0xC), F<int>(vb, 0x10));
+        const SMeshBuffer *vb = (const SMeshBuffer *)lv->vertexBuffer;
+        LightDraw(6, vb->count, vb->indices);
     }
 }

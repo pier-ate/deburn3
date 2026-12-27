@@ -50,8 +50,10 @@ inline float UnplacedConstants62(float r)
 #include "track/texdict.h"
 #include "rw/rwcore.h"
 #include "cg1/packedtexture.h"
+#include "physics/cardamage.h"            // SCarDamage
 #include "audio/enginesoundcfg.h"
 #include "cg1/rendertarget.h"
+#include "cg1/viewcamera.h"
 #include "audio/soundmgr.h"          // g_audioTime
 #include <xgmath.h>
 #include <xmmintrin.h>
@@ -137,18 +139,17 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
 }
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct CModelBlurState;
-template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
 
-static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, unsigned short arg)
+static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, SModelDrawState *state, int pass, unsigned short mask, unsigned short arg)
 {
     DrawBlurParts((CGraphicsManager *)state, (pass == 1) ? 2 : 0, view, set, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
 }
 
 // Must stay a wrapper: a direct call from DrawModelAtLod changes how DrawBlurPartsSkinned 0x31E70 takes its matrix.
-static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
+static __forceinline void SkinnedDraw(const CMatrix *view, int count, SModelDrawState *state, int unused1, SBlurSet *set,
                                       float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices)
 {
-    DrawBlurPartsSkinned(gm, unused1, view, count, set, unused2, mask, arg, matrices);
+    DrawBlurPartsSkinned((CGraphicsManager *)state, unused1, view, count, set, unused2, mask, arg, matrices);
 }
 
 // The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =
@@ -181,8 +182,7 @@ static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// One LOD of a drawn model as its part sets; the attached parts a block lists at +0x1024; a skinned panel's two matrices.
-struct SDrawLod { SBlurSet *body; SBlurSet *panels[6]; SBlurSet *wheels[3]; SBlurSet *attached[1]; };
+// The attached parts a block lists at +0x1024; a skinned panel's two matrices.
 struct SAttach { char pad00[0xC]; signed char kind; char pad0D[3]; CMatrix m; };
 struct SAttachList { signed char count; char pad01[7]; SAttach *items; };
 struct SMatrixPair { CMatrix m[2]; };
@@ -191,29 +191,28 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
 // FUNCTION: 0x000303d0
 // Draws a car model at the level of detail nearest to `lod` that it has: the body, the panels (farthest first), the wheels
 // (three meshes, chosen by the spin) and the attached parts, or the car's parts that fly about on their own.
-// The records have no struct yet; MvpF reads them by offset:
-//   placement = car+0x10: matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette, +0x5B visible;
-//   block = car+0x90: wheel matrices, +0x180 panel matrices, +0x4AC / +0x4B2 wheel / panel states, +0x4E8 wheel spin, +0x500
-//   skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022 / +0x1023 parts are off, +0x1024 list of attached parts.
+// placement is the car's SCarPlacement, block its SCarDamage: body[] = the wheels' matrices, partBase[] = the panels',
+// partResult[] the skin matrices of a dented body, partPairA[] those of a dented panel.
 // Must stay: fields and loop limits read again at each use, one counter `i` for all loops, products assigned to locals.
 void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, void *block, int lod)
 {
-#define state ((char *)stateArg)
-#define blk ((char *)block)
-#define pl ((char *)placement)
+#define state ((SModelDrawState *)stateArg)
+#define blk ((SCarDamage *)block)
+#define pl ((SCarPlacement *)placement)
+#define anyPartOff (blk->partFlags[6])                              // +0x1022 PrepareTrafficView's result
     // model must stay in front of i
-    char *model = MvpF<char *>(pl, 0x40);
+    SLoadedModel *model = pl->model;
     int i = 0;
-    unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
-    MvpF<void *>(state, 0x370) = &g_blurTabA;
-    MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
+    unsigned short arg = (unsigned char)(pl->passMask & 0xFC);
+    state->tune = (SBlurTuneTab *)&g_blurTabA;
+    state->palette = pl->palette;
     CMatrix M;
     M = *placement;
-    if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
+    if (!pl->visible && !anyPartOff)
         return;
-    char **lods = (char **)(model + 0x4C);                          // the nearest present LOD, then the nearest lower one
-    char **slot = &lods[lod];
-    char *lo = *slot;
+    SModelBlurFile **lods = model->blur;                            // the nearest present LOD, then the nearest lower one
+    SModelBlurFile **slot = &lods[lod];
+    SModelBlurFile *lo = *slot;
     while (!lo && lod < 4) {
         lo = *++slot;
         lod++;
@@ -226,13 +225,13 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         }                                                            // (the game does not test for "no LOD at all")
     }
 
-    const SDrawLod *sets = (const SDrawLod *)lo;
+    const SModelBlurFile *sets = lo;
     {
         float c = 1.0f, scale = 1.0f;
-        if (MvpF<char>(blk, 0x101B))
-            c = 1.0f - MvpF<float>(blk, 0x370) * 0.6f;
-        if (MvpF<unsigned char>(blk, 0x1015) & 0x10) {
-            float t = g_worldTime - MvpF<float>(blk, 0x100C);
+        if (blk->deformed)
+            c = 1.0f - blk->fx.m_070 * 0.6f;
+        if (blk->pending & 0x10) {
+            float t = g_worldTime - blk->partTargetTime;
             if (t > 0.4f) {
                 scale = 0.25f;
                 c *= 0.1f;
@@ -243,64 +242,63 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         }
         SetBlurGeometry((const SBlurGeometrySrc *)pl, (SBlurGeometry *)lo, c, scale);
     }
-    char *pal = MvpF<char *>(model, 0x60);
-    int idx = MvpF<signed char>(pl, 0x59);
+    CPackedTexture *pal = model->tex;                               // a car's texture has its paints in place of the surfaces
+    int idx = pl->palette;
     if (pal) {
-        MvpF<char *>(state, 0x334) = pal;
-        if (idx <MvpF<unsigned char>(pal, 0x69))
-            D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14 + idx * 4));
+        state->textures[0] = (CTexture *)pal;
+        if (idx < pal->m_numSurfaces)
+            D3DDevice_SetPalette(0, (D3DPalette *)pal->m_surfaces[idx]);
         else
-            D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14));
+            D3DDevice_SetPalette(0, (D3DPalette *)pal->m_surfaces[0]);
     } else {
-        MvpF<char *>(state, 0x334) = 0;
+        state->textures[0] = 0;
     }
-    SetPartMode(MvpF<SBlurSet *>(lo, 0), MvpF<unsigned char>(blk, 0x1014));
+    SetPartMode(lo->mainSet, blk->level);
     CMatrix rot;
-    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
+    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisZ, pl->rollSin, pl->rollCos);
     CMatrix T;
     T = MatMul(rot, M);
-    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
+    rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisX, pl->pitchSin, pl->pitchCos);
     T = MatMul(rot, T);
     M = T;
-    if (MvpF<signed char>(pl, 0x5B)) {
+    if (pl->visible) {
 #ifdef B3_MVP_CAR_CULL_WORKAROUND
         RwXbSetRenderState(0x93, 0);
 #else
-        if (MvpF<char>(state, 0x375))
+        if (state->cullCCW)
             SetRenderStateInline(0x93, 0x901);
         else
             SetRenderStateInline(0x93, 0x900);
 #endif
-        if (MvpF<char>(blk, 0x101B))
-            SkinnedDraw(&M, 8, (CGraphicsManager *)state, (MvpF<signed char>(pl, 0x5B) == 1) ? 2 : 0,
-                        MvpF<SBlurSet *>(lo, 0), 1.0f, 0xFF, arg, (const CMatrix *)(blk + 0x500));
+        if (blk->deformed)
+            SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, arg, blk->partResult);
         else
-            Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, MvpF<signed char>(pl, 0x5B), 0x3FF, arg);
+            Mvp_DrawParts(&M, &lo->set60, state, pl->visible, 0x3FF, arg);
     }
-    if (MvpF<char>(state, 0x375))                                   // (cull off either way round: the game tests the flag again)
+    if (state->cullCCW)                                             // (cull off either way round: the game tests the flag again)
         SetRenderStateInline(0x93, 0);
     else
         SetRenderStateInline(0x93, 0);
-    if (MvpF<char>(blk, 0x101B)) {
-        const CMatrix *viewMatrix = MvpF<CMatrix *>(g_graphicsManager.m_currentView, 0x68);
+    if (blk->deformed) {
+        const CMatrix *viewMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
         const CVec4 cam = viewMatrix->row[3];
         CMatrix parts[6];
         float dist[6];
         signed char order[6];
-        for (i = 0; i < MvpF<signed char>(model, 0xC); i++) {
-            const CMatrix *src = &((const CMatrix *)(blk + 0x180))[i];
-            if (MvpF<signed char>(blk, 0x4B2 + i) >= 3)
+        for (i = 0; i < model->numPanels; i++) {
+            const CMatrix *src = &blk->partBase[i];
+            if ((signed char)blk->partState[i] >= 3)
                 parts[i] = *src;
             else
                 parts[i] = MatMul(*src, M);
         }
-        for (i = 0; i < MvpF<signed char>(model, 0xC); i++) {
+        for (i = 0; i < model->numPanels; i++) {
             CVec4 d(_mm_sub_ps(parts[i].row[3].v, cam.v));
             dist[i] = LengthSq(d);
             order[i] = (signed char)i;
         }
-        for (i = 0; i < MvpF<signed char>(model, 0xC); i++)         // farthest first
-            for (int j = i + 1; j < MvpF<signed char>(model, 0xC); j++)
+        for (i = 0; i < model->numPanels; i++)         // farthest first
+            for (int j = i + 1; j < model->numPanels; j++)
                 if (dist[j] > dist[i]) {
                     float f = dist[i];
                     signed char o = order[i];
@@ -309,66 +307,65 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
                     dist[j] = f;
                     order[j] = o;
                 }
-        for (i = 0; i < MvpF<signed char>(model, 0xC); i++) {
+        for (i = 0; i < model->numPanels; i++) {
             int idx = order[i];
             int pass;
-            switch (MvpF<signed char>(blk, 0x4B2 + idx)) {
+            switch ((signed char)blk->partState[idx]) {
             case 3:
                 pass = 1;
                 break;
             case 4:
                 continue;
             default:
-                pass = MvpF<signed char>(pl, 0x5B);
+                pass = pl->visible;
                 break;
             }
-            SetPartMode(sets->panels[idx], MvpF<unsigned char>(blk, 0x1014));
+            SetPartMode(sets->setsA[idx], blk->level);
             if (!pass)
                 continue;
-            if (MvpF<char>(blk, 0x101C + idx))
-                SkinnedDraw(&parts[idx], 2, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, sets->panels[idx], 1.0f, 0x3FF, arg,
-                            ((const SMatrixPair *)(blk + 0x900))[idx].m);
+            if (blk->partFlags[idx])
+                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->setsA[idx], 1.0f, 0x3FF, arg,
+                            ((const SMatrixPair *)blk->partPairA)[idx].m);
             else
-                Mvp_DrawParts(&parts[idx], sets->panels[idx], state, pass, 0x3FF, arg);
+                Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, arg);
         }
-        if (MvpF<signed char>(pl, 0x5B)) {
+        if (pl->visible) {
             M = T;
-            if (MvpF<char>(blk, 0x101B))
-                SkinnedDraw(&M, 8, (CGraphicsManager *)state, (MvpF<signed char>(pl, 0x5B) == 1) ? 2 : 0,
-                            MvpF<SBlurSet *>(lo, 0), 1.0f, 0x300, arg, (const CMatrix *)(blk + 0x500));
+            if (blk->deformed)
+                SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, arg, blk->partResult);
             else
-                Mvp_DrawParts(&M, MvpF<SBlurSet *>(lo, 0), state, MvpF<signed char>(pl, 0x5B), 0x300, arg);
+                Mvp_DrawParts(&M, lo->mainSet, state, pl->visible, 0x300, arg);
         }
     }
     // Wheels: the plain placement, each wheel's blur set chosen by its spin.
     M = *placement;
-    for (i = 0; i < MvpF<signed char>(model, 0xD); i++) {
+    for (i = 0; i < model->numWheels; i++) {
         int sel = 0;
-        int pass = MvpF<signed char>(pl, 0x5B);
+        int pass = pl->visible;
         CMatrix W;
-        W = ((const CMatrix *)blk)[i];
-        if (MvpF<char>(blk, 0x4AC + i) == 3)
+        W = blk->body[i];
+        if (blk->wheelState[i] == 3)
             pass = 1;
         else
             W = MatMul(W, M);
-        const float *spin = &MvpF<float>(blk, 0x4E8 + i * 4);
-        if (Abs(*spin) > 50.0f && MvpF<void *>(lo, 0x24))
+        const float *spin = &((const float *)&blk->pad4d0[0x18])[i];    // +0x4E8 per wheel
+        if (Abs(*spin) > 50.0f && lo->setsB[2])
             sel = 2;
-        else if (Abs(*spin) > 25.0f && MvpF<void *>(lo, 0x20))
+        else if (Abs(*spin) > 25.0f && lo->setsB[1])
             sel = 1;
         if (pass)
-            Mvp_DrawParts(&W, sets->wheels[sel], state, pass, 0x3FF, arg);
+            Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, arg);
     }
-    if (!MvpF<void *>(model, 0x16C0))
+    if (!model->list16c0)
         return;
-    int attPass = MvpF<signed char>(pl, 0x5B);
+    int attPass = pl->visible;
     CMatrix W;
-    if (MvpF<char>(blk, 0x1023) != 1 && !MvpF<char>(blk, 0x1022)) {
+    if (blk->m_1023 != 1 && !anyPartOff) {
         if (!attPass)
             return;
-        for (i = 0; i < MvpF<SAttachList *>(blk, 0x1024)->count; i++) {
-            W = MatMul(MvpF<SAttachList *>(blk, 0x1024)->items[i].m, M);
-            Mvp_DrawParts(&W, sets->attached[MvpF<SAttachList *>(blk, 0x1024)->items[i].kind], state, attPass, 0x3FF, arg);
+        for (i = 0; i < ((SAttachList *)blk->looseParts)->count; i++) {
+            W = MatMul(((SAttachList *)blk->looseParts)->items[i].m, M);
+            Mvp_DrawParts(&W, sets->setsC[((SAttachList *)blk->looseParts)->items[i].kind], state, attPass, 0x3FF, arg);
         }
     } else {
         // The car's detached parts live in the car manager's part pool: draw the ones this block owns.
@@ -377,13 +374,14 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
             SPartPoolEntry *p = &pool->m_parts[i];
             if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {
                 W = *p->m_matrix;
-                Mvp_DrawParts(&W, sets->attached[MvpF<SAttachList *>(blk, 0x1024)->items[p->m_part].kind], state, 1, 0x3FF, arg);
+                Mvp_DrawParts(&W, sets->setsC[((SAttachList *)blk->looseParts)->items[p->m_part].kind], state, 1, 0x3FF, arg);
             }
         }
     }
 #undef state
 #undef blk
 #undef pl
+#undef anyPartOff
 }
 
 // SBlurSet::Relocate's body for one table entry, inlined three times by RelocateBlurFile.
@@ -425,38 +423,6 @@ static __forceinline void RelocateSetInline(SBlurSet *set)
         e->off_c += (int)e;
     }
 }
-
-// A blur file as the model loader sees it: SBlurFile plus the tail that FixupLoadedModel relocates.
-struct SModelBlurFile : SBlurFile
-{
-    struct SData
-    {
-        unsigned int flags;             // +0x48 / +0x54 (bits 16-18: memory type)
-        unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
-        char         pad[4];
-    } blob[2];
-    SBlurSet     set60;                 // +0x60 embedded set
-};
-
-// A loaded model block (0x1C8E20 / 0x31010 / 0x159470 turn the offsets of its parts into pointers).
-struct SLoadedModel
-{
-    char          pad00[0x4C];
-    SModelBlurFile *blur[5];            // +0x4C
-    CPackedTexture *tex;                // +0x60
-    SBlurSet       *setA;               // +0x64
-    SBlurSet       *setB;               // +0x68
-    char          pad6c[0x1060 - 0x6C];
-    int           tab1060[5];           // +0x1060 offsets from +0x1060
-    char          pad1074[0x1664 - 0x1074];
-    int           tab1664[3][6];        // +0x1664
-    char          pad16ac[0x16c0 - 0x16AC];
-    char         *list16c0;             // +0x16C0
-    char         *p16c4;                // +0x16C4
-    signed char   count16c8;            // +0x16C8
-    char          pad16c9[0x16dc - 0x16C9];
-    CEngineSoundCfg *cfg[2];            // +0x16DC
-};
 
 static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
 {

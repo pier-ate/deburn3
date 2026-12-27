@@ -35,6 +35,7 @@
 #include "track/texdict.h"
 #include "rw/rwcore.h"
 #include "cg1/packedtexture.h"
+#include "physics/cardamage.h"            // SCarDamage
 #include "audio/enginesoundcfg.h"
 #include "cg1/rendertarget.h"
 #include "audio/soundmgr.h"          // g_audioTime
@@ -190,34 +191,35 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
 }
 
 // FUNCTION: 0x000314f0
-// Traffic car draw prep (view = the car's draw view at car+0x1360, flag block = car+0x13E0): the
-// frustum test of the view's bounding sphere (view+0x30, radius = model+0x14) goes to view+0x5B, and the flag
-// block's byte +0x1022 says whether any of the model's wheels (+0x4B2 list, count model+0xC) or parts (+0x4AC
-// list, count model+0xD) shows state 3. Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
+// Prepares a traffic car for drawing (view = its SCarPlacement at car+0x1360, flags = its SCarDamage at car+0x13E0): works out
+// whether its bounding sphere is in the view, and whether any of its panels or wheels has come off (state 3).
+// Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
 void __stdcall PrepareTrafficView(char *view, char *flags)
 {
-    char *model = *(char **)(view + 0x40);
+    SCarPlacement *placement = (SCarPlacement *)view;
+    SCarDamage *damage = (SCarDamage *)flags;
+    SLoadedModel *model = placement->model;
     CVec4 sphere;
-    sphere.x = *(float *)(view + 0x30);
-    sphere.y = *(float *)(view + 0x34);
-    sphere.z = *(float *)(view + 0x38);
-    sphere.w = *(float *)(model + 0x14);
-    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)((char *)&g_graphicsManager + 0x680));
+    sphere.x = placement->matrix.row[3].x;
+    sphere.y = placement->matrix.row[3].y;
+    sphere.z = placement->matrix.row[3].z;
+    sphere.w = model->radius;
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_graphicsManager.m_viewFrustum);
     unsigned char any = 0;
-    for (int j = 0; j < *(signed char *)(model + 0xC); j++) {
-        if (flags[0x4B2 + j] == 3) {
+    for (int j = 0; j < model->numPanels; j++) {
+        if (damage->partState[j] == 3) {
             any = 1;
             break;
         }
     }
-    for (int j = 0; j < *(signed char *)(model + 0xD); j++) {
-        if (flags[0x4AC + j] == 3) {
+    for (int j = 0; j < model->numWheels; j++) {
+        if (damage->wheelState[j] == 3) {
             any = 1;
             break;
         }
     }
-    view[0x5B] = vis;
-    flags[0x1022] = any;
+    placement->visible = vis;
+    damage->partFlags[6] = any;         // +0x1022 read by DrawModelAtLod 0x303D0
 }
 
 // FUNCTION: 0x000315c0
@@ -228,7 +230,7 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
 {
     CMatrix m;
     g_blurConst = constant;
-    const CMatrix *p = BuildBlurMatrix(&m, 0x5C + (const char *) src);
+    const CMatrix *p = BuildBlurMatrix(&m, ((const SCarPlacement *)src)->light);
     CMatrix t;
     t = *p;
     CVec4 r3 = t.row[3] * scale;
@@ -240,37 +242,30 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
     m.row[2].v = r2.v;
     m.row[3].v = r3.v;
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
-    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *) geo + 0x48), 0x18);
-    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *) geo + 0x54), 8);
+    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&((SModelBlurFile *)geo)->blob[0], 0x18);
+    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&((SModelBlurFile *)geo)->blob[1], 8);
 }
 
-// The block 0x31690 fills: four of the graphics manager's textures copied to +0x338 (g_modelBlurState, 0x004D6C90);
-// DrawPart takes a part's texture from it.
-struct SModelBlurLights
-{
-    char  pad0[0x338];
-    DWORD lights[4];                                    // +0x338
-};
 extern void *g_blurStageTex;                            // 0x004D6C00
 
 // FUNCTION: 0x00031690
-// Sets the render and texture-stage states of the model-blur pass, loads the manager's colour
-// block into vertex shader constant 0x6C and copies four of its words into the lights block.
+// Prepares the drawing of cars: the render and texture-stage states, the eye in vertex shader constant 0x6C, and the textures of
+// the underside and the glass in the draw state (blurLights is the SModelDrawState).
 void SetupModelBlur(SModelBlurLights *blurLights)
 {
-    CVec4 blurColour = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
     RwXbSetRenderState(0x3B, 0);
     RwXbSetRenderState(0x3C, 0);
     RwXbSetRenderState(0x40, 1);
     g_rwXbStageTexture[1] = g_blurStageTex;
-    D3DDevice_SetVertexShaderConstant1(0x6C, &blurColour);
+    D3DDevice_SetVertexShaderConstant1(0x6C, &eye);
     RwXbSetStageState(1, 0, 3);
     RwXbSetStageState(1, 1, 3);
-    const DWORD *manager = (const DWORD *)&g_graphicsManager;
-    blurLights->lights[0] = manager[0x44 / 4];
-    blurLights->lights[1] = manager[0x38 / 4];
-    blurLights->lights[2] = manager[0x3C / 4];
-    blurLights->lights[3] = manager[0x40 / 4];
+    SModelDrawState *state = (SModelDrawState *)blurLights;
+    state->textures[1] = g_graphicsManager.m_undersideTexture;
+    state->textures[2] = g_graphicsManager.m_glassTextures[0];
+    state->textures[3] = g_graphicsManager.m_glassTextures[1];
+    state->textures[4] = g_graphicsManager.m_glassTextures[2];
 }
 
 // 0x0034C750, from d3d8ltcg.lib; not in the XDK's headers. The name and the namespace must stay: the linker finds it by them.
@@ -281,17 +276,17 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 // states back to the plain (untextured) defaults after the radial blur pass.
 void ResetBlurDeviceState()
 {
-    char *device = (char *)D3D__pDevice;    // 0x0035FB48
+    SD3DDeviceIndices *device = (SD3DDeviceIndices *)D3D__pDevice;      // 0x0035FB48
     // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;
     // the decrement is tested in place to match the game's code).
-    unsigned int *indexBuffer = *(unsigned int **)(device + 0xf98);
+    unsigned int *indexBuffer = device->indexBuffer;
     if (indexBuffer) {
-        indexBuffer[2] = *(unsigned int *)(device + 0x2c);
-        unsigned int *boundBuffer = *(unsigned int **)(device + 0xf98);
+        indexBuffer[2] = device->time;
+        unsigned int *boundBuffer = device->indexBuffer;
         if (((*boundBuffer -= 0x80000) & 0x78ffff) == 0)
             D3D::DestroyResource((D3DResource *)boundBuffer);
     }
-    *(unsigned int *)(device + 0xf98) = 0;
+    device->indexBuffer = 0;
     D3DDevice_SetStreamSource(0, NULL, 0);
     D3DDevice_SetStreamSource(1, NULL, 0);
     g_rwXbStageTexture[0] = NULL;
@@ -313,7 +308,7 @@ void SetBlurConstants(const CMatrix *view)
     viewMatrix[8] = view->row[2].x;  viewMatrix[9] = view->row[2].y;  viewMatrix[10] = view->row[2].z; viewMatrix[11] = 0.0f;
     viewMatrix[12] = view->row[3].x; viewMatrix[13] = view->row[3].y; viewMatrix[14] = view->row[3].z; viewMatrix[15] = 1.0f;
     XGMATRIX viewProduct;
-    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)g_graphicsManager.m_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)viewMatrix, (const XGMATRIX *)viewMatrix);
     XGMatrixTranspose(&viewProduct, &viewProduct);
     D3DDevice_SetVertexShaderConstant4(0x70, &viewProduct);
@@ -323,33 +318,23 @@ void SetBlurConstants(const CMatrix *view)
 extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
 void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (game/gameobj.cpp)
 
-// The tuning block the graphics manager points to at +0x370.
-struct SBlurTuneTab
-{
-    char  pad0[8];
-    float c[8];                         // +0x08
-    float a[8];                         // +0x28
-    float b[8];                         // +0x48
-    float f68, f6c;                     // +0x68, +0x6C
-};
-
 // FUNCTION: 0x00031ab0
 // Draws one part of a mesh: binds its texture, picks the pixel shader and constants by the part's pass mask (arg = the pass
 // mask being drawn). Parts with a bit of 0x300 are drawn twice: first with the alpha part->f4 (probably the glass itself),
 // then with a reflection.
 void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
 {
-    char *gm = (char *)gmObj;
-    CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
+    SModelDrawState *state = (SModelDrawState *)gmObj;
+    CTexture *tex = state->textures[part->mode];
     if (tex)
         g_2dBoundTexture = tex;
     RwXbSetStageState(0, 0xB, 0);
     if (part->mask & 2) {
         RwXbSetRenderState(0x3B, part->f14);
-        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
+        RwXbSetPixelShader(g_graphicsManager.m_carPassMask02PS);
     } else if (part->mask & arg & 0xFC) {
         RwXbSetRenderState(0x3B, 0);
-        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
+        RwXbSetPixelShader(g_graphicsManager.m_carPassMaskFCPS);
     } else {
         CVec4 e, g, h, v;
         {
@@ -365,16 +350,16 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             RwXbSetRenderStateOOL(0x3B, part->f14);
             float x;
             if (part->f14) {
-                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E4));
+                RwXbSetPixelShader(g_graphicsManager.m_carBlendedPS);
                 x = 0.5f;
             } else {
-                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E0));
-                x = (*(SBlurTuneTab **)(gm + 0x370))->c[*(signed char *)(gm + 0x374)];
+                RwXbSetPixelShader(g_graphicsManager.m_carOpaquePS);
+                x = state->tune->c[state->palette];
             }
             e.w = x;
-            int i = *(signed char *)(gm + 0x374);
-            v = *(const CVec4 *)(gm + 0x360);
-            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            int i = state->palette;
+            v = *(const CVec4 *)state->paintConst;
+            SBlurTuneTab *tune = state->tune;
             one = 1.0f;
             d = one - tune->a[i];
             float r = part ? one / d : one / d;     // ONLY-MATCHING: equal arms, for the choice of registers
@@ -387,12 +372,12 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             g.w = part->f4;
             SetRenderStateInline(0x3B, 1);
             BlurSlotSet(0, 0xB, 4);
-            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
+            RwXbSetPixelShader(g_graphicsManager.m_carGlassPS);
             D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
             LightDraw(6, (unsigned short)part->f10, part->off_c);
-            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3DC));
-            v = *(const CVec4 *)(gm + 0x350);
-            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            RwXbSetPixelShader(g_graphicsManager.m_carGlassReflectionPS);
+            v = *(const CVec4 *)state->glassConst;
+            SBlurTuneTab *tune = state->tune;
             one = 1.0f;
             d = one - tune->f68;
             float r = part ? one / d : one / d;     // ONLY-MATCHING: as above
@@ -423,7 +408,7 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
     CONV_STACK(unused1);
     CONV_STACK(unused2);
     SetBlurConstants(view);
-    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D0));
+    RwXbSetVertexShader(g_graphicsManager.m_carVS);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & mask) != 0)
             DrawPart(gm, &set->parts[i], arg);
@@ -441,7 +426,7 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
     CONV_STACK(unused2);
     CONV_STACK(set);
     SetBlurConstants(view);
-    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D4));
+    RwXbSetVertexShader(g_graphicsManager.m_carSkinnedVS);
     CVec4 palette[8 * 3];
     CVec4 transposed[4];
     for (int i = 0; i < matrixCount; i++) {

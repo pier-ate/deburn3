@@ -7,6 +7,7 @@
 #ifndef WORLD_WORLDSTREAM_H
 #define WORLD_WORLDSTREAM_H
 
+#include <stddef.h>
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "core/vec4.h"
@@ -79,10 +80,32 @@ struct SStreamLink
 {
     signed char offset;                 // +0x00
     char        valid;                  // +0x01 1 = usable
-    char        pad02[0xA9 - 2];
+    char        pad02;
+    signed char farParts[0x53];         // +0x03 per material of this block: the first mesh part of the neighbour (-1 none)
+    signed char nearParts[0x53];        // +0x56 the same for the neighbour's block of the second row
 };
 enum { kStreamLinks = 17 };
 inline SStreamLink *StreamLinks(SStreamBlock *block) { return (SStreamLink *)((char *)block + 0x12A); }
+
+// A block of the geometry ring: what is drawn from a place in this section of the track.
+struct SStreamGeometry
+{
+    int         state;                  // +0x000 as SStreamBlock
+    int         section;                // +0x004
+    char        pad008[0x71 - 0x08];
+    signed char numMaterials;           // +0x071 in `materials`
+    char        pad072;
+    signed char numOpaque;              // +0x073 the first of them, drawn in the first pass
+    signed char meshLists[8];           // +0x074 mesh lists of the static world near here (-1 none)
+    char        pad07C;
+    signed char blurredList;            // +0x07D its list drawn after the world (RenderBlurredSection)
+    signed char waterList;              // +0x07E its list of water
+    signed char reflectedList;          // +0x07F its list of the meshes that the water shows
+    float       waterHeight;            // +0x080 plane of the reflection
+    short       materials[0x53];        // +0x084
+    SStreamLink links[kStreamLinks];    // +0x12A
+};
+typedef char CheckOffset_StreamLinks[offsetof(SStreamGeometry, links) == 0x12A ? 1 : -1];
 // +0x60 of a lighting block: a count; the link pass only keeps blocks where it is positive.
 inline short StreamBlockCount(SStreamBlock *block) { return *(short *)((char *)block + 0x60); }
 
@@ -176,7 +199,7 @@ public:
     int           m_lightSection;                 // +0x04C
     int           m_nextA;              // +0x050
     int           m_nextB;              // +0x054
-    float         m_light[9];           // +0x058
+    unsigned short m_visible[18];       // +0x058 of each of the 17 near blocks, bits 0-1: the frustum test (2 = wholly inside)
     SStreamBlock *m_near[3][18];        // +0x07C
     SStreamBlock *m_blocksA[10];        // +0x154
     SStreamBlock *m_blocksB[18];        // +0x17C

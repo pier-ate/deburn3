@@ -130,7 +130,7 @@ void ShowDiscError(int drive, int arg)
         g_graphicsManager.m_currentView = 0;
         g_graphicsManager.m_currentView2 = 0;
         g_graphicsManager.m_feClearedFlag = false;
-        RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
+        RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
     }
 }
 

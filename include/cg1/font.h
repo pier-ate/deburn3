@@ -27,7 +27,8 @@ struct CFont
     CVec2       texSize;                // 0x08
     float       baseline;               // 0x10 fraction of the line height (HUD text
                                         //      turns about it, slanted text is sheared about it)
-    char        pad14[0x1C - 0x14];
+    char        pad14[4];
+    int         relocated;              // 0x18 0 while `last` and `buckets` are still file offsets
     CFontGlyph *last;                   // 0x1C
     CFontGlyph *buckets[128];           // 0x20
 

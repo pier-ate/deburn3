@@ -54,6 +54,7 @@ inline float UnplacedConstants59(float r)
 #include "world/environment.h"            // g_environment
 #include "track/texdict.h"
 #include "rw/rwcore.h"
+#include "cg1/font.h"
 #include "cg1/packedtexture.h"
 #include "audio/enginesoundcfg.h"
 #include "cg1/rendertarget.h"
@@ -115,18 +116,18 @@ bool InitBlurView(SBlurView *view)
     return true;
 }
 
-static __forceinline void FreeViewSlot(char *v)
+static __forceinline void FreeViewSlot(SRenderView *v)
 {
-    RwRasterDestroy(*(RwRaster **)(v + 0x08));
-    RwRasterDestroy(*(RwRaster **)(v + 0x0C));
-    RwFrameDestroy(*(RwFrame **)(v + 0x04));
-    _rwObjectHasFrameSetFrame(*(void **)(v + 0x00), NULL);
-    RwCameraDestroy(*(RwCamera **)(v + 0x00));
-    *(int *)(v + 0x08) = 0;
-    *(int *)(v + 0x0C) = 0;
-    *(int *)(v + 0x00) = 0;
-    *(int *)(v + 0x04) = 0;
-    *(int *)(v + 0x10) = 0;
+    RwRasterDestroy(v->raster);
+    RwRasterDestroy(v->zRaster);
+    RwFrameDestroy(v->frame);
+    _rwObjectHasFrameSetFrame(v->camera, NULL);
+    RwCameraDestroy(v->camera);
+    v->raster = 0;
+    v->zRaster = 0;
+    v->camera = 0;
+    v->frame = 0;
+    v->target = 0;
 }
 
 // Must stay the only caller of Create: only a function with a single caller aligns its own stack, as the game's Create does;
@@ -137,9 +138,8 @@ static inline void CreateTarget(CRenderTarget *target, int width, int height, in
 }
 
 // FUNCTION: 0x0002ecc0
-// Creates the manager's render targets (the full-size one at +0x310; the views at +0x90 and +0x130 are created
-// empty) and gives the full-size one a 15 degree view window, then sets near 0.5 / far 10000 on all three.
-// gm is the manager (+0x00 width, +0x04 height, +0x08 depth).
+// Creates the manager's render targets (the full-size one; the two half views are created empty) and gives the full-size one
+// a 15 degree view window, then sets near 0.5 / far 10000 on all three.
 void __stdcall CreateEffectTargets(CGraphicsManager *gm)
 {
     float halfWidthCopy;
@@ -147,35 +147,35 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
     CGraphicsManager *gmAlias = gm;
     CGraphicsManager *gmBase = gmAlias;
     gmBase = gmAlias = gmBase;
-    CRenderTarget *mainTarget = (CRenderTarget *)(0x310 + ((char *)gmBase));
-    CreateTarget(mainTarget, *(int *)(((char *)gmBase) + 0x00), *(int *)(((char *)gmBase) + 0x04), *(int *)(0x08 + ((char *)gmBase)));
+    CRenderTarget *mainTarget = (CRenderTarget *)&gmBase->m_fullView;
+    CreateTarget(mainTarget, gmBase->m_width, gmBase->m_height, gmBase->m_bitsPerPixel);
     mainTarget->m_90 = 1.0f;
-    CRenderTarget *viewA = (CRenderTarget *)(0x90 + ((char *)gmBase));
-    RwV2d *viewWindowRecip = (RwV2d *)((char *)mainTarget + 0x50);
+    CRenderTarget *viewA = (CRenderTarget *)&gmBase->m_halfViews[0];
+    RwV2d *viewWindowRecip = (RwV2d *)&((SRenderView *)mainTarget)->invWindowX;
     {
         CreateTarget(viewA, 0, 0, 0);
     }
     viewA->m_90 = 1.0f;
-    CRenderTarget *viewB = (CRenderTarget *)(0x130 + ((char *)gmBase));
+    CRenderTarget *viewB = (CRenderTarget *)&gmBase->m_halfViews[1];
     CreateTarget(viewB, 0, 0, 0);
     viewB->m_90 = 1.0f;
     float windowX = Tan(0.261799395f) * mainTarget->m_viewScale;
     {
-        ((RwV2d *)((char *)mainTarget + 0x48))->x = windowX;
+        ((SRenderView *)mainTarget)->windowX = windowX;
         {
             halfWidthCopy = windowX;
             float windowY = halfWidthCopy / mainTarget->m_aspect;
             {
-                *(float *)(0x4C + ((char *)mainTarget)) = windowY;
+                ((SRenderView *)mainTarget)->windowY = windowY;
             }
             halfWidthCopy2 = windowX;
             viewWindowRecip->x = 1.0f / halfWidthCopy2;
             viewWindowRecip->y = 1.0f / windowY;
         }
-        RwCameraSetViewWindow(mainTarget->m_camera, (RwV2d *)(0x48 + (char *)mainTarget));
+        RwCameraSetViewWindow(mainTarget->m_camera, (RwV2d *)&((SRenderView *)mainTarget)->windowX);
     }
     {
-        *(float *)& mainTarget->m_6C = g_k3A7964;
+        ((SRenderView *)mainTarget)->fov = g_k3A7964;
         CRenderTarget *mainCopy = mainTarget;
         CRenderTarget *mainCopy2 = mainCopy;
         mainCopy2->SetNearClip(0.5f);
@@ -188,14 +188,12 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x0002ee70
-// Frees the render targets, frames and cameras of the manager's three views (slots at +0xE8,
-// +0x188 and +0x368; each holds camera, frame and two rasters) and clears the pointers.
+// Frees the render targets, frames and cameras of the manager's three views and clears the pointers.
 void CGraphicsManager::FreeViewTargets()
 {
-    char *base = (char *)this;
-    FreeViewSlot(base + 0xE8);
-    FreeViewSlot(base + 0x188);
-    FreeViewSlot(base + 0x368);
+    FreeViewSlot(&m_halfViews[0]);
+    FreeViewSlot(&m_halfViews[1]);
+    FreeViewSlot(&m_fullView);
 }
 
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
@@ -258,14 +256,14 @@ static __forceinline void ResetBlurScale(SBlurView *view)
 static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)     // name: must be passed by value
 {
     CTexture *tex = dict->Find(name);
-    char *f = (char *)*slot;
-    *(CTexture **)(f + 4) = tex;
-    if (*(int *)(f + 0x18) == 0) {
-        *(int *)(f + 0x1C) += (int)f;
-        int *glyphs = (int *)(f + 0x20);
+    CFont *f = *slot;
+    f->texture = tex;
+    if (f->relocated == 0) {
+        *(int *)&f->last += (int)f;
+        int *glyphs = (int *)f->buckets;
         for (int i = 0x80; i != 0; i--, glyphs++)
             *glyphs += (int)f;
-        *(int *)(f + 0x18) = 1;
+        f->relocated = 1;
     }
     FontEqualiseDigits(*slot);
 }
@@ -295,8 +293,8 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
         origin.y = 0.0f;
     }
     v->v28 = v->v1c;
-    *(int *)(self + 0x3B0) = 0;
-    *(int *)(self + 0x3B4) = 0;
+    ((CGraphicsManager *)self)->m_currentView = 0;
+    ((CGraphicsManager *)self)->m_currentView2 = 0;
     v->b0c = 0;
     v->b0f = 0;
     v->v30 = v->v28;
@@ -319,8 +317,8 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     }
     SetBlurTimes(v);
     // the two blur views (as in InitGlassOverlay)
-    ResetBlurScale((SBlurView *)(self + 0x1D0));
-    ResetBlurScale((SBlurView *)(self + 0x270));
+    ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[0]);
+    ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[1]);
     CFont **fonts = v->fonts;               // must stay a pointer of its own
     fonts[0] = g_fontGlobal.font;
     ((SBlurEffectsView *)gm)->b49 = 0;      // through gm, not v (see above)
@@ -331,10 +329,10 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     LoadBlurFont(&v->fonts[2], g_fontSmall.dict, "SmallFont");
     SetBlurTimes(v);
     gm_0->SetView(0);
-    *(float *)(self + 0x37C) = -1.0f;
-    *(float *)(self + 0xFC) = -1.0f;
-    *(float *)(self + 0x19C) = -1.0f;
-    *(int *)(self + 0x80) = 1;
+    ((CGraphicsManager *)self)->m_fullView.fov = -1.0f;
+    ((CGraphicsManager *)self)->m_halfViews[0].fov = -1.0f;
+    ((CGraphicsManager *)self)->m_halfViews[1].fov = -1.0f;
+    ((CGraphicsManager *)self)->m_80 = 1;
 }
 
 // FUNCTION: 0x0002f260
@@ -343,35 +341,34 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
 // the race start-up through g_graphicsManager.
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
 {
-    char *self = (char *)gm;
-    *(int *)(self + 0x7C) = 0;
-    *(CTexture **)(self + 0x38) = g_hudTextures->Find("UnbrokenGlass");
-    *(CTexture **)(self + 0x3C) = g_hudTextures->Find("CrackedGlass");
-    *(CTexture **)(self + 0x40) = g_hudTextures->Find("SmashedGlass");
-    *(CTexture **)(self + 0x44) = g_hudTextures->Find("VehicleUnderside");
-    InitBlurView((SBlurView *)(self + 0x1D0));
-    InitBlurView((SBlurView *)(self + 0x270));
+    gm->m_7c = 0;
+    gm->m_glassTextures[0] = g_hudTextures->Find("UnbrokenGlass");
+    gm->m_glassTextures[1] = g_hudTextures->Find("CrackedGlass");
+    gm->m_glassTextures[2] = g_hudTextures->Find("SmashedGlass");
+    gm->m_undersideTexture = g_hudTextures->Find("VehicleUnderside");
+    InitBlurView((SBlurView *)gm->m_blurViews[0]);
+    InitBlurView((SBlurView *)gm->m_blurViews[1]);
     ResetBlurSlotTable(g_blurSlotTable);
-    self[0x48] = 0;
-    *(int *)(self + 0x4C) = 0;
-    self[0x5C] = 0;
-    self[0x55] = 1;
-    self[0x56] = 1;
-    self[0x57] = 1;
-    self[0x58] = 1;
-    self[0x59] = 1;
-    self[0x5A] = 1;
-    self[0x5B] = 1;
-    self[0x5D] = 1;
-    self[0x5E] = 1;
-    self[0x5F] = 1;
-    self[0x60] = 1;
-    self[0x61] = 1;
-    self[0x62] = 1;
-    self[0x63] = 1;
-    self[0x64] = 1;
-    self[0x54] = 1;
-    *(int *)(self + 0x80) = 0x17;
+    gm->m_48 = 0;
+    gm->m_4c = 0;
+    gm->m_5c = 0;
+    gm->m_55 = 1;
+    gm->m_56 = 1;
+    gm->m_farLightChainsOn = 1;
+    gm->m_nearLightChainsOn = 1;
+    gm->m_sceneryOn = 1;
+    gm->m_meshInstancesOn = 1;
+    gm->m_crashPropsOn = 1;
+    gm->m_trafficDrawOn = 1;
+    gm->m_carsDrawOn = 1;
+    gm->m_5f = 1;
+    gm->m_60 = 1;
+    gm->m_61 = 1;
+    gm->m_feViewPasses = true;
+    gm->m_hudOn = 1;
+    gm->m_coronaPassOn = 1;
+    gm->m_viewHasWorld = true;
+    gm->m_80 = 0x17;
     return true;
 }
 
@@ -380,58 +377,29 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
 // any other value keeps the current pair), then starts updating its RenderWare camera.
 void CGraphicsManager::BeginView(int view)
 {
-    char *self = (char *)this;
-    char *camState, *aux;
+    SRenderView *camera;
+    char *blur;
     switch (view) {
     case 0:
-        camState = self + 0x310;
-        aux = self + 0x1D0;
+        camera = &m_fullView;
+        blur = m_blurViews[0];
         break;
     case 1:
-        camState = self + 0x90;
-        aux = self + 0x1D0;
+        camera = &m_halfViews[0];
+        blur = m_blurViews[0];
         break;
     case 2:
-        camState = self + 0x130;
-        aux = self + 0x270;
+        camera = &m_halfViews[1];
+        blur = m_blurViews[1];
         break;
     default:
         goto begin;
     }
-    *(char **)(self + 0x3B0) = camState;
-    *(char **)(self + 0x3B4) = aux;
+    m_currentView = (CViewCamera *)camera;
+    m_currentView2 = blur;
 begin:
-    RwCameraBeginUpdate(*(RwCamera **)(*(char **)(self + 0x3B0) + 0x58));
+    RwCameraBeginUpdate(((SRenderView *)m_currentView)->camera);
 }
-
-// Fields of one of the manager's view slots (0xA0 bytes each, starting at +0x90), named for slot 0 and reached through
-// `this + n*0xA0`.
-struct SGmView
-{
-    char       pad00[0xF0];
-    RwRaster  *raster0;                 // +0xF0 (view slot 0 relative to the manager)
-    RwRaster  *raster1;                 // +0xF4
-    char       padF8[0x100 - 0xF8];
-    float      aspect;                  // +0x100
-    float      ratio;                   // +0x104
-    int        width;                   // +0x108
-    int        height;                  // +0x10C
-    int        depth;                   // +0x110
-};
-// The same fields from the slot's own start.
-struct SGmViewSlot
-{
-    char       pad00[0x60];
-    RwRaster  *raster0;                 // +0x60 (+0xF0 in the manager)
-    RwRaster  *raster1;                 // +0x64
-    char       pad68[0x70 - 0x68];
-    float      aspect;                  // +0x70
-    float      ratio;                   // +0x74
-    int        width;                   // +0x78
-    int        height;                  // +0x7C
-    int        depth;                   // +0x80
-    char       pad84[0xA0 - 0x84];
-};
 
 // FUNCTION: 0x0002f380
 // Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
@@ -441,29 +409,28 @@ void CGraphicsManager::SetView(int view)
     RwRect rect;
     rect.x = 0;
     rect.y = 0;
-    char *self = (char *) this;
-    rect.w = *(int *)(self + 0x00);
-    float aspect, ratio;
-    rect.h = *(int *)(self + 0x04);
-    if (self[0x0D]) {
-        ratio = 16.0f / 9.0f;
-        aspect = 1.2f;
+    rect.w = m_width;
+    float windowScale, aspect;
+    rect.h = m_height;
+    if (m_widescreen) {
+        aspect = 16.0f / 9.0f;
+        windowScale = 1.2f;
     } else {
-        ratio = 4.0f / 3.0f;
-        aspect = 1.0f;
+        aspect = 4.0f / 3.0f;
+        windowScale = 1.0f;
     }
-    RwRasterSubRaster(((SGmView *)(SGmView *)(self + view * 0xA0))->raster0, *(RwRaster * *)(self + 0x370), &rect);
-    RwRaster *second = *(RwRaster * *)(0x374 + self);
-    if (second != 0) {
-        RwRasterSubRaster(((SGmView *)(SGmView *)(self + view * 0xA0))->raster1, second, &rect);
+    RwRasterSubRaster(m_halfViews[view].raster, m_fullView.raster, &rect);
+    RwRaster *zRaster = m_fullView.zRaster;
+    if (zRaster != 0) {
+        RwRasterSubRaster(m_halfViews[view].zRaster, zRaster, &rect);
     }
-    int *wh = &((SGmView *)(self + view * 0xA0))->width;   // ONLY-MATCHING: width, height and depth through one pointer
+    int *wh = &m_halfViews[view].width;     // ONLY-MATCHING: width, height and depth through one pointer
     wh[0] = rect.w;
     wh[1] = rect.h;
-    wh[2] = *(int *)(self + 0x390);                         // depth (+0x110)
-    ((SGmView *)(self + view * 0xA0))->ratio = ratio;     // must be stored before aspect
-    ((SGmView *)(self + view * 0xA0))->aspect = aspect;
-    *(int *)(self + 0x50) = (view != 0);    // must be stored last
+    wh[2] = m_fullView.depth;
+    m_halfViews[view].aspect = aspect;      // must be stored before windowScale
+    m_halfViews[view].windowScale = windowScale;
+    m_splitMode = (view != 0);              // must be stored last
 }
 
 // FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ
@@ -472,16 +439,15 @@ void CGraphicsManager::SetView(int view)
 // back buffer and the aspect/ratio pair of the half-screen shape (4:3 or 16:9 source).
 void CGraphicsManager::SetSplitViews()
 {
-    char *self = (char *)this;
     RwRect rects[2];
     RwRect &first = rects[0];
     RwRect &second = rects[1];
     first.y = 0;
     first.x = 0;
-    float ratio, aspect;
-    if (!self[0x0F]) {
-        int w = *(int *)(self + 0x00);
-        int h = *(int *)(self + 0x04);
+    float aspect, windowScale;
+    if (!m_hudWideBar) {
+        int w = m_width;
+        int h = m_height;
         int half = h / 2;
         first.w = w;
         first.h = half;
@@ -489,54 +455,54 @@ void CGraphicsManager::SetSplitViews()
         second.w = w;
         second.x = 0;
         second.h = h - half;
-        if (self[0x0D]) {
-            ratio = 3.5555556f;
-            aspect = 1.62f;
+        if (m_widescreen) {
+            aspect = 3.5555556f;
+            windowScale = 1.62f;
         } else {
-            ratio = 2.6666667f;
-            aspect = 1.35f;
+            aspect = 2.6666667f;
+            windowScale = 1.35f;
         }
     } else {
-        int w = *(int *)(self + 0x00);
+        int w = m_width;
         int half = w / 2;
-        int h = *(int *)(self + 0x04);
+        int h = m_height;
         first.w = half;
         first.h = h;
         second.x = half;
         second.y = 0;
         second.w = w - half;
         second.h = h;
-        if (self[0x0D]) {
-            ratio = 0.8888889f;
-            aspect = 0.75f;
+        if (m_widescreen) {
+            aspect = 0.8888889f;
+            windowScale = 0.75f;
         } else {
-            ratio = 0.6666667f;
-            aspect = 0.55f;
+            aspect = 0.6666667f;
+            windowScale = 0.55f;
         }
     }
-    SGmViewSlot *v1 = (SGmViewSlot *)(self + 0x90);
-    RwRasterSubRaster(v1->raster0, *(RwRaster **)(self + 0x370), &first);
-    RwRaster *back = *(RwRaster **)(self + 0x374);
-    if (back)
-        RwRasterSubRaster(v1->raster1, back, &first);
+    SRenderView *v1 = &m_halfViews[0];
+    RwRasterSubRaster(v1->raster, m_fullView.raster, &first);
+    RwRaster *zRaster = m_fullView.zRaster;
+    if (zRaster)
+        RwRasterSubRaster(v1->zRaster, zRaster, &first);
     v1->width = first.w;
     v1->height = first.h;
     int *d1 = &v1->depth;               // ONLY-MATCHING: the depth through a pointer (d2 too)
-    *d1 = *(int *)(self + 0x390);
-    v1->ratio = ratio;
+    *d1 = m_fullView.depth;
     v1->aspect = aspect;
-    SGmViewSlot *v2 = (SGmViewSlot *)(self + 0x90) + 1;
-    RwRasterSubRaster(v2->raster0, *(RwRaster **)(self + 0x370), &second);
-    back = *(RwRaster **)(self + 0x374);
-    if (back)
-        RwRasterSubRaster(v2->raster1, back, &second);
+    v1->windowScale = windowScale;
+    SRenderView *v2 = m_halfViews + 1;
+    RwRasterSubRaster(v2->raster, m_fullView.raster, &second);
+    zRaster = m_fullView.zRaster;
+    if (zRaster)
+        RwRasterSubRaster(v2->zRaster, zRaster, &second);
     v2->width = second.w;
     v2->height = second.h;
     int *d2 = &v2->depth;
-    *d2 = *(int *)(self + 0x390);
-    v2->ratio = ratio;
+    *d2 = m_fullView.depth;
     v2->aspect = aspect;
-    *(int *)(self + 0x50) = 2;
+    v2->windowScale = windowScale;
+    m_splitMode = 2;
 }
 
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
@@ -711,7 +677,7 @@ void __stdcall RenderLoadingFrame(float progress)
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
-    RwCameraEndUpdate(*(RwCamera **)((char *)g_graphicsManager.m_currentView + 0x58));
+    RwCameraEndUpdate(((SRenderView *)g_graphicsManager.m_currentView)->camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     if (s_loadingProgress < 0.75f)
@@ -728,12 +694,12 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     scale.y = 0.5f;
     scale.z = 0.5f;
     scale.w = 1.0f;
-    const int *cam = *(const int **)((char *)this + 0x3B0);
+    const SRenderView *view = (const SRenderView *)m_currentView;
     CVec2 rect[2];
     rect[0].x = 0.0f;
     rect[0].y = 0.0f;
-    rect[1].x = (float)cam[0x78 / 4];
-    rect[1].y = (float)cam[0x7C / 4];
+    rect[1].x = (float)view->width;
+    rect[1].y = (float)view->height;
     HudBeginBatch();
     Set2DMode(kScreenQuadModes[mode]);
     CVec4 tint = *colour * scale;
