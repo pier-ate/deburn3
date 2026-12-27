@@ -910,19 +910,6 @@ static __forceinline CMatrix2D FlashRotation(float angle)
     return r;
 }
 
-// The per-draw parameters of a flash sprite (what 0xD77A0 reads from its `ctx`).
-struct SFlashDrawCtx
-{
-    int           m_00;
-    float         m_pulse;                 // < 0: no growth
-    float         m_outlinePhase;                 // outline strength
-    float         m_scale;                 // scale / alpha
-    float         m_angle;                 // angle in degrees
-    unsigned char m_icon;                 // icon texture index (main)
-    unsigned char m_outlineIcon;                 // icon texture index (outline, 0x8F = none)
-    unsigned char m_number;                 // number to print, 0xFF = none
-};
-
 // Must stay a wrapper: a direct call from FeDrawFlash changes the registers of IntToWStr (0x1B2EF0) in the whole program.
 static __forceinline void FlashDigits(UTF16 *p, int n, int digits)
 {
@@ -944,7 +931,7 @@ static __forceinline void FlashNumber(UTF16 *p, int n, int digits)
 // quad is spr's rectangle scaled about its centre, turned by the angle, as a textured strip.
 void FeDrawFlash(CFeFlashSprite *spr, void *context)
 {
-    const SFlashDrawCtx *ctx = (const SFlashDrawCtx *)context;
+    const CFeFlashParams *ctx = (const CFeFlashParams *)context;
     CVec4 colour = spr->colour;
     CVec2 h;                            // the scaled half extent; must be one variable for both passes
     CVec2 half = spr->size * 0.5f;

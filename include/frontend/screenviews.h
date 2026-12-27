@@ -93,8 +93,8 @@ void ShowExtrasPicture(int page);
 struct SLobbyFilter
 {
     int   language;                         // +0x00 one of the 11 values of the third row
-    short rankLimit;                            // +0x04 first value of the second row
-    short gameMode;                            // +0x06 value of the first row
+    short rankLimit;                            // +0x04 first value of the second row: 1..3 how far the rank may differ
+    short gameMode;                            // +0x06 value of the first row, 5 = any
 };
 struct CScreenView0B8
 {

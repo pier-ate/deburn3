@@ -24,9 +24,9 @@ void        *g_currentScreen;           // 0x557A70
 bool CB3MyBurnoutTrainingPage::Activate()
 {
     if (g_currentScreen == this)
-        m_data[0] = 0;
+        *(char *)&m_list = 0;
     g_currentScreen = this;
-    m_data[4] = (char)m_selection;
+    *(char *)m_items = (char)m_selection;
     return true;
 }
 

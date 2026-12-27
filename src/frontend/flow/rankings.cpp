@@ -318,7 +318,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         m_mode = 0;
         return;
     case 3:
-        if (*(const CgsID *)(b + 8) == kMenuStateOnlineBuddies) {
+        if (((CState *)b)->m_id == kMenuStateOnlineBuddies) {
             if (!g_netSession.m_lobby.OpenRankQuery("PS2.en"))
                 goto error;
             switch (m_mode) {

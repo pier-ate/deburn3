@@ -53,6 +53,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
 #include "frontend/textpanel.h"
+#include "frontend/screenviews.h"               // SLobbyFilter
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krFirstColumnLeft   = 0.0f;
@@ -276,7 +277,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         break;
     }
     if (screen->m_mode == 0) {
-        const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
+        const SLobbyFilter *f = (const SLobbyFilter *)screen->m_filter;
         switch (f->rankLimit) {
         case 1:
             if (diff > 1000)
