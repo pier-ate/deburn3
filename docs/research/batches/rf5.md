@@ -33,4 +33,4 @@ Accessor macros replaced too: `LB_*`, `NET_FIELD`, `RawAt`, `CTrackAudio::At`. 1
 - `CWorldStream::m_flush` means that the rings run. `SetTrailPassStates` is the water pass. `g_voiceJitter*` is the engine's shake after an upshift.
 - Original quirk: the traffic van's horn uses `m_carVolume`; `m_carHornVolume` is never read.
 
-**Check**: `progress.py` at the end: 4252 of 4254 matched and 433 of 433 of EA's. The other two (0x1CC700, 0x1E3D0) are "symbol ambiguous" in this worktree and in rf4's unchanged base tree; `tuscore.py` gives both score 0 (65/65, 47/47). `datacheck.py`: 66 rows in my folders (77 in wave-i's report of 12-27), those marked WRONG are constants and file statics that I did not touch.
+**Check**: `progress.py` at the end: 4252 of 4254 matched and 433 of 433 of EA's. The other two (0x1CC700, 0x1E3D0) are "symbol ambiguous" in this worktree and in rf4's unchanged base tree; `tuscore.py` gives both score 0 (65/65, 47/47). `datacheck.py`: 70 rows in my folders (77 in wave-i's report of 12-27), those marked WRONG are constants and file statics that I did not touch.
