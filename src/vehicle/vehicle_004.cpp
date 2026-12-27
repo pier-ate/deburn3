@@ -1,4 +1,5 @@
-// Hull-vs-hull contact generation helpers (config/tu_split.csv tu 372, 0x10A9D0-0x10C3B0).
+// Collision of convex hulls: two hulls against each other (CollideHulls) and a hull against a set of triangles
+// (BuildContactManifold), giving the contact point, normal and how far to push apart (0x10A9D0-0x10C3B0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,19 +31,17 @@ const float krMinHullLength = 0.005f;
 #include "cg1/math_001.h"
 #include "core/maths.h"
 
-// The file's own constants, in the game's order (row 367 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant.
 const float krMinNormalSq = 0.0225f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// Keeps the constant in the file.
 inline float UnplacedConstants367(float r) { return r * krClipEpsilon; }
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
 
 #if defined(_M_IX86)
-// HAND-ASM: Criterion's SSE point transform (render_008's TransformPointsSSE 0x38C00 body) written inline
-// in CollideHulls: it names locals, which is what puts the function's pointers in an EBP frame.
-// (w62a: core/matrix.h's TransformPointsInline in its place, plain or through a __forceinline wrapper, scores
-// CollideHulls 0x10AC20 414 -> 855: the asm has to sit in the function body itself.)
+// HAND-ASM: Criterion's SSE point transform (the body of TransformPointsSSE 0x38C00). It must stand in the body of
+// CollideHulls itself, so it is a macro.
 #define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) \
     __asm { \
         __asm mov     esi, m_ \
@@ -77,14 +76,13 @@ void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int coun
 #endif
 bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
-#include "core/anglebetween.h"      // AngleBetween 0x000FF160 (a header inline, COMDAT; esc229)
+#include "core/anglebetween.h"      // AngleBetween 0x000FF160
 extern CVec4 g_contactScratch[0x139];                                       // 0x005A62D0 (a CManifoldWork)
 
 #include "core/vec4init.h"
 
 // FUNCTION: 0x0010a9d0
-// The game realigns (`and esp,-16`) with no local: a deleted CVec4 temporary, reproduced by CONV_ALIGN16_OBJ
-// (it also keeps the GenerateContacts call non-tail).
+// Fills a pair from two bodies and tests them. CONV_ALIGN16_OBJ stands for an unused vector of the original.
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b)
 {
     CONV_STACK(pair); CONV_STACK(flag);
@@ -128,41 +126,15 @@ void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count);
 void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv);
 unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count);
 
-// h9v 257 -> 186: the previous matrices and both row 3s read through `pair` (no pointer locals), `total` counts first and
-// n1 is a copy of it, the contact centre in hull A's space goes back into `axis` (one slot, [ebp-0x40] in the game).
-// Left: frame 0x1008 vs 0xff8; the game also stores each hull's first dword to a slot it never reads. A struct copy of
-// the hull's head keeps the struct in memory (215-299).
-// i1v 132 -> 115: both plane indices named (nearA, nearB) and hull B's count read in the call; either index alone is worse
-// (156 / 128). Loading the hulls' first dword into pinned locals changes nothing (the loads are deleted).
-// i7v 213 -> 48 (425 -> 426 insns, the game's frame): TransformPointsSSE as a COMDAT in the driver (213 -> 115: the caller spills across
-// it; needs `extern inline` in render_008.cpp for the link), the two unused first dwords read into volatile locals (in this
-// order), matB formed after the first product, the first world direction in a vector of its own. Left: stack slots only (the
-// unused pair + planesB, vertsB against planesA, tmpA / tmpB / centre) and one `lea esi` a row early. Tried there without
-// effect: about 1,700 builds of declaration order, names, scopes, copy-init, operand forms.
-// m8v (36 unchanged, 40 forms): `tmpB = pair->hullB->planes[nearB]` puts the planesB / vertsB+iA / iB slots right but adds a reload (38);
-// `matB->row[3]` at both places puts the matB / heads pair right (53); tmpA / tmpB split 62-137, one head variable 116.
-// FUNCTION: 0x0010ac20 (MATCH, m11v 36 -> 0: a variable with two jobs split (`axis` / `posA`, they share one slot anyway) and tmpB at function
-// scope, both at once. History: m5v unchanged, 24 forms:declaration order of the hull pointers, vectors and head
-// words does not move a slot (36), pointer copies for the transform loops 126-213, tmpA in a block 96. i8p 48 -> 36: callees without pins, tmpB in a block of its own; only stack slots differ. 213 with the real TransformPointsSSE in the driver (i5v), the same as in the whole-program link;
-// the 115 below was measured against a stand-in. Climbed from 213 for 1,800 s: 200 at best, noise edits, not kept; h10v 186 -> 132: the first world direction is named, matrix A has no pointer local; older: h7v 414 -> 257: declaration order of the hull / matrix pointers (vertsA, prevA, planesB, vertsB, matB, matA, planesA, prevB), of the point buffers and of the asm operands (count, dst, matrix), both products through the matrix pointers, tmpA / tmpB in blocks of their own with the plane index not named, `> 0` tests. Left: stack slots and register homes; about 740 climb builds. Older: structure and ops agree (4 asm-named locals, out-of-line CMatrix*, TransformPoint, Normalise, ClipSegmentsToPlanes, 2x TransformPointsSSE, ClipRayToPlanes x2) but our frame is 0xfd8 vs 0xff8, the hull/matrix pointer locals are loaded in a different order and CMatrix products land directly in relA/relB where the game builds a temp at [ebp-0x130] and copies it with 4 movaps; tried: inline_depth(0) (calls CVec4 ctor/operator= out of line, wrong), copy-init vs assign for matrices, raw float buffers for the arrays, asm loops as __forceinline helper (not inlined) vs in-body asm; esc444 487 -> 473: each product through a block-scoped named `CMatrix t = a * b; relA = t;` gives the game's temp + 4-movaps copy (plain `relA = a * b` assignment 488, same with `{}`); but the frame is now 0x1018 (+__chkstk) vs the game's 0xff8: every array sits 0x20 lower, so two more CVec4 locals than the game somewhere in the small-local area (game uses -0x10..-0x1b0); the game also loads both hulls' +0x00 (tris) into a dead slot [ebp-0x2c] (unused `int trisA = hullA->pad00` locals are deleted in ours); w22c: tmpA/tmpB are real in the game (copies at [ebp-0x70]/[ebp-0xa0] before FindClosestPlane, then the plane copy; passing &r1/&r2 and the plane directly gives frame 0xfe8 = 0x10 short, score unchanged 473), so the 0x20 excess is not there; the game's arrays are edges -0xff0, clipped -0x870, xvA -0x470, xvB -0x310, ours sit 0x20 lower)
-// w49c: 473 -> 414: the hull pointers are no longer locals (`pair->hullA->numPlanes` at each use; the game keeps only
-// the planes/verts pointers in slots, loads verts before planes for hull A: 427 insns vs 426). Left: frame 0x1018 vs
-// 0xff8 = 3 compiler temps (row 3 of A, row 3 of B, prevB: ours -0x94/-0x64/-0x44) sit in the vector area where the
-// game has one (-0x74) and keeps the other two in its scalar area (-0x2c, -0x30; the dead pad00 stores share -0x2c).
-// Tried: named `CVec4 *posA = &matA->row[3]` locals (422, same frame).
-// w59b (414 unchanged): the large arrays sit 0x20 lower in ours (edges -0x1010 vs the game's -0xff0, xvA -0x490 vs -0x470, xvB
-// -0x330 vs -0x310, clipped -0x890 vs -0x870); the game's small area holds the pointers hullA/hullB tris/planes/verts
-// (-0x2c dead pad00 shared with the later row pointers, -0x18/-0xc/-0x1c/-0x14), and its row-3 pointer temps
-// pair+0x160 -> [ebp-4], pair+0x150 -> [ebp-0x2c] (shared slot), pair+0x60 -> [ebp-0x74] (the only one in the vector
-// area), where ours has -0x44/-0x64/-0x94 all three. Not tried again: named row pointers (422, w49c).
+// The locals must keep their order and scopes; each matrix product must go through a named local.
+// FUNCTION: 0x0010ac20
 // Hull-vs-hull contact search: clips each hull's silhouette edges against the other's planes, then picks
 // the closest planes of both hulls and moves the matrices' translation rows apart by the penetration.
-// The two point-transform loops are Criterion's inline-asm TransformPointsSSE expanded in place.
 bool CollideHulls(CCollisionPair *pair)
 {
     CVec4 *vertsA = pair->hullA->verts;
     CVec4 *planesA = pair->hullA->planes;
-    MATCH_VOLATILE int headA = pair->hullA->pad00;   // read and stored, never used (0x10AC57 / 0x10AC70)
+    MATCH_VOLATILE int headA = pair->hullA->pad00;   // MATCH_VOLATILE: read and never used (0x10AC57 / 0x10AC70)
     CVec4 *vertsB = pair->hullB->verts;
     CVec4 *planesB = pair->hullB->planes;
     MATCH_VOLATILE int headB = pair->hullB->pad00;
@@ -180,9 +152,9 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 c1;
     CVec4 c2;
     c1 = TransformPoint(pair->prevMatrixB, pair->matrixA.row[3]);
-    c2 = TransformPoint(pair->prevMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A lea eax,[esi+0x150]); was prevB's row 3 (mvploop88)
+    c2 = TransformPoint(pair->prevMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A)
 
-    // Raw aligned storage: CVec4's empty constructor would be called per element under inline_depth(0).
+    // Must be plain floats, not arrays of CVec4 (their constructor would be called).
     __declspec(align(16)) float xvABuf[22 * 4];
     __declspec(align(16)) float xvBBuf[22 * 4];
     __declspec(align(16)) float clippedBuf[64 * 4];
@@ -266,13 +238,14 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 worldB;
     worldB = TransformDirection(*matB, moveB);
     pair->matrixA.row[3] += moveA;
-    pair->matrixB.row[3] += worldB;   // the game adds to pair+0x150 (matrixB's row 3), which 0x1121F0 reads back (mvploop88; was prevB)
+    pair->matrixB.row[3] += worldB;   // 0x1121F0 reads this back
     pair->f1E4 = 1;
     return true;
 }
 
 // FUNCTION: 0x0010b210
-// depth[] is 22 floats: the game's frame is sub esp,0x68 (depth at frame+0x10..+0x68); 25 floats gave 0x78 (match_m28).
+// Collects the edges of `hull` with both ends on the positive side of `axis`, as pairs of points from `xv` (its corners
+// in the other hull's space). A hull has at most 22 corners.
 void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv)
 {
     float depth[22];
@@ -313,7 +286,6 @@ void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count)
 }
 
 // FUNCTION: 0x0010b400
-// i8p: outputs first, no pins. CONV_STACK(centre) made BuildContactManifold's vectors escape (0x10B500 112 -> 6).
 void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int count)
 {
     CVec4 lo;
@@ -333,7 +305,7 @@ void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int
     *centre = sum * 0.5f;
 }
 
-// The contact-generation state at g_contactScratch (0x005A62D0): the pair under test and its first hull (placeholder names).
+// The contact-generation state at g_contactScratch (0x005A62D0): the pair under test and its first hull.
 struct CManifoldWork
 {
     char            pad0000[0x1360];
@@ -370,8 +342,8 @@ struct CManifoldOut
 };
 struct SFaceInfo { unsigned short word; };      // a face's surface word, as CSurfaceId (vehicle/vtcar.h)
 
-// dst[i] = src[i].xyz * m without the translation, the direction form of matrix.h's TransformPointsInline (rows in
-// XMM4-XMM6, `dec ecx; jnz` loop): inlined once in 0x10B500 (0x10B998, count 1).
+// dst[i] = src[i].xyz * m without the translation, the direction form of matrix.h's TransformPointsInline. Used once, by
+// 0x10B500 (0x10B998, count 1).
 // HAND-ASM: Criterion's inline asm.
 inline void TransformDirectionsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
@@ -408,8 +380,7 @@ inline void TransformDirectionsInline(const CMatrix *m, CVec4 *dst, const CVec4 
 #endif
 }
 
-// esc468: the game calls CVec4::operator*= (0x115C0) out of line for the last scale of 0x10B500 only; the helper
-// is compiled with inline_depth(0) so its own call stays a call while the helper itself inlines.
+// The last scale of 0x10B500 must call CVec4::operator*= (0x115C0), not expand it: this wrapper does that.
 #pragma inline_depth(0)
 static __forceinline void ScaleOutOfLine(CVec4 &v, float s)
 {
@@ -422,29 +393,16 @@ extern SVec4Init g_hullBoundsInitMinData;  // 0x0040A750 (1000 x4)
 #define g_hullBoundsInitMin ((CVec4 &)g_hullBoundsInitMinData)
 
 // FUNCTION: 0x0010b500
-// i8p 114 -> MATCH: the face word in a one-member struct (97), the push direction apart from the ray (`dir`, `d2`), HullPointsBounds
-// without pins and with its outputs first (6), ClipPolyToPlanes (src, dst, ..) (4), the bounds named cmin / cmax (0).
-// Older notes: (114; h10v 119 -> 114: `used` cleared between the sums; older: h7v 417 -> 125: the plane list is an array of 4 (0x20 bytes: a large object, which gives the game's frame 0x3e8), hull A's planes read once before the scratch stores, no count local, one d2 for the ray and the push direction, most vectors declared at function level. Left: stack slots only (one lea pair and two moved rows apart). Older: esc463 874 -> 456: rewritten from the game's disassembly as its vector code (TransformPointsInline with literal 3, matrix.h asm TransformDirection/TransformPoint, operator- asm, Vec4Min/Vec4Max asm, operator+=/*= by value, a count-1 TransformDirectionsInline for the fixed axis, `unsigned n > 0` = jbe, `!(LengthSq < K)` = ja, `d2 = TransformDirection(..)` assigned, info kept in a local and stored at the end, used==0 sharing the count<=0 tail) and the real ClipPolyToPlanes/ClipPolyPlane bodies linked (harness vehicle_004.clip.cpp; the stand-in had src in ECX); left: frame 0x3c8 vs 0x3e8 (the game gives each inlined asm result its own slot: TD r -0x190, neg r -0x180, min r -0x160, max r -0x100), ours hoists `list.planes = planesA` out of the loop (the game stores it from [ebp-0x104] every iteration; list at function scope: same), the last `sumPush *= len*0.5f` is inlined in ours, a call to 0x115C0 in the game (tsweep: T56 best, 40/48/64/80 all worse); behaviour of the old draft checked: same; best score 456; esc468 456 -> 439: the last scale goes through ScaleOutOfLine, a forceinline helper compiled under inline_depth(0), so operator*= is called (0x115C0, eax = return slot, ecx = sumPush) as the game; tried: `d2.v = TD(..).v` (439, frame 0x3b8 either way: ours now 0x30 SMALLER than the game's 0x3e8, the game keeps TD's temp -0xF0 apart from d2 -0x100), aggregate-initialised list (439, planes still hoisted))
-// w18a: re-examined at 439 (478 insns vs the game's 482), no change kept: the rows left are the 0x30 frame gap
-// (-0x3e8 vs -0x3b8) and the per-iteration `list.planes` store; the frame temporaries' slot numbers all shift with it.
-// w49c: 439 -> 423: `list.planes = pair->hullA->planes;` per face (a hoisted `planesA` local made ours store the
-// planes once before the loop; the game stores both list fields every face, from a spilled [ebp-0x104] copy of the
-// planes pointer, and places `list` at -0x1e0 right above `clipped`; ours puts it at -0xfc). Left: frame 0x3b8 vs
-// 0x3e8 and every slot after it. `T x; x = TransformDirection()` / `away = -normal` (declare, then assign): no change.
-// w59b: 423 -> 417: `list` as `__declspec(align(16)) CPlaneList` (frame 0x3b8 -> 0x3c8, corners at -0x1c0 as the game). The
-// game's list sits in the large-object area at -0x1e0 between `clipped` (-0x3e0) and corners (-0x1c0), a 0x20-byte slot;
-// ours keeps the 8-byte struct in the small area (-0x110). A 32-byte padded struct (`CPlaneList` + a CVec4 member) puts it
-// there (frame 0x3d8) but scores 422: the game's remaining 0x10 is one more vector slot in the small area (it has
-// -0x100/-0xf0/-0xe0/-0xd0/-0xc0 where ours has -0xf0/-0xe0/-0xd0/-0xb0). Not found: what makes the game's list a large object.
 // Builds the contact manifold of a pair: walks the faces of hull B, clips each against hull A's planes and sums the
-// clipped centres, face normals and penetration depths into the contact point, normal and push vector.
-// pair and scratch on the stack, caller-pop; the frame is realigned by hand (ebx holds the entry esp).
+// clipped centres, face normals and penetration depths into the contact point, normal and push vector. The bounds of
+// the clipped area go to the first two rows of pair->matrixB.
+// Most vectors must be declared at the top, and `used` must be cleared between the sums.
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
 {
     CVec4 boundsMin;
     CVec4 away;
     CVec4 boundsMax;
-    CVec4 cmax;                     // the clipped polygon's bounds; the names decide a tie between two slots
+    CVec4 cmax;                     // the clipped polygon's bounds, with cmin. Both must keep their names.
     CVec4 sumNormal;
     CVec4 d2;
     CVec4 dir;
@@ -471,11 +429,11 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     unsigned int used = 0;
     sumPush.v = _mm_setzero_ps();
     sumNormal.v = _mm_setzero_ps();
-    SFaceInfo k;                    // a one-member struct: a plain unsigned short lands in another slot
+    SFaceInfo k;                    // must be a struct, not a plain unsigned short
     int plane;
     for (int face = 0; face < hullB->count; face++) {
         CVec4 clipped[0x20];
-        CPlaneList list[4];         // only [0] is filled; the game's frame has 0x20 bytes for it
+        CPlaneList list[4];         // only [0] is filled, but it must be 0x20 bytes long
         CVec4 corners[3];
         list[0].count = pair->hullA->numPlanes;
         list[0].planes = planesA;
@@ -504,8 +462,8 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     sumPoint *= inv;
     sumNormal *= inv;
     if (LengthSq(sumNormal) < krMinNormalSq) {
-        // mvp_loop67: the ray starts at the mean contact point and the push is axis * depth * used
-        // (0x10BA18..0x10BA4F; the push below divides by used again).
+        // The faces' normals cancel out, so the pair's own axis is used. The push is multiplied by `used` because it is
+        // divided by it again below.
         sumNormal = pair->axis;
         TransformDirectionsInline(&xf, &d2, &sumNormal, 1);
         pair->fixedAxis = true;
@@ -521,8 +479,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
         dir = TransformDirection(w->m_pair->matrixA, sumNormal);
         if (AngleBetween(&sumPush, &dir) > 60.0f) {
             float len = sumPush.Length();
-            // mvp_loop67: both are normalised in place, the sum is scaled by half the push length
-            // (0x10BB83..0x10BBDE).
+            // The push points well away from the normal: turn it halfway towards it, at half its length.
             dir.Normalise();
             sumPush.Normalise();
             sumPush += dir;
@@ -544,11 +501,9 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
 }
 
 // FUNCTION: 0x0010bcc0
-// match_m27: `end = dir * 100; end += start` (compound add, start loaded before the splat) and the
-// lerp step as `delta *= t` then `start + delta` (named vector scaled in place) give the game's XMM roles.
 // Clips the ray start -> start + dir * 100 against the planes of `hull`, writing the index of the
 // last plane it crosses to *plane and returning the distance travelled inside (min 0.005).
-// hull in EDX, start in EDI, plane and dir on the stack.
+// `end` and `delta` must each be made in two statements.
 float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4 *start)
 {
     float depth[39];
@@ -583,11 +538,8 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
     return len;
 }
 
-// ---- p170_veh: 0x10BE70 ----
 // FUNCTION: 0x0010be70
-// match_m27: same two forms as ClipRayToHull 0x10BCC0 (`end = dir * 100; end += start`, `delta *= t`).
-// ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
-// numPlanes in DL, planes on the stack (caller-pop).
+// ClipRayToHull with an array of planes in place of a hull.
 float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned char numPlanes, const CVec4 *planes)
 {
     CONV_STACK(planes);
@@ -625,9 +577,7 @@ float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned
 }
 
 // FUNCTION: 0x0010c000
-// The plane of `planes` that `pos` lies closest to. planes in EDX, pos in ESI, count on the stack.
-// `best` is stored before `closest`: the other order gives a 12-byte frame (the game's is 8: the dot result
-// and the fabs temp share a slot); found by the permuter (match_m23).
+// The plane of `planes` that `pos` lies closest to. `best` must be set before `closest`.
 unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count)
 {
     float best = Abs(planes[0].Dot(*pos) - planes[0].w);
@@ -642,7 +592,6 @@ unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned c
     return closest;
 }
 
-// ---- p170_veh: 0x10C0D0 ----
 // Two ping-pong buffers of 0x78 vertices each (0x005A53C0, 0x005A5B40).
 extern CVec4 g_clipBuf[2][0x78];
 
@@ -670,10 +619,8 @@ static __forceinline CVec4 AbsOfV(const CVec4 &a)
 int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count);
 
 // FUNCTION: 0x0010c0d0
-// (esc244: matches once its callee ClipSegmentsByPlane takes plane=ECX/count=EDX; ddc's while loop and out[kept].)
 // Clips the segment list `src` (count vertices) against the planes in turn, then copies the surviving
 // vertices to `out`, dropping any within 1e-7 of one already kept. Returns how many were kept.
-// src in EAX, count in EDX; out, planes and numPlanes on the stack (caller-pop).
 int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *planes, unsigned int numPlanes)
 {
     int cur = 0;
@@ -705,8 +652,7 @@ int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *p
     return kept;
 }
 // FUNCTION: 0x0010c220
-// (esc244, ddc body: CONV_STACK_ASM on dst/src instead of CONV_STACK, an indexed i += 2 loop and dst[n++] stores;
-// that gives the game's plane=ECX, count=EDX. Earlier: CONV_STACK homed plane in EAX, 160 in five decl orders.)
+// Clips the segments of `src` (two points each) against one plane: keeps what is inside. Returns the number of points.
 int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count)
 {
     CONV_STACK_ASM(dst);
@@ -737,13 +683,8 @@ int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int co
     return n;
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-CVec4 g_contactScratch[0x139];                           // 0x005A62D0 (q34x: a CManifoldWork, 0x1390 bytes up to the next object; it was one vector, and the manifold wrote over 5 KB behind it)
-// ==== end datadefs ====
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
+CVec4 g_contactScratch[0x139];                           // 0x005A62D0 (a CManifoldWork, 0x1390 bytes)
 #include "core/vec4init.h"
 SVec4Init g_hullBoundsInitMaxData(-1000.0f, -1000.0f, -1000.0f, 0.0f); // 0x0040A740
 SVec4Init g_hullBoundsInitMinData(1000.0f, 1000.0f, 1000.0f, 0.0f); // 0x0040A750

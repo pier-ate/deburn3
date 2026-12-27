@@ -1,5 +1,5 @@
-// traffic_r378. Part of C_vt_003B1188.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// What happens to a wrecked car: the kick of a crash, breaking off its parts and wheels, the friction of its wheels, and
+// the swing of a broken part on its hinge.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,7 @@ const float krPartBroken = 1000.0f;
 #include <string.h>
 #include <math.h>
 
-// The file's own constants, in the game's order (row 378 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krPartEpsilon   = 0.001f;                                   // no reader found
 const float krPartWear      = 0.05f;                                    // no reader found
 const float krPartSpin      = 0.3f;                                     // no reader found
@@ -53,7 +53,7 @@ extern const CVec4F kPartAxisZ(0.0f, 0.0f, 1.0f, 0.0f);                 // 0x004
 extern const float krPartRipOffLimit   = krPartBroken - 1.0f;             // 0x005A80C8 999 (start-up 0x2BA780; read by 0x123000)
 extern const float krSettleSpinSpeed = krHalfPoint * krHalfPoint;       // 0x005A80B8 0.25, squared (start-up 0x2BA7A0; read by 0x123000)
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krWreckDragLow + r * krWreckDragHigh + r * krWreckSink + r * krPartEpsilon + r * krPartWear + r * krPartSpin + r * krPartReach + r * krPartFlip + r * krPartLift + r * krPartSpeed + r * krTwoPi + r * krOneOverTwoPi; }
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
@@ -68,12 +68,12 @@ inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krW
 #include "fx/fxtypes.h"
 #include "ai/airoad.h"
 #include "world/worldenv.h"
-#include "core/matrix.h"                    // TransformPointsInline: the game inlines the SSE asm transform
+#include "core/matrix.h"                    // TransformPointsInline
 #include "core/basis.h"                     // LookBasisCall / MakeBasisCall
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 
-// The cross products are open-coded: inline_depth(0) keeps the out-of-line CVec4::Normalise (0x11640)
-// call but would also stop the header inlines.
+// A cross product as a macro: 0x125790 is compiled with inline_depth(0), so that CVec4::Normalise (0x11640) stays a
+// call there, and an inline function would become a call too.
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 void __stdcall PartIntegrate(char *rec, float dt);
@@ -88,25 +88,21 @@ struct SEnvPlanes
     bool      m_1351;
 };
 
-extern const float g_k3B1A20[];         // 0x003B1A20  0.707f (LTCG pool, read opaque: the game loads it into a register once)
+extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
 
 // One collision plane of 0x125790: n = unit((p - q) x (p - r)).
 #define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
 
 #define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
-// esc665 (esc500/esc568 wrapper): DetachPart sits in the aligned context of 0x123000's callers (that is what keeps its
-// `car` on the stack, as in the game), and its direct CarMgrFind call passed that context on to BindMgrObj 0x1069C0,
-// which lost `part` = ECX in the whole-program link. Cut here and at 0x123000's own CarMgrFind call
-// (playercarrumble.cpp CrashFindWheel), not at 0x123000's callers (esc661/esc663: that also freed DetachPart).
+// DetachPart must call CarMgrFind through this wrapper, or BindMgrObj (0x1069C0) changes. 0x123000 has one of its own
+// (CrashFindWheel in playercarrumble.cpp).
 static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
 {
     return CarMgrFind(&g_carMgr, car, part, 1);
 }
 
-// esc687: the same cut for the crash-kind sound. Called straight from DetachPart, CTrackAudio::Func_14FC30 handed the
-// aligned context on to Func_14FE60 0x14FE60, which lost `pos` = EBX in the whole-program link (hubscan:
-// playercarrumble.obj at depth 3, path 0x11BE50 -> 0x123000 -> 0x125A50 -> 0x14FC30 -> 0x14FE60).
+// The sound of the part coming off. DetachPart must call it through this wrapper, or 0x14FE60 changes.
 static __forceinline void DetachSound(int part, CCarView *other)
 {
     g_trackAudio.Func_14FC30(part, &other->m_matrix->row[3], 100.0f);
@@ -122,8 +118,7 @@ template <class T> static inline T &CarField(void *p, int off) { return *(T *)((
 #include "vehicle/playercar.h"
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
-// The wheels as this function sees them (t7x): two member arrays of the car. Written as m_wheels[i] / m_wheelMatrix[i] at every use, the stores to a
-// wheel are free of the matrix pointers and both loop pointers are set up in the game's order (26 -> 12); a wheel reference or raw offsets do neither.
+// The wheels as 0x125E20 sees them: two arrays of the car. It must write m_wheels[i] and m_wheelMatrix[i] at every use.
 struct SCrashWheel                      // 0xC0 bytes
 {
     float         m_radius;             // +0x00
@@ -163,19 +158,17 @@ float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_
 #include "vehicle/playercar.h"
 #include <math.h>
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
-// The crash-part tunables: a block of .data floats beside g_crashWheelLever (0x3EBF84), each read from memory
-// by Func_126D40 / Func_126520 (f39d: they were `static const float` stand-ins that fold into pool literals).
+// Tuning values of the broken parts, beside g_crashWheelLever (0x3EBF84); read by Func_126D40 and Func_126520. Not
+// const in the original.
 extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
 extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
 extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
 extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
 
-// p566: harness-visible (Func_126520 below uses these)
-// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; matrix=ESI; src/net/C_vt_003AC6E8.cpp)
-extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
+// 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/C_vt_003AC6E8.cpp).
+extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (vehicle_005.cpp)
 
-// esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80
-// 0x14FC80 lost its EBX `pos` to the stack in the whole-program link (hubscan: this object, depth 1).
+// Func_126520 must play the sound through this wrapper, or 0x14FC80 changes.
 static __forceinline void PartBangSound(const CVec4 *pos, float volume)
 {
     g_trackAudio.Func_14FC80(pos, volume);
@@ -188,24 +181,6 @@ extern float g_crashPartSpinKeep;
 extern float g_crashWheelLever;
 
 // FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@
-// Matches since i4a: Func_151490 takes (pos, t, flag), so the scale is pushed after the flag's compare is evaluated
-// (i4v's finding). The notes below are from before, when the flag came second (13; best score then).
-// (f4c: a __forceinline wrapper (+0x20E store, then the Func_151490 call) with the compare as its argument gives the same code (13); 12 lines in the last 15 instructions, scheduling only: the game compares the state byte in memory (`cmp byte ptr [esi+0x215],1; sete cl`) after the world-time store and loads the scale for its push after that store; ours loads the byte into a register and the scale earlier. Body, frame (and esp,-16; 0x50), branch layout, kick slot and XMM use otherwise equal; tried: state1 inline/early/ternary/char, 900 s permuter, p591: bool field / bool-only / !(!=1) / int cast / volatile ptr / scale copy / byte ptr local / 0x20E store order (all 12-13 lines); sv50_10: CONV_STACK(scale) / CONV_STACK_ASM(scale) no change; suspect: instruction selection of the byte compare, cmp-mem form when the load is not coalesced with the sete register; best score 13; this=ESI, ret 0xC)
-// f38d (13, unchanged; 30 more forms): `cmp byte ptr [m],imm` + setcc with instructions between them occurs once
-// in the game's code (here; build/agent_f38d/findpat.py lists the 10 cmp-byte-memory + setcc sites). Ours always
-// splits the byte load off and hoists it; the game keeps the compare whole right after the +0xFFC store and does
-// not hoist the `scale` reload above that store either. Same code (13): the +0x20E store before the call statement
-// with the compare inline / a bool local / a char local / a ternary, char / bool / bit-field / uchar-local views of
-// +0x215, a `vol` copy of scale, `*(&scale)`, a `float &` for the scale update. 12 (the game's cmp, mov, push, sete
-// order, but the byte load first and the +0xFFC store sunk behind the push): the compare before the +0xFFC store
-// statement. Worse: +0x20E before the time store / the kick stores 21, the compare before the kick stores 35, an
-// if-set bool 23, a masked dword test 14, scale's address into _mm_load1_ps 118. The x1.2 update through an inline
-// `float &` helper or a `float *` (scale made address-taken, to keep its reload behind the +0xFFC store): 13.
-// f42a (13, diagnostics only, build/agent_f42a/gen_125100.py): the byte load stays split from its compare with
-// the +0x20E store removed (17), the +0xFFC store removed (23), a literal scale (26) and an int-wide +0x20E store
-// (16), so neither store nor the scale push is what separates them. ptrescape's ESCAPES-OURS rows for ApplyForce /
-// Func_151490 are not the cause either (the rows are in the last 6 instructions, after both pointers are dead).
-// 0x120F30 has the same field pair as `m_20E = (m_216 == -1)` (cmp byte [esi+0x216],0xff; sete dl; store).
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
 // x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
@@ -213,7 +188,7 @@ extern float g_crashWheelLever;
 // +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
 void CSlotCar::Func_125100(int flags, float scale, void *dirp)
 {
-    // .data, not .rdata: tunables (q34x: statics of this function); loaded before the scale they multiply.
+    // Tuning values; must not be const, and must stand in front of the scale they multiply.
     static float g_crashKickScale = 10.0f;      // 0x0041A504
     static float g_crashKickLong = 1.2f;        // 0x0041A500
     char *c = (char *)this;
@@ -238,7 +213,7 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
     if (0.0f > m[1].y)
         pt = Vec4Add(pt, m[1] * CarField<float>(c, 0x1D4) * 0.8f);
     CVec4 iv = dir * g_crashKickScale * CarField<float>(c, 0x1F0) * scale;
-    CVec4 imp;                          // ApplyForce's copy; the force add uses the value (kept in XMM0)
+    CVec4 imp;                          // must be a copy for ApplyForce; the force add uses iv
     imp.v = iv.v;
     if (!(flags & 0xE0)) {
         kick.x = 0.0f;
@@ -269,6 +244,7 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
 }
 
 // FUNCTION: 0x00125380
+// The crash kick along one of the car's own axes: right (flags 0x60), forward (0x80) or up.
 void CCarView::Func_125380(int flags, float b, int unused)
 {
     CONV_STACK(unused);
@@ -283,6 +259,8 @@ void CCarView::Func_125380(int flags, float b, int unused)
 }
 
 // FUNCTION: 0x001253c0
+// Breaks all the parts of the types 0 to 6 and all the wheels. With arg they go to state 2 (broken, still hanging) at
+// once; without, the parts only get full wear.
 void CCarView::Func_1253C0(bool arg)
 {
     for (int id = 0; id < 7; id++) {
@@ -313,11 +291,10 @@ void CCarView::Func_1253C0(bool arg)
     }
 }
 
-// h1d 229 -> MATCH: each corner in its own block with its scale factors copied to block-scoped floats first, then
-// `_mm_mul_ps(v, _mm_load1_ps(&f))` on them (CVec4::operator*(float) copies each factor at its product into one shared
-// slot; the game stores them all first, each to its own: 229 -> 48); the six corners are one array, whose dead element
-// stores keep the game's frame (44 -> 0). 0.707f is read as g_k3B1A20[0] at each use (a named k: 62 to 90).
 // FUNCTION: 0x00125490
+// Gives the car collision planes of its own: a half ring of four triangles around point p, facing n, with the
+// half sizes q; Func_125790 is the box form. Each corner must be worked out in its own block with its own copies of the
+// factors, the corners must be one array, and 0.707 must be read as g_k3B1A20[0] each time.
 void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
@@ -367,6 +344,8 @@ void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00125790
+// Gives the car six collision planes from the six corner points in ch and the axes in target; `flag` chooses along
+// which diagonal the first quad is split.
 void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
 {
     CVec4 *v = (CVec4 *)ch;
@@ -393,7 +372,7 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
     {
         CVec4 nv;
         nv.v = _mm_mul_ps(t[0].v, _mm_load1_ps(&neg));
-        box->pl[2].n.v = nv.v;          // (the scoped temp, not a named destination pointer, gives the game's lea order)
+        box->pl[2].n.v = nv.v;          // must go through nv
     }
     box->pl[2].n.Normalise();
     box->pl[3].a.v = v[5].v;
@@ -416,6 +395,8 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
 #pragma inline_depth()
 
 // FUNCTION: 0x00125a50
+// Turns a detached part into an object of its own that flies off, with a sound. If there is no free object, the part
+// stays "detached" and is tried again.
 void __stdcall DetachPart(CCarEntity *car, int part)
 {
     char *state = &CarDamage(car)->m_partState[part];
@@ -432,6 +413,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 }
 
 // FUNCTION: 0x00125ac0
+// Throws off all the car's loose pieces (kind 2), once.
 void CCarView::Func_125AC0()
 {
     if (!m_damage->m_1023 && m_damage->m_1024) {
@@ -446,6 +428,8 @@ void CCarView::Func_125AC0()
 }
 
 // FUNCTION: 0x00125b30
+// Marks the car as crashed by racer `value`; if that is a local player whose crash is being recorded, their flow record
+// counts the car and is told about it. Remembers the height the crash started at.
 void C_vt_003B1188::Arm(char value, int)
 {
     if (!m_armed) {
@@ -468,9 +452,8 @@ void C_vt_003B1188::Arm(char value, int)
 }
 
 // FUNCTION: 0x00125bf0
-// esc141: the wheel loop indexes from `this` inside the body with an if/else store (the pointer IV is set
-// up after the guard), and the part loop walks a `char *b` from `this` with the absolute offsets
-// (base +0xD50 and the game's add-before-inc order).
+// Resets the car: the wheel's front and rear settings, the damage, the model state copied from the definition, the
+// speeds of the swinging parts. The part loop must step `b` and `i` together.
 void C_vt_003B1188::Reset()
 {
     CVtCar::Reset();
@@ -502,6 +485,7 @@ void C_vt_003B1188::Reset()
 }
 
 // FUNCTION: 0x00125cf0
+// Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface of type 0 to 0x20.
 bool CCarView::Func_125CF0(bool flag)
 {
     char tmp2;
@@ -542,6 +526,8 @@ bool CCarView::Func_125CF0(bool flag)
 }
 
 // FUNCTION: 0x00125d70
+// Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface tilted by less than
+// `limit`.
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
 {
     if (car->m_212 && car->m_198) {
@@ -564,42 +550,13 @@ bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
     return false;
 }
 
-// FUNCTION: 0x00125e20 (t7x 141 -> MATCH, 40 builds, on m10s's scratch form of 23)
-// The equal arms and the volatile read are needed for the match (without: vR 136, t1 6, mag 167). COMPUTED: slotorder.py: t1's slot stands behind k5's only if
-// `* k5` is evaluated in front of `* t1`, so `mag` is written first and the arms of `mag += edge` keep both statements in place; `edge = 0.0f` numbers
-// edge in front of mag (operand order of the sum); regorder.py: with `stiff` as a web the frame time is coloured before c2.
-// History: i1v 498 climb builds and h3d 476 toggle combinations 141.
-// h2d 280 -> 141: `at = Vec4Add(up, P)` (operand order, the largest step), `G = (-1.0f / len) * mag`, the two impulse scales
-// written inside the product, `up` before `pivot`, fwd assigned before right, vF a const reference to the Dot result.
-// About 700 combinations of term parentheses, orders and named products tried. Left: the home of `right` (see w51i) and the scalar slots.
-// w51i (280, unchanged): the register diff starts at `right`: the game holds it in XMM3 and the Dot temp / 999.0 / vR^2 sum in XMM4 (so len
-// stays in XMM4 to the end: `mulss xmm0,xmm4`, `divss xmm0,xmm4`), ours holds right in XMM4 and the short webs in XMM3 (len reloaded
-// from its slot). Declaring `CVec4 fwd, right` first: same code; `const CMatrix &frame = i < 2 ? A : *bm` for both rows: 396 (worse);
-// escadd.py over g_frameTime/g_crashWheelLever/g_worldTime/g_trackAudio: no change. Lead: `right` needs a higher allocation priority than
-// the short temporaries (one more use?).
-// w49o 336 -> 280 (instruction count 358 = the game's): the two ApplyImpulse calls share their argument locals as the game does
-// (slots 0x148/0x158 are `imp` and `at` for both calls, `up` is reused: `CVec4 imp = right * side; .. imp = fwd * lon;`
-// `at = Vec4Add(pivot, up)`); the vector slot table (slotrefs.py) now agrees with the game from 0x138 up. Left: the scalar
-// slots (ours len at the lowest slot, the game's coneNeg/ratio/k5; the game reloads len from a register, ours from
-// the slot) and scheduling. Tried: 999.0f as an opaque g_k3B1A24[0] (336 -> 347: the game's two loads are separate
-// instances, keep the literal), `roll = radius * spin` (same code).
-// esc193: 596 -> 334. The driver now links with the game's inliner thresholds, so TransformPoint 0x13CA0 is called
-// out of line (the blockscan cluster `movaps add lea push lea mov movaps call`); the wheel radius is read from the
-// wheel at each use (a local gave `1/r` reciprocal-multiply CSE and a slot), and the wheel pointers are indexed per
-// iteration (their set-up then follows the count guard as in the game). Left: register homes of right/fwd in the
-// Dot block, the slip-curve and impulse blocks' scheduling; best score 334.
-// Older note (first attempt, written from the disassembly): the game takes car in ESI and a stack frame of 0x1e8 with
-// the loop's wheel pointer at [esp+0x24]; ours takes car in EBX (0x1f8), the stand-in Rotation 0x11900 is called
-// with the axis in ECX (the game: EAX, slot pushed) and the first spin store/clamp is folded into one store.
-// Not tried yet: separate store of speed/radius before MinF, a stand-in Rotation with the game's convention
-// (see harness/ai/C_vt_003B1204.vec4.cpp HarnessRotUser), CONV on the car pointer.
-// One crash step for the wheels of a wrecked car (car=ESI; from CVehicle::CrashStep 0x123000): every wheel that
-// is still on and not blown off (damage +0x4AC) spins down to the speed of the ground under it, and a friction
-// force from a slip curve (an integral of sin over the slip angle, scaled by the frame rate) is applied twice:
-// sideways along the wheel's right row at the wheel's contact point, and along the wheel's forward row at the
-// body origin (both a little above the ground, +0.1 along the body's up row). The front wheels (w < 2) use the
-// body matrix turned by the steering (+0x1164) and the stiff constants; the rear wheels the plain body matrix
-// and constants scaled by the speed.
+// FUNCTION: 0x00125e20
+// One step for the wheels of a wrecked car (from CVehicle::CrashStep 0x123000). Every wheel on the ground that is not
+// damaged (damage +0x4AC) turns at the speed of the ground under it, and a friction force from a slip curve is applied
+// twice: sideways at the wheel's contact point, and forwards at the car's origin (both 0.1 higher, along the car's up
+// row). The front wheels (i < 2) use the car's matrix turned by the steering (+0x1164) and stiff constants; the rear
+// wheels the plain matrix and constants scaled by the speed.
+// The statement order, the reused locals, and the wheel read from the car at each use must stay.
 void Func_125E20(CVehicle *car)
 {
     char *c = (char *)car;
@@ -644,7 +601,7 @@ void Func_125E20(CVehicle *car)
         cw->m_wheels[i].m_spin = vF / cw->m_wheels[i].m_radius;
         cw->m_wheels[i].m_spin = MinF(cw->m_wheels[i].m_spin, 999.0f);
         float slip = vF - roll;
-        float vr = *(MATCH_VOLATILE float *)&vR;            // one read of the home, as in the game; a plain read 136 (t7x)
+        float vr = *(MATCH_VOLATILE float *)&vR;            // MATCH_VOLATILE: must be read once, here
         float len = Sqrt(vr * vr + slip * slip);
         if (roll == 0.0f)
             roll = 1e-6f;
@@ -667,7 +624,7 @@ void Func_125E20(CVehicle *car)
         }
         float inv = 1.0f / (g_frameTime * 60.0f);
         float stiff = inv * c3;
-        float t1 = car ? stiff : stiff;                     // equal arms: `stiff` is a web, so its product takes the copy of `inv` (t7x)
+        float t1 = car ? stiff : stiff;                     // ONLY-MATCHING: both arms are the same
         float t2 = inv * c2;
         float ratio = fabsf(t1 * len / (steep * roll * k5));
         float frac = 1.0f;
@@ -683,10 +640,10 @@ void Func_125E20(CVehicle *car)
         float curve = (ang - cone) * cosNeg + (sinCone - sinAng);
         float denom = (sinCone2 - sinNeg) - cosNeg2 * 0.8f;
         float mc = curve / denom;
-        float edge = 0.0f;                                  // numbered in front of `mag` (t7x)
-        float mag = (car ? mc * t2 : mc * t2) * k5;         // equal arms: see the note above (t7x)
+        float edge = 0.0f;                                  // must be set in front of `mag`
+        float mag = (car ? mc * t2 : mc * t2) * k5;         // ONLY-MATCHING: both arms are the same
         edge = ((ang - -0.4f) / roll) * t1 * len * krHalfEdge;
-        if (car)                                            // equal arms (t7x)
+        if (car)                                            // ONLY-MATCHING: both arms are the same
             mag += edge;
         else
             mag += edge;
@@ -705,14 +662,7 @@ void Func_125E20(CVehicle *car)
     }
 }
 
-// h9v 491 -> 54 (stack slots only, code the same): the part's fields through `body` at each use (no tq / carInv / pm
-// locals: 285), one variable for each vector the game turns in place (gravity, velocity) and for the previous velocity /
-// force (123), the y arm's destination pointer read again (54), the axis row a variable in a later block, whose slot
-// Length()'s temporary then shares (m1w, 0).
 // FUNCTION: 0x00126520 ?Func_126520@@
-// History: i5v, not kept: the LookBasis arm's copy through a
-// `CMatrix *&` gives 38 but no longer spills the pointer before the call as the game does (0x126C6B); `v` per
-// arm 60, names and declaration orders of nine locals no effect; older: f39d 517 -> 497: the four part tunables 0x3EBF6C..0x3EBF78 are .data globals (g_crashPartBounce / Drag / VelDamp / SpinKeep) read from memory, not `static const float`; w52a: 517 unchanged;the game's PartIntegrate (0x122270) dt arrives in XMM2, ours XMM4 until that body's scalar-copy order matches (conv line DIFF xmm); `carInv` declared first (before `body`): 524, reverted; the game pushes ebx, then esi/edi late (shrink-wrapped) with car=EBX, carInv (&car+0x70)=EDI, slot pointer ESI, ours car=EDI, carInv=EBX; esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes kPartAxisX/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -721,19 +671,18 @@ void Func_125E20(CVehicle *car)
 // and the basis rebuilt about the axis row from before the step.
 void __stdcall Func_126520(CVehicle *car, int part, float dt)
 {
-    static const float kPartBangVolume = 100.0f;    // 0x003A2928, g_k3A2928's (q37x: a name of the function leaves no constant in the file)
+    static const float kPartBangVolume = 100.0f;    // 0x003A2928; must be declared in the function
     char *c = (char *)car;
     char *body = c + 0xCE0 + part * 0xC0;
     char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
     int kind = (unsigned char)model[0xADC + part];
     const CVec4 &ha = *(const CVec4 *)(model + (part + 0x75) * 0x20);
     const CVec4 &hb = *(const CVec4 *)(model + 0xEB0 + part * 0x20);
-    // esc193: CVec4 operators as in the game (packed addps/mulps/cross), not per-lane scalars.
     CVec4 mid = Vec4Add(ha, hb) * krHalfPoint;
     CVec4 P;
     P.v = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid).v;
-    // The force, the velocity and the hinge vector are each one variable that is turned or reused in place (the
-    // game's stack slots), and the part's fields are read through `body` every time.
+    // The force, the velocity and the hinge vector must each be one variable that is turned or reused in place, and the
+    // part's fields must be read through `body` every time.
     CVec4 g = g_gravity4 * CarField<float>(body, 0xB4);
     g.v = TransformDirection(CarField<CMatrix>(c, 0x70), g).v;
     CarField<CVec4>(body, 0x70) = Vec4Add(CarField<CVec4>(body, 0x70), Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), g));
@@ -752,9 +701,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     float len = 0.0f - vel.Length();
     f = vel * len * g_crashPartDrag;
     CarField<CVec4>(body, 0x70) = Vec4Add(CarField<CVec4>(body, 0x70), Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
-    {   // m1w: the axis row is a variable of its own in a block of its own, so it shares a stack slot with Length()'s
-        // temporary above, as in the game (one variable with the hinge point 54, `axis` in the function's own scope 127)
-    // esc465: the game re-reads the matrix pointer for each row and copies it with movaps (.v).
+    {   // `axis` must be in a block of its own.
     CVec4 axis;                     // the hinge's axis row, from before the step
     if (kind == 0) {
         CarField<CVec4>(body, 0x70).y = 0.0f;
@@ -782,8 +729,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     CVec4 keep;
     keep.v = CarField<CMatrix *>(body, 0xB8)->row[3].v;
     bool clamped = false;
-    // esc465: each kind measures and clamps on its own (the game has three SignedAngleAbout sites with the
-    // .data axes passed by address, and a Rotation 0x11900 + operator* 0x116E0 per limit and kind).
+    // Measures the hinge angle and turns the part back to the limit it passed; must be written out for each kind.
     CVec4 v;
     CMatrix R;
     if (kind == 0) {
@@ -842,12 +788,12 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     if (kind == 0) {
         CMatrix m = MakeBasisCall(axis, CarField<CMatrix *>(body, 0xB8)->row[1]);
         m.row[3] = CarField<CMatrix *>(body, 0xB8)->row[3];
-        CMatrix mc = m;            // game: rep movsd copy-construct, then 4 movaps (esc452; the game tail-merges
-        *CarField<CMatrix *>(body, 0xB8) = mc;    // this copy with the LookBasis arm's)
+        CMatrix mc = m;            // must be copied twice, here and below
+        *CarField<CMatrix *>(body, 0xB8) = mc;
     } else if (kind == 1) {
         CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
-        CMatrix *dst = CarField<CMatrix *>(body, 0xB8);    // read on its own: one pointer keeps &row[2] / &row[3]
-        *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);   // over the call
+        CMatrix *dst = CarField<CMatrix *>(body, 0xB8);    // must be read again, not taken from pm
+        *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);
     } else {
         CMatrix m = LookBasisCall(axis, CarField<CMatrix *>(body, 0xB8)->row[1]);
         m.row[3] = CarField<CMatrix *>(body, 0xB8)->row[3];

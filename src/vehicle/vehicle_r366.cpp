@@ -1,5 +1,5 @@
-// vehicle_r366. Part of C_vt_003B1108.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CVtCar, the part all cars share (0x109CE0-0x10A960): collects the road and wall triangles near the car, resets its
+// crash state, sets its matrix; also the impulse of a hit between a car and a loose body.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@ const float krContactPull = -0.75f;                                     // no re
 #include <string.h>
 #include <stddef.h>
 
-// The file's own constants, in the game's order (row 366 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krRestSpin        = 0.3f;                                   // read squared (0x109EA0)
 const float krRestSpeed       = 0.3f;                                   // 0x109EA0 (vehicle/playercarrumble.cpp)
 const float krSlideSpeed      = 1200.0f;                                // read squared (0x109EA0)
@@ -38,7 +38,7 @@ const float krContactFriction = -0.6f;                                  // 0x109
 extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarrumble.cpp: g_contactRestSpin)
 extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarrumble.cpp: g_contactSlideImpulse)
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
@@ -63,8 +63,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 extern char g_contactLock;              // 0x00478A30
 #include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
 
-// One row of a 3x3 matrix from its components (f2c: the diagonal set-up of 0x109190 is three of these; the
-// stores through the row reference keep the m_basis load below them and the plain `this`-relative operands).
+// One row of a 3x3 matrix from its components (the same helper as in 0x109190). Must take the row by reference.
 static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 {
     row.x = x;
@@ -73,9 +72,10 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 }
 
 // FUNCTION: 0x00109ce0
+// Called for each world triangle near the car: keeps it, unless its surface type is one of the four that cars pass through.
 bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
 {
-    // The game's `movzx eax,[..+4]; and eax,0xff; cmp eax,K` (M38): a volatile byte read masked as an int.
+    // MATCH_VOLATILE: the byte must be read once and then masked.
     unsigned int t = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
     t &= 0xFF;
     if (t == 0x22 || t == 0x23 || t == 0x24 || t == 0x20)
@@ -83,9 +83,8 @@ bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
     return AddContactTri(item, car);
 }
 
-// Builds the probe point (matrix position, w = radius) and opens the contact lock. esc83: the matrix
-// arrives as an argument (`mov eax,[edi+0x204]` early, then `lea esi,[eax+0x30]`); written inline in the
-// caller the load is folded into `mov esi,[..]; add esi,0x30` next to its first use.
+// Builds the probe point (matrix position, w = radius) and opens the contact lock. Must be a helper that gets the matrix
+// as an argument.
 static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float w)
 {
     const CVec4 *pos = &mat->row[3];
@@ -98,6 +97,8 @@ static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float 
 }
 
 // FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@
+// Collects the world triangles near the car into m_contacts. If the car is outside the loaded part of its world stream,
+// it may move to the other stream (only for cars that player 1 does not drive, in one of the two-player Crash modes).
 void CVtCar::CollectSurfaces()
 {
     m_contacts->count = 0;
@@ -112,12 +113,13 @@ void CVtCar::CollectSurfaces()
         m_stream = stream;
         m_section = WorldSectionAt(&g_worldStreams[stream], pos);
     }
-    // WalkB's 2nd and 3rd parameters are (position, callback) in the game (named fn, a in worldstream.h).
+    // WalkB's 2nd and 3rd parameters are really the position and the callback (worldstream.h calls them fn and a).
     if (m_section >= 0)
         g_worldStreams[m_stream].WalkB(m_section, &p, (void *)CollectSurfaceCallback, this);
 }
 
 // FUNCTION: 0x00109e10
+// Marks the car as crashed; `value` is the racer that caused it.
 void CVtCar::Arm(char value, int)
 {
     if (!m_armed) {
@@ -128,7 +130,7 @@ void CVtCar::Arm(char value, int)
 }
 
 // FUNCTION: 0x00109e40
-// (ddc: matches in this harness. History, best score 28: game puts mov edi,esi right after lea and the 0xff store between the rep-stos setup and rep stos; tried: ~20 orders of the byte stores/memset/vector stores, pointer local, sub-struct inline Reset, zero loop, zero local, memset helper; suspect: scheduler/LTCG context, not source order; best score 28)
+// Clears the crash state and the contact sums.
 void CVtCar::Reset()
 {
     m_armed = false;
@@ -151,8 +153,8 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m)
     NormaliseLook(&car->m_70);
 }
 
-// What 0x10A490 reads of the first car (ESI): the half-extent pairs at +0x1D0/+0x1E0 (the inertia box), the world-space
-// inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix at +0x204; of the second (EDI) a point and the mass.
+// What 0x10A490 reads of the first car: its box (+0x1D0/+0x1E0), the world-space inverse inertia rows at +0x40, the mass
+// at +0x1F0 and the body matrix at +0x204; of the second body its centre and its mass.
 struct CHitBoxCar
 {
     char     pad00[0x40];
@@ -188,17 +190,9 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 }
 
 // FUNCTION: 0x0010a490
-// i8p 6 -> MATCH: one block from the box tensor to the two cross products, one `d` for both spaces, `tmp` declared in that block.
-// Older notes: (6; h8v 25 -> 6: ca / cb declared together outside w's block, the sum initialised from
-// Vec4Add(ca, cb) after it (the game's two movaps copies), force written with the intrinsic. Left: only r and tmp hold each
-// other's slots; 65 forms tried (declaration orders, names, chained copies, inline helpers, second temps). h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
-// game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
-// crosses and of the j sum by a hill climb over the statement orders (25). Left: r and tmp hold each other's slots (game
-// r 0x90, tmp 0xC0; declaration order, `rt = r = ..`, `res` for the second product too: no change) and two movaps copies
-// at the final ca + cb (as Vec4Add or with a second copy of ca: 98-115). Earlier, 133: h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, rt, d); d = *Mat3Mul(&tmp, d, r);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
-// The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
-// (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
-// restitution in the `stamp` slot (a float's bits).
+// The impulse between two bodies at a contact, as in 0x10F8D0, but the second body's inverse inertia is made here, from
+// the first car's box and orientation and the second body's mass. Returns j and writes n * -|j| to force. `stamp` holds the
+// bits of a float, the restitution.
 float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
 {
     CHitBoxCar *a = (CHitBoxCar *)carA;
@@ -212,7 +206,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     CVec4 ca, cb;                       // each body's angular part of the denominator
     {
         CMat3 d;                        // the inverse inertia in box space, then in the world
-        CMat3 tmp;                      // in this block: at function scope it changes places with r
+        CMat3 tmp;                      // must be declared in this block
         SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
         SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
         SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
@@ -227,7 +221,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
         CVec4 rxn;
         rxn = Vec4Cross(ra, *normal);
         CVec4 wa = HitRotate(a->m_invInertia, rxn);
-        // ca = wa x ra, interleaved with the other body's terms as in the game
+        // ca = wa x ra; must be mixed with the other body's terms like this
         __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
         __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
         __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
@@ -245,6 +239,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 }
 
 // FUNCTION: 0x0010a8e0
+// Adds one triangle and its surface to the car's list, which holds 96. False, and no more this frame, once it is full.
 bool AddContactTri(CMeshItem *item, CVtCar *car)
 {
     if (!g_contactLock) {
@@ -269,6 +264,7 @@ bool AddContactTri(CMeshItem *item, CVtCar *car)
 }
 
 // FUNCTION: 0x0010a960
+// Stops the car: no speed, spin or forces; it faces where its matrix does.
 void Func_10A960(CPlayerCar *car)
 {
     car->m_D0 = CVec4(_mm_setzero_ps());
@@ -282,5 +278,5 @@ void Func_10A960(CPlayerCar *car)
     car->ZeroForces();
 }
 #include "vehicle/contactstore.h"
-CRumbleHead g_rumbleHead;                                // 0x005A3AA0 (q34x: from C_vt_003B1108.cpp; it stands among this file's start-up values)
+CRumbleHead g_rumbleHead;                                // 0x005A3AA0
 extern char g_contactLock;

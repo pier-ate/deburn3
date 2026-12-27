@@ -1,5 +1,4 @@
-// C_vt_003A9510: the game's source file of row 453 of config/xcu/header_profiles.csv. Part of race_003.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The racing state of a player's camera flow (vtable 0x003A9510), and NotifyLeader for split screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,10 +30,10 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/statustable_aae48.h"
 
-// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// Placeholder names for the split-screen mode switch.
+// The active game mode, the split-screen mode it is compared with, and the two players' scores.
 struct CModeObject { char pad[4]; };
 #define g_activeMode IN_OBJECT(g_game, 0x2e1d0, CModeObject **)  // 0x004D5370
 #define g_splitMode IN_OBJECT(g_game, 0x2d5f8, CModeObject *)  // 0x004D4798
@@ -49,7 +48,7 @@ void NotifyLeader()
         int lead = g_score0 <= g_score1;
         ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
         ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);
-        g_graphicsManager.SetView(lead);    // 0x2F380 (this=EDI, lead on the stack, ret 4)
+        g_graphicsManager.SetView(lead);    // 0x2F380
         return;
     }
     ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
@@ -65,8 +64,7 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 
 // The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
 // notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
-// with the state ids below); as a trap the flow stayed in the race state at a crash and the crash HUD's
-// reason bar never faded in (mvploop72).
+// with the state ids below).
 #include "race/flowstates.h"
 
 template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }

@@ -1,5 +1,4 @@
-// Race results (provisional; config/tu_split.csv tu 491, 0x18E820-0x18EA50, .CRT$XCU segment
-// 472; header blocks H1 H2 H3 H5 H4 H6 H7).
+// The order of the racers in a race (0x18E820-0x18EA50).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,12 +29,12 @@
 #include <string.h>
 #include <stdlib.h>
 
-// The file's own constants, in the game's order (row 491 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krResultRow   = 200.0f;
 const float krResultScale = 1.2f;
 extern const CgsID kResultCarIds[7] = { 0x961647D181EB4000ui64, 0x961647D182AE9000ui64, 0x5B55839B95EE2E00ui64, 0x961647D181EE2E00ui64, 0x5C3791C1E2EE2E00ui64, 0xB8A15FE921EE2E00ui64, 0xB959BADE4FEE2E00ui64 };  // 0x003A4610 no reader known
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants491(float r) { return r * krResultRow + r * krResultScale; }
 
 // FUNCTION: 0x0018e820
@@ -49,15 +48,14 @@ bool CRaceResults::Init()
     return true;
 }
 
-// qsort order: racers ahead first. 0x194200 is a member called on a (this=EDX, b=ECX): the
-// member call sets up b first, as the game does; the __fastcall form loads a first.
+// qsort order: racers ahead first. IsAheadOf (0x194200) must be called as a member of a.
 // FUNCTION: 0x0018e860
 int CompareRacers(const void *a, const void *b)
 {
     return (*(CRacer *const *)a)->progress.IsAheadOf(&(*(CRacer *const *)b)->progress) ? -1 : 1;
 }
 
-// Raw views of the racer fields used by the placement update (placeholder names).
+// The racer fields the placement update uses.
 struct SRacerRankView
 {
     char  pad00[0x10D0];
@@ -100,7 +98,8 @@ static inline bool RankAhead(const SRacerRankView *b, const SRacerRankView *a)
 
 
 // FUNCTION: 0x0018e890 UpdateRaceResults
-// Called every frame with the results block; recomputes the ordering every 30th call.
+// Called every frame with the results block; works out the order again every 30th call: `rank` by IsAheadOf, and, if the
+// session's mode asks for it, `rank2` by the network rules. localSlot becomes the best placed racer of kind 0.
 void __stdcall UpdateRaceResults(CRaceResults *r)
 {
     if (r->count == 0)

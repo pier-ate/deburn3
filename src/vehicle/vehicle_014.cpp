@@ -1,5 +1,4 @@
-// Network snapshot header (provisional; config/tu_split.csv tu 494, 0x190110-0x190220).
-// The TU split puts 0x190110 alone; CSnapshotBuffer::Prepare (0x190220) follows it directly.
+// Fills the header of a network snapshot (0x190110): the game's mode and the racers in it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,12 +21,11 @@
 #include "core/consts/screen.h"
 #include "vehicle/netsnapshot.h"
 
-// Link-only (RULES p572): the game reloads g_gameMode after the header stores and never takes its address; the harness
-// escapes it, in the final link LTCG would hoist the load. /OPT:REF drops the array.
+// Not read by anything, but g_gameMode must have its address taken, or FillHeader reads it too early.
 __declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
 
 // FUNCTION: 0x00190110
-// this in EAX (always &g_snapshot); returns false when the racer counts don't add up.
+// Called for g_snapshot only; returns false when the racer counts don't add up.
 bool CSnapshotBuffer::FillHeader()
 {
     hdr.f08 = f80;
@@ -38,9 +36,7 @@ bool CSnapshotBuffer::FillHeader()
     hdr.f1c = g_raceState.f10;
     hdr.sessionId = g_session->id;
 
-    // A switch that sets a flag, with case 1 written out: its label survives lowering and gives the
-    // game's `dec ecx; je; sub ecx,2; jne` dispatch. Folding it into `if (g_gameMode == 3)` (or
-    // `case 1: default:`) drops the case-1 test.
+    // Must be a switch with case 1 written out.
     bool online;
     switch (g_gameMode) {
     case 1:

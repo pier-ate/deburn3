@@ -1,5 +1,5 @@
-// race_r451. Part of race_003.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CFlowCamera: steps through a list of camera keys (0x166F80, 0x167040), by time or by how far the player has come in the
+// race, and gives the player's camera flow each key it reaches.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 451 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krFlowCameraValue500 = 500.0f;                              // the six: no reader found, the meaning is not known
 const float krFlowCameraValue60  = 60.0f;
 const float krFlowCameraValue20  = 20.0f;
@@ -39,10 +39,10 @@ const float krFlowCameraValue15  = 15.0f;
 const float krFlowCameraValue20B = 20.0f;
 const float krFlowCameraValue10  = 10.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r * krFlowCameraValue60 + r * krFlowCameraValue20 + r * krFlowCameraValue15 + r * krFlowCameraValue20B + r * krFlowCameraValue10; }
 
-// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
+// Members of CB3Game (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
@@ -59,7 +59,7 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // FUNCTION: 0x00166f80
-// Starts the track: positions it at the key for the current progress (this=EBX).
+// Starts the track: positions it at the key for the current progress.
 void CFlowCamera::Start()
 {
     CFlowCameraTrack *self = (CFlowCameraTrack *)this;
@@ -93,7 +93,7 @@ void CFlowCamera::Start()
 }
 
 // FUNCTION: 0x00167040
-// Steps the track: advances the time and enters the next key once it is reached (this=EAX).
+// Steps the track: advances the time and enters the next key once it is reached.
 void CFlowCamera::Update()
 {
     CFlowCameraTrack *track = (CFlowCameraTrack *)this;
@@ -116,8 +116,7 @@ void CFlowCamera::Update()
         }
         track->index++;
         if (active) {
-            // Stores through a char pointer: the game reloads the index after them (a plain `= true`
-            // store is known not to alias *track and scores 40; esc245).
+            // The flags must be stored through a char pointer, so that the index is read again after them.
             unsigned int keyEvent = (track->Keys()[track->index].flags >> 8) & 3;
             if (keyEvent == 1)
                 *(char *)&g_camFlag1 = 1;

@@ -1,4 +1,5 @@
-// Vehicle model set queries (provisional; config/tu_split.csv tu 489, 0x18C260-0x18C2C0).
+// The three stats of a vehicle's model (0x18C280), and a network player's car C_vt_003B11C8 (0x18C2C0-0x18C3D0): reset,
+// steps, and getting an engine sound.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,11 +68,10 @@
 #include "assets/idlist.h"
 
 // FUNCTION: 0x0018c260 ?GetAltValue@CVehicleModelSet@@
-// Header inline (inlined into vehicle_009's UpdateLights); this in ECX, result in EAX.
+// Defined in the header; UpdateLights (vehicle_009.cpp) expands it.
 HEADER_INLINE(int CVehicleModelSet::GetAltValue() const)
 
 // FUNCTION: 0x0018c280
-// this in EAX, three out-pointers on the stack (ret 0xC). Float to signed int: cvttss2si.
 void CVehicleModelSet::GetStats(int *a, int *b, int *c) const
 {
     *a = (int)m_data->m_stat[2];
@@ -79,7 +79,6 @@ void CVehicleModelSet::GetStats(int *a, int *b, int *c) const
     *c = (int)m_data->m_stat[0];
 }
 
-// ---- from vehiclemodel.cpp (tools/filemerge.py --move) ----
 // The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
 struct CAIVoiceView
 {
@@ -110,8 +109,7 @@ struct CModelInputView
 };
 
 // FUNCTION: 0x0018c2c0
-// (esc244: matches with ddc's body, the chained `m_1a94 = m_1a23 = false` and the +0x1A22 byte masked through a
-// byte pointer. Earlier history, when it differed: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change); sv47_10: char bitfields for +0x1A20/+0x1A22 in either order, the &= after +0x1A28 (all score 10), one unsigned-int bitfield word for +0x1A20..23 (15, dword and/or); sv82_10: the +0x1A20..22 group before the vector stores (47: the whole RMW moves up with it); suspect: scheduler priority from something outside this body, e.g. the original reset was an inline CPlayerInput helper; best score 10)
+// Resets the car: no state from the network yet, controls released, placed at the origin.
 bool C_vt_003B11C8::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
@@ -123,8 +121,8 @@ bool C_vt_003B11C8::Slot0()
     v->m_19f0 = g_vecOrigin;
     v->m_1a00 = CVec4(_mm_setzero_ps());
     v->m_1a10 = CVec4(_mm_setzero_ps());
-    // esc244 (ddc): the +0x1A22 byte read before the +0x1A20/21 stores and written back masked after them
-    // (gear/f8/f10 cleared, top kept) puts its store right after +0x1A21's, as the game.
+    // Clears m_gear, m_f8 and m_f10 but keeps m_top. Must be done through a byte pointer, read before the +0x1A20 and
+    // +0x1A21 stores and written after them.
     unsigned char *flags = (unsigned char *)&v->m_steer + 1;
     unsigned char keep = *flags;
     v->m_throttle = 0;
@@ -153,12 +151,11 @@ void C_vt_003B11C8::Slot1() { CModelBase::Slot1(); }
 void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
 
 // FUNCTION: 0x0018c3d0
+// Takes the first free of the five AI engine voices (not in the two sessions named below) and sets it up for this car.
 bool C_vt_003B11C8::Slot7()
 {
     if (m_voice == 0) {
-        // esc204: the claim is the loop's own arm (the game places it after the return and jumps back to the
-        // store); `unsigned i` gives the `cmp offset,0x708; jb` exit; the set pointer gives the found arm's
-        // set+i*0x168 base (flag +0x615, voice +0x550).
+        // The voice must be taken inside the loop, i must be unsigned, and `set` must be a local.
         CVehicleAudioAI *found;
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;

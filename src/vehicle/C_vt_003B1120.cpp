@@ -1,5 +1,5 @@
-// C_vt_003B1120: the game's source file of row 374 of config/xcu/header_profiles.csv. Part of playercarrumble.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The loose props a crash knocks over (virtual function table 0x3B1120): start, air drag, contacts with the ground. Also
+// a copy of the suspension and wheel step of a car (SuspensionStep) that nothing here calls.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,14 +44,14 @@
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
 
-// The file's own constants, in the game's order (row 374 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krPropMinY        = -2.0f;
 const float krPropMinSlope    = -1.0f;
 const float krPropLifeTime    = 10.0f;
 const float krPropMassPerArea = 200.0f;
 const float krPropMaxSpin     = 5.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropMinSlope; }
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
@@ -91,8 +91,8 @@ struct CDragView
 // Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// The cross products are open-coded: inline_depth(0) keeps the out-of-line CVec4::Normalise (0x11640)
-// call but would also stop the header inlines.
+// A cross product as a macro: LookAt (0x11A720) is compiled with inline_depth(0), so that CVec4::Normalise (0x11640)
+// stays a call there, and an inline function would become a call too.
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
 // ---- 0x119F40: resets one 0x780-byte slot record (the 0x20-entry array walked by 0x110280) ----
@@ -131,7 +131,7 @@ struct CRumbleSlot
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp)
 
-// ---- 0x11A020: CCrashObj::Init (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4) ----
+// ---- 0x11A020: CCrashObj::Init ----
 // What Init touches of the object (the class itself has a vtable; surfaces.h).
 struct CCrashObjView
 {
@@ -155,21 +155,19 @@ struct CCrashObjView
     CRumbleBufB  m_570;                 // +0x570
 };
 
-// The box set-up of Init without an aligned object in the direct caller (esc44: keeps MakeBox's
-// this in EAX; Init's own CVec4/CMatrix locals would push it to the stack, R11).
+// The box set-up of Init. Must be a helper, or MakeBox changes.
 static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 {
     h->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
 }
 #include "traffic/carview.h"
 
-// Small helpers of the drafts below and of Func_123FD0 (harness-visible since mvploop88).
+// ---- SuspensionStep and its helpers ----
 struct CImpulseBody;
 float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
-// The spin/scale view of a wheel record (c + 0x878 + w * 0xC0): member accesses keep the record pointer as the loop's
-// induction pointer (raw `pf[5]` float indexing made the compiler walk pf + 0x14 instead).
+// The spin and scale part of a wheel record (car + 0x878 + w * 0xC0). Must be read through these members.
 struct CWheelSpin
 {
     float angle;                // +0x00 spin angle (radians, wrapped to +-100 turns)
@@ -182,8 +180,7 @@ struct CWheelSpin
     char  locked;               // +0x5B
     char  pad5C[0xC0 - 0x5C];
 };
-// The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). (m43y: `x` by reference in one of the helpers turns a tie of symbol
-// numbers in SuspensionStep the right way round, the operands of `dt * rate` at 0x124D73; all by value scores 2.)
+// The sine as a polynomial: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). `x` must be a reference here.
 static inline float SinSeries(float x2, const float &x)
 {
     return (((((x2 * 1.589691e-10f - 2.505076e-08f) * x2 + 2.7557314e-06f) * x2 - 0.0001984127f) * x2
@@ -193,8 +190,7 @@ static inline float WheelSinPoly(float x)
 {
     return SinSeries(x * x, x);
 }
-// m43y: the steering angle is read by value from a vector member, so the square multiplies one copy by itself (`mulss xmm0,xmm0` at 0x124C3B), as in
-// 0x1792F0 and 0x117520. A plain float gives `mulss xmm0,xmm1`.
+// The same for the steering angle, which must go through a vector member (0x124C3B; also in 0x1792F0 and 0x117520).
 static inline float SteerSin(float angle)
 {
     CVec4 v;
@@ -205,8 +201,8 @@ static inline float SteerSin(float angle)
 extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/physics_002.cpp)
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
-// m43x: SpawnDebrisPiece 0x12FA40 (src/physics/physics_002.cpp) as the game expands it in SuspensionStep: the same statements. The constants of the
-// call fold the piece class test (`c`, 6..10) and the parts for `one` != 2.
+// SpawnDebrisPiece (0x12FA40, src/physics/physics_002.cpp), statement for statement, as expanded in SuspensionStep:
+// applies one hit of strength `dist` at `at` to the parts of a car.
 static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
@@ -254,7 +250,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     CarAt<CVehicle *>(D, 0x1C) = car;
     CarAt<unsigned __int64>(D, 0x8) = id;
     CarAt<int>(D, 0x188) = 0;
-    // case 1 and default are separate labels with the same body: the game keeps the `dec; je` test for 1 (0x1245DE; esc492)
+    // Case 1 and default do the same, but must both be written out.
     switch (CarAt<int>(D, 0x38)) {
     case 1:
         D->m_17c *= 0.00015625f;
@@ -290,11 +286,11 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     } else {
         float mag17c = D->m_17c;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (CarAt<char>(D, 0x46))       // a push per arm (0x124776 / 0x12477D)
+        if (CarAt<char>(D, 0x46))       // must be two statements, not one with ?:
             *hd *= g_debrisScaleB;
         else
             *hd *= g_debrisScaleA;
-        if (1.52587890625e-05f > D->m_17c)      // esc630: 1/65536 (0x384208 = 0x37800000, read at 0x124787); was 0.01f
+        if (1.52587890625e-05f > D->m_17c)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
             return;
@@ -319,15 +315,19 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     }
     D->Func_12E4D0();
 }
+// The body of Func_123FD0: one step of a car's suspension and wheels.
+// First loop: the spring and damper force of every wheel on the ground, its push out of the ground if the spring is
+// fully pressed, and the drag of a wreck's tyres; a wheel in the air drops. Then the landing impulses, shared over the
+// wheels that hit. Last loop: turns the wheels and builds their matrices (steering, spin, mirrored on the right side).
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
     char *c = (char *)this;
-// i7v: the wheel record (its contact normal at +0x840) is indexed at every use, no walked pointer (372 -> 357)
+// The wheel record (its contact normal at +0x840). Must be indexed at every use, without a pointer that steps along.
 #define N ((char *)&((CWheelBlock *)((char *)this + 0x840))[w])
 #define y0 (*(float *)(N + 0x40))
 #define y1 (*(float *)(N + 0x44))
 #define pos (*(CVec4 *)(N - 0x20))
-    int w;                              // m12v: one counter for all three wheel loops (one stack slot in the game)
+    int w;                              // must be one counter for all three wheel loops
     int hits = 0;
     CVec4 sumN;
     sumN.x = 0.0f;
@@ -343,7 +343,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     CMatrix t;                          // the wheel model's scale (last loop)
     if (m_numWheels <= 0)
         return;
-    const CVec4 *up = (m_matrix ? m_matrix : 0)->row + 1;   // the fold takes a scratch register (EAX / ECX / EDX rotation)
+    const CVec4 *up = (m_matrix ? m_matrix : 0)->row + 1;   // ONLY-MATCHING: the ?: does nothing
     for (w = 0; w < m_numWheels; w++) {
         CVec4 &nrm = *(CVec4 *)N;
         N[0x92] = 0;
@@ -374,7 +374,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 if (CarAt<float>(this, 0xBC) > 1.0f || !CarAt<char>(this, 0x210))
                     doImp = 1;
                 if (p > 0.001f) {
-                    lp = nrm * p;       // the game stores the product in lp's slot (0x1241D4)
+                    lp = nrm * p;       // must reuse lp
                     sumN = Vec4Add(sumN, lp);
                     pen++;
                 }
@@ -399,7 +399,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             CVec4 f = nrm * F;
             if (CarAt<char>(this, 0x210)) {
                 // 0x1242E5: a wreck's spring gives way when deeply compressed: above half of the usable travel
-                // (0.75 * travel) the force is scaled by (1 - t) * 2 (mvploop88).
+                // (0.75 * travel) the force is scaled by (1 - t) * 2.
                 float t = comp / (travel * 0.75f);
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
@@ -412,13 +412,12 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             if (doImp) {
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
-                // esc490 behaviour fix: the impulse normal is the car's up row (ECX = [esp+0xa4] = m_matrix + 0x10
-                // at 0x1243AD), not the wheel's contact normal.
+                // The impulse is along the car's up axis, not along the wheel's contact normal.
                 float j = Func_106720((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     N[0x94] = 1;
                     hits++;
-                    // 0x1243DB: a crashed car's hard landing on a front wheel damages the parts (esc490: was left out).
+                    // 0x1243DB: a crashed player car's hard landing on a front wheel damages its parts.
                     if (CarAt<char>(this, 0x210) && CarAt<char>(this, 0x215) == 1 && w < 2 && j > 2000.0f) {
                         unsigned __int64 id = *(unsigned __int64 *)(CarAt<char *>(this, 0x13F4) + 0x1970);
                         SpawnDebrisPieceInl(CarAt<SPartPoseDyn *>(this, 0xCC4), 0, (CPartDyn *)(CarAt<char *>(this, 0xCC4) + 0x300), this,
@@ -426,7 +425,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     }
                 }
             }
-            // 0x1248EA: the wreck's tyre friction (mvploop88). A crashed car (+0x210) whose wheels are not all gone
+            // 0x1248EA: the wreck's tyre friction. A crashed car (+0x210) whose wheels are not all gone
             // (+0x116B clear) and that is moving faster than 0.1 gets, per wheel on the ground, an impulse against its
             // direction of travel at the wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1),
             // halved for a car not driven (+0x215 not 1..3) unless the damage block's +0x101B is set.
@@ -440,7 +439,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
                     dirv.Normalise();
                     float lat = dirv.Dot(m_matrix->row[0]);
-                    // float literals in double arithmetic: fadd/fmul dword (0x1249AB, 0x1249C2)
+                    // Must be worked out in double, with float constants.
                     float s = (float)((fabs(lat) + 1.0f) * CarAt<float>(this, 0x1F0) * (int)m_numWheels * -0.75f);
                     dirv *= s;
                     if (!drv && !CarAt<char>(CarAt<char *>(this, 0xCC4), 0x101B))
@@ -458,7 +457,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             if (lo > d)
                 y0 = rest - lo;
             else if (d > travel * 0.75f)
-                y0 = rest - travel * 0.75f;     // (written out: the game computes the difference again, 0x124A8B)
+                y0 = rest - travel * 0.75f;     // must not use maxd
             lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
             lp.y = y0;
             pos = TransformPoint(*m_matrix, lp);
@@ -473,7 +472,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         upr *= d;
         CarAt<CVec4>(this, 0x110) -= upr;
         for (w = 0; w < 4; w++) {
-            CVec4 &force = imp[w];          // m43x: named first, the game steps this pointer first (0x124C18)
+            CVec4 &force = imp[w];          // must be declared first
             char *W = c + 0x820 + w * 0xC0;
             if (W[0xB4]) {
                 force *= 1.0f / (float)hits;
@@ -484,7 +483,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     float s = SteerSin(CarAt<float>(this, 0x1164) * -0.017453292f);
     float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
     for (w = 0; w < m_numWheels; w++) {
-        // h18v: indexed from the car at every use, no wheel pointer local (494 -> 465)
+        // Must be indexed from the car at every use.
 #define pf (&((CWheelSpin *)(c + 0x878))[w])
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 3)
             continue;
@@ -517,7 +516,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             sy = 0.0f;
         CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
         CVec4 sc;
-        if (w & 1) {                    // m43y: each arm sets the whole vector (the right wheels mirrored); VC joins the equal beginnings
+        if (w & 1) {                    // the right wheels are mirrored; each arm must set the whole vector
             sc.x = pf->scaleX;
             sc.y = pf->scaleY;
             sc.z = 0.0f - pf->scaleY;
@@ -526,7 +525,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             sc.y = pf->scaleY;
             sc.z = pf->scaleY;
         }
-        CVec4 *r0 = &wm->row[0];        // i3v: through row pointers the stores keep the source order, as in the game
+        CVec4 *r0 = &wm->row[0];        // must be written through row pointers
         CVec4 *r1 = &wm->row[1];
         CVec4 *r2 = &wm->row[2];
         r0->x = cy;
@@ -539,7 +538,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         r2->y = 0.0f - sa;
         r2->z = cy * ca;
         CarAt<int>(wm, 0x34) = pf->hub;
-        // 0x124F53 (esc490: was left out): a state-2 wheel is tilted 20 degrees about z.
+        // 0x124F53: a state-2 (broken) wheel is tilted 20 degrees about z.
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 2) {
             CMatrix rot;
             rot = CMatrix::Rotation(zAxis, 20.0f);
@@ -568,6 +567,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 #include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00119f40
+// Initialises a prop object: a cleared rigid body of kind 6, no cue, no life time, an empty contact list of its own, and
+// the box hull pointed at the tables inside the object.
 void ResetRumbleSlot(CRumbleSlot *s)
 {
     s->m_215 = 0;
@@ -598,9 +599,9 @@ void ResetRumbleSlot(CRumbleSlot *s)
 }
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
-// esc125: each random velocity component is assigned scaled and then offset in its own statement
-// (`vel.x = r * scale; vel.x -= 0.5f;`): the one-expression form scheduled the x87 fsub/fmul 0.5 one
-// integer op too early (21 -> MATCH). Also esc44's MakeBox wrapper and the reloaded m_200 buffer init.
+// Turns a prop into a loose object: model = its matrix (moved in place from now on), vec = the two corners of its box,
+// cue = the prop's own flags. Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
+// at random. Each random component must be scaled and shifted in two statements.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CCrashObjView *o = (CCrashObjView *)this;
@@ -657,6 +658,8 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 }
 
 // FUNCTION: 0x0011a330
+// One step of a loose prop (a = the frame time, as its bits): air drag on its speed and spin, then the rigid-body step.
+// The w parts of the matrix rows are kept.
 void CVehicle::Func_11A330(int a)
 {
     CDragView *c = (CDragView *)this;
@@ -669,7 +672,7 @@ void CVehicle::Func_11A330(int a)
     c->m_impulse += c->m_C0 * drag;
     float spin = c->m_D0.Length() * -2.0f;
     c->m_angImpulse += c->m_D0 * spin;
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(*(float *)&a);     // the base's slot 0 (esc681)
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(*(float *)&a);     // the base's slot 0
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
     m->row[2].w = saved.row[2].w;
@@ -683,16 +686,11 @@ void CVehicle::ClearTarget()
     m_224 = -1.0f;
 }
 
-// ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
-
 // FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@
-// esc657: MATCH with the matrix pointer as the local of the section-lookup arm and `&m->row[3]` written at both
-// calls (a pointer local with two uses stays a temp in EAX and the CSE'd `lea edi,[eax+0x30]` is computed first;
-// a `p = &m_matrix->row[3]` local coalesced the load with p: `mov edi,[..]; add edi,0x30` after the m_217 load).
-// History (esc259: 184 -> 10: ddc's branch order (`head == -1` gather arm first, section lookup in the else), the new radius computed before `old` is read (the game loads +0x1CC twice), and the driver pins CVtCar::Func_109EA0 so its call keeps this=ECX; left: `p = &m_matrix->row[3]` is computed after the m_217 load (game: lea edi,[eax+0x30] first), tried p uninitialised/row + 3/stream local/inner q local: all 10; esc280: CMatrix *m local, char idx after p, stream pointer local after p, char sec result, byte-offset p: all 10; p initialised at the top (68); earlier: ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
-// Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
-// otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
-// 0x5A3AA0, the saved list receives a copy when it fits).
+// Keeps the contact triangles around a prop: while it stays inside the anchor radius they are kept,
+// otherwise the anchor moves to it and the triangles are gathered again (into the scratch list at
+// 0x5A3AA0, the saved list receives a copy when it fits). Then the contacts are handled (0x109EA0). When the prop comes
+// back onto the track after a time off it, its forces are cleared first.
 void CVehicle::Func_11A490()
 {
     int section = m_216;
@@ -727,7 +725,7 @@ void CVehicle::Func_11A490()
         }
         radius = old;
     } else {
-        const CMatrix *m = m_matrix;    // esc657: the matrix pointer is the local, `&m->row[3]` written twice
+        const CMatrix *m = m_matrix;    // must be the matrix, not its last row
         m_216 = WorldSectionAt(&g_worldStreams[m_217], &m->row[3]);
         if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
             m_217 = 1 - m_217;
@@ -744,11 +742,12 @@ void CVehicle::Func_11A490()
         CarAt<CVec4>(this, 0x130) = CVec4(_mm_setzero_ps());
     }
     if (m_216 != -1)
-        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4 (esc681)
+        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4
 }
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0011a720
+// A rotation matrix from two axes: `fwd` becomes row 1 and `up` row 2, in spite of their names.
 CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 {
     CMatrix m;

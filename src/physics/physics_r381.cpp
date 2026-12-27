@@ -1,5 +1,4 @@
-// physics_r381. Part of physics_002.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Fits the part damage and effects object to a car model (0x131780, 0x1318F0): measures the ends of the car's mesh.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -15,7 +14,7 @@
 #include "core/vec4.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
 #include "core/conv.h"
-#include "core/deadlocals.h"            // DEAD_LOCALS_64 (t1x)
+#include "core/deadlocals.h"            // DEAD_LOCALS_64
 #include "core/assign.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
@@ -34,14 +33,16 @@
 #include "render/water.h"
 #include "core/vec4init.h"
 
-// The file's own constants, in the game's order (row 381 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krPartRefitValue03  = 0.3f;
 const float krPartRefitValue003 = 0.03f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants381(float r) { return r * krPartRefitValue03 + r * krPartRefitValue003; }
 
 // FUNCTION: 0x00131780
+// Finds the mesh's surface at the eight corners of its box; out[0..3] = the height between the lower and the upper one at
+// each upright edge. (sic) The last loop then sets all four from out[0], so the other three are lost.
 void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
 {
     CVec4 a, b, c, d, e, f, g, h;
@@ -62,20 +63,13 @@ void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
         out[i] = MaxF(out[0], g_k3A69BC);
 }
 
-// The part matrices come back through a plain 4-byte-aligned slot (RwMatrix layout, not the forced-alignment CMatrix)
-// and the anchor row is copied in an inline helper: a forced-alignment object in this function's own body would
-// re-home the EBX `out` parameter of PartProbeExtents (0x131780) and ModelPartMatrix (0x128680) to the stack (esc43).
+// Room for a part's matrix. Must not be a CMatrix: its alignment would change PartProbeExtents (0x131780) and
+// ModelPartMatrix (0x128680).
 struct SPartMatrixSlot { float m[4][4]; };
-// The row is passed by reference (esc249): the reference forms &row[3] in EAX, which leaves the game's dead
-// `add eax,0x30` after the movaps load (a `const CMatrix *` parameter reading m->row[3] did not).
+// must be a helper, and must take the row by reference
 static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
 // FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@
-// esc560: 6 -> MATCH: PartProbeExtents declared (mesh, probe, out) instead of (out, probe, mesh). Arguments are
-// evaluated right to left, so `out`'s lea now comes first and the scheduler hoists the mesh load above it (the
-// game's load / lea / add); PartProbeExtents 0x131780 keeps its registers and MATCH.
-// History (score 6 (esc323): only `lea ebx,[edi+0x28]` scheduled between the mesh load and its `add esi,0x1060` in the game; tried: mesh via inline helper, via a model local, an int* index, a 0x1060 member overlay, &m_028[0], an `ext` local, out as probe+0x28: all 6; class: esc281 load-use "ready" tie, skip; esc232 (by-value `CMatrix ModelPartMatrix(int)` tried 3 ways, all reverted): through a `return fx->ModelPartMatrix(part)` forwarder ModelPartMatrix keeps EBX and its MATCH but the rows are read from the slot ([esp+0x40]) and the two temporaries share one slot (24); `CVec4 f() { return ModelPartMatrix(part).row[3]; }` helper: EAX read + EBX, but PartProbeExtents 0x131780 loses MATCH (94); the same returning __m128: 33, PartProbeExtents lost; direct `*dst = ModelPartMatrix(part).row[3]` in a forceinline helper: slot pushed (44). The game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
-// older: best score 14: our body = game except the game's dead `add eax,0x30` after each ModelPartMatrix row[3] load and `lea ebx,[edi+0x28]` scheduled before `add esi,0x1060`; tried: pointer-to-row copy helper, worse 61; suspect: the row copy was a CVec4 member operator returning a pointer/ref in the original; note tryfn's --show text for this VA prints Func_129640's diff, read --dump instead. Older note esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
 // two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
 bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
@@ -105,8 +99,8 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern const float g_k3A69BC;
-CVec4F g_partProbeT[7] = {                               // 0x0040B050 (q33x: from core/vecdata.cpp)
+CVec4F g_partProbeT[7] = {                               // 0x0040B050 the corners to probe, 0 = min, 1 = max
     CVec4F(1.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 1.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 1.0f, 1.0f, 0.0f),
     CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(1.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f),
 };
-CVec4F g_partProbeTZero(0.0f, 0.0f, 0.0f, 0.0f);        // 0x004A38F0 (q34x: a constructor with zeros, LTCG's block 0x4A1F70-0x4A4390)
+CVec4F g_partProbeTZero(0.0f, 0.0f, 0.0f, 0.0f);        // 0x004A38F0 the eighth corner; stored apart because it is all zeros

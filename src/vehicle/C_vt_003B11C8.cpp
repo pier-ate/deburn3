@@ -1,5 +1,5 @@
-// C_vt_003B11C8: the game's source file of row 490 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2C83A0 on). Its functions 0x18E6B0 and 0x18E710 still stand in vehiclemodel.cpp (q25x; config/xcu/row_functions.csv, evidence high).
+// A file of the original of which only the constants from its headers are here, with their start-up functions (0x2C83A0
+// on). The functions 0x18E6B0 and 0x18E710 in vehiclemodel.cpp belong here.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

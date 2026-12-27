@@ -1,5 +1,6 @@
-// Entity table maintenance and crash-state helpers (config/tu_split.csv tu 376, 0x115FC0-0x116E30).
-#define OWN_g_fxContactCount            // (b6x) config/inobject_keep.txt
+// Debug drawing of the physics (0x115FC0-0x116E30): collision skeletons, the entities' boxes and the track mesh near the
+// first racer. Also CEntityTable::ResetRacerSlot, which puts a racer's car back in one piece.
+#define OWN_g_fxContactCount            // must be here: config/inobject_keep.txt
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "core/conv.h"
@@ -16,7 +17,7 @@
 #include "fx/fxtypes.h"
 
 // Contacts: g_fxContacts (0x00731FC4, the +4 view of g_fxContactTable 0x00731FC0) and g_fxContactCount
-// (0x00734FA0), both from fx/fxtypes.h (one definition for the final link; esc564/esc566).
+// (0x00734FA0), both from fx/fxtypes.h.
 #define g_debugPlaneY IN_OBJECT(g_world, 0x12b814, float *)  // 0x0073A214
 void DrawEntityBoxes();                 // 0x00116310
 
@@ -32,7 +33,7 @@ extern int g_maxMaskB;                  // 0x004A1DBC
 void UpdateDebugMaxima();               // 0x00116110
 
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
-extern int g_debugVertCountB;           // 0x004A1DA8 (placeholder name)
+extern int g_debugVertCountB;           // 0x004A1DA8 the last surface id, not a count
 extern CRandom g_random478A38;          // 0x00478A38
 // A queued debug vertex (0x20 bytes).
 struct SDebugVert
@@ -41,23 +42,20 @@ struct SDebugVert
     char  pad0C[0x18 - 0x0C];
     CRGBA colour;                       // +0x18
     char  pad1C[4];
-    SDebugVert() {}                     // (q34x) puts the array into LTCG's block of start-up objects
+    SDebugVert() {}                     // must be here: it decides where the array is stored
 };
 SDebugVert g_debugVerts[64];                             // 0x005A7770
-void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);          // 0x001AFF70 (ret 0x10)
-// 0x0034F8F0 d3d8ltcg (reg=ECX, data=EDX; d3d8.h). esc230: was declared as SetVSConstant4, a name with no body
-// outside B3_MVP (a trap in the final link).
+void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);          // 0x001AFF70
+// 0x0034F8F0 (Direct3D)
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(int reg, const void *data);
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50
 struct SDebugTri;
-bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback, cdecl)
-bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback, cdecl)
+bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback)
+bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback)
 
 // FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
-// esc560: 2 -> MATCH (permuter --gen mix, dp mutator: `(a && b && c) != 0`; the bool local is the same code). Earlier
-// sessions tried ~25 address forms of the second loop's state read, all 2: the SIB order there follows the FIRST
-// loop's condition shape (esc46_sib's branch context), not the address form.
-// Table on the stack (ret 4), slot index in EAX.
+// Resets the loose parts (entities of type 7) that belong to the car in slot `index`, and marks its parts of state 3 as
+// state 4.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
@@ -65,8 +63,7 @@ void CEntityTable::ResetRacerSlot(int index)
     int i;
     for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
-        // matching (esc560): the test as a bool value (a `bool` local, or `(..) != 0`) gives the second loop's
-        // `[ecx+eax+0x4b2]` (counter as SIB base); the plain `if (a && b && c)` swaps it
+        // must be a bool local
         bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
         if (hit) {
             s->obj->Reset();
@@ -83,7 +80,7 @@ void CEntityTable::ResetRacerSlot(int index)
 
 
 // FUNCTION: 0x00116080
-// this in EAX. Turns every debug display flag off.
+// Turns nearly every debug display flag off and sets the default sizes.
 void ResetDebugDisplay(CDebugDisplay *d)
 {
     d->f18 = 1.5f;
@@ -155,7 +152,7 @@ void UpdateDebugMaxima()
 }
 
 // FUNCTION: 0x00116270
-// Debug pass: draws every car's collision skeleton and mesh normals. `d` is on the stack (ret 4).
+// Debug pass: draws every car's collision skeleton and mesh normals.
 void CDebugDisplay::DrawSkeletons()
 {
     for (int i = 0; i < g_numEntities; i++) {
@@ -182,7 +179,7 @@ void CDebugDisplay::DrawSkeletons()
 // contact list).
 void DrawEntityBoxes()
 {
-    __declspec(align(16)) CColourF colour;  // escapes (&colour): every store is kept, even g = 0 before the loop (esc21)
+    __declspec(align(16)) CColourF colour;
     CLine3D line;
     CVec4 c[4];
     colour.r = 1.0f;
@@ -237,8 +234,7 @@ struct SDebugTri
     int   m_68;                        // +0x68 (colour changes when it does)
 };
 
-// A queued vertex's position from a vector (f38r: the two callbacks' vertex stores are this setter, called
-// after the three in-place 0.0254 lifts; written out field by field in any order they scored 29 / 43).
+// Sets a queued vertex's position. The two callbacks must use it, after they have lifted all three corners.
 static __forceinline void SetDebugVertPos(SDebugVert &v, const CVec4 &pos)
 {
     v.x = pos.x;
@@ -246,15 +242,12 @@ static __forceinline void SetDebugVertPos(SDebugVert &v, const CVec4 &pos)
     v.z = pos.z;
 }
 
-// The CRGBA::Set copy (0x11F10) is called out of line here: only this forwarding wrapper sits under
-// inline_depth(0), so the rest of the two callbacks expands normally.
+// The two callbacks must call CRGBA::Set (0x11F10), not expand it: this wrapper with inline_depth(0) does that.
 #pragma inline_depth(0)
 static __forceinline void SetColourOutOfLine(CRGBA &dst, const CVec4 &col) { dst.Set(col); }
 #pragma inline_depth()
 
-// The callbacks' working copy of a triangle's corners (one aggregate: esc373 / esc425).
-// (f39e: at file scope. As a local struct of each callback its constructor's symbol carried the callback's whole
-// decorated name, so ltcgfull's name lookup found two symbols for 0x116520 and scored it "ambiguous".)
+// The callbacks' working copy of a triangle's corners. Must be one struct, not three locals.
 struct STri3 { CVec4 a, b, c; };
 #undef V
 #undef V
@@ -271,27 +264,7 @@ struct SDebugSurf
 // triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
-// f38r 29 -> MATCH: the vertex positions go through the SetDebugVertPos(SDebugVert &, const CVec4 &) setter
-// (x, y, z in order) after three plain in-place lifts `a.y += 0.0254f; ..`, count read after the lifts. The
-// setter's reference parameter is what loads b.x before a.x is stored and flushes the b/c adds early; the
-// same nine stores written out in the function never did (29-56 in 40+ orders). History:
-// esc425 88 -> 71: the three copies as one aggregate (`struct STri3 { CVec4 a, b, c; } p;`, the
-// sibling 0x116A10's esc373 form): the copies now sit at the game's +0x40/+0x50/+0x60. Left: the
-// game stores V[n].y before a.y's stack write-back and adds b.y/c.y after V[n].z (scheduling); tried
-// b/c adds moved after the V[n].z store (86, worse).
-// f10a 71 -> 29: (1) `type` read from surf->flags BEFORE the `flags` local (the surface pointer as a named
-// local): one more temp ahead of the switch, which shifts the EAX/ECX/EDX rotation of every later temp
-// (the table index and all the &k leas) onto the game's; (2) the lifted y's as named floats stored to the
-// vertex first and written back to the copies after (a at once, b/c before V[n+2].y); (3) the line's two
-// scales as two block-scoped floats (one shared `k` CSEs the second `lea` into `mov eax, edx`).
-// Left (13 rows): the game adds the b/c lifts right after the V[n].z store and loads a.x (XMM3) after b.x;
-// tried 30 orders of the nine stores / three write-backs, x,y,z order, bx/cx locals, count read early.
-// f16a (29, no change): the sibling 0x116A10's game code has the SAME schedule (b.x loaded into XMM0, then the
-// b/c adds, then a.x into XMM3), so it is not an effect of the copies being read again below: the plain
-// `a.y += K; b.y += K; c.y += K;` form scores 41 here (adds lazy, write-backs before the vertex stores), and
-// it stays lazy when the centroid reads tri->v0..v2 instead of the copies. The game's adds are flushed because
-// a.x needs XMM3 while b.x already sits in XMM0: the open question is what loads b.x (and c.x before the
-// V[n+1].y store) one statement early.
+// `type` must be read before `flags`, and the line's two scales must be two floats in their own blocks.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
 {
     __declspec(align(16)) CColourF colour;
@@ -440,13 +413,13 @@ queue:
 }
 typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
 
-// CRandom::Int stepped on the global generator, written out: the game inlines it here although CRGBA::Set below
-// is out of line (inline_depth(0) would call Int too).
+// CRandom::Int, written out.
 #define NEXT_RANDOM(r)                                              ((r).a = ((r).a << 16) + ((r).a >> 16), (r).a += (r).b, (r).b += (r).a, (unsigned)(r).a)
 
-// FUNCTION: 0x00116a10 (h16v 6 -> 0 with no source change: the driver no longer escapes g_debugVertCount. History: f38u (6, no change): a LiftVec(CVec4 &) inline for the three lifts, an index-taking setter, the constant as a static const float, `a.y = a.y + K` / `K + a.y`, the count through an `int &`, `float k` above the lifts, the count read between the b and c lifts; worse: unsigned n 9, the count read at the function top 12, `if ((g_debugVertCount = n + 3) > 0x3D)` 14, the lift inside the setter 68, lifts in c,b,a / b,c,a order 58; f38r 43 -> 6:the nine vertex stores are the SetDebugVertPos setter (the sibling 0x116520's fix, MATCH there); left: 2 moved rows, the game loads the 0.0254 constant before the count (`movss xmm3,[K]; mov ebx,[count]`), ours the count first; same 6 with the count read before the copies / after the first copy / after the first lift, a `lift` local, `float k` declared first, `g_debugVertCount = n += 3`; worse: a vertex pointer local 35, the count re-read from the global 26-29, `n + 3` twice / a second count local / the tail compare on the global 14; best score 6. History: w60g: the function-wide inline_depth(0) of both callbacks is replaced by the SetColourOutOfLine wrapper (CRGBA::Set stays a call), identical scores (0x116A10 43, 0x116520 29); close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
+// FUNCTION: 0x00116a10
 // WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
 // surface, in a random colour per surface id, and flushes the queue past 61 vertices.
+// Each random colour must be computed in two statements.
 bool StreamDebugCallbackTris(SDebugTri *tri)
 {
     if (tri->m_68 != g_debugVertCountB) {
@@ -516,8 +489,8 @@ static __forceinline void DrawQueuedDebugVerts()
 }
 
 // FUNCTION: 0x00116cb0
-// Debug pass: runs a callback over the mesh of the streamed block under the first racer (the
-// second walk colours it from a random seed), then draws whatever the callback queued.
+// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (b0A)
+// or by the kind of surface.
 void DrawStreamDebug(CDebugDisplay *d)
 {
     const float *carPos = (const float *)((char *)&g_raceState.racerPool[0] + 0x40);   // first racer's position
@@ -549,12 +522,7 @@ void DrawStreamDebug(CDebugDisplay *d)
     DrawQueuedDebugVerts();
 }
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-// ==== end datadefs ====
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 CRandom g_random478A38;                                  // 0x00478A38
 int g_debugVertCount = 0;                                // 0x004A1DA4
 int g_debugVertCountB = 0;                               // 0x004A1DA8

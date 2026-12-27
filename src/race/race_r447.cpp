@@ -1,5 +1,5 @@
-// race_r447. Part of race_001.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CFlowRecord: the cars worth looking at in a crash or takedown, each with a score for how interesting it is, kept in a
+// tree of spheres. The crash camera (race_001.cpp) asks it how much of interest a shot would show.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +45,7 @@
 #include "core/maths.h"
 #include <math.h>
 
-// The file's own constants, in the game's order (row 447 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krFlowLeafRadius  = 0.5f;
 const float krFlowValue25     = 25.0f;
 const float krFlowFullWeight  = 1.0f;
@@ -58,7 +58,7 @@ const float krFlowHiddenShare = 0.25f;
 const float krReachRayInvLength = 1.0f / (krFlowRayLength * krFlowRayLength); // 0x005A9278 2.5e-05
 const float krRayFlowReachOneOverWidthSq = 1.0f / (krFlowRayWidth * krFlowRayWidth); // 0x005A9288 0.01
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants447(float r) { return r * krFlowValue25 + r * krFlowOne + r * krFlowZero; }
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
 struct CFlowMsgSrc;
@@ -69,7 +69,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out); 
 // Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
 void CFlowRecord::Setup()
 {
-    int i;          // matching: declared first, and the [1] store goes through `radius` (both permuter forms kept)
+    int i;          // must be declared first; the second store of [1] must go through `radius`
     m_numLevels = 1;
     m_numNodes = 10;
     m_levelRadius[0] = krFlowLeafRadius;
@@ -84,7 +84,7 @@ void CFlowRecord::Setup()
     float *radius = m_levelRadius;
     radius[1] = g_k3A795C;
     m_1049 = false;
-    m_1034 = m_numEntries = 0;  // matching: one chained zero
+    m_1034 = m_numEntries = 0;  // must be one statement
 }
 
 // Views of record/driver fields that the shared header only declares as padding.
@@ -237,28 +237,25 @@ struct CFlowRecordS
     char        pad1004[0x1048 - 0x1004];
     bool        m_1048;                 // +0x1048
 };
-// 0x1942F0 CRaceProgress::RacerAhead (game/racers.h; src/score/score.cpp): b->RacerAhead(a) (b=EDI, a=ESI).
 
-// esc593: the game's 16-aligned frames of 0x164200 and 0x166DA0 from a call-free forceinline helper, not a dead
-// CVec4 in the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+// FlowEntryScore must have an unused vector among its locals, and it must come from a helper like this.
 static __forceinline void FlowAlign16()
 {
-    CVec4 align16;                      // dead: the original frame is 16-aligned (and esp,-16)
+    CVec4 align16;
     (void)align16;
 }
 
 // FUNCTION: 0x00164200
-// esc287: MATCH with plain `100.0f` literals for both 0x3A2928 uses (the opaque g_k3A2928 object made
-// `score += k` load k into a register; a literal is added as the memory operand).
-// History (esc203 213 -> 14: RacerAhead stand-in with the game's body (104), no car local: e->m_car reloaded per use as in the game (68), the LapDistance stand-in clobbers XMM0-3 like the game (55), the .rdata const objects g_k38994C/3A2928/3A2808/3A340C opaque in the harness (19; mph loaded once into XMM0), pa before pb (17), one return of `score` (14); left: `score += g_k3A2928` loads the object into XMM0 and adds XMM4 where the game adds the memory operand into XMM4 (`score = g + score` same); earlier esc40: the plain GetLapProgress 0x194400 (R6e))
-// Scores how interesting an entry's car is for the flow camera (e=EAX, rec on the stack, ret 4).
+// Scores how interesting an entry's car is for the camera: its speed in mph, three times that if it is about to come
+// close to another car, plus 100 for the owner's car. Racers count by how near they are in the race, not by speed;
+// traffic counts 50 and loose props 12.5 (probably: kinds 4 and 7). e->m_car must be read at each use.
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
     FlowAlign16();
-    float score = e->m_car->m_speed * g_k38994C;     // m/s to mph (.rdata object: loaded once)
+    float score = e->m_car->m_speed * g_k38994C;     // m/s to mph
     char k = e->m_car->m_kind;
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54) {
-        float mph = e->m_car->m_speed * g_k38994C;      // a value of its own: `speed * k * 2` folds k * 2 (q19x)
+        float mph = e->m_car->m_speed * g_k38994C;      // must be a local
         score = mph * 2.0f + score;
     }
     if (e->m_car == rec->m_curCar) {
@@ -312,22 +309,15 @@ struct CFlowEntryFx
     char      pad69[0x70 - 0x69];
 };
 
-// The contact table g_fxContactTable 0x731FC0 (SFxContactRec, fx/fxtypes.h; esc564 made it the one definition,
-// fxtypes.h's g_fxContacts is its +4 view).
-
 static inline bool IsFlowFxKind(unsigned char t)
 {
     return t == 0 || t == 1 || t == 2 || t == 4;
 }
 
 // FUNCTION: 0x001643b0
-// esc562: 4 -> MATCH: the record table seen from its real start 0x731FC0 (stamp first, a g_fxContactTable symbol
-// the driver defines) with the two entity pointers as NAMED members e0/e1, read in source order (a = e0 first,
-// inner test e0 first). The same order through the e[2] array keeps the loop pointer anchored on e[1] (14-19);
-// named members anchor it on e0 like the game. A cast `(SFxContactV *)((int *)g_fxContacts - 1)` is 54 (SFxContactV = today's SFxContactRec).
-// History (esc257: ddc's split if/else inner test with two store orders, kinds computed e[1] first and tested active && b && a: 30 -> 4, registers and instruction count match; left: ours still anchors the contact IV on e[1] (ecx = c+4: [ecx-4] e[0], [ecx+4] active, [ecx-8] stamp), the game on e[0]; the game-order form (a first, e[0] tested first) is the same with the anchor unchanged, 14-19; single `||` inner test 21; earlier: index loop, count-down pointer, stamp views, SFxEnt** walk; best score 4)
-// For every active contact between two flow-kind objects, resets the entries whose car is one of the
-// pair and stamps them with the contact's leading dword (this=EDI).
+// For every active contact between two cars, resets the entries whose car is one of the
+// pair and stamps them with the contact's first dword. The two entities must be named members (e0, e1), not an array,
+// and the two cases must be written out, each with its own order of stores.
 void CFlowRecord::ApplyContacts()
 {
     if (g_fxContactCount <= 0)
@@ -362,8 +352,7 @@ void CFlowRecord::ApplyContacts()
 
 // FUNCTION: 0x00164480
 // Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
-// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate)
-// (a=EAX, b=ECX, c and d on the stack, outT=EDI, outDist=ESI, ret 8).
+// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate).
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d)
 {
     CVec4 dir = Vec4Sub(*b, *a);
@@ -394,7 +383,7 @@ struct __declspec(align(16)) SFlowProximity
     CFlowEntry *entry;              // +0x30
 };
 
-// Kinds 1..4 of a car take part in the near-miss test.
+// Kinds 1..4 of a car take part in the near-miss test. Must be a helper.
 static __forceinline bool FlowIsRacingKind(const char *car)
 {
     char kind = car[0x215];
@@ -402,22 +391,12 @@ static __forceinline bool FlowIsRacingKind(const char *car)
 }
 
 // FUNCTION: 0x001645a0
-// h3g / h3s MATCH (79 -> 14 -> 0): the last 14 went with the CONV_STACK pins on c and d in FlowSegDist 0x164480 (a pinned
-// pointer parameter makes this caller's locals escape). History: (h3g 79 -> 14: the kind test is an inline bool helper (the fill then falls through,
-// -38; every open-coded form is clear-first), FlowSegDist's parameter order (outT, outDist, vel a, pos a, vel b, pos b)
-// (-13), the car read through the entry at each use (-14). Left: the vel store one row late in the fill, and the entry
-// loaded before the closeness in the last unrolled write-back pass; about 40 forms and AssignRef on each store: 14.
-// esc505 104 -> 90: the pair loop's bound is `j < m_numEntries` itself (FlowSegDist is a real body that writes only its out params, so LICM hoists the load after the n>0 test like the game; a `total` local read it before); esc505 also tried: if/else swapped, a switch on the kind (97), n++ in the fill (161), write-back without the `e` local (181, the entry is reloaded per store); old note: the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
-// Near misses between the record's cars (this=EAX): for every pair of racing cars (kind 1..4) the
+// Near misses between the record's cars: for every pair of racing cars (kind 1..4) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
-// record's whole entry count, not the number of table rows (the game reads stale rows past them).
-// f10a 90 -> 79: the fill writes `prox[n].field` (no row pointer local): the table walker is based at the pos
-// row as in the game. Left: the game lays the fill out on the fall-through (`cmp dl,4; jne clear`), which bases
-// the entry walker at m_car; 17 forms of the kind test (positive / negated / switch / continue / n++ after the
-// if / int kind / re-read byte) all give our clear-first layout; the FlowSegDist push order; two load pairs
-// in the write-back (stores in another order: 117).
+// record's whole entry count, not the number of table rows (the original reads stale rows past them).
+// The rows must be filled as prox[n].field, without a pointer to the row.
 void CFlowRecord::Func_1645A0()
 {
     SFlowProximity prox[30];
@@ -517,7 +496,7 @@ struct CFlowRecordV
     float        m_1040;                // +0x1040
 };
 
-// An entry seen from its car member (+0x40): the game's loop walks this pointer.
+// An entry seen from its car member (+0x40): FlowFastestEntry must walk this pointer.
 struct CFlowEntryTailV
 {
     CFlowCarV *m_car;                   // entry +0x40
@@ -527,11 +506,9 @@ struct CFlowEntryTailV
 };
 
 // FUNCTION: 0x00164830
-// esc314: the loop walks a view based at the entry's car member (best = t - 0x40), counts with a
-// copy of n (rec then arrives in EDX), and the ==4 test reads t->m_car->m_kind, not car->m_kind:
-// the different expression tree is what makes the game reload the kind byte.
-// The entry of the record whose car is fastest (above 20 in display units), among cars of kinds
-// 1..4 that are inside the [0, 1.5) window; null if none (this=EDX).
+// The entry of the record whose car is fastest (above 20 mph), among cars of kinds
+// 1..4 that will come close to another car within 1.5 seconds; null if none.
+// The loop must count down a copy of n, and the last kind test must read t->m_car again.
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
 {
     CFlowRecordV *r = (CFlowRecordV *)rec;
@@ -585,7 +562,7 @@ CFlowLeaf *CFlowRecord::BestLeaf(CFlowNode *n)
 // The tree node (of the ten at +0x60, stride 0x40) with the most children; null when all are empty.
 CFlowNode *CFlowRecord::Func_164920()
 {
-    int best = 0;                       // kept as an integer: a pointer here makes the compiler use cmov
+    int best = 0;                       // must be an integer, not a pointer
     int bestCount = 0;
     for (int i = 0; i < 10; i++) {
         int c = ((CFlowNode *)((char *)this + 0x60 + i * 0x40))->m_numChildren;
@@ -598,7 +575,7 @@ CFlowNode *CFlowRecord::Func_164920()
 }
 
 // FUNCTION: 0x001649e0
-// Re-sums the weight of every root node of the record (this=EDX).
+// Re-sums the weight of every root node of the record.
 void FlowResetWeights(CFlowRecord *rec)
 {
     float *w = ((CFlowRecordV *)rec)->m_weights;
@@ -637,16 +614,14 @@ struct CFlowKeyCar
     CFlowKeyLive *m_live;               // +0x204
 };
 
-// 0x164DB0: `this` is the ray's origin (on the stack, [ebp+8]), dir arrives in ESI, pos at [ebp+0xc]; ret 8,
-// result in XMM0. The game's call: push pos; push origin; lea esi,[dir]; call.
+// A ray from m_origin; see Reach (0x164DB0) below.
 struct __declspec(align(16)) CFlowRay
 {
     CVec4 m_origin;
     float Reach(const void *dir, const void *pos);
 };
 
-// esc66 (esc44 wrapper): called straight from the aligned bodies of 0x164C80 and 0x166DA0,
-// CSphereQueryTree::Query 0x1BF640 lost its ctx=EDX in the final link (tools/ebxhunt.py).
+// 0x164C80 must call CSphereQueryTree::Query (0x1BF640) through this wrapper, or Query changes.
 static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQueryFn fn, void *ctx)
 {
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
@@ -659,7 +634,7 @@ static __forceinline bool FlowIsRacer(const char *car)
     return kind == 2 || kind == 3 || kind == 1;
 }
 
-// The state the query callback (0x164AD0) accumulates into (16-aligned on the frame).
+// The state the query callback (0x164AD0) accumulates into.
 struct __declspec(align(16)) CFlowQueryCtx
 {
     CVec4         m_pos;                // +0x00 the owner's key position
@@ -669,11 +644,8 @@ struct __declspec(align(16)) CFlowQueryCtx
 };
 
 // FUNCTION: 0x00164ad0
-// h1k 105 -> MATCH: the entry's score is named (`float *score`) BETWEEN the two guards. Two adjacent ifs on `live`
-// are merged by the compiler (the kind byte hoisted, `live` threaded); any statement between them keeps them apart
-// (`w = score` there 34, `f = 1.0f` there 53), and a pointer local leaves no code of its own.
-// History (all the forms below had the guards adjacent; mvploop79: the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105. f12a: the game's first guard jumps to the FINAL `return true` (pop edi; pop esi; mov al,1), the `test cl,cl; jne` after the first kind test is the second condition's own `!live` test, and A's `je` skips it: the game's optimiser did not know `live` there, only late branch chaining did. Tried: `if (!live || IsRacer(car)) { .. } return true;` with the helper in both conditions 129 (same code as the two-guard form), the helper reading `e->m_car` itself 129, `q->m_live` re-read in every test 129, a second helper with another access width (no hoist, but the live+racer path is threaded past the second test and laid out first) 123, a switch helper (93, but a range test `jle`/`cmp 3`, not the game's 2/3/1 chain: not kept))
-// Sphere-query callback of Func_164C80 (cdecl): adds a node's flow weight to ctx->m_best. The owner's own
+// `score` must be declared between the two tests of `live`: it keeps the compiler from merging them.
+// Sphere-query callback of Func_164C80: adds a node's flow weight to ctx->m_best. The owner's own
 // car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
 // play (in live play only racing cars count, with their score); outside live play the weight also falls
 // off with the distance from the owner (x2 within 10, x1.5 within 20, x1 within 40, x0.25 within 100,
@@ -744,12 +716,9 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 }
 
 // FUNCTION: 0x00164c80
-// Matched with: Reach's `this` = b (the ray origin), the reversed direction a temporary copy negated into its own
-// local (`-CVec4(query[1])`: one slot, the game's copy-back order), no CONV_STACK(query), and 0x166DA0 calling Query
-// through FlowTreeQuery too (Query keeps ctx=EDX only when no aligned body calls it directly).
-// Best flow weight of the entries near the query: the replay path first tries the reversed direction
-// against the owner's key context and returns its non-zero result outright (this=EAX, two stack
-// args, ret 8).
+// How much of interest a camera at `b` would see inside `query`. With IsShowingReplay the attractors along the view
+// come first: if there are any, their weight is the answer.
+// `dir` must be made from a copy of query[1].
 float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
 {
     CONV_STACK(b);
@@ -791,11 +760,10 @@ struct SFlowSlot
 #define g_flowSlotCount IN_OBJECT(g_world, 0x126b4c, unsigned char *)  // 0x0073554C
 
 // FUNCTION: 0x00164db0
-// h3g MATCH (51 -> 0): the difference vectors are elements of a CVec4 v[2] (51 -> 6; as named locals VC drops the game's
-// `movaps xmm1,xmm2` copy and swaps two XMM pairs), and a plain indexed loop over g_flowSlots (6 -> 0).
 // Sums the weights of the attractors that lie ahead of the ray (this = origin) and close to it: for every enabled
 // slot with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
-// distance of the entity from the ray each give a falloff factor; the kind picks the weight (dir=ESI, ret 8).
+// distance of the entity from the ray each give a falloff factor; the kind picks the weight.
+// The difference vectors must be an array.
 float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
@@ -850,11 +818,9 @@ struct CFlowCarVt
 #define FLOWENT_B(e, off) (*(bool *)((char *)(e) + (off)))
 
 // FUNCTION: 0x00164fb0
-// esc203: the RacerAhead stand-in with the game's register params (95 -> 53), the car read before the m_keep
-// test (the game loads it above the branch: 53 -> 8) and the +0x54 store after m_keep (8 -> MATCH).
 // Per-frame update of an active record: drops the entries whose cars left the flow, scores and
-// re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights
-// (this=EAX, dt on the stack, ret 4).
+// re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights.
+// `car` must be read before the m_keep test.
 void CFlowRecord::Func_164FB0(float dt)
 {
     if (!m_1049)
@@ -893,7 +859,7 @@ void CFlowRecord::Func_164FB0(float dt)
 }
 
 // FUNCTION: 0x001650d0
-// Detaches every sphere-tree entry that isn't kept and empties the record (this=EDI).
+// Detaches every sphere-tree entry that is still in the tree and empties the record.
 void CFlowRecord::Clear()
 {
     for (int i = 0; i < m_numEntries; i++) {
@@ -916,4 +882,4 @@ void CFlowRecord::Clear()
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern CVec4F g_414BE0;
-CVec4F g_414BE0(1.0f, 1.0f, 1.0f, 0.0f);                 // 0x00414BE0 (q38x: nothing reads it)
+CVec4F g_414BE0(1.0f, 1.0f, 1.0f, 0.0f);                 // 0x00414BE0 (nothing reads it)

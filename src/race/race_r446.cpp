@@ -1,5 +1,5 @@
-// race_r446. Part of race_001.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Moves a car in the sphere tree of the crash camera's points of interest (0x163DF0). Also holds the axes and the spline
+// matrix that the camera files read.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,18 +45,18 @@
 #include "core/maths.h"
 #include <math.h>
 
-// The file's own constants, in the game's order (row 446 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krFlowValueA  = 1.5f;                                       // the four: no reader found, the meaning is not known
 const float krFlowValue30 = 30.0f;
 const float krFlowValue5  = 5.0f;
 const float krFlowValueB  = 1.5f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants446(float r) { return r * krFlowValueA + r * krFlowValue30 + r * krFlowValue5 + r * krFlowValueB; }
 
 // FUNCTION: 0x00163df0
 // Moves a sphere-tree leaf to `pos`; once it has drifted out of its parent's slack it is detached
-// and queued for re-insertion (tree=EDI, node=ESI, pos=EAX).
+// and queued for re-insertion.
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 {
     node->m_sphere.x = pos->x;
@@ -77,11 +77,10 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 #include "core/startvalue.h"
 #include "camera/C_vt_003A9C28.h"
 #include "camera/C_vt_003A93BC.h"
-CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 (q33x: from core/vecdata.cpp; only camera files read them, but the
-CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0  address is among this file's data, row 446)
-CVec4F g_camForward(0.0f, 0.0f, 1.0f, 0.0f);             // 0x00414AF0 (q38x: nothing reads it)
-// (q38x: from camera/cameratuning.cpp, for the same reason; q27x) All 16 numbers: only the first was there, so HermiteBasis read 15 numbers of the
-// neighbours and a camera between two key frames stood anywhere.
-CVec4F g_hermiteK[4] = {                                 // 0x00414B00 (q34x: vectors with a constructor, as its block says)
+CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
+CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0
+CVec4F g_camForward(0.0f, 0.0f, 1.0f, 0.0f);             // 0x00414AF0 nothing reads it
+// The Hermite spline matrix, which HermiteBasis uses to move a camera between two key frames.
+CVec4F g_hermiteK[4] = {                                 // 0x00414B00
     CVec4F(2.0f, -2.0f, 1.0f, 1.0f), CVec4F(-3.0f, 3.0f, -2.0f, -1.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 0.0f, 0.0f, 0.0f),
 };

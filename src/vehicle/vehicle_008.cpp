@@ -1,13 +1,13 @@
-// Hull debug drawing (provisional; config/tu_split.csv tu 378, 0x1170B0-0x117240).
+// Debug drawing of collision hulls (0x1170B0).
 #include "vehicle/debugdisplay.h"
 #include "assets/skeldebug.h"
 
 // FUNCTION: 0x001170b0
 // Transforms each queued hull into world space and draws its triangles in white, then empties
-// the queue. Every triangle is drawn from the first three points (the game's code does this too).
+// the queue. Every triangle is drawn from the first three points (sic: a mistake in the original).
 void CDebugDisplay::DrawHulls()
 {
-    // The game's float colours are CVec4s (16-byte aligned); see the merge note in vehicle_007.
+    // must be aligned to 16 bytes, like a CVec4
     __declspec(align(16)) CColourF colour = { 1.0f, 1.0f, 1.0f, 1.0f };
     CVec4 pts[22];
     for (unsigned int i = 0; i < numHulls; i++) {

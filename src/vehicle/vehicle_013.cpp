@@ -1,5 +1,4 @@
-// Car control packing for the network (provisional; config/tu_split.csv tu 493,
-// 0x18FE20-0x190110, .CRT$XCU segment 474; header blocks H1 H2 H3).
+// Packs a car's controls (steering, pedal, buttons) into a few bytes for the network, and unpacks them (0x18FE20-0x190110).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,8 +53,7 @@ unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
     return tmp1;
 }
 
-// The stream position helpers (the game's `size - cur + base` remaining test and its
-// `(base - base) + cur - n` rewind are Tell/Seek expanded in place).
+// The position in a stream, and moving to one.
 static __forceinline int StreamTell(const CMemStream *s)
 {
     return s->m_cur - s->m_base;
@@ -67,29 +65,15 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
         s->m_high = s->m_cur;
 }
 
-// h5v (64 holds, 18 forms): the tail laid out with goto or a switch, the Write pointer forms: 64 or worse; the left byte
-// count as a local 142, the copy in an inline helper 127.
 // FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z
-// (h12v 64 -> MATCH: two returns at the end, `if (extra) return false; return true;`, not a stored bool (55 -> 0), and
-// the stream calls take pkt.Data(), an inline that returns `this` (64 -> 55: VC does not merge it with the &pkt PackFull
-// gets, so the full arm takes the address again). History: esc518 200 -> 64: StreamSeek
-// through (CMemStream *)&snap->f60 with StreamTell through s (two access paths: cl does not fold base - base, the game's
-// rewind), `bool ok = extra == 0` before f7c++ (the game's load/inc/store), basic[4] (the game's dword load of the
-// 3-byte packet); left: the shared `return false` block sits after the full check in the game (ours after the basic
-// one) and the full arm's Write(&pkt) re-leas &pkt (ours mov eax,esi); tried for the block: basic arm first (69),
-// else-arm reads (130/147), split checks/reads (74), ?: and || conditions (145/74), buf/n locals (123), goto (64).
-// f11c (all 64, same code): Write(&pkt) through a helper taking the packet by reference, PackFull's argument through
-// a by-reference address helper, a `full8` pointer local for the Write, the full check as `!(left >= 8)` and as
-// `if (left >= 8) Read; else return false;`.
-// f42j: a bool-returning check + Read helper (`if (!TryRead(s, &pkt, 8)) return false;`, either body order, or
-// through a `got` flag) 127; a bool CanRead(s, n) helper 64 (same code); the basic arm as `if (>= 3) Read; else
-// return false;` 147; one `fail:` label in the full arm with a goto from the basic arm 64 (same code).
-// Older note: frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths; esc421: Tell/Seek inline helpers (kept as the readable form, same 200), unsigned Tell/Seek (200), a StreamLeft helper (200), ReadN/Back helpers (229), explicit `(int)base - (int)base + (int)cur - n` int arithmetic (200: cl folds base - base in every form, so the game's unfolded `mov ecx,edx; sub ecx,edx` is not source arithmetic; suspect two separately loaded m_base reads merged after reassociation))
+// Reads one packet of controls (8 bytes if `full`, else 3) from the snapshot. If the snapshot's f84 is clear, it first
+// replaces the packet in the buffer with this object's own controls. False if the buffer is too short or the packet's
+// top three button bits are not 0. The two returns at the end must stay, and the stream calls must get pkt.Data().
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
     CMemStream *s = (CMemStream *)&snap->f60;
     CControlPacket pkt;
-    unsigned char basic[4];             // 3 bytes used; 4 makes the game's dword load of the packet
+    unsigned char basic[4];             // 3 bytes used, but must be 4
     if (full) {
         if ((unsigned)(s->m_size - StreamTell(s)) < 8)
             return false;
@@ -101,8 +85,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     }
     if (!snap->f84) {
         if (full) {
-            // esc518: Seek through the snapshot member and Tell through s: two access paths keep
-            // the game's unfolded (base - base) + cur - 8
+            // Seek must go through the snapshot's member and Tell through s.
             StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 8);
             PackFull(&pkt, 0);
             s->Write(pkt.Data(), 8);

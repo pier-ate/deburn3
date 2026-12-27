@@ -1,5 +1,5 @@
-// race_r450: the game's source file of row 450 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2C3A80 on). Its function 0x166EE0 still stands in race_002.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A file of the original of which only the constants from its headers are left, with their start-up functions (0x2C3A80
+// on). CPlacement::GetMatrix (0x166EE0, in race_002.cpp) probably belongs here.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

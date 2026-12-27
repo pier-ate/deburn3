@@ -1,6 +1,5 @@
-// Vehicle physics tuning registration (config/tu_split.csv tu 387, 0x132D10-0x134DA0).
-// RegisterTuning 0x132D10 (64 RegisterFloat calls with sprintf'd keys), Unregister 0x133EC0, the copy into the
-// car 0x134710 and CVehicleStats::Register 0x134AC0.
+// Registers the physics tuning values of cars in the value database, so that they can be set from .cfg files
+// (0x132D10-0x134DA0), and copies a tuning record into a car.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -18,10 +17,8 @@
 #include "game/racers.h"
 #include "physics/vehiclestats.h"
 
-// Registers one float: the "<id>/<group>" key is formatted (and unused) before each call, as in the game.
-// A macro, not an inline function: with 32 or more inline expansions in one function VC gives the record
-// parameter ECX instead of EAX (f4a: the flip is at exactly 32 of the 64, whatever the helper's body holds).
-// It uses the caller's `key` buffer.
+// Registers one float. The "<id>/<group>" key is formatted into the caller's `key` buffer but not used, as in the original.
+// Must be a macro: with 32 or more inline function calls in one function the compiler makes other code.
 #define TuneFloat(t, id, group, value, var) \
     do { \
         sprintf(key, "%s/%s", id, group); \
@@ -42,16 +39,13 @@
 #define TG_HIT       "Physics/Aggressive Driving Reaction"
 
 // FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z
-// f4a: 14 -> MATCH with TuneFloat as a macro (it was a __forceinline function). The record arrived in ECX and
-// the racer load was scheduled above it; cutting the 64 registrations down showed the flip at exactly 32 inline
-// expansions (31: EAX, the game's prologue), with or without the sprintf or the record use in the helper.
-// Fills one tuning record (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810): the record's id and
-// .cfg path from the car's racer, then 64 floats registered in Unregister's order (min = max = count = flags = 0).
+// Sets up one tuning record (the one caller is AcquireTuning 0x11A810): the record's id and .cfg path from the car's
+// racer, then 64 floats registered in Unregister's order, without limits.
 void RegisterTuning(CVehicleTuning *t, CVehicle *car)
 {
     char name[16];
     char key[0x80];
-    // snapA/snapB (racer+0x1970/0x1974) form the car's id; the game reloads it from the racer at each use.
+    // snapA/snapB (racer+0x1970/0x1974) form the car's id; it must be read from the racer at each use.
     CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.snapA, name);
     for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
         *p = 0;
@@ -125,7 +119,7 @@ void RegisterTuning(CVehicleTuning *t, CVehicle *car)
 }
 
 // FUNCTION: 0x00133ec0
-// The counterpart of Register (0x132D10), in the same order. Caller 0x11A8D6 (car teardown).
+// The counterpart of RegisterTuning (0x132D10), in the same order. Called when a car is torn down (0x11A8D6).
 void CVehicleTuning::Unregister()
 {
     UnregisterValue(&m_springs.mass);
@@ -195,8 +189,8 @@ void CVehicleTuning::Unregister()
 }
 
 // FUNCTION: 0x00134710 CopyTuning
-// Copies the registered tuning record into the car's physics state (car=EAX, record=ECX). The car view is
-// CVehicle's provisional layout, so the fields are addressed by dword index (byte offset / 4).
+// Copies the registered tuning record into the car's physics state. Engine speeds go from rpm to radians per second, two
+// angles from degrees to cosines. Fields are addressed by dword index (byte offset / 4).
 void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     int *d = (int *)car;
@@ -276,14 +270,14 @@ void CopyTuning(CVehicleTuning *record, CVehicle *car)
 }
 
 // FUNCTION: 0x00134ac0
-// Registers one vehicle's mass and suspension values (the same nine CVehicleTuning::Register adds) under
-// ../Export/ValueDB/VehiclePhysics/<id>.cfg. Caller 0x1A17C4 (this=EAX, id on the stack, ret 8).
+// Registers one vehicle's mass and suspension values (the first nine of RegisterTuning) under
+// ../Export/ValueDB/VehiclePhysics/<id>.cfg. Called at 0x1A17C4.
 void CVehicleStats::Register(CgsID id)
 {
     char name[16];
     char key[0x80];
 
-    // CgsIDToTrimmedString, inlined.
+    // The id as text, without the spaces at its end.
     CgsIDToString(id, name);
     for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
         *p = 0;
@@ -313,7 +307,6 @@ void CVehicleStats::Register(CgsID id)
     g_valueDB->m_registry.RegisterFloat("Spring Damping", "Physics/Suspension/Rear", &m_springs.rearSpringDamping, m_cfg, 0.0f, 0.0f, 0, 0);
 }
 
-// ---- physics_005.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00134da0
 void CVehicleStats::Unregister()
 {

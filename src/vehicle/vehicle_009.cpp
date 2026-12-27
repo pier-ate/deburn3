@@ -1,5 +1,4 @@
-// Vehicle model lights and effects per frame (provisional; config/tu_split.csv tu 488,
-// 0x18BF70-0x18C260).
+// The lights and effects of a vehicle's model, each frame (0x18BF70).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,15 +25,15 @@
 #include "game/racers.h"
 #include "score/combo.h"
 
-// The file's own constants, in the game's order (row 485 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krModelFxTime  = 20.0f;
 const float krModelFxScale = 2.1f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krModelFxScale; }
 
 // The game-mode rules object's slot 15 (+0x3C): which model lights to show. gamemode.h declares
-// the slot as `void V15()`: MERGE ITEM (should be `int LightFlags()`).
+// the slot as `void V15()`.
 class CLightRules
 {
 public:
@@ -45,7 +44,7 @@ public:
     virtual unsigned int LightFlags();  // slot 15
 };
 
-// CRaceProgress+0x2DC (racer+0x13AC): game/racers.h has no field for it yet (MERGE ITEM).
+// CRaceProgress+0x2DC (racer+0x13AC), for which game/racers.h has no field.
 static inline int RacerLapsToGo(const CRaceProgress &p) { return *(const int *)((const char *)&p + 0x2DC); }
 
 enum
@@ -56,8 +55,7 @@ enum
     kLightAlt       = 0x18
 };
 
-// esc426 (esc44 wrapper): CModelFx1::Update takes this in EBX; called straight from UpdateLights' aligned
-// body it lost the register convention (16-class caller re-homes an EBX param), which also moved our this to EBX.
+// UpdateLights must call CModelFx1::Update through this wrapper, or both change.
 static __forceinline void UpdateFx1(CModelFx1 *fx, int player)
 {
     fx->Update(player);
@@ -72,14 +70,14 @@ void CVehicleModelSet::UpdateLights(int player)
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
     if (g_game.current->mode) {
-        CB3GameMode *mode = g_game.current->mode;     // esc524: this local is load-bearing (without it: 10 regalloc)
+        CB3GameMode *mode = g_game.current->mode;     // must be a local
         flags = ((CLightRules *)mode)->LightFlags();
     } else
         flags = 0;
     bool lastLap = false;
     int numRear = NumRearLights();
     if (replay) {
-        lastLap = false;        // redundant, but the game stores it (removing it costs the MATCH: 60)
+        lastLap = false;        // already false, but must be set again here
         numRear = 0;
     }
     CRaceProgress &p = racer->progress;

@@ -1,5 +1,4 @@
-// C_vt_003B11A0. Part of vehiclemodel.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CB3PlayerCar::SetCar (0x18E670): gives a player's racer a car by its id.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -59,11 +58,11 @@
 #include "cg1/audioengine.h"
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 489 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order.
 const float krHalfCategory    = 0.5f;
 const float krQuarterCategory = 0.25f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants489(float r) { return r * krHalfCategory + r * krQuarterCategory; }
 
 extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)

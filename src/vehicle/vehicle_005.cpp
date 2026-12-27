@@ -1,4 +1,5 @@
-// Player/race car, small members (provisional; config/tu_split.csv tu 374, 0x10EDF0-0x10F8D0).
+// The cars of the other players in an online race (0x10EDF0-0x10F8D0): takes over what the network sends about them
+// (m_input), moves them smoothly to where they should be, and runs their physics while they are near.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,11 +36,11 @@
 #include "traffic/carview.h"
 #include <stddef.h>
 
-// The file's own constants, in the game's order (row 369 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order: 140 m and 125 m, squared.
 const float krNearLeaveRangeSq = 19600.0f;
 const float krNearEnterRangeSq = 15625.0f;
 
-// The gravity 0x109560, 0x109EA0 and 0x126520 read (dp1: here by its address, behind this file's header vectors; this file does not read it).
+// The gravity that 0x109560, 0x109EA0 and 0x126520 read. It must be defined in this file, which does not read it.
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;
 CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);            // 0x0040A8A0
@@ -65,7 +66,7 @@ bool CNetworkCarSlots::SetInput(CPlayerInput *in)
 {
     CPlayerCar *car = (CPlayerCar *)this;
     car->m_input = in;
-    ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11A8F0(in);     // 0x11A8F0: the base's slot 6 (esc681)
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11A8F0(in);     // 0x11A8F0: the base's slot 6
     car->m_217 = 0;
     car->m_13FC = 0;
     car->m_1554 = false;
@@ -73,6 +74,7 @@ bool CNetworkCarSlots::SetInput(CPlayerInput *in)
 }
 
 // FUNCTION: 0x0010ee20
+// Takes over the received velocity, spin and gear; the engine speed follows from the rear wheels.
 void CPlayerCar::FUN_10EE20()
 {
     SetVelocityRatios(m_input->m_1A00);
@@ -85,7 +87,8 @@ void CPlayerCar::FUN_10EE20()
         m_149C *= 0.25f;
 }
 
-// FUNCTION: 0x0010eef0 (esc49: SetMasterMatrix 0xFFBF0 declared (h, src) so src=ECX is set up before h=EDX, as at all three game call sites)
+// FUNCTION: 0x0010eef0
+// Puts the car at `mat`, with its wheels at rest and no forces on it.
 void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
 {
     CMatrix m;
@@ -107,10 +110,9 @@ void CPlayerCar::FUN_10EF80()
     m_1446 = m_input->m_1A26 != 0;
 }
 
-// FUNCTION: 0x0010efb0 (harness MATCH since esc370: WorldSectionAt 0x1AD4A0 only reads memory, so LTCG keeps the
-// m_matrix load across the call; the game's EDI is that second read (`mat` declared after the call), and the
-// argument address is a separate lea. Needs a read-only WorldSectionAt stand-in (harness/vehicle/vehicle_005.standins.cpp);
-// with the old g_clob stand-in every form scored 15 or worse)
+// FUNCTION: 0x0010efb0
+// Whether the car's physics should run: it is within 125 m of the first racer (140 m once it runs), in the loaded part of
+// the world, and nothing has switched it off. `mat` must be read after the first call.
 bool CPlayerCar::FUN_10EFB0()
 {
     if (0 > WorldSectionAt(&g_worldStreams[0], &m_matrix->row[3])) {
@@ -142,6 +144,7 @@ bool CPlayerCar::FUN_10EFB0()
 }
 
 // FUNCTION: 0x0010f080
+// One of the ten small steps that move the car from where it is to where it should be.
 void CPlayerCar::FUN_10F080()
 {
     if (m_input->m_1AA0) {
@@ -160,11 +163,13 @@ void CPlayerCar::FUN_10F080()
 }
 
 // FUNCTION: 0x0010f100
+// Prepares the ten steps towards the received place, which goes to *out. False if a step would be longer than 5: then the
+// car has to jump there.
 bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
 {
     CONV_STACK(car);
     CONV_STACK(out);
-    CVec4 aligned;                      // dead; gives the frame its 16-byte alignment
+    CVec4 aligned;                      // not used, but must be here
     car->m_input->m_1A90 = 10;
     CPlayerInput *in = car->m_input;
     Func_FFDD0(in->m_1A90, &in->m_1A50, &in->m_19C0, &in->m_1A30, car->m_matrix);
@@ -177,12 +182,14 @@ bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
     return ok;
 }
 
-// The game calls Min out of line here: only this forwarding wrapper sits under inline_depth(0), so Abs expands.
+// FUN_10F200 must call Min, not expand it: this wrapper with inline_depth(0) does that.
 #pragma inline_depth(0)
 static __forceinline int MinOutOfLine(int a, int b) { return Min(a, b); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0010f200 (w61c: MATCH with maths.h Abs; only the Min call goes through the depth-0 wrapper above)
+// FUNCTION: 0x0010f200
+// The same for a car that is driving: the received place is old by some frames, so the physics first runs on from it for
+// up to 8 steps. Puts the car back where it was if the ten steps will do.
 bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
 {
     CONV_STACK(car);
@@ -216,12 +223,14 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
     return true;
 }
 
-// esc44-style wrapper: the aligned body calls CSlotCar::Func_10DD20 (this=EBX) through a helper with no aligned object.
+// Update must call CSlotCar::Func_10DD20 through this wrapper, or Func_10DD20 changes.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 {
     ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, 0);
 }
 
+// Per-frame update of a network car. m_1A94 says that a full state has arrived, m_1A23 a short one; m_1A24 whether the car
+// has crashed on its own machine, m_210 whether it has crashed here. m_1AA0 is set while its physics runs here.
 __forceinline void CPlayerCar::Func_10F370(int arg)
 {
     Slot7();
@@ -300,17 +309,20 @@ __forceinline void CPlayerCar::Func_10F370(int arg)
         }
     }
     if (m_input->m_1AA0) {
-        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0 (esc680)
+        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0
     }
 }
 
-// q30x: the network car's virtual functions are members of a class without data (vehicle/cartables.h says why); each has its body as a CPlayerCar member.
-// FUNCTION: 0x0010f370 (the CSlotCar::Func_10DD20 call goes through CallSlotCarStep: this=EBX kept)
+// The network car's virtual functions are members of a class without data (vehicle/cartables.h says why); each has its
+// body as a CPlayerCar member.
+// FUNCTION: 0x0010f370
 void CNetworkCarSlots::Update(int arg)
 {
     ((CPlayerCar *)this)->Func_10F370(arg);
 }
 
+// Unpacks the received controls: throttle (5 bits), brake (3 bits), steering, boost (bit 3 of m_1A22) and the horn
+// (probably, bit 4). The steering is turned round while the picture is mirrored (probably, g_graphicsManager +0xC).
 __forceinline void CPlayerCar::Func_10F670()
 {
     CPlayerInput *in = m_input;
@@ -328,7 +340,7 @@ __forceinline void CPlayerCar::Func_10F670()
     if (m_1400 > 1.0f)
         m_1400 = 1.0f;
     in->m_18FD = (m_13FC >> 3) & 1;
-    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9
 }
 
 // FUNCTION: 0x0010f670
@@ -355,8 +367,7 @@ void CNetworkCarSlots::ApplyInput()
 
 // FUNCTION: 0x0010f7e0
 // Resets the car's motion state: wheel contact flags, velocities, forces; then the slot-7 update.
-// esc296: the float pointer to m_B0..m_BC is declared before the m_1524 store (declared after it,
-// the `xorps xmm0` for the vector zeros came after the m_1524 store: score 6).
+// `v` must be declared before m_1524 is cleared.
 void CPlayerCar::FUN_10F7E0()
 {
     m_1160 = 0;
@@ -388,7 +399,7 @@ void CPlayerCar::FUN_10F8A0()
     Slot7();
 }
 
-// q30x: the network car's virtual functions, written out (vehicle/cartables.h).
+// The network car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtNetworkCar = {                                       // 0x003B1138
     CAR_SLOT(CNetworkCarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::Func_11FC60), CAR_SLOT(CVehicle::Func_11FE90),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CNetworkCarSlots::SetInput),

@@ -1,5 +1,4 @@
-// C_vt_003AA0D8: the game's source file of row 454 of config/xcu/header_profiles.csv. Part of race_003.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A state of a player's camera flow (vtable 0x003AA0D8) that remembers which state to go back to.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +34,6 @@
 #include "audio/musicstream.h"  // g_statusTable.mode
 #include "core/vec4.h"
 #include <string.h>
-// ==== end datadefs ====
 
 // A flow state (vtable 0x003AA0D8): remembers the state to return to and answers a few notifications.
 #include "race/flowstates.h"

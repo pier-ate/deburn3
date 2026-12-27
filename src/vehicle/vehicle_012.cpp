@@ -1,4 +1,5 @@
-// Vehicle models / entity classes, HUD car tags (provisional; config/tu_split.csv tu 492, 0x18EA50-0x18FE20).
+// The tags drawn above cars in the world: a rival's place and name in a race, and the money a car is worth in a crash
+// (0x18EA50-0x18FE20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,7 +45,7 @@ const float krTagFullScale    = 1.25f;
 #include "gamemodes/gamemode.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 492 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krTagHalf       = 0.5f;
 const float krTagGrowth     = 1.5f;
 const float krFlagScale     = 0.5f;
@@ -68,17 +69,17 @@ const float krNameFadeDepthValue = krTagFadeZCrash - krTagShrinkZ;      // 0x006
 const float krTagMaxZ = krTagFadeZ + krTagFadeRange;                    // 0x0060E560 200
 const float krTagMaxZCrash = krTagFadeZCrash + krTagFadeRange;          // 0x0060E540 125
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants492(float r) { return r * krTagFadeInScale + r * krTagGrowth + r * krTagFullHeight; }
 
 void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
-void Set2DMode(int mode);               // 0x001C82E0 (mode=ESI; render2d_006.cpp)
+void Set2DMode(int mode);               // 0x001C82E0 (render2d_006.cpp)
 
 // The cars drawn in the HUD (0x00731E90, count 0x00731F9C): the player car class (carentity.h).
 struct CHudCar
 {
-    // 0x0018EF10 (this=ESI, idx=EAX, rest on the stack, ret 0x10): draws one car's tag.
+    // 0x0018EF10: draws one car's tag.
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);
 };
 #define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
@@ -96,15 +97,15 @@ static __forceinline void Set2DState8FOff()
 }
 
 // ---- 0x18EA50: the name tags above the rival cars in a race with results (DrawResultTags) ----
-void Set2DState8F(bool enable);         // 0x001C8690 (render2d_007.cpp; one stack argument, caller-pop)
-void Set2DStateB(int index);            // 0x001C83D0 (index=ESI)
+void Set2DState8F(bool enable);         // 0x001C8690 (render2d_007.cpp)
+void Set2DStateB(int index);            // 0x001C83D0
 
-// 0x18F060 (edx = position, nine stack arguments, ret 0x24): draws the tag (see DrawTag below).
+// 0x18F060: draws the tag (see DrawTagSprite below).
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale);
 
-// The game calls CVec4::Length (0x13C10) out of line here; a wrapper keeps it a call. `inline` makes it
-// a COMDAT like the real out-of-line copy, so the caller assumes the full clobber set (R8, esc174).
+// DrawResultTags calls CVec4::Length (0x13C10); it must do so through this wrapper, which must be inline and never
+// expanded.
 inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
 
 // A racer as the tags read it (a CRacer: progress block at +0x10D0).
@@ -124,11 +125,8 @@ struct CResultCar
     CResultCarDef *m_CC0;               // +0xCC0
 };
 
-// esc524: DrawTagSprite now takes pos in EDX as the game (conv SAME): 208 -> 203, no source change here; the
-// DrawTagSprite remarks at the end of the note below are history.
-// FUNCTION: 0x0018ea50 (h5v 120 -> MATCH: the rank test as two `rank--` statements, 120 -> 10; n read before camPos,
-// 10 -> 4; the car through `idx`, not order[s] again, 4 -> 0. History: w49ae 203 -> 130: `CVec4 pos = car->m_matrix->row[3];` (copy-initialised) instead of `CVec4 pos; pos = ...`: the declared-then-assigned CVec4 copy is ONE movaps pair, the copy-initialised one is the game's four dword moves (add ecx,0x30; mov edx,[ecx]..); one shared `int i` for the order fill and the s loop changes nothing (VC splits the webs); left: the rank loop (game: rank in EBX, n and n - 3 re-read from the slot each iteration; ours: n - 3 hoisted into EBX, rank a `dec dword ptr [esp+0x1c]` slot, so n sits at [esp+0x20] where the game has 0x1c and every later slot shifts), and the p = row[3] dword copy interleave (game stores each word right after its load, ours loads two ahead); esc522 276 -> 208: the order[] fill and the distance loop are ONE loop in the source (the compiler splits the store out into the game's `rep stosd`, both under one n > 0 guard; two loops tested n twice; a shared `int i`, an outer `if (n > 0)` and a separate index were all 276-278). Left: the rank loop keeps n - 3 in EBX and the rank in a slot (game: rank in EBX, n re-read from [esp+0x1c]); tried a hoisted `last = n - 1` (223), nested if / unsigned rank / while (208). DrawTagSprite 0x18F060 still takes pos in EAX (game EDX): its draft (score 1879) reads g_graphicsManager+0x580 in place where the game copies it and the view matrix to locals first (rep movsd, 0x18F09B/0x18F0EC), so EAX is busy with the view; fixing that head is the lever left. esc295 284 -> 282: IsAhead 0x194200 called as the member r->progress.IsAheadOf(&other->progress) (this=EDX set last, as the game's ECX-first set-up; esc293 rule), driver stand-in unpinned + FSink; logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos; esc174: ResultLengthOf as a COMDAT (`inline __declspec(noinline)`) 323 -> 284)
-// Draws the "place" tag above every other racer's car for local racer `view` (EAX), nearest last:
+// FUNCTION: 0x0018ea50
+// Draws the "place" tag above every other racer's car for local racer `view`, nearest last:
 // sorts the cars by distance from the camera, ranks each one (the session's own ranking when it
 // has one, else the racer's rank) and draws the tag with the text for that place.
 void __stdcall DrawResultTags(CRaceResults *results, int view)
@@ -144,7 +142,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
             float dist[kMaxRacers];
             int order[kMaxRacers];
             for (int i = 0; i < n; i++) {
-                order[i] = -1;          // split out into the game's `rep stosd` under the loop's own n > 0 guard
+                order[i] = -1;          // must be set in this loop, not in one of its own
                 CResultCar *car = (CResultCar *)g_slotCars[i].car;
                 float d;
                 if (car) {
@@ -162,7 +160,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 for (int j = 0; j < n; j++) {
                     if (i != j) {
                         if (dist[i] > dist[j])
-                            rank--;         // two statements: VC merges them, but rank's second use gives it EBX
+                            rank--;         // must be two statements
                         else if (dist[i] == dist[j] && i < j)
                             rank--;
                     }
@@ -213,8 +211,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 }
 
 // FUNCTION: 0x0018ee10
-// esc160: the entry pushes need an aligned entry: HudBeginBatch 0x1C72F0 is NEED (ALIGN_NEED in its stand-in)
-// and the driver calls this from a provider, as the game's realigning 0x1AE340 does.
+// Draws the money tag of every car in the crash list.
 void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
@@ -240,7 +237,7 @@ void __stdcall DrawHudCarTags(void *arg)
     }
 }
 
-// ---- p170_veh: 0x18EF10 ----
+// ---- 0x18EF10 ----
 // What DrawTag reads of the car (CCarEntity's layout, vehicle/carentity.h, plus fields it lacks).
 struct CTagHeightSrc { char pad00[0xE84]; float m_E84; };       // the object at (car+0xCC0)->+0x40
 struct CTagHeightHolder { char pad00[0x40]; CTagHeightSrc *m_40; };
@@ -264,17 +261,13 @@ extern const int g_hudTrafficText[];    // 0x003A0970 text ids of the traffic mo
 extern float g_hudTagHeight;            // 0x00494E70
 extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is forced to 0)
 
-// 0x18F060 (edx = position, nine stack arguments, ret 0x24): draws the tag.
+// 0x18F060: draws the tag.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale);
 
-// esc524: with DrawTagSprite's pos in EDX (conv SAME) the height store before the pos copy scores 6 (was 19-20):
-// the only difference left is the store of g_hudTagHeight, which the game puts after the car+0x204 load; a
-// matrix pointer local and a height local both scored 33.
-// esc565: MATCH (6 -> 0) with the source unchanged: harness/vehicle/vehicle_012.p170.cpp no longer escapes
-// &g_hudTagHeight, so the store cannot alias car->m_matrix and VC hoists that load above it as the game does.
 // FUNCTION: 0x0018ef10 ?DrawTag@CHudCar@@QAEXHPAXHM_N@Z
-// History (before esc565, NONMATCHING): entry schedule: game loads height, then car+0x204, stores g_hudTagHeight, then movaps row 3; plus pos passed in EAX not EDX to DrawTagSprite; tried: pos before/after the height store, matrix/height/ref locals, no h local, += vs y + pos.y, pos.v copy; suspect: DrawTagSprite 0x18F060's own entry convention takes EAX, game EDX: fix that callee first; esc125: the height store before the pos copy gives the game's first loads but sinks the movaps store below the pushes (28), with the matrix pointer or the height in a local 54/28, and unescaping g_hudTagHeight 36; esc156: the game's second site 0x17E46C added to the driver (tags 0x735550, scale from memory, not 0.5): unchanged; `CVec4 pos = row3` initialised after the height store 57; best score 20 or lower)
+// Draws the money tag of one car: the amount as text, and the name of the player's car or the traffic model
+// (cut to 63 characters).
 void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
 {
     CONV_STACK(money);
@@ -320,16 +313,15 @@ copied:
 #include "render/graphicsmgr.h"
 #include "cg1/fenode.h"
 #include "score/combo.h"
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);     // 0x1C7C90 (game order, esc100)
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);     // 0x1C7C90
 
-// Tag colours (.data of this TU: 0x416830, 0x416840, 0x416850, 0x416860, 0x416870).
 static __forceinline CVec4 TagV4(float x, float y, float z, float w)
 {
     CVec4 r;
     r.v = _mm_set_ps(w, z, y, x);
     return r;
 }
-// (b4x) static bytes in the game: core/vec4init.h.
+// The tag colours. SVec4Init is described in core/vec4init.h.
 static SVec4Init kTagOrangeData(0.49f, 0.25f, 0.0f, 1.0f);             // 0x416830
 static SVec4Init kTagRedData(0.5f, 0.0f, 0.0f, 1.0f);                  // 0x416840
 static SVec4Init kTagGreyData(0.5f, 0.5f, 0.5f, 1.0f);                 // 0x416850
@@ -371,9 +363,8 @@ struct CTagView
 struct CTagV3 { float x, y, z; };       // a point without w (RwV3d-like)
 struct CTagV4 { float x, y, z, w; };    // an unaligned 4-vector (movups store)
 
-// HAND-ASM: Criterion's point transform (v.x * row0 + row3 + v.y * row1 + v.z * row2), expanded at
-// 0x18F161..0x18F19F: the pointers are read back from their stack homes as inline asm does, and the
-// result is stored unaligned.
+// HAND-ASM: Criterion's point transform (v.x * row0 + row3 + v.y * row1 + v.z * row2), as expanded at
+// 0x18F161..0x18F19F. The result is stored unaligned.
 static __forceinline void TagTransformPoint(CTagV4 *out, const CTagV3 *v, const CMatrix *m)
 {
 #if defined(_M_IX86)
@@ -403,12 +394,10 @@ static __forceinline void TagTransformPoint(CTagV4 *out, const CTagV3 *v, const 
 #endif
 }
 
-// The game calls TransformPoint (0x13CA0) and CVec4::operator= (0x116A0) out of line here: inline_depth(0)
-// inside these helpers keeps them calls while the helpers themselves inline (esc254/esc517).
+// inline_depth(0) here keeps CVec4::operator= (0x116A0) a call in these helpers, while they are expanded themselves.
 #pragma inline_depth(0)
 
-// The bump bar's black frame (a function static, set member by member at first use) and its left offset in
-// bar units (16.5, .rdata 0x3B1F44, copied into a guarded static).
+// A colour that is set member by member at first use (the bump bar's black frame).
 struct CTagColour : CVec4
 {
     CTagColour(float r, float g, float b, float a)
@@ -419,9 +408,7 @@ struct CTagColour : CVec4
         w = a;
     }
 };
-// w8c: the game's static is guarded and its first use stores the pool literal 16.5f (0x3B1F44; the .rdata pool, so
-// not a named object): dynamic initialisation, which a function call (inlined afterwards) gives and a `static const
-// float` initialiser does not (that one is folded into the data, no guard, no store).
+// The bump bar's left offset in bar units (0x3B1F44). Must be a function: the original sets its static at first use.
 static __forceinline float TagBarLeft() { return 16.5f; }
 
 // Hands a set-up sprite to its draw callback.
@@ -434,14 +421,10 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 }
 #pragma inline_depth()
 
-// m52x (98 -> 0, 32 builds): aspect, halfBar and line are plain float locals. Each conflicts with every other 4-byte slot, so they make
-// a slot of their own in front of invWindow's, which window, rectPivot and rr join later: the game's [esp+0x40]. As members of
-// `window` / of a CVec2 the slot came behind invWindow's and vp, window and the pivots stood in another order. The name line's
-// text pointer: SetupStyledTextB takes (anchor, pivot, text, scale, style, ..), see frontend/feicons.h.
-// Needed as they stand (each plainer form tried: 54 to 316): tri at function scope, the bar's height written out twice, `inv` as the
-// bump bar's unit, `bar * 2.0f` again in the money line's call, `name = true` in both arms of case 5, `mine` set in two arms (it keeps
-// the CurrentEvent call in front of EitherMet), TransformPoint called directly (its result is read through EAX).
-// FUNCTION: 0x0018f060 (MATCH since m52x; history: esc524 1879 -> 1203, w9b 931, w12b 811, h11v 539, i1v 458, l1v 396, m46x 98)
+// Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the bump bar's unit,
+// `bar * 2.0f` again in the money line's call, `name = true` in both cases of case 5, `mine` set in two cases (it keeps
+// the CurrentEvent call in front of EitherMet), TransformPoint called directly.
+// FUNCTION: 0x0018f060
 // Draws one tag at world position *pos: a name tag (moneyTag false: a triangle marker when far, otherwise
 // the text, a bump bar, a name line), or the money tag (text, money line, backdrop).
 // `tags` is the per-car tag state block (state per car at [a], mode at +0x18, style at +0x20),
@@ -450,21 +433,21 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                              float scale, int money, bool moneyTag, float flagScale)
 {
     CTagView *view = (CTagView *)g_graphicsManager.m_currentView;
-    // m46x: the order of these definitions gives the variables their numbers, and with them the operand order of the products below
-    CVec2 tri[3];               // the triangle marker (a slot of its own, [esp+0x128] in the game)
+    // These must be declared in this order: it decides the operand order of the products below.
+    CVec2 tri[3];               // the triangle marker
     CVec2 window = view->viewWindow;
     CVec2 invWindow = view->invWindow;
     CMatrix viewM = view->matrix;
     float w = (float)view->width;
     float h = (float)view->height;
-    float halfW = 0.0f, halfBar = 0.0f;     // m52x: half the marker's width, half the bar's height; first named here, so `sx + halfW`, `sy + halfBar` read sx / sy first
+    float halfW = 0.0f, halfBar = 0.0f;     // half the marker's width, half the bar's height
     bool chevron = false;       // draw the bump bar
     bool name = false;          // draw the racer's name line
     float inv = invWindow.y / w;                      // later 1 / z, then the bump bar's unit
     float aspect = inv * window.x * h;                // the bar-height scale
     CVec2 zero(0.0f, 0.0f);     // the triangle's origin
     CVec2 anchor;               // the text position
-    CVec2 textScale;            // m52x: a local of its own (was invWindow written again)
+    CVec2 textScale;            // must be a local of its own
     float nearZ = view->nearZ;
     float farZ = view->farZ;
     CMatrix clipM = TAG_CLIP_MATRIX;
@@ -479,7 +462,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             return;
     }
     CVec4 vp;                   // the tag in view space; x and y are then replaced by the screen position
-#pragma inline_depth(0)         // the call written here, not through TagViewPoint: its result is read through EAX
+#pragma inline_depth(0)         // must be called here, not through a helper
     vp.v = TransformPoint(viewM, *pos).v;
 #pragma inline_depth()
     float z = vp.z;
@@ -512,8 +495,8 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     float cw = (1.0f + (z - krTagNearestZ) * 0.013513514f) * invWindow.x * inv * w * 0.75f;    // marker width
     if (krTagMaxWidth < cw)
         cw = krTagMaxWidth;
-    vp.y -= cw * aspect * 0.33333334f;                // m46x: the bar's height written out here and again below, not
-    float bar = cw * aspect * 0.33333334f;            // through `bar`: this places bar's store and its register
+    vp.y -= cw * aspect * 0.33333334f;                // must be written out, not taken from `bar`
+    float bar = cw * aspect * 0.33333334f;            // the bar's height
     const float &sx = vp.x, &sy = vp.y;
     float tagH = invWindow.y * inv;
     tagH *= h;
@@ -578,7 +561,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         case 4: {
             if (TAG_STATE((void *)b) == 3)
                 box = true;
-            bool mine;          // set in two arms: keeps the CurrentEvent call in front of EitherMet, as the game
+            bool mine;          // must be set in two cases
             if (b == TAG_COMBO((void *)c)->CurrentEvent())
                 mine = true;
             else
@@ -597,7 +580,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 box = true;
             if (TAG_FINISHED((void *)b)) {
                 col1 = kTagRed;
-                name = true;    // m46x: in both arms, so the store stands in front of the jump (as the game) and `b` keeps ESI
+                name = true;    // must be written in both cases
                 box = true;
             } else {
                 col1 = kTagGrey;
@@ -668,7 +651,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (moneyTag) {
         // The car's name under the amount, and the bar beside both.
-        float line = bar * krTagLines;        // the height of a text line; the call's own `bar * 2.0f` keeps the product in SSE (m46x)
+        float line = bar * krTagLines;        // the height of a text line; must not be used in the call below
         anchor.x = sx;
         anchor.y = sy - bar;
         textScale.x = krTagTextWidth;
@@ -736,7 +719,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 #include "core/startvalue.h"
 float g_hudTagHeight;                                    // 0x00494E70
 unsigned short g_hudTagName[64];                         // 0x00494E78

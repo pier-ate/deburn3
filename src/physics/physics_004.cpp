@@ -1,5 +1,5 @@
-// Vehicle physics tuning defaults (config/tu_split.csv tu 386, 0x132950-0x132D10). The values the
-// physics uses when a vehicle's cfg doesn't override them. See include/physics/vehicletuning.h.
+// Vehicle physics tuning defaults (0x132950): the values the physics uses when a vehicle's .cfg doesn't set them.
+// See include/physics/vehicletuning.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -18,9 +18,7 @@
 #include "physics/vehicletuning.h"
 
 // FUNCTION: 0x00132950
-// i3p MATCH (25 -> 0): only the order of the assignments decides the store schedule; found by annealing over the order of the
-// last ~40 (90 bodies per build, build/agent_i3p/st132.py, ~46,000 orders). Before: esc265 47, esc666 30, h12a 25.
-// Called for each of the six records by 0x110280 (eax = record, the loop keeps ECX/EDX live).
+// Called for each of the six records by 0x110280. The assignments must stay in this order.
 void CVehicleTuning::SetDefaults()
 {
     m_stats.m_springs.mass = 1000.0f;

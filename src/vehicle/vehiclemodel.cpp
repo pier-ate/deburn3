@@ -1,4 +1,5 @@
-// Vehicle model / racer object accessors (config/tu_split.csv: 0x18C2C0-0x18E820).
+// The racer objects (CB3PlayerCar and their base class): loading the car's model, start and respawn on the road,
+// the per-frame update, and small accessors (0x18C2C0-0x18E820).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -121,7 +122,7 @@ struct CModelFlat
     bool    m_19aa;
 };
 
-// 0x1AD4A0 (entitymgr.cpp, stdcall): vehiclesim.h still declares it as returning char.
+// 0x1AD4A0 (entitymgr.cpp); vehiclesim.h declares it as returning char.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 
 // The racer's fields that 0x18CAF0 and 0x18E050 read beyond racers.h.
@@ -193,7 +194,6 @@ struct CAIVoiceView
 // ---- CB3PlayerCar slot 1 (0x18C510): per-frame update of the front-end/AI model ----
 #include "debug/entitymgr.h"
 
-// ---- p90_veh ----
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"
@@ -204,12 +204,12 @@ struct CAIVoiceView
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 
-// ---- p349_vehi: 0x18D0E0, the .bgv model loader state machine ----
+// ---- 0x18D0E0, the .bgv model loader state machine ----
 #include "assets/idlist.h"
 #include "vehicle/vehiclemodelset.h"
 #include "game/locks.h"
 
-#ifdef B3_MVP   // MVP glue (p593, kept: not proven unneeded): physics/cardamage.h declares the part-effects/damage views (SCarPartFx, CPartEffects) this TU casts to
+#ifdef B3_MVP   // the part-effects and damage types (SCarPartFx, CPartEffects) this file casts to
 #include "physics/cardamage.h"
 #endif
 
@@ -246,10 +246,10 @@ struct CModelView
     bool          m_27d8;               // +0x27D8
     bool          m_27d9;               // +0x27D9
 };
-extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (fx_001.cpp; fx=EAX)
-// 0x1706A0 is CB3AICar::Slot0 (this=ECX, result in AL), called directly (qualified, non-virtual).
+extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (fx_001.cpp)
 
 // FUNCTION: 0x0018c470
+// Set-up when the car's model is loaded: the AI car's (0x1706A0), then the player's own state and effects.
 bool CB3PlayerCar::Slot0()
 {
     CModelView *v = (CModelView *)this;
@@ -272,14 +272,11 @@ bool CB3PlayerCar::Slot0()
 
 // ---- C_vt_003B11C8 ----
 
-// 0x10A960 (this=EAX, the slot car; src/vehicle/C_vt_003B1108.cpp): re-seeds the car's force accumulators.
+// 0x10A960 (src/vehicle/C_vt_003B1108.cpp): re-seeds the car's force accumulators.
 extern void Func_10A960(CPlayerCar *car);
-// hud/racestate.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,
-// same layout, with the out-of-line GetPlayerCar at 0x1A8F0 (this=ECX, player=EAX).
-// esc681 (behaviour fix): the two cars are 0x4AD0 apart (racestate.h's CPlayerCar). This TU sees
-// vehicle/playercar.h's shorter CPlayerCar, so `&cars[player]` had the wrong stride here, and the whole-program
-// link kept THIS copy of ?GetPlayerCar@CCarMgr@@ (one COMDAT per name): 0x1A8F0 differed by `imul eax,eax,0x1560`
-// for the game's 0x4AD0, and player 2's car would have been wrong. The stride is written out so both copies agree.
+// hud/racestate.h's CCarMgr (that header cannot be included here: it has a CPlayerCar of its own), with GetPlayerCar
+// (0x1A8F0). The two cars are 0x4AD0 apart; the CPlayerCar known here is shorter, so the distance is written out. Both
+// definitions of GetPlayerCar must do the same: the linker keeps only one of them.
 struct CCarMgr
 {
     enum { kPlayerCarStride = 0x4AD0 };
@@ -320,9 +317,8 @@ struct CModelStateView
     bool          m_27d8;               // +0x27D8
 };
 // The model object as CModelBase::Slot1 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields.
-// esc680: 0x18D790 IS the family base's own slot 1 (esc56's dead base-class virtual: its three callers are the slot-1 overrides 0x18C3B0 /
-// 0x18C510 / 0x170820, which call it qualified). Virtual, it keeps thiscall (this=ECX) in the whole program and the 0x18C3B0 override is the
-// game's bare `jmp`; as a plain member the whole-program link gave it this=EDI. Always call it qualified.
+// 0x18D790 is the base class's own slot 1; the overrides 0x18C3B0, 0x18C510 and 0x170820 call it. It must stay virtual
+// and must always be called qualified.
 struct CModelSlot1
 {
     void           *vtable;
@@ -364,27 +360,19 @@ struct CModelSlot1
     char            pad19BE[0x27D0 - 0x19BE];
     int             m_27d0;             // +0x27D0
 };
-extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
-extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940 (ret 8)
+extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx_001.cpp)
+extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
 
-// esc598: the CVec4 zero store lives in a call-free forceinline helper. Written in Slot1's own body it makes Slot1 a
-// 16-class caller of CB3AICar::Slot1 0x170820, and in the whole-program link that re-homes TargetSpeedA/B's EBX
-// `this` (0x172BC0/0x172D20, four levels down: Slot1 -> Update 0x171A10 -> CalculateDesiredSpeed/UpdateTargetSpeed)
-// on the stack (sublink ai_016 + C_vt_003B1204 + vehiclemodel; the same rule as CopyDriverDir in ai_016, esc570).
+// Must be a helper, not written in Slot1: it would change functions Slot1 calls (0x172BC0, 0x172D20).
 static __forceinline void ZeroModelDir(CModelSlot1View *v)
 {
     v->m_19d0 = CVec4(_mm_setzero_ps());
 }
 
-// FUNCTION: 0x0018c510 (MATCH l2w 15 -> 0: a ternary with equal arms at the 0x18C940 call. Before: esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
-// body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15; esc646: 65 from esc500 to esc645 (aligned frame through 0x18C940's direct call of the aligned 0x18E3E0; PlaceAtFreeNode wrapper there), 15 again)
-// f38h (15, 15 forms, docs/research/batches/f38h.md): a `bool side` local after Func_10A960, `(CB3PlayerCar *)s`,
-// car declared at the top, a CVehicle local, `int idx = m_27d0`, Func_11F890's result in a local, a `CCarMgr *mgr`
-// local: no change; the local before Func_10A960 74, `(int)byte != 0` 21, the m_27d4 store after GetPlayerCar 35.
-// Diagnostic: without the Func_10A960 call the byte load is scheduled above `mov edi,eax` and takes ECX because
-// EAX holds the car; with the call it stays ECX. The game's 0x10A960 keeps EAX and writes ECX, as the stand-in does.
-// f42a (15): the Func_10A960 stand-in as `extern inline __declspec(noinline)` (COMDAT = clobber-all, RULES f1d):
-// no change in any function of the TU, so the ECX pick is not the callee's clobber set.
+// FUNCTION: 0x0018c510
+// The per-frame update of a player's racer. While the AI drives the car (+0x27D8) it runs the AI car's update, and a car
+// that stands still for 0.25 s while the mode waits for the player is put back on the road. Otherwise it runs the base
+// update, and when the race is over for the player (+0x134C = 3) it hands the car to the AI.
 void CB3PlayerCar::Slot1()
 {
     CModelStateView *s = (CModelStateView *)this;
@@ -409,8 +397,8 @@ void CB3PlayerCar::Slot1()
                 s->m_27d4 = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
                 Func_10A960(car);
-                // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14). l2w: the ternary decides nothing (equal arms) and
-                // leaves no instruction; it only turns the scratch registers one step (15 without it).
+                // The byte at 0x73A19A (CRaceState +0x16), as in Slot4; not pointToPoint (+0x14).
+                // ONLY-MATCHING: the choice between two equal values.
                 Func_18C940(this, s ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
                 ((CVehicle *)car)->Func_11F890(1, 0);
             }
@@ -459,14 +447,12 @@ struct CPlayerVoiceView
 };
 
 // FUNCTION: 0x0018c6f0
-// esc204: it returns bool (the hoisted `mov al,1` is the `return true`), 0x18C3D0's loop form. esc244 (ddc): the
-// voice in a local, the id read through a CgsID cast, the slot inline in the Init call (Init's argument
-// registers then agree: slot=EDI, id=EAX/EDX).
+// Claims a free engine voice for the car (one of the 2 player voices, else one of the 5 AI voices; none in the front
+// end) and starts it with the car's id.
 bool CB3PlayerCar::Slot7()
 {
     CVoiceHolderView *self = (CVoiceHolderView *)this;
     if (self->m_voice == 0) {
-        // esc204: 0x18C3D0's form (claim in the loop arm, unsigned index, set pointer, goto to the store).
         CVehicleSound *found;
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
@@ -521,14 +507,16 @@ struct CSlot4View
 };
 
 // FUNCTION: 0x0018c820
+// Puts the car back on the road after a crash (0x18C940), resets the AI driver if it has the car, and tells the
+// player's flow and HUD.
 void CB3PlayerCar::Slot4()
 {
-    CLocalSlotView *MATCH_VOLATILE slot;   // MATCH_VOLATILE: only form found (plain loses MATCH 0x18C820)
+    CLocalSlotView *MATCH_VOLATILE slot;   // MATCH_VOLATILE: not used afterwards, but must stay
     if (m_27d0 < g_localCountA)
         slot = (CLocalSlotView *)&g_localSlotA + m_27d0;
     else
         slot = 0;
-    // esc199: the game reads the byte at 0x73A19A (CRaceState +0x16), not pointToPoint (+0x14); TODO(merge): name it in game/racers.h
+    // The byte at 0x73A19A (CRaceState +0x16, no name yet), not pointToPoint (+0x14).
     Func_18C940(this, *((bool *)&g_raceState + 0x16));
     if (((CSlot4View *)this)->m_27d8) {
         CB3AICar *ai = (CB3AICar *)this;
@@ -552,29 +540,6 @@ void CB3PlayerCar::Slot4()
     g_hudManager.players[m_27d0].SetState(1);
 }
 typedef char CheckSize_CModelSlot1[offsetof(CModelSlot1, m_27d0) == 0x27D0 && offsetof(CModelSlot1, m_1920) == 0x1920 && offsetof(CModelSlot1, m_slot) == 0x19BC ? 1 : -1];
-// The player's respawn placement (0x114D10 -> 0x119C00 -> 0x11FE90 -> racer slot 4 0x18C820 -> here -> 0x18E3E0); as
-// a trap the car stayed where it crashed, and a wreck off the road was respawned in the terrain and re-crashed by
-// 0x11C24E at once (mvploop58). Compiled in harness builds since esc500: FindFreeRoadNode 0x18E2F0 is an `inline`
-// member (see there), which stops Slot4's aligned frame from re-homing IsRacerIdFree's EBX id. History below.
-// esc76: promotion tried and reverted (IsRacerIdFree 0x18E2A0 MATCH -> differs). With this body compiled,
-// FindFreeRoadNode 0x18E2F0 gets its second caller (as in the game) and its own (NONMATCHING) allocation
-// changes: it holds the track pointer in EBX in the loop (`mov ebx,[edx+8]`) and grows to sub esp,8 (game:
-// push ecx), so it can no longer pass IsRacerIdFree's id in EBX and LTCG moves that parameter to the stack
-// (`push ebp; push ecx; call`). The fix is FindFreeRoadNode's body (keep EBX free for the id: the game
-// keeps dir in EBP and the flag byte in BL), not this function. build/agent_esc76/showvm.txt.
-// esc471 bisect (drafts build, build/agent_esc471/vehicle_vehiclemodel_e*.txt): the flip of IsRacerIdFree's id from EBX
-// to the stack comes from 0x18C940's two FindFreeRoadNode calls (both replaced by byte reads: IsRacerIdFree MATCH,
-// FindFreeRoadNode back to 27). NOT the cause: the driver's direct IsRacerIdFree call, out pointers into self
-// (static locals instead: same), the driver's extra FindFreeCalls sites (3 -> 1: same), `int` vs `(unsigned short)`
-// node (same). With the calls FindFreeRoadNode spills `s` and keeps nextNode in BX (game: s in EBX, nextNode in a slot).
-// esc481 (drafts build: 0x18C940 107, FindFreeRoadNode 27 -> 93, IsRacerIdFree 28): also NOT the cause: `found` kept in
-// a stack byte as in the game (0x18C98A mov byte [esp+0x13],0; MATCH_VOLATILE diagnostic: 104, no flip change), and
-// dropping all three driver FindFreeRoadNode call sites (0x18C940's two remain): no change.
-// esc498 (3 s mini, build/agent_esc498/m0.cpp): any __m128 holder above the chain re-homes the id, even a deleted
-// `_mm_setzero_ps()` member store like Slot4's; FindFreeRoadNode body variants cannot win EBX back (ltcg-matching.md).
-// esc500: the aligned context does not travel through a call edge whose caller is an inline candidate. With
-// FindFreeRoadNode `inline` (still called out of line, as in the game) IsRacerIdFree MATCHes with this body compiled;
-// `inline` on this function instead does the same in the harness but leaves the 0x18C820 -> 0x1709F0 path open.
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos
 {
@@ -582,26 +547,17 @@ struct CRoadPos
     CRoadSeg       *m_seg;              // +0x18C4
     unsigned short  m_node;             // +0x18C8
 };
-extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; not decompiled)
-// esc646: 0x18C940 calls the 16-aligned 0x18E3E0 through this wrapper. Called directly, 0x18E3E0 (an `and esp,-16`
-// function) makes 0x18C940 a NEED callee: the aligned Slot4 0x18C820 pads for it and then CB3PlayerCar::Slot1
-// 0x18C510, its other caller, grows an `and esp,-16; sub esp,8` frame the game doesn't have (15 -> 65 since esc500
-// compiled this body). NEED is judged before inlining (esc97), so the wrapper hides the W callee: Slot1 15, this 107 -> 60.
+extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0
+// 0x18C940 must call it through this wrapper, or CB3PlayerCar::Slot1 changes.
 static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { Func_18E3E0(self); }
 
 // FUNCTION: 0x0018c940
-// w20a: 60 -> MATCH by porting the whole source shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0, ai/C_vt_003B1204.cpp):
-// `side = pointToPoint != 0`, a `nodes` local, `pnode = &P->m_node` read once, the walk, then `pseg = &P->m_seg` taken AFTER
-// the walk, `done = Find(..) ? true : found` with `found` MATCH_VOLATILE (the game's zeroed byte [esp+0x13]), `start = node`
-// after the first call and the retry loop as `if (Find(..) || node == start) break`, final flags read through *pseg/*pnode.
-// (Before: score 107 / 60 with the PlaceAtFreeNode wrapper; ECX/EDX order, the start slot and `found` all came from this shape.)
-// Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
-// searches (wrapping on a looped track) from there for the first free node and handles its node flags.
+// The respawn placement after a crash. Walks the racer's road position to the end of the chain of linked segments in the
+// travel direction, then searches (wrapping on a looped track) from there for the first free node and puts the car there.
+// The same code as CB3AICar::Func_1709F0 (0x1709F0, ai/C_vt_003B1204.cpp); keep the two alike.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
 {
 #define P ((CRoadPos *)self)
-    // w20a: the shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0): `side`, a `nodes` local, the node
-    // position read through a pointer to the driver's m_node, the seg pointer taken after the walk.
     CRoadSeg *seg = P->m_seg;
     if (!seg)
         return;
@@ -611,7 +567,7 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
     int node = *pnode;
     unsigned char next = nodes[node].m_seg[side];
     unsigned short nextNode = nodes[node].m_next[side];
-    MATCH_VOLATILE bool found = false;   // MATCH_VOLATILE: the game's zeroed byte local [esp+0x13], read only after a failed first call (as 0x1709F0)
+    MATCH_VOLATILE bool found = false;   // MATCH_VOLATILE: always false
     while (next != 0xFF) {
         seg = &g_roadSegs[next];
         node = nextNode;
@@ -715,7 +671,7 @@ struct SStreamArena
     void *Alloc(unsigned size, unsigned al)
     {
         align = al;
-        unsigned p = (cur + align - 1) & ~(align - 1);     // the member, not `al` (h2c: 160 -> 35)
+        unsigned p = (cur + align - 1) & ~(align - 1);     // must use the member, not `al`
         cur = p + size;
         if (cur > end) {
             result = 0;
@@ -724,9 +680,7 @@ struct SStreamArena
         result = p;
         return (void *)p;
     }
-    // Alloc for byte arrays. Both arms of `align ? ..` are the same sum, so it decides nothing and leaves no instruction, but
-    // it keeps the sum a value of its own, which gives the game's `lea r,[p + n]` in both requests (m4v: 2 -> 0). `n` is
-    // widened after the align store: widened by the caller, its spill comes before that store.
+    // Alloc for byte arrays; the size must be a byte. ONLY-MATCHING: the choice between two equal sums.
     void *AllocBytes(unsigned char size)
     {
         align = 1;
@@ -741,8 +695,7 @@ struct SStreamArena
         return (void *)p;
     }
     void Release() { ((CFeStreamBuffer *)this)->Release(); }
-    // What is left of an inlined Release() once buf is known to be 0 (the field resets are dead): the hook-table
-    // owner guard. The game has one copy per late exit.
+    // What an expanded Release() still does once buf is known to be 0: gives the memory hooks back.
     void ReleaseHooks()
     {
         if ((CFeStreamBuffer *)this == g_memHookOwner) {
@@ -779,17 +732,8 @@ struct SStreamIndexView
     short           m_54;               // +0x54
 };
 // FUNCTION: 0x0018cbc0
-// q1x: in the game `a` is a CFeStreamBuffer with its constructor and destructor (app/feloadtask.h): the first three failures are
-// `a.Release(); return true;` plus the destructor's own Release (two calls), later exits have it expanded. Written that way, with
-// Release an inline member, the compiler gives the game's mixture itself, except that it expands Release at the `counts` failure
-// too (156 rows); so the calls stay written out by hand here.
-// h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
-// Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
-// nbytes (35 -> 2). m4v: the byte requests' `lea [p + nbytes]` order from SStreamArena::AllocBytes (2 -> 0).
-// esc653: `and esp,-16` comes from the CVec4 row copies (CVec4::operator= temporaries); Alloc's early `result = 0;
-// return 0` gives jbe/xor where result stays live and sbb/not/and where it is dead; Release twice on the first three
-// failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail); harness
-// escapes g_streamIndex/g_statusTable.mode (p289).
+// Makes the world-stream copy described above SStreamArena. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
+// whose destructor releases it again; here those second calls are written out by hand.
 bool Func_18CBC0(SStreamCopy *self)
 {
     SStreamArena a;
@@ -871,8 +815,7 @@ out:
 }
 
 // FUNCTION: 0x0018d020
-// esc48_constsched: the +0x133C/+0x1348 pair is a two-trip loop; the fully unrolled loop ends a scheduling
-// region, so the shared `mov edx,1` is loaded right after it (before the +0x19AA store), as in the game.
+// Clears the model's state before a new load. The loop over the two entries at +0x133C must stay a loop.
 void ResetModelState(CB3AICar *self)
 {
     CModelFlat *m = (CModelFlat *)self;
@@ -1002,50 +945,39 @@ struct CBgvModelView
 typedef char CheckSize_CBgvModelView[offsetof(CBgvModelView, m_19bc) == 0x19BC ? 1 : -1];
 typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 ? 1 : -1];
 
-// The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
-struct CB3Score { bool Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
-struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
-bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
-// esc65: 0x18D0E0 below is aligned (and esp); called directly from it, FixupLoadedModel's callee
-// RelocateBlurFile 0x31010 lost its EBX parameter in the final link (esc57). A wrapper with no aligned object.
-// q17x: the helper takes the car and reads the buffer itself; with the buffer as its parameter the temporary flips a register
-// pair 100 rows later in 0x18D0E0 (esc681's rule).
+// The score objects 0x18D0E0 prepares (src/score/score.cpp).
+struct CB3Score { bool Prepare(int slot); };            // 0x192EA0
+struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70
+bool FixupLoadedModel(void *buffer);    // 0x000310F0
+// CModelBase::Slot0 (0x18D0E0) must make its calls to FixupLoadedModel, Func_1318F0 and GetVehiclePath through the
+// helpers below, with these parameters: called directly, functions further down change.
 static __forceinline void FixupModelData(CBgvModelView *v) { FixupLoadedModel(v->m_50); }
-// esc575: 0x18D0E0 is aligned; called directly from it, Func_1318F0's callees ModelPartMatrix 0x128680 and
-// PartProbeExtents 0x131780 lost their EBX parameter in the whole-program link. Called through this forceinline
-// wrapper (esc500) they keep it. The body below is under inline_depth(0), where a forceinline helper is not
-// expanded (esc568: 0x18D0E0 lost its harness MATCH), so the one call statement is wrapped in inline_depth(1):
-// the pragma switches per statement inside a body (esc392), the helper expands, its own call stays out of line.
+// The body is compiled with inline_depth(0), so each statement that uses a helper is wrapped in inline_depth(1).
 static __forceinline void PartFxSetup(SCarPartFx *fx, SCarDefinition *def, SCarDamage *damage)
 {
     fx->Func_1318F0(def, damage);
 }
-// esc593: the realigned frame of 0x18D0E0 from a call-free forceinline helper, not a dead CVec4 in the body
-// (an __m128 holder above RenderWater 0x3D9E0 in the whole program, esc591's 0x828F0 rule).
+// Must be a helper, not a dead CVec4 in the body.
 static __forceinline void ModelAlign16()
 {
-    CVec4 frame16_;                     // dead 16-aligned local: the game's frame is realigned (and esp,-16)
+    CVec4 frame16_;                     // ONLY-MATCHING: unused, aligns the stack frame to 16
     (void)frame16_;
 }
-// esc681: the same for CIdList::GetVehiclePath 0x157210 (`ebxhunt hunt --ltcgfull 0x157210:eax` names this object
-// alone): called directly from the aligned 0x18D0E0 its `out` went to the stack in the whole program (game EAX).
-// The helper takes the id's address and does the IndexOf lookup itself: with the lookup left in the caller a
-// by-value CgsID parameter loads the low dword first (0x18D0E0 0 -> 78 in its harness), a `const CgsID &` leaves a
-// dead `lea` (55), and an `int index` parameter flips an unrelated `lea edi,[esi+eax]` tie 140 rows later (2).
+// The file name of a car (0x157210). Must take the id by address and look the index up itself.
 static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 {
     g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*id)]);
 }
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
-// Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
-// esc246: matched with ddc's case-23 body (was 248); g_raceState.f10 | f0c order fixes ddc's swapped DATA.
-// esc680: the family base's own slot 0 (vehicle/modelbase.h; esc56's dead base-class virtual: its callers are the
-// slot-0 overrides 0x18C2C0 (tail jmp) and 0x1706A0). Virtual, so thiscall as in the game.
+// Loads the car's model, one step per call: finds the lights and the model slot, starts loading the .bgv file, waits
+// for it, then sets every field of the racer to its start value. Returns false until it is done (then Slot7's result).
+// The base class's own slot 0; the overrides 0x18C2C0 and 0x1706A0 call it. The matrix rows are copied one by one
+// because CMatrix::operator= would become a call here.
 bool CModelBase::Slot0()
 {
     CBgvModelView *v = (CBgvModelView *)this;
-#pragma inline_depth(1)                 // esc593: only this statement, so ModelAlign16 expands
+#pragma inline_depth(1)                 // for this statement only
     ModelAlign16();
 #pragma inline_depth(0)
     switch (v->m_1978) {
@@ -1082,7 +1014,7 @@ bool CModelBase::Slot0()
         if (!v->m_50)
             return false;
         char path[0x28];
-#pragma inline_depth(1)                 // esc681: only this statement, so ModelVehiclePath expands (see above)
+#pragma inline_depth(1)                 // for this statement only
         ModelVehiclePath((CgsID *)&v->m_1970, path);
 #pragma inline_depth(0)
         strcat(path, ".bgv");
@@ -1101,15 +1033,13 @@ bool CModelBase::Slot0()
         if (!v->m_19aa)
             return false;
         if (v->m_19a4)
-#pragma inline_depth(1)                 // q17x: so that the helper expands and is not emitted as a function (0x18D2B6 calls 0x310F0)
-            FixupModelData(v);          // q4x: a direct call costs 0x18D0E0 and 0x1A4260 in the whole program (stack parameter)
+#pragma inline_depth(1)                 // for this statement only
+            FixupModelData(v);
 #pragma inline_depth(0)
         v->m_19a4 = 0;
         v->m_1978 = 23;
     // fall through
     case 23: {
-        // esc246 (ddc): the placement through a `def` pointer, the matrix copies as inline row loops, and the
-        // six-float blocks (+0xFF0, +0x18A4) zeroed by i<6 loops through float pointers.
         v->m_10.row[0].v = g_vecX.v;
         CMatrix *def = &v->m_10;
         def->row[1].v = g_vecY.v;
@@ -1136,10 +1066,8 @@ bool CModelBase::Slot0()
             ff[i] = 0.0f;
         if (v->m_69 >= v->m_50->m_60->m_69)
             v->m_69 = v->m_69 % v->m_50->m_60->m_69;
-        // The real 0x1318F0 is SCarPartFx::Func_1318F0(def, damage) with this = the part effects (v+0x390), def = v+0x10
-        // (its +0x40 is m_50) and damage = v+0x90. (p586: the 3-argument stdcall alias Func_1318F0Part left the
-        // target with its declared convention in the final link.)
-#pragma inline_depth(1)                 // esc575: only this statement, so PartFxSetup expands (see above)
+        // Sets up the part effects (v+0x390) from the car's definition (v+0x10; its +0x40 is m_50) and damage (v+0x90).
+#pragma inline_depth(1)                 // for this statement only
         PartFxSetup((SCarPartFx *)v->m_390, (SCarDefinition *)def, (SCarDamage *)v->m_90);
 #pragma inline_depth(0)
         for (int i = 0; i < v->m_50->m_0d; i++) {
@@ -1214,7 +1142,7 @@ bool CModelBase::Slot0()
         v->m_1904 = 0;
         v->m_1908 = 0;
         v->m_190c = 0.0f; v->m_1910 = 0.0f; v->m_1914 = 0.0f; v->m_1918 = 0.0f; v->m_191c = 0.0f;
-        if (g_raceState.f10 | g_raceState.f0c) {    // f10 first: f0c | f10 matched with DATA? WRONG (swapped)
+        if (g_raceState.f10 | g_raceState.f0c) {    // f10 must stay first
             ((CB3Score *)((char *)v + 0x10D0))->Prepare(v->m_19bc);
             if (!g_raceOver)
                 ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare((short)(unsigned)v->m_19bc);
@@ -1243,8 +1171,6 @@ struct CModelSpeedView
     float m_samples[4];                 // +0x1910
 };
 
-// 0x18D790 (this=ECX; vehiclemodel.cpp's slot 1 of the frontend model): keeps the model's road key up to date and
-// refreshes the per-frame state (progress, gaps, rumble, speed spread).
 extern void __stdcall UpdateRacerGaps(CRacer *me);          // 0x18E0E0
 struct CModelSpeedView;
 void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
@@ -1254,19 +1180,10 @@ static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 #pragma inline_depth()
 void UpdateSpeedSpread(CModelSpeedView *m);
 void __stdcall UpdateRacerGaps(CRacer *me);
-// FUNCTION: 0x0018d790 (m9v MATCH, see the last note; m5v 27, 17 forms: the members read into locals before the by-reference
-// copies in six orders 28-43, volatile reads and stores 27-28. h3c 27 unchanged, ~75 forms: every KeyAcquire parameter order (27 or 55), declaration orders, value / reference wrappers, a TrackKey member helper (29-44), a stored bool (72-75); left: game mode=EDI, idx=EAX, the key stored after the idx load. Earlier: layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
-// f10a 78 -> 62: the Func_11F890 flag as `bool b = true; if (!m_19bd) b = false;` (the game's two byte stores
-// around a jne; `!= 0` and `? true : false` give setne). f11a 62 -> 57: CVehicle::Func_11F890's first parameter is
-// a bool (vehiclesim.h; the game keeps it in its own dword slot 0x1C and pushes it with a dword load: the slot rows
-// are gone).
-// h1c 57 -> 27: idx a real `unsigned short` whose address is passed (`xor eax,eax; mov ax,[m]`, as KeyAcquire's own
-// copy) and declared last, with a `mode` local after key. Left: register picks before the KeyAcquire call only (game
-// mode=EDI, idx=EAX; ours mode=EAX, idx=EDX, key stored earlier). Tried: `!!mode`, `mode ? true : false`, `0 != mode`,
-// a ctx local (27), unsigned mode 29, idx first 35, no mode local 44-46, a bool local 72-75.
-// m9v 27 -> 10 -> MATCH: an equal-arm condition on the ctx argument, `idx && flag && key`, in that order: each variable in
-// it takes the first free scratch register, one after the other (idx EAX, flag ECX, key EDX), which leaves EDI to mode;
-// `key && idx` 15, `idx && key && flag` 14. Then the four stores behind the call as key, node, flag, out (10 -> 0).
+// FUNCTION: 0x0018d790
+// The per-frame update every racer shares: follows the car along the road graph (segment, node and direction), puts a
+// car that has left the road back on it, notes the end of a point-to-point race, and refreshes the gaps to the other
+// racers and the speed spread.
 void CModelBase::Slot1()
 {
     CModelSlot1 *m = (CModelSlot1 *)this;
@@ -1283,7 +1200,7 @@ void CModelBase::Slot1()
         unsigned char flag = m->m_keyFlag;
         float out = m->m_keyOut;
         unsigned short idx = m->m_node;
-        // m9v: both arms are the same address; the condition only sets the order in which idx, flag and key get registers
+        // ONLY-MATCHING: the choice between two equal addresses.
         if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &m->m_40 : &m->m_40)))
             m->m_1904++;
         if (key) {
@@ -1302,7 +1219,7 @@ void CModelBase::Slot1()
                 if (m->m_18fa) {
                     ClearRecordSpeed(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
                 } else {
-                    bool b = true;          // f10a: the game's `mov byte [slot],1; jne; mov byte [slot],0`
+                    bool b = true;          // must stay an `if`, not `!= 0`
                     if (!m->m_19bd)
                         b = false;
                     Slot4();
@@ -1353,7 +1270,6 @@ struct CModelResetView
     char              pad19AB[0x19BC - 0x19AB];
     signed char       m_slot;                       // +0x19BC
 };
-// CSlotState16 and g_statusTable.m_rec8e4/B/C are declared above (p349_vehi, before 0x18D0E0).
 
 // What 0x18DA00 reads and writes of the model object (and of the object at +0x1198, which has the same layout).
 struct CModelShakeSrc { char pad00[0x50]; float pad50; };
@@ -1379,7 +1295,7 @@ struct CModelShakeView
     char    pad1970[0x19AB - 0x1970];
     bool    m_19ab;                     // +0x19AB
 };
-// The model-wobble constants (.data 0x3F7368-0x3F7384, non-const so they are loaded, not folded).
+// The model-wobble constants (.data 0x3F7368-0x3F7384); must not be const.
 static float kShakeDur = 1.25f;         // 0x3F7368
 static float kShakeAmpA = 7.5f;         // 0x3F736C
 static float kShakeAmpB = 15.0f;        // 0x3F7370
@@ -1403,21 +1319,9 @@ static __forceinline bool ShakeMarkWithin(CRaceProgress *q, int markOff, float m
     return true;
 }
 
-// racer=ESI. Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
+// Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
 // the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
 // FUNCTION: 0x0018da00
-// f6a 19 -> MATCH: both window tests are the inlined mark test of CRaceProgress (TimeSinceMarkA's body with the
-// mark offset and margin as parameters), called on &racer->progress: the followed racer is then read through the
-// progress pointer at each use, which gives the game's scratch registers in the first block and the
-// `mov eax,edx` pointer copy in the second (m->m_1198 re-read by hand: 24; an f local or helpers taking f: 19).
-// History (esc667: still 19:the second block as nested ifs, one `||` return, one `&&`
-// (all 19, same code), `0.0f <= x` / `x >= 0.0f &&` forms (33), first test through m->m_1198 then the f local (19),
-// the first block's window test with an extra && (97); esc585: still 19; the scratch picks of the first block (m_50 load, the three
-// return-slot lea pushes) are all rotated by one register against the game (game ECX/EDX/EAX/ECX, ours
-// EAX/ECX/EDX/EAX) and the second block's `mov eax,edx` copy is missing; tried: m_1198 re-read at both tests or the
-// window test (24), a `g = m->m_1198` after the first test, `float lim` (19), one function-level f assigned in both
-// blocks with the second block's first test through m->m_1198 (19, the copy does not appear), permuter --gen mix
-// 600 s (19); esc296: the game's second block tests f->m_158c through EDX and then a copy (`mov eax,edx`) for the window test, and the first block takes ECX for m_50 while f (EAX) is dead; one `f` shared by both blocks and a `g = f` copy before the window test are both unchanged (19); esc254 from ddc 117 -> 19 (rot declared at the top, t/w shared, nested ifs, the m_1930 copy row by row through a `place` pointer, `const CMatrix &r = rot * *place`, early returns in the second block; frame now 0xBC as the game's); left: register choices (ECX/EDX/EAX) for the lea pushes and the f pointer; earlier: body flow and constants match (fade before angle, per-branch sin*amp, rot*m, row3 -/+ pivot); esc31: the Rotation (0x11900) convention now matches (axis=EAX, pushed return slot) with the driver's game inliner thresholds (HARNESS-LINK /d2:"-inlT56 -inlfcsw20": Rotation then calls Normalise out of line); left: frame 0xAC vs 0xBC because the game copies `ang` into a fresh slot for each inlined Sin(ang) (x not coalesced with ang; one more float slot), and operator* results are read back from the caller's temp ([esp+0x80]) where ours uses [eax] (55 of 82 game operator* call sites read the temp); Sin(<expr>) per call gives the copy but a larger frame; also the game lea edi,[esi+0x1930] after the first row copy; tried: inline_depth(0) in src (inlines nothing else), real vec4.cpp as callee (harness/vehicle/vehiclemodel.vec4.cpp), ternary vs per-branch amplitude, ang-before-fade)
 void Func_18DA00(void *racer)
 {
     CModelShakeView *m = (CModelShakeView *)racer;
@@ -1466,7 +1370,8 @@ void Func_18DA00(void *racer)
 }
 
 // FUNCTION: 0x0018dd20
-// The family base's own slot 2 (vehicle/modelbase.h, esc56): virtual, so thiscall (this=ECX) as in the game.
+// Unloads the model: cancels a load that still runs, stops the engine voice, frees the model's slot and its part
+// effects. The base class's own slot 2 (vehicle/modelbase.h).
 void CModelBase::Slot2()
 {
     {
@@ -1496,7 +1401,7 @@ void CModelBase::Slot2()
             }
             v->m_50 = 0;
         }
-        if (g_raceState.f10 | g_raceState.f0c) {     // esc62: the game loads 0x73A190 first (the operands load in reverse)
+        if (g_raceState.f10 | g_raceState.f0c) {     // f10 must stay first
             v->m_1360 = 0;
             v->m_1364 = 0;
             {
@@ -1539,22 +1444,17 @@ struct CModelBlurState
 extern char g_blurSlotTable[];  // 0x004D6C90
 #define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
-// 0x303D0 (radialblur.cpp, not decompiled): lod=EAX, three stack args, ret 0xC.
+// 0x303D0 (radialblur.cpp)
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);
-// esc568: DrawModel aligns (and esp); its direct call into the effects manager took EBX away from
-// FxSub187C70 0x187C70 below it in ltcgfull (esc57/esc65). A forceinline wrapper carries no aligned context.
+// DrawModel must call the effects manager through this wrapper, or 0x187C70 further down changes.
 static __forceinline void DrawModelCarEffects(SFxCar *car)
 {
     g_effectsManager.Func_17F730(car);
 }
 
 // FUNCTION: 0x0018de00
-// Draws the model at the level of detail its distance to the view allows (this=ESI).
-// Harness MATCH; in ltcgfull it matched with the pre-w32a draft of DrawModelAtLod 0x303D0 and lost it to the
-// w32a rewrite (lod in ECX, the 0x19ab/0x18fe byte loads in EAX: EAX/ECX swapped, 10 rows; 2026-11-21 test link
-// with only the old radialblur.cpp: MATCH again). The callee's body decides the caller's EAX/ECX choice here.
-// g12: fixed in the callee (its LOD walk works the slot out again between the two loops, lod = EAX): MATCH in the
-// whole-program relink of build/ltcgfull_g10.
+// Draws the model at the level of detail its distance to the view allows (3 = the finest, for the nearest cars), then
+// the car's effects.
 void DrawModel(CModelDrawView *m)
 {
     if (!m->m_18f8)
@@ -1640,14 +1540,12 @@ void C_vt_003B11C8::Slot4()
 // FUNCTION: 0x0018e050
 void CRacer::Retire(int reason)
 {
-    // esc66: reason stays on the stack as in the game even when no aligned caller forces it (ScoreUpdate
-    // 0x1935F0 calls through a wrapper so this subtree keeps its register params).
-    CONV_STACK(reason);
+    CONV_STACK(reason);     // ONLY-MATCHING: keeps the parameter on the stack
     CRacerView *r = (CRacerView *)this;
     ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
     r->m_18f0 = r->m_18d0;
     r->m_18f4 = ((CSlotCarView *)g_slotCars[r->m_19bc].car)->m_216;
-    progress.Func_1986A0(reason);    // 0x1986A0, score.cpp (CRaceProgress in ESI)
+    progress.Func_1986A0(reason);    // 0x1986A0, score.cpp
     if (!g_64B30C) {
         *(CProgressCopy *)((char *)this + 0x16D0) = *(CProgressCopy *)&progress;
         if (reason == 1) {
@@ -1676,8 +1574,6 @@ static __forceinline float RacerDistance(CRacer *racer)
 }
 
 // FUNCTION: 0x0018e0e0
-// esc246: matched with ddc's body (own distance written out with a zero arm, others through RacerDistance,
-// gaps stored by index; was 64 with a gap pointer walk and two RacerDistance calls).
 // Rubber-band gap of a racer: the distance to every other racer is stored at +0x18A4[i]; the biggest 0.005-scaled
 // lead of an AI-controlled racer (or of a racer in last place) goes to +0x11E8, capped at 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
@@ -1688,8 +1584,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
         if (i == me->progress.slot)
             continue;
         CRacer *other = g_raceState.racers[i];
-        // esc246 (ddc): our own distance written out here (RacerDistance's body with a zero arm for no
-        // splits), the other's through RacerDistance; the gap stored by index.
+        // Our own distance must be written out here; it is the same sum as RacerDistance.
         float mine;
         if (g_raceState.numSplits == 0) {
             mine = 0.0f;
@@ -1731,6 +1626,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
 }
 
 // FUNCTION: 0x0018e2a0
+// Whether no other racer is at this place of the road (segment `id`, node `stamp`).
 bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp)
 {
     bool free = true;
@@ -1747,37 +1643,9 @@ bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp)
 }
 
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
-// (h12v 18 -> MATCH: every node read in the loop goes through the segment's own accessor, s->Node(n)->field, with no local
-// for the node array. History: esc407: 146 -> 27, f9b 27 -> 18, notes below)
-// f9b: the segment index as ONE int local `k = next` used by both `&g_roadSegs[k]` and the flag read: VC then
-// keeps the zero-extended index and uses `[k*8 + ..]` twice as the game does instead of sharing `next*8`
-// (shl eax,3). Left (18): the game keeps k in EBX (s's register) across the m_nodes load, ours in EAX with the
-// `lea ebx` one row earlier, and n / n*10 still sit in EDI/ESI (game ESI/EDI). Tried f9b (85 variants, none
-// below 18): `unsigned k`, `g_roadSegs + next`, k for only one of the two uses (27), every order of the k / s /
-// n / f statements, a `nodes` / `nd` local for the flag read, the tail through `&nodes[n]` (132), nextNode read
-// before next (152), the tail through `g_roadSegs[k].m_track` (129), `int n` / `unsigned n` (66), nextNode in
-// place of n in the read, the call or the tail (same code).
-// f38h (18, 10 more forms, build/agent_f38h/s18e2f0_a.py): the node array of g_roadSegs[k] through the function's
-// `nodes` variable or a block local, placed before or after s and n; a `CRoadTrack *` local; IsRacerIdFree's
-// argument as `(int)&g_roadSegs[k]`: all 18 (f before s 19, no k 27). The game loads the node array BEFORE
-// `lea ebx,[ebx*8+g_roadSegs]`, which is what keeps k out of EAX; no statement order moves our lea below that load.
-// esc407: the game's convention (node=ECX, this=EDX, ret 0x10) now agrees: `int node` (callers pass their int node
-// without the (unsigned short) cast: 0x1709F0 stays MATCH), `dir` computed before the m_track load, ONE
-// `return found` that the success path reaches through `found = true; break;` + `if (found)` stores (the game
-// reads found back from flag's slot, esc405), and the flag read through `g_roadSegs[next].m_track` (index
-// form, so it is not CSE'd with the tail's `s->m_track` re-read). Left (27): the loop head shares `next*8`
-// (shl eax,3) where the game indexes [ebx*8+..] twice, and n/n*10 sit in EDI/ESI (game ESI/EDI); tried: s
-// assigned after f (29), `int n` (67).
-// Older notes (esc293: an unpinned CRoadSeg member (node=ECX, this=EDX in the game, set up ECX first
-// at all 3 calls, 0x1709F0 MATCH with it); `int node` scored 142 here but cost 0x1709F0 a `movzx ecx,si` (18)
-// while its calls kept the (unsigned short) cast. Our body still got
-// a different LTCG convention (this in EAX or on the stack, ret 0x14; the game: ECX/EDX, ret 0x10): the game's
-// body takes EAX first for `xor eax,eax; sete al` (dir), keeps flag in BL, dir in EBP and stores found (0) into
-// flag's slot, ours has 74 of its 85 instructions; HEAD's free __fastcall form was no better in a final link:
-// unpinned it is re-homed to seg=ECX, node on the stack, ret 0x14 (build/agent_esc293/ff.cpp). Earlier: register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
-// esc500: `inline` (probably a class-body definition in the original's road header; never expanded: 4 call sites in
-// 2 functions): an inline candidate does not pass its callers' aligned context (Slot4 0x18C820) on to its callees,
-// so IsRacerIdFree keeps its EBX id under 0x18C940. Without it the id is re-homed on the stack (28) and this is 93.
+// Walks along the road from `node` to the first place where a car may be put back (by the node's flags) and no other
+// racer is. In the loop every node is read through Node(n); no local for the node array. Must stay `inline`; probably
+// it was written in the class in a header.
 inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                 unsigned short *outNode)
 {
@@ -1808,7 +1676,7 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
     return found;
 }
 
-// 0x18E3E0 (self on the stack, ret 4): places the car on the road point between the model's road node and the next one,
+// 0x18E3E0: places the car on the road point between the model's road node and the next one,
 // facing along the road, and normalises its matrix. Callers 0x170B0B, 0x170B1D (AI driver) and 0x18CA47, 0x18CA59 (0x18C940).
 struct CModelTrackView
 {
@@ -1824,7 +1692,7 @@ struct CModelTrackView
 };
 struct SRoadPtPair2 { unsigned short m_a, m_b; };
 
-// The look-at basis of a direction with the world's up vector.
+// The look-at basis of a direction with the world's up vector. Must be a helper.
 static __forceinline CMatrix UprightBasis(const CVec4 &dir)
 {
     CVec4 up;
@@ -1835,9 +1703,6 @@ static __forceinline CMatrix UprightBasis(const CVec4 &dir)
 }
 
 // FUNCTION: 0x0018e3e0
-// h2c 153 -> MATCH: no pointer locals for the pair table / point table (146 -> 107 -> 38: the m_seg->m_track reload
-// after the switch), `up` local to an inlined helper (its slot is the Lerp temporary's), the direction in row 2 of an
-// otherwise unused CMatrix (three dead 16-byte slots, 38 -> 26), the real LookBasis in the harness, the point names.
 void __stdcall Func_18E3E0(CB3PlayerCar *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
@@ -1853,14 +1718,13 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
         t = 0.5f;
         break;
     }
-    // The road edge points of the node and the next one (the four 16-bit indices are read before any vector load;
-    // no local for the pair table or the point table: a named pointer keeps m_seg->m_track alive across the switch).
+    // The road edge points of the node and the next one. The two tables must be macros, not locals.
 #define PAIRS ((const SRoadPtPair2 *)m->m_seg->m_track->m_points)
 #define ROADPT(i) (((const CVec4 *)g_pickupState[4])[i])
     unsigned short a0 = PAIRS[m->m_node].m_a, b0 = PAIRS[m->m_node].m_b;
     unsigned short a1 = PAIRS[m->m_node + 1].m_a, b1 = PAIRS[m->m_node + 1].m_b;
     float progress = m->m_progress;
-    // The four names set the stack order (the compiler's symbol hash): keep them.
+    // Keep these four names: they set the order on the stack.
     CVec4 fromA, fromB, toA, toB;
     fromA.v = ROADPT(a0).v;
     fromB.v = ROADPT(b0).v;
@@ -1870,7 +1734,7 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
 #undef PAIRS
     CVec4 a = Lerp(toA, toB, t);
     CVec4 b = Lerp(fromA, fromB, t);
-    // Only the forward row of `road` is used (the game's frame has a whole CMatrix here).
+    // Only the forward row of `road` is used, but it must be a whole CMatrix.
     CMatrix road;
     m->m_seg->Point(m->m_node, &road.row[2]);
     road.row[2].Normalise();
@@ -1879,7 +1743,7 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
     mat.row[3] = Lerp(a, b, progress);
     CVtCar *car = (CVtCar *)g_slotCars[m->m_slot].car;
     *((CPlayerCar *)car)->m_matrix = mat;
-    // Row by row through a pointer, as CEntityTable::InitRacerSlot (the push then follows the third store).
+    // Must be copied row by row through a pointer, as in CEntityTable::InitRacerSlot.
     CMatrix *look = &car->m_70;
     look->row[0] = mat.row[0];
     look->row[1] = mat.row[1];
@@ -1904,6 +1768,7 @@ void C_vt_003B11C8::Slot8(bool restart)
 }
 
 // FUNCTION: 0x0018e710
+// Stores this frame's speed over the oldest of the four samples and works out the spread again.
 void UpdateSpeedSpread(CModelSpeedView *m)
 {
     m->m_samples[m->m_head] = m->m_velocity.Length();

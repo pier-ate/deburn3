@@ -1,5 +1,4 @@
-// C_vt_003A94F8: the game's source file of row 455 of config/xcu/header_profiles.csv. Part of race_003.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A state of a player's camera flow (vtable 0x003A94F8) that steps the camera key track while g_47A100 is 2 or 3.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -20,7 +19,7 @@
 
 #include "camera/cameratuning.h"        // g_47A100
 
-// I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
+// Installed by 0x15900 at owner+0x218.
 #include "race/flowstates.h"
 
 // FUNCTION: 0x00168260

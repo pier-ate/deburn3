@@ -1,4 +1,6 @@
-// Race flow: per-player state machine helpers (config/tu_split.csv tu 450, 0x166F80-0x1682A0).
+// CPlayerFlow: the camera director of one local player (0x166F80-0x1682A0). It owns twenty camera states (behind the car,
+// crash shots, replay shots, moves between two cameras, ...) and switches between them. Also loads the camera clips
+// flown before and after a race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,22 +38,16 @@
 #include "core/vec4.h"
 #include <string.h>
 
-// (Round 72 held this behind B3_MVP_R72 for a CB3HUD::Update widget-walk fault, m_next == 1. Round 76: the
-// fault does not reproduce on the current tree with this body linked in (mvploop76 r1-r6: 6 crashes, write
-// watchpoints on every registered widget's m_next stayed silent), so the gate is gone.)
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
 
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
-// mvploop20: the race start of a player flow. It was a trap, so m_c44 stayed 0 (Tick 0x167940 returned at once:
-// no camera sub-state ever ran) and g_viewCamera.m_target (0x4D6268) kept the front end's car-show target: the
-// race view never followed the car.
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
 #include "camera/players.h"         // C_vt_003A9514::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
-// The file's own constants, in the game's order (row 452 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the original's order: the states of the flow and where they lie in it, by id.
 extern const CStateEntry g_flowStateTable[12] = {        // 0x003A1C68
     { 0xBA38E6DC828A38A1ui64, 256 }, { 0xBA38E6DCF8C737FFui64, 288 }, { 0xBA38E8350DC6A797ui64, 312 },
     { 0xBA38E6DCA6D42A7Fui64, 344 }, { 0xBA38E7C8878337FFui64, 400 }, { 0xBA38E61539F397FFui64, 424 },
@@ -60,27 +56,12 @@ extern const CStateEntry g_flowStateTable[12] = {        // 0x003A1C68
 };
 const float krFlowSlotRange = 100.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
+// The original file has this constant too, but where it reads it is not known. This function only keeps it.
 inline float UnplacedConstants452(float r) { return r * krFlowSlotRange; }
 
-// m5s (15 forms, 27 holds): 23 with equal arms on the timer's address, not used; both that and the arms on Keys() 37.
 // FUNCTION: 0x00167150
-// Matches since m8s: mode, key table and index read into locals before the call, each volatile, plus `start ? start : start`.
-// The notes below are from before. (esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
-// game's early `return false` blocks, the type test and len re-indexed through Keys()[index] (separate access paths keep the
-// byte load / index re-read, esc505); esc663 70 -> 27: CFlowTimer::Start declared (i174, i180, i170, f168, mode), so the
-// right-to-left argument evaluation computes mode first, then len, then the type flag as the game does (also fixes the
-// m_ac4 load order), and the flag written in the argument (int `xor ecx,ecx; setne cl`, a bool local gives movzx: 26 but
-// one more wrong row); left: the game loads Keys() before index for the flag and forms &flow->m_timer in ECX after
-// the flag's push (ours in EDX before it); tried: keys local, (Keys() + index)->, timer pointer local: no change;
-// a static Start(timer, ..) is caller-pop (the game's is ret 0xC): 32; best score 27; f11c: the flag's key byte
-// through six TU-local inline helpers (key pointer / reference, (index, keys) and (keys, index) parameters, each
-// returning the kind or the `!= 0x10` int): all build the same code (27); f38r (27 forms, all 27 but an if-set
-// flag 64): key / keys locals, references, a walked pointer, `index + Keys()`, int arithmetic on `target` in both
-// operand orders, an unsigned index, a `track` alias of this, int / ternary flag, mode local, timer pointer. A
-// bit-field CCamKey (`move : 4` at bit 4, `valid : 1` at bit 31; `Keys()[index].move != 1`) builds the same code
-// as these masks (27, Update 0x167040 stays MATCH): the header could say so, it does not move the load order)
-// Starts the move into the next key when the current one asks for it (this=EDI).
+// Starts the move into the next key when the current one asks for it. False if there is no next key. Keys()[index] must be
+// written out at each use.
 bool CFlowCameraTrack::Advance()
 {
     CCamKey *cur = &Keys()[index];
@@ -94,8 +75,7 @@ bool CFlowCameraTrack::Advance()
         flow->m_ac4 = &Keys()[index + 1];
         flow->Func_167CE0(0xB);
         flow->m_c46 = false;
-        // m8s: the three members read once each through volatile keep the game's load order (active, keys, index); all three
-        // are needed (8-21 with fewer). `start ? start : start` turns the timer's register to ECX (rule 76).
+        // MATCH_VOLATILE: the three members must be read once each, in this order. `start ? start : start` must stay too.
         int mode = *(MATCH_VOLATILE bool *)&active ? 0 : 2;
         const CCamKey *keys = *(CCamKey *MATCH_VOLATILE *)&target;
         int i = *(MATCH_VOLATILE int *)&index;
@@ -129,8 +109,7 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
 extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
 
-// esc65: the body below holds a CVec4 (and esp): called directly from it, InitCamTuning 0x160B90 took EBX away
-// from CValueRegistry::Register 0x1AEDB0 below it in the final link (esc57). A wrapper with no aligned object.
+// InitCamTuning (0x160B90) must be called through this wrapper, or CValueRegistry::Register (0x1AEDB0) changes.
 static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuning(tuning); }
 
 // FUNCTION: 0x00167220
@@ -207,12 +186,8 @@ bool EntityMgr_LoadRaceFlow()
 extern const CStateEntry g_flowStateTable[];    // 0x003A1C68
 extern CB3World g_world;                  // 0x0060EA00
 
-// ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
-// Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
-// address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-
 // FUNCTION: 0x001673e0
-// Sets up a player flow for record `index` and enters its default state (this=ECX, index=EAX).
+// Sets up the flow of local player `index` and enters its default state.
 void CPlayerFlow::Setup(int index)
 {
     m_index = index;
@@ -233,13 +208,13 @@ void CPlayerFlow::Setup(int index)
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
-// q30x: the same object as g_replayCameraBase (below). As an expression of that name EntityMgr_ResetPlayerFlow 0x1674B0 loads it before the byte
-// stores (0 -> 112, also escaped), so the second name stays. (q35x) The linker gives it the object's address: defined nowhere, it was the image's own base,
-// and the race's camera records (m_bd0.Attach, the camera keys below) were read from the bytes of the program's header.
+
+// A second name for g_replayCameraBase, which EntityMgr_ResetPlayerFlow (0x1674B0) must use. The linker line below gives
+// it that object's address; without it the camera keys would be read from the wrong place.
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
 #pragma comment(linker, "/alternatename:?g_flow47A134@@3PADA=?g_replayCameraBase@@3HA")
 
-// Slot views for the virtual calls below (no bodies anywhere, so LTCG keeps the calls virtual: round 19 rule).
+// Slot views for the virtual calls below. The functions must have no bodies, or the calls stop being virtual.
 struct CMvpFlowContext                  // +0x250: slots 0, 2
 {
     virtual void Start();
@@ -264,7 +239,7 @@ static inline unsigned __int64 MvpRacerId(int racer)
     return *(unsigned __int64 *)&g_raceState.racers[racer]->progress.snapA;    // +0x1970 (a CgsID)
 }
 
-// Sub-states of the flow that follow one racer (placeholder views; the classes live in the camera TUs).
+// Sub-states of the flow that follow one racer (the full classes are in the camera files).
 // The chase shots at CPlayerFlow+0x370 and +0x398 (0x28 bytes each).
 struct CFlowChaseShot : CFlowState
 {
@@ -374,9 +349,7 @@ struct CFlowKeyState : CFlowState
     }
 };
 
-// CPlayerFlow with its sub-states as members (merge item w27c: fold into include/race/playerflow.h). The members
-// matter for matching: with the sub-states reached as `(char *)flow + offset` casts, LTCG cannot tell a sub-state's
-// vtable load from a store to another member and orders them differently from the game.
+// CPlayerFlow (race/playerflow.h) with its sub-states as members. EntityMgr_ResetPlayerFlow must reach them as members.
 struct CPlayerFlowMembers : CStateMachine
 {
     char             m_pad18[0x50 - 0x18];
@@ -442,27 +415,10 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_bd0) == 
                                          && offsetof(CPlayerFlowMembers, m_timer) == 0x920
                                          && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
 
-// Link-only, as g_linkEscapeFlowTick above: g_flow47A104 is the byte before g_flow47A105 (one object whose
-// address the game takes). Unescaped, LTCG sinks its store in 0x1674B0 down to the first virtual call (f14).
+// Not read by anything, but g_flow47A104 must have its address taken, or its store in 0x1674B0 moves.
 __declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 };
 
-// FUNCTION: 0x001674b0 (MATCH after f14's 39 -> 4 plus the bool return (`mov al,1`, coordinator merge). History: w27c 491 -> 39: rewritten from the p556 offset-table draft. The levers: the
-// sub-states as MEMBERS of a flow struct (CPlayerFlowMembers), each set up by its own inline member (Setup / Attach)
-// with the racer re-read from m_racer per call; the three pointer locals the game keeps in EDI/EBP/EBX/EAX for the
-// state table; the table stores in the game's order; CurrentStateId() for the two id tests.
-// f14 39 -> 4, three causes: (1) g_flow47A104 escaped (g_linkEscapeFlowReset): unescaped, LTCG proves it cannot
-// alias the flow object and sinks its store to the first call (39 -> 31); (2) the virtual calls that follow a
-// store are made on the member's address itself, `(&flow->m_ab0)->v0()`, `(&flow->m_context)->Start()` /
-// `->Begin()`, not through a pointer variable (the MvpResetState(CFlowState *) inline helper, the `ctx` local):
-// a vtable load through a pointer variable may alias the store before it and stays below it, through the member
-// expression it is disjoint and the scheduler hoists it, sinking the store as the game does (31 -> 12; a
-// reference parameter 31, a `(void *)` cast the same as the plain `&`); (3) m_states[8] is stored BEFORE
-// m_states[17..19] in source (it is emitted last only because it is the store that sinks): the `lea` of m_b60 then
-// sits before the [18] / [19] stores (12 -> 4; [17],[8],[18],[19] also 4, [17],[18],[8],[19] 10).
-// Left (4): the game returns true (`mov al,1` before the last pop). With `bool` + `return true;` here and in the
-// driver the function MATCHES (scratch build under build/, not applied: the declaration in
-// src/debug/entitymgr.cpp:1777 and the stand-in in harness/debug/entitymgr.prepare.cpp:154 must change with it,
-// merge item in docs/research/batches/f14.md).)
+// FUNCTION: 0x001674b0
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
@@ -475,8 +431,8 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
     g_flow47A104 = false;
     g_flow47A105 = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
-    // Slot 0 (reset) of each plain sub-state, called through the member's address so that it stays a
-    // virtual call (`m_ab0.v0()` would be bound statically) without a pointer variable in between.
+    // Slot 0 (reset) of each plain sub-state. Must be called through the member's address, without a pointer variable, here
+    // and for m_context below: `m_ab0.v0()` would not be a virtual call.
     (&flow->m_ab0)->v0();
     (&flow->m_abc)->v0();
     (&flow->m_2f0)->v0();
@@ -505,7 +461,7 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
     CFlowReplayShot *replay7 = &flow->m_replay7;
     replay7->Setup(flow->m_racer, 7);
 
-    // The sub-state table (in the game's store order).
+    // The sub-state table. Must be filled in this order.
     flow->m_states[1] = &flow->m_2f0;
     flow->m_states[15] = &flow->m_500;
     flow->m_states[16] = &flow->m_520;
@@ -522,7 +478,7 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
     flow->m_states[12] = &flow->m_abc;
     flow->m_states[9] = &flow->m_b90;
     flow->m_states[13] = &flow->m_bd0;
-    flow->m_states[8] = &flow->m_b60;   // emitted last: this store sinks below the vtable load of Start()
+    flow->m_states[8] = &flow->m_b60;
     flow->m_states[17] = &flow->m_replay5;
     flow->m_states[18] = &flow->m_replay6;
     flow->m_states[19] = replay7;
@@ -546,9 +502,7 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
 
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
 
-// Link-only (RULES p572, esc227): CPlayerFlow::Tick 0x167940 increments +0xC38 in memory after storing
-// g_flow47A105 (a store LTCG must assume may alias the flow object); the harness escapes both globals
-// (harness_escape_tick), in the final link LTCG kept +0xC38 in a register. /OPT:REF drops the array.
+// Not read by anything, but these two must have their addresses taken for CPlayerFlow::Tick (0x167940).
 __declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_audio4D53AC };
 
 // Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
@@ -563,7 +517,7 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
-// record table cursor (+0xC38) and advances the two clocks unless paused.
+// record table cursor (+0xC38) and, while g_paused (0x4A4B90) is set, advances the two clocks.
 void CPlayerFlow::Tick(float dt)
 {
     char *p = (char *)this;
@@ -600,7 +554,7 @@ void CPlayerFlow::Tick(float dt)
     }
 }
 
-// The flow's context object at +0x250 (placeholder interface; only slots 1 and 3 are called here).
+// The flow's context object at +0x250 (only slots 1 and 3 are called here).
 class CFlowContext
 {
 public:
@@ -622,7 +576,7 @@ static inline CState *FlowFindState(CStateMachine *sm, CgsID id)
 
 // FUNCTION: 0x00167aa0
 // Stops the flow (CB3World::Release, per player): leaves every live sub-state, releases the sub-states and
-// the context, clears the flags and goes back to the default state (f=ESI).
+// the context, clears the flags and goes back to the default state.
 void CPlayerFlow_Stop(CPlayerFlow *f)
 {
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
@@ -640,7 +594,7 @@ void CPlayerFlow_Stop(CPlayerFlow *f)
     ctx->Release();
     f->m_c44 = false;
     f->m_flags = 0;
-    // The game expands the state lookup here (0x167B54), unlike ChangeState's call to FindState 0x1B4260.
+    // The state lookup must be expanded here (0x167B54), not a call to FindState (0x1B4260).
     CState *next = FlowFindState(f, 0xBA38E6DC828A38A1ui64);
     if (f->m_current != next) {
         f->OnLeave(next, 0);
@@ -656,18 +610,16 @@ void CPlayerFlow_Stop(CPlayerFlow *f)
 }
 
 // FUNCTION: 0x00167be0 ?Shutdown@CPlayerFlow@@
-// A one-instruction thunk: the flow's Shutdown override only calls the base.
+// The flow's Shutdown override only calls the base.
 void CPlayerFlow::Shutdown()
 {
     CStateMachine::Shutdown();
 }
 
 // FUNCTION: 0x00167bf0 ?CanContinue@CPlayerFlow@@QAE_NXZ
-// f38j: one result variable and one `return ok`: `ok = false` in both timer arms AND in an `else` arm of the flag
-// test (each alone scored 26 / 20; `return false` anywhere puts the outer false block after the `return ok` tail,
-// 19 in 34 earlier forms).
-// Whether the flow can go on: not while flags 0x10/0x20 are set, and, with flag 0x400, not once
-// either timer is within 0.2 of its end.
+// Whether the flow can go on: not while the replay shots (states 4 and 5) are on, and, while it moves between two
+// cameras (flag 0x400), not within 0.2 seconds of the start if it comes from one of them or of the end if it goes to one.
+// There must be one result variable and one return.
 bool CPlayerFlow::CanContinue()
 {
     unsigned __int64 flags = m_flags;
@@ -692,7 +644,7 @@ bool CPlayerFlow::CanContinue()
 }
 
 // FUNCTION: 0x00167c90
-// Leaves sub-state `index` and clears its flag. this=ESI, index=EDI.
+// Leaves sub-state `index` and clears its flag.
 void CPlayerFlow::LeaveSubState(int index)
 {
     if (m_c44)
@@ -752,15 +704,15 @@ static inline float RaceDistance(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00167e10
-// How far the flow's racer is through the race, in percent: the distance within the current split
-// plus, for a circuit, the laps already completed.
+// How far the flow's racer has come in the race: a hundredth of the distance within the current split
+// plus, for a circuit, the laps already completed. (Not a share of the whole race, in spite of the name.)
 float CPlayerFlow::ProgressPercent()
 {
     CRaceProgress *p = &g_entitySlots[m_racer].obj->racer->progress;
-    return RaceDistance(p) * 0.01f;   // game loads 0x3A7ED8; referencing it made the final link differ (p576)
+    return RaceDistance(p) * 0.01f;   // 0x3A7ED8; must be a number here, not a named constant
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 CKfsLoad g_raceKfsLoad;                                  // 0x0047A0D0
 int g_raceCamStep;                                       // 0x0047A12C
 bool g_raceAfterClip;                                    // 0x0047A130
