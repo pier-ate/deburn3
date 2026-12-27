@@ -85,10 +85,12 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 #include "frontend/drivermenu.h"        // FormatTextArgs
 #include "frontend/feheap.h"            // g_feHeapLayers
 #include "game/racers.h"                // g_raceState
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x00087600
-// Rebuilds the menu from the rows the game asked for (g_frontEndRequest+0x24 bits 1, 2, 4 and 8: one entry each, with
-// its result code in m_pad2c) and places it; `flag` puts it lower and narrower, under the event's figures.
+// Rebuilds the menu from the rows the game asked for (g_frontEndRequest.m_promptRows, one bit each; the result codes go
+// into m_results) and places it; `flag` puts it lower and narrower, under the event's figures.
 // Must be an if / else with SetMaskItem in each arm.
 void CMaskScreenView::BuildMenu(bool flag)
 {
@@ -97,36 +99,36 @@ void CMaskScreenView::BuildMenu(bool flag)
 
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
-        switch (g_frontEndRequest.m_promptRows & bit) {  // 0x463C9C (+0x24)
+        switch (g_frontEndRequest.m_promptRows & bit) {
         case 0:
             continue;
-        case 1:
+        case 1:                         // next race / continue
             if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds)
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2C6C / 4]);
+                SetMaskItem(&m_items[count], g_textBank->strings[0xB1B]);
             else
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA4 / 4]);
-            m_pad2c[count] = 2;
+                SetMaskItem(&m_items[count], g_textBank->strings[0x369]);
+            m_results[count] = 2;
             break;
-        case 2:
+        case 2:                         // retry
             if (g_frontEndRequest.m_grandPrix)
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x271C / 4]);
+                SetMaskItem(&m_items[count], g_textBank->strings[0x9C7]);
             else
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA8 / 4]);
-            m_pad2c[count] = 8;
+                SetMaskItem(&m_items[count], g_textBank->strings[0x36A]);
+            m_results[count] = 8;
             break;
-        case 4:
+        case 4:                         // restart
             if (g_frontEndRequest.m_grandPrix)
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2720 / 4]);
+                SetMaskItem(&m_items[count], g_textBank->strings[0x9C8]);
             else
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDAC / 4]);
-            m_pad2c[count] = 7;
+                SetMaskItem(&m_items[count], g_textBank->strings[0x36B]);
+            m_results[count] = 7;
             break;
-        case 8:
+        case 8:                         // leave the game / quit
             if (g_frontEndRequest.m_online)
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xE98 / 4]);
+                SetMaskItem(&m_items[count], g_textBank->strings[0x3A6]);
             else
-                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDB0 / 4]);
-            m_pad2c[count] = 0xB;
+                SetMaskItem(&m_items[count], g_textBank->strings[0x36C]);
+            m_results[count] = 0xB;
             break;
         }
         count++;
@@ -134,13 +136,13 @@ void CMaskScreenView::BuildMenu(bool flag)
     if (count == 0)
         return;
 
-    CFeListPos *list = (CFeListPos *)&m_pad04[0];
+    CFeListPos *list = &m_list;
     list->pos = 0;
     list->count = (unsigned short)count;
     if (flag)
-        g_widgetMgr.m_vSelect.Setup(84.0f, krHintTextTop, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 150.0f, false);
+        g_widgetMgr.m_vSelect.Setup(84.0f, krHintTextTop, 30.0f, 40.0f, list, m_items, false, 150.0f, false);
     else
-        g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 400.0f, false);
+        g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, 400.0f, false);
     RefreshButtons();
 }
 
@@ -174,7 +176,7 @@ void CMaskScreenView::RefreshButtons()
     if (g_onlineStage) {
         if (g_widgetMgr.m_vSelect.m_active) {
             mask = 4;
-            if (m_listCount > 1)
+            if (m_list.count > 1)
                 mask = 0x104;
         } else {
             mask = m_mask;
@@ -187,7 +189,7 @@ void CMaskScreenView::RefreshButtons()
         }
         if (g_widgetMgr.m_vSelect.m_active) {
             mask |= 4;
-            if (m_listCount > 1)
+            if (m_list.count > 1)
                 mask |= 0x100;
         } else {
             mask |= 0x10;
@@ -213,13 +215,13 @@ static __forceinline void MaskCaptionText(const int *args, unsigned short *out, 
 void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 {
     { CVec4 align16; (void)align16; }   // ONLY-MATCHING: makes the stack frame 16-byte aligned
-    ((CScreen *)this)->MakeCurrent(a);
+    MakeCurrent(a);
     m_loadingShown = false;
     m_finishedTime = 0.0f;
-    m_promptKind = 0;
+    m_promptKind = PROMPT_NONE;
     unsigned short *texts = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x80;
-    m_countdownText = (int)texts;
+    m_countdownText = texts;
     m_medalPending = false;
     m_mask = 0xFFFFFFFFu;
     if (list) {
@@ -273,17 +275,16 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         fader.Update();
     }
 
-    unsigned short *&caption = *(unsigned short **)((char *)this + 0x28);   // m_28
     if (id < 0xF90) {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x40;
-        caption = text;
+        m_caption = text;
         int arg1 = g_frontEndRequest.m_numRounds;
         int arg0 = g_frontEndRequest.m_round;
-        MaskCaptionText(&arg0, caption, g_textBank->strings[id], &arg1);
-        g_widgetMgr.m_heading.SetText(style, caption);
+        MaskCaptionText(&arg0, (unsigned short *)m_caption, g_textBank->strings[id], &arg1);
+        g_widgetMgr.m_heading.SetText(style, m_caption);
     } else {
-        caption = 0;
+        m_caption = 0;
         FeTitleSetStyle(&g_widgetMgr.m_heading, style);
     }
     g_widgetMgr.m_promptBar.Refresh();
@@ -345,7 +346,7 @@ bool CMaskScreenView::OpenTotals(bool a, const unsigned short *list)
 bool CMaskScreenView::PromptConfirm()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
-    m_promptKind = 2;
+    m_promptKind = PROMPT_LEAVE;
     SetPromptBar(0x124, 5);
     return true;
 }
@@ -354,7 +355,7 @@ bool CMaskScreenView::PromptConfirm()
 bool CMaskScreenView::PromptSelect()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
-    m_promptKind = 1;
+    m_promptKind = PROMPT_QUIT;
     SetPromptBar(0x123, 4);
     return true;
 }
@@ -364,11 +365,11 @@ bool CMaskScreenView::PromptSelect()
 bool CMaskScreenView::PromptCountdownStart()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
-    m_promptKind = 3;
-    *(float *)m_pad40 = g_k3A7950;
+    m_promptKind = PROMPT_COUNTDOWN;
+    m_countdown = g_k3A7950;
     int value = 21;
-    FormatInt(&value, (UTF16 *)m_countdownText, g_textBank->strings[0x126]);
-    const unsigned short *text = (const unsigned short *)m_countdownText;
+    FormatInt(&value, m_countdownText, g_textBank->strings[0x126]);
+    const unsigned short *text = m_countdownText;
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
     if (g_promptButtons[3].first <= 9)
@@ -395,7 +396,7 @@ void CB3PostEventPage::Update()
 {
     const unsigned short **bank;        // ONLY-MATCHING: set but never used
     CONV_ALIGN_NEED();
-    CMaskScreenView *view = (CMaskScreenView *)this;
+    CMaskScreenView *view = this;
     bool ready = g_widgetMgr.m_postEvent.m_active && !RawAt<bool>(&g_widgetMgr.m_postEvent, 0x204);
     SetW0D80Flag(ready || view->m_loadingShown);
     if (g_feFade.m_phase != 5)
@@ -411,7 +412,7 @@ void CB3PostEventPage::Update()
             g_singleHelp.list.count = 1;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
         } else {
-            RawAt<int>(&g_widgetMgr.m_heading, 0x20) = view->m_caption;
+            RawAt<const unsigned short *>(&g_widgetMgr.m_heading, 0x20) = view->m_caption;
             g_widgetMgr.m_helpBar.Release();
         }
         RawAt<bool>(&g_widgetMgr.m_vSelect, 0xD0) = view->m_loadingShown;
@@ -446,28 +447,27 @@ void CB3PostEventPage::Update()
 }
 
 // FUNCTION: 0x00087f40 ?UpdateInput@CMaskScreenView@@
-// Per-frame input of the screen. With the online flag set the prompt of the screen's kind
-// (m_promptKind: 0 results, 1 select, 2 confirm, 3 countdown) is polled; otherwise back leaves (when the
+// Per-frame input of the screen. Online the prompt that is up is polled; otherwise back leaves (when the
 // mask allows it), and with the menu showing the pad moves the selection or confirms it (its result code
-// is one of the signed bytes at +0x2C), without it accept starts the fade-out.
+// is in m_results), without it accept starts the fade-out.
 // In the back branch the two reads and the four stores must keep their order.
 void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
 {
     if (g_onlineStage) {
         switch (m_promptKind) {
-        case 0:
+        case PROMPT_NONE:
             UpdateResults(player);
             UpdateAutoLeave();
             return;
-        case 1:
+        case PROMPT_QUIT:
             PollSelectPrompt(this);
             UpdateAutoLeave();
             return;
-        case 2:
+        case PROMPT_LEAVE:
             PollConfirmPrompt(MaskViewArg(this));
             UpdateAutoLeave();
             return;
-        case 3:
+        case PROMPT_COUNTDOWN:
             PromptCountdown();
             break;
         }
@@ -486,15 +486,15 @@ void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
     }
     if (g_widgetMgr.m_vSelect.m_active) {
         if (g_game.input.MenuAccept(0)) {
-            FeStartScreenForward(&g_feFade, ((signed char *)this)[0x2C + ((CFeListPos *)((char *)this + 4))->pos], false);
+            FeStartScreenForward(&g_feFade, m_results[m_list.pos], false);
             return;
         }
-        if (g_game.input.MenuUp(0) && ((CFeListPos *)((char *)this + 4))->pos != 0) {
-            ((CFeListPos *)((char *)this + 4))->pos--;
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
+            m_list.pos--;
             return;
         }
         if (g_game.input.MenuDown(0))
-            ((CFeListPos *)((char *)this + 4))->Next();
+            m_list.Next();
     } else if (g_game.input.MenuAccept(0)) {
         g_feFade.m_result = 2;
         g_feFade.m_startFlag = false;
@@ -510,10 +510,10 @@ void LeavePostEventPage();
 // The "select" prompt: answer 5 goes back to the results, answer 4 leaves.
 void __stdcall PollSelectPrompt(CMaskScreenView *view)
 {
-    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+    if (g_quitRequested)
         LeavePostEventPage();
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 5) {
-        view->m_promptKind = 0;
+        view->m_promptKind = CMaskScreenView::PROMPT_NONE;
         g_widgetMgr.m_messageBox.DoRelease();
     }
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 4) {
@@ -532,7 +532,7 @@ void LeavePostEventPage();
 // to phase 3 (start sound).
 void __stdcall PollConfirmPrompt(SMaskViewArg view)
 {
-    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+    if (g_quitRequested)
         LeavePostEventPage();
     if (NetAllPlayersFinished())
         LeavePostEventPage();
@@ -569,40 +569,38 @@ void CMaskScreenView::PromptCountdown()
         PlayFeStartSound();
         return;
     }
-    float *timer = (float *)((char *)this + 0x40);
-    float left = *timer - g_timeStep;
-    *timer = left;
+    float left = m_countdown - g_timeStep;
+    m_countdown = left;
     if (left < 0.0f || NetAllPlayersFinished()) {
         LeavePostEventPage();
         return;
     }
-    FormatTextNumber((UTF16 *)m_countdownText, 0x126, left);
+    FormatTextNumber(m_countdownText, 0x126, left);
     CB3MessageBoxComponent *prompt = &g_widgetMgr.m_messageBox;
-    if (!((char *)prompt)[0xA])
-        prompt->SetPrompt(3, (const unsigned short *)m_countdownText, 1, false);
+    if (!prompt->m_active)
+        prompt->SetPrompt(3, m_countdownText, 1, false);
     else
-        prompt->SetText((const unsigned short *)m_countdownText);
+        prompt->SetText(m_countdownText);
 }
 void LeavePostEventPage();
 
 // FUNCTION: 0x00088490 ?UpdateResults@CMaskScreenView@@
-// The results prompt of the mask screen: the status mask says which button was pressed. Bit
-// 0x20000 (accept) or 0x800000 (back) acts on the player's own pending result.
+// Back and accept while the results are up online: the button prompts that are shown decide what they do.
 void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
 {
     unsigned __int64 mask = m_mask;
-    bool a = false, b = false, c = false;
-    if ((mask & 0x20000) == 0x20000) a = true;
-    if ((mask & 0x800000) == 0x800000) b = true;
-    if ((mask & 0x200000) == 0x200000) c = true;
-    if (m_canGoBack && RawAt<unsigned short>(player, 0x58)) {
-        if (a) {
+    bool quit = false, quitToLobby = false, continueToLobby = false;
+    if ((mask & BUTTON_QUIT) == BUTTON_QUIT) quit = true;
+    if ((mask & BUTTON_QUIT_TO_LOBBY) == BUTTON_QUIT_TO_LOBBY) quitToLobby = true;
+    if ((mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) continueToLobby = true;
+    if (m_canGoBack && player->m_back) {
+        if (quit) {
             g_feFade.m_result = 0x46;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
             PlayFeStartSound();
-        } else if (b) {
+        } else if (quitToLobby) {
             if (NetAllPlayersFinished()) {
                 LeavePostEventPage();
             } else {
@@ -620,10 +618,10 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
             PlayFeBackSound();
         }
     }
-    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+    if (g_quitRequested)
         LeavePostEventPage();
-    if (m_canAccept && RawAt<unsigned short>(player, 0x40)) {
-        if (c) {
+    if (m_canAccept && player->m_accept) {
+        if (continueToLobby) {
             if (NetAllPlayersFinished()) {
                 LeavePostEventPage();
                 return;
@@ -649,7 +647,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
 // fade-out phase starts and the confirm jingle plays once.
 void LeavePostEventPage()
 {
-    CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
+    CB3StageLogic *mode = g_game.current->mode;
     if (mode->GetOnlineGameModeType() == 5 || g_netSession.IsGameOwner())
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
@@ -667,7 +665,7 @@ void CMaskScreenView::UpdateAutoLeave()
         return;
     m_finishedTime += g_timeStep;
     if (m_finishedTime > 115.0f) {                // must be a plain number
-        if ((m_mask & 0x200000ui64) == 0x200000ui64) {
+        if ((m_mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) {
             LeavePostEventPage();
             return;
         }
@@ -682,18 +680,6 @@ void CMaskScreenView::UpdateAutoLeave()
     }
 }
 
-// One row of g_onlineBoard (SOnlineBoardRow keeps the rest as padding).
-struct SBoardRowReset
-{
-    char  m_used, m_b1, m_b2, m_b3;     // +0x00
-    int   m_04;
-    float m_08, m_0C;
-    int   m_10, m_14;
-    int   m_18, m_1C, m_20, m_24;
-    char  m_28, m_29, m_2A, m_2B;
-    int   m_score, m_30, m_name;
-};
-typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 
 // Layout constants of the online score table.

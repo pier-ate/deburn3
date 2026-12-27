@@ -7,6 +7,7 @@
 
 #include <stddef.h>                     // offsetof
 #include "core/defs.h"                  // CgsID
+#include "core/vec2.h"
 #include "frontend/felist.h"
 #include "frontend/menuoption.h"        // COption
 
@@ -39,6 +40,38 @@ public:
     virtual void AddRow(int arg) = 0;
     virtual void ReplaceRow(int arg) = 0;
 };
+
+// What the four online result boards share (screens/boardbase.cpp and boardinput.cpp, where the functions are members of
+// CB3OnlineCrashResultsPage): the place of the table, the button prompts and the state.
+class CResultBoardPage : public CScreenItemI14
+{
+public:
+    // The values of m_state.
+    enum EState
+    {
+        STATE_BOARD,                    // 0 the board is up
+        STATE_ASK_QUIT,                 // 1 "are you sure you want to quit?"
+        STATE_ASK_LEAVE,                // 2 "not all racers have finished"
+        STATE_COUNTDOWN,                // 3 "leaving in .. seconds"
+        STATE_WAIT_OTHERS               // 4 "waiting for other players"
+    };
+
+    // +0x04: padding (CVec2 is 8-byte aligned)
+    CVec2            m_anchor;          // +0x08 of the table
+    CVec2            m_pivot;           // +0x10
+    CVec2            m_size;            // +0x18
+    bool             m_canGoBack;       // +0x20 m_buttons has one of the back buttons
+    bool             m_canAccept;       // +0x21 .. of the accept buttons
+    char             m_pad22[2];
+    int              m_state;           // +0x24 EState
+    float            m_shownTime;       // +0x28 how long the board has been up; it leaves by itself after 115 s
+    float            m_countdown;       // +0x2C the seconds left in STATE_COUNTDOWN
+    unsigned short  *m_countdownText;   // +0x30 128 characters
+    // +0x34: padding
+    unsigned __int64 m_buttons;         // +0x38 the prompts shown (CB3PromptsComponent::Prepare)
+};
+typedef char CheckLayout_CResultBoardPage[sizeof(CResultBoardPage) == 0x40 && offsetof(CResultBoardPage, m_anchor) == 8 &&
+                                          offsetof(CResultBoardPage, m_state) == 0x24 && offsetof(CResultBoardPage, m_buttons) == 0x38 ? 1 : -1];
 
 // The base of the entries of the debug menu.
 class CScreenItemI15
@@ -294,15 +327,61 @@ private:
     char m_data[0x390];
 };
 
+// What the screen after an event consists of; CB3PostEventPage adds the two virtual functions.
+struct CMaskScreenView : public CScreen
+{
+    // The values of m_promptKind.
+    enum EPromptKind
+    {
+        PROMPT_NONE,                    // 0 the results are up
+        PROMPT_QUIT,                    // 1 "are you sure you want to quit?"
+        PROMPT_LEAVE,                   // 2 "not all racers have finished"
+        PROMPT_COUNTDOWN                // 3 "leaving in .. seconds"
+    };
+
+    CFeListPos            m_list;           // +0x04 the menu's cursor and count
+    CMenuItem             m_items[4];       // +0x08
+    const unsigned short *m_caption;        // +0x28 the title's text; 0 = none
+    signed char           m_results[4];     // +0x2C the result (CFeFade::m_result) of each menu item
+    unsigned __int64      m_mask;           // +0x30 the prompts shown (CB3PromptsComponent::Prepare)
+    int                   m_promptKind;     // +0x38 EPromptKind
+    float                 m_finishedTime;   // +0x3C how long all players have been finished
+    float                 m_countdown;      // +0x40 the seconds left in PROMPT_COUNTDOWN
+    unsigned short       *m_countdownText;  // +0x44 128 characters
+    bool                  m_loadingShown;   // +0x48
+    bool                  m_canGoBack;      // +0x49 m_mask has one of the back buttons
+    bool                  m_canAccept;      // +0x4A .. of the accept buttons
+    bool                  m_lastPage;       // +0x4B
+    bool                  m_backKeepsMenus; // +0x4C
+    bool                  m_medalPending;   // +0x4D
+
+    void RefreshButtons();              // 0x87860 (this=EAX)
+    // 0x87900 (this=EBX, a=AL, list=ECX, id on the stack, ret 4).
+    void Init(bool a, const unsigned short *list, int id);
+    // 0x87600 (this=EDI, one stack argument, ret 4).
+    void BuildMenu(bool flag);
+    // 0x87AD0 / 0x87B40 / 0x87BA0 / 0x87C30 / 0x87CB0 (this=EAX).
+    bool OpenResults(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
+    bool OpenStats(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
+    bool OpenTotals(bool a, const unsigned short *list);    // both on the stack, ret 8
+    bool PromptConfirm();               // 0x87C30
+    bool PromptSelect();                // 0x87CB0
+    void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
+    void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
+    void UpdateInput(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
+    void UpdateResults(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
+    bool PromptCountdownStart();                  // 0x87D30 (this=EAX)
+};
+typedef char CheckLayout_CMaskScreenView[sizeof(CMaskScreenView) == 0x50 && offsetof(CMaskScreenView, m_caption) == 0x28 &&
+                                         offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1];
+
 // size <= 0x50
-// The screen after an event: results and statistics (its members: frontend/posteventpage.h).
-class CB3PostEventPage : public CScreen
+// The screen after an event: results and statistics.
+class CB3PostEventPage : public CMaskScreenView
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x4c];
 };
 
 // size <= 0xc
@@ -438,15 +517,13 @@ private:
 
 // size <= 0x40
 // The results board of an online event with lap times.
-class CB3RaceResultsPage : public CScreenItemI14
+class CB3RaceResultsPage : public CResultBoardPage
 {
 public:
     void Update();
     void Release();
     void AddRow(int arg);
     void ReplaceRow(int arg);
-private:
-    char m_data[0x3c];
 };
 
 // size <= 0x730
@@ -628,15 +705,13 @@ typedef char CheckSize_C_vt_003ABEFC[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
 // size <= 0x40
 // The results board of an online race in two groups.
-class CB3RoadRageResultsPage : public CScreenItemI14
+class CB3RoadRageResultsPage : public CResultBoardPage
 {
 public:
     void Update();
     void Release();
     void AddRow(int arg);
     void ReplaceRow(int arg);
-private:
-    char m_data[0x3c];
 };
 
 // size <= 0x1c
@@ -867,7 +942,7 @@ typedef char CheckSize_C_vt_003ABFBC[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84
 
 // size <= 0x48
 // The score board of an online event.
-class CB3CrashResultsPage : public CScreenItemI14
+class CB3CrashResultsPage : public CResultBoardPage
 {
 public:
     void Update();
@@ -875,7 +950,8 @@ public:
     void AddRow(int arg);
     void ReplaceRow(int arg);
 private:
-    char m_data[0x44];
+    const unsigned short *m_shownTitle; // +0x40 as in CB3OnlineCrashResultsPage, whose Update this class shares
+    char m_pad44[4];
 };
 
 // size <= 0x58
