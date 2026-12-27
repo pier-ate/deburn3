@@ -96,28 +96,8 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
 static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
-// The car-show screen's fields OpenCarShow writes (CB3CarSelectPage in screenmgr.h names only +0x10 and +0x35).
-struct CCarShowState
-{
-    void *vptr;                         // +0x00
-    int m_04;
-    int m_08;
-    int m_0C;
-    CgsID m_owner;                     // +0x10 the lobby car shown (0 = none)
-    int m_18;
-    int m_class;                        // +0x1C car class (9 = the event's car)
-    int m_shownClass;                   // +0x20
-    int m_shownIndex;                   // +0x24 index in the class
-    int m_28;
-    int m_flags;                        // +0x2C prompt flags
-    int m_pageBase;                     // +0x30
-    bool m_one;                         // +0x34
-    bool m_helpStale;                          // +0x35 the help text is stale
-    char m_36[2];
-};
-
-// The first entry of the list's shown page.
-static __forceinline int CarShowPageBase()
+// The number of entries in the carousel's page.
+static __forceinline int CarShowNumCars()
 {
     if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return *(int *)((char *)&g_widgetMgr.m_carousel + 0x24C);   // 0x55633C
@@ -137,16 +117,15 @@ static __forceinline void CarShowSetCar(CgsID id, int slot)
 // header, the carousel (CB3CarouselComponent::PrepareCarSelect) and the car stats. With `owner` only that car is shown;
 // otherwise `shade` is the class to choose from (9 = all; it then starts at `car`).
 // Prepare must be called in each arm. The result is not used by any caller.
-bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
-    SetCurrentScreen(screen);
-    CCarShowState *s = (CCarShowState *)screen;
+    SetCurrentScreen(s);
     s->m_class = shade;
-    s->m_owner = owner;
+    s->m_onlyCar = owner;
     int helpMode = 0;
     s->m_helpStale = true;
-    s->m_one = one;
+    s->m_canGoBack = one;
     CallSetScreenHeader(shade, owner);
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lo = g_widgetMgr.m_background.m_layer + 1;
@@ -161,17 +140,17 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_background.m_handle = 0;
-    CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_background + 0x10), ((const CVec4 *)&g_feFade)[0x11]);   // 0x557990
+    CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_background + 0x10), g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
-    if (s->m_owner != 0) {
-        s->m_shownClass = s->m_class = GetVehicleClass(s->m_owner);
-        s->m_shownIndex = CarShowIndexInClass(s->m_owner);
+    if (s->m_onlyCar != 0) {
+        s->m_shownClass = s->m_class = GetVehicleClass(s->m_onlyCar);
+        s->m_shownIndex = CarShowIndexInClass(s->m_onlyCar);
         CarShowFillList(s->m_shownClass, s->m_class, s->m_shownIndex, s->m_shownIndex, isTeam, flag, colour);
         g_widgetMgr.m_carView.Prepare(false, false);
-    } else if (s->m_class != 9) {
+    } else if (s->m_class != CB3CarSelectPage::CLASS_ALL) {
         helpMode = 3;
         if (s->m_shownClass != s->m_class) {
             s->m_shownClass = s->m_class;
@@ -185,11 +164,11 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
             s->m_shownClass = GetVehicleClass(car);
             s->m_shownIndex = CarShowIndexInClass(car);
         }
-        CarShowFillList(s->m_shownClass, 9, -1, s->m_shownIndex, isTeam, flag, colour);
+        CarShowFillList(s->m_shownClass, CB3CarSelectPage::CLASS_ALL, -1, s->m_shownIndex, isTeam, flag, colour);
         g_widgetMgr.m_carView.Prepare(false, true);
     }
-    g_widgetMgr.m_carStats.Open(s->m_owner != 0);
-    s->m_pageBase = CarShowPageBase();
+    g_widgetMgr.m_carStats.Open(s->m_onlyCar != 0);
+    s->m_numCars = CarShowNumCars();
     int sel = g_carousel.m_selected;
     CgsID slotCar = g_carousel.SlotCar(sel);
     if (slotCar != 0) {
@@ -198,40 +177,23 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
         CarShowSetCar(0, 0);
     }
     g_widgetMgr.m_carView.m_shotTime = 0.0f;
-    s->m_08 = 0;
-    s->m_0C = 0;
-    s->m_28 = 0;
-    if (s->m_one)
-        s->m_flags = 0x4000001;
+    s->m_car = 0;
+    s->m_colour = 0;
+    if (s->m_canGoBack)
+        s->m_prompts = 0x4000001;
     else
-        s->m_flags = 0x4000000;
-    if (s->m_owner != 0)
-        s->m_flags |= 0x10;
+        s->m_prompts = 0x4000000;
+    if (s->m_onlyCar != 0)
+        s->m_prompts |= 0x10;
     else
-        s->m_flags |= 4;
-    if (shade == 9 || owner == 0)
-        s->m_flags |= 0x100;
-    g_widgetMgr.m_prompts.Prepare(PromptMask(s->m_flags, 0), helpMode);
+        s->m_prompts |= 4;
+    if (shade == CB3CarSelectPage::CLASS_ALL || owner == 0)
+        s->m_prompts |= 0x100;
+    g_widgetMgr.m_prompts.Prepare(PromptMask(s->m_prompts, 0), helpMode);
     if (g_soundMgr.m_musicMode != 4)
         g_soundMgr.m_musicMode = 4;
     return true;
 }
-
-// Layout of the screen (CB3CarSelectPage) as 0x71AF0 uses it.
-struct SCarouselScreenView
-{
-    char             m_00[8];
-    unsigned __int64 slotCar;           // +0x08 the car at the cursor
-    unsigned __int64 id;                // +0x10
-    int              player;            // +0x18 (0 or -1: any pad; the low byte is the pad index)
-    char             m_1c[4];
-    int              page;              // +0x20
-    int              vehicleIndex;      // +0x24
-    int              slotIndex;         // +0x28
-    char             m_2c[4];
-    int              count;             // +0x30
-    bool             canBack;           // +0x34
-};
 
 // FUNCTION: 0x00071af0 ?Update@CB3CarSelectPage@@UAEXXZ
 // The screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
@@ -239,23 +201,22 @@ struct SCarouselScreenView
 void CB3CarSelectPage::Update()
 {
     CONV_ALIGN_NEED();
-    SCarouselScreenView *s = (SCarouselScreenView *)this;
     int player = 0;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (!g_game.input.ActivePadsConnected())
         return;
-    if (s->player != 0)
+    if (m_player != 0)
         player = -1;
-    if (s->canBack && g_game.input.MenuBack((char)player)) {
+    if (m_canGoBack && g_game.input.MenuBack((char)player)) {
         if (g_widgetMgr.m_carousel.IsUnlocked(g_carousel.m_selected)) {
-            s->page = g_widgetMgr.m_carousel.m_page;
-            s->vehicleIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
+            m_shownClass = g_widgetMgr.m_carousel.m_page;
+            m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
         }
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             bool enabled = g_sfx.m_enabled;
             g_sfx.m_backStarted = true;
@@ -266,24 +227,24 @@ void CB3CarSelectPage::Update()
         }
         return;
     }
-    if (s->count <= 0)                  // no cars: only back works
+    if (m_numCars <= 0)                 // no cars: only back works
         return;
     {
         RefreshPrompts();
-        if (g_game.input.MenuAccept((char)s->player)) {
-            s->slotCar = g_carousel.SlotCar(g_carousel.m_selected);
-            s->slotIndex = g_carousel.SlotIndex(g_carousel.m_selected);
-            if (s->slotCar != 0) {
+        if (g_game.input.MenuAccept((char)m_player)) {
+            m_car = g_carousel.SlotCar(g_carousel.m_selected);
+            m_colour = g_carousel.SlotIndex(g_carousel.m_selected);
+            if (m_car != 0) {
                 int sel = g_carousel.m_selected;
-                if (s->id != 0 || g_widgetMgr.m_carousel.IsUnlocked(sel)) {
+                if (m_onlyCar != 0 || g_widgetMgr.m_carousel.IsUnlocked(sel)) {
                     if (g_widgetMgr.m_carousel.IsUnlocked(sel)) {
-                        s->page = g_widgetMgr.m_carousel.m_page;
-                        s->vehicleIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
+                        m_shownClass = g_widgetMgr.m_carousel.m_page;
+                        m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
                     }
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                     g_feFade.m_pad = g_game.input.m_b38;
                     if (!g_sfx.m_started) {
                         bool enabled = g_sfx.m_enabled;
@@ -299,27 +260,27 @@ void CB3CarSelectPage::Update()
         }
     }
     int moved = -1;
-    if (g_game.input.MenuUp((char)s->player) && g_widgetMgr.m_carousel.CanStepBack()) {
+    if (g_game.input.MenuUp((char)m_player) && g_widgetMgr.m_carousel.CanStepBack()) {
         g_widgetMgr.m_carousel.BeginStepBack();
         moved = g_carousel.m_selected;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuDown((char)s->player) && g_widgetMgr.m_carousel.CanStepForward()) {
+    if (g_game.input.MenuDown((char)m_player) && g_widgetMgr.m_carousel.CanStepForward()) {
         g_widgetMgr.m_carousel.BeginStepForward();
         moved = g_carousel.m_selected;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuLeft((char)s->player) && g_widgetMgr.m_carousel.CanPageBack()) {
+    if (g_game.input.MenuLeft((char)m_player) && g_widgetMgr.m_carousel.CanPageBack()) {
         CarShowPageBack();
         moved = g_carousel.m_selected;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuRight((char)s->player) && g_widgetMgr.m_carousel.CanPageForward()) {
+    if (g_game.input.MenuRight((char)m_player) && g_widgetMgr.m_carousel.CanPageForward()) {
         CarShowPageForward();
         moved = g_carousel.m_selected;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuPressed19((char)s->player) && CarouselCarHasColours()) {
+    if (g_game.input.MenuPressed19((char)m_player) && CarouselCarHasColours()) {
         int sel = g_carousel.m_selected;
         g_carousel.NextColour();
         g_widgetMgr.m_carView.SetSlotFlag(g_carousel.SlotIndex(sel));
@@ -403,11 +364,11 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
 void CB3CarSelectPage::RefreshPrompts()
 {
     if (g_widgetMgr.m_carousel.m_state != 0) {
-        m_35 = true;
+        m_helpStale = true;
         return;
     }
-    if (m_35) {
-        if (m_id == 0) {
+    if (m_helpStale) {
+        if (m_onlyCar == 0) {
             g_widgetMgr.m_helpBar.Release();
             int sel = g_widgetMgr.m_carousel.m_pos;
             if (!g_widgetMgr.m_carousel.IsUnlocked(sel)) {
@@ -418,7 +379,7 @@ void CB3CarSelectPage::RefreshPrompts()
                 g_widgetMgr.m_helpBar.Prepare();
             }
         }
-        m_35 = false;
+        m_helpStale = false;
     }
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
@@ -439,7 +400,7 @@ void CB3CarSelectPage::RefreshPrompts()
         next |= 0x4000000;
     else
         next &= ~0x4000000ui64;
-    if (m_id == 0) {
+    if (m_onlyCar == 0) {
         // IsUnlocked(m_pos) written out; m_pos must be read in each arm.
         unsigned char flag;
         if (g_widgetMgr.m_carousel.m_kind == 4 && (g_widgetMgr.m_carousel.m_state == 3 || g_widgetMgr.m_carousel.m_state == 4))
@@ -451,7 +412,7 @@ void CB3CarSelectPage::RefreshPrompts()
             goto flagsDone;
         }
     }
-    if (m_id != 0)
+    if (m_onlyCar != 0)
         next |= 0x10;
     else
         next |= 4;

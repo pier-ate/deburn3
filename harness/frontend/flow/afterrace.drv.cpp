@@ -57,10 +57,10 @@ void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
     g_onlClob();
     g_onlSink[4] = (int)w;
 }
-// 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
-void FillOnlineTeamResult(char *table)
+// 0x61F20: request=EBX (read first; never written), saves ESI/EDI.
+void FillOnlineTeamResult(CFrontEndRequest *request)
 {
-    if (table[0xDF] != 13)
+    if (request->m_titleStyle != 13)
         return;
     // Stand-in recipe 5 (no asm: asm sends params to the stack): the loop's two locals take ESI/EDI.
     volatile int *p = &g_onlSink[24];
@@ -68,8 +68,8 @@ void FillOnlineTeamResult(char *table)
         g_onlClob();
         *p = n;
     }
-    g_onlSink[10] = table[0xD8];
-    g_onlSink[11] = table[0xD5];
+    g_onlSink[10] = request->m_crashEvent;
+    g_onlSink[11] = request->m_twoPlayers;
 }
 // 0xC8A60: value=EBX, this=ESI.
 void ShowWinnerCaption(int value, CB3HeadingComponent *w)
@@ -86,7 +86,7 @@ void ShowWinnerCaption(int value, CB3HeadingComponent *w)
 void RefreshLateResults()
 {
     RefreshMissingResults(&g_widgetMgr.m_postEvent);
-    FillOnlineTeamResult(g_raceRequest);
+    FillOnlineTeamResult(&g_frontEndRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];

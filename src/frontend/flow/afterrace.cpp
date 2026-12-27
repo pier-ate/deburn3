@@ -102,7 +102,7 @@ struct SPeerMsgWords
 static __forceinline void ResetResultWidgets()
 {
     RefreshMissingResults(&g_widgetMgr.m_postEvent);
-    FillOnlineTeamResult(g_raceRequest);
+    FillOnlineTeamResult(&g_frontEndRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 
@@ -118,12 +118,10 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 }
 
 // FUNCTION: 0x0006a130 ?AddRaceTimesToSecondResultsPage@CB3OnlineEndOfRaceState@@
-// Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
-// byte). value set: the local player's record (g_localFinishedScore), else the race's racers followed by
+// Posts the session's peers to the results widgets once each (m_sent). value set: the local player's record (g_localFinishedScore), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
 // ONLY-MATCHING: the player loops, one in each arm, count in the parameter `value`; the second racer arm reads
 // the racer's kind again; each racer arm has its own tail.
-#define SENT(n) (*((unsigned char *)this + 0x20 + (n)))
 #define POST_SLOT_PEERS(BLK)                                                                    \
     for (value = 0; value < g_netSession.m_numPlayers; value++) {                               \
         CNetPlayer *pl = g_netSession.m_players[value];                                         \
@@ -142,28 +140,28 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
     CONV_STACK_THIS();      // ONLY-MATCHING, all three
     CONV_STACK(screen);
     CONV_STACK(value);
-    CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
+    CSessionLinkView *net = (CSessionLinkView *)g_game.current->mode;
     const void *blk;
     int msg[14];
     if ((char)value) {
-        int local = *(signed char *)((char *)&g_raceState + 0x1A08);
-        if (g_localFinishState && !SENT(local)) {
+        int local = g_raceState.racerPool[0].progress.slot;
+        if (g_localFinishState && !m_sent[local]) {
             int out;
             net->Send(g_netSession.m_localPlayerId, &g_localFinishedScore, &out);
             net->Key();
             RefreshLateResults();
-            SENT(local) = 1;
+            m_sent[local] = 1;
         }
         POST_SLOT_PEERS(&g_localFinishedScore)
     } else {
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
-            char *racer = (char *)g_raceState.racers[i];
-            char *peer = racer + 0x16D0;
+            CRacer *racer = g_raceState.racers[i];
+            char *peer = (char *)racer + 0x16D0;
             bool has = *(int *)(peer + 0x08) != 0;
-            int kind = *(int *)(racer + 0x1920);
+            int kind = racer->progress.kind;
             blk = peer;
-            if (kind == 0 && has && !SENT(i)) {
+            if (kind == 0 && has && !m_sent[i]) {
                 int outA;
                 if (*(float *)(peer + 0x3C) > 10000.0f)
                     *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
@@ -173,8 +171,8 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
                 msg[11] = outA;
                 msg[12] = net->Key();
                 ResetResultWidgets();
-                SENT(i) = 1;
-            } else if (*(int *)(racer + 0x1920) == 1 && has && !SENT(i)) {
+                m_sent[i] = 1;
+            } else if (racer->progress.kind == 1 && has && !m_sent[i]) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
@@ -182,14 +180,13 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
                 msg[11] = outB;
                 msg[12] = net->Key();
                 ResetResultWidgets();
-                SENT(i) = 1;
+                m_sent[i] = 1;
             }
         }
         POST_SLOT_PEERS(blk)
     }
 }
 #undef POST_SLOT_PEERS
-#undef SENT
 
 // FUNCTION: 0x0006a480 ?AddRaceTimes@CB3OnlineEndOfRaceState@@
 // Posts the peers of the online session to the results screen once each: every player slot that
@@ -198,12 +195,12 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
 __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
+    CSessionLinkView *net = (CSessionLinkView *)g_game.current->mode;
     int msg[14];
     int out;
     const void *blk;
     if (flag) {
-        int local = *(signed char *)((char *)&g_raceState + 0x1A08);
+        int local = g_raceState.racerPool[0].progress.slot;
         if (g_localFinishState && !m_sent[local]) {
             int out1;
             PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_localFinishedScore);
@@ -230,11 +227,11 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
     } else {
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
-            char *racer = (char *)g_raceState.racers[i];
-            char *peer = racer + 0x16D0;
+            CRacer *racer = g_raceState.racers[i];
+            char *peer = (char *)racer + 0x16D0;
             blk = peer;
             bool has = *(int *)(peer + 0x08) != 0;
-            int kind = *(int *)(racer + 0x1920);
+            int kind = racer->progress.kind;
             if (kind == 0 && has && m_sent[i] == 0) {
                 if (*(float *)(peer + 0x3C) > 10000.0f)
                     *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
@@ -245,7 +242,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 msg[12] = net->Key();
                 ((CPeerScreenView *)screen)->Post(msg);
                 m_sent[i] = 1;
-            } else if (*(int *)(racer + 0x1920) == 1 && has && m_sent[i] == 0) {
+            } else if (racer->progress.kind == 1 && has && m_sent[i] == 0) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
@@ -329,7 +326,7 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
     switch (mode->ReplayType()) {
     case 4:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(mode));
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
+        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_73)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 3:
@@ -381,7 +378,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
             statusMask = 0x8000800000ui64;
         else
             statusMask = 0x800000;
-        if (*((char *)g_game.current->mode + 0x72))
+        if (((CModeCStates *)g_game.current->mode)->m_72)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
         break;
@@ -418,14 +415,14 @@ void CB3OnlineEndOfRaceState::Enter0()
         m_mode = 0;
         StatusMaskA(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
+        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_73)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 5:
         m_mode = 1;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (*((char *)g_game.current->mode + 0x72))
+        if (((CModeCStates *)g_game.current->mode)->m_72)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     }

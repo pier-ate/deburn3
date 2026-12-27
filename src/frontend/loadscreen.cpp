@@ -67,6 +67,10 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include <float.h>
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
+#include "profile/records.h"
+#include "track/series.h"
+
+#define g_series (*(CB3ChampionshipChallenge *)&g_game.series)
 
 // ONLY-MATCHING: takes these addresses, so that the compiler reads the globals again after stores through pointers. The
 // linker drops the array.
@@ -129,22 +133,17 @@ void CB3ProgressComponent::UpdateFrame(int) {}
 
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
-#define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
-#define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-// Links a widget into the front-end widget list and gives it `layers` sprite layers (the inline CFeWidget::Register,
-// on a raw widget address: +4 next, +8 first layer, +0xA active, +0xB).
-static __forceinline void FeRegisterWidget(char *w, int layers)
+// Links a widget into the front-end widget list and gives it `layers` sprite layers (CFeWidget::Register, always
+// expanded).
+static __forceinline void FeRegisterWidget(CFeWidget *w, int layers)
 {
-    *(bool *)(w + 0xA) = false;
-    *(bool *)(w + 0xB) = false;
-    *(short *)(w + 8) = (short)g_feFade.m_nextLayer;
+    w->m_active = false;
+    w->m_0B = false;
+    w->m_layer = (short)g_feFade.m_nextLayer;
     g_feFade.m_nextLayer += layers;
-    *(CFeWidget **)(w + 4) = g_feFade.m_widgets;
-    g_feFade.m_widgets = (CFeWidget *)w;
+    w->m_next = g_feFade.m_widgets;
+    g_feFade.m_widgets = w;
 }
-extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
-#define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
-#define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 
 // FUNCTION: 0x00060570 InitFrontEndWidgets
@@ -153,175 +152,165 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 // Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
 void InitFrontEndWidgets(CWidgetMgr *mgr)
 {
-    char *m = (char *)mgr;
-    char *w;
     ((CB3AwardTextComponent *)&mgr->m_background)->Init();
-    FeRegisterWidget(m + 0x7580, 1);
+    FeRegisterWidget(&mgr->m_credits, 1);
     mgr->m_satNav.Init();
-    w = m + 0x5d60;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0x20) = 0;
-    *(int *)(w + 0x30) = 0;
-    *(int *)(w + 0x34) = 0;
-    *(int *)(w + 0x38) = 0;
-    *(int *)(w + 0x3c) = 0;
-    *(int *)(w + 0x40) = 0;
-    *(int *)(w + 0x44) = 0;
-    *(int *)(w + 0x48) = 0;
-    *(int *)(w + 0x4c) = 0;
-    *(int *)(w + 0x50) = 0;
+    CB3GlobeComponent *globe = &mgr->m_globe;
+    FeRegisterWidget(globe, 3);
+    globe->m_sprite = 0;
+    globe->m_blk[0] = 0;
+    globe->m_blk[1] = 0;
+    globe->m_blk[2] = 0;
+    globe->m_blk[3] = 0;
+    globe->m_blk[4] = 0;
+    globe->m_blk[5] = 0;
+    globe->m_blk[6] = 0;
+    globe->m_blk[7] = 0;
+    globe->m_blk[8] = 0;
     mgr->m_carView.Init();
-    w = m + 0xa60;
-    FeRegisterWidget(w, 1);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x10) = 0;
-    w = m + 0xa7c;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x18) = 0;
-    w = m + 0x4160;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0x864) = 0;
-    *(int *)(w + 0x860) = 0;
-    *(int *)(w + 0x868) = 0;
+    CB3EventFinishedComponent *eventFinished = &mgr->m_eventFinished;
+    FeRegisterWidget(eventFinished, 1);
+    eventFinished->m_spriteA = 0;
+    eventFinished->m_root = 0;
+    eventFinished->m_spriteB = 0;
+    CB3PromptBarComponent *promptBar = &mgr->m_promptBar;
+    FeRegisterWidget(promptBar, 2);
+    promptBar->m_upperPanel = 0;
+    promptBar->m_upperPanelCopy = 0;
+    promptBar->m_lowerPanel = 0;
+    promptBar->m_root = 0;
+    CB3ChatDisplayComponent *chatDisplay = &mgr->m_chatDisplay;
+    FeRegisterWidget(chatDisplay, 2);
+    chatDisplay->m_panel = 0;
+    chatDisplay->m_tableSprite = 0;
+    chatDisplay->m_root = 0;
     mgr->m_carousel.Init();
-    w = m + 0xa98;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x18) = 0;
+    CB3HeadingComponent *heading = &mgr->m_heading;
+    FeRegisterWidget(heading, 3);
+    heading->m_text = 0;
+    heading->m_backdrop = 0;
+    heading->m_icon = 0;
+    heading->m_textNode = 0;
     mgr->m_tabbedDisplay.Init();
-    w = m + 0x6ed0;
-    FeRegisterWidget(w, 1);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x18) = 0;
+    CB3ImageRowComponent *imageRow = &mgr->m_imageRow;
+    FeRegisterWidget(imageRow, 1);
+    imageRow->m_sprites[0] = 0;
+    imageRow->m_sprites[1] = 0;
+    imageRow->m_sprites[2] = 0;
+    imageRow->m_sprites[3] = 0;
     mgr->m_vSelect.Init();
     mgr->m_scrollVSelect.Init();
     mgr->m_vOptionsSelect.Init();
-    FeRegisterWidget(m + 0xce8, 1);
-    w = m + 0xd08;
-    FeRegisterWidget(w, 1);
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x20) = 0;
-    *(int *)(w + 0x18) = 0;
-    *(int *)(w + 0x1c) = 0;
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    FeRegisterWidget(m + 0xf08, 2);
-    w = m + 0xe38;
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    FeRegisterWidget(w, 1);
+    FeRegisterWidget(&mgr->m_itemName, 1);
+    CB3HelpBarComponent *helpBar = &mgr->m_helpBar;
+    FeRegisterWidget(helpBar, 1);
+    helpBar->m_sprites[0] = 0;
+    helpBar->m_sprites[3] = 0;
+    helpBar->m_sprites[1] = 0;
+    helpBar->m_sprites[2] = 0;
+    helpBar->Raw<int>(0x0C) = 0;
+    helpBar->Raw<int>(0x10) = 0;
+    FeRegisterWidget(&mgr->m_loadingBar, 2);
+    CB3VListComponent *vList = &mgr->m_vList;
+    vList->m_count = 0;
+    vList->m_10 = 0;
+    FeRegisterWidget(vList, 1);
     mgr->m_connectionAnimation.Init();
-    w = m + 0x68f0;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0x88) = 0;
-    *(int *)(w + 0x8c) = 0;
-    w = m + 0x49d0;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0xc) = 0;
-    w = m + 0x4a10;
-    FeRegisterWidget(w, 1);
-    *(int *)(w + 0x14) = 0;
-    w = m + 0x5a80;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0x30) = 0;
-    w = m + 0x4bf0;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0xe70) = 0;
-    *(int *)(w + 0xe6c) = 0;
-    w = m + 0x4a30;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0x30) = 0;
-    *(int *)(w + 0x34) = 0;
-    w = m + 0x4a70;
-    *(int *)(w + 0x18) = 0;
-    *(int *)(w + 0x1c) = 0;
-    FeRegisterWidget(w, 2);
-    FeRegisterWidget(m + 0x6078, 1);
+    CB3ProfileMessageBoxComponent *profileMessageBox = &mgr->m_profileMessageBox;
+    FeRegisterWidget(profileMessageBox, 2);
+    profileMessageBox->Raw<int>(0x88) = 0;
+    profileMessageBox->Raw<int>(0x8C) = 0;
+    CB3TableComponent *table = &mgr->m_table;
+    FeRegisterWidget(table, 2);
+    table->m_text = 0;
+    CB3TableSelectComponent *tableSelect = &mgr->m_tableSelect;
+    FeRegisterWidget(tableSelect, 1);
+    tableSelect->Raw<int>(0x14) = 0;
+    CB3BuddyReadMailComponent *buddyReadMail = &mgr->m_buddyReadMail;
+    FeRegisterWidget(buddyReadMail, 3);
+    buddyReadMail->m_30 = 0;
+    CB3BuddyDisplayComponent *buddyDisplay = &mgr->m_buddyDisplay;
+    FeRegisterWidget(buddyDisplay, 3);
+    buddyDisplay->m_panel = 0;
+    buddyDisplay->m_tableSprite = 0;
+    CB3TextComponent *text = &mgr->m_text;
+    FeRegisterWidget(text, 2);
+    text->Raw<int>(0x30) = 0;
+    text->Raw<int>(0x34) = 0;
+    CB3PageTextComponent *pageText = &mgr->m_pageText;
+    pageText->m_text = 0;
+    pageText->m_clip = 0;
+    FeRegisterWidget(pageText, 2);
+    FeRegisterWidget(&mgr->m_scrollBar, 1);
     mgr->m_eventSummary.Init();
     mgr->m_carStats.Init();
-    w = m + 0x6548;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0xd4) = 1;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x1c) = 0;
-    *(int *)(w + 0x28) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x20) = 0;
-    *(int *)(w + 0x2c) = 0;
-    *(int *)(w + 0x18) = 0;
-    *(int *)(w + 0x24) = 0;
-    *(int *)(w + 0x30) = 0;
+    CB3ProgressComponent *progress = &mgr->m_progress;
+    FeRegisterWidget(progress, 3);
+    progress->m_current = 1;
+    progress->m_darkFields[0] = 0;
+    progress->m_topLines[0] = 0;
+    progress->m_bottomLines[0] = 0;
+    progress->m_darkFields[1] = 0;
+    progress->m_topLines[1] = 0;
+    progress->m_bottomLines[1] = 0;
+    progress->m_darkFields[2] = 0;
+    progress->m_topLines[2] = 0;
+    progress->m_bottomLines[2] = 0;
     mgr->m_postEvent.Init();
-    w = m + 0x5d20;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x18) = 0;
-    w = m + 0xf40;
-    FeRegisterWidget(w, 3);
-    *(int *)(w + 0x48) = 0;
-    *(int *)(w + 0x4c) = 0;
-    w = m + 0x4ad0;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x18) = 0;
-    *(int *)(w + 0x1c) = 0;
-    *(int *)(w + 0x20) = 0;
-    *(int *)(w + 0x24) = 0;
-    *(int *)(w + 0x28) = 0;
-    FeRegisterWidget(m + 0x4aa0, 2);
-    w = m + 0x4aa0;
-    *(int *)(w + 0x18) = 0;
-    *(int *)(w + 0x20) = 0;
-    *(int *)(w + 0x24) = 0;
-    *(int *)(w + 0x1c) = 0;
-    *(int *)(w + 0x28) = 0;
-    *(int *)(w + 0x2c) = 0;
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    w = m + 0x5b3c;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0xc) = 0;
-    *(int *)(w + 0x10) = 0;
-    *(int *)(w + 0x14) = 0;
-    *(int *)(w + 0x18) = 0;
+    CB3RewardImageComponent *rewardImage = &mgr->m_rewardImage;
+    FeRegisterWidget(rewardImage, 2);
+    rewardImage->m_text = 0;
+    rewardImage->m_image = 0;
+    rewardImage->Raw<int>(0x18) = 0;
+    CB3OnScreenKeyboardComponent *keyboard = &mgr->m_onScreenKeyboard;
+    FeRegisterWidget(keyboard, 3);
+    keyboard->m_panel = 0;
+    keyboard->m_tableSprite = 0;
+    CB3TitleScreenComponent *titleScreen = &mgr->m_titleScreen;
+    FeRegisterWidget(titleScreen, 2);
+    titleScreen->m_root0 = 0;
+    titleScreen->m_root1 = 0;
+    titleScreen->m_criterionText = 0;
+    titleScreen->m_eaText = 0;
+    titleScreen->m_promptText = 0;
+    titleScreen->m_bottomTextLeft = 0;
+    titleScreen->m_bottomTextRight = 0;
+    titleScreen->m_logo = 0;
+    FeRegisterWidget(&mgr->m_tip, 2);
+    CB3TipComponent *tip = &mgr->m_tip; // must stand here, after the call
+    tip->m_lines.first = 0;
+    tip->m_pairs[0].first = 0;
+    tip->m_pairs[0].second = 0;
+    tip->m_lines.second = 0;
+    tip->m_pairs[1].first = 0;
+    tip->m_pairs[1].second = 0;
+    tip->m_title = 0;
+    tip->m_bar = 0;
+    tip->m_cap = 0;
+    CB3ReplaySymbolComponent *replaySymbol = &mgr->m_replaySymbol;
+    FeRegisterWidget(replaySymbol, 2);
+    replaySymbol->m_iconA = 0;
+    replaySymbol->m_iconB = 0;
+    replaySymbol->m_barA = 0;
+    replaySymbol->m_barB = 0;
     mgr->m_prompts.Init();
-    FeRegisterWidget(m + 0x6468, 2);
-    FeRegisterWidget(m + 0x6828, 1);
-    FeRegisterWidget(m + 0x6868, 2);
-    w = m + 0x6ef0;
-    FeRegisterWidget(w, 1);
-    *(int *)(w + 0x680) = 0;
-    *(int *)(w + 0x684) = 0;
-    *(int *)(w + 0x688) = 0;
-    w = m + 0x7634;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0x18) = 0;
-    w = m + 0xe70;
-    FeRegisterWidget(w, 2);
-    *(int *)(w + 0x80) = 0;
-    *(int *)(w + 0x84) = 0;
+    FeRegisterWidget(&mgr->m_aftermath, 2);
+    FeRegisterWidget(&mgr->m_multiplayerWins, 1);
+    FeRegisterWidget(&mgr->m_awardText, 2);
+    CB3HSelectComponent *hSelect = &mgr->m_hSelect;
+    FeRegisterWidget(hSelect, 1);
+    hSelect->m_left = 0;
+    hSelect->m_right = 0;
+    hSelect->m_name = 0;
+    CB3PassCodeComponent *passCode = &mgr->m_passCode;
+    FeRegisterWidget(passCode, 2);
+    passCode->m_panel = 0;
+    CB3MessageBoxComponent *messageBox = &mgr->m_messageBox;
+    FeRegisterWidget(messageBox, 2);
+    messageBox->Raw<int>(0x80) = 0;
+    messageBox->Raw<int>(0x84) = 0;
     mgr->m_controllerRemoved.Init();
 }
-
-// The session object's slot 6 (see CTask in gamemodes/task.h): the lap/round count.
-struct CSessionIface
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5();
-    virtual int  S6();
-};
 
 // FUNCTION: 0x00060dc0
 // Fills in the load screen block's lap/progress counters (current, total, flags) and layout offsets.
@@ -329,10 +318,9 @@ void FillCrashPartyResults(CFrontEndRequest *block)
 {
     block->m_canReplay = true;
     if (block->m_online) {
-        CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+        CB3StageLogic *mode = g_game.current->mode;
         block->m_round = (signed char)mode->GetNumRoundsPlayed();
-        CSessionIface *session = (CSessionIface *)g_session;
-        signed char total = (signed char)session->S6();
+        signed char total = (signed char)g_game.current->GetLapCount();
         block->m_numRounds = total;
         block->m_roundOver = true;
         block->m_moreRounds = block->m_round < total;
@@ -390,20 +378,19 @@ void FillCrashResults(CFrontEndRequest *block)
         }
     }
 }
-void FillOnlineTeamResult(char *table);
 
 // FUNCTION: 0x00060f60
 // Result layout of the versus/online block: how the local score compares with the other side picks the
 // flags (m_wins[0]/m_wins[1], added to g_game's win counters) and, offline with one side done, the state byte.
 void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 {
-    char *opponentPool = 0;
+    char *opponentResult = 0;           // the racer's result (CRacer +0x16D0)
     block->m_statRows = 0x70;
     if (block->m_online) {
         int localId = -1;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
-                localId = *(int *)((char *)g_netSession.m_players[i] + 8);
+                localId = g_netSession.m_players[i]->id;
         }
         int slot = 0;
         for (; slot < g_netSession.m_numSlots; slot++) {
@@ -413,10 +400,10 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
         if (block->m_teams)
             block->m_statRows = 0x170;
     } else {
-        opponentPool = (char *)&g_raceState.racerPool[1] + 0x16D0;
+        opponentResult = (char *)&g_raceState.racerPool[1] + 0x16D0;
         if (!block->m_teams) {
             int myScore = g_localCrashScore;
-            int theirScore = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            int theirScore = g_raceState.racerPool[1].progress.score;
             if (myScore > theirScore) {
                 block->m_wins[0] = 1;
                 block->m_wins[1] = 0;
@@ -442,10 +429,10 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
     if (block->m_online) {
         if (!block->m_moreRounds) {
             block->m_titleStyle = 0xD;
-            FillOnlineTeamResult((char *)block);
+            FillOnlineTeamResult(block);
         }
     } else {
-        int theirScore = *(int *)(opponentPool + 0x98);
+        int theirScore = *(int *)(opponentResult + 0x98);   // the same as progress.score
         if (g_localCrashScore > theirScore)
             block->m_titleStyle = 0xB;
         else
@@ -498,9 +485,9 @@ void FillLapResults(CFrontEndRequest *screen)
         float bestTime = FLT_MAX;
         screen->m_statsTextId = 0x9B1;
         CgsID track = *(CgsID *)&g_raceState.f0c;
-        char *trackRecord = (char *)&g_progress + FindTrackIndex(track) * 0x230;
+        STrackRecords *trackRecord = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (trackRecord)
-            bestTime = *(float *)(trackRecord + 0x88);
+            bestTime = *(float *)&trackRecord->tables[0].rows[4].value;
         if (bestTime > *(float *)((char *)&g_raceState.racerPool[0] + 0x170C)) {
             headingId = 0x346;
             captionId = 0x348;
@@ -522,8 +509,8 @@ void FillLapResults(CFrontEndRequest *screen)
 void FillGrandPrixResults(CFrontEndRequest *block)
 {
     block->m_roundOver = true;
-    block->m_round = *(signed char *)&g_game.series.stage + 1;
-    int stageCount = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x38);
+    block->m_round = (signed char)g_series.m_stage + 1;
+    int stageCount = g_series.m_info->numStages;
     block->m_numRounds = stageCount;
     block->m_moreRounds = block->m_round < block->m_numRounds;
     block->m_recordRows = 0xD;
@@ -547,16 +534,16 @@ void FillGrandPrixResults(CFrontEndRequest *block)
         block->m_statsTextId = 0x9BB;
     } else {
         int racerCount = g_raceState.numRacers;
-        int firstUnfinished = 0;
+        int seriesPlace = 0;
         block->m_statsTextId = 0x9B8;
         block->m_resultTextId = 0x371;
         block->m_promptRows = 1;
         block->m_statRows = 9;
-        for (; firstUnfinished < racerCount; firstUnfinished++) {
-            if (!*((unsigned char *)&g_game.series + 0x44 + firstUnfinished))
+        for (; seriesPlace < racerCount; seriesPlace++) {
+            if (!g_series.m_order[seriesPlace])     // racer 0 is the player
                 break;
         }
-        switch (firstUnfinished) {
+        switch (seriesPlace) {
         case 0:
             block->m_seriesMedal = 0;
             break;
@@ -570,7 +557,7 @@ void FillGrandPrixResults(CFrontEndRequest *block)
             block->m_seriesMedal = 3;
             break;
         }
-        block->m_placeTextId = firstUnfinished + 0x30D;
+        block->m_placeTextId = seriesPlace + 0x30D;
         block->m_titleStyle = 3;
     }
     if (titleId < 0xF90)
@@ -731,9 +718,9 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
         {
             int i = 0;
             while (i < g_raceState.numRacers) {
-                char *r = (char *) g_raceState.racers[i];
-                if (*(char *)(r + 0x1170) == 0) {
-                    if (*(int *)(r + 0x16D8) == 0) {
+                CRacer *r = g_raceState.racers[i];
+                if (!r->progress.finished) {
+                    if (*(int *)((char *)r + 0x16D8) == 0) {
                         allDone = false;
                     }
                 }
@@ -854,9 +841,9 @@ void FillRoadRageResults(CFrontEndRequest *block)
     } else {
         int bestRecord = 0x7FFFFFFF;
         CgsID track = *(CgsID *)&g_raceState.f0c;
-        char *record = (char *)&g_progress + FindTrackIndex(track) * 0x230;
+        STrackRecords *record = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (record)
-            bestRecord = *(int *)(record + 0x114);
+            bestRecord = record->tables[1].rows[4].value;
         if (*(int *)((char *)&g_raceState.racerPool[0] + 0x1738) > bestRecord) {
             headingId = 0x337;
             captionId = 0x339;
@@ -1136,12 +1123,18 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
     }
 }
 
+// The rules objects of the crash events with teams and with two players (the names of game/eventrecords.cpp).
+#define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
+#define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
+
 static inline bool IsTeamModeSession_61E40()
 {
-    if (!g_session)
+    if (!g_game.current)
         return false;
-    char *m = *(char **)((char *)g_session + 0x1B8);
-    if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
+    CB3StageLogic *m = g_game.current->mode;
+    if (m == &g_teamCrashLogic || m == &g_crashRules2P || m == (CB3StageLogic *)g_modeA)
         return true;
     return false;
 }
@@ -1150,16 +1143,16 @@ static inline bool IsTeamModeSession_61E40()
 // Caches session-dependent flags in the request block.
 void CFrontEndRequest::CacheSessionFlags()
 {
-    CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
-    m_inSeries = *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series;
-    m_twoPlayers = ((g_session && (void *)g_session == (void *)&g_special) || mode->IsCooperative() || mode->IsCrashBattle()) ? 1 : 0;
+    CB3StageLogic *mode = g_game.current->mode;
+    m_inSeries = g_game.current->owner == (CTask *)&g_game.series;
+    m_twoPlayers = ((g_game.current && g_game.current == &g_special) || mode->IsCooperative() || mode->IsCrashBattle()) ? 1 : 0;
     m_online = g_onlineStage;
     m_onlinePending = m_online;
     bool b;
-    if (!g_session)
+    if (!g_game.current)
         b = false;
     else {
-        CB3StageLogic *gm = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+        CB3StageLogic *gm = g_game.current->mode;
         if (!gm)
             b = false;
         else
@@ -1171,23 +1164,23 @@ void CFrontEndRequest::CacheSessionFlags()
 }
 
 // FUNCTION: 0x00061f20
-// Net game: when the table's state byte is 0xD and its flags are set, the state becomes 0xB, 10 or
-// 12 by comparing the local racer's counter with the last known player's slot. `table` is the request.
-void FillOnlineTeamResult(char *table)
+// The title of an online crash event for two (style 13 until now): won, lost or a draw, by comparing the local racer's
+// score with the other player's, once the mode has all results.
+void FillOnlineTeamResult(CFrontEndRequest *request)
 {
-    if (table[0xDF] == 0xD && table[0xD8] && !table[0xD7] && table[0xD5]) {
+    if (request->m_titleStyle == 13 && request->m_crashEvent && !request->m_crashParty && request->m_twoPlayers) {
         int id = -1;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
-                id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                id = g_netSession.m_players[i]->id;
         }
         SNetSlot *slot = g_netSession.FindSlot(id);
-        if (slot && *((char *)*(void **)((char *)g_session + 0x1B8) + 0x73)) {
-            int other = *(int *)((char *)slot + 0x40);
+        if (slot && ((CModeCStates *)g_game.current->mode)->m_73) {
+            int other = slot->crashTotal;
             if (g_localCrashScore > other)
-                table[0xDF] = 0xB;
+                request->m_titleStyle = 11;
             else
-                table[0xDF] = (g_localCrashScore < other) ? 12 : 10;
+                request->m_titleStyle = (g_localCrashScore < other) ? 12 : 10;
         }
     }
 }
@@ -1200,9 +1193,6 @@ void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID c
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
-#define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
-#define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
@@ -1239,8 +1229,8 @@ void __stdcall OnRaceFinished(const void *request)
         break;
     case 1:
         if (req->m_inSeries) {
-            int t = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x30);
-            switch (t) {
+            int seriesKind = g_series.m_info->kind;
+            switch (seriesKind) {
             case 1:
                 FillRaceResults(req);
                 break;

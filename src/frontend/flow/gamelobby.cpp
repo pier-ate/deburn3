@@ -273,10 +273,10 @@ void CLobbyFlowState::ApplyHostResult(int result)
             }
         } else {
             m_done = 1;
-            void *staged = &g_screenMgr.m_carSelect;
-            g_onlineCarId = FieldAt<int>(staged, 8);
-            g_onlineCarIdHi = FieldAt<int>(staged, 0xC);
-            g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
+            CB3CarSelectPage *staged = &g_screenMgr.m_carSelect;
+            g_onlineCarId = ((SCarId &)staged->m_car).lo;
+            g_onlineCarIdHi = ((SCarId &)staged->m_car).hi;
+            g_tourRaceArgs[0] = staged->m_colour;
             SLobbyGameParams *p = &scr->m_params;
             g_netSession.m_lobby.GetGameParams(p);
             p->m_params[0] = g_onlineCarId;
@@ -475,7 +475,7 @@ show:
         isTeam = true;
     else
         isTeam = false;
-    CarShow().m_phase = 0;
+    CarShow().m_player = 0;
     // The flag: the first player's car id (0x463B70, 64 bits) is set.
     ::OpenCarShow(&CarShow(), g_listClassOfCategory[cls], owner, isTeam, 1, *(CgsID *)&g_onlineCarId != 0, 0, 0);
 }

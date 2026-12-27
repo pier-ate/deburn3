@@ -33,9 +33,9 @@
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63 (g_eventRequest+0x173)
 
-// The car the car-selection screen shows (g_screenMgr.m_carSelect +0x08) and its colour (+0x28).
-static inline CgsID &CarShowCar() { return *(CgsID *)((char *)&g_screenMgr.m_carSelect + 8); }
-static inline int &CarShowColour() { return *(int *)((char *)&g_screenMgr.m_carSelect + 0x28); }
+// The car chosen on the car selection screen and its colour.
+static inline CgsID &CarShowCar() { return g_screenMgr.m_carSelect.m_car; }
+static inline int &CarShowColour() { return g_screenMgr.m_carSelect.m_colour; }
 static inline CgsID &EventCar(int i) { return *(CgsID *)&EventView().m_cars[i]; }
 
 // The class used for the random opponents: GetVehicleClass, with class 5 split by the car on show (it tests the
@@ -196,7 +196,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 void CB3CarSelectState::ShowCar(CgsID car, int colour)
 {
     CgsID owner = 0;
-    CarShow().m_phase = 0;
+    CarShow().m_player = 0;
     switch (EventView().m_mode) {
     case 0:
         if (g_fe_463C08 && g_fe_463C08->type == 2)
@@ -204,7 +204,7 @@ void CB3CarSelectState::ShowCar(CgsID car, int colour)
         break;
     case 2:
         if (EventView().m_rules[1] != 4 || g_tourPairs)
-            CarShow().m_phase = EventView().m_slot % 2;
+            CarShow().m_player = EventView().m_slot % 2;
         break;
     }
     bool flag = !(EventView().m_mode == 3 && EventView().m_rules[2] == 1);

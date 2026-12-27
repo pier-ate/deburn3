@@ -20,12 +20,9 @@ bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 
 bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
 // 0xE54F0 is the member CB3PostEventComponent::PrepareSeriesStandings (this=EDI).
 bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
-void FillOnlineTeamResult(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
-void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
-
-// The menu-state block at 0x463C78 (see offlinemodes.h g_raceRequest).
 #include "frontend/frontendrequest.h"
-#define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
+void FillOnlineTeamResult(CFrontEndRequest *request);        // 0x61F20 (request=EBX; src/frontend/loadscreen.cpp)
+void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
 // 0x892F0: sort comparator of two list records (a flag byte at +0x00, a float key at +0x08).
 struct SSortRecord

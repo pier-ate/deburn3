@@ -163,7 +163,7 @@ void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
 void RefreshLateResults()
 {
     RefreshMissingResults(&g_widgetMgr.m_postEvent);
-    FillOnlineTeamResult(g_raceRequest);
+    FillOnlineTeamResult(&g_frontEndRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 

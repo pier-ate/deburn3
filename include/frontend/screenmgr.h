@@ -1123,10 +1123,21 @@ public:
     void Update();
     void Release();
     void RefreshPrompts();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
-    char  m_04[0x10 - 0x04];
-    unsigned __int64 m_id;                        // +0x10 (0 = none)
-    char  m_18[0x35 - 0x18];
-    bool  m_35;                         // +0x35 the help text is stale
+
+    enum { CLASS_ALL = 9 };             // m_class: the cars of all classes
+
+    int   m_04;                         // not used by the code that is known
+    CgsID m_car;                        // +0x08 the car chosen (0 = none)
+    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): the car of a lobby slot
+    int   m_player;                     // +0x18 local player who chooses (0 or 1)
+    int   m_class;                      // +0x1C car class to choose from
+    int   m_shownClass;                 // +0x20 class and place in it of the car last chosen: where the carousel starts
+    int   m_shownIndex;                 // +0x24
+    int   m_colour;                     // +0x28 colour of m_car
+    int   m_prompts;                    // +0x2C the prompts the screen opened with
+    int   m_numCars;                    // +0x30 cars in the carousel's page (0 = none: only back works)
+    bool  m_canGoBack;                  // +0x34
+    bool  m_helpStale;                  // +0x35 the help text is stale
     char  m_36[2];
 };
 typedef char CheckSize_C_vt_003AC044[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
