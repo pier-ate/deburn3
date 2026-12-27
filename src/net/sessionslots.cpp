@@ -159,7 +159,7 @@ void CNetSession::ResetSlots()
     for (int i = 0; i < NET_MAX_PLAYERS; i++) {
         SNetSlot *slot = &m_slots[i];
         slot->id = -1;
-        slot->m_04 = 0;
+        slot->name[0] = 0;
         // The four bytes must be cleared through one pointer; probably they are an array in the original.
         unsigned char *b = &slot->m_14;
         b[0] = 0;
@@ -200,7 +200,7 @@ void CNetSession::StartSendBurst()
 {
     for (int n = m_numPlayers, i = 0; i < n; i++) {
         if (m_players[i])
-            *((unsigned char *)m_players[i] + 0x4d79) = 3;   // player state byte (placeholder)
+            m_players[i]->m_sendBurst = 3;
     }
 }
 
@@ -214,7 +214,7 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
 // Leaves the online session screens (cdecl: unused, session); always succeeds.
 bool LeaveOnlineSession(int unused, CNetSession *session)
 {
-    CBuddyClient *buddy = (CBuddyClient *)((char *)session + 0x984C);
+    CBuddyClient *buddy = (CBuddyClient *)session->m_buddies;
     if (session->m_isHost) {
         buddy->Destroy();
         AbortLobbyRequest(session);

@@ -658,7 +658,7 @@ void AddMissingPlayers()
         if (!FindSlotInline(id)) {
             SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
             slot->id = p->m_id;
-            strncpy((char *)&slot->m_04, p->Name(), 0x10);
+            strncpy(slot->name, p->Name(), 0x10);
             slot->hasResult = 1;
             slot->m_14 = 1;
             slot->crashTotal = -1;

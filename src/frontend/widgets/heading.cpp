@@ -665,7 +665,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
             SNetSlot *slot = FeTitleFindSlot(id);
             const UTF16 *fmt = g_textBank->strings[752];
             s.name = 0;
-            Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
+            Utf8ToUnicode(slot->name, s.empty, 30);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else {
             WStrCopy(buf, g_textBank->strings[2569]);

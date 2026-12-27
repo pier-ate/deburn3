@@ -1789,7 +1789,7 @@ void CNetPlayer::SendCarPose()
     tail.shunted = m_eventShunted;
     tail.crashBreaker = m_eventCrashBreaker;
     tail.scoreStealer = m_eventScoreStealer;
-    tail.inactive = NRAW(unsigned char, &LOCAL_RACER, 0x19a8) == 0;
+    tail.inactive = *(unsigned char *)&LOCAL_RACER.progress.active == 0;
     tail.racerSlot = ((CRacer *)m_race)->progress.slot;
     int len;
     if (gate) {
@@ -2071,12 +2071,12 @@ struct SLocalSlotView { char pad[0x13F4]; char *m_racer; };
 
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
-// The race object's byte at +0x19A8 (inlined accessors).
-static inline bool NetRaceFlag(CNetVObj *race) { return *((char *)race + 0x19a8) != 0; }
+// Whether the racer takes part (inlined accessors).
+static inline bool NetRaceFlag(CNetVObj *race) { return *(char *)&((CRacer *)race)->progress.active != 0; }
 static inline void NetRaceSetFlag(CNetVObj *race, bool on)
 {
-    if (*((bool *)race + 0x19a8) != on) {
-        *((bool *)race + 0x19a8) = on;
+    if (((CRacer *)race)->progress.active != on) {
+        ((CRacer *)race)->progress.active = on;
         race->S08(on);
     }
 }
@@ -2174,7 +2174,7 @@ void ClearPlayerLive(CNetPlayer *p)
 {
 #define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
     if (g_onlineMenus) {
-        unsigned char *b = (unsigned char *)p + 0x4b0;
+        unsigned char *b = (unsigned char *)&p->m_live;
         if (*b) {
             *b = 0;
             p->m_lookupState = 0;
@@ -2798,7 +2798,7 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
 // Posts the snapshot message (type 0x12): the 0x60-byte snapshot header goes to +0x10.
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)
 {
-    memcpy((char *)m + 0x10, snap, 0x60);
+    memcpy(m + 1, snap, 0x60);
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)
         clock = 0;
