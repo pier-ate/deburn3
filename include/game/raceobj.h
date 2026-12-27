@@ -53,7 +53,8 @@ struct CEventInfo
 // of its data only, so that CB3Game does not need the class; comparisons with CLink::owner cast its address.
 struct CSeriesView
 {
-    char        pad[0xC];               // vptr, m_04, m_info
+    char        pad[8];                 // vptr, m_04
+    struct CSeriesInfo *info;           // +0x08 (0x4D5218) CB3ChampionshipChallenge::m_info
     CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_event
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
     char        pad14[0x50 - 0x14];
@@ -115,11 +116,33 @@ struct CB3Game
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
     bool        b2CE62;                 // 0x2CE62
-    // Also inside this range, as IN_OBJECT macros of game/eventrequest.h: g_tracker (0x2D0F0, 0x004D4290), g_crashSetup1P
-    // (0x2D430, 0x004D45D0) and g_onlineSetup (0x2D7C8, 0x004D4968). g_special (CLink, 0x004D4798) is crashSetup2P's address.
-    char        pad2CE63[0x2D5F8 - 0x2CE63];
+    char        pad2CE63[5];
+    // The program's tasks, then the rules of the game modes, then the challenges. Only their place is declared: other files
+    // reach them by IN_OBJECT macros (g_frontEnd, g_tracker, g_onlineSetup, g_singleRaceLogic ...). g_special (CLink,
+    // 0x004D4798) is crashSetup2P's address.
+    char        frontEnd[0x2D0F0 - 0x2CE68];            // 0x2CE68 CB3FrontEnd
+    char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_tracker, g_carViewerStage)
+    char        crashSetup1P[0x2D5F8 - 0x2D430];        // 0x2D430 the race of one player
     CRaceSetup  crashSetup2P;           // 0x2D5F8 (0x004D4798) two-player team-crash set-up
-    char        pad2D7B8[0x2e070 - 0x2D5F8 - sizeof(CRaceSetup)];
+    char        pad2D7B8[0x2D7C8 - 0x2D5F8 - sizeof(CRaceSetup)];
+    char        onlineSetup[0x2D9A0 - 0x2D7C8];         // 0x2D7C8 CB3OnlineStage
+    char        singleRaceLogic[0x2D9EC - 0x2D9A0];     // 0x2D9A0
+    char        burningLapLogic[0x2DA38 - 0x2D9EC];     // 0x2D9EC
+    char        lapEliminatorLogic[0x2DA88 - 0x2DA38];  // 0x2DA38
+    char        roadRageLogic[0x2DAFC - 0x2DA88];       // 0x2DA88
+    char        singleCrashLogic[0x2DB54 - 0x2DAFC];    // 0x2DAFC
+    char        teamCrashLogic[0x2DBAC - 0x2DB54];      // 0x2DB54 crash with two players at once
+    char        modeNoGoalsB[0x2DC04 - 0x2DBAC];        // 0x2DBAC g_modeNoGoalsB
+    char        crashRules2P[0x2DC5C - 0x2DC04];        // 0x2DC04 crash with two controllers in turn
+    char        crashBattleLogic[0x2DCB4 - 0x2DC5C];    // 0x2DC5C
+    char        race2PLogic[0x2DD00 - 0x2DCB4];         // 0x2DCB4
+    char        roadRage2PLogic[0x2DD74 - 0x2DD00];     // 0x2DD00
+    char        onlineRules0[0x2DDD8 - 0x2DD74];        // 0x2DD74 by the rule number of SetupOnlineRace 0x5FD30
+    char        onlineRules1[0x2DE5C - 0x2DDD8];        // 0x2DDD8
+    char        onlineCoOpCrash[0x2DED0 - 0x2DE5C];     // 0x2DE5C
+    char        onlineCompCrash[0x2DF44 - 0x2DED0];     // 0x2DED0
+    char        onlineTurnCrash[0x2E068 - 0x2DF44];     // 0x2DF44
+    char        singleChallenge[8];                     // 0x2E068 CB3SingleChallenge (g_singleRace)
     CSeriesView series;                 // 0x2e070 (0x004D5210)
     char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSeriesView)];
     CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
@@ -128,7 +151,9 @@ struct CB3Game
     char        pad2E189[3];
     void       *textBank;               // 0x2e18c g_textBank's file (Data/Global??.bin)
     void       *headBank;               // 0x2e190 Data/Head??.bin
-    char        pad2E194[0x2e1d0 - 0x2e194];
+    char        pad2E194[0x2e1c8 - 0x2e194];
+    int         netStampJumped;         // 0x2e1c8 set to 1 when a network player's stamp jumps by more than 4; no reader known
+    char        pad2E1CC[4];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
     CB3FrontEnd  *thing;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
     bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
@@ -193,6 +218,8 @@ struct CB3Game
 typedef char CRaceObj_check_input[((unsigned)&((CB3Game *)0)->input == 0x706C) ? 1 : -1];
 typedef char CRaceObj_check_slot1[((unsigned)&((CB3Game *)0)->slot1Active == 0x28974) ? 1 : -1];
 typedef char CRaceObj_check_trackList[((unsigned)&((CB3Game *)0)->trackList == 0x2BE60) ? 1 : -1];
+typedef char CRaceObj_check_singleRaceLogic[((unsigned)&((CB3Game *)0)->singleRaceLogic == 0x2D9A0) ? 1 : -1];
+typedef char CRaceObj_check_singleChallenge[((unsigned)&((CB3Game *)0)->singleChallenge == 0x2E068) ? 1 : -1];
 typedef char CRaceObj_check_b2CE62[((unsigned)&((CB3Game *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
 typedef char CRaceObj_check_setup2P[((unsigned)&((CB3Game *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
 typedef char CRaceObj_check_series[((unsigned)&((CB3Game *)0)->series == 0x2E070) ? 1 : -1];

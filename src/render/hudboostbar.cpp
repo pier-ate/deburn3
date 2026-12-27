@@ -1707,7 +1707,7 @@ update:
 // its parameters in the whole program.
 static __forceinline void BoostMessageCue(float volume)
 {
-    g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
 }
 // FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z
 // Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),

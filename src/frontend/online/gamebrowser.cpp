@@ -572,9 +572,9 @@ static __forceinline void JoinPlayBack()
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            JoinSfxPlay(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
         else
-            JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            JoinSfxPlay(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
     }
 }
 static __forceinline void JoinSfxMove() { g_sfx.PlayVertical(); }
@@ -630,10 +630,10 @@ void CB3OnlineOptimatchMenuPage::Update()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled) {
-                    JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                     return;             // must stay, though there is nothing left to skip
                 }
-                JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                JoinSfxPlay(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -675,9 +675,9 @@ void CB3OnlineOptimatchMenuPage::Update()
                 g_sfx.m_backStarted = true;
                 // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with case 1's.
                 if (g_sfx.m_enabled)
-                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }

@@ -98,7 +98,7 @@ void CB3OnlineTurnBasedCrashLogic::Construct()
     m_state = 0;
     ResetState();
     CModeCRun::m_state = 0;
-    m_64 = 0;
+    m_modelBuffer2 = 0;
 }
 
 // FUNCTION: 0x0002b5e0
@@ -107,8 +107,8 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
     m_state = 1;
     if (CModeCRun::m_state == 0)
         CModeCRun::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_crashCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
-    if (m_64 == 0)
-        m_64 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_crashCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);
+    if (m_modelBuffer2 == 0)
+        m_modelBuffer2 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_crashCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);
     ClearFlags();
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
@@ -335,7 +335,7 @@ void CB3OnlineTurnBasedCrashLogic::Release()
         g_memoryManager.m_raceCarModels[2].busy = 2;
     }
     CModeCRun::m_state = 0;
-    m_64 = 0;
+    m_modelBuffer2 = 0;
     m_state = 0;
     g_raceClockHeld = false;
     if (!g_racePaused && !g_raceClock.m_running) {

@@ -196,7 +196,7 @@ public:
 
     int   m_numRoundsPlayed;                                         // +0x64
     int   m_totalScore;                                         // +0x68
-    bool  m_hudWasHidden, m_clearUpRequested, m_6e, m_guestsReady, m_restartOrdered, m_messageDelivered, m_72, m_73;   // +0x6C..+0x73
+    bool  m_hudWasHidden, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_72, m_resultsSent;   // +0x6C..+0x73
 };
 typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
 
@@ -283,7 +283,7 @@ public:
     virtual bool IsAftermathPlaying();                              // 0x28440
     virtual int  GetHUDType();                                 // 0x00015640: 15 (gameobj)
     virtual int  GetTitleType();                              // 0x000156D0: 19 (gameobj)
-    virtual int  GetNumRoundsPlayed();                                 // 0x000156E0: m_64 (gameobj)
+    virtual int  GetNumRoundsPlayed();                                 // 0x000156E0: m_modelBuffer2 (gameobj)
     virtual int  GetOnlineGameModeType() { return 4; }                    // folded into 0x1F30D0, 0x29800
     virtual bool IsCrashBattle() { return true; }
 };
@@ -339,7 +339,7 @@ public:
     virtual bool IsTurnBased() { return true; }
 
     // +0x60: CModeCRun's m_state holds the lock taken in the status table here
-    int   m_64;                                         // +0x64
+    int   m_modelBuffer2;                                         // +0x64
     int   m_state;                                      // +0x68 (this mode's own state; hides the base's)
     int   m_numRoundsPlayed;                                         // +0x6C
     int   m_totalScore;                                         // +0x70

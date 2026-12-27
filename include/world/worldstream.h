@@ -51,7 +51,7 @@ struct SStreamBlock
     char  pad68[0xA0 - 0x68];
     int   collision;                         // +0xA0 offset, then pointer
     int   lightTable;                         // +0xA4 offset, then pointer
-    int   m_A8[2];                      // +0xA8 table header (FixupTable)
+    int   m_table[2];                      // +0xA8 table header (FixupTable)
 
     void Fixup(int count);                                      // 0x19D7A0 (this=ESI, count=EDI)
 };
@@ -67,7 +67,7 @@ struct SStreamSection
 struct SStreamIndex
 {
     char            pad00[0x34];
-    short           m_34;               // +0x34
+    short           m_tableCount;               // +0x34
     char            pad36[0x54 - 0x36];
     short           m_numSections;      // +0x54
     char            pad56[2];

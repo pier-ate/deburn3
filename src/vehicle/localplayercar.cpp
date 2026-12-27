@@ -1485,7 +1485,7 @@ void CVehicle::ActivateCrashBreaker()
         *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
         combo->m_showAward = true;
     }
-    g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 #pragma inline_depth()
 

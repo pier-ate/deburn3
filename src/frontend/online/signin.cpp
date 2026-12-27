@@ -182,9 +182,9 @@ bool CB3OnlineSignInPage::Activate()
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
     }
     return true;
 }
@@ -213,9 +213,9 @@ void CB3OnlineSignInPage::Update()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
         } else {
             PollUserState();
@@ -391,9 +391,9 @@ void CB3OnlineSignInPage::UpdateAccountList()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             break;
         }
@@ -535,9 +535,9 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
         }
         return;
@@ -582,9 +582,9 @@ void CB3OnlineSignInPage::PollErrorPrompt()
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -746,9 +746,9 @@ back:
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
         }
     }

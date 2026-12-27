@@ -251,7 +251,7 @@ struct SNetSlot
     int            id;              // +0x00 player id, -1 = free
     char           name[16];        // +0x04
     // +0x14 to +0x43: the player's score as it was sent (SPeerMsg, src/net/networkplayer.cpp)
-    unsigned char  m_14, finished, retired, playerFinished;     // +0x14
+    unsigned char  m_tag, finished, retired, playerFinished;     // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
     float          bestLapTime;            // +0x20

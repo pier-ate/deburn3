@@ -245,7 +245,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
     if (g_game.input.MenuLeft(0)) {
         w.SelectNextLeft();
     playBack:
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
     }
     if (g_game.input.MenuRight(0)) {
@@ -909,9 +909,9 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
             return;
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
         return;
     case LOBBYREQ_FAILED:
         lobby->m_failed = false;
@@ -925,9 +925,9 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
             return;
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
         return;
     default:
         return;
@@ -997,7 +997,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[6].pressed) {
-            g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
             w.Show(false, 0);
             CloseMenuWidget();
             ShowPlayerMenu();
@@ -1006,10 +1006,10 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
     }
     if (g_game.input.MenuLeft(0)) {
         w.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
         w.SelectNextRight();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         w.SelectNextUp();
         g_sfx.PlayKbMove();

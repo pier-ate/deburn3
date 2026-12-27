@@ -68,7 +68,7 @@ struct CB3EffectsManager
     char                streaks[24][0x100];                                                 // +0x90 CStreak (render/trails.h)
     struct SSparks { char pad0000[0xE114]; void *texture; char padE118[0xE150 - 0xE118]; };  // CSparkPool (render/sparkpool.h)
     SSparks             sparks[4];      // +0x1890
-    struct STrail { char pad00[0xEC]; int m_ec; };                                          // CTrail (render/trails.h)
+    struct STrail { char pad00[0xEC]; int texture; };                                          // CTrail (render/trails.h)
     STrail              trails[6];      // +0x39DD0
     char                skidMgr[1];     // +0x3A370 (CSkidMgr)
     char                pad3A371[0x5B9B0 - 0x3A371];

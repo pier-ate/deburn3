@@ -114,10 +114,10 @@ bool CBoostBar::Reset()
     m_self = this;
     m_speedBlur = 0.0f;
     m_blurStrength = 0.0f;
-    m_0c = 0.0f;
-    m_10 = 0.0f;
+    m_lateRamp = 0.0f;
+    m_boostRamp = 0.0f;
     m_flame = 0.0f;
-    m_20 = 0.0f;
+    m_onsetPulse = 0.0f;
     if (g_game.IsCrashMode())
         m_level = 2;
     return true;

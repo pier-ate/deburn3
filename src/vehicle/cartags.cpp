@@ -138,7 +138,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
         if (!self->progress.crashing && !self->progress.finishReason) {
             int n = g_raceState.numRacers;
             CVec4 camPos;
-            camPos = *(CVec4 *)((char *)g_graphicsManager.m_currentView->m_target + 0x30);
+            camPos = g_graphicsManager.m_currentView->m_target->m_placement.pos;
             float dist[kMaxRacers];
             int order[kMaxRacers];
             for (int i = 0; i < n; i++) {

@@ -26,7 +26,7 @@ void CRenderTarget::Create(int width, int height, int depth)
     m_camera = RwCameraCreate();
     m_frame  = RwFrameCreate();
     RwCameraSetFrame(m_camera, m_frame);
-    m_68 = 0;
+    m_target = 0;
     m_raster  = RwRasterCreate(width, height, depth, rwRASTERTYPECAMERA);
     m_zRaster = RwRasterCreate(width, height, 0, rwRASTERTYPEZBUFFER);
     m_camera->frameBuffer = m_raster;
@@ -49,7 +49,7 @@ void CRenderTarget::CreateFromRasters(RwRaster *raster, RwRaster *zRaster)
     m_camera = RwCameraCreate();
     m_frame  = RwFrameCreate();
     RwCameraSetFrame(m_camera, m_frame);
-    m_68 = 0;
+    m_target = 0;
     m_camera->frameBuffer = raster;
     m_camera->zBuffer     = zRaster;
     m_raster  = raster;

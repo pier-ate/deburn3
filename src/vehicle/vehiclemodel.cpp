@@ -1397,7 +1397,7 @@ void CB3RaceCar::Release()
         }
         if (v->m_model) {
             {
-#define OWN_DAMAGE ((SCarDamage *)((char *)this + 0x90))     // behind the racer's own SCarDefinition at +0x10
+#define OWN_DAMAGE ((SCarDamage *)((CRacer *)this)->damage)
                 ((CPartEffects *)&OWN_DAMAGE->fx)->Reset((CCarDef *)((CRacer *)this)->matrix, (CCarDamage *)OWN_DAMAGE);
 #undef OWN_DAMAGE
             }

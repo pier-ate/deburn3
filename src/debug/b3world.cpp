@@ -730,7 +730,7 @@ void ReleaseWorld(CB3World *mgr)
     for (int i = 0; i < 4; i++)
         g_effectsManager.sparks[i].texture = 0;
     for (int i = 0; i < 6; i++)
-        g_effectsManager.trails[i].m_ec = 0;
+        g_effectsManager.trails[i].texture = 0;
     g_hudManager.Shutdown();
     g_worldAudioMgr.Release();
 }
@@ -774,7 +774,7 @@ void DestructWorld(CB3World *mgr)
 struct SRaceEntityList                 // CB3World +0x12B79C
 {
     int   count;                        // +0x12B79C
-    int   m_7a0;
+    int   m_numPrepared;
     int   m_7a4;                        // +0x12B7A4
     char *list[6];                      // +0x12B7A8 the live entities (player cars, opponents, network cars)
     int   numA;                         // +0x12B7C0 player cars used

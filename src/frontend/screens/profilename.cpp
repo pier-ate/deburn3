@@ -76,10 +76,10 @@ void CB3MyBurnoutProfileRenamePage::Update()
         return;
     if (g_game.input.MenuLeft(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();

@@ -55,7 +55,7 @@ extern const float krSkyLevelY = 49.0f / 64.0f * krUnitScale;           // 0x006
 extern const float krHorizonNearV = 65.0f / 64.0f * krUnitScale;        // 0x0060E1C4 1.01562 one texel past the end
 
 // Sets up the sun flare (src/render/lensflare.cpp): p = the direction of the sun, a = its colour. The callers' locals have
-// each other's names: `colour` holds the direction (CEnvEntry::m_sunDir), `pos` the colour (CEnvironment::m_sunColour, w = m_30).
+// each other's names: `colour` holds the direction (CEnvEntry::m_sunDir), `pos` the colour (CEnvironment::m_sunColour, w = m_flareAlpha).
 void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 0x00032DC0 (render/flare.h)
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
@@ -342,7 +342,7 @@ void CEnvironment::SpawnFlareA()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_30;
+        pos.w = m_entries[m_entry].m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
         FlushFlareA();
@@ -357,7 +357,7 @@ void CEnvironment::SpawnFlareB()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_30;
+        pos.w = m_entries[m_entry].m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
         colour.y = g_flareGreenLift + colour.y;
@@ -395,7 +395,7 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.x = m_sunColour[0];
             pos.y = m_sunColour[1];
             pos.z = m_sunColour[2];
-            pos.w = m_entries[m_entry].m_30;
+            pos.w = m_entries[m_entry].m_flareAlpha;
             CVec4 colour = m_entries[m_entry].m_sunDir;
             SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
             FlushFlareB();
@@ -413,7 +413,7 @@ void CEnvironment::SpawnSunFlare()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_30;
+        pos.w = m_entries[m_entry].m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
     }

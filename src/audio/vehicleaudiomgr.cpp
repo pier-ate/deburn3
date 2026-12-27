@@ -126,15 +126,15 @@ void CSoundMgr::Init()
     config.m_numStreamVoices = 2;
     config.m_streamPieces = 4;
     IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
-    config.m_28 = g_soundEngineTable2;
-    config.m_2c = 2;
+    config.m_soundObject = g_soundEngineTable2;
+    config.m_mode = 2;
     config.m_surround = m_surround;
-    config.m_30 = 0x13;
-    config.m_34 = 0x14;
-    config.m_40 = 0x17;
-    config.m_44 = 0x18;
-    config.m_38 = 0x15;
-    config.m_3c = 0x16;
+    config.m_mix10 = 0x13;
+    config.m_mix14 = 0x14;
+    config.m_mix20 = 0x17;
+    config.m_mix24 = 0x18;
+    config.m_mix18 = 0x15;
+    config.m_mix1c = 0x16;
     config.m_fileDevice = g_fileDevice;
     config.m_numStreams = 2;
     config.m_streamMemory = TryAcquireInline(g_memoryManager.m_streamPool, g_memoryManager.mode);

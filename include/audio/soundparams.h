@@ -93,8 +93,8 @@ struct CSoundParams
     float          m_pitch;                // +0x20
     float          m_frequency;         // +0x24 (Hz; -1 = sound's own rate)
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
-    float          m_2c;
-    float          m_30;
+    float          m_channelPan;
+    float          m_gain;
     float          m_fadeTime;                // +0x34
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C

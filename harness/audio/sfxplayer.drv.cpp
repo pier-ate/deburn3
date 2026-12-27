@@ -82,7 +82,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     SelectStreamGroupLevels(g_streamSet);    // 0x13F82E (set=EAX)
     UpdateStreamGroupMask(g_audioPtr);       // 0x13EFF2 / 0x13F0AB (one push)
     g_sfx.Play(channel, id, vol, pitch, true, 0.0f);
-    g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
+    g_sfx.Play(g_sfx.m_gameBank, id, vol, pitch, false, 0.5f);
     g_sfx.PlayTakedownHit(0);
     g_sfx.PlayTakedownHit(g_level);
     g_sfx.Update();

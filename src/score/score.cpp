@@ -778,7 +778,7 @@ void __fastcall HandleNonFatalCollision(CRaceProgress *p, int arg)
             p->nonFatalHitTime = p->time;
         }
     }
-    int leader = ((CB3TrafficVehicle *)arg)->m_leader;      // a trailer counts as the car that tows it
+    int leader = (int)((CB3TrafficVehicle *)arg)->m_leader;     // a trailer counts as the car that tows it
     if (leader)
         arg = leader;
     unsigned char id = ((CB3TrafficVehicle *)arg)->m_index;
@@ -1505,7 +1505,7 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     if (!SESSION_MODE()->IsCrashBattle())
         return false;
     CRacerEndBlock *other = &g_raceState.racers[racer->progress.slot == 0]->progress.finalScore;
-    if (SESSION_MODE()->GetOnlineGameModeType() != 4 || force || ((CModeCStates *)SESSION_MODE())->m_73) {
+    if (SESSION_MODE()->GetOnlineGameModeType() != 4 || force || ((CModeCStates *)SESSION_MODE())->m_resultsSent) {
         if (other->finishReason) {
             if (scoreStolen || other->scoreStolen) {
                 int t = crashDamage;
@@ -2493,7 +2493,7 @@ void DetectAndScoreNearMiss(CRaceProgress *p)
         CB3TrafficVehicle *tc = &g_trafficDrivers[id];
         if (!DetectNormalNearMiss(p, tc))
             continue;
-        CB3TrafficVehicle *leader = (CB3TrafficVehicle *)tc->m_leader;
+        CB3TrafficVehicle *leader = tc->m_leader;
         if (leader)
             id = leader->m_index;
         if (!(mph >= g_nearMissMinSpeed))

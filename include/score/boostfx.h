@@ -14,7 +14,7 @@ struct __declspec(align(16)) CBoostFx
 {
     float  m_centreX, m_centreY;                  // +0x00 screen centre (0.5, 0.5), the first shifted by steering
     float  m_scaleX, m_scaleY;                  // +0x08 blur width / height scales
-    float  m_10, m_14;                  // +0x10 fade
+    float  m_fade0, m_fade1;                  // +0x10 fade
     float  m_18, m_amount;                  // +0x18 (1.0, boost fill)
     CVec4  m_dir;                       // +0x20 the car direction the steering is measured against
     bool   m_30;                        // +0x30 the car is in a skid/crash state (0x2200)
@@ -31,8 +31,8 @@ typedef char CheckSize_CBoostFx[sizeof(CBoostFx) == 0xA0 ? 1 : -1];
 struct CBoostView
 {
     char  pad00[0x70];
-    float m_70;                         // +0x70
-    float m_74;                         // +0x74
+    float m_viewScale;                         // +0x70
+    float m_aspect;                         // +0x74
 };
 
 #define g_boostFxA IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0

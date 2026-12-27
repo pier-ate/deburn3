@@ -2196,7 +2196,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
     *((char *)&g_game + 0x2D09A) = 1;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        SfxPlayInline(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
     }
 }
 
@@ -2973,9 +2973,9 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                SfxPlayInline(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
             else
-                SfxPlayInline(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
         }
     }
     g_fe4A1D68 = 0.0f;
@@ -3433,7 +3433,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         SetSpriteColour(c, m_mapTiles[5], 1.0f, 1.0f, 1.0f, w);
         ((float *)m_introQuad)[0x34 / 4] = 0.0f;
         if (m_stateTime >= krIntroPhase11) {
-            SfxPlayInline(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
             m_introPhase = 11;
         }
         break;
@@ -3458,7 +3458,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
     default:
         if (!g_sfx.m_busy) {
             g_sfx.m_busy = 5;
-            SfxPlayInline(g_sfx.m_channelB, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
         }
         CVec4 c;
         SetSpriteColour(c, m_mapTiles[0], 1.0f, 1.0f, 1.0f, 1.0f);
@@ -3578,7 +3578,7 @@ void CB3SatNavComponent::BuildSlots()
     m_nameSlots[0].spr2 = g_feFade.m_texDict.Alloc(root, l13);
     char *reverse = (char *)&m_nameSlots[0].reverse;         // must be a pointer, set first
     *reverse = g_pickReverse[LayoutBase(m_region) + m_pos];
-    SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     m_nameSlots[0].spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
     if (g_pickKindMode[g_pickKindIdx[m_pos + LayoutBase(m_region)]] == 0x2F && m_newLabels[m_pos]) {
         int i = 0;
@@ -3803,7 +3803,7 @@ void CB3SatNavComponent::BuildEventSlots()
     CVec2 zero(0.0f, 0.0f);
     CgsID id = g_events[m_shownEvent];   // EventFirstId, must be written out here
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
-    SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &m_nameSlots[0];
     slot->spr0 = g_feFade.m_texDict.Alloc(root, l10);
     slot->spr1 = g_feFade.m_texDict.Alloc(root, l13);
@@ -3944,7 +3944,7 @@ void CB3SatNavComponent::OpenLocation()
         *act = CVec2((krPanelShownX - krPanelHiddenX) * 0.0f + krPanelHiddenX, 0.0f);
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
-        SfxPlayInline(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
     }
 }
 
@@ -3972,7 +3972,7 @@ void CB3SatNavComponent::LeaveLocation()
     m_stateTime = zero;
     if (act)
         PickStoreActive(act, (krPanelShownX - krPanelHiddenX) + krPanelHiddenX);
-    SfxPlayInline(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
     g_eventListBuilt = false;
     if (g_junctionMarkerSprite) {
         g_feFade.m_texDict.Free(layer, g_junctionMarkerSprite);
@@ -4145,7 +4145,7 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
         barsT = 0.0f;
         if (m_viewState == 5 && !g_sfx.m_satNavDelay) {
             g_sfx.m_satNavDelay = 0x1E;
-            int channel = g_sfx.m_channelB;
+            int channel = g_sfx.m_frontEndBank;
             SfxPlayInline(channel, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
         }
     } else {
@@ -4161,7 +4161,7 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
-                int channel = g_sfx.m_channelB;
+                int channel = g_sfx.m_frontEndBank;
                 SfxPlayInline(channel, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
         } else {

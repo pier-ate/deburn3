@@ -602,8 +602,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             textL = g_textBank->strings[0x99c / 4];
             mode = 2;
             g_engineDuckTime = g_worldTime + 0.25f;
-            g_sfx.Play(g_sfx.m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
-            g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
             break;
         case 12:
             textL = g_textBank->strings[0x998 / 4];
@@ -690,14 +690,14 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
         w->AddTallyRow(true, w->BonusTexture(modeA), FeTallyPoints(modeA));
     if (modeB)
         w->AddTallyRow(false, w->BonusTexture(modeB), FeTallyPoints(modeA));
-    g_sfx.Play(g_sfx.m_channelB, 0x59515E7D68200000ui64, 1.0f, 1.0f, false, 0.2f);
+    g_sfx.Play(g_sfx.m_frontEndBank, 0x59515E7D68200000ui64, 1.0f, 1.0f, false, 0.2f);
     switch (modeA) {
     case 4:
-        g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
         break;
     case 5:
     case 6:
-        g_sfx.Play(g_sfx.m_channelA, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
         break;
     case 7:
         g_sfx.PlayHBreak();
@@ -705,11 +705,11 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
     }
     switch (modeB) {
     case 4:
-        g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
         break;
     case 5:
     case 6:
-        g_sfx.Play(g_sfx.m_channelA, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
         break;
     case 7:
         g_sfx.PlayHBreak();

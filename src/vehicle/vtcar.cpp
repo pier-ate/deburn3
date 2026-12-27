@@ -254,7 +254,7 @@ bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
             t->row[1] = src[3];
             t->row[2] = src[4];
             t->row[3] = src[1];
-            car->m_contacts->ids[n] = *(short *)((char *)item->surface + 4);
+            car->m_contacts->ids[n] = *(short *)&item->surface->type;        // the type and the flags
             car->m_contacts->count = n + 1;
             return true;
         }

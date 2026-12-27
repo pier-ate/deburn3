@@ -416,12 +416,12 @@ void CB3VehiclePhysics::Arm(char value, int)
         m_armed = true;
         m_atRest = false;
         if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
-            g_flowRecords[0].m_1038++;
+            g_flowRecords[0].m_numCrashed++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
         }
         if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
-            g_flowRecords[1].m_1038++;
+            g_flowRecords[1].m_numCrashed++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
                 g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
         }

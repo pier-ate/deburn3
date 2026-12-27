@@ -476,7 +476,7 @@ void FillInvalidIds(int *p);            // 0x13B20 (src/app/mathcopies.cpp)
 inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
-#define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
+#define RESET_PART(member)  reinterpret_cast<CSlotZero *>(p + offsetof(CB3Game, member))->Reset()
 extern CB3World   g_world;        // 0x0060EA00
 
 // FUNCTION: 0x00015a60
@@ -585,30 +585,30 @@ void CB3Game::Init()
     current = 0;
     thing = 0;
     globalTxdBuf = 0;
-    RESET_AT(0x2CE68);
-    RESET_AT(0x2D0F0);
-    RESET_AT(0x2D430);
-    RESET_AT(0x2D5F8);
-    RESET_AT(0x2D7C8);
-    RESET_AT(0x2D9A0);
-    RESET_AT(0x2D9EC);
-    RESET_AT(0x2DA38);
-    RESET_AT(0x2DA88);
-    RESET_AT(0x2DAFC);
-    RESET_AT(0x2DB54);
-    RESET_AT(0x2DC04);
-    RESET_AT(0x2DBAC);
-    RESET_AT(0x2DC5C);
-    RESET_AT(0x2DCB4);
-    RESET_AT(0x2DD00);
-    RESET_AT(0x2DD74);
-    RESET_AT(0x2DDD8);
-    RESET_AT(0x2DE5C);
-    RESET_AT(0x2DED0);
-    RESET_AT(0x2DF44);
-    RESET_AT(0x2E068);
-    RESET_AT(0x2E070);
-    RESET_AT(0x2E0D0);
+    RESET_PART(frontEnd);
+    RESET_PART(carViewer);
+    RESET_PART(crashSetup1P);
+    RESET_PART(crashSetup2P);
+    RESET_PART(onlineSetup);
+    RESET_PART(singleRaceLogic);
+    RESET_PART(burningLapLogic);
+    RESET_PART(lapEliminatorLogic);
+    RESET_PART(roadRageLogic);
+    RESET_PART(singleCrashLogic);
+    RESET_PART(teamCrashLogic);
+    RESET_PART(crashRules2P);
+    RESET_PART(modeNoGoalsB);
+    RESET_PART(crashBattleLogic);
+    RESET_PART(race2PLogic);
+    RESET_PART(roadRage2PLogic);
+    RESET_PART(onlineRules0);
+    RESET_PART(onlineRules1);
+    RESET_PART(onlineCoOpCrash);
+    RESET_PART(onlineCompCrash);
+    RESET_PART(onlineTurnCrash);
+    RESET_PART(singleChallenge);
+    RESET_PART(series);
+    RESET_PART(lapCounter);
     RaceField<bool>(this, 0x28950) = false;
     RaceField<int>(this, 0x28948) = 0;
     slot1Active = false;

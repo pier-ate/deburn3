@@ -68,14 +68,14 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 void CSfxPlayer::PlayCashBonus()
 {
     if (!m_busy) {
-        Play(m_channelA, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
+        Play(m_gameBank, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
         m_busy = 1;
     }
 }
 void CSfxPlayer::PlayHBreak()
 {
     if (!m_busy) {
-        Play(m_channelA, 0x769034D7F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // HBREAK
+        Play(m_gameBank, 0x769034D7F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // HBREAK
         m_busy = 1;
     }
 }

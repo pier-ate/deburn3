@@ -694,7 +694,7 @@ bool UpdateSendResults()
         int old = g_localCrashScore;
         ((CGmLinkView *)((CLink *)g_session)->mode)->AddScore(-prog->crashTotal);
         GmLink()->AddScore(old);
-        PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
+        PackPeer((SPeerMsg *)&slot->m_tag, (const SPeerRec *)prog);
     }
     if (GmLink()->Kind() == 5) {
         SNetSlot *slot = FindLocalSlot();

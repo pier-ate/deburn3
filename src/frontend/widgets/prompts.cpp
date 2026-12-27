@@ -507,7 +507,7 @@ static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 // registers of FindSound (0x1C9E50).
 static __forceinline void PromptsNotifyCue()
 {
-    g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
 }
 static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 {

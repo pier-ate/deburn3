@@ -162,14 +162,14 @@ public:
     void StartSlot(int slot, const unsigned short *name, int resetProfile);   // 0x21CE0 (this=EDX, slot=EAX, ret 8)
     void Setup();                                               // 0x21C20 (this=EAX): lays out the three slot blocks
 
-    int        m_00;
+    int        m_loadedSlot;
     int        m_slot;                  // +0x04 slot being written (3 = none)
     unsigned   m_bytes;                 // +0x08 file size, whole KB
     SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
     SSaveBlock m_current;               // +0x48
     void      *m_blocksEnd;                    // +0x5C
     void      *m_block;                    // +0x60
-    int        m_64;                    // +0x64
+    int        m_maxSize;                    // +0x64
     int        m_68;                    // +0x68
     int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing
     int        m_clustersFree;          // +0x70 free clusters of the device when Setup ran or the last prompt was built

@@ -32,7 +32,7 @@ void CSfxPlayer::PlayCountdownTick5(float left)
         return;
     }
     if (second < m_lastTick) {
-        Play(m_channelA, 0xBD69B91E81C00000ui64, 0.75f, 1.0f, false, 0.0f);   // "TIMER"
+        Play(m_gameBank, 0xBD69B91E81C00000ui64, 0.75f, 1.0f, false, 0.0f);   // "TIMER"
         m_lastTick = second;
     }
 }

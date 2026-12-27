@@ -305,7 +305,7 @@ bool CWorldStream::StepB()
         m_stepB = 3;
         break;
     case 3:
-        m_blocksB[m_slotB]->Fixup(g_streamIndex->m_34);
+        m_blocksB[m_slotB]->Fixup(g_streamIndex->m_tableCount);
         m_blocksB[m_slotB]->state = kBlockReady;
         m_stepB = 0;
         return true;
@@ -619,7 +619,7 @@ void CWorldStream::Link()
                             m_near[1][i] = light;
                         }
                     }
-                    m_near[2][i] = (SStreamBlock *)light->m_A8;
+                    m_near[2][i] = (SStreamBlock *)light->m_table;
                     break;
                 }
             }
@@ -756,7 +756,7 @@ void SStreamBlock::Fixup(int count)
         collision += (int)this;
         ((CFixupHeader *)collision)->Fixup();
     }
-    FixupTable(m_A8, count);
+    FixupTable(m_table, count);
 }
 
 // FUNCTION: 0x0019d7f0

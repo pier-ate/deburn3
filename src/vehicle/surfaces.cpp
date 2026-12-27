@@ -1083,12 +1083,12 @@ void CCarView::ClearTowing(bool hit, CCarDamageView *damage, char *player)
     if (hit)
         BreakerHit(player, (char *)this, &g_breakerState);
     ((CPoolCar *)this)->m_ownDef.lights = 0;
-    if (m_hasPayload && !damage->m_payloadDropped && damage->m_payload)
+    if (m_sectionLoaded && !damage->m_payloadDropped && damage->m_payload)
         ReleasePayload();
     CCarView *towed = m_towed;
     if (towed) {
         ((CPoolCar *)towed)->m_ownDef.lights = 0;
-        if (towed->m_hasPayload && !towed->m_damage->m_payloadDropped && towed->m_damage->m_payload)
+        if (towed->m_sectionLoaded && !towed->m_damage->m_payloadDropped && towed->m_damage->m_payload)
             towed->ReleasePayload();
     }
 }

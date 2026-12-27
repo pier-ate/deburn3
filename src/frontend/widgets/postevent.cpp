@@ -2482,7 +2482,7 @@ void CB3PostEventComponent::FindNextRowToMove(int count)
             if (m_places[j] == pos) {
                 if (j != pos) {
                     if (g_sfx.m_cooldown == 0) {
-                        SfxPlayInline(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
+                        SfxPlayInline(g_sfx.m_gameBank, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
                         g_sfx.m_cooldown = 5;
                     }
                     m_movingRow = (signed char)j;
@@ -2971,9 +2971,9 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_page == 6)
-                    SfxPlayInline(g_sfx.m_channelB, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
+                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
                 else
-                    SfxPlayInline(g_sfx.m_channelB, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }
         }
         *(float **)&item->m_sprites[1]->drawParam = fade;
@@ -3015,7 +3015,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         float s1 = ClampF(clock - cursor, 0.0f, kSummarySwapTime);
         float s2 = ClampF(clock - cursor - dt, 0.0f, kSummarySwapTime);
         if (s1 > 0.0f && s2 == 0.0f)
-            SfxPlayInline(g_sfx.m_channelB, 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
         cursor += kSummarySwapTime;
         float scale;
         if (cursor >= clock) {

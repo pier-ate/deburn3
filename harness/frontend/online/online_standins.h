@@ -432,7 +432,7 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
 // 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlayGameMade()
 {
-    Play(m_channelB, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);
+    Play(m_frontEndBank, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);
 }
 static void *volatile g_onlEsc2[4];
 // 0x2C080 FormatWithText: name=ECX, dst and fmt on the stack, cdecl.

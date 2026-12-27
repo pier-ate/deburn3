@@ -1061,7 +1061,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
 {
     CVehicle *car = (CVehicle *)this;
-    car->BindModel(&((CRacer *)in)->Matrix(), (char *)in + 0x90);
+    car->BindModel(&((CRacer *)in)->Matrix(), ((CRacer *)in)->damage);
     m_racer = (CRacer *)in;
     m_tuning = AcquireTuning(&g_tuningBank, car);
     m_gearbox.Init((CCarView *)this);

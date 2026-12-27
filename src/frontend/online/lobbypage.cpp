@@ -536,7 +536,7 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
 {
     COnlineButtons *in = (COnlineButtons *)&g_onlinePlayers[g_onlineActivePlayer];
     if (in->m_back) {
-        g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
         if (m_state == STATE_CHAT) {
             g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
             ShowRows();
@@ -546,10 +546,10 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
         }
     } else if (in->m_left) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (in->m_right) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
     } else if (in->m_up) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();
@@ -1144,9 +1144,9 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             if (!g_sfx.m_verticalStarted) {
                 g_sfx.m_verticalStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
             }
             RebuildList();
         } else if (m_top > 0) {
@@ -1162,9 +1162,9 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             if (!g_sfx.m_verticalStarted) {
                 g_sfx.m_verticalStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
             }
             RebuildList();
         } else if (m_top < total - ONLINE_VISIBLE_ROWS) {

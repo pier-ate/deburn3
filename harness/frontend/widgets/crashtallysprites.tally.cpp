@@ -43,16 +43,16 @@ void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     if (m_cooldown == 0) {
         if (pitch < 2.0f)
-            Play(m_channelA, 0xB9A33E7654300000ui64, volume, pitch, true, 0.15f);
+            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.15f);
         else
-            Play(m_channelA, 0xB9A33E7654300000ui64, volume, pitch, true, 0.0f);
+            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.0f);
         m_cooldown = 5;
     }
 }
 void CSfxPlayer::PlayCashBonus()
 {
     if (!m_busy) {
-        Play(m_channelA, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
+        Play(m_gameBank, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
         m_busy = 1;
     }
 }
@@ -71,19 +71,19 @@ __declspec(noinline) void CSfxPlayer::PlaySteal() { g_tSink[10] = (int)this; g_t
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {
     if (ding) {
-        Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+        Play(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
         return;
     }
     g_engineDuckTime = g_worldTime + 0.25f;
     if (medal == 2)
-        Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
+        Play(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
     else if (medal == 1)
-        Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
+        Play(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
     else if (medal == 0)
-        Play(m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
+        Play(m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
     else
         return;
-    Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
+    Play(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
 }
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX (value forwarded to a pinned __fastcall's EDX).

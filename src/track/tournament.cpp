@@ -177,7 +177,7 @@ void CB3TurnBasedCrashChallenge::OnChallengeRestart()
 // FUNCTION: 0x0002db60
 void CB3TurnBasedCrashChallenge::LoadRace()
 {
-    CLinkSetup *setup = (CLinkSetup *)((char *)g_game.current + 8);
+    CLinkSetup *setup = g_game.current->Setup();
     setup->event = m_events[m_round];
     setup->track = m_tracks[m_round];
     g_tourEvent = setup->event;

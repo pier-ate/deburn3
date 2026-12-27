@@ -27,5 +27,5 @@ void CSfxPlayer::PlayPointsCount()
 // FUNCTION: 0x001421d0
 void CSfxPlayer::PlayPointsTotal()
 {
-    Play(m_channelB, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+    Play(m_frontEndBank, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
 }

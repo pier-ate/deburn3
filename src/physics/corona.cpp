@@ -350,7 +350,7 @@ struct SFxInitView
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 
-static __forceinline CVec4 FxEnvColour() { return g_environment.m_60; }
+static __forceinline CVec4 FxEnvColour() { return g_environment.m_lightColour; }
 
 struct SFxSparkSetup                    // a CSparkPool seen from its set-up code (stride 0xE150)
 {
@@ -379,7 +379,7 @@ struct SFxConstructView
     void              *m_freeSkids;          // +0x5AD70
     char               pad5AD74[4];
     int                m_maxFreeSkids;          // +0x5AD78
-    char               pad5AD7C[0x5B9A4 - 0x5AD7C];
+    char               m_skidPool[0x5B9A4 - 0x5AD7C];   // +0x5AD7C the memory of the free skid marks
     int                m_skidBuffer;          // +0x5B9A4
     int                m_b9a8;          // +0x5B9A8
     char               pad5B9AC[4];
@@ -419,7 +419,7 @@ void CB3EffectsManager::Construct()
     AllocTrailMemory();
     int *cap = &f->m_maxFreeSkids;              // must be written through a pointer
     *cap = 0x80;
-    f->m_freeSkids = (char *)f + 0x5AD7C;
+    f->m_freeSkids = f->m_skidPool;
     g_trailRng.b = 0x02B9D6F8;
     g_trailRng.a = (int)0xFD462907;
     f->m_b9a8 = -1;

@@ -439,7 +439,7 @@ void CB3GameData::Update()
     for (int i = 0; i < m_numSlots; i++)
         m_slots[i].Update(time);
     // Must stay set through a pointer.
-    int *counts = &Field428();
+    int *counts = &NearRampKinds();
     counts[0] = 4;
     counts[1] = 4;
     for (int i = 0; i < Data()->m_numChannels; i++)

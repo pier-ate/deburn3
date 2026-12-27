@@ -45,7 +45,7 @@ void CSaveJob::Init()
     g_fpS();
     m_block = 0;
     m_blocksEnd = (void *)m_bytes;
-    m_64 = 0;
+    m_maxSize = 0;
 }
 
 // The real state-machine base (0x1B4170-0x1B42E0): Notify is a real call, g_memCardMaster its object.

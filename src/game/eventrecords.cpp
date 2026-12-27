@@ -260,7 +260,7 @@ struct SCarPick
 
 static inline const SStageRec **StageTable(CEventRequest *request)
 {
-    return (const SStageRec **)((char *)request + 0x118);
+    return (const SStageRec **)&request->m_series;
 }
 
 // The scan of g_vehicleList (CIdList::Contains) and of g_carIds (FindCarIndex), written out by the game.

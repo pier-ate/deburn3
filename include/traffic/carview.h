@@ -86,7 +86,7 @@ struct CCarView
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
     char          pad2429[3];
-    char          m_hasPayload;               // +0x242C
+    char          m_sectionLoaded;               // +0x242C
 
     // 0x00120800 (virtual slot 8 of C_vt_003B1138 / C_vt_003B1240; this=ECX, one stack argument, ret 4).
     void DoCrashBreaker(int arg);

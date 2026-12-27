@@ -148,7 +148,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     session->m_numSlots = n + 1;
     SNetSlot *ns = &session->m_slots[session->m_numSlots - 1];
     if (msg->flags & NETMSG_PENDING) {
-        *(SJoinData *)&ns->m_14 = msg->data;
+        *(SJoinData *)&ns->m_tag = msg->data;
         msg->flags &= ~NETMSG_PENDING;
     }
     CNetPlayer *p = session->FindPlayer(id);
@@ -156,14 +156,14 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     ns->id = id;
     ns->hasResult = 1;
     if (RACER()) {
-        UnpackPeer((const SPeerMsg *)&ns->m_14, (SPeerRec *)&RACER()->progress);
+        UnpackPeer((const SPeerMsg *)&ns->m_tag, (SPeerRec *)&RACER()->progress);
         RACER()->Retire(ns->finishReason);
         if (RACER()->progress.finalScore.SwapStolenScores(false, RACER())) {
             CRacerEndBlock *e = &RACER()->progress.finalScore;
             ns->scoreChange += e->crashTotal - g_localCrashScore;
             ModeMoveScore(e->crashTotal, g_localCrashScore);
         }
-        PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)&RACER()->progress.finalScore);
+        PackPeer((SPeerMsg *)&ns->m_tag, (const SPeerRec *)&RACER()->progress.finalScore);
     }
     if (ModeKind(Mode()) == 5 && Mode()->m_72) {
         if (g_localFinishState) {

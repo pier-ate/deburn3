@@ -71,7 +71,7 @@ static CVec4F s_flameColour[2] = {      // 0x00415CC0 flame colours, normal and 
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
-// flame strength and the blur blend factors (m_speedBlur, m_blurStrength, m_0c, m_10, m_20) from the boost
+// flame strength and the blur blend factors (m_speedBlur, m_blurStrength, m_lateRamp, m_boostRamp, m_onsetPulse) from the boost
 // state and the car's speed (in mph).
 // Must stay: every step written as two statements (step, then clamp), `dt * 2.0f` written out each time.
 // The steps for m_speedBlur and m_blurStrength look odd (above the wanted value it adds and clamps down to it: a jump), and m_blurStrength's test looks
@@ -98,17 +98,17 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 
     const CBoostBar *self = m_self;
     if (self->m_boosting && self->m_fill / g_boostBarSizes[3] > 0.1f) {
-        { m_10 = dt * 0.571428597f + m_10; m_10 = MinF(m_10, 1.0f); }
-        if (m_10 > 0.5f)
-            { m_0c = dt * 0.5f + m_0c; m_0c = MinF(m_0c, 1.0f); }
-        if (m_10 > 0.5f)
-            { m_20 = m_20 - dt * 2.0f; m_20 = MaxF(m_20, 0.0f); }
+        { m_boostRamp = dt * 0.571428597f + m_boostRamp; m_boostRamp = MinF(m_boostRamp, 1.0f); }
+        if (m_boostRamp > 0.5f)
+            { m_lateRamp = dt * 0.5f + m_lateRamp; m_lateRamp = MinF(m_lateRamp, 1.0f); }
+        if (m_boostRamp > 0.5f)
+            { m_onsetPulse = m_onsetPulse - dt * 2.0f; m_onsetPulse = MaxF(m_onsetPulse, 0.0f); }
         else
-            { m_20 = dt * 10.0f + m_20; m_20 = MinF(m_20, 1.0f); }
+            { m_onsetPulse = dt * 10.0f + m_onsetPulse; m_onsetPulse = MinF(m_onsetPulse, 1.0f); }
     } else {
-        { m_10 = m_10 - dt; m_10 = MaxF(m_10, 0.0f); }
-        { m_0c = m_0c - dt * 0.5f; m_0c = MaxF(m_0c, 0.0f); }
-        { m_20 = m_20 - dt * 2.0f; m_20 = MaxF(m_20, 0.0f); }
+        { m_boostRamp = m_boostRamp - dt; m_boostRamp = MaxF(m_boostRamp, 0.0f); }
+        { m_lateRamp = m_lateRamp - dt * 0.5f; m_lateRamp = MaxF(m_lateRamp, 0.0f); }
+        { m_onsetPulse = m_onsetPulse - dt * 2.0f; m_onsetPulse = MaxF(m_onsetPulse, 0.0f); }
         float pending = m_pending;      // must go through a local
         pending += dt;
         m_pending = pending;
@@ -160,8 +160,8 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
     fx->m_centreY = krBlurCentreY;
     scale[0] = a;
     scale[1] = a;
-    fx->m_10 = b;
-    fx->m_14 = fx->m_10;
+    fx->m_fade0 = b;
+    fx->m_fade1 = fx->m_fade0;
     fx->m_18 = 1.0f;
     fx->m_amount = v;
 
@@ -197,8 +197,8 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
         fx->m_dir = dir;
     }
 
-    float inv = 1.0f / view->m_70;
-    float s = view->m_74 * inv * 0.75f;
+    float inv = 1.0f / view->m_viewScale;
+    float s = view->m_aspect * inv * 0.75f;
     fx->m_scaleX *= inv;
     fx->m_scaleY *= s;
 }
@@ -253,7 +253,7 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
         float *scale = &fx->m_scaleX;
         scale[0] = krBlurIdleScale;
         scale[1] = krBlurIdleScale;
-        float *fade = &fx->m_10;
+        float *fade = &fx->m_fade0;
         fade[0] = krBlurIdleFade;
         fade[1] = fade[0];
         fx->m_18 = 1.0f;

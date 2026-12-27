@@ -462,13 +462,13 @@ void CAudioGame::Release()
     }
     m_trackAudio.Release();
     ((CAmbientSlots *)&m_ambientAudio)->ReleaseAll();
-    if (m_sfx.m_channelA) {
-        g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelA);
-        m_sfx.m_channelA = 0;
+    if (m_sfx.m_gameBank) {
+        g_soundMgr.m_banks.Unload((void *)m_sfx.m_gameBank);
+        m_sfx.m_gameBank = 0;
     }
-    if (m_sfx.m_channelB) {
-        g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelB);
-        m_sfx.m_channelB = 0;
+    if (m_sfx.m_frontEndBank) {
+        g_soundMgr.m_banks.Unload((void *)m_sfx.m_frontEndBank);
+        m_sfx.m_frontEndBank = 0;
     }
     m_music.Release();
     g_soundMgr.m_listeners.m_count = 0;
@@ -487,8 +487,8 @@ void CAudioGame::StartTakeLoop()
     params.m_volume = 0.5f;
     params.m_looped = true;
     params.m_pan = 0.0f;
-    params.m_2c = 0.0f;
-    params.m_30 = 0.5f;
+    params.m_channelPan = 0.0f;
+    params.m_gain = 0.5f;
     if (m_takeVoice) {
         ((CSoundHandle *)m_takeVoice)->Stop();
         m_takeVoice = 0;
@@ -522,8 +522,8 @@ void CAudioGame::UpdateTakeLoop()
                 }
             }
             params.m_pan = 0.0f;
-            params.m_2c = 0.0f;
-            params.m_30 = 0.5f;
+            params.m_channelPan = 0.0f;
+            params.m_gain = 0.5f;
             PlaceVoice((SVoice *)m_takeVoice, (const SEmitterPlace *)&params);
         }
         float v;

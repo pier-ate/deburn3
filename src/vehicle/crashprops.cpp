@@ -661,7 +661,7 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zer
     if (!mode->IsReplayLike()) {
         if (g_session) {
             void *m = g_session->m_mode;
-            if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
+            if (m == g_game.teamCrashLogic || m == g_game.crashRules2P || m == g_modeA)
                 goto usePlayerSlot;
         }
         car->StartRaceCarCrashing(table, zeroB, slot, zeroA);

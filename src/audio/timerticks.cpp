@@ -32,7 +32,7 @@ void CSfxPlayer::PlayTimerTick(float volume)
         m_busy = 5;
         if (ticks % 10 != 0)
             volume = 0.5f;
-        Play(m_channelA, kTimerSound, volume, 1.0f, false, 0.0f);
+        Play(m_gameBank, kTimerSound, volume, 1.0f, false, 0.0f);
     }
 }
 
@@ -47,7 +47,7 @@ void CSfxPlayer::PlayCountdownTick5(float left)
         return;
     }
     if (second < m_lastTick) {
-        Play(m_channelA, kTimerSound, 0.75f, 1.0f, false, 0.0f);
+        Play(m_gameBank, kTimerSound, 0.75f, 1.0f, false, 0.0f);
         m_lastTick = second;
     }
 }
@@ -63,7 +63,7 @@ void CSfxPlayer::PlayCountdownTick10(float left)
         return;
     }
     if (second < m_lastTick) {
-        Play(m_channelA, kTimerSound, 0.75f, 1.0f, false, 0.0f);
+        Play(m_gameBank, kTimerSound, 0.75f, 1.0f, false, 0.0f);
         m_lastTick = second;
     }
 }

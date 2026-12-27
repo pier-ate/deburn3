@@ -111,15 +111,15 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_enabled = inGame;
     m_busy = 0;
     if (inGame) {
-        if (m_channelB) {
+        if (m_frontEndBank) {
             g_stFp();
-            m_channelB = 0;
+            m_frontEndBank = 0;
             return false;
         }
     } else {
-        if (m_channelA) {
+        if (m_gameBank) {
             g_stFp();
-            m_channelA = 0;
+            m_gameBank = 0;
             return false;
         }
     }

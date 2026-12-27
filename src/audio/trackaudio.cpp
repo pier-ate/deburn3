@@ -10,6 +10,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/objectaxes.h"
+#include "physics/cardamage.h"
 #include "core/consts/speeds.h"
 #include "core/consts/smallranges.h"
 #include "core/consts/irradiance.h"
@@ -1072,7 +1073,7 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
         if (m_racer->m_kind == 0 && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
             bool play = true;
             if (g_game.IsCrashMode()) {
-                if (m_1540) {
+                if (m_usedRamp) {
                     audio->StartHeartbeat();
                     if (g_worldTime - audio->m_heartbeatTime < 1.0f)
                         return;
@@ -1332,9 +1333,10 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK_ASM(car);
-    char *rec = *(char **)(*(char **)(*(char **)(*(char **)((char *)car + 0x2B0) + 0xCC4) + 0x1024) + 8)
-              + *(short *)((char *)car + 0x2B8) * 0x50;
-    unsigned __int64 key = *(unsigned __int64 *)rec;
+    // +0x2B0 the lorry that lost it, +0x2B8 which part of the load it is
+    const SCarPayloadPart *rec = (*(CCarEntity **)((char *)car + 0x2B0))->m_damage->payload->parts
+                               + *(short *)((char *)car + 0x2B8);
+    unsigned __int64 key = *(const unsigned __int64 *)rec;
     if (krCueRepeatTime > t || m_payloadCooldown)
         return;
     CgsID id;

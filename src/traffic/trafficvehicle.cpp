@@ -568,7 +568,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
 {
     CB3TrafficVehicle *t = this;
     do {
-        CB3TrafficVehicle *p = (CB3TrafficVehicle *)t->m_leader;
+        CB3TrafficVehicle *p = t->m_leader;
         if (!p)
             return;
         CTrafficAxle *ax = (CTrafficAxle *)t;
@@ -580,7 +580,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
         CVec4 at;
         at = p->m_matrix.row[2];
         CVec4 prod = at;
-        prod = prod * ((CB3TrafficVehicle *)t->m_leader)->m_rearHitch;
+        prod = prod * t->m_leader->m_rearHitch;
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
         t->m_matrix.row[2] = at;
         t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_frontHitch);
@@ -643,7 +643,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
         follow = true;
     else
         follow = false;
-    CB3TrafficVehicle *p = (CB3TrafficVehicle *)m_leader;
+    CB3TrafficVehicle *p = m_leader;
     CMatrix *m = &m_matrix;
     m_placeFlags = p->m_placeFlags;
     m_blink = p->m_blink;

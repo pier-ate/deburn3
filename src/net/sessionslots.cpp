@@ -161,7 +161,7 @@ void CNetSession::ResetSlots()
         slot->id = -1;
         slot->name[0] = 0;
         // The four bytes must be cleared through one pointer; probably they are an array in the original.
-        unsigned char *b = &slot->m_14;
+        unsigned char *b = &slot->m_tag;
         b[0] = 0;
         b[1] = 0;
         b[2] = 0;

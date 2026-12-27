@@ -99,7 +99,7 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
     m_cur = -1;
     m_numEntries = 0;
     m_nextEntry = 0;
-    m_1038 = 0;
+    m_numCrashed = 0;
     m_active = true;
     m_sinceAward = 0.0f;
     if (!g_game.IsCrashMode()) {
@@ -626,7 +626,7 @@ struct CFlowMsgSrc
 struct CFlowMsgArg
 {
     char  pad00[0x20];
-    float m_20;                         // +0x20
+    float m_depth;                         // +0x20
 };
 
 // FUNCTION: 0x00164c30
@@ -637,7 +637,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
         *out = *out + krFlowFullWeight;
         return true;
     }
-    *out = arg->m_20 / (src->m_radius * 2.0f) + *out;
+    *out = arg->m_depth / (src->m_radius * 2.0f) + *out;
     return true;
 }
 
@@ -678,7 +678,7 @@ struct SFlowAttractor
 struct SFlowSlot
 {
     SFlowAttractor *m_entity;       // +0x00
-    int             m_04;
+    int             m_takenTime;
     char            m_disabled;     // +0x08
     char            pad09[7];
 };

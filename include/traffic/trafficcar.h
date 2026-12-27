@@ -114,7 +114,7 @@ extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; 
 // all is CB3TrafficSystem g_trafficSystem (0x006137E0, world/trafficnet.h).
 struct __declspec(align(16)) CB3TrafficVehicle
 {
-    char           m_pad000[0x60];
+    char           m_axles[0x60];       // +0x000 two CTrafficAxle (world/trafficaxle.h): front and rear
     CVec4          m_lanePos;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
     struct CTrafficBody *m_body;        // +0x0B0 collision body (box at +0xE80; 0x2C140)
@@ -129,8 +129,8 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_visible;           // +0x0CB its sphere is in the view
     float          m_light[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
-    int            m_next;               // +0x108
-    int            m_leader;               // +0x10C
+    CB3TrafficVehicle *m_next;             // +0x108 the next in the list it waits in (free, pending or removed)
+    CB3TrafficVehicle *m_leader;           // +0x10C the vehicle that tows this one, or 0
     CB3TrafficVehicle *m_trailer;          // +0x110 towed vehicle (removed with this one)
     CTrafficRoute *m_route;             // +0x114
     CTrafficPath  *m_link;              // +0x118 the path being joined

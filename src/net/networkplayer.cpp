@@ -439,18 +439,17 @@ SRec16 SObjD0::GetRec() const
 // velocity points along the car's forward row instead.
 void CVehicle::SetVelocity(const CVec4 &v)
 {
-    char *raw = (char *)this;
-    float *vel = (float *)(raw + 0xB0);
+    float *vel = &m_velocityX;
     vel[0] = v.x;
     vel[1] = v.y;
     vel[2] = v.z;
     float lenSq = v.Dot(v);
     if (lenSq < 2.3283064e-10f) {
         m_speed = 0.0f;
-        *(CVec4 *)(raw + 0xC0) = ((CMatrix *)m_matrix)->row[2];
+        m_direction = ((CMatrix *)m_matrix)->row[2];
         return;
     }
-    CVec4 *dir = (CVec4 *)(raw + 0xC0);
+    CVec4 *dir = &m_direction;
     *dir = v;
     m_speed = dir->NormaliseLength();
 }
@@ -777,7 +776,7 @@ haveSlot:
     m_id = playerId;
     self->m_live = false;
     m_port = a28;
-    m_04 = a4;
+    m_transport = a4;
     return true;
 }
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -1282,7 +1281,7 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
         else
             diff = now - old;
         if (diff > 4)
-            *(int *)((char *)&g_game + 0x2e1c8) = 1;
+            g_game.netStampJumped = 1;
         RACE->stampsBehind = 0;
     }
     RACE->boosting = 0;
@@ -1843,7 +1842,7 @@ void CNetPlayer::SendCarPose()
 void CB3NetworkPlayer::Reset()
 {
     g_netComms.RemoveVoicePeer(m_id);
-    m_04 = 0;
+    m_transport = 0;
     m_id = -1;
     strncpy(m_addr, "0.0.0.0", sizeof(m_addr));
     m_address = -1;
@@ -2127,7 +2126,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
                 r->m_showAward = 1;
             }
             // must go through the inline helper, not call Play directly
-            SfxPlayInline(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
         }
     }
     p->m_explodedTrafficIn = tail->explodedTraffic;

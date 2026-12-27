@@ -205,7 +205,7 @@ static __forceinline void RaceTimeMarkTick(float left)
 }
 static __forceinline void RaceTimeMarkCue()
 {
-    g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
 }
 void __stdcall FormatRaceTime(float time, UTF16 *dst);
 

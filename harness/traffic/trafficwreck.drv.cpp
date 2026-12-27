@@ -50,9 +50,9 @@ static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int
 {
     CVec4 al; g_aligned = &al;
     car->DoCrashBreaker(arg);                              // 0x119E84: mov ecx,edi; push ebx
-    car->m_hasPayload = 1;                                    // 0x120F98: mov edx,esi
+    car->m_sectionLoaded = 1;                                    // 0x120F98: mov edx,esi
     ResetForces(car);
-    g_sink = car->m_hasPayload;
+    g_sink = car->m_sectionLoaded;
     car->ReleaseTowed();                                // 0x10ED1E: mov eax,ebx
     ((CGearbox *)((char *)car + 0x1448))->Select(0.0f, 0.0f, car->m_speed, rpm);    // 0x105B88: xmm2 = speed
     ((CGearbox *)((char *)car + 0x1448))->Init(car);                      // 0x11A92D: push esi; eax = esi+0x1448

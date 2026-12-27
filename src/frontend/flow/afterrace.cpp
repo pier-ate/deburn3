@@ -326,7 +326,7 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
     switch (mode->GetOnlineGameModeType()) {
     case 4:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(mode));
-        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_73)
+        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 3:
@@ -415,7 +415,7 @@ void CB3OnlineEndOfRaceState::Enter0()
         m_mode = 0;
         StatusMaskA(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_73)
+        if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case 5:
@@ -660,7 +660,7 @@ void AddMissingPlayers()
             slot->id = p->m_id;
             strncpy(slot->name, p->Name(), 0x10);
             slot->hasResult = 1;
-            slot->m_14 = 1;
+            slot->m_tag = 1;
             slot->crashTotal = -1;
             slot->scoreChange = -1;
         }

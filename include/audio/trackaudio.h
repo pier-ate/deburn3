@@ -357,7 +357,7 @@ struct CTrackCar
     char     pad213[0x13F4 - 0x213];
     struct CTrackCarRacer *m_racer;     // +0x13F4
     char     pad13F8[0x1540 - 0x13F8];
-    bool     m_1540;                    // +0x1540
+    bool     m_usedRamp;                    // +0x1540
     // 0x0014D0F0 (this=ESI, `ta` and `t` on the stack, ret 8): feeds the car's
     // position to the track audio (loop slot of the opponent's racer, one-shots, fades).
     void PlayWorldContact(CTrackAudio *ta, float t);

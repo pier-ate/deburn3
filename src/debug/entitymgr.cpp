@@ -266,7 +266,7 @@ struct SDebugTriBuffer
 {
     char         pad0000[0x1500];
     SDebugVertex v[126];
-    int          m_24C0;
+    int          quadCount;
     int          count;                 // +0x24C4
 };
 

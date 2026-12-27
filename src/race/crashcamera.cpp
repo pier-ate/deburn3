@@ -114,7 +114,7 @@ struct CFlowMsgSrc
 struct CFlowMsgArg
 {
     char  pad00[0x20];
-    float m_20;                         // +0x20
+    float m_depth;                         // +0x20
 };
 
 // The flow camera's path: 50 segments of 0x30 bytes (start position, length at +0x20).
@@ -499,12 +499,12 @@ static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, 
 struct CFlowObj60
 {
     char pad00[4];
-    unsigned short m_04;                // +0x04
+    unsigned short m_surface;                // +0x04
 };
 struct CFlowCbObj
 {
     char pad00[0x60];
-    CFlowObj60 *m_60;                   // +0x60
+    CFlowObj60 *m_poly;                   // +0x60
 };
 bool FlowKindCallback(CFlowCbObj *obj, bool *out);
 
@@ -640,8 +640,8 @@ done:
 // Callback: flags *out unless the object is one of the excluded kinds.
 bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 {
-    CFlowObj60 *c0 = obj->m_60;
-    unsigned kind = c0->m_04 & 0xFF;
+    CFlowObj60 *c0 = obj->m_poly;
+    unsigned kind = c0->m_surface & 0xFF;
     if (kind != 0x22) {
         if (kind == 0x23 || kind == 0x24 || (kind == 0x20)) {
             return true;
@@ -649,7 +649,7 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
     } else {
         return true;
     }
-    if (!(c0->m_04 & 0xC00)) {
+    if (!(c0->m_surface & 0xC00)) {
         *out = true;
     }
     return true;
@@ -853,7 +853,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
     CONV_STACK(a);
     CONV_STACK(b);
     float f1, f2, f3;
-    int state = m_record->m_1038;
+    int state = m_record->m_numCrashed;
     if (m_insideVehicle || state > 5) {
         f1 = krShotCDistance;
         f2 = 14.0f;

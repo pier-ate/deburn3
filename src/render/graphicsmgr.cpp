@@ -251,7 +251,7 @@ void CGraphicsManager::Construct()
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
     CRenderTarget *target = (CRenderTarget *)m_sceneTarget;
     target->CreateFromRasters(raster, zRaster);
-    target->m_90 = 1.0f;
+    target->m_lodScale = 1.0f;
 
     for (int i = 0; i < 256; i++) {
         // must stay powf: the game's exponent is (double)0.95f (0x3B20F8 = 0.949999988), not 0.95

@@ -264,7 +264,7 @@ void CB3TrafficPhysics::StopCrashing()
 // FUNCTION: 0x001213c0
 void ResetForces(CCarView *car)
 {
-    bool was = car->m_hasPayload != 0;
+    bool was = car->m_sectionLoaded != 0;
     car->m_force[0].v = _mm_setzero_ps();
     car->m_force[1].v = _mm_setzero_ps();
     car->m_force[2].v = _mm_setzero_ps();
