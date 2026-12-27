@@ -113,14 +113,6 @@ public:
     int         m_step;                 // +0x14
 };
 
-// One entry of a vertical menu (built for CB3VSelectComponent::Setup).
-struct CMenuItem
-{
-    const unsigned short *text;         // +0x0
-    bool                  enabled;      // +0x4
-    bool                  highlight;    // +0x5
-};
-
 // The debug / cheat menu (at most 0x154 bytes).
 class CB3InGameCheatPage : public CScreen
 {

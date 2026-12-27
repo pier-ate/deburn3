@@ -100,7 +100,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     ONL_ALIGNED_FRAME();                // the real D4700 holds aligned SSE locals
 #endif
     OnlFast(0, c);
-    g_onlSink[3] = a + b + m_data[0];
+    g_onlSink[3] = a + b + m_0c[0];
     return true;
 }
 

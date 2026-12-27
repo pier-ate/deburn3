@@ -31,6 +31,9 @@
 #include "frontend/crashtally.h"
 #include "frontend/medalprogress.h"
 #include "frontend/scrollbar.h"
+#include "frontend/felist.h"            // CFeListPos, CMenuItem
+#include "frontend/textboxparams.h"
+#include "frontend/fegrid.h"
 
 // Every widget has two virtual functions: UpdateFrame, called each frame, and Release, which frees its sprites. The larger
 // widgets have their own headers (included above).
@@ -48,8 +51,13 @@ public:
     struct CFeSpriteDef *m_backdrop;          // +0x10
     struct CFeSpriteDef *m_icon;          // +0x14 (layer + 2)
     struct CFeSpriteDef *m_textNode;          // +0x18 root node
-private:
-    char m_data[0x10];
+    float                m_slideTime;         // +0x1C the title's slide after a change of text, 0 to 0.4 (-1 = none)
+    const unsigned short *m_newText;          // +0x20 the title to change to, or 0
+    short                m_newTextId;         // +0x24 the same as a text id (0xF90 = none)
+    signed char          m_style;             // +0x26 the style, or the medal / the winner shown later
+    bool                 m_medalToPlace;      // +0x27 the medal still has the sprite it rolls in with
+    bool                 m_medalRolling;      // +0x28 a medal comes in with the new title
+    char                 m_29[3];
 };
 
 // 0xC8F10 (heading.cpp; widget and style on the stack, ret 8, returns true): sets the title
@@ -132,9 +140,12 @@ public:
     void FadePatternTo(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4)
 
     // The screens read and write these directly.
-    char   m_0c[0x20 - 0x0c];
+    char   m_0c[0x10 - 0x0c];
+    CVec4  m_movieColour;               // +0x10
     int    m_handle;                    // +0x20
-    char   m_24[0x5c - 0x24];
+    struct CFeSpriteDef *m_borders[5];  // +0x24 top bar, its edge, the edge of the bottom bar, bottom bar, middle
+    struct CFeSpriteDef *m_pattern[5];  // +0x38 the pattern over them, in the same order
+    struct CFeSpriteDef *m_4c[4];       // +0x4C (nothing makes them; Close frees them)
     float  m_fade;                      // +0x5C
     float  m_fadeTime;                  // +0x60
     bool   m_loadingShown;                        // +0x64
@@ -173,8 +184,13 @@ class CB3BuddyReadMailComponent : public CFeWidget       // size <= 0x50
 public:
     // 0xBC4F0 (this=EDI, ret 0xC; the three arguments are strings in g_menuFlow).
     bool Prepare(const char *a, const char *b, const char *c);
-    char                 m_0c[0x30 - 0x0C];
-    struct CFeSpriteDef *m_30;          // +0x30
+    unsigned short      *m_sender;      // +0x0C
+    unsigned short      *m_date;        // +0x10
+    unsigned short      *m_message;     // +0x14
+    CVec2                m_position;    // +0x18 of the panel
+    CVec2                m_pivot;       // +0x20
+    CVec2                m_size;        // +0x28
+    struct CFeSpriteDef *m_30;          // +0x30 the panel
     struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
     struct CFeSpriteDef *m_root;        // +0x48
     int                  m_4c;
@@ -208,8 +224,18 @@ public:
     // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) lays out the next cached sprite.
     bool Prepare(bool flag);
     struct CGt2dFrame *Func_C3E90(unsigned short style, int id);
-private:
-    char m_data[0xa8];
+
+    struct CFeSpriteDef *m_sprites[32]; // +0x0C used in turn, one per line
+    struct CFeSpriteDef *m_current;     // +0x8C the newest line
+    struct CGt2dFrame   *m_root;        // +0x90 the node that moves up
+    int                  m_nextLine;    // +0x94 the next line of the table, -1 = no more
+    unsigned int         m_counter;     // +0x98 lines so far
+    float                m_lineTime;    // +0x9C seconds until the next line
+    float                m_endTime;     // +0xA0 the clock of the end, -1 = not running
+    float                m_speed;       // +0xA4 pixels per second
+    float                m_targetSpeed; // +0xA8 the speed it changes to
+    int                  m_state;       // +0xAC 0 scrolling, 1 waiting, 2 fading, 3 done
+    char                 m_b0[4];
 };
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
@@ -278,8 +304,35 @@ public:
     // 0xD1E10 (this=EDI, text=ECX, hidden CVec2 return slot and n on the stack, ret 8):
     // sets up the box text sprite for the current mode and returns the (x, y) below the n-th row.
     CVec2 PanelSize(const unsigned short *text, int n);
-private:
-    char m_data[0x5d4];
+
+    CFeListPos            m_list;               // +0x0C the item under the cursor, the number of items
+    CMenuItem             m_items[5];           // +0x10
+    struct CFeSpriteDef  *m_labels[5];          // +0x38
+    struct CFeSpriteDef  *m_bar;                // +0x4C
+    int                   m_shownItem;          // +0x50 the item shown as selected (-1 = none)
+    char                  m_54[0x64 - 0x54];
+    float                 m_pulseTime;          // +0x64 of the selected label (-1 = none)
+    int                   m_saveSlot;           // +0x68
+    bool                  m_showGreyed;         // +0x6C
+    CFeTextBoxParams      m_textParams;         // +0x70
+    struct CFeSpriteDef  *m_panel;              // +0x88
+    struct CFeSpriteDef  *m_text;               // +0x8C
+    char                  m_mode;               // +0x90 (see Open)
+    unsigned short        m_slotNames[3][16];   // +0x92
+    float                 m_itemsTop;           // +0xF4 where the items begin, from the top of the panel
+    CFeGrid               m_grid;               // +0xF8 the statistics of a save slot: five rows of a label and a value
+    CFeGridMetric         m_rowMetrics[5];      // +0x118
+    CFeGridMetric         m_colMetrics[2];      // +0x154
+    CFeGridCell           m_gridCells[5][2];    // +0x16C [row][label / value]
+    CFeStyledCell         m_cells[2][5];        // +0x1F0 [label / value][row]
+    char                  m_510[4];
+    const unsigned short *m_labelTexts[5];      // +0x514
+    const unsigned short *m_valueTexts[5];      // +0x528
+    unsigned short        m_dateText[20];       // +0x53C
+    unsigned short        m_timeText[20];       // +0x564
+    unsigned short        m_eventsText[20];     // +0x58C
+    unsigned short        m_medalsText[20];     // +0x5B4
+    unsigned short       *m_textBuffer;         // +0x5DC
 };
 
 // A text with a panel behind it.
@@ -308,8 +361,14 @@ public:
     // 0xEDC70 (this=EDI, height=XMM2, anchor/pivot/textId on the stack,
     // ret 0xC): allocates the caption sprite on first use and lays the string out in it.
     bool ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);
-private:
-    char m_data[0x34];
+
+    char                 m_0c[0x10 - 0x0C];
+    CVec4                m_shadowColour;        // +0x10 (ShowCaption)
+    CVec2                m_shadowDistance;      // +0x20
+    CVec2                m_shadowScale;         // +0x28
+    struct CFeSpriteDef *m_text;                // +0x30 (layer + 1)
+    struct CFeSpriteDef *m_panel;               // +0x34
+    char                 m_38[0x40 - 0x38];
 };
 
 // The vertical menu most screens use.
@@ -338,12 +397,34 @@ public:
     // 0xF1320 (this=EAX, t on the stack, ret 4): positions the highlight bar t of the way
     // (0..1) to the selected item.
     void MoveBar(float t);
-    float Width() const { return *(const float *)(m_data + 0xB0); }                         // +0xBC
+    float Width() const { return m_x; }
     // The screens read these two fields directly (0x7A1C0, 0x76740).
-    struct CMenuItem *Items() const { return *(struct CMenuItem * const *)(m_data + 4); }  // +0x10
-    int Selected() const { return *(const int *)(m_data + 0x98); }                          // +0xA4
-private:
-    char m_data[0xcc];
+    struct CMenuItem *Items() const { return m_items; }
+    int Selected() const { return m_shown; }
+
+    CFeListPos          *m_list;                // +0x0C
+    CMenuItem           *m_items;               // +0x10
+    struct CFeSpriteDef *m_labels[9];           // +0x14
+    struct CFeSpriteDef *m_newLabels[9];        // +0x38 the "NEW" beside an item
+    struct CFeSpriteDef *m_bar;                 // +0x5C
+    struct CFeSpriteDef *m_panel;               // +0x60 a panel that two of the online screens add; freed with the rest
+    unsigned short       m_newText[0x20];       // +0x64
+    int                  m_shown;               // +0xA4 the item shown as selected
+    struct CFeSpriteDef *m_root;                // +0xA8
+    float                m_hiddenX;             // +0xAC where the slide starts and ends
+    float                m_itemHeight;          // +0xB0
+    float                m_selectedHeight;      // +0xB4
+    float                m_y;                   // +0xB8
+    float                m_x;                   // +0xBC
+    float                m_maxTextWidth;        // +0xC0
+    float                m_slideTime;           // +0xC4
+    float                m_pulseTime;           // +0xC8 of the selected label
+    float                m_glowTime;            // +0xCC of the "NEW" labels
+    bool                 m_glowFading;          // +0xD0
+    bool                 m_fromRight;           // +0xD1
+    bool                 m_slidingOut;          // +0xD2
+    bool                 m_keepSelected;        // +0xD3
+    bool                 m_centred;             // +0xD4
 };
 
 // The bar with the milestones.
@@ -370,15 +451,34 @@ public:
     void Init();                                            // 0xE2D30 (this EAX)
     void LayoutLabel(int row);                               // 0xE3140 (this=EAX, row on the stack, ret 4) redraws row `row`'s label
     void MoveBar(float t);                                  // 0xE32F0 (this=EAX, t on the stack, ret 4) slides the highlight bar
-private:
-    char m_data[0x50];
+
+    CFeListPos          *m_list;                // +0x0C
+    CMenuItem           *m_items;               // +0x10
+    struct CFeSpriteDef *m_labels[7];           // +0x14
+    struct CFeSpriteDef *m_upArrow;             // +0x30
+    struct CFeSpriteDef *m_downArrow;           // +0x34
+    struct CFeSpriteDef *m_bar;                 // +0x38
+    int                  m_shown;               // +0x3C the entry shown as selected (-1 = none)
+    float                m_top;                 // +0x40 of the first row
+    float                m_x;                   // +0x44
+    float                m_arrowX;              // +0x48
+    float                m_pivotX;              // +0x4C of the labels
+    float                m_maxTextWidth;        // +0x50
+    float                m_pulseTime;           // +0x54 of the selected label
+    char                 m_rows;                // +0x58
+    signed char          m_centreRow;           // +0x59 the row of the selected entry
+    bool                 m_showGreyed;          // +0x5A also: the labels do not fade with the distance
 };
 
 class CB3TableSelectComponent : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x14];
+public:
+    CFeListPos          *m_list;                // +0x0C
+    struct CFeSpriteDef *m_table;               // +0x10 the table's text sprite
+    struct CFeSpriteDef *m_bar;                 // +0x14
+    int                  m_shown;               // +0x18 the row shown as selected
+    int                  m_firstCell;           // +0x1C
 };
 
 // The button-prompt bar (g_widgetMgr+0xE70).
@@ -408,8 +508,27 @@ public:
     void PlaceIcon(int index, float x, bool held);
     // 0xCD0A0 (this EAX, t on the stack, ret 4): slides the highlight bar under the cursor row.
     void MoveBar(float t);
-private:
-    char m_data[0x8c];
+
+    CFeListPos           m_list;                // +0x0C the row under the cursor, the number of rows
+    CMenuItem            m_rows[2];             // +0x10
+    struct CFeSpriteDef *m_labels[2];           // +0x20
+    struct CFeSpriteDef *m_icons[3];            // +0x28 the rows of mode 8
+    char                 m_34[0x44 - 0x34];
+    struct CFeSpriteDef *m_bar;                 // +0x44
+    int                  m_shownRow;            // +0x48 the row shown as selected (-1 = none)
+    char                 m_4c[0x50 - 0x4C];
+    float                m_top;                 // +0x50 of the first row
+    char                 m_54[0x58 - 0x54];
+    float                m_58;
+    float                m_pulseTime;           // +0x5C of the selected label (-1 = none)
+    bool                 m_keepPrompts;         // +0x60 leaves the button prompts alone
+    CFeTextBoxParams     m_textParams;          // +0x68
+    struct CFeSpriteDef *m_panel;               // +0x80
+    struct CFeSpriteDef *m_text;                // +0x84
+    unsigned __int64     m_oldPrompts;          // +0x88 the button prompts before the box, given back when it closes
+    int                  m_oldFlagBox;          // +0x90
+    char                 m_mode;                // +0x94 the kind of box, an index into g_promptButtons
+    bool                 m_tall;                // +0x95
 };
 
 // Button prompts (0x3EBC98): the two button glyphs of each prompt, as indexes into
@@ -424,8 +543,13 @@ class CB3ConnectionAnimationComponent : public CFeWidget       // size <= 0xf0
     DECLARE_WIDGET_METHODS
 public:
     void Init();                        // 0xC2360 (this=EAX)
-private:
-    char m_data[0xe4];
+
+    struct CFeSpriteDef *m_sprites[17];         // +0x0C the background, two per block, two per block's flash
+    int                  m_blockState[4];       // +0x50
+    int                  m_startState[4];       // +0x60
+    CVec4                m_colours[7];          // +0x70
+    float                m_time;                // +0xE0
+    char                 m_e4[0xF0 - 0xE4];
 };
 
 class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
@@ -464,8 +588,23 @@ public:
     void AddFlagBoxHint(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
     void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
-private:
-    char m_data[0xac];
+
+    char                 m_0c[0x10 - 0x0C];
+    unsigned __int64     m_prompts;             // +0x10 the mask
+    int                  m_flagBoxFlags;        // +0x18 (SetupFlagBox)
+    struct CFeSpriteDef *m_texts[11];           // +0x1C per slot (kHintOrder)
+    struct CFeSpriteDef *m_buttons[11];         // +0x48
+    struct CFeSpriteDef *m_upperTexts[5];       // +0x74 the prompts above the bar (one of them can be in it)
+    struct CFeSpriteDef *m_upperButtons[5];     // +0x88
+    struct CFeSpriteDef *m_flagBoxText;         // +0x9C
+    struct CFeSpriteDef *m_flagBox;             // +0xA0
+    struct CFeSpriteDef *m_notifyIcon;          // +0xA4
+    float                m_slideTime;           // +0xA8 0 to 0.4
+    bool                 m_hidden;              // +0xAC slides out
+    char                 m_ad[0xB0 - 0xAD];
+    bool                 m_messageCued;         // +0xB0 the sound was played for a message / an invitation / a request
+    bool                 m_inviteCued;          // +0xB1
+    bool                 m_requestCued;         // +0xB2
 };
 
 #undef DECLARE_WIDGET_METHODS
@@ -488,6 +627,16 @@ typedef char CheckSize_C_vt_003AB580[sizeof(CB3MultiplayerWinsComponent) == 0x40
 typedef char CheckSize_C_vt_003AB598[sizeof(CB3ReplaySymbolComponent) == 0x1c ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5A8[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5B0[sizeof(CB3ImageRowComponent) == 0x20 ? 1 : -1];
+typedef char CheckSize_CB3HeadingComponent[sizeof(CB3HeadingComponent) == 0x2c ? 1 : -1];
+typedef char CheckSize_CB3VSelectComponent[sizeof(CB3VSelectComponent) == 0xd8 ? 1 : -1];
+typedef char CheckSize_CB3ScrollVSelectComponent[sizeof(CB3ScrollVSelectComponent) == 0x5c ? 1 : -1];
+typedef char CheckSize_CB3PromptsComponent[sizeof(CB3PromptsComponent) == 0xb8 ? 1 : -1];
+typedef char CheckSize_CB3MessageBoxComponent[sizeof(CB3MessageBoxComponent) == 0x98 ? 1 : -1];
+typedef char CheckSize_CB3TableSelectComponent[sizeof(CB3TableSelectComponent) == 0x20 ? 1 : -1];
+typedef char CheckSize_CB3TextComponent[sizeof(CB3TextComponent) == 0x40 ? 1 : -1];
+typedef char CheckSize_CB3ConnectionAnimationComponent[sizeof(CB3ConnectionAnimationComponent) == 0xf0 ? 1 : -1];
+typedef char CheckSize_CB3ProfileMessageBoxComponent[sizeof(CB3ProfileMessageBoxComponent) == 0x5e0 ? 1 : -1];
+typedef char CheckSize_CB3CreditsComponent[sizeof(CB3CreditsComponent) == 0xb4 ? 1 : -1];
 
 // All the widgets; a member's name ends in its offset.
 class CWidgetMgr

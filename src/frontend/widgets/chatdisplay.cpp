@@ -68,8 +68,8 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 
 // FUNCTION: 0x000c1630 ?SetOrientation@CB3ChatDisplayComponent@@QAEXH@Z
 // Gives the box its place and size: 1 = the right half of the screen (in a room), 2 = the lobby for the host, 3 = the same,
-// a little taller, for the guests; who uses 0 is not known. +0x840 place, +0x848 pivot, +0x850 size, +0x858 size of the
-// text, +0xA8 width of the left margin.
+// a little taller, for the guests; who uses 0 is not known. The gap of the first column is the
+// left margin.
 void CB3ChatDisplayComponent::SetOrientation(int style)
 {
     CVec2 p;        // must be declared first
@@ -77,93 +77,73 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
     float h;
     switch (style) {
     case 0:
-        Raw<CVec2>(0x840) = kHelpBoxPosition;
-        Raw<CVec2>(0x848) = kHelpBoxPivot;
-        Raw<CVec2>(0x850) = kHelpBoxSize;
-        Raw<CVec2>(0x858) = kHelpTextSize;
-        Raw<CVec2>(0x10) = kHelpTextSize;
+        m_position = kHelpBoxPosition;
+        m_pivot = kHelpBoxPivot;
+        m_boxSize = kHelpBoxSize;
+        m_textSize = kHelpTextSize;
+        m_table.maxSize = kHelpTextSize;
         mode = 0x1d;
-        Raw<float>(0xA8) = krHelpTextSize;
+        m_columns[0].gap = krHelpTextSize;
         break;
     case 1:
-        Raw<CVec2>(0x840) = kPromptBoxPosition;
-        Raw<CVec2>(0x848) = kPromptBoxPivot;
-        Raw<CVec2>(0x850) = kPromptBoxSize;
-        Raw<CVec2>(0x858) = kPromptBoxSize;
-        Raw<CVec2>(0x10) = kPromptBoxSize;
+        m_position = kPromptBoxPosition;
+        m_pivot = kPromptBoxPivot;
+        m_boxSize = kPromptBoxSize;
+        m_textSize = kPromptBoxSize;
+        m_table.maxSize = kPromptBoxSize;
         mode = 0x1e;
-        Raw<float>(0xA8) = krPromptTextSize;
+        m_columns[0].gap = krPromptTextSize;
         break;
     case 2:
-        Raw<CVec2>(0x840) = kChatBoxPosition;
+        m_position = kChatBoxPosition;
         h = krWrapFontScale;
-        Raw<CVec2>(0x848) = kChatBoxPivot;
-        Raw<CVec2>(0x850) = kChatBoxSize;
-        Raw<CVec2>(0x858) = kChatTextSize;
-        Raw<CVec2>(0x10) = kChatTextSize;
-        Raw<float>(0xA8) = h;
+        m_pivot = kChatBoxPivot;
+        m_boxSize = kChatBoxSize;
+        m_textSize = kChatTextSize;
+        m_table.maxSize = kChatTextSize;
+        m_columns[0].gap = h;
         break;
     case 3:
-        Raw<CVec2>(0x840) = kTallChatBoxPosition;
+        m_position = kTallChatBoxPosition;
         h = krLargeBoxFontScale;
-        Raw<CVec2>(0x848) = kTallChatBoxPivot;
-        Raw<CVec2>(0x850) = kTallChatBoxSize;
-        Raw<CVec2>(0x858) = kTallChatTextSize;
-        Raw<CVec2>(0x10) = kTallChatTextSize;
-        Raw<float>(0xA8) = h;
+        m_pivot = kTallChatBoxPivot;
+        m_boxSize = kTallChatBoxSize;
+        m_textSize = kTallChatTextSize;
+        m_table.maxSize = kTallChatTextSize;
+        m_columns[0].gap = h;
         break;
     }
     {
-        CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - krAnchorLift);
-        m_tableSprite->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
+        CVec2 anchor(m_position.x, m_position.y - krAnchorLift);
+        m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_feFade.m_black, &m_pivot, &m_textSize);
     }
-    const CVec2 &size = Raw<CVec2>(0x850);
-    p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;     // pivot * size
+    const CVec2 &size = m_boxSize;
+    p = m_position - m_pivot * size;
     p.y += 2.0f;
     m_root->pos = p;
-    m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
-    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
+    m_root->size = CVec2(m_boxSize.x, m_boxSize.y);
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&m_position, &m_pivot, &m_boxSize, mode, 0);
     CheckTextLengths(9);
 }
 
 // FUNCTION: 0x000c1970
-// Opens the box. Each of the ten rows gets memory for a name (+0x7F0, 17 characters) and for a text (+0x818, 64).
+// Opens the box. Each of the ten rows gets memory for a name (17 characters) and for a text (64).
 void CB3ChatDisplayComponent::Prepare(int mode)
 {
     for (int i = 0; i < 10; i++) {
         unsigned short *s = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x11;
-        Raw<unsigned short *>(0x7F0 + i * 4) = s;
+        m_names[i] = s;
         *s = 0;
         unsigned short *l = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x40;
-        Raw<unsigned short *>(0x818 + i * 4) = l;
+        m_texts[i] = l;
         *l = 0;
     }
     PrepareWithoutStrings(mode);
 }
 
-// A cell of the table: ten for the names from +0x1B0 on, ten for the texts from +0x4D0 on.
-struct SLogCell
-{
-    char           m_00[0x20];
-    CVec4          colour;              // +0x20
-    char           m_30[0x10];
-    float          height;              // +0x40
-    CFont         *font;                // +0x44
-    unsigned short *text;               // +0x48
-    int            style;                // +0x4C
-};
-typedef char CheckSize_SLogCell[sizeof(SLogCell) == 0x50 ? 1 : -1];
-// How a cell is drawn (two per row, from +0xC0 on).
-struct SLogCellCb
-{
-    void     *draw;                     // +0x00 DrawFeCellFitB
-    void     *text;                     // +0x04 FeDrawCellText
-    SLogCell *cell;                     // +0x08
-};
-
-struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;    // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
@@ -215,28 +195,6 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
     n->colour.w = one;
 }
 
-// The table at +0x10, as the 2D library wants it (see also SOnlineTable3AC0F0 in playerlist.cpp).
-struct SLogAxis                         // a row or a column
-{
-    float      gap;                     // +0x00 (SetOrientation sets that of the first column, +0xA8)
-    float      size;                    // +0x04
-    bool       flag;                    // +0x08
-};
-struct SLogTable
-{
-    CVec2       extent;                 // +0x10
-    int         rows, cols;             // +0x18, +0x1C
-    SLogAxis   *rowAxis;                // +0x20
-    SLogAxis   *colAxis;                // +0x24
-    SLogCellCb *cells;                  // +0x28
-    void       *text;                   // +0x2C
-    SLogAxis    rowData[10];            // +0x30
-    SLogAxis    colData[2];             // +0xA8
-    SLogCellCb  cellData[20];           // +0xC0 two per row
-};
-typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
-#define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
-
 // FUNCTION: 0x000c1bd0 ?PrepareWithoutStrings@CB3ChatDisplayComponent@@
 // Makes the box and the table of ten rows (all empty: a space) and two columns. 1.0f and 10.0f must be read from memory
 // (g_k3B168C, g_k3A7F34), and the arrays of cells must be reached from `this`.
@@ -254,64 +212,63 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
     ResetRectInline(m_root, unit);
     g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
     SetOrientation(mode);
-    SLogTable *table = &Raw<SLogTable>(0x10);
+    CB3ChatDisplayComponent *d = this;  // the table must be filled in through a pointer
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop
-    SLogAxis *colAxis = tex ? table->colData : table->colData;
-    SLogCellCb *cellCbs = tex ? table->cellData : table->cellData;
-    SLogAxis *rowAxis = table->rowData;
+    CFeGridMetric *colAxis = tex ? d->m_columns : d->m_columns;
+    CFeGridCell *cellCbs = tex ? d->m_cells : d->m_cells;
+    CFeGridMetric *rowAxis = d->m_rows;
     float ten = g_k3A7F34;              // 10.0f
     float one = g_k3B168C[0];
     BLOCK_BORDER(c1bd0)
-    table->colAxis = colAxis;
-    int extentX = Raw<int>(0x858);      // must be copied as integers
-    table->cells = cellCbs;
-    int extentY = Raw<int>(0x85C);
-    table->colData[0].size = ten;
-    table->colData[1].gap = ten;
-    table->colData[1].size = ten;
-    table->rowAxis = rowAxis;
-    *(int *)&table->extent.x = extentX;
+    const int *extent = (const int *)&m_textSize;       // must be copied as integers
+    d->m_table.colMetrics = colAxis;
+    int extentX = extent[0];
+    d->m_table.cells = cellCbs;
+    int extentY = extent[1];
+    d->m_columns[0].size = ten;
+    d->m_columns[1].gap = ten;
+    d->m_columns[1].size = ten;
+    d->m_table.rowMetrics = rowAxis;
+    *(int *)&d->m_table.maxSize.x = extentX;
     rowAxis->gap = one;
-    table->rows = 10;
-    table->cols = 2;
-    table->text = 0;
-    *(int *)&table->extent.y = extentY;
-    table->colData[0].flag = true;
-    table->colData[1].flag = true;
-    table->rowData[0].size = krRowHeight;
-    Raw<SLogTable>(0x10).rowData[0].flag = false;   // must not go through `table`
-    for (int i = 1; i < 10; i++) {
-        table->rowData[i].gap = one;
-        table->rowData[i].size = krRowHeight;
-        table->rowData[i].flag = false;
+    d->m_table.rows = ROWS;
+    d->m_table.cols = COLUMNS;
+    d->m_table.textBuffer = 0;
+    *(int *)&d->m_table.maxSize.y = extentY;
+    d->m_columns[0].flexible = true;
+    d->m_columns[1].flexible = true;
+    d->m_rows[0].size = krRowHeight;
+    m_rows[0].flexible = false;         // must not go through `d`
+    for (int i = 1; i < ROWS; i++) {
+        d->m_rows[i].gap = one;
+        d->m_rows[i].size = krRowHeight;
+        d->m_rows[i].flexible = false;
     }
-#define bufs(c, i) Raw<unsigned short *>(0x7F0 + (c) * 0x28 + (i) * 4)
-#define cells (*(SLogCell (*)[2][10])((char *)this + 0x1B0))     // [column][row]
-    for (int i = 0; i < 10; i++) {
-        cells[0][i].colour = g_feFade.colour;
-        cells[0][i].height = krRowHeight;
-        cells[0][i].font = g_graphicsManager.m_fontSmall;
-        cells[0][i].text = bufs(0, i);
-        cells[0][i].style = 0;
-        cells[1][i].colour = g_feFade.colour;
-        cells[1][i].height = krRowHeight;
-        cells[1][i].font = g_graphicsManager.m_fontSmall;
-        cells[1][i].text = bufs(1, i);
-        cells[1][i].style = 0;
-        for (int k = 0; k < 2; k++) {
+    for (int i = 0; i < ROWS; i++) {
+        m_cellTexts[0][i].colour = g_feFade.colour;
+        m_cellTexts[0][i].height = krRowHeight;
+        m_cellTexts[0][i].font = g_graphicsManager.m_fontSmall;
+        m_cellTexts[0][i].text = m_names[i];
+        m_cellTexts[0][i].style = 0;
+        m_cellTexts[1][i].colour = g_feFade.colour;
+        m_cellTexts[1][i].height = krRowHeight;
+        m_cellTexts[1][i].font = g_graphicsManager.m_fontSmall;
+        m_cellTexts[1][i].text = m_texts[i];
+        m_cellTexts[1][i].style = 0;
+        for (int k = 0; k < COLUMNS; k++) {
             if (k == 0) {
-                // must be written i * 2 + k
-                CELL_CB(i * 2 + k).draw = (void *)DrawFeCellFitB;
-                CELL_CB(i * 2 + k).text = (void *)FeDrawCellText;
-                CELL_CB(i * 2 + k).cell = &cells[0][i];
+                // must be written i * COLUMNS + k
+                m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
+                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].data = &m_cellTexts[0][i];
             } else if (k == 1) {
-                CELL_CB(i * 2 + k).draw = (void *)DrawFeCellFitB;
-                CELL_CB(i * 2 + k).text = (void *)FeDrawCellText;
-                CELL_CB(i * 2 + k).cell = &cells[1][i];
+                m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
+                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].data = &m_cellTexts[1][i];
             }
         }
-        *bufs(0, i) = 0x20;
-        *bufs(1, i) = 0x20;
+        *m_names[i] = 0x20;
+        *m_texts[i] = 0x20;
     }
     MeasureSpriteGrid(m_tableSprite);
     return true;
@@ -341,7 +298,7 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
     int rowsLeft = 10;
     bool tagWritten = false;
     if (m_active) {
-        float wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
+        float wrapWidth = (m_textSize.x - (m_columns[1].gap + m_columns[0].size + m_columns[0].gap)) * 0.04347826f;
         const unsigned short *lineStart = text;
         const unsigned short *lineEnd;
         FeWrapLine(g_graphicsManager.m_fontSmall, text, &lineStart, wrapWidth, &lineEnd, true);
@@ -350,27 +307,27 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
         for (;;) {
             rowsLeft--;
             for (int row = 0; row < 9; row++) {
-                memcpy(Raw<unsigned short *>(0x7F0 + row * 4), Raw<unsigned short *>(0x7F4 + row * 4), 0x20);
-                memcpy(Raw<unsigned short *>(0x818 + row * 4), Raw<unsigned short *>(0x81C + row * 4), 0x80);
+                memcpy(m_names[row], m_names[row + 1], 0x20);
+                memcpy(m_texts[row], m_texts[row + 1], 0x80);
             }
             if (!tagWritten && strlen(tag) != 0) {
                 char tagText[0x11];
                 _snprintf(tagText, 0x11, "%s:", tag);
-                Utf8ToUnicode(tagText, Raw<unsigned short *>(0x814), 0x11);
+                Utf8ToUnicode(tagText, m_names[ROWS - 1], 0x11);
                 tagWritten = true;
                 MeasureSpriteGrid(m_tableSprite);
-                wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
+                wrapWidth = (m_textSize.x - (m_columns[1].gap + m_columns[0].size + m_columns[0].gap)) * 0.04347826f;
                 rowsLeft = 9;
             } else {
-                Raw<unsigned short *>(0x814)[0] = 0x20;
-                Raw<unsigned short *>(0x814)[1] = 0;
+                m_names[ROWS - 1][0] = 0x20;
+                m_names[ROWS - 1][1] = 0;
             }
             FeWrapLine(g_graphicsManager.m_fontSmall, lineStart, &lineStart, wrapWidth, &lineEnd, true);
             if (lineStart == lineEnd)
                 break;
             int byteCount = (int)(lineEnd - lineStart) * 2;
-            memcpy(Raw<unsigned short *>(0x83C), lineStart, byteCount);
-            *(unsigned short *)((char *)Raw<unsigned short *>(0x83C) + byteCount) = 0;
+            memcpy(m_texts[ROWS - 1], lineStart, byteCount);
+            *(unsigned short *)((char *)m_texts[ROWS - 1] + byteCount) = 0;
             lineStart = lineEnd;
             if (*lineEnd == 0)
                 break;
@@ -390,11 +347,11 @@ void CB3ChatDisplayComponent::CheckTextLengths(int rows)
     unsigned short buf[64];
     if (!m_active)
         return;
-    float limit = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
+    float limit = (m_textSize.x - (m_columns[1].gap + m_columns[0].size + m_columns[0].gap)) * 0.04347826f;
     int n = rows;
     if (n <= 0)
         return;
-    unsigned short **row = &Raw<unsigned short *>(0x818) + n;   // the text rows; row[-10] is the name row
+    unsigned short **row = m_texts + n;        // row[-10] is the row's name
     do {
         if (**row != 0 && HudFontTextWidth(g_graphicsManager.m_fontSmall, *row) > limit) {
             memcpy(buf, *row, sizeof(buf));
@@ -411,7 +368,7 @@ void CB3ChatDisplayComponent::CheckTextLengths(int rows)
                 if (*next == 0)
                     break;
                 if (n >= 1) {
-                    unsigned short **s = &Raw<unsigned short *>(0x7F0);
+                    unsigned short **s = m_names;       // s[10] is the row's text
                     int k = n;
                     do {
                         memcpy(s[0], s[1], 0x20);

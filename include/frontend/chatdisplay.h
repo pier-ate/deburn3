@@ -4,6 +4,7 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
+#include "frontend/fegrid.h"            // CFeGrid, CFeStyledCell
 
 class CB3ChatDisplayComponent : public CFeWidget
 {
@@ -16,11 +17,25 @@ public:
     void AddNewMessage(const unsigned short *text, const char *tag);   // 0xC1ED0 (this and tag on the stack, text=EDX, ret 8)
     void CheckTextLengths(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box
 
-    char          m_0C[0x860 - 0x0C];
+    enum { ROWS = 10, COLUMNS = 2 };    // a row is a name and a text
+
+    char           m_0C[0x10 - 0x0C];
+    CFeGrid        m_table;             // +0x10
+    CFeGridMetric  m_rows[ROWS];        // +0x30
+    CFeGridMetric  m_columns[COLUMNS];  // +0xA8
+    CFeGridCell    m_cells[ROWS * COLUMNS];         // +0xC0
+    CFeStyledCell  m_cellTexts[COLUMNS][ROWS];      // +0x1B0
+    unsigned short *m_names[ROWS];      // +0x7F0 17 characters each
+    unsigned short *m_texts[ROWS];      // +0x818 64 characters each
+    CVec2          m_position;          // +0x840 of the box
+    CVec2          m_pivot;             // +0x848
+    CVec2          m_boxSize;           // +0x850
+    CVec2          m_textSize;          // +0x858 the size of the table
     CFeSpriteDef *m_tableSprite;                // +0x860 on layer m_layer + 1
     CFeSpriteDef *m_panel;                // +0x864 on layer m_layer
     CFeSpriteDef *m_root;               // +0x868 root/clip node (layer m_layer + 1's m_0C)
     char          m_86C[4];
 };
+typedef char CheckSize_CB3ChatDisplayComponent[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
 
 #endif
