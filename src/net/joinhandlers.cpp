@@ -103,7 +103,7 @@ public:
     char   pad04[4];
     int    m_08, m_0c;
     char   pad10[0x72 - 0x10];
-    bool   m_72, m_73;
+    bool   m_72, m_resultsSent;
 };
 static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
 // The two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC, not the mode object's.
@@ -193,7 +193,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
         ModeAddScore(Mode(), g_localCrashScore);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
-        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_73 : Mode()->m_72;
+        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_72;
         if (flag) {
             int a = Sess()->m_08, b = Sess()->m_0c;
             int delta;

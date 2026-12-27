@@ -92,7 +92,7 @@ struct SCarPartModel
     CMatrix        pairRest[12];        // +0x270
     CMatrix        partRest[20];        // +0x570 rest matrix per part (0x128680 ModelPartMatrix)
     float          partScale[8];        // +0xA70 (0x128C30, 0x12AD60, 0x130C80 reads [0] and [3])
-    int            pairLength[12];           // +0xA90 copied to damage +0xF30, two per part (0x12FEE0)
+    float          pairLength[12];      // +0xA90 copied to damage +0xF30, two per part (0x12FEE0)
     int            canDeform;           // +0xAC0 0 = the parts never bend, the car only wears (0x12B390, 0x12E4D0)
     int            partType[CAR_MAX_PARTS]; // +0xAC4 one type id per part (0x12B280; gamemodes CPartLayout)
     unsigned char  partKind[0x20];      // +0xADC the axis of the part's hinge: 0 = x, 1 = y, 2 = z (0x126520, 0x12B590)
@@ -232,7 +232,7 @@ struct SCarDamage
                                         //        index past [11]: they belong to partPairB)
     CMatrix        partPairB[12];       // +0xC00 from model +0x270 + k*0x40 (0x12FEE0)
     int            pairFlag[12];        // +0xF00 zeroed per pair (0x12FEE0)
-    int            pairLength[12];        // +0xF30 from model->pairLength (0x12FEE0)
+    float          pairLength[12];      // +0xF30 from model->pairLength (0x12FEE0)
     float          hingeAngle[6];       // +0xF60 per part: how far it is open, degrees (the car viewer 0x12930)
     float          wheelWear[6];        // +0xF78 above 0.3 the wheel tilts (state 2), above 0.5 it comes off (0x123000)
     float          partWear[6];         // +0xF90 per part (0x12A8B0, 0x12C5F0, 0x12CDC0, 0x1253C0, 0x126D40)

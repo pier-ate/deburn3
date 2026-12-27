@@ -1449,8 +1449,8 @@ void CPartFx::SolvePairBend(float intensity, float duration, int flag)
     if (i < 0)
         return;
     PF_DAMAGE->partWear[i] += intensity * 0.25f;
-    float r0 = ((float *)PF_DAMAGE->pairLength)[i * 2];
-    float r1 = ((float *)PF_DAMAGE->pairLength)[i * 2 + 1];
+    float r0 = PF_DAMAGE->pairLength[i * 2];
+    float r1 = PF_DAMAGE->pairLength[i * 2 + 1];
     const CVec4 *poseA = &PF_DAMAGE->partPairB[i * 2].row[3];
     CVec4 poseSpan;
     poseSpan.v = _mm_sub_ps(PF_DAMAGE->partPairB[i * 2 + 1].row[3].v, poseA->v);
@@ -1474,13 +1474,13 @@ void CPartFx::SolvePairBend(float intensity, float duration, int flag)
                 angle -= 360.0f;
         }
         float clamped = ClampF(angle, -25.0f, 25.0f);
-        r0 = ((float *)PF_DAMAGE->pairLength)[i * 2];
-        r1 = ((float *)PF_DAMAGE->pairLength)[i * 2 + 1];
+        r0 = PF_DAMAGE->pairLength[i * 2];
+        r1 = PF_DAMAGE->pairLength[i * 2 + 1];
         float angA, angB;
         if (!TriangleAngles(r0, r1, len, &angA, &angB))
             return;
-        ((float *)PF_DAMAGE->pairLength)[i * 2] = r0;
-        ((float *)PF_DAMAGE->pairLength)[i * 2 + 1] = r1;
+        PF_DAMAGE->pairLength[i * 2] = r0;
+        PF_DAMAGE->pairLength[i * 2 + 1] = r1;
         float c = ((modelLen * modelLen + len * len) - z * z) / (modelLen * len * 2.0f);
         c = ClampF(c, -1.0f, 1.0f);
         float acosDeg = ACosDeg(c);
@@ -3195,7 +3195,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
             PartSetIdentity(&damage->partPairA[i * 2 + j]);
             if (def->model) {
                 damage->partPairB[i * 2 + j] = def->model->pairRest[i * 2 + j];
-                damage->pairLength[i * 2 + j] = def->model->pairLength[i * 2 + j];
+                *(int *)&damage->pairLength[i * 2 + j] = *(const int *)&def->model->pairLength[i * 2 + j];    // copied as an int
             }
         }
     }
