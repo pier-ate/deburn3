@@ -1,5 +1,4 @@
-// The boost bar: tuning registration and the per-racer reset/update (config/tu_split.csv tu 475,
-// 0x17A0F0-0x17A530; ../Export/ValueDB/Score.cfg). Add/TryStart follow in score_001/score_002.
+// The boost bar of a racer: tuning values, reset, per-frame drain, adding boost and starting to boost.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,9 +31,9 @@
 #include "core/maths.h"
 #include "gamemodes/gamemode.h"
 
-// The file's own constants, in the game's order (row 475 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krBoostBarStart = 0.0f;
-extern const char kBoostBarCfg[64] = "../Export/ValueDB/Score.cfg"; // 0x003A2E48 (p5x: a constant array in the game, 64 bytes; score.cpp has its own)
+extern const char kBoostBarCfg[64] = "../Export/ValueDB/Score.cfg"; // 0x003A2E48 (score.cpp has its own)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants475(float r) { return r * krBoostBarStart; }
@@ -45,10 +44,7 @@ float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };      // 0x003F72E
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };           // 0x003F72F4
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };            // 0x003F7304
 
-// CValueRegistry::RegisterFloat (0x1AEE20) inlined: the game inlines it here (its out-of-line copy
-// is called from the bigger registration functions). TODO(merge): RegisterFloat is probably a
-// header inline in core/valuedb.h.
-// esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.
+// The body of CValueRegistry::RegisterFloat (0x1AEE20), which the game has inlined here. Must stay __forceinline.
 static __forceinline void RegisterFloats(float *var, const char *name, const char *group, const char *cfg,
                                   float min, float max, unsigned char count)
 {
@@ -94,12 +90,7 @@ void UnregisterBoostBarTuning()
 }
 
 // FUNCTION: 0x0017a3c0
-// (esc276: the game loads g_minBoostTime into XMM1 and multiplies by m_rate from memory; only the
-// MATCH_VOLATILE read of the global gives that operand order (RULES M5). Tried without it: g*r, r*g,
-// `m_minFill = g; m_minFill *= m_rate` (10), temp locals, a forceinline SetBoostLevel(this, 0) helper
-// (11), double cast, int copy of m_rate; storing m_rate before m_size flips the order too (2) but
-// moves the stores.)
-// Caller 0x192EC8 (racer set-up). Level 0 tuning; always succeeds.
+// An empty bar of level 0, for the racer's set-up. Always succeeds.
 bool CBoostBar::Reset()
 {
     m_2c = 0;
@@ -108,7 +99,7 @@ bool CBoostBar::Reset()
     m_rate = g_boostRate[0];
     m_multiplier = g_boostEarningMult[0];
     m_bonus = 0.0f;
-    m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * m_rate;   // MATCH_VOLATILE: only form loading the global first (RULES M5)
+    m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * m_rate;   // MATCH_VOLATILE: ONLY-MATCHING, the global must be read first
     m_boosting = false;
     m_53 = false;
     m_full = false;
@@ -133,9 +124,8 @@ bool CBoostBar::Reset()
 }
 
 // FUNCTION: 0x0017a480
-// (esc245, ddc's form: the end-of-boost stores written out in both arms, `now >=` and `m_fill <= 0` tests.)
-// Two callers (0x193698, 0x193E3D). Drains the bar while boosting and ends the boost when it runs
-// dry (or, for a minimum-length boost, once the minimum time is over); then updates the effects.
+// Drains the bar while boosting and ends the boost when it runs dry (or, for a minimum-length boost, once the minimum time
+// is over); then updates the effects. The stores that end the boost must stay written out in both arms.
 void CBoostBar::Update(CRacer *racer)
 {
     float now = racer->progress.time;
@@ -166,7 +156,6 @@ void CBoostBar::Update(CRacer *racer)
     UpdateEffects(racer);
 }
 
-// ---- score_001.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x0017a530
 // Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not while a
 // replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
@@ -184,7 +173,6 @@ void CBoostBar::Add(float amount)
         m_fill = m_size;
 }
 
-// ---- score_002.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x0017a5b0
 // Starts a boost if the bar holds at least the minimum and the recovery time since the last boost
 // has passed. Part of the boost already earned towards the next bar carries over. Callers: the

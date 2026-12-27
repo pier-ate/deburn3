@@ -1,8 +1,6 @@
-// C_vt_003AA240: the game's source file of row 48 of config/xcu/header_profiles.csv. Part of gamemodes_013.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Group C mode helpers and overrides, 0x28940-0x2C070 (config/tu_split.csv tu 45): the shared
-// online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
-// gamemodes_009 (0x3A9280), gamemodes_011 (0x3A9EA0).
+// The online team mode with a time limit (C_vt_003AA240): one team (the players whose key has m_32 set) races against the clock,
+// the other tries to wreck its cars. `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
+// The base class shared with the other online modes is in gamemodes_013.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +25,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"
@@ -56,7 +54,7 @@
 #include "gamemodes/statustable_aae48.h"
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-#include "game/snapshotin.h"                    // k2x: g_snapshotIn (0x004D5144, was two globals)
+#include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
 static __forceinline float PadClamped18(CPad &pad)
@@ -67,13 +65,8 @@ static __forceinline float PadClamped18(CPad &pad)
     return v;
 }
 
-// CBoostBar::Add (0x17A530) as the game expands it in ResetForRace 0x29140: the same steps with the scaled
-// amount in a local of its own (the game's frame has a slot for the argument and one for the scaled amount).
-// f38a: the two sums as `bar.m_earned += scaled; bar.m_fill += scaled` (Add's own lines) or as
-// `fill = scaled + bar.m_fill` cost 0x29140 10 / 6 and flip the m_minFill mulss operands of BOTH V20 functions
-// below (this body is expanded there and removed late); keep the copies.
-// i4v: BarCopy reads a value the way a by-value getter does (a copy of the scaled amount for each sum, the bar size read
-// before the compare); with plain reads ResetForRace scores 18.
+// CBoostBar::Add (0x17A530) with other steps in between.
+// ONLY-MATCHING: BarCopy and the copies `fill` and `earned` must stay, for ResetForRace 0x29140 and V20 below.
 template <class T> static __forceinline T BarCopy(const T &v) { return v; }
 
 static __forceinline void BarTopUp(CBoostBar &bar, float amount)
@@ -94,10 +87,8 @@ static __forceinline void BarTopUp(CBoostBar &bar, float amount)
         bar.m_fill = bar.m_size;
 }
 
-// Sets the bar's "keep full" flag; a bar that is now kept full is topped up by its whole size. The test reads
-// the stored flag back (ResetForRace: DL stored, copied to AL, tested). With a constant false the branch is
-// dead, but VC removes it late: the bar pointer keeps a second use until then, which is why the game's
-// 0x29D30 has `add eax,0x119c; mov byte [eax+0x50],0` instead of a folded `[eax+0x11ec]` (f38a).
+// Sets the bar's "keep full" flag; a bar that is now kept full is topped up by its whole size. The test must
+// stay on the stored flag, also where `full` is always false.
 static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 {
     bar.m_full = full;
@@ -270,7 +261,6 @@ void C_vt_003AA240::V02()
 
 // FUNCTION: 0x00028d70
 // Slot 3 (shared by four modes): while the mode is in state 6 the first player's pad leaves it.
-// CPad::Button18 (0x210E0) is inlined here, Button19Press is not.
 void CModeCRun::V03()
 {
     if (!g_feFade.m_19fe && m_state == 6) {
@@ -295,7 +285,7 @@ void CModeCStated::OnQuit()
 }
 
 // FUNCTION: 0x00028e50
-// Slot 25 (racer pair event, ret 0x10): the mode accepts the event, then drains boost by reason.
+// Slot 25: racer a has hit racer b in the way `kind`; b's car takes the damage for it, and hard hits also knock a part off.
 bool C_vt_003AA240::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 {
     bool ok = CModeCOnline::V25(kind, a, b, d);
@@ -328,9 +318,8 @@ bool C_vt_003AA240::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00028f10
-// Slot 29: the first time a racer is flagged, a replay-less race clamps its value up to 0 and, for a
-// low count, restarts the countdown at 0x86. Max (0x11510) is called out of line here, which
-// inline_depth(0) reproduces; the field accesses are written out for the same reason.
+// Slot 29: a racer's car is wrecked. The racer retires and, unless a more important one is up, gets message 0x86.
+// ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the fields by their offsets.
 void C_vt_003AA240::V29(CRacer *racer)
 {
     char *r = (char *)racer;
@@ -361,7 +350,7 @@ void C_vt_003AA240::V30(CRacer *racer)
 }
 
 // FUNCTION: 0x00028ff0
-// Slot 19: boost drain by the racer's effect state, a restart of an empty bar, then the effect.
+// Slot 19: a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out (slot 29).
 void C_vt_003AA240::V19(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
@@ -404,12 +393,8 @@ void C_vt_003AA240::V20(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ
-// (i4v: MATCH, 18 -> 0: the scaled amount and the bar size read through a by-value copy (BarCopy) in BarTopUp, earned stored
-// before fill is summed; the start-timer factor through g_game.current. Superseded history, was NONMATCHING: h10c: the two sums through five inlines with a local, 160 forms: 18 at best; f4b: 18 holds after 11 more Add-tail forms: `float e = bar.m_earned; float f = bar.m_fill;` then both stores, or `earned = amount; earned += bar.m_earned; amount += bar.m_fill;` 19 (everything as the game except earned = `movss xmm1,[earned]; addss xmm1,xmm0` for the game's `movaps xmm1,xmm0; addss xmm1,[earned]`); that form with earned through a racer offset, a `float *`, a second bar pointer or the full member path 23; sums field-first into locals 24; `fill = amount + m_fill` first 24; TU-local __forceinline tail / whole-Add helpers taking a bar pointer 28 / 32. esc671: 18 holds, Add tail only. The game: `movaps xmm1,xmm0` (earned = amount), `addss xmm0,[fill]` in place, `comiss`, `addss xmm1,[earned]`, earned stored before fill. Swapping the two stores of the kept form gives the game's store order at the same 18 (not kept: no gain). Through a `float *raw = (float *)&bar` the fill add is in place as in the game, but earned becomes `movss xmm1,[earned]; addss xmm1,xmm0` (19: `raw[15] += amount; raw[14] += amount`, also with `amount + raw[15]`, an inline by-value AddF helper, both sums amount-first, two locals); `float e = amount; e += raw[15]; raw[15] = e;` gives the game's copy + memory add but then the fill add loads the field (23; with the stores after both sums 24); a reference-returning RawAt template on bar or racer 28-32; member forms (real Add order 28, bar pointer 28, e/amount in place 19-24). esc306: 24 -> 18 with `fill = amount; earned = amount; fill += m_fill; earned += m_earned` (one load less: earned now adds the field to amount's own register; the game gives amount's register to fill and copies it for earned); declaration/add/store orders of the two, in-place `amount += m_fill`, and the clamp before the stores (29) all 18-29; esc114: 38 -> 24 with `bar.m_full = g_fe_463C65; if (bar.m_full)` (the test reads the stored flag back: forwarded, so DL is stored and copied to AL; this also gave the vcall's EAX); esc114 Add-tail forms all 24-40: Add's own `m_earned += a; m_fill += a` (28), an amount copy, earned/fill locals, in-place amount; the game keeps amount in XMM0 at the join after the vcall arm (ours reloads it from [esp+0x10]); left: the Add tail (game `movaps xmm1,xmm0` + `addss xmm0,[fill]`, ours loads fill/earned into xmm1/xmm2); tried: signed/unsigned switch, ranked local, mode local, fill-first, forceinline Add helper, real bar.Add call (not inlined, 299), amount+field operand order (neutral); kept: &g_fe_463C65 escaped in driver (54->42), bool full local (-> 42), fill temp computed before earned (-> 38); suspect: XMM reference-weight tie in the Add tail; best score 38)
-// (h18c) 18 holds: the two sums in array elements or struct fields, 14 forms.
-// (f38a) 18 holds. The flag store + Add expansion now come from BarSetFull / BarTopUp above (same code as the old in-line block). Everything up to the tail is identical; the tail differs in 6 rows: game `movaps xmm1,xmm0; addss xmm0,[fill]; comiss xmm0,[size]; addss xmm1,[earned]; store earned; store fill`, ours `movss xmm1,[fill]; addss xmm1,xmm0; comiss; addss xmm0,[earned]; store fill; store earned`. `float fill = scaled + bar.m_fill; float earned = scaled + bar.m_earned;` then earned, fill stored gives the game's row ORDER with both adds field-first (`movss xmm1,[fill]; movss xmm2,[earned]; addss xmm1,xmm0; ..`, 24) and flips both V20s' mulss; `earned = scaled; earned += m_earned; scaled += m_fill` 19; Add's own `+=` lines 28. The real CBoostBar::Add called from BarSetFull is not expanded at any -inlT (273; the driver already links score_001.cpp). The game's own Add 0x17A530 has the field-first rows, so the expansion here is not Add's body compiled in place.
-// Slot 27: picks the start-timer length from the track id (a 64-bit CgsID switch), applies it to every
-// network player's racer, keeps the boost bars topped up in ranked games, then the base reset.
+// Slot 27: the time limit follows from the track (by its id) and the number of laps. It goes to every racer of the racing team;
+// the others have no end of their own, and their boost bar may be kept full. Then the base reset.
 void C_vt_003AA240::ResetForRace()
 {
     float startTime;
@@ -461,7 +446,7 @@ void C_vt_003AA240::ResetForRace()
         startTime = 360.0f;
         break;
     }
-    startTime *= (float)((CSessionSlot6View *)g_game.current)->Slot06();    // g_session 0x4D5370, by the name BarTopUp uses
+    startTime *= (float)((CSessionSlot6View *)g_game.current)->Slot06();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         CRacer *racer;
@@ -486,8 +471,8 @@ void C_vt_003AA240::ResetForRace()
 }
 
 // FUNCTION: 0x000296c0
-// Slot 23 (racer a, racer b; ret 8): when the first local racer is hit by a finished racer, its boost
-// drops by one, then the base handles the pair; a finished racer b gives an unfinished a 2000.
+// Slot 23 (racer a, racer b): when the player at this console is taken down by a car of the other team, the
+// player's car is wrecked at once; b gets 2000 points for a takedown of the racing team.
 void C_vt_003AA240::V23(CRacer *a, CRacer *b)
 {
     if (a == &g_raceState.racerPool[0]) {
@@ -509,7 +494,7 @@ void C_vt_003AA240::V23(CRacer *a, CRacer *b)
 }
 
 // FUNCTION: 0x00029780
-// Slot 31 (racer, event; ret 8, `this` unused): event 1 for a human racer who has not finished
+// Slot 31: event 1 for a human racer who has not finished
 // and a mode that scores awards adds a 3000 bonus to two of the racer's totals.
 void C_vt_003AA240::V31(CRacer *racer, int event)
 {
@@ -534,14 +519,14 @@ int C_vt_003AA240::Slot11()
 }
 
 // FUNCTION: 0x00029800
-// ICF'd body of every `return true` override (slots 1, 35, 38-40, 42, 44-46, 48 of sixteen modes).
+// The linker uses this body for every `return true` override (slots 1, 35, 38-40, 42, 44-46, 48 of sixteen modes).
 bool ModeReturnTrue()
 {
     return true;
 }
 
 // FUNCTION: 0x00029810
-// Boost drain: nothing while the racer has finished.
+// Only the cars of the racing team take damage.
 void C_vt_003AA240::DrainBoost(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)

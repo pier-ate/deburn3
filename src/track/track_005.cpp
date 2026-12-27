@@ -1,8 +1,5 @@
-// Out-of-line copy of the header inline CVec2::operator* (include/core/vec2.h).
-// config/tu_split.csv lists it as its own TU (005), but it is a COMDAT copy: LTCG places it in the
-// first module (in link order) that calls it out of line, at the header's position, before that
-// module's own functions. 0x2DD80 (operator-) and 0x2DDC0 (operator*) follow vec2.h's definition
-// order, so tu 54-56 (0x2DD80-0x2DE40) are most likely one module that starts with these copies.
+// Home of the called copy of CVec2::operator* (include/core/vec2.h). In the original it was probably part of the same file as
+// 0x2DD80 (track_004.cpp) and track_006.cpp.
 #include "core/defs.h"
 #include "core/vec2.h"
 

@@ -1,5 +1,4 @@
-// assets_r417. Part of assets_011.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The ten milestones of the profile and the texts for the number of a cup.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -14,7 +13,7 @@
 #include "core/conv.h"
 #include "profile/calculateddata.h"
 
-// The file's own constants, in the game's order (row 417 of config/xcu/header_profiles.csv; q7x): the ten milestones of the profile (takedowns,
+// The file's own constants, in the game's order: the ten milestones of the profile (takedowns,
 // points and the like), indexed by milestone. Their readers are profile/profile_001.cpp and the front end.
 extern const int g_modeTextIdsOn0[10] = {               // 0x0039DDF0 text id of what is asked
     1727, 1728, 1729, 1730, 1731, 1732, 1733, 1734, 1736, 1735,

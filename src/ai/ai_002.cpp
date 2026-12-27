@@ -1,4 +1,4 @@
-// AI behaviour start (config/tu_split.csv tu 456, 0x169490-0x169540). Names are placeholders.
+// CAIBehaviour: the start of an AI driver's attack behaviour (the rest is in ai_003.cpp). Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,12 +54,11 @@ inline void CAIBehaviour::Reset()
 }
 
 // FUNCTION: 0x00169490
-// Caller 0x175A25. Starts the timer: it runs out g_aiTuning.m_aggressionStartDelay seconds from now (never if -1).
+// Starts in state 5 (cooling down) for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
 bool CAIBehaviour::Start(CAIOwner *owner)
 {
-    // matching (permuter_near1103b, XMM tie between duration and now; each piece below was needed, a plain
-    // `now = g_worldTime; m_endTime = duration + now` scores 4): `now` is a two-definition variable (first the
-    // delay, then the clock), the clock goes through a two-float array, and the sum adds a `t += 0` copy
+    // ONLY-MATCHING: the double use of `now`, the array and `t += 0` do nothing; all are needed.
+    // It means m_startTime = g_worldTime; m_endTime = duration + m_startTime.
     float t;
     m_owner = owner;
     Reset();
@@ -80,9 +79,9 @@ bool CAIBehaviour::Start(CAIOwner *owner)
     return true;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 CRandom g_aiRandom;                                      // 0x0047A138
-// (q38x) The basis of a Hermite curve, as g_hermiteK (0x00414B00); nothing reads this one.
+// The basis of a Hermite curve, as g_hermiteK (0x00414B00); nothing reads this one.
 #include "core/vec4init.h"
 CVec4F g_aiHermiteK[4] = {                               // 0x004155C0
     CVec4F(2.0f, -2.0f, 1.0f, 1.0f), CVec4F(-3.0f, 3.0f, -2.0f, -1.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 0.0f, 0.0f, 0.0f),

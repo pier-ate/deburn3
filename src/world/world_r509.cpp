@@ -1,5 +1,4 @@
-// world_r509. Part of world_013.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Traffic: the car nearest to a place on a lane.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,7 +20,7 @@
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 
-// The file's own constants, in the game's order (row 509 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant.
 const float krScriptTimeout = 10.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

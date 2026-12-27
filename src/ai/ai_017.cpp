@@ -1,8 +1,8 @@
-// AI planner reset (config/tu_split.csv tu 473, 0x179760-0x1797F0). See include/ai/aiplanner.h.
+// The reset of the AI planner (include/ai/aiplanner.h).
 #include "ai/aiplanner.h"
 
 // FUNCTION: 0x00179760
-// Seven callers: the driver resets (0x1709B0 tail call, 0x1714F0, 0x171650), 0x18C69E.., 0x193852.
+// Called when a car is restarted or put back on the road (0x1709B0, 0x1714F0, 0x171650, 0x18C69E, 0x193852).
 void CAIPlanner::Reset()
 {
     m_node = -1;

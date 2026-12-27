@@ -1,6 +1,4 @@
-// C_vt_003A9D50. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
+// The Eliminator (C_vt_003A9D50): at the end of each lap the last racer is out, until one is left.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -76,12 +74,11 @@ struct CRacerVtView
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
 
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
+void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?V02@C_vt_003A9D50@@UAEXXZ
-// Slot 2: a retired AI racer that is still active is deactivated; with exactly one human racer,
-// the first racer in state 2 is finished (state 3) and its progress is graded by the lap source's
-// tuning and copied to +0x16D0. Ends in a tail call of the shared 0x26D30.
+// Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numHumanRacers counts all that still
+// race), that racer has won (state 3, result 5), and the result is copied to +0x16D0. Then the shared 0x26D30.
 void C_vt_003A9D50::V02()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -145,6 +142,7 @@ void C_vt_003A9D50::ResetForRace()
 }
 
 // FUNCTION: 0x00024e30 ?V26@C_vt_003A9D50@@UAEXPAUCRacer@@@Z
+// A racer has finished a lap. If exactly one racer still has fewer laps than all others, that one is out.
 void C_vt_003A9D50::V26(CRacer *racer)
 {
     if (RawField<int>(racer, 0x10D8) != 2) {
@@ -183,8 +181,8 @@ bool C_vt_003A9D50::V33(int id)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// A racer has finished: assign the next finishing place and retire it. For non-AI racers, post a place
-// message to every other human racer's score combo.
+// Puts a racer out of the race: it gets the next number (m_4c), retires, and its car is thrown off the road. The other players
+// see a message with the number of racers left.
 void C_vt_003A9D50::Func_24F10(CRacer *finisher)
 {
     *(short *)((char *)finisher + 0x10D2) = (short)++m_4c;

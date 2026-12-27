@@ -1,8 +1,5 @@
-// Traffic/AI road debug drawing (config/tu_split.csv tu 50, 0x2C640-0x2D270).
-//
-// Despite the provisional path this is not track code: the only function draws the AI road graph as
-// a translucent ribbon (from 5 below to 20 above each link of the road, walking the segments from
-// the first one up to the end), starting at the node picked by the traffic world's counter.
+// Draws the road that the AI and the traffic follow, for debugging: a translucent ribbon from 5 m below to 20 m above each link,
+// from the link that the traffic system picked to the end of the road.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,8 +32,7 @@
 #include "physics/physicsdebug.h"
 #include "render/graphicsmgr.h"
 
-// A 0x20-byte vertex of the debug strips (DrawShadowConst5 draws mode 5 with stride 0x20). 16-byte aligned: the array
-// sits at [esp+0x90] in the game, directly behind `dir`, with the 8 spare bytes of the frame above it.
+// A 0x20-byte vertex of the debug strips. Must stay 16-byte aligned.
 struct __declspec(align(16)) SRoadDbgVertex
 {
     float x, y, z;
@@ -58,10 +54,9 @@ typedef char CheckSize_SRoadDbgNode[sizeof(SRoadDbgNode) == sizeof(CRoadNode) ? 
 
 struct SRoadDbgLink { unsigned short m_a, m_b; };
 
-// Structs of vectors, not CVec4 arrays: an array of a class with a constructor goes through the vector constructor iterator
-// (0x11000), which the game does not call here.
 // The upper / lower end of a ribbon, then the link's two ends 5 below it (their upper points are locals of their own).
-// s1x: matching: this grouping gives the game's stack slots; a second one does too, so it is not proven to be the original.
+// ONLY-MATCHING: must stay a struct with these four. An array of CVec4 would be built by a call of 0x11000, which the game does
+// not have here.
 struct SRoadEnds { CVec4 hi, lo, nearLo, farLo; };
 
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50
@@ -74,9 +69,8 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
     v->colour = colour;
 }
 
-// A strip of `count` vertices of 0x20 bytes with the shadow constant in vertex shader register 0x70. p5x: an inline function whose only user is
-// the function below (the game lays it out between render/shadow.cpp's functions): the picked link calls the copy at 0x2C9E2 and 0x2CC8F, the
-// loop has it expanded. render/shadow.cpp held a second body of it.
+// A strip of `count` vertices of 0x20 bytes with the shadow constant in vertex shader register 0x70. The game has the called copy
+// between render/shadow.cpp's functions; only the function below uses it (called at 0x2C9E2 and 0x2CC8F, inlined in the loop).
 // FUNCTION: 0x00043ec0 ?DrawShadowConst5@@YAXHH@Z
 inline void DrawShadowConst5(int vertices, int count)
 {
@@ -98,14 +92,10 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
     return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
 }
 
-// FUNCTION: 0x0002c640 (MATCH s1x 4 -> 0: one stack slot more in front of the two last float slots, tools/slotorder.py. Older: m8r unchanged, ~20 forms: dead vectors, scaled temporaries, len split, all 4; h14c: 4 holds, but the whole-program link falls from 283: the vectors as members of two structs
-// instead of CVec4 arrays (the link calls the array constructor iterator, the game does not; the harness hid it). 100 more
-// forms of the ribbon sums: 4. h13c 162 -> 4: 16-byte aligned vertices, and one pair for the two green colours, reused for
-// the ribbon's ends. Left: only the slots of the two scaled-`dir` temporaries in the loop's last arm (0x158 / 0x15c) are
-// exchanged; about 240 forms. h12c 207 -> 162: one `dir` for the function, the link's node record read afresh for the
-// flags and the next link. h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
-// they differ: the picked link's start ribbon begins in colour0, the loop's in colour1 (ours used colour0 in both, a visible
-// difference). DrawShadowConst5 expands in the loop only, as an inline at -inlT56 does.)
+// FUNCTION: 0x0002c640
+// The picked link and the rest of the road are two copies of the same code in the game, with one difference: the start ribbon of
+// the picked link begins in colour0, the others in colour1.
+// This form is fragile: the locals shared by both halves and the node looked up again for its flags must stay.
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 void DrawTrafficDebug2C640()
 {
@@ -276,6 +266,7 @@ void DrawTrafficDebug2C640()
     ResetAlphaBlend();
 }
 
-// (q27x) This file is the first to use CVec4::NormaliseLength (as boottask.cpp for Normalise). A discardable COMDAT, removed by /OPT:REF.
+// ONLY-MATCHING: this file must be the first to use CVec4::NormaliseLength (as boottask.cpp is for Normalise). The linker drops
+// the variable.
 #include "core/normaliseone.h"
 __declspec(selectany) __m128 (*g_firstUserNormaliseLengthOne)() = NormaliseLengthOne;

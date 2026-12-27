@@ -1,4 +1,5 @@
-// Per-player flow state helper (config/tu_split.csv tu 452, 0x168360-0x168A40). Placeholder names.
+// A player's camera state while racing (vtable 0x3A9398, race/playerflow.h): chooses between the player's two views,
+// look back, and the views at the start and for special moments. Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -11,8 +12,7 @@
 #include "frontend/fefade.h"
 
 // FUNCTION: 0x00168360
-// Called from the state at 0x168380 (flow in EAX): picks a sub-state from the mode field at
-// +0xC3C (TODO(merge): CPlayerFlow +0xC38..0xC3F is unnamed padding).
+// Enters one of the two views of the player's car, by the field at +0xC3C (not named in CPlayerFlow yet).
 void Flow_PickSubState(CPlayerFlow *flow)
 {
     if (*(int *)((char *)flow + 0xC3C) == 2)
@@ -21,9 +21,7 @@ void Flow_PickSubState(CPlayerFlow *flow)
         flow->Func_167CE0(5);
 }
 
-// Draft (mvploop21, harness-visible since p557) of the in-race flow state (vtable 0x3A9398; relocation 0x3A9398 -> 0x168380).
-// Written from the disassembly. The context is the CPlayerFlow (this TU's
-// sub-state helpers take it in ESI/EAX). Sub-state numbers: 1 = the chase camera after the start, 2/5 =
+// The context of the messages is the CPlayerFlow. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
 // the two views Flow_PickSubState picks from +0xC3C, 4 = look back (notify 8), 10 = the timer's blend view.
 #include "ai/C_vt_003A9398.h"
 #include "cg1/statemachine.h"
@@ -44,7 +42,7 @@ extern float g_audio3EBFD0;                 // 0x003EBFD0
 #define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
-// esc526: taken at each use (the game reloads the flow per arm; locals at the top hoisted `lea edi,[flow+0x2F0]`).
+// Must be taken at each use, not into locals.
 static inline C_vt_003AA118 *MvpBlend(CPlayerFlow *f) { return (C_vt_003AA118 *)MvpFlowAt(f, 0x500); }
 static inline CChaseState *MvpChase(CPlayerFlow *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
 
@@ -105,9 +103,8 @@ static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, in
 }
 
 // FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z
-// h8a (385 -> MATCH): the real race_003.cpp bodies in the harness (385 -> 102), CFlowTimer::Start expanded, the start
-// view begun in each arm instead of through a flag, and +0x18 is a CRandom (seed), not a state id. Only notify 0xB
-// restarts the start-view timer; notify 9 does not.
+// Notify 7 changes the view (and remembers it in the options), 8 looks back, 9 and 0xB start a take view, 0xA ends it;
+// the others go to another state. Only notify 0xB restarts the start-view timer; notify 9 does not.
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
@@ -142,8 +139,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
         m_lookBack = false;
         return;
     case STATEMSG_NOTIFY:
-        // esc526: arms in the game's layout order (jump table 0x1689EC via the byte map 0x168A20: 0x14, 0x15,
-        // 7, 8, 9, 0xA, 0xB, 0, 0xF, 0x12, 0x16, 0xE); 9 and 0xB are two separate copies in the game.
+        // The order of the cases must stay (jump table 0x1689EC, byte map 0x168A20).
         switch (a) {
         case 0x14: flow->SetState(0xBA38E82B9CC11F7Fui64, b); return;
         case 0x15:
@@ -154,7 +150,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             return;
         if (flow->TestFlag(2)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 5;
-            *(&g_options.flag3D + flow->m_index) = false;   // `(&flag3D)[i]` moves the store above the +0xC3C one
+            *(&g_options.flag3D + flow->m_index) = false;   // must not be written `(&flag3D)[i]`
             Flow_PickSubState(flow);
         } else if (flow->TestFlag(5)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 2;
@@ -197,7 +193,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
         case 0xE:  flow->SetState(0xBA38E6DC828A38A1ui64, b); return;
         }
         return;
-    case STATEMSG_LEAVE:                    // laid out last in the game (0x1689AA), falling into the epilogue
+    case STATEMSG_LEAVE:                    // must be the last case
         g_flow411E50 = 0.0f;
         g_audio3EBFD0 = 1.0f;
         g_camFlag2 = true;

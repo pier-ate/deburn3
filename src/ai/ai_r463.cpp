@@ -1,5 +1,5 @@
-// ai_r463: the game's source file of row 463 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2C52A0 on). Its function 0x169390 still stands in C_vt_003A94F4.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A source file of the game of which only the header constants with their start-up functions (0x2C52A0 on) are known.
+// Function 0x169390 (in C_vt_003A94F4.cpp) may belong here.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

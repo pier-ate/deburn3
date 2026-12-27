@@ -1,6 +1,5 @@
-// CB3AIDriver: steering and target speed of a computer driver (0x1718A0-0x173790; B3AIDriver.cpp on the PS2).
-// Part of ai_016.cpp until q22x (row 471 of config/xcu/row_functions.csv).
-#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+// CB3AIDriver: steering angle and target speed of a computer driver (B3AIDriver.cpp on the PS2).
+#define OWN_g_pickupState
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -18,7 +17,7 @@
 #include "core/consts/heightrange.h"
 #include "core/consts/twentyfive.h"
 
-// The file's own constants, in the game's order (row 471 of config/xcu/header_profiles.csv), these in a header of the driver.
+// The file's own constants, in the game's order; these come from a header of the driver.
 const float krFullShare       = 1.0f;
 const float krFullSteer       = 1.0f;
 const float kAISteerRateUp    = 2.4f;                                   // 0x003A2AAC (the game reads the equal 0x003895AC)
@@ -184,9 +183,7 @@ struct CAIDesiredRacer
     int             m_2450;             // +0x2450
 };
 
-// The CVec4 copy lives in a forceinline helper that calls nothing: written in Update's own body it makes Update a
-// 16-class caller, which re-homes TargetSpeedA/B's EBX `this` (two levels down, through UpdateTargetSpeed) on the stack
-// in the harness (esc43 rule 2 / esc44). The game realigns Update and keeps them in EBX.
+// The copy must stay in a helper: written out in Update it changes how `this` reaches TargetSpeedA / TargetSpeedB.
 static __forceinline void CopyDriverDir(CB3AIDriver *d)
 {
     d->m_7b0 = *(CVec4 *)((char *)d + 0x770);
@@ -255,8 +252,7 @@ struct CSpeedMatchCar
     char  pad00[0x1570];
     float m_1570;                       // +0x1570
 };
-// The block at racer+0x119C whose +0x34/+0x38 floats CalcSpeedMatchSpeed compares (the game keeps the dead
-// `add eax,0x119c` of this pointer).
+// The block at racer+0x119C whose +0x34/+0x38 floats CalcSpeedMatchSpeed compares.
 struct CSpeedMatchSteer
 {
     char  pad00[0x34];
@@ -273,8 +269,8 @@ struct CSpeedMatchDriver
     CSpeedMatchRacer  *m_racer;         // +0x7A0
 };
 
-// 0x00171E30 CB3AIDriver::CalculateSteerAngle (this=ESI; called from Update 0x171A10). Sets the steering angle
-// m_9c0 from the angle between the wanted direction m_7b0 and the car's heading.
+// 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets the steering angle m_9c0 from
+// the angle between the wanted direction m_7b0 and the car's heading.
 // - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity
 //   (+ the forward row unless m_1f8 == 1); the angle (radians) / m_9c8 against the yaw rate +0xD4 gives a
 //   counter-steer m_9c0 = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_9d4 = yawRate - angle, m_9cc = 0.
@@ -307,7 +303,7 @@ struct CAISteerRacer
     char          pad40[0x2440 - 0x40];
     CAISteerCar  *m_car;                // +0x2440
 
-    // Members of the racer that read m_car themselves: each expansion loads the car again, as the game does (m65x).
+    // Members of the racer that read m_car themselves; must stay so, without a car local at the caller.
     __forceinline bool IsCarFlag1550() const { return m_car ? m_car->m_1550 : false; }      // 0x171880 is the game's own copy
     __forceinline bool IsInDrift() const { return m_car->m_1524 == 2 || m_car->m_1524 == 1; }
     __forceinline CVec4 GetVelocity() const { return m_car->m_vel; }
@@ -336,8 +332,7 @@ static __forceinline float AISteerLenSq(const CVec4 &a)
 {
     return LengthSq(a);
 }
-// pi/2 - atan2(d, sqrt(1 - d^2)) with d clamped to [-1, 1] (the fpatan form of acos; the game inlines the
-// maths.h helpers: maxss/minss through stack slots, sqrtss, fpatan).
+// The arc cosine: pi/2 - atan2(d, sqrt(1 - d^2)) with d clamped to [-1, 1].
 static __forceinline float AISteerAcos(float d)
 {
     d = ClampF(d, -1.0f, 1.0f);
@@ -350,7 +345,7 @@ static __forceinline float AISteerAcos(float d)
 extern CAITuning g_aiTuning;
 
 // FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ
-// Resets the driver's steering state (this = the planner block at driver+0x1A00), then builds
+// Resets the driver's steering state (the planner block at driver+0x1A00), then builds
 // the profile and difficulty index. Returns false if the planner has no steering to start.
 bool CB3AIDriver::Prepare()
 {
@@ -483,7 +478,7 @@ void CB3AIDriver::CheckForDrift()
     } else {
         return;
     }
-    // Two separate tests, each with its own store and return (one `||` test puts the "none" block first).
+    // Must stay two tests, each with its own store and return.
     if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t) {
         d->m_a15 = true;
         return;
@@ -518,18 +513,14 @@ void CB3AIDriver::UpdateBoostGrant()
     m_a18 = false;
 }
 // FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ
-// MATCH m65x (60 -> 0 after ~3,000 forms by twelve batches), plain C++. What it took:
-// 1. The slide test asks the racer (IsCarFlag1550, IsInDrift) and reads d->m_racer->m_car in place, without a car local. VC loads the car again per
-//    helper and per block; ECX still holds it, so the loads are deleted, but only AFTER register choice: the racer has more uses than the car
-//    (EAX / ECX as in the game) and IsInDrift's own load takes one step of the scratch ring (every EAX / ECX / EDX behind it).
-// 2. Body and else arm then load the car afresh by themselves (0x171E99, 0x172276): no volatile, no pin.
-// 3. h is set in BOTH arms of the switch: its store stands behind the join (`je 0x171EE0` skips only the addps).
-// 4. The helpers' spelling decides the operand order of the two sums at the end by the number of symbols in front: 14 of 60 spellings give 0.
-// From before, still needed: the gain and rate globals are read at every use, the four gain arms multiply one factor per statement from
-// their own `sp` (one long product is reassociated, equal arms are merged) and each stores its own m_9c0 (h1a, h7a, esc454).
+// What it does stands above CAISteerCar. A very sensitive match; must stay as it is:
+// - the car is read through d->m_racer at each use, without a local;
+// - h is set in both arms of the switch;
+// - each of the four gain arms has its own `sp`, multiplies one factor per statement and stores m_9c0 itself;
+// - even the names and number of the file's helpers matter (they decide the order of the last two sums).
 void CB3AIDriver::CalculateSteerAngle()
 {
-    // esc454: not const: the game reads them from .data at every use (q34x: statics of this function).
+    // Not const: the game reads them from memory at every use.
     static float kAISteerGainB = 0.01f;         // 0x41A510
     static float kAISteerGainA = 0.04f;         // 0x41A50C
     static float kAISteerOppSign = 1.0f;        // 0x41A508: the gain when angle and yaw rate differ in sign
@@ -542,7 +533,7 @@ void CB3AIDriver::CalculateSteerAngle()
         CVec4 fwd;
         fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
         CVec4 h;
-        switch (d->m_1f8) {                     // `dec eax; je`: a switch, not `!= 1` (h6a)
+        switch (d->m_1f8) {                     // must stay a switch
         case 1:
             h = vel;
             break;
@@ -565,7 +556,7 @@ void CB3AIDriver::CalculateSteerAngle()
         angle = angle / d->m_9c8;
         CVec4 av = d->m_racer->m_car->m_angVel;
         float yaw = av.y;
-        // The signs as +-1.0 by bit masking through one shared slot (ai_003's form, esc345/esc454).
+        // The signs as +-1.0 by bit masking; must be one volatile union for both (as in ai_003.cpp).
         MATCH_VOLATILE union { float f; unsigned int u; } s;
         s.f = angle;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
@@ -576,12 +567,10 @@ void CB3AIDriver::CalculateSteerAngle()
         if (sa != s.f)
             k = kAISteerOppSign;
         d->m_9d4 = yaw - angle;
-        // The speed is re-read through d->m_racer in every arm (the game loads it per arm). Every arm stores its own
-        // result: VC merges the four stores only after counting the uses, which gives racer EDI and car EBX (h7a).
+        // Counter-steer: gain B while the turn is too weak for the wanted angle, gain A when the car turns too much.
         float r;
         if (yaw > 0.0f) {
             if (angle > yaw) {
-                // One statement per factor keeps the game's multiply order (one long product is reassociated: h1a).
                 float sp = d->m_racer->m_car->m_speed;
                 r = angle - yaw;
                 r *= sp;
@@ -627,7 +616,7 @@ void CB3AIDriver::CalculateSteerAngle()
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
     float u = 1.0f - t;
-    CVec4 vel = d->m_racer->GetVelocity();      // dword copy; t and u are splatted from their own stack slots
+    CVec4 vel = d->m_racer->GetVelocity();
     CVec4 h = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&u))), CVec4(_mm_mul_ps(d->m_racer->m_at.v, _mm_load1_ps(&t))));
     h.Normalise();
     float dot = AISteerDot(d->m_7b0, h);
@@ -638,7 +627,7 @@ void CB3AIDriver::CalculateSteerAngle()
         d->m_9c0 = 0.0f - angle;
     static float s_up = kAISteerRateUp;         // 0x754B28 (function static, guard bit 1 of 0x754B2C)
     static float s_back = kAISteerRateBack;     // 0x754B24 (function static, guard bit 2)
-    float delta = d->m_9c0 - d->m_9cc;          // m_9cc re-read at each use, as in the game (h1a)
+    float delta = d->m_9c0 - d->m_9cc;          // m_9cc must be read again at each use
     if (d->m_9cc > 0.0f) {
         if (delta > s_up)
             d->m_9c0 = d->m_9cc + s_up;
@@ -657,7 +646,7 @@ void CB3AIDriver::CalculateSteerAngle()
 // Picks the speed the driver aims for this frame (m_9c4): the road speed limited by the steering angle
 // (SpeedForSteering), then by the lane's target speed (TargetSpeedA, when the car is in the special mode and
 // its slot's racer flag is set), or while racing as a catch-up / speed-match value, floored at the tuned minimum;
-// finally eased down when the steering rate (m_9d4) is high. this=EAX.
+// finally eased down when the steering rate (m_9d4) is high.
 void CB3AIDriver::CalculateDesiredSpeed()
 {
     bool useTarget = false;
@@ -706,7 +695,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
 }
 
 // FUNCTION: 0x00172780
-// qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
+// qsort comparator: entries with the flag m_8 set (computer drivers) come first, then by m_4, then by m_0.
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b)
 {
     if (a->m_8 == b->m_8) {
@@ -722,8 +711,8 @@ int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b)
 }
 
 // FUNCTION: 0x001727c0 ?CalcDifficultyIndex@CB3AIDriver@@QAEHXZ
-// Ranks the racers (human-controlled first, then by m_4) and returns this car's place.
-// numRacers is re-read, not cached in a local: the CSE temporary gets EDI, a declared local got ESI.
+// Ranks the racers (computer drivers first, then by byte +0x97 of their car's record) and returns this car's place.
+// numRacers must be read again at each use, without a local.
 int CB3AIDriver::CalcDifficultyIndex()
 {
     CAISortEntry entries[6];
@@ -745,10 +734,8 @@ int CB3AIDriver::CalcDifficultyIndex()
 }
 
 // FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ
-// (esc247: matched once the driver escapes &g_session; unescaped, LTCG hoisted the g_session load above the
-// m_9f4/m_a12 stores.)
 // Builds the driver's speed profile: the 8 x entry-count tables at +0x7C0 / +0x8C0 (index j * 8 + i) and
-// the handicap values at +0x9E0..+0x9F8 (this=EAX). Free-for-all uses fixed values, a car with a
+// the handicap values at +0x9E0..+0x9F8. Free-for-all uses fixed values, a car with a
 // record blends its two weight tables over the road entries, otherwise the road speed is scaled by the
 // top / minimum speed.
 void CB3AIDriver::GenerateProfile()
@@ -822,8 +809,8 @@ void CB3AIDriver::GenerateProfile()
 }
 
 // FUNCTION: 0x00172bc0 ?TargetSpeedA@CB3AIDriver@@QAEMXZ
-// Speed the driver wants from the pickup-state record for its lane (this=EBX, result XMM0); falls back to
-// the minimum speed when there is no road speed. Table of per-lap float offsets at +0x8C0 (8 per entry).
+// Speed the driver wants from the pickup-state record for its lane; falls back to the minimum speed when there is
+// no road speed. Table of per-lap float offsets at +0x8C0 (8 per entry).
 float CB3AIDriver::TargetSpeedA()
 {
     const CAITargetSpeedDriver *d = (const CAITargetSpeedDriver *)this;
@@ -870,7 +857,7 @@ float CB3AIDriver::TargetSpeedB()
 
 // FUNCTION: 0x00172e80
 // Speed the driver wants given the road's speed `speed` (called from CalculateDesiredSpeed 0x1724F0): slower the
-// harder it steers, never above the road speed or the cap at +0xA08. this=EAX, speed on the stack (ret 4).
+// harder it steers, never above the road speed or the cap at +0xA08.
 float CB3AIDriver::SpeedForSteering(float speed)
 {
     const CAISpeedDriverView *d = (const CAISpeedDriverView *)this;
@@ -887,11 +874,11 @@ float CB3AIDriver::SpeedForSteering(float speed)
     return MinF(r, d->m_a08);
 }
 
-// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (f2b MATCH: numLaps read as `me->m_1394` (the game's [ebx+0x1394]) AND the target's LapDistance through a `d->m_target` re-read instead of `t`: with one use fewer the target web (EBP, shared with the zero) ranks below me (EBX) again; `me->m_1394` alone: 25. Before: 1 (w16a 15 -> 1:the me/mp home swap was a use-count difference, tools/regwebs.py: the game's &me->progress web (EDI) must outrank me (EBX), so the two progress fields +0x5F0 (racer +0x16C0) and numLaps (racer +0x1394) are read through mp; left: `mov eax,[ebx+0x1394]` in the game vs `[edi+0x2c4]` here; with m_1394 through me (16c0 through mp) mp is right but me and the zero/target register swap EBX/EBP: 25; both through me: 15; mixed 16c0 reads are two loads: 55/65; re-reads of d->m_racer are CSE'd and move nothing). esc259: 199 -> 15 with ddc's body (0.01f literal, ClampF(..) * speedB, CSpeedMatchSteer::Diff for the dead add eax,0x119c, CSpeedMatchProg::BoostedFor, combined && tests, goto tail); left only me EBX vs &me->progress EDI swapped (tried: mp via Progress(), mp after flag, mp first, mp from d->m_racer, limit local, split declarations: all 15); earlier: all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
-// The speed the driver aims for while matching another car's pace (this=ESI, road speed on the stack, ret 4):
-// the target car's speed adjusted by their gap, the lap distances and the tuned thresholds. Sets the boost
-// request (m_a17), the "ahead" memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the
-// target's speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
+// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z
+// The speed the driver aims for while matching another car's pace: the target car's speed adjusted by their
+// gap, the lap distances and the tuned thresholds. Sets the boost request (m_a17), the "ahead"
+// memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the target's
+// speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CSpeedMatchDriver *d = (CSpeedMatchDriver *) this;
@@ -923,10 +910,8 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         CSpeedMatchRacer *me = d->m_racer;
         CRaceProgress *mp = &((CRacer *) me)->progress;
         bool flag = true;
-        // w16a: +0x16C0 is read through the progress pointer (mp +0x5F0): that gives mp more uses than me,
-        // so mp takes EDI and me EBX as in the game (through `me` they come out swapped). numLaps is read
-        // through me (racer +0x1394) as the game does; me then keeps EBX over the target (EBP) only while
-        // the target's LapDistance below re-reads d->m_target instead of using `t` (f2b).
+        // Must stay: +0x16C0 is read through mp (+0x5F0), numLaps through me (+0x1394), and the target's LapDistance
+        // below through d->m_target, not `t`.
         if (((CSpeedMatchProg *) mp)->m_5f0 != -1.0f && !(mp->time > ((CSpeedMatchProg *) mp)->m_5f0 + 1.0f)) {
             CSpeedMatchRacer *other = *(CSpeedMatchRacer * *)((char *) mp + 0x5EC);
             if (other && other->m_kind == 0)
@@ -1011,7 +996,7 @@ road:
     return speed;
 }
 
-// FUNCTION: 0x001734c0 (MATCH h2a 24 -> 0: one `return speed` for both arms with speed raised between the boost's load and its two steps (5), the boost read through o->m_car instead of the `car` local (permuter, 0). Before: h1a 76 -> 24: a `chase` flag set in the switch arms and one `return speed` after it puts the shared exit where the game has it (goto forms and early returns all 76); left: the racer / car spill slots swapped and so the ECX/EDI/EBX reload order, and `speed + 45` computed between the load and the mulss of the boost; no effect: speed += 45 first, boost in steps, declaration orders, no owner local; f12a 139 -> 76: (1) `frac = 0.0f` in the else arm of the lap test instead of an initialiser (the initialiser took XMM0 before the compare: -1.0 is XMM0 and lapStart XMM1 now, 122); (2) the tail tests `AIOwner(m_racer)`, the member read again, not the `racer` local: the re-read is kept as the game's top-of-function racer spill + `mov edi,[slot]; mov eax,[edi+0x2440]` in the tail instead of being merged with the case's car (76); the rank loop is a TU-local forceinline HumanJustAhead (same code as the goto form). Left: racer/car slots swapped (game car 0xc, racer 0x10; declaring car first changes nothing), block layout (the game puts the shared `return speed` after the rank loop and case 1 is `jne ret; jmp found`, ours puts it after case 1 with `je found`), and the tail's speed+45 scheduled before the boost. Tried: `if (Human..) break; return speed;` 76 (same code), a `bool chase` set per case with one `if (!chase) return speed;` 77 (sete/test). Older: branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate; esc541 148 -> 139: a per-case `car` local (sub esp,8 frame, the boost reads the case's car), `(mode != 8) ? table : 2` (table load first) and the boost product as a named local (`x*k + k` was folded to `(x+1)*k`); left: ours hoists the two case loads of o->m_car above the switch and CSEs the tail's AIOwner(racer)->m_car with car (the game reloads both; a second view type for the case loads changed nothing), and duplicates case 1's return)
+// FUNCTION: 0x001734c0
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
 // slack depends on the game mode; m_9dc gets the boost scale then), otherwise the speed unchanged.
 // A driver past its lap-fraction trigger (m_9e8) resets its catch-up latch (m_a04/m_a31) instead.
@@ -1033,7 +1018,7 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     }
     CAIOwner *o = AIOwner(racer);
     CCarEntity *car;
-    bool chase = false;                 // one flag set in the arms, one exit: the game's shared `return speed` after the rank loop (h1a)
+    bool chase = false;                 // must stay a flag with one exit below
     switch (o->m_2450) {
     case 0:
         car = o->m_car;
@@ -1049,8 +1034,8 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     if (!chase)
         return speed;
     if (AIOwnerCarFlag(AIOwner(m_racer))) {
-        // one return for both arms, speed raised between the boost's load and its two steps (h2a: 24 -> 5)
-        float boost = *(float *)((char *)o->m_car + 0x155C);    // through the owner, not `car` (spill slots: 5 -> 0)
+        // Must stay: speed raised between the boost's load and its two steps, m_racer read again above.
+        float boost = *(float *)((char *)o->m_car + 0x155C);    // through the owner, not `car`
         speed = speed + krChaseSpeed;
         boost *= 17.8816f;
         boost += 17.8816f;

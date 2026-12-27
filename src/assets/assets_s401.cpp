@@ -1,7 +1,6 @@
-// assets_s401: a source file of the game between assets_002.cpp and vehiclelist.cpp of which nothing is left but the two movie lengths of
-// core/consts/frametime.h (start-up segment 401, 0x2BED20 and 0x2BED40). It has no header constants in .rdata, so no row in
-// config/xcu/header_profiles.csv (q25x; the name is ours).
-// (q37x) Every other file with core/consts/frametime.h has the frame time too (0.0333667); this one has only the two lengths, so they were plain numbers here.
+// A source file of the game between assets_002.cpp and vehiclelist.cpp of which nothing is left but two movie lengths, set at start-up
+// (0x2BED20 and 0x2BED40). The name of the file is ours. core/consts/frametime.h has the same two and the frame time; this
+// file has no frame time, so it must not include that header.
 #include "core/consts/barrier.h"
 #include "core/startvalue.h"
 

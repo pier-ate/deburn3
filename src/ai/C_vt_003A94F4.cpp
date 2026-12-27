@@ -1,5 +1,4 @@
-// A per-player flow state (vtable 0x3A94F4, config/tu_split.csv tu 455, 0x168FC0-0x169490).
-// Only 0x169390 is decompiled here. Names are placeholders.
+// A player's camera state while the car crashes and comes back (vtable 0x3A94F4, race/playerflow.h). Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,20 +26,19 @@
 #include "core/random.h"
 #include <xtl.h>
 
-// Raw views of CPlayerFlow padding (TODO(merge): include/race/playerflow.h).
+// Raw views of fields that include/race/playerflow.h does not name.
 static inline unsigned char &FlowByte(CPlayerFlow *f, int off) { return *(unsigned char *)((char *)f + off); }
 static inline int &FlowInt(CPlayerFlow *f, int off)             { return *(int *)((char *)f + off); }
 static inline float &FlowFloat(CPlayerFlow *f, int off)         { return *(float *)((char *)f + off); }
 
-// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self);
 
 // FUNCTION: 0x00168FC0
 // Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
 // update it steps the partner flow through its two-stage restart (0x12 then 0x13) once the delay m_1c runs out.
-// The two Update transitions each carry their own copy of the partner-flow restart (VC merges the tails);
-// one shared block after an if/else chain schedules the m_flags |= 0x400 differently.
+// The two Update transitions must each keep their own copy of the partner-flow restart.
 void C_vt_003A94F4::OnMessage(int msg, int context, int notification, int param)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;

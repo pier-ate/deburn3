@@ -1,5 +1,4 @@
-// Game-mode rules TU (config/tu_split.csv tu 38, 0x243A0-0x243D0, .CRT$XCU segment 32): a slot
-// shared by the group-B modes 0x3A9B18 and 0x3A9FB8, just before 0x3A9B18's unique overrides.
+// The test of two offline modes for "both racers are players".
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,13 +22,13 @@
 #include "gamemodes/modes007.h"
 
 // FUNCTION: 0x000243a0
-// Slot 65. `this` is unused, so LTCG drops it but keeps thiscall's callee pop (ret 8).
+// Slot 65.
 bool C_vt_003A9B18::BothKindZero(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;
 }
 
-// q31x: the same body once more; the linker folds the two.
+// The same body once more; the linker folds the two.
 bool C_vt_003A9FB8::BothKindZero(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;

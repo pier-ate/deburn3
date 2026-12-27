@@ -1,4 +1,5 @@
-// Career event table queries (config/tu_split.csv tu 429, 0x157C20-0x1585A0).
+// The events of the World Tour: the tables (which event, its kind, rank, texts, cup) and the questions the map screen asks about
+// them. An event is named by its place in g_events or by its ID, from which its track, region and type follow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,9 +36,9 @@ struct CEventText                                       // camera/tracktables.h
 extern const CEventText g_eventTexts[kNumEvents];
 extern const CgsID g_bonusEvents[];
 
-// The file's own constants, in the game's order (row 418 of config/xcu/header_profiles.csv; q7x). Tables of the career events; the index is the
-// event's place in g_events. The long ones come from the XBE (tools/gentables.py).
-// The harness of the navigation screen brings tables of its own (C_vt_003AB4D0.d80e0.cpp: storage the compiler must not see through).
+// The file's own constants, in the game's order: tables of the career events; the index is the event's place in g_events.
+// tools/gentables.py writes the long ones from the game's executable.
+// The test build of the navigation screen brings tables of its own (C_vt_003AB4D0.d80e0.cpp), hence the #ifndef.
 #ifndef FRONTEND_C_VT_003AB4D0_H
 #include "assets/uipaths.h"
 extern const CgsID g_events[kNumEvents] = {             // 0x0039DF38 id, or the number of a group (a cup)
@@ -78,9 +79,9 @@ extern const CgsID g_eventGroup5[4] = {                 // 0x0039E738
 extern const CgsID g_eventGroup6[4] = {                 // 0x0039E758
     0x11E916D7F0D0E654ui64, 0x120E579630D0EC94ui64, 0x123398540F770654ui64, 0x1258D9124F770C94ui64,
 };
-// The paths of the marker on the satellite navigation screen lie around the next table (q31x: from core/gamedata.cpp).
+// The paths of the marker on the satellite navigation screen lie around the next table.
 #include "../core/uipaths_first.inc"                     // 0x003ECA68, 0x003ECAE0
-const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (q18x: .data, so the pointers are not const)
+const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (the pointers must stay not const)
     g_eventGroup0, g_eventGroup1, g_eventGroup2, g_eventGroup3, g_eventGroup4, g_eventGroup5, g_eventGroup6,
 };
 #include "../core/uipaths.inc"                           // 0x003ED118: the other 62
@@ -92,8 +93,7 @@ extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first 
     0x67E639F50D200000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64, 0x5053416A67800000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-// The bonus events, 0-terminated. The game folds g_bonusEvents[0] to immediates in IsBonusEvent (`mov esi,0x768040D4 / mov ecx,0x135D8070`), so
-// the table needs its initialiser here (esc682, g2).
+// The bonus events, 0-terminated. Must stay defined in this file: IsBonusEvent has the first value in its code.
 extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
@@ -147,10 +147,7 @@ static inline CgsID CourseOfTrack(CgsID track)
 }
 
 // FUNCTION: 0x00157ce0
-// esc165: matched by EventTrackRegion (assets/trackregion.h: GetEventTrack, FindTrackIndex and
-// GetTrackRegion expanded, the chain through named locals) and the course in its own local (inside the
-// subscript, `g_courseEventCount[GetEventCourse(..)]++` keeps the element address in a register).
-// Counts the events on each course.
+// Counts the events on each course. `course` must stay a local.
 void CountCourseEvents()
 {
     for (int c = 0; c < kNumCourses; c++)
@@ -220,8 +217,7 @@ CgsID GetEventMember(int event, int n)
 }
 
 // FUNCTION: 0x00158080
-// The event lookup written out with a ternary as the argument (EventId's
-// if-assign shape put event in EAX instead of ECX).
+// The ?: must stay, not EventId().
 bool IsEventOnCourse(int event, int region, int course)
 {
     CgsID e = g_events[event];
@@ -231,7 +227,8 @@ bool IsEventOnCourse(int event, int region, int course)
     return false;
 }
 
-// FUNCTION: 0x00158120 (matched: `int start = CourseStart(region); int i;` declared before the loop, indexed g_courses[start + i])
+// FUNCTION: 0x00158120
+// The place of an event's course among the region's courses, or -1. `start` and `i` must stay declared in front of the loop.
 int GetEventCourse(int event, int region)
 {
     CONV_STACK(region);
@@ -338,8 +335,8 @@ static inline bool IsEventLocked(int event)
     return g_calculatedData.m_eventUnlocked[event] == 0;
 }
 
-// Placeholder: the profile's per-event result (signed bytes at +0x386; 3 = ?).
-// As C_vt_003AB4D0's ProfileEntryState (0xD80E0 MATCH): event -1 reads as 3.
+// The profile's result per event (signed bytes at +0x386; probably the medal, 3 = gold). Event -1 reads as 3.
+// Must stay int, with its own test for -1, as C_vt_003AB4D0's ProfileEntryState (0xD80E0).
 static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
     if (event == -1)
@@ -351,12 +348,8 @@ struct SProfileRecord;
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
 
 // FUNCTION: 0x00158400
-// esc376: MATCH (94 -> 23 -> 0). The won test is the int-returning EventResult with its own `event == -1`
-// guard (C_vt_003AB4D0's ProfileEntryState form, 0xD80E0): the game's `movsx eax,...; test eax,eax; jg` and,
-// through the extra profile weight, profile in EBP with best spilled. Written `!(r > 0)` (`r < 1` gives
-// `cmp eax,1; jge`; swapping the arms reorders the blocks: 110).
-// Progress over the events on one course: 0 none open, 1 open, 2 one can be won now,
-// 3 a type-2 event is open, 4 all won (placeholder reading).
+// The state of a course on the map, from its unlocked events: 0 none, 1 one is open or can still be improved, 2 one that 0x1E1A0
+// picks is open, 3 one of type 2 is open, 4 all done. `!(... > 0)` must stay.
 int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int best = -1;
@@ -405,4 +398,4 @@ int GetEventTextId(int type, bool title)
     return g_eventTexts[type].subtitle;
 }
 
-int g_courseEventCount[kNumCourses];                     // 0x0047A088 (q33x: from core/gamedata.cpp)
+int g_courseEventCount[kNumCourses];                     // 0x0047A088

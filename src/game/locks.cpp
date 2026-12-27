@@ -1,5 +1,5 @@
-// Status locks and the status table's per-frame update (config/tu_split.csv tu 14,
-// 0x18B30-0x19460). The table's virtual SetDone/GetValue follow in game_007/game_008.
+// The status table's records: each has an owner mode, a busy count, a value (probably the address of a memory block) and a
+// size. Taking a record, giving it back, its size, and the per-frame countdown of the busy counts.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +26,7 @@
 #include "gamemodes/savestate.h"
 #include "frontend/menuflow.h"
 
-// The file's own constants, in the game's order (row 11 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krLockSecondsPerFrame = 0.033366702f;                       // 1 / 29.97; no reader found
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -38,8 +38,6 @@ static const CgsID kStateMasterSaving = 0x93D12267C53B0B63ui64;   // "MCMASTSAVI
 static const CgsID kStateSlaveSaving  = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
 
 // FUNCTION: 0x00018b30
-// Matches with the CurrentStateId header inline (cg1/statemachine.h): the open-coded test compared
-// memory with the constant instead of loading the id into ECX/EAX.
 // Hands an in-progress save from the slave flow to the master flow, or starts the slave flow.
 void SwitchSaveFlow()
 {
@@ -65,8 +63,7 @@ int CLock::TryAcquire(int id)
         return 0;
     if (busy != 0)
         return 0;
-    // k2x: volatile (needed for a match): the lock word is shared with the loader. The whole-program link then takes the
-    // call as a possible write to every escaping object, which ReceiveSnapshot 0x2AEA0 needs (2 -> 0 there).
+    // ONLY-MATCHING: the volatile store. ReceiveSnapshot 0x2AEA0, a caller, needs it.
     *(volatile int *)&busy = -1;
     return value;
 }
@@ -246,8 +243,8 @@ int CStatusTable::TryLock(int type, int index)
     return 0;
 }
 
-// ---- game_007.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00019460
+// Gives back the record that TryLock took: its busy count runs down from kStatusDone.
 void CStatusTable::SetDone(int type, int index)
 {
     switch (type) {
@@ -350,8 +347,8 @@ void CStatusTable::SetDone(int type, int index)
     }
 }
 
-// ---- game_008.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x000196f0
+// The size of a type's records in the current mode.
 int CStatusTable::GetValue(int type)
 {
     switch (type) {

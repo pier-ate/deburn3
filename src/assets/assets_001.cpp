@@ -1,6 +1,4 @@
-// The program entry point (config/tu_split.csv tu 418, 0x156400-0x156510). Not asset code: 0x156400
-// is main(), called by the XAPI start-up code at 0x1D27EF with three zero arguments.
-// TODO(split): the file is probably main.cpp.
+// The game's main() (0x156400), called by the start-up code at 0x1D27EF. The original file was probably main.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,11 +30,9 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/statustable_aae48.h"
 
-// TODO(merge): these belong in the owners' headers (render/, score/, input/).
-// main() drives g_game through CB3Game::Init (0x15A60), LoadStep (0x15F10), Update (0x165F0)
-// and ShutdownRace (0x16D00); esc54 replaced the CGameObjStartup/CNetSessionShutdown views.
+// main() drives g_game through CB3Game::Init (0x15A60), LoadStep (0x15F10), Update (0x165F0) and ShutdownRace (0x16D00).
 
-void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
+void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
 extern "C" int RwCameraShowRaster(void *camera, void *dev, unsigned int flags); // 0x001D9420
 void UnregisterScoreTuning();           // 0x00192320 (score.cpp)
 void UnregisterBoostBarTuning();        // 0x0017A320
@@ -44,7 +40,7 @@ void UnregisterRumbleTuning();          // 0x000201A0
 
 #define g_rwCamera IN_OBJECT(g_graphicsManager.m_rwCamera, 0, void **)  // 0x004D64D8 (RwCamera *)
 
-// The race object fields main() touches. TODO(merge): CB3Game members (game/raceobj.h).
+// The members of CB3Game (game/raceobj.h) that main() touches.
 struct CRaceObjMainView
 {
     char pad0[0x2E1D8];
@@ -58,16 +54,14 @@ struct CRaceObjMainView
 };
 
 // FUNCTION: 0x00156400 _main
-// The `push ebp; and esp,-8` frame with no local: main is a stack-alignment provider (esc34, R7b): its own
-// deleted double plus aligned-frame callees (the driver's Init/LoadStep/Update/RenderLoadingFrame stand-ins).
-// Not CONV_ALIGN_OBJ (a deleted CVec2): an 8-aligned object here takes EBX away as a parameter register from
-// every function below main (esc57: 0x1CA220, 0x1CE100, 0x1596B0, ... got their EBX param on the stack).
+// ONLY-MATCHING: CONV_ALIGN_NEED() must stay, and must not become CONV_ALIGN_OBJ: that changes how many functions called from
+// here get their arguments (0x1CA220, 0x1CE100, 0x1596B0, ...).
 int main()
 {
     CONV_ALIGN_NEED();
     _controlfp(_PC_24, _MCW_PC);
     _controlfp(_DN_FLUSH, _MCW_DN);
-    // (b4x) d3d8ltcg's body expands here: CDevice::m_PushBufferSize 0x360A00 and m_PushSegmentSize 0x3609FC
+    // sets CDevice::m_PushBufferSize 0x360A00 and m_PushSegmentSize 0x3609FC
     Direct3D_SetPushBufferSize(0x200000, 0x80000);
 
     CB3Game *game = &g_game;
@@ -95,9 +89,8 @@ int main()
     return 0;
 }
 
-// The event ids of the race types outside a series, a forward and a reversed one each; game/eventrecords.cpp reads them. dp1: here by their address only,
-// which says that they belong to a file of rows 411-415: between the audio of row 410 and the first path of the navigation screen, which LTCG lays out
-// in front of everything vehiclelist.cpp (row 416, whose table holds its address) defines.
+// The event ids of the race types outside a series, a forward and a reversed one each; game/eventrecords.cpp reads them. They
+// stand here because of their address only; which of the files between the audio and vehiclelist.cpp had them is not known.
 extern char g_offlineEvents[14][9], g_onlineEvents[12][9];
 char g_offlineEvents[14][9] = {         // 0x003EC978
     "OffSgRcF", "OffSgRcR", "OffLpElF", "OffLpElR", "OffBtRcF", "OffBtRcR", "OffRRgeF", "OffRRgeR", "OffBrLpF", "OffBrLpR",

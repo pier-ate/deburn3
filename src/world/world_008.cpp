@@ -1,5 +1,5 @@
-// Traffic junction lanes (config/tu_split.csv, 0x19B890-0x19C640, .CRT$XCU segment; header blocks
-// H1 H2 H3 H5 H4). Only the small helpers at the end of the TU are decompiled so far.
+// Traffic junctions without lights: which traffic car may go next. Lanes 0 and 1 have the right of way; cars on lanes 2 and 3
+// wait at the line until the way is clear or they have waited too long.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +22,8 @@
 #include "world/trafficjunction.h"
 #include "world/trafficnode.h"
 
-// The file's own constants, in the game's order (row 505 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. Here krWreckStayTime is the longest wait of the car on lane 2, krOffTrackTime
+// that of the car on lane 3, and krUnseenTime the least time the other lanes are held.
 const float krStoppedSpeed  = 0.1f;
 const float krWreckStayTime = 19.0f;
 const float krOffTrackTime  = 12.0f;
@@ -87,9 +88,11 @@ static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneS
     return !(LaneIsClear(l, 0) && (!j->m_1C || LaneIsClear(l, 1)));
 }
 
-// FUNCTION: 0x0019b890 (MATCH m3s 15 -> 0: case 0's first wait behind a ternary with equal arms; the same at the second wait alone 6. History, score 15; tried after f15b: JunctionAllClear as `extern inline __declspec(noinline)` (the COMDAT clobber-all form, RULES f1d) gives 87, not kept. f15b: DIAGNOSTIC, the best lead: with `__asm xorps xmm0, xmm0` at the top of JunctionAllClear 0x19C4A0 (so the call kills XMM0) case 0 becomes the game's (now XMM1, 0.1 XMM2, both differences in XMM0; score 2, the two rows left being al/cl at lane3go). So the game's allocator keeps XMM0 away from the values that live across the JunctionAllClear calls; its final body has no XMM instruction (as ours, a MATCH), and dt survives FirstCar 0x19C250 in XMM0 in cases 1/2 although FirstCar has the same `cvttss2si reg,[mem]`. No source form found that makes JunctionAllClear kill XMM0 and keeps its MATCH: a `float param` local in the loop, a function-scope float assigned per iteration, a TruncParam(float) inline helper (Update 15 each). Also 15: `(dt = now - m_xx) > K` in case 0; a WaitedOver(now, since, limit) helper that subtracts in its own parameter 67; `float speed = car->m_2C;` before the first 0.1 test 67. Earlier: f5b 29 -> 15: `dt` declared once at function scope for cases 1 and 2 (block-local dt: 67) lets the second car of case 0 be GetTrafficCar(m_16) through a `car` local, which gives the game's unfolded `add eax,base`. Left: xmm numbering only, case 0 keeps now/0.1 in xmm1/xmm2 with both `now - m_xx` temps in xmm0 (ours xmm0/xmm1, temps xmm2/xmm1); no change from dt also holding the case-0 differences, an Elapsed(now, since) helper; `if (m_19) {..} else {..}` 79. esc454 620 -> 29: lane helpers written as LaneClear/JunctionAllClear's own bodies (maxP before the car read, GetTrafficCar), taking the l local; `b` one && chain after FirstCar (not pre-set false); the dead `test flag` = an if/else on flag with identical arms; JunctionAllClear(j, lane) param order (the game sets EAX before ECX). Left: case 0 keeps now/0.1 in xmm1/xmm2 (ours xmm0/xmm1) and the m_16 car address unfolded (`add eax,base`; GetTrafficCar(m_16) or a null-tested pointer cost 67/74); tried: a cached g_laneCars local (worse), empty `if (flag) {}`, flag ?: (113))
-// f38h (15): a `float param` local in LaneCarPast (the copies inlined into JunctionAllClear's lane tests, not
-// only its loop) changes neither function.
+// FUNCTION: 0x0019b890
+// State 0: lanes 0 and 1 drive, the first car of lane 2 and of lane 3 waits; when the junction is clear or it has stood for too
+// long, it goes. State 1: the car from lane 2 crosses while lanes 0 and 1 are held. State 2: the car from lane 3 crosses while
+// lanes 0 to 2 are held. Back to state 0 once the crossing car is through.
+// `dt` must stay declared once for both cases.
 void CTrafficJunction::Update(bool flag, float now)
 {
     CTrafficCar *car;
@@ -108,8 +111,7 @@ void CTrafficJunction::Update(bool flag, float now)
                 if (!m_19) {
                     m_04 = now;
                     m_19 = 1;
-                // m3s: equal arms, matching only (no code): `car` is dereferenced above, so it is never null here; the
-                // extra use gives the difference XMM0 and moves now / 0.1f to XMM1 / XMM2
+                // ONLY-MATCHING: both arms of ?: do the same.
                 } else if ((car ? now - m_04 : now - m_04) > krWreckStayTime) {
                     m_17 = c;
                     m_15 = TRAFFICCAR_NONE;
@@ -187,7 +189,7 @@ void CTrafficJunction::Update(bool flag, float now)
         if (m_18 != TRAFFICCAR_NONE) {
             CTrafficCar *c = GetTrafficCar(m_16);
             if (c->m_flags & CARFLAG_PENDING_LINK) {
-                // matching: identical arms; the game keeps the dead `test flag` this leaves (esc454)
+                // ONLY-MATCHING: both arms do the same.
                 if (flag) {
                     if (c->m_4C == 0) {
                         c->mode = TRAFFICCAR_DRIVING;
@@ -228,13 +230,6 @@ void CTrafficJunction::Update(bool flag, float now)
 }
 
 // FUNCTION: 0x0019bf30
-// (formerly not matching: )
-// Structure and ops agree; register assignment differs: the game keeps this in EBX at entry,
-// maxParam in EAX and spills the XMM temp into the dead lane arg slot; ours has this in EDX,
-// maxParam in EBX and a `push ecx` spill slot. Tried: CONV_STACK macros (the natural convention
-// is already stack/ret 8), min/max loads after path, slot pointer local, for(;;) loop form, p528: min/max
-// loaded only inside the arms that use them (this then arrives in EBX like the game, but path moves to EDI),
-// minP at the top and maxP in the arms (this back in EDX).
 // Steps one lane: releases or updates the car queued at the line, else picks the next car that
 // has passed the lane's window start and queues it (mode 2, stop distance = distance to maxParam).
 void CTrafficJunction::StepLane(int lane)
@@ -295,7 +290,7 @@ void CTrafficJunction::StepLane(int lane)
 }
 
 // FUNCTION: 0x0019c1f0
-// (formerly not matching:  lane arrives in EDX (game: ECX, first used by `cmp ecx,1`) and the game's maxParam load sits in EDX before the path lookup; ours loads the path first into ECX; tried: early-return + ternary (82 -> 61), nested if/else (69), maxP-first locals, path local, m_lanes direct, flag-first, int p local (66), !(c==NONE) ternary (76), lane!=1||m_1C shared-return (82), maxP-first shared r (71), local CJunctionLaneSet copy (66), c-before-maxP (61), explicit if for NONE (66), bool flag copy (61); suspect: lane register choice in the LTCG caller set-up; best score 61)
+// No car between the lane's two marks (lane 1 only counts when the junction has it).
 bool CTrafficJunction::LaneClear(int lane)
 {
     if (lane == 1 && !m_1C)
@@ -310,9 +305,8 @@ bool CTrafficJunction::LaneClear(int lane)
 }
 
 // FUNCTION: 0x0019c250
-// esc323: the car is GetTrafficCar() of the ahead/first-car byte in each arm of an if/else (as 0x1A8EE0 writes
-// it), tested once after the join: the join keeps the game's `add eax,g_trafficCars` + separate `test eax,eax`
-// (one GetTrafficCar of a ?: byte fuses the test into the add; three repeated calls gave a `lea`).
+// The first car at or behind the lane's line that is past its start mark, or 0.
+// GetTrafficCar must stay called in each arm.
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
     if (LaneClear(lane)) {
@@ -332,11 +326,8 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
 }
 
 // FUNCTION: 0x0019c2d0
-// esc666: the "not pending" block holds both exits to the next car: `if (lane != 3) goto next;` and a second
-// `if (!(car->m_flags & PENDING)) goto next;` after the link loop. That second test is reached only from the
-// loop, so it reuses the byte the loop loaded (mov al,[car+0x4B]; test bl,al twice). One joined test after an
-// `if (!pending && lane == 3)` block is reached from three paths and tests memory again (29). esc265: lo before
-// hi, `while (p <= hi) { if (p < lo) break; ..}`, the UpdateLaneLink stand-in reads through path.
+// The first car between the lane's marks that is about to take a link (on lane 3 it is given one if it has none) and whose m_4C is
+// set / not set as `flag` asks. Both `goto next` must stay, not one joined test.
 unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 {
     CTrafficCar *car = FirstCar(lane);
@@ -381,6 +372,7 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 }
 
 // FUNCTION: 0x0019c3b0
+// Makes the next car of lane 2 or 3 stop at the line; with no such car, lets the one held there drive on.
 void CTrafficJunction::UpdateLane(int lane, bool flag)
 {
     CONV_STACK_THIS();

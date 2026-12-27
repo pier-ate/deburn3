@@ -1,8 +1,5 @@
-// The race series task (vtable 0x003A962C, the I05 task at g_game+0x2E070) and the stage loader
-// that points the game at a track's Gamedata.bgd (config/tu_split.csv tu 51, 0x2D270-0x2D7B0).
-//
-// A series runs a list of stages; the task keeps each racer's points and running order.
-// Placeholder names throughout.
+// What comes after a race: CSeries (vtable 0x003A962C, at g_game+0x2E070) runs a cup, a list of stages with points for each racer
+// and a running order, and points the game at the next track's Gamedata.bgd; CSingleRace goes back to the front end.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +31,7 @@
 
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 extern const int g_seriesPointTab[6];   // 0x003A49E4 points by finishing place (6 4 3 2 1 0)
-#define g_seriesPoints (g_seriesPointTab - 1)   // b7x: places count from 1; 0x3A49E0 itself is a float constant
+#define g_seriesPoints (g_seriesPointTab - 1)   // places count from 1; 0x3A49E0 itself is a float constant
 
 // FUNCTION: 0x0002d270
 // Series over: back to the front end.
@@ -56,8 +53,7 @@ void SeriesAbort()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
-// The same body as the race-task base's virtual slot 6: ICF folds it into SeriesAbort, but callers pass
-// `this` in ECX (a virtual keeps thiscall although the base vtable is discarded; esc56/esc227).
+// The same body once more; the linker folds it into SeriesAbort.
 void CRaceTaskBase::Slot6()
 {
     g_game.state = 7;
@@ -65,7 +61,7 @@ void CRaceTaskBase::Slot6()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
-// Slots 3 and 4 are empty (ICF-folded into NullFunction, 0x20CD0).
+// Slots 3 and 4 are empty (the linker folds them into NullFunction, 0x20CD0).
 void CSeries::Slot3()
 {
 }
@@ -150,7 +146,7 @@ void CSeries::Restart(bool undo)
 }
 
 // FUNCTION: 0x0002d510
-// (formerly not matching: formerly not matching: follows LoadStage, whose this arrives in ECX here and EDX in the original)
+// The next stage, or back to the front end after the last one.
 void CSeries::Slot5()
 {
     if (m_stage < m_info->numStages - 1)
@@ -160,8 +156,7 @@ void CSeries::Slot5()
 }
 
 // FUNCTION: 0x0002d530
-// Calls Abort, the race-task base's slot 6 (a thiscall twin of SeriesAbort: `mov ecx,esi` before the
-// tail jmp); its body is ICF-folded into 0x2D300.
+// Restarts the series from its first stage. Abort is the base class's slot 6 (the linker folds it into 0x2D300).
 void CSeries::Slot6()
 {
     ResetStandings();
@@ -189,9 +184,6 @@ void CSeries::Slot7()
 // FUNCTION: 0x0002d5b0
 // Starts loading the given stage of the series: fills the link setup with the stage's track and event,
 // builds the track's gamedata path and switches the menu flow and game to the loading state.
-// esc131: matches since the track list is the member g_game.trackList (one base symbol with
-// g_game.current); as a separate global g_trackList the 8 was folded into every offset instead of
-// the original's `add ecx,8` (score 20).
 void CSeries::LoadStage(int stage)
 {
     CLinkSetup *linkSetup = (CLinkSetup *)((char *)g_game.current + 8);
@@ -207,10 +199,8 @@ void CSeries::LoadStage(int stage)
 }
 
 // FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ
-// ddc/esc241: matches with the sort loop walking a pointer into m_order and the points read into
-// locals before the compare, and no `n < 2` early return (was score 89).
 // Adds the stage's points, then re-sorts the running order (bubble sort, most points first;
-// ties keep human racers ahead).
+// ties keep human racers ahead). The pointer `p` and the locals of the sort must stay.
 void CSeries::Score()
 {
     int n = g_raceState.numRacers;

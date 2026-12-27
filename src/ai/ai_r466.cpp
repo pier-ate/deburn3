@@ -1,5 +1,5 @@
-// ai_r466: the game's source file of row 466 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2C5900 on). Its function 0x16A9F0 still stands in ai_005.cpp (q25x; config/xcu/row_functions.csv, evidence medium).
+// A source file of the game of which only the header constants with their start-up functions (0x2C5900 on) are known.
+// Function 0x16A9F0 (in ai_005.cpp) probably belongs here.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

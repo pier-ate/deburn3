@@ -1,5 +1,5 @@
-// Traffic manager (config/tu_split.csv tu 513, 0x19EBA0-0x1A6B40): lane records (CTrafficCar),
-// the CB3TrafficSystem queues and bitmaps, and the spawn/route logic. Headers H1-H5 as world_013.
+// The traffic system (CB3TrafficSystem): the pools of traffic vehicles and lane records (CTrafficCar), spawning, routes over the
+// road nodes, junctions and traffic lights, and which road sections are active around the players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -71,8 +71,8 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
 // CB3TrafficSystem
 
 // FUNCTION: 0x001a3ea0
-// Resets the traffic system: reseeds its random generator, links the 254 driver and car pool entries into free lists, and clears the per-racer tables, removed ring, lane mask and edge bits.
-// Codegen notes: the seeds go through their own pointer (as an inline Seed would write them), stored before the zero register is set up; the removed ring is cleared one byte at a time (the compiler widens it to dword stores of a fresh EDX zero).
+// Resets the traffic system: reseeds its random generator, links the 254 driver and car pool entries into free lists, and
+// clears the per-racer tables, removed ring, lane mask and edge bits. The seeds must stay written through their own pointer.
 void CB3TrafficSystem::Init()
 {
     {
@@ -157,8 +157,7 @@ unsigned char CB3TrafficSystem::RandomLane()
 }
 
 // FUNCTION: 0x001a38f0
-// esc82: `if (!d) return 0;` puts the null exit's `ret` before the pushes (game: test/jne/ret); a
-// wrapping `if (d) {..} return d;` jumps to the shared epilogue.
+// Takes the first free vehicle from the pool, or returns 0.
 CB3TrafficVehicle *CB3TrafficSystem::PopPending()
 {
     CB3TrafficVehicle *d = m_pendingHead;
@@ -188,13 +187,8 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
 }
 
 // FUNCTION: 0x001a4150 ?TestEdgeBit@CB3TrafficSystem@@QAE_NHG@Z
-// f38m 19 -> MATCH: the side bit is a byte variable set by an if/else (`sete dl` right after the byte load, before
-// the `% 4`), and the shift is a byte variable built in two statements (`shl cl,1; add cl,dl`). A `side == 0`
-// expression (bool local, ternary, inside the sum: 30) is scheduled after the modulo; an int sum gives dword ops
-// (19). With the if/else the plain byte read is loaded first (f10a's one-member struct copy is not needed) and
-// both parameters stay on the stack without CONV_STACK. The result must stay if/return true/return false (`!= 0`: 18).
-// k3x: the inline copy (`extern inline`, as CRandom::Float): RunLink 0x1A6070 reaches it through CanUse, and only a callee that LTCG does not
-// see through makes its two latch reloads come in the game's order (whole-program link 2 -> 0, also with 5, 20, 41 symbols in front).
+// Whether a lane edge is marked as active for one of the two players: g_edgeBits holds a pair of bits per edge. Must stay
+// `extern inline` (RunLink 0x1A6070 needs it), with the shift built in steps in bytes.
 extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
     if (m_hasEdgeBits == 0)
@@ -229,7 +223,6 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 }
 
 // FUNCTION: 0x001a3a80
-// (esc217: the 2026-10-04 drift note is stale; the harness scores it MATCH again.)
 void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 {
     route->Reset();
@@ -240,7 +233,7 @@ void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Staged loading of one road section (p246_world; 0x1A3AE0). The state machine runs one stage per call.
+// Staged loading of one road section (0x1A3AE0). The state machine runs one stage per call.
 
 // One 6-byte lane point of a section's list (read by 0x1A3470).
 struct CLaneSpan
@@ -315,9 +308,9 @@ void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
-// The two things that fixed the registers (l1w, 44 -> 0): case 1 steps the stage in both arms of its section test (the
-// compiler joins the two stores but counts their uses first, which decides section DL / stage CL), and cases 4 and 5
-// share one `i` (the base / index order of case 5's table read; one `i` for all cases scores 2).
+// Hangs the arrays of the next section onto the world, one stage per call: lights, lane spans, node values, times, tables, lane
+// infos, events; stage 7 goes on to the next section. Must stay: the stage stepped in both arms of case 1, and one `i` shared
+// by cases 4 and 5 only.
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
     int i;
@@ -473,31 +466,19 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 }
 
 // ---------------------------------------------------------------------------------------------
-// p293_world: SpawnOnLink (0x1A2B20)
+// Spawning (0x1A2B20)
 #include "game/gameobj.h"
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
 
-#if 1   // p569: harness-visible. (old note) p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 and AdvanceLink 0x1A5C70 (p557: re-measured 31/66 -> 29/66, the second caller of ReleaseCar re-homes its this/car; the three callee stand-ins it needs, Setup 0x1A7210 / CRandomGen::Next / AddCrashedCar, are saved in build/agent_p557_trafficmodels.spawn.cpp.txt); on in the MVP link (mvp_loop25: traffic spawning)
-// p569 (esc58 group 2): ReleaseCar 0x1A3970 is a register-param callee (this=ESI, car=EBX); the draft's calls go through a
-// no-aligned-object wrapper so the callee keeps its convention.
+#if 1
+// ONLY-MATCHING: SpawnOnLink must call ReleaseCar through this wrapper.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
-// h16c (29, 25 forms): the model searches as an inline helper 73 (second) / 339 (first), nine orders of the m_0C sum 29-67.
 // FUNCTION: 0x001a2b20
-// (history: m7s 6 -> MATCH: the first AddCrashedCar is one call behind `||`, and the m_route store in two equal arms gives the vehicle its
-// second-most uses instead; a condition on type / mask / a0 in its place leaves a load or a compare (4 / 12). l1w 27 -> 6: both model
-// searches written alike, and the first AddCrashedCar call once per arm. Older notes: j1v 29 -> 27:the trailer's m_0C sum with m_138 as the outer term; only the first model
-// search is left. h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
-// read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
-// the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
-// (297; 145 with the Setup / Place failure tails shared by a goto). h12c 355 -> 29: early returns instead of nested blocks and the whole-matrix copy of the
-// second vehicle give the game's shared failure tails, D and ROUTE registers. Left: the first model search (the game walks
-// `add ecx,8` and reloads the count, as the second search does; written like the second one: 296, `this` leaves ESI) and the
-// two addends of the last m_0C sum (a second climb and 19 hand forms from here: 29). h11c 375 -> 355:the random byte as `Next() & 0xFF`, the lift vector named. Its three failure
-// exits share one tail in the game (`push flag; jmp`), ours keeps copies. h9c 454 -> 375: the model table through one pointer local (fewer `this` uses: `this` is
-// ESI as in the game, 422) and the side offset in a named float before the m_00 store (375). Left: d EBX / route EDI are
-// swapped in ours, and the game does the side offset on the x87 with float constants. Older notes: w59c 454, unchanged: the game's `this` is ESI (ReleaseCar's this, no copy at its 7 sites) and route EDI (Place's this needs `mov esi,edi`, then `this` is reloaded from [ebp+8] after the call), push edi shrink-wrapped after the entry checks; ours the swap; tried: SpawnRelease as a macro (`w->ReleaseCar` direct: 545, this still EDI), d declared before route (454, same); w22a 516 -> 454: `a2` is passed to Setup as the game does, a raw dword push, which VC emits only when the callee's parameter is also unsigned char (probe build/agent_w22a/t1.cpp: `g(int, unsigned char)` pushes the dword, `g(int, int)` movzx's), so Setup 0x1A7210 is now `Setup(int type, unsigned char flags)` (include/traffic/trafficcar.h, traffic_003.cpp, still MATCH; decorated name ...QAE_NHE@Z); w22a leads: the game re-reads the key-loop bound `movsx edx,[esi+0x34450]` at the loop bottom (ours keeps it in a register; a volatile read gives 445 but is not plausible), `this` in ESI (ReleaseCar's this=ESI) and route in EDI where ours has them swapped (a `CTrafficRoute *placed` alias for Place folded: same 454); the game's three failure tails (`Release(d, flag); FreeRoute(route); return 0`) are tail-merged only where the registers agree, which follows from the this/route swap; older: structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
+// Puts a new traffic vehicle on a road: takes a vehicle and a lane record from the pools, gives it the model with the id
+// key0/key1, places it on the path at pathParam, and adds the vehicles behind it: one or two more of the same model for types
+// 7 to 9, and one with the model e2/e3 if `mask` (its type) is set. Returns 0 if a pool is empty or a step fails.
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                            float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {
@@ -546,8 +527,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         FreeRoute(route);
         return 0;
     }
-    // matching: the equal arms emit no instruction (the compare of two registers is dropped) but count one more use of `d`,
-    // which decides who gets EBX (m7s). The two objects are never the same.
+    // ONLY-MATCHING: both arms do the same; the two objects are never the same.
     if ((void *)route == (void *)d)
         d->m_route = (CTrafficRoute *)route;
     else
@@ -560,7 +540,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         route->m_08 = d->m_body->boxMin.z;
         route->m_0C = d->m_body->boxMax.z;
     }
-    d->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // the game's `and eax,0xff`, no movzx
+    d->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // must stay `& 0xFF`, not a cast
     d->m_17a |= 1;
     ((CTrafficCar *)d->m_route)->UpdateFrame();
     d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
@@ -647,12 +627,12 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
-// esc553: TestEdgeBit 0x1A4150's body as StepLink expands it (the game materialises the bool: setne; test al,al).
+// The body of TestEdgeBit 0x1A4150, inlined in StepLink. It must return the comparison, not two constants.
 static inline bool EdgeBitSet(int side, unsigned short index)
 {
     if (g_trafficSystem.m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];        // f38m: TestEdgeBit's matching body (StepLink 124 -> 106)
+    unsigned char bits = g_edgeBits[index >> 2];
     unsigned char second;
     if (side == 0)
         second = 1;
@@ -664,26 +644,16 @@ static inline bool EdgeBitSet(int side, unsigned short index)
     return (bits & mask) != 0;
 }
 
-// ---------------------------------------------------------------------------------------------
-// p84_world
-
 #include "physics/corona.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
 extern SFxGlowOwner g_fxGlowOwner;                      // 0x005A9A00 (the corona effects object)
 
-// f38m, Streak 0x1A55D0 (25 holds): CONV_STACK on origin / vel / racer in all 7 combinations, each with both add
-// orders: 25-35 (only vel alone keeps 25). The origin load is hoisted in front of the t store with or without the
-// pin. FxGlowStreak's parameter order (include/physics/corona.h) is the untested lead for the call set-up, after
-// the StepLaneSpan / NextTable result (docs/research/batches/f38m.md).
-// f38o: that lead is closed. The call set-up already has the game's instruction order (size, vel, &pos, owner
-// pushed, then b in ECX and a in EAX = the declaration right to left); only the scratch registers differ (game vel
-// ECX / size EAX / &pos EDX), which follows from the first half: the game loads `racer` into EDX before the multiply
-// while pt is still live in EAX. Also 25-55: pos-first add 29, origin / racer->pos pointer locals 29, the vector
-// locals declared first 29, the size expression in the argument list 32, pos computed before up 55.
 extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 
 // FUNCTION: 0x001a33b0
+// Moves the section that a racer is in one step towards the one that holds `value` (the track is a loop: the last section and
+// the first are neighbours). Returns whether it moved.
 bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
 {
     struct SSeg { int m_00, lo, hi, m_0C, m_10, m_14; };
@@ -711,7 +681,6 @@ bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
     return false;
 }
 
-// ---- p305_worl: per-car speed controller (0x19F560) ----
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
@@ -724,12 +693,9 @@ static __forceinline void InitLinkRing(CLinkRing *r, unsigned char *buf)
     r->capacity = 2;
 }
 
-// FUNCTION: 0x001a10e0 (matched: a 255-node memset, the rings set through InitLinkRing in a k loop (the game's
-// node+0x60 base and data/data/cap/cap order), and the tail scalars stored through the weights pointer)
-// Clears the traffic world (called once from CB3World::Construct, 0x1A9CF9): drivers, lane records, road nodes with
-// their four 2-byte slot rings, the lane key tables and the lane-choice weights.
-// Clears the whole traffic system: drivers, cars, road nodes (with their link rings), the 12
-// key/value slots and the lane weight tables, back to their start-of-level state.
+// FUNCTION: 0x001a10e0
+// Clears the whole traffic system (once, from CB3World::Construct): drivers, cars, road nodes (with their link rings), the 12
+// model slots and the lane weight tables. The last values must stay written through the `weights` pointer.
 void CB3TrafficSystem::ResetAll()
 {
     memset(m_drivers, 0, sizeof(m_drivers));
@@ -772,9 +738,8 @@ void CB3TrafficSystem::ResetAll()
 }
 
 // FUNCTION: 0x001a2770
-// esc90: an `entries` local per iteration drops the dead `add eax,ebx`; `numFixed > 0` gives the game's `jbe`.
-// esc185: SetLaneByKey takes the key BY VALUE (SLaneKey {lo,hi}, g_laneKeys' real type): the by-value copy gives the
-// game's SIB order [entries+offset] (int pair arguments gave [offset+entries] in every form tried, best score 2).
+// Looks up the bodies of the level's traffic models by their ids: those of the first spawn table, then the fixed ones.
+// The ids must stay passed by value as SLaneKey.
 void CB3TrafficSystem::SetLanesFromData()
 {
 #define DATA ((CTrafficDataEx *)m_data)
@@ -857,9 +822,7 @@ struct CTrafficWorldView
     unsigned char     m_active;         // +0x363BB
 };
 
-// 0x1A3470: span in EAX, four stack arguments (ret 0x10). f38m: `span` is declared after `world`: every call site
-// finishes the span address (`lea eax,..`) before it pushes `world`, which is right-to-left evaluation of
-// (world, span, a, b, racer); with span declared first `push world` came one row early at all three sites.
+// 0x1A3470. The order of the parameters must stay.
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 
 // A local racer's object: slot 6 gives the key matched against the sections' [lo, hi].
@@ -876,10 +839,8 @@ struct CRacerSlot6
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
 
-// h1d 113 -> MATCH: a plain indexed racer loop (VC makes the pointer walks); m_section[r] re-read in every arm of the
-// neighbour choice (a `cur` local lets `cur - 1` fold to 0 in the == 1 arm); j exposed (its own slot in the game); and a
-// copy of r inside the span loop, which keeps m_spansLeft[racerIndex] as [r + world + 0x363A9] with r in EDI. f13a: the
-// section search stores list[0] inside the loop and the three sections are walked by index.
+// For each local racer: finds the road section it is in and steps the lane spans of that section and of the two before it.
+// Must stay: m_section[r] read again in every arm, and the copy racerIndex.
 // FUNCTION: 0x001a28b0
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 {
@@ -936,7 +897,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
             list[1] = &world->m_data->sections[prev];
             list[2] = &world->m_data->sections[prev2];
             for (int j = 0; j < 3; j++) {
-                CONV_EXPOSE(j);         // the game keeps j in [esp+0x10] (stored and reloaded every pass)
+                CONV_EXPOSE(j);         // ONLY-MATCHING
                 CTrafficSection *s = list[j];
                 world->m_spansLeft[r] = s->numLinks;
                 while (world->m_spansLeft[r] > 0) {
@@ -949,12 +910,11 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
     }
 }
 
-// The inlined copy of TestEdgeBit (0x1A4150) in UpdateRacerSection.
+// The inlined copy of TestEdgeBit (0x1A4150) in UpdateRacerSection. It must return the comparison.
 static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsigned short index)
 {
     if (tw->m_hasEdgeBits == 0)
         return false;
-    // f38m: TestEdgeBit's matching statements (36 -> 6); the result as one expression here (if/return: 22).
     unsigned char bits = g_edgeBits[index >> 2];
     unsigned char second;
     if (side == 0)
@@ -968,7 +928,7 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 }
 
 // CB3TrafficVehicle::Remove (0x1A75A0) with ReleaseRoute (0x1A8C30), CB3TrafficSystem::FreeRoute (0x1A3A80) and
-// CTrafficCar::Reset (0x1A0940) inside it, as LTCG expands them into StepLaneSpan.
+// CTrafficCar::Reset (0x1A0940) inside it, all inlined in StepLaneSpan.
 static __forceinline void FreeRouteInline(CB3TrafficSystem *sys, CTrafficCar *route)
 {
     ResetCarFields(route);
@@ -1006,9 +966,7 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
     d->m_174 = 0;
 }
 
-// FUNCTION: 0x001a3470 (MATCH; m63x 52 -> 0, plain C++, the four CONV_STACK pins and CONV_EXPOSE(path) gone. Two causes: RunLink is a member of the
-// node (its `this` is set up last: `point` then leaves EBX to the point index, node gets EDI), and `end = hi` stands in the else arm.
-// h1d: `start` is its own variable, assigned before the next FindLinkAfter; the two finds write two position locals.)
+// FUNCTION: 0x001a3470
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
 // and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
@@ -1038,7 +996,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
         CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &nextPos);
         int start = lo;
         while (node->m_links->point[point] <= hi) {
-            int end;                        // m63x: set in each arm, so hi is read three times and stays in ESI over the loop's head
+            int end;                        // must stay set in each arm
             if (next) {
                 int stop = next->m_links->point[nextPoint];
                 end = (stop <= hi) ? stop : hi;
@@ -1082,12 +1040,8 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
 }
 
 // FUNCTION: 0x001a3110 ?UpdateRacerSection@@YGXHPAUCTrafficWorldView@@MH@Z
-// 0x1A1... caller: CB3TrafficSystem::Update (0x1A26EC), per local racer idx: key = the racer's section key (ECX), t on the stack.
-// Steps the racer's section when StepLaneChoice says it moved, otherwise works through the current section's lane spans.
-// History of the match: UpdateLinks's / StepLink's key is an `unsigned short` (esc537), the span's path is a
-// `const CTrafficPath *` local before the kind test (f10a), the inlined edge test uses TestEdgeBit's statements
-// (f38m, 36 -> 6) and StepLaneSpan declares `span` after `world` (f38m, 6 -> 0: the game finishes `lea eax,span`
-// before `push world`).
+// Called per frame for each local racer idx; key = the racer's section key. Moves on to the next section when StepLaneChoice
+// says so, otherwise works through the current section's lane spans, one per call, and then its road nodes.
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
 {
     CONV_STACK(world);
@@ -1117,7 +1071,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         world->m_spansLeft[idx]--;
         return;
     }
-    // The world's mode bytes are passed straight through as the bool arguments (no != 0 test in the game).
+    // The world's mode bytes must stay passed straight through as the bool arguments, without a test.
     for (unsigned char n = 0; n < sec->numNodes; n++) {
         CRoadNode *node = &world->m_nodes[sec->nodes[n]];
         node->UpdateLinks(*(bool *)&world->m_flushMode, idx, (*(unsigned short **)sec->m_pad0C)[n], t, *(bool *)&world->m_stepMode);
@@ -1152,7 +1106,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
 #include "core/maths.h"
 
 // ---------------------------------------------------------------------------------------------
-// p185_world: traffic model loading
+// Loading the traffic models
 
 #include <string.h>
 #include "assets/idlist.h"
@@ -1160,7 +1114,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
 #include "app/racetask.h"
 
 extern int g_btvLoadMark;               // 0x003F7644 (-1 until the first load step)
-bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
+bool FixupLoadedModel(void *buffer);    // 0x000310F0
 
 // The load state kept in the tail of g_trafficSystem (the world object is 0x37xxx bytes).
 struct CTrafficLoadView
@@ -1226,8 +1180,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x1A13F0: the traffic load step (a CB3World::Prepare step; traffic=EAX, returns al), written from the
-// disassembly (0x1A13F0-0x1A1DE2). States (+0x374F8; ResetAll sets 1): 1/0x18 take the
+// 0x1A13F0: the traffic load step (called from CB3World::Prepare). States (+0x374F8; ResetAll sets 1): 1/0x18 take the
 // twelve model locks, 2 collects the vehicle ids of the level's spawn tables, 3 loads the traffic models
 // (UpdateModelLoad) and registers their physics stats, 4 (re-run on every call, returns true) resets the
 // drivers, lane records, nodes, junctions, lane entries and lights from the level's traffic data.
@@ -1253,7 +1206,7 @@ static __forceinline void TrafficLoad_AddId(CB3TrafficSystem *tw, CgsID id)
     TW_AT(signed char, 0x34450)++;
 }
 
-// An axle back off the lane; ClearAxle below with m_points stored earlier (the game's schedule here).
+// An axle back off the lane; ClearAxle below in another order. Both must stay.
 static __forceinline void TrafficLoad_ClearAxle(CTrafficAxle *a)
 {
     a->m_path = 0xFF;
@@ -1277,7 +1230,7 @@ static __forceinline void TrafficLoad_ClearAxle(CTrafficAxle *a)
 static __forceinline void TrafficLoad_AddList(CB3TrafficSystem *tw, int off)
 {
     for (int i = 0; i < *(int *)((char *)tw->m_data + off + 4); i++) {
-        // written whole in the loop: through TrafficLoad_AddId the game's low-store-before-high-load order goes away
+        // must stay written out here, not through TrafficLoad_AddId
         TW_AT(CgsID, 0x34390 + TW_AT(signed char, 0x34450) * 8) = *(CgsID *)(*(char **)((char *)tw->m_data + off) + i * 0x18);
         TW_AT(signed char, 0x34450)++;
     }
@@ -1293,30 +1246,18 @@ static __forceinline void TrafficLoad_AddMasked(CB3TrafficSystem *tw, int bit, i
     }
 }
 
-// The body keeps aligned locals (and esp), which would re-home the register parameters of the same-TU callees
-// ReleaseCar/StepLinks...; the callees are therefore called through wrappers that hold no aligned object (esc43).
+// ONLY-MATCHING: UpdateLoad has aligned locals, so it must call these functions through wrappers.
 static __forceinline bool TrafficLoad_ModelLoad(CB3TrafficSystem *tw) { return tw->UpdateModelLoad(); }
 static __forceinline void TrafficLoad_Init(CB3TrafficSystem *tw) { tw->Init(); }
 static __forceinline void TrafficLoad_SetLanes(CB3TrafficSystem *tw) { tw->SetLanesFromData(); }
 static __forceinline void TrafficLoad_Section(CB3TrafficSystem *tw) { StepSectionLoad((CLoadWorld *)tw, 0.0f); }
 static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks *links) { return node->Init(links); }
-// esc65: the same for CVehicleStats::Register 0x134AC0: called directly from this aligned body it took EBX away
-// from CValueRegistry::Register 0x1AEDB0 (two levels down) and EDX from RegisterFloat 0x1AEE20 in the final link.
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
-// m8s (9 forms of the node clear loop, 5 holds): walked node, block borders, counted down, do-while 5; the +0x110 array through a pointer 34-71.
-// FUNCTION: 0x001a13f0 (matched, m9s 5 -> 0, 61 builds: the springs stored length, force, damping, height with a literal 5000.0f (5 -> 1; any
-// read of g_k3A3408, also a dead one or in one half only, 6), and the node clear walks a pointer over m_110 with m_30 reached from it
-// (1 -> 0). The literal no longer moves AwardTotal 0x17DBE0: relink m9s_a, that function 0 rows, 0 lost, 0x1A13F0 and 0x1A6A30 gained.
-// Older: h16c: 5 after 55 forms; the m_110 clear as a pointer, a do loop or an inline 5-34.
-// h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
-// / TrackIndexOf inlined, the unsigned 0xFF bytes of the junctions (one EBX constant), memset for the light queue, the lock
-// taken in both arms. Left: the spring block's base register is the length field in the game (edi-0x98), the damping
-// field here: with the length first and a literal 5000.0f instead of g_k3A3408 it is 1 row, but that literal
-// breaks CBreakerState::AwardTotal 0x17DBE0 in the link (f39d); and `[eax+edx]` / `[edx+eax]` in the m_110 clear.)
-// esc45: the same-TU callees go through forceinline wrappers, which keeps ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0.
-// esc468: the frame's fifth row is one zero-vector store; with four float stores the car loop is unrolled by 2.
+// FUNCTION: 0x001a13f0
+// The states are described above. Must stay: m_data read again at each use, the lock taken in both arms, and the frame's fifth
+// row cleared with one vector store.
 bool CB3TrafficSystem::UpdateLoad()
 {
     switch (TW_AT(int, 0x374F8)) {
@@ -1362,11 +1303,11 @@ bool CB3TrafficSystem::UpdateLoad()
         for (int i = 0; i < TW_AT(signed char, 0x34450); i++) {
             CVehicleStats *s = &g_vehicleStats[i];
             s->m_cfg[0] = 0;
-            // CVehicleSprings::SetDefaults in another order
+            // CVehicleSprings::SetDefaults in another order, which must stay
             s->m_springs.mass = 1000.0f;
             s->m_springs.frontSpringLength = 0.2f;
             s->m_springs.frontSpringForce = 60000.0f;
-            s->m_springs.frontSpringDamping = 5000.0f;      // m9s: the literal, not g_k3A3408 (6 rows with the object)
+            s->m_springs.frontSpringDamping = 5000.0f;      // must stay the literal, not g_k3A3408
             s->m_springs.frontAttachHeight = 0.1f;
             s->m_springs.rearSpringLength = 0.2f;
             s->m_springs.rearSpringForce = 60000.0f;
@@ -1394,7 +1335,7 @@ bool CB3TrafficSystem::UpdateLoad()
             frame[4].v = _mm_setzero_ps();
             CTrafficCar *c = (CTrafficCar *)tw->m_cars[i];
             ResetCarFields(c);
-            c->m_49 = 0xFF;                         // the game stores both
+            c->m_49 = 0xFF;                         // both stores must stay
             tw->m_cars[i][0x49] = (char)i;
         }
         TrafficLoad_Init(tw);
@@ -1415,7 +1356,7 @@ bool CB3TrafficSystem::UpdateLoad()
             TW_AT(unsigned char, 0x363BA) = (*(unsigned char *)((char *)tw->m_data + 0xB4) >> 1) & 1;
             if (*(unsigned char *)((char *)tw->m_data + 0xB4) & 4) {
                 TW_AT(unsigned char, 0x363B8) = 1;
-                // m9s: the walk goes over m_110 itself, m_30 behind it by 0xE0 (a CRoadNode pointer gives [edx+eax] or 67 rows)
+                // Clears m_110 and m_30 of every node. The pointer must stay on m_110; m_30 lies 0xE0 before it.
                 unsigned char *flags = ((CRoadNode *)((char *)tw + 4))->m_110;
                 for (int n = 0; n < 255; n++, flags += 0x118) {
                     for (int k = 0; k < 4; k++) {
@@ -1539,10 +1480,9 @@ static __forceinline void ClearAxle(CTrafficAxle *a)
     a->m_points = 0;
 }
 
-// FUNCTION: 0x001a1e10 (matched: the axle stores only schedule like the game's as two inlined ClearAxle calls;
-// The traffic release (CB3World::Release; traffic on the stack, ret 4). Clears the road nodes, resets the
-// drivers and lane records, unregisters the vehicle stats, frees the twelve model locks and parks the load
-// state at 0x18. The lock loop compares the pointers as ints, as in UpdateModelLoad, for the game's signed jl.
+// FUNCTION: 0x001a1e10
+// The traffic release (from CB3World::Release). Clears the road nodes, resets the drivers and lane records, unregisters the
+// vehicle stats, frees the twelve model locks and parks the load state at 0x18. The lock pointers must stay compared as ints.
 void __stdcall TrafficReset_1A1E10(void *traffic)
 {
     CONV_ALIGN16_OBJ();
@@ -1582,14 +1522,7 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
 #undef TW_AT
 
 // ---------------------------------------------------------------------------------------------
-// mvp_loop87: 0x1A4710 CB3TrafficSystem::Render (stdcall(traffic, view), ret 8), written from the disassembly.
-// Draws the traffic of one view: (1) the stream-block visibility of the view's batch, (2) the racer's near
-// list of traffic drivers (distance gate unless VIP bit 4 of +0x174, LOD, block visibility, frustum, "camera
-// inside the car" flag +0x17A bit 1), (3) the FLOW cars (g_flowCars: cars with a physics body, which is what a
-// traffic car turns into once it has been hit: they leave the near list), (4) sort / clamp (8 VIPs, 32 cars,
-// 32 flow cars), light sampling, (5) the wheel matrices per car (spin about X, front wheels steered about Y)
-// and DrawModelAtLod per car, then the flow cars from their own draw view (car+0x1360 / +0x13E0), (6) the
-// car lights (0x187C70), (7) the traffic-light glows (0x1A5336-0x1A55C4, CGlowModelRef::Streak 0x1A55D0).
+// Drawing the traffic (0x1A4710) is in world_r515.cpp.
 #include "world/worldstream.h"
 #include "cg1/math_001.h"
 #include "render/water.h"
@@ -1601,8 +1534,7 @@ extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
 extern CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
 #define TF(T, p, off) (*(T *)((char *)(p) + (off)))
-// esc452: each draw list keeps its count right after its array (game frame: list +0x180 / count +0x480, VIPs
-// +0x484 / +0x544, flow +0x548 / +0x948), so the count is re-read after every store through the array.
+// A draw list with its count right behind the array.
 template <class T, int N> struct SDrawList
 {
     T              e[N];
@@ -1611,16 +1543,14 @@ template <class T, int N> struct SDrawList
 #undef TF
 
 // ---------------------------------------------------------------------------------------------
-// mvp_loop25: the traffic per-frame update. Harness-visible since esc43 (p485_mix had kept it as an MVP draft).
+// The traffic's update per frame.
 #include "world/trafficjunction.h"
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #define g_trafficFrozenView IN_OBJECT(g_game, 0x28bf0, CQuatPos *)  // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
-// The driver update 0x1A6B40 (this=EAX, racers and count pushed, ret 8) is real source in traffic_003.cpp (p495_mix);
-// the harness here uses a stand-in (harness/world/trafficmodels.update.cpp).
 
-typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
-typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
+typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18
+typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14
 // The racer's virtual calls Update makes (the same slots as the two typedefs above).
 struct CRacerCalls
 {
@@ -1630,14 +1560,10 @@ struct CRacerCalls
     virtual void v0C();
     virtual void v10();
     virtual CVec4 Velocity();                       // +0x14
-    virtual int Progress();                         // +0x18 (k3x: a 32-bit result, 0x1A20F0's store order)
+    virtual int Progress();                         // +0x18, must stay int
 };
 
-// esc43: Update holds 16-aligned objects (the CTrafficRacer view[], the CVec4 velocity temporary) and an `and esp`
-// frame, as in the game. A direct call from such a body puts the callee's subtree in alignment mode and re-homes
-// the EBX parameters below it (ReleaseCar's car, AdvanceLink's link, StepLinks/UpdateLinks' loop counters: four
-// MATCHes lost, p485_mix). The re-home is decided by the pre-inlining direct caller (ltcg-matching.md esc43/esc44
-// rule 4), so the TU callees are called through these forceinline wrappers, which hold no aligned object.
+// ONLY-MATCHING: the update has aligned locals, so it must call these functions of the file through wrappers.
 static __forceinline void TrafficStepSectionLoad(void *tw, float now)
 {
     StepSectionLoad((CLoadWorld *)tw, now);
@@ -1698,8 +1624,7 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
     }
 }
 
-// esc568: Update aligns (and esp); its direct call to CTrafficJunction::Update took EBX away from UpdateLane 0x19C3B0
-// below it in ltcgfull (esc57/esc65). A call written in a forceinline helper carries no aligned context (esc500).
+// ONLY-MATCHING: a wrapper for the same reason.
 static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag, float now) { j->Update(flag, now); }
 
 // CTrafficRacer (traffic/trafficcar.h) with every field Update fills in.
@@ -1713,37 +1638,12 @@ struct __declspec(align(16)) CRacerViewRec
     unsigned char m_69;
 };
 
-// 0x1A20F0 CB3TrafficSystem::Update (traffic=EBX): drains the removed-driver ring into the pending queue, reads the
+// 0x1A20F0 CB3TrafficSystem::Update: drains the removed-driver ring into the pending queue, reads the
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
-// stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
-// lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
-// m13s (60 builds, scratch 29 with volatile reads and one equal arm, build/agent_m13s/h9.py `y1`): in the game nothing keeps EDI over the
-// racer loop. Our counter, then the entity cursor, then the racer count each took it as soon as the one before was in memory. All three
-// read back through volatile, a second counter `j` for view[] / the cursor, and the latch's cursor held in `ent`: the loop is right but
-// for the latch's cursor (game EDI, ours ECX) and the last arm's vtable load. Else left: leadProgress shares its slot with the cursor
-// (game: with the counter) and progress[0] is stored before it. A border behind leadProgress moves the whole frame (182).
-// t8x (34 -> 22, 22 forms): the active arm in the game's order, `ent` kept live by equal arms on the position's store; both arms of the racer
-// loop are now the game's. The same arms on m_60 / m_64 / active or with `ent` as the condition fold early (143). Left: leadProgress in the
-// slot of `cursor` (game: the slot of `i`), its store after progress[0]'s, and the vtable load for Velocity below the last matrix row's store.
-// FUNCTION: 0x001a20f0 (k3x: 22 -> MATCH: Progress() returns 32 bits (the store of the full EAX then does not wait six cycles); 0x1A6B40's stand-in
-// only reads `view`, so the vtable load does not wait for the stores into it; leadProgress's slot, see the equal arms. Older notes: m1w 49 -> 34:CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
-// stored first and x read before z the active arm is the game's exactly, but the entity pointer then stays in EDX (game EDI) and `i`
-// takes EDI (143; about 25 forms that keep the pointer live or read it per arm: 143-274); the vtable load for Velocity one store
-// late; leadProgress / progress[0] store order. i5v 61 -> 49: the inactive arm reads the physics pointer before the position;
-// h19c 72 -> 61: `word++` in the lane-car loop's increment (after base) and the
-// entity pointer read once before the arms, which puts i in [esp+0x14] and the cursor in [esp+0x18] as in the game.
-// Left there: the game reads the entity pointer after +0x1920 and into EDI, and arm 1 stores m_69 before it reads the
-// body pointer; 250 forms of the head, the arm's reads and its stores: 61. h17c 95 -> 72 (link 217 -> 192): the entity position read in each arm of the racer
-// loop;
-// the forms that give arm 1 exactly put the slot pointer in EDI and split the matrix / velocity tail (118-241); about 40
-// hand forms, 269 climbed. h15c 140 -> 95 (link 239 -> 217): the bitmap word counters are unsigned short and
-// the first loop declares b, nb, bits in that order; about 350 more climbed forms of the racer view and progress parts.
-// The link's extra rows come from UpdateSpeed 0x19F560 (this in EAX, game EDI). h12c 148 -> 140: two declaration orders in the bitmap loops, 223 climbed forms;h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
-// Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
-// and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
+// The order of the declarations and stores must stay as it is, and so must the values read again.
+// FUNCTION: 0x001a20f0
 void TrafficUpdate_1A20F0(void *traffic)
 {
     char *tw = (char *)traffic;
@@ -1756,7 +1656,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     TrafficDrainRemoved((CB3TrafficSystem *)tw);
     // Racer progress: the leader's when two racers drive (+0x363B9), else racer 0's.
     char *em = (char *)&g_world;
-    unsigned short leadProgress;    // esc635: unset when no racer's +0x1358 is > 0; the game has no initialiser either
+    unsigned short leadProgress;    // GAME BUG (0x1A20F0, kept for matching): unset when no racer's +0x1358 is > 0
     unsigned char leadLap;
     if (TW_AT(char, 0x363B9)) {
         char *rcs[2];
@@ -1778,8 +1678,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         char *rc = em + 0x12B7D0;
         racers = 1;
         int p = ((CRacerCalls *)rc)->Progress();
-        // k3x: three equal arms, no code: one more counted reference puts leadProgress in the stack slot of `i`, as in
-        // the game (two arms fold too early to count).
+        // ONLY-MATCHING: the three arms do the same.
         if (p > 7)
             leadProgress = p;
         else if (p > 3)
@@ -1806,7 +1705,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     int count = g_raceState.numRacers;
     for (int i = 0; i < count; i++) {
         char *car = (char *)g_raceState.racers[i];
-        // The entity's position is read in each arm (VC hoists the common load above the test, as in the game).
+        // The entity's position must stay read in each arm.
         const char *ent = *(char **)((char *)g_entitySlots + 0xC + i * 0x30);
         if (*(int *)(car + 0x1920) == 0) {
             CVec4 pos;
@@ -1815,7 +1714,7 @@ void TrafficUpdate_1A20F0(void *traffic)
             const char *phys = *(char **)(car + 0x50);
             int x = *(int *)(phys + 0xE80);
             int z = *(int *)(phys + 0xE88);
-            // t8x: equal arms, no code: they keep `ent` live into this arm, so it takes EDI and `i` its stack slot, as in the game.
+            // ONLY-MATCHING: both arms do the same.
             if ((int)ent > 3)
                 view[i].m_pos = pos;
             else
@@ -1832,7 +1731,7 @@ void TrafficUpdate_1A20F0(void *traffic)
             }
         } else {
             CVec4 pos;
-            const char *phys = *(char **)(car + 0x50);      // i5v: read before pos in this arm (61 -> 49)
+            const char *phys = *(char **)(car + 0x50);      // must stay read before pos in this arm
             pos = *(const CVec4 *)(ent + 0xB0);
             int x = *(int *)(phys + 0xE80);
             int z = *(int *)(phys + 0xE88);
@@ -1919,10 +1818,10 @@ void TrafficUpdate_1A20F0(void *traffic)
 }
 #undef TW_AT
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-int g_loadMarks3F7630[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (q27x: nothing reads them, nor those behind the next)
+int g_loadMarks3F7630[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (nothing reads them, nor those behind the next)
 int g_btvLoadMark = -1;                                  // 0x003F7644
 int g_loadMarks3F7648[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
 unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00

@@ -1,7 +1,7 @@
-// C_vt_003A99A8: the game's source file of row 41 of config/xcu/header_profiles.csv. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
-#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
+// Road Rage (C_vt_003A99A8): rivals are sent into the race one after another, every hit damages a car, a wrecked rival counts for
+// the player who did it, and the event ends when the time is up or the player's own car is wrecked.
+// `progress.boost` (+0x16C4) here is the state of the car: 1 is whole, 0 is wrecked.
+#define OWN_g_slotCars            // config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,7 +62,7 @@ const float krStartCountdown = 4.5f;
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order (row 41 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The two gaps are the distances at which a rival is moved back to the player.
 const float krGapBehindWarning = 140.0f;
 const float krGapAheadWarning  = 160.0f;
 const float krEventTime        = 180.0f;
@@ -74,7 +74,7 @@ static inline T &RawField(void *base, int off)
     return *(T *)((char *)base + off);
 }
 
-#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (scales the human racers' 0x16C4 handicap by 1%)
+#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (the damage in percent a player's car starts with)
 
 // A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
 struct CRacerVtView
@@ -86,8 +86,7 @@ struct CRacerVtView
 
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
 
-// The time is an argument (q19x): a helper that reads krStartCountdown itself is compiled before every other reader
-// of 4.5 and makes this file's constant the program's address of the value; the game's is a literal's (0x3B1AB4).
+// The time must stay an argument, not krStartCountdown read in here (the game's 4.5 is at 0x3B1AB4).
 static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -99,13 +98,12 @@ static __forceinline void ArmRacerTimers(float rCountdown)
 
 extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250, 500, 1000, ...)
 
-#pragma inline_depth(0)                 // esc550: the game calls Min (0x114E0) and Max (0x11510) out of line here
+#pragma inline_depth(0)                 // ONLY-MATCHING: Min (0x114E0) and Max (0x11510) must be called, not inlined
 static __forceinline int GmMin(int a, int b) { return Min(a, b); }
 static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
 
-// Function-local statics with a dynamic-looking initialiser: the game guards them with bits of one
-// per-function flag dword (0x754B84), so the initialiser must not fold to a plain constant.
+// The start value of V67's statics (their guard bits are at 0x754B84). Must stay a function, so that they are not constants.
 static inline float StaticIdentity(float v) { return v; }
 int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
 
@@ -248,13 +246,9 @@ void C_vt_003A99A8::V02()
 }
 
 // FUNCTION: 0x00025500 ?V67@C_vt_003A99A8@@UAEXXZ
-// Slot 67: each remote (AI) racer that is not out is released into the race on a timer against
-// the local racer it is chasing (the per-slot timers are at this+0x50). A racer far ahead of or
-// behind the player, or one that has not started yet, gets its position moved by 30, its boost
-// refilled and its car kicked (0x1204C0), then the timer restarts at +4 s.
-// Per-frame update of the extra (remote) racers: while a racer is active, every 4 seconds it is moved
-// 30 splits ahead of or behind its target racer when the gap is large (catch-up); a racer that has not
-// started yet is placed near its target and given a full boost once its staggered start time passes.
+// Slot 67, per frame, the rivals (AI racers) that are not out: a rival that has fallen too far behind or got too far ahead of
+// its target player is put 30 track points in front of or behind that player with a whole car and some speed (at most every 4
+// seconds, timers at this+0x50); one that has not started yet is put in front of the player once its staggered start time passes.
 void C_vt_003A99A8::V67()
 {
     for (int i = 0; i < g_raceState.numRemote; i++) {
@@ -319,7 +313,7 @@ void C_vt_003A99A8::V67()
 }
 
 // FUNCTION: 0x00025850 ?V19@C_vt_003A99A8@@UAEXPAUCCarEntity@@@Z
-// Slot 19 (ret 4; shared by 0x3A9B18): a car's racer is released.
+// Slot 19 (shared by 0x3A9B18): a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out.
 void C_vt_003A99A8::V19(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
@@ -335,7 +329,6 @@ void C_vt_003A99A8::V19(CCarEntity *car)
         char &flag = RawField<char>(this, racer->progress.playerIndex + 0x68);
         if (flag) {
             flag = 0;
-            // The AI drivers live in g_raceState, so each store may alias numRemote (reloaded).
             for (int i = 0; i < g_raceState.numRemote; i++)
                 g_raceState.aiDrivers[i].m_23F8 = 2;
         }
@@ -358,9 +351,10 @@ int C_vt_003A99A8::Slot13()
 }
 
 // FUNCTION: 0x00025970 ?V25@C_vt_003A99A8@@UAE_NHPAUCCarEntity@@0H@Z
+// Slot 25: racer A has hit racer B in the way `kind`; B's car takes the damage for it, and hard hits also knock a part off.
 bool C_vt_003A99A8::V25(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
 {
-    CRacer *a = (CRacer *)racerA;           // q31x: slot 25 hands the offline modes racers
+    CRacer *a = (CRacer *)racerA;           // slot 25 hands the offline modes racers
     CRacer *b = (CRacer *)racerB;
     bool ok = CModeRaceSlots::V25(kind, racerA, racerB, c);
     if (ok) {
@@ -403,8 +397,8 @@ void C_vt_003A99A8::V23(CRacer *a, CRacer *b)
 }
 
 // FUNCTION: 0x00025ab0 ?ResetForRace@C_vt_003A99A8@@UAEXXZ
-// Race-start reset (shared with 0x3A9B18): activates every racer, resets its handicap and
-// lap-tuning pointers, and clears the per-player flag/state arrays at +0x68/+0x6C.
+// Race-start reset (shared with 0x3A9B18): every car is whole (a player's less the damage carried over), the rivals wait, a
+// single player gets the medal targets and 180 seconds, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
 void C_vt_003A99A8::ResetForRace()
 {
     CB3GameMode::ResetForRace();
@@ -469,10 +463,9 @@ void C_vt_003A99A8::V29(CRacer *racer)
     car->Func_125100(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
     RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
 }
-// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (m48x 18 -> MATCH, plain C++, 25 builds: see `local` below)
-// Releases a racer (counts it out of the active racers and drains its boost to 0); a human racer
-// retires (and ends the mode), and the opponent's counter +0x113C goes up. Each local racer
-// that is the opponent then collects the award for its combo step, scaled by the mode's score flags.
+// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z
+// A racer's car is wrecked: it is counted out of the active racers; a player retires (which ends the mode), and the opponent's
+// counter +0x113C goes up. A player who is that opponent then collects the points for the medal they are working towards.
 void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
 {
     int active = (*(int *)((char *)(racer) + (0x16C8)));
@@ -543,8 +536,7 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
                 *points += d;
             }
             int *last = (int *)((char *)(this) + (0x6C + i * 4));
-            // m48x (18 -> 0): the racer looked up again, not through r. The stores through r in this loop make the compiler share
-            // two reads of the step made through r; read through the pool they stay two loads, as in the game.
+            // The same racer as r. Must stay looked up again.
             CRacer *local = &g_raceState.racerPool[i];
             if (*last != (*(int *)((char *)local + 0x1144))) {
                 *last = (*(int *)((char *)local + 0x1144));

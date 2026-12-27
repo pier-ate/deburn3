@@ -1,5 +1,4 @@
-// Menu input queries on CInput, part 2, and the pad list they all use (config/tu_split.csv
-// tu 8, 0x17910-0x17C50).
+// CInput: the menu buttons of a player, the pads a player may use, controller rumble, and how long a player has been idle.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +26,6 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 
-// ---- game_001.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00017750
 bool CInput::ActivePadsConnected()
 {
@@ -113,7 +111,6 @@ bool CInput::MenuLeft(char player)
     }
     return false;
 }
-// ---- end of it ----
 
 // FUNCTION: 0x00017910
 bool CInput::MenuRight(char player)
@@ -152,8 +149,8 @@ bool CInput::MenuPressed10(char player)
 }
 
 // FUNCTION: 0x000179d0 ?ButtonAPressed@CInput@@QAE_N_ND@Z
-// esc11 constant-hoist order: matches with the dead zone as an extern const (g_k384A80, defined in a nogl harness file), not the kPadDeadZone constexpr (ddcb5)
-// Analogue value 12 of the player's pads, optionally only on the frame it was pressed.
+// Analogue value 12 of the player's pads, optionally only on the frame it was pressed. g_k384A80 is the pads' dead zone; it
+// must stay the named constant.
 bool CInput::ButtonAPressed(bool edge, char player)
 {
     CPad *list[kNumPads];
@@ -228,8 +225,6 @@ bool CInput::MenuPressed17(char player)
 }
 
 // FUNCTION: 0x00017b70
-// Tests AL because CPad::IsComboHeld (app_006, 0x21210) returns bool (written as one
-// `return a && b && ...;` expression, which still gives the callee's mov eax,1 / xor eax,eax).
 bool CInput::AnyComboHeld()
 {
     CPad *list[kNumPads];
@@ -264,12 +259,9 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 
-// ---- game_003.cpp until q2x (tools/filemerge.py) ----
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x00017c50
-// The frame step is g_game's member (0x4AE1FC = g_game+0x705C), reloaded after the `this`
-// stores; the racer range check is open-coded (the out-of-range path stops directly).
 // Runs the two motors of one player for a frame. Returns true when an output changed (the
 // caller then sends the new speeds to the controller).
 bool CInput::UpdateRumble(char player)
@@ -350,16 +342,15 @@ bool CInput::UpdateRumble(char player)
     return changed;
 }
 
-// ---- game_004.cpp until q2x (tools/filemerge.py) ----
 enum { kJoltSmall = 0, kJoltLarge = 1 };
 
 // FUNCTION: 0x00017ec0
-// Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount", "... Jolt time",
-// "... Fade time"), e.g. from 0x196B47.
+// A jolt of one of the two motors. Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount",
+// "... Jolt time", "... Fade time").
 void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade,
                   unsigned mask)
 {
-    CONV_STACK(type);       // M38: the game keeps type and player on the stack (ret 0x14)
+    CONV_STACK(type);       // ONLY-MATCHING, all three
     CONV_STACK(player);
     CONV_STACK(delay);
     switch (type) {
@@ -395,8 +386,8 @@ void CInput::JoltLarge(char player, float amount, float time, float fade, unsign
     }
 }
 
-// ---- game_005.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00017ff0
+// The steady level of the large motor, which stays until it is set again.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
     if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
@@ -431,7 +422,6 @@ bool CInput::Init()
     return true;
 }
 
-// ---- game_006.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00018110
 // Clears every pad's menu axes and auto-repeat states.
 bool CInput::ResetMenus()

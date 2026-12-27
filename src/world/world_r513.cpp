@@ -1,5 +1,4 @@
 // Which way a traffic car goes at a lane's end (0x1A1000).
-// Part of trafficmodels.cpp until q22x (row 513 of config/xcu/row_functions.csv).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,15 +40,10 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #include "traffic/trafficcar.h"
 
 // FUNCTION: 0x001a1000 ?CarCheckLane@@YG_NPAUCTrafficCar@@HPAE1PBUCLaneEntry@@@Z
-// f39c 28 -> MATCH, three parts: (1) one `p` reused for the three percentages (XMM0) and a running `sum` that
-// starts at 0.0f and takes the first with `sum += p` (the game's `movaps xmm2,xmm0` before the branch; a plain
-// copy `sum = p` gives 12: the copy gets XMM1 ahead of the 0.01 constant and the second sum destroys it);
-// (2) the speed written through a pointer local declared AFTER the first percentage, as `*speed = *speed * p` in
-// the first two arms (a register load of m_24 times p; `car->m_24 = car->m_24 * p` folds the load: 29, and the
-// pointer declared before p: 28); (3) the last arm as `p * *speed` (the folded `mulss xmm0,[ecx+0x24]`).
-// Older forms (28-33): three p0/p1/p2 variables, `*=`, a speed local, CSE'd expressions without variables (33),
-// a `float pct` local, helpers, a loop over the columns (133).
-// The caller 0x1A0B00 passes p4c = &car->m_4c and p48 = &car->m_48 (EBX/EDI, car in ECX).
+// Draws one of the three ways out of a lane by the percentages in the entry's table (columns v-1, v+5, v+11) and multiplies the
+// car's m_24 by the share of that way. *p48 = whether the car leaves the lane, *p4c = to which of the two sides.
+// The caller 0x1A0B00 passes p4c = &car->m_4c and p48 = &car->m_48.
+// Must stay: `p` and `sum` as they are, the `speed` pointer behind the first percentage, and `p * *speed` turned round at the end.
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
 {
     float r = (float)g_trafficRandom.Int() * g_breakerRandScale;

@@ -1,5 +1,4 @@
-// World environment + pickups (config/tu_split.csv tu 485, 0x18AF90-0x18B150): the spark
-// particles. Names are placeholders.
+// The sparks that fly out of a crashing vehicle and trail smoke or fire (thrown by SFxCarRows::Func18A170).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"
@@ -12,7 +11,7 @@ extern CB3EffectsManager g_effectsManager;                          // 0x005A9A0
 // A flying spark (SSparkParticle) leaves trails with SpawnSparksAlongLine while it is alive.
 #include "physics/corona.h"
 
-// 0x00181A80 (corona.cpp, not yet decompiled): this=EAX is the trail kind, the rest on the stack.
+// 0x00181A80 (physics/corona.cpp). kind = the kind of trail.
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b);
@@ -29,9 +28,8 @@ struct SGravity
 };
 
 // FUNCTION: 0x0018af90
-// match_m27: the step scales the vel copy in place (`vel *= dt`) and adds it; `Vec4Add(oldPos, vel * dt)`
-// swaps the XMM numbers of pos and vel.
 // Moves the sparks (gravity applied after the step), leaving a fading trail for each live one.
+// `vel *= dt` must stay a step of its own.
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {
     CONV_STACK(dt);

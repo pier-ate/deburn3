@@ -1,5 +1,4 @@
-// A per-player flow state (vtable 0x3A9D4C, config/tu_split.csv tu 451, 0x1682A0-0x168360).
-// One of the I01 states of the per-player owners at g_game+0x28980 (race/playerflow.h),
+// A player's camera state (vtable 0x3A9D4C), one of the states of the per-player owners at g_game+0x28980 (race/playerflow.h),
 // installed by 0x15900 at owner+0x100. It remembers which state to go to next and switches
 // there when notified with 0x17. Names are placeholders.
 #include "core/consts/barrier.h"

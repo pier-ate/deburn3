@@ -1,6 +1,5 @@
-// Per-player flow state 0x3A9C3C (0x168A40-0x168B80), one of three I01 states of the per-player owners
-// (race/playerflow.h), installed by 0x15900 at owner+0x120; the two others, +0x190 (0x3AA0DC) and +0x238
-// (0x3A9044), have their own files (q2x). Names are placeholders.
+// A player's camera state (vtable 0x3A9C3C, race/playerflow.h), installed by 0x15900 at owner+0x120.
+// Two sister states, +0x190 (0x3AA0DC) and +0x238 (0x3A9044), have their own files. Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +26,7 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order (row 458 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant. Do not rename it: the name decides where the derived one lies in memory.
 const float krReplayTimeScale = 0.5f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -46,6 +45,7 @@ static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 #include "race/flowstates.h"     // C_vt_003A9C3C
 
 // FUNCTION: 0x00168a40
+// Begins the view on entry, turns the notify codes into other states, and keeps the replay camera moving.
 void C_vt_003A9C3C::OnMessage(int msg, int context, int a, int b)
 {
     CONV_STACK_THIS();
@@ -87,6 +87,7 @@ void C_vt_003A9C3C::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00168b80
+// Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
 void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
 {
     if (g_752D80 && g_replayCamera) {

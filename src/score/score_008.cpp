@@ -1,4 +1,4 @@
-// Score gates (config/tu_split.csv tu 500, 0x19A9E0-0x19AAC0). See include/score/scoregate.h.
+// Score gates: the points of the track that a racer has to cross. See include/score/scoregate.h.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

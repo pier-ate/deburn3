@@ -1,5 +1,5 @@
-// Group C mode 0x3A9280, part 1: its virtual overrides 0x27D40-0x28440 (config/tu_split.csv tu 41).
-// This is the online race flow (net session 0x572980): a state machine in m_state (0..0x11).
+// The online race (C_vt_003A9280): its state machine (m_state) from the start line to the results and the way back to the lobby
+// or on to the next event. Net session 0x572980.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +25,7 @@ const float krStartCountdown = 30.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/inobject.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "audio/musicplayer.h"
@@ -36,8 +36,6 @@ const float krStartCountdown = 30.0f;
 #include "app/feloader.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/gamemode.h"
-
-// The file's own constants, in the game's order (row 46 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants46(float r) { return r * krStartCountdown; }
@@ -73,7 +71,6 @@ void CModeCRun::V00()
 }
 
 // FUNCTION: 0x00027d50
-// (formerly not matching: formerly not matching only the schedule of the two global stores around the Notify argument pushes; tried: m_73 earlier, base reference, pointer local)
 // The mode starts: clears the per-race flags, enters state 1 and tells player flow 0 (0xF).
 bool C_vt_003A9280::V01()
 {
@@ -100,12 +97,10 @@ bool C_vt_003A9280::V01()
 }
 
 // FUNCTION: 0x00027de0
-// f13b 210 -> MATCH: the player count is read ONCE into a local in each of the four loops (the game keeps it in
-// EBX/EDX and does not re-read it after Post), and g_game.current is read before the V62 call. With the count
-// in registers EBX is no longer free function-wide, so VC stops hoisting 15 into it and hoists 1 per case.
 // The mode's state machine (per frame): the online flow of 0x3A9280. States: 0 start, 1 music up, 2 net
 // clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 saved block, 10 owner tells the
 // guests, 11 wait for every guest, 12 lap check, 13 wait again, 15 leave, 16 load the next screen, 17 done.
+// The loops' player count `n` must stay read once.
 void C_vt_003A9280::V02()
 {
     g_netSession.Func_FCE80(0);
@@ -199,7 +194,7 @@ void C_vt_003A9280::V02()
     }
     case 12:
         if (m_4a) {
-            CLink *cur = g_game.current;   // read before the V62 call, as the game does
+            CLink *cur = g_game.current;   // must stay read before the V62 call
             int lap = V62();
             if (lap < cur->GetLapCount()) {
                 int n = g_netSession.m_numPlayers;
@@ -257,7 +252,7 @@ void CModeCStates::V04()
 void CModeCRun::V05()
 {
     m_state = 0;
-    V00();                              // tail call through slot 0
+    V00();
 }
 
 // FUNCTION: 0x00028250
@@ -353,7 +348,6 @@ void C_vt_003A9280::V32(int, int selected)
         m_5c = false;
 }
 
-// ---- gamemodes_010.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00028440
 // Slot 63.
 bool C_vt_003A9280::Slot63()

@@ -1,6 +1,5 @@
-// Pickups and environment state changes (config/tu_split.csv tu 487, 0x18B250-0x18BF70,
-// .CRT$XCU segment 468). 0x18B250 (the 2.5 KB state machine) is not decompiled.
-// Placeholder names.
+// The data of the event about to be played (CB3GameData): loads the start grid, checkpoints, pickups, ramps, traffic, road splines
+// and track data from the track's file, one read per step, and keeps the pickups and checkpoints up to date.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -39,7 +38,7 @@
 #include "vehicle/netsnapshot.h"
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 484 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krPickupFull      = 1.0f;
 const float krPickupStep      = 0.12f;
 const float krPickupSmallStep = 0.025f;
@@ -143,11 +142,10 @@ struct SWorldPickupView
     int       numPaths;                             // +0x12B760 (0x73A160: the number of g_trafficPaths)
     int       pickupState[10];                      // +0x12B764 (g_pickupState)
 };
-// An accessor, not a local pointer or reference: with those the segment loop does not match (136 against 47).
+// Must stay an accessor that is called at each use, not a local pointer.
 static __forceinline SWorldPickupView *WorldPickups() { return (SWorldPickupView *)&g_world; }
 
-// Takes the next free slot for a pickup record. Called in each arm of the test below: VC merges the three copies, but only
-// after it has counted the three -1 stores, so the constant gets a register over the loop (`or dl,0xff`, 0x18BB2B).
+// Takes the next free slot for a pickup record. The three calls below must stay, not one call behind a joined test.
 static __forceinline void AddSlot(CEnvRaw *e, char *rec)
 {
     CEnvRaw::Slot *s = &e->slots[e->numSlots];
@@ -159,17 +157,11 @@ static __forceinline void AddSlot(CEnvRaw *e, char *rec)
     e->numSlots++;
 }
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (h14c: the path count of case 13 is a field of g_world
-// too; as a global of its own it did not alias e->splines in the whole-program link (39 there). h13c 47 -> MATCH: AddSlot called once per arm of an if / else-if chain, its stores
-// in ascending order (the merge turns them round). h12c 140 -> 47: case 15 writes the road segments and the pickup
-// state through g_world (SWorldPickupView): the segment loop and the eight stores above it are equal now.
-// h9c 140 unchanged:`e->trackData = e->splines; e->trackData += size;`
-// scores 127 but stores twice where the game stores once, so it is not used; 26 forms of the road-segment loop (inline setters,
-// pointer walks, g_pickupState escaped) and of the slot block change nothing. w16c 208 -> 140: case 11's end pointer: `char *end = g_trafficSystem; if (b58B) end += A; else end += B; e->splines = end;` (the game loads the traffic pointer before the branch and stores once after it: 208 -> 155); one function-scope `int i` for the three case-0x17 table loops (the game's loop counter and offset slots [esp+0x10]/[esp+0x14] are shared by all three: 155 -> 140, stack-slot rows 13 -> 0); left: the road-segment loop re-reads g_pickupState[1] in the game (an int-typed store, escaping: no change) and that shifts the register choices of the eight g_pickupState stores above it (game eax/ecx/edx rotation); the last loop keeps `or dl,0xff` (m_0A = -1) and plain in BL in the game, ESI = byte offset, EBP = counter (a `signed char none = -1` local is propagated; stmtsweep: 138 by moving `s->rec = rec`, not kept); esc662 254 -> 208: case 5's loop bound written `((int *)e->lock)[0x98]` (re-read through e each pass; the id is then hoisted by the compiler); an `__int64 id` local 257, with the new bound 307, compare reversed 266, `ids` pointer 271; esc523 377 -> 254: id compared as __int64 (offset now in the game's
-// slot), ptrs[] filled by an unrolled loop (e->data re-read per store), one whole Seek/Read call per b58B arm (common
-// prefix hoisted), `int n = 0; if (lock) n = ..` presets; left: case 5 hoists id (ebx/eax) and re-reads e->lock per pass,
-// case 11 splines = traffic + size (traffic loaded first), road-seg loop re-reads g_pickupState[1] (escaping it: no change),
-// a 0xFF byte kept in DL; esc440 378 -> 377: idLo/idHi read into locals before the case-5 search loop (the game hoists both into EBX/EAX); left: the game keeps offset's 0 in a stack slot ([esp+0x14], reloaded on the not-found exit) and walks `lea ecx,[tab+8]` re-reading e->lock->count through e each pass; earlier: frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@
+// One step of loading the event's data; true once everything is there (or nothing is to be loaded). The file starts with a table
+// of event ids and offsets; the event's own header then gives the size and offset of each part. Each case waits until the read
+// before it is done. b58B selects the traffic by e->kind / e->value from the shared table instead of the event's own.
+// The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
 {
     CEnvRaw *e = (CEnvRaw *)this;
@@ -207,10 +199,8 @@ bool CB3GameData::Prepare()
                 return false;
             int *tab = (int *)e->lock;
             int offset = 0;
-            // esc662: the bound re-reads e->lock each pass (mov ebp,[edi+0x560]; cmp edx,[ebp+0x260]); with
-            // it the compiler hoists the id into EBX/EAX as the game does.
+            // The count must stay read through e->lock at each pass, and the ids compared as 64-bit numbers.
             for (int i = 0; i < ((int *)e->lock)[0x98]; i++) {
-                // esc523: 64-bit compare (mov ebp,[ecx]; cmp ebp,ebx; .. 0x18B390)
                 if (((__int64 *)(tab + 2))[i] == *(__int64 *)&e->idLo) {
                     offset = tab[i + 0x66];
                     break;
@@ -255,8 +245,7 @@ bool CB3GameData::Prepare()
             *(int *)(d + 0x3E4) += (int)d;
         }
         *(int *)&g_trafficSystem = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
-        // esc523: one whole call per arm; the compiler hoists the common e->file / vtable / push 0
-        // above the branch (0x18B542, 0x18B596)
+        // Here and in case 10 each arm must keep its own whole call.
         if (e->b58B)
             e->file->Seek(*(int *)(e->buf568 + 0x2040 + e->value * 4), 0);
         else
@@ -275,7 +264,7 @@ bool CB3GameData::Prepare()
             return false;
         ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
         {
-            char *end = (char *)*(int *)&g_trafficSystem;   // w16c: loaded before the branch, one store after it (0x18B3A9..0x18B3DD)
+            char *end = (char *)*(int *)&g_trafficSystem;   // must stay a local, stored once below
             if (e->b58B)
                 end += *(int *)(e->buf568 + 0x2034 + e->value * 4);
             else
@@ -329,11 +318,11 @@ bool CB3GameData::Prepare()
         e->mode = 0x17;
         return false;
     case 0x17:
-        for (int k = 0; k < 6; k++)   // unrolled; e->data re-read per store (0x18B84A..)
+        for (int k = 0; k < 6; k++)
             e->ptrs[k] = e->data + k * 0x50;
-        int i;      // w16c: one counter for the three table loops (the game's slots [esp+0x10] / [esp+0x14] are shared)
+        int i;      // must stay one counter for the three loops
         for (i = 0; i < 2; i++) {
-            int n = 0;   // esc523: preset before the test (xor eax,eax 0x18B8C6)
+            int n = 0;
             if (e->lock)
                 n = *(int *)(e->data + 0x3EC);
             if (i < n) {
@@ -421,7 +410,7 @@ void CB3GameData::Update()
     float time = g_worldTime;
     for (int i = 0; i < m_numSlots; i++)
         m_slots[i].Update(time);
-    // Two counters set through a pointer (direct member stores let the next load move above them).
+    // Must stay set through a pointer.
     int *counts = &Field428();
     counts[0] = 4;
     counts[1] = 4;
@@ -513,8 +502,8 @@ bool CB3GameData::IsIdle()
     }
 }
 
-// (q38x) The same two vectors as in physics/corona.cpp, so of a header both files include: factors of a pseudo-random function by the look of them
-// (8388608 is 2^23, the first float without a fraction). Nothing reads them.
+// The same two vectors as in physics/corona.cpp, so they probably came from a header. They look like the factors of a pseudo-random
+// function (8388608 is 2^23, the first float without a fraction). Nothing reads them.
 #include "core/vec4init.h"
 CVec4F g_unread416340(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416340
 CVec4F g_unread416350(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416350

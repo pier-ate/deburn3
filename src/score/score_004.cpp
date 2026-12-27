@@ -1,5 +1,5 @@
-// Score combo: award and scoring-event posting (config/tu_split.csv tu 496, 0x199D60-0x199EB0).
-// The object is the per-racer score combo at CRacer+0x11F4 (include/score/combo.h).
+// Score combo: the award messages of a racer (takedowns, crash escapes, tailgating, scoring events, combos of slams and
+// Trading Paint) and the points that go with them. The object is the per-racer score combo at CRacer+0x11F4 (include/score/combo.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +26,7 @@
 #include "core/maths.h"
 #include "core/defs.h"
 
-// The file's own constants, in the game's order (row 496). Their readers are not known.
+// The file's own constants, in the game's order. Their readers are not known.
 const float krComboQuarter = 0.25f;     // 0x003A4AE0
 const float krComboOne     = 1.0f;      // 0x003A4AE4
 const float krComboEight   = 8.0f;      // 0x003A4AE8
@@ -65,13 +65,11 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 
-// The out-of-line copy of the header inline (score.cpp's range, 19 callers). Recorded here
-// because this TU's harness builds it (ScoreEvent calls it, PostAwardC3 inlines it).
+// The compiler's own copy of the header inline (score/combo.h), called where it is not inlined.
 // FUNCTION: 0x00199350 ?Post@CScoreCombo@@
 HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
 
 
-// ---- from score.cpp (tools/filemerge.py --move) ----
 extern int g_tailgatePoints[];                              // 0x3F74C0
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
@@ -91,7 +89,6 @@ extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_l
 extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[10];                      // 0x3F7508
 
-// ---- p81_score batch ----
 extern float g_scoreWindow;             // 0x003F7404 (1.0)
 extern int   g_awardValueC;             // 0x003F7488 (15)
 extern int   g_awardValueB;             // 0x003F748C (10)
@@ -119,8 +116,7 @@ public:
 extern int g_positionPoints[];                  // 0x003F74F4
 extern float g_shuntBoost;                      // 0x003F73F8 (50.0)
 
-// The per-racer award tracker at racer+0x13D8 (0x1994D0: this=ECX, four stack arguments, ret 0x10): the last hit
-// on this racer. Credit (end of this file) reads it for the takedown kind.
+// The per-racer award tracker at racer+0x13D8: the last hit on this racer. Credit (0x1994D0) reads it for the takedown kind.
 struct CAwardTracker
 {
     bool  m_byRacer;                    // +0x00 the hit came from a racer (signature takedown zones)
@@ -133,30 +129,27 @@ struct CAwardTracker
 
 extern float g_takedownWindow;                  // 0x003F7400 (1.0)
 extern int   g_comboValues[];                   // 0x003F74D8
-// 0x0019A050 (score_006; not decompiled): five stack arguments, ret 0x14.
-void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);
+void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);   // 0x0019A050 (below)
 
 extern float g_tradeBoost;                     // 0x003F742C (3.0)
-// g_boostMsgRange (0x003F73D0, 5.0, declared above): near miss: streak ends this long after the last one (s)
+// g_boostMsgRange (0x003F73D0, 5.0): near miss: streak ends this long after the last one (s)
 extern int   g_score3F7480;        // 0x003F7480 (20) near miss: points per streak count
 extern int   g_score3F74E4[];      // 0x003F74E4 (5, 10, 15, 25) near-miss streak award points by level
-extern float g_score3F7408;             // 0x003F7408 (0.5) takedown: timer reset after the rival recovers (s)
-extern int   g_score3F74CC[];           // 0x003F74CC (5, 10, 15) takedown points by grade
+extern float g_score3F7408;             // 0x003F7408 (0.5) how long the contact timer is kept after the contact (s)
+extern int   g_score3F74CC[];           // 0x003F74CC (5, 10, 15) rubbing points by grade
 
 extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
-// (ScoreComboStep 0x19A050 below is harness-visible, p553)
 
-// The combo tables ScoreComboStep reads (.rdata messages, .data points; indexed from Min(count, 2) + kind * 2,
-// kind 2..4, so the bases sit before the first used entry).
-// (q15x) Two entries per kind, kinds 0 and 1 are empty: the .rdata has the zero bytes at 0x3A4AEC and 0x3A4AF8.
+// The combo tables ScoreComboStep reads: messages here, points in score.cpp. Two entries per repeat kind (see there), the
+// first for one repeat and the second for more; kinds 0 and 1 are empty.
 extern const unsigned char g_comboRepeatMsg[10] = { 0, 0, 0, 0, 101, 102, 102, 102, 103, 104 }; // 0x003A4AEC
 extern const unsigned char g_comboRepeatMsgSlam[10] = { 0, 0, 0, 0, 105, 107, 109, 110, 111, 112 }; // 0x003A4AF8
 extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
 extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
-#define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // (b6x) level 1-2, kind 2-4: entry 0-5 behind the four empty ones
-extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (b6x: event + kind * 3, kind 0-4)
+#define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // level 1-2, kind 2-4: entry 0-5 behind the four empty ones
+extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (event + kind * 3, kind 0-4)
 extern const unsigned char g_slamMsgOwn[20] = {          // 0x003A4B14, slam kind 0 is empty
     0, 0, 0, 0,
     69, 70, 71, 72, 85, 86, 87, 88, 93, 94, 95, 96, 77, 78, 79, 80,
@@ -165,8 +158,7 @@ extern const unsigned char g_slamMsgVictim[16] = {       // 0x003A4B28
     73, 74, 75, 76, 89, 90, 91, 92, 97, 98, 99, 100, 81, 82, 83, 84,
 };
 
-// Post the message on a combo and, in a scoring mode, add the points to its racer's totals.
-// esc246 (ddc): forceinline, racer by const reference, the stats block (+0x10D0) as a pointer.
+// Post the message on a combo and, in a scoring mode, add the points to its racer's totals. `racer` must be a reference.
 static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer, int msg, int value)
 {
     combo->Post(msg, value, 1, false);
@@ -182,13 +174,13 @@ extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a
 
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
-extern int   g_aftertouchPoints;        // 0x003F7474 (150) an aftertouch takedown (message 0xA9)
-extern int   g_takedownSlamPoints;      // 0x003F7478 (250) the flagB takedown (message from g_slamMessages)
+extern int   g_aftertouchPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
+extern int   g_takedownSlamPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
 extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
 extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
-// (q18x) from core/gamedata.cpp; include/score/combo.h has the declaration.
+// { message, points, variants } of the scoring events (declared in score/combo.h).
 extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
     { 1, 25, 0, 0 }, { 2, 25, 0, 0 }, { 3, 25, 0, 0 }, { 4, 40, 0, 0 }, { 5, 50, 2, 0 }, { 7, 50, 0, 0 },
     { 8, 50, 4, 0 }, { 12, 50, 0, 0 }, { 13, 50, 0, 0 }, { 14, 50, 0, 0 }, { 15, 50, 0, 0 }, { 16, 50, 0, 0 },
@@ -260,7 +252,7 @@ extern const STakedownCar g_takedownCars[8] = {          // 0x003A4FF0
     { 2, -1, 0x5B55839B95F5FE00ui64, 190, 0 }, { 2, -1, 0x7704283867163800ui64, 194, 0 },
 };
 
-#define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))     // esc449: RawAt is a call under inline_depth(0)
+#define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))     // must be a macro, not RawAt
 
 // CScoreCombo::Post for kind 3, expanded in place (the revenge award of Credit): keeps the highest message while it
 // shows, and pays no points in a mode that does not count them.
@@ -324,7 +316,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     if (step == -1)
         return;
     int points = g_tailgatePoints[step];
-    combo->Post(g_comboEventMsg[2 * 3 + step], points, 1, false);       // (q18x) 0x003A4B0A = the entries of kind 2
+    combo->Post(g_comboEventMsg[2 * 3 + step], points, 1, false);       // 0x003A4B0A = the entries of kind 2
     CRaceProgress *progress = &combo->m_racer->progress;
     if (g_game.current->mode->ScoreFlags() & 1) {
         int n = (int)(float)points;
@@ -333,23 +325,12 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     }
 }
 
-// FUNCTION: 0x001994d0 (h4e 116 -> MATCH: Min / Max called directly instead of through __forceinline wrappers: a wrapper's
-// argument temp takes a scratch register turn, which had rotated EAX / ECX / EDX from the first call on (87 -> 10 -> 0);
-// `m_08` read again for `driver` instead of a shared local (87: the game reads +0x173 twice).
-// History: h3e 340 -> 116, about 60 forms: the revenge award through PostHere, whose
-// parameters give the game's esi = points / edi = 0xA7 copies (315, and combo lands in EBP); `Min(n - 1, 4) - 1` in
-// the long chain; one `signature` local for the bit; +0xAC through a named pointer; `driver` as its own copy and the
-// two variant arms each setting the message (206 -> 170); the model id as one CgsID local (123) and both table ids
-// compared as CgsIDs, which puts the loop pointers on sectionMin / variant like the game; `points` loaded after
-// `msg` (the game's prologue row for row; 107 with it at the top, but then the prologue differs).
-// Left: the switch and the `== 4` test share one byte load in ours (the game reads +0x173 twice) and the variant is
-// compared in memory; a volatile read, or the variant in a local, moves `single` into EBX (303-313). From the slam
-// arm on the scratch registers are one step rotated (game ECX, ours EAX): that is most of the remaining rows.
-// Superseded notes: w59e 375 -> 340: the zone and car loops index the tables at every use (`g_takedownCars[i].msg` after the break; the game re-indexes `shl eax,4; movzx eax,[eax+0x3a4bc8]` / `lea edx,[edi+edi*2]; [edx*8+0x3a5000]` while the compares walk an induction pointer, so `i` stays live) instead of a `const STakedownCar &e` / `const STakedownZone &z` reference (375 -> 346), and `points` is declared right after `now` before `single` (340); left: the game's IV pointers sit on other fields (zones: sectionMin, ours trackB; cars: variant, ours idA), the game keeps `points` in EBX on the non-slam path (cached copy of its slot) and `single` / the zone loop's `i` in stack slots, ours gives EBX to `single` / `i`, the points load sits after the slam test in the game (ours at the top); w49c 436 -> 375: the harness stand-in CWorldStream::SectionOfB (harness/score/score.credit.cpp) takes this=ECX, slot=ESI like the game (the esc356 two-call body; conv line DIFF(regs) before; 0x198E60 stays 14); FindTrackIndex's stand-in now reads both CgsID dwords (conv probe said stack[+4] only, cosmetic); then: MVP draft from the disassembly, mvploop82; w23a (436, no change): the allocation differs function-wide, not one block: the game homes combo in EBP, `points` in EBX (loaded at +0x7F) and keeps `single` (the `sete` at +0x1F), `special` and `victim` in stack slots (victim reloaded into EDX per stretch), ours homes combo in ESI, `single` in EBX and `points` in a slot. Tried: `single` as a direct g_raceState.numLocal == 1 at both uses (478), CONV_EXPOSE(victim) (puts victim in its slot like the game, 435, `single` still takes EBX: dropped, adds an __asm for 1 point); esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones); esc646: score 436 since esc583 pinned this to its declared thiscall in score.drv.cpp (the game's convention; 0x198E60 22 -> 14): the 428 was measured under LTCG's custom convention, so 436 is the faithful number, kept)
+// FUNCTION: 0x001994d0
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
-// a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
-// points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
-// pays the quick/long chain and the revenge bonus, and adds the points to the racer's totals (+0x4C, +0xAC).
+// a racer 0x9D, a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
+// points, counts the kind (racer +0x118C aftertouch, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
+// pays the quick chain (double takedown), the long chain (spree) and the revenge bonus, and adds the points to the racer's
+// totals (+0x4C, +0xAC). Must stay: m_08 read again for `driver`, and the tables indexed at each use.
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
     float now = RAWF(float, combo->m_racer, 0x10DC);
@@ -490,7 +471,8 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00199ab0
-// Posts the crash-escape award for slot `idx`: tier by the slot's timer, then by its kind. combo=EAX, idx=ECX.
+// Posts the crash-escape award for slot `idx`: the message and points by the
+// nearest distance (+0x1570), or the message of its kind (+0x1540) if the wreck flew over the racer (+0x1558 is set).
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 {
     CRacer *racer = combo->m_racer;
@@ -531,20 +513,20 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 #pragma inline_depth()
 
 // FUNCTION: 0x00199be0
-// Posts award 0x35 (value g_awardValueB). this=ESI.
+// Posts award 0x35, "Takedown Denied".
 void ScoreComboPostB(CScoreCombo *combo)
 {
     combo->Post(0x35, g_awardValueB, 1, false);
 }
 
 // FUNCTION: 0x00199ca0
-// Posts award 0x36 (value g_awardValueC). this=ESI.
+// Posts award 0x36, "You Were Lucky".
 void ScoreComboPostC(CScoreCombo *combo)
 {
     combo->Post(0x36, g_awardValueC, 1, false);
 }
 // FUNCTION: 0x00199d60
-// Posts award 0xC3 (PostMessage inlined). One caller (0x29E68, game-mode rules).
+// Posts award 0xC3. One caller (0x29E68, game-mode rules).
 void CScoreCombo::PostAwardC3()
 {
     Post(0xC3, 0, -1, false);
@@ -552,7 +534,7 @@ void CScoreCombo::PostAwardC3()
 
 // FUNCTION: 0x00199e10
 // Shows the message of a scoring event (cycling through its variants) and, when the mode scores
-// events, adds its points to the racer. Tail-called from 0x17BF8E.
+// events, adds its points to the racer.
 void CScoreCombo::ScoreEvent(int event)
 {
     if (event == SCOREEVENT_NONE)
@@ -574,10 +556,8 @@ void CScoreCombo::ScoreEvent(int event)
     }
 }
 
-// ---- score_005.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x00199eb0
-// Award 0xC5 + type (types 0..2) with a value; CScoreCombo::Post inlined three times and
-// tail-merged. One caller (0x25E4B, game-mode rules).
+// Award 0xC5 + type (types 0..2) with a value. One caller (0x25E4B, game-mode rules).
 void CScoreCombo::PostAward(int type, int value)
 {
     switch (type) {
@@ -593,9 +573,8 @@ void CScoreCombo::PostAward(int type, int value)
     }
 }
 
-// ---- score_006.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x0019a030
-// Two callers (0x18F4F9, 0x18F53F, this = racer+0x11F4).
+// The last scoring event while a combo is shown, else 0. Two callers (0x18F4F9, 0x18F53F).
 int CScoreCombo::CurrentEvent() const
 {
     if (m_kind > 0)
@@ -604,14 +583,13 @@ int CScoreCombo::CurrentEvent() const
 }
 
 // FUNCTION: 0x0019a050
-// One scoring event on a racer's combo (kind: 1 streak, 3/4 takedown kinds, 5 slam; victim the other racer).
+// One scoring event on a racer's combo (kind: 0 rubbing, 1 grinding, 3 / 4 Trading Paint (4 = head-on), 5 slam; victim the
+// other racer).
 // A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
 // both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
-// table, where 0x40 is a takedown (0x41/0x43 with the trade bonus flag +0x11EE, else 0x40/0x42). Records the
-// victim and the time on both.
-// esc246 (ddc body): separate time stores in both chain arms, the repeat level and the table index computed
-// at each read, the slam index built up in steps, 1.0f read as g_k3B168C[0].
+// table, where 0x40 is head-on Trading Paint (0x41/0x43 with the bonus flag +0x11EE, else 0x40/0x42). Records the
+// victim and the time on both. The repeated stores and table indices must stay.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {
     char *c = (char *)combo;

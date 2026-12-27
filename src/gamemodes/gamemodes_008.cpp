@@ -1,5 +1,4 @@
-// Game-mode rules: race results (provisional; config/tu_split.csv tu 40, 0x27CC0-0x27D20,
-// .CRT$XCU segment 34; header blocks H1 H2 H3 H5 H4).
+// The race result of the mode for two racers, C_vt_003A93E8.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

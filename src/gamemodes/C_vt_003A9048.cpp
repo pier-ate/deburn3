@@ -1,6 +1,5 @@
-// C_vt_003A9048: the game's source file of row 38 of config/xcu/header_profiles.csv. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
+// The mode in which a player drives alone against the clock (C_vt_003A9048), with a full-sized boost bar that fills three times as
+// fast; also small functions that the other offline modes share.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -61,7 +60,7 @@ const float krStartCountdown = 4.5f;
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order (row 38 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krBoostEarnScale = 3.0f;
 const float krEventTimeLimit = 300.0f;
 
@@ -163,7 +162,7 @@ void C_vt_003A9048::OnRacerResult(CRacer *racer, const CRaceResult *result)
     SetRaceResult(result, &racer->progress.opponent->progress);
 }
 
-// q31x: slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
+// Slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
 void CModeCStated::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
@@ -181,7 +180,7 @@ void CModeSlots::V20(CCarEntity *car)
     Func_197840(&car->m_racer->progress);
 }
 
-// ---- p138_tiny: tiny slot bodies shared by several mode vtables (owners: gamemodes/gamemode.h, modes007.h) ----
+// Small functions shared by several modes (classes: gamemodes/gamemode.h, modes007.h)
 
 // FUNCTION: 0x000249b0 ?V22@CB3GameMode@@UAEXH@Z
 void CB3GameMode::V22(int) {}
@@ -190,6 +189,7 @@ void CB3GameMode::V22(int) {}
 bool C_vt_003A9048::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
 
 // FUNCTION: 0x000249d0 ?V26@C_vt_003A9048@@UAEXPAUCRacer@@@Z
+// Outside a series, the drive ends after 1500 seconds.
 void C_vt_003A9048::V26(CRacer *)
 {
     if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
@@ -204,10 +204,8 @@ void C_vt_003A9048::V26(CRacer *)
 }
 
 // FUNCTION: 0x00024a40 ?ResetForRace@C_vt_003A9048@@UAEXXZ
-// The tables are indexed through the stored level field (bar.m_30), not the literal 3: that
-// fixes the XMM order of the hoisted loads.
-// Slot 27: the base reset, the lap source's three tuning floats, and the level-3 boost bar for
-// every local racer.
+// Slot 27: the base reset, the event's three target times, and the level-3 boost bar for every local racer.
+// The tables must stay indexed through bar.m_30, not the number 3.
 void C_vt_003A9048::ResetForRace()
 {
     CB3GameMode::ResetForRace();
@@ -251,8 +249,6 @@ int C_vt_003A9048::V10()
         return 4;
     return 5;
 }
-
-// ---- p142_tiny ----
 
 // FUNCTION: 0x00024b80 ?V10@C_vt_003A93E8@@UAEHXZ
 int C_vt_003A93E8::V10() { return 14; }

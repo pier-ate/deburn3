@@ -1,5 +1,5 @@
-// Group C mode 0x3A9EA0: its overrides 0x28450-0x28900 (config/tu_split.csv tu 43). The sibling
-// of 0x3A9280 (gamemodes_009) with another set of flags; slots 0, 4, 5 are shared with it.
+// An online race mode (C_vt_003A9EA0), like the one in gamemodes_009.cpp but for a single event: after the results it goes back
+// to the lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +24,7 @@ const float krStartCountdown = 30.0f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "audio/musicplayer.h"
@@ -44,7 +44,6 @@ static __forceinline void ClearOnlinePadShort()
 }
 
 // FUNCTION: 0x00028450
-// (formerly not matching: formerly not matching only the schedule of the two global stores around the Notify argument pushes; same as 0x27D50)
 bool C_vt_003A9EA0::V01()
 {
     m_6c = false;
@@ -69,9 +68,7 @@ bool C_vt_003A9EA0::V01()
 }
 
 // FUNCTION: 0x000284e0
-// f13b 125 -> MATCH: the player count read once into a local in both loops (as 0x27DE0); the "hoisted
-// constants" of the old note were a consequence (EBX free function-wide), not a source difference.
-// The mode's state machine (per frame): the online flow of a group C race. States: 0 start, 1 music up,
+// The mode's state machine (per frame). The loops' player count `n` must stay read once, as in 0x27DE0. States: 0 start, 1 music up,
 // 2 wait for the net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready,
 // 8 saved block, 10 owner tells the guests, 11 wait for every guest, 12 leave, 13 done.
 void C_vt_003A9EA0::V02()
@@ -242,9 +239,8 @@ bool C_vt_003A9EA0::V52()
     return false;
 }
 
-// ---- gamemodes_012.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x00028900
-// Slot 27 of 0x3A9280, 0x3A98A0 and 0x3A9EA0; tail-calls the base (0x241E0).
+// Slot 27 of 0x3A9280, 0x3A98A0 and 0x3A9EA0; the base's is 0x241E0.
 void CModeCRacing::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)

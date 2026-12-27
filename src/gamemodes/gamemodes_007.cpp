@@ -1,4 +1,4 @@
-// Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
+// The single race (C_vt_003A9170), also the base of other offline modes: from the intro over the race to the results.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,12 +62,12 @@ const float krStartCountdown  = 3.0f;
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order (row 42 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krShowDelay     = 0.35f;
 const float krNextStepDelay = 0.05f;
 const float krResultTime    = 3.0f;
 
-// Link-only escape (p572): see gamemodes_013.cpp. The game reloads/orders its stores around g_60EA24.
+// ONLY-MATCHING: takes the addresses of these globals, so that the compiler reads them again after each call.
 __declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
 
 // FUNCTION: 0x00025fc0 ?V00@C_vt_003A9170@@UAEXXZ
@@ -108,7 +108,7 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
+// SetMode(6) with the scaled fade (the music player's inline SetMode).
 static __forceinline void SetMusicMode6()
 {
     g_musicPlayer.SetModeForwarded(6);
@@ -117,27 +117,21 @@ static __forceinline void SetMusicMode6()
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (placeholder; passed to 0x72A30)
+#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
-bool __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, ret 4; realigns the stack)
+bool __stdcall Func_72A30(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ
-// w49h 399 -> MATCH: (1) the harness stand-ins of CB3HUDManager::Setup (this=EBX, the esc77 loop recipe) and
-// BreakerRefresh (real body over a BreakerId stand-in) now have the game's conventions: `this` stays in EBP;
-// (2) the racer-timer loop is `i = 0; if (i < numRacers) do {} while (++i < numRacers)` (the for form unrolls x4);
-// (3) the music mode 6 is the forwarded SetMode (the game skips the m_mode == 4 test on the default path);
-// (4) `hidden` is declared before the m_52 block (the zero register is shared), m_40 = 4 before Func_72A30.
-// The game tests AL after NoFlowActive, hence the (char) cast: its body sets all of EAX (`mov eax,1`), and
-// race_003.cpp's definition loses its MATCH as `bool` (0 -> 6, checked 2026-11-22), so it stays int.
 // Slot 2 of the single-race modes. State 1: with the intro flag (m_50) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
 // end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
 // State 3: arms the racers' timers (3 s) and ends the race once every local racer has finished
 // (hud hidden; laps; or the delay), going to state 4 or 5. State 5: back to the front end.
 // Every state ends with the per-racer score update.
+// Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
 void C_vt_003A9170::V02()
 {
     CONV_ALIGN_NEED();
@@ -375,8 +369,7 @@ bool C_vt_003A9170::V09()
     return true;
 }
 
-// The kick of OnV21: its CVec4 sits in an inlined helper, so OnV21's own body holds no aligned object
-// (esc44) and Func_111750 keeps racer=EBX (without it: 27).
+// The kick of V21. ONLY-MATCHING: must stay a helper, so that V21 itself has no aligned local.
 static __forceinline void KickSlotCar(CSlotCar *car)
 {
     CVec4 dir;
@@ -386,11 +379,10 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 }
 
 // FUNCTION: 0x00026a70 ?V21@C_vt_003A9170@@UAEXPAUCRacer@@H@Z
-// esc144: MATCH once the 0x111750 stand-in has the game's registers (racer=EBX, mgr=ESI, two own values in EDI/EBP).
-// Slot 21 (ret 8): the other car's flags say it was hit hard; flag the racer and kick the slot car.
+// Slot 21: the other car's flags say it was hit hard; flag the racer and kick the slot car.
 void C_vt_003A9170::V21(CRacer *racer, int arg)
 {
-    CRacer *other = (CRacer *)arg;          // q31x: slot 21 hands a racer over as an int
+    CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
     Func_197920(&racer->progress.opponent->progress, arg);
     unsigned char flags = RawField<unsigned char>(other, 0x174);
     if ((flags & 8) && !(flags & 2)) {
@@ -421,10 +413,10 @@ void C_vt_003A9170::V20(CCarEntity *car)
 
 // FUNCTION: 0x00026b90 ?V23@C_vt_003A9048@@UAEXPAUCRacer@@0@Z
 void C_vt_003A9048::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
-// q31x: slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
+// Slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
 void C_vt_003A9170::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
 
-// q31x: slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
+// Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
 void C_vt_003A9170::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
@@ -451,8 +443,8 @@ void C_vt_003A9170::ResetForRace()
 // FUNCTION: 0x00026c10 ?Slot63@C_vt_003A9170@@UAE_NXZ
 bool C_vt_003A9170::Slot63() { if (m_40 == 4) return true; return false; }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (m48x 7 -> MATCH, 12 builds: only the session's register was left,
-// EDX in the game, EAX in ours; see the call of OnQuit. The inlined copies at 0x25271 / 0x26F51 have it in EAX, the vtable in EDX.)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ
+// Ends the race and opens the menu behind it. The modes' V02 have inlined copies (0x25271, 0x26F51).
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
@@ -462,8 +454,7 @@ void C_vt_003A9170::Func_26C20()
         void *session = (void *)g_session;
         CB3GameMode *mode = *(CB3GameMode **)((char *)session + 0x1BC);
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-        // m48x, only for the match: mode->OnQuit() (slot 7) through the vtable, with the session as an EDX argument that the callee
-        // does not read. It costs no instruction and makes the session want EDX, as in the game; the plain call gives it EAX.
+        // ONLY-MATCHING: mode->OnQuit() (slot 7) through the vtable, with an argument that the callee does not read.
         typedef void (__fastcall *QuitFn)(CB3GameMode *mode, void *unused);
         (*(QuitFn **)mode)[7](mode, session);
 #else
@@ -477,4 +468,3 @@ void C_vt_003A9170::Func_26C20()
     g_752D80 = false;
     g_752D81 = false;
 }
-// ==== end of data ====

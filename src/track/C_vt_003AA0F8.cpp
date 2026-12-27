@@ -1,6 +1,5 @@
-// The tournament task (vtable 0x003AA0F8): rounds of races on a fixed list of events, with
-// running totals and a running order (config/tu_split.csv tu 52, 0x2D7B0-0x2DD30).
-// Placeholder names throughout.
+// The tournament (CTournament, vtable 0x003AA0F8), in which players take turns on a list of events: each round has one race per
+// player (in g_special one per pair of players), with running totals and a running order.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,15 +40,14 @@
 #define g_tourRaceIds IN_OBJECT(g_fe_463B70, 0, CgsID (*)[])  // 0x00463B70
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 
-// Link-only escape (p572/p587), no image bytes. The request escapes by itself since it is one object (o4x), but without this
-// name every symbol number behind it moves by one and 0xB4B10 and 0xF31E0 lose their load order in the whole-program link.
+// ONLY-MATCHING: nothing reads this variable, but without it the code of 0xB4B10 and 0xF31E0 changes in the whole-program link.
 __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
 
-// Per-racer results the tournament reads (racer +0x1768 score, +0x1758 count; placeholder).
+// Per-racer results the tournament reads (racer +0x1768 score, +0x1758 count of something).
 static inline int &RacerScore(CRacer *r) { return *(int *)((char *)r + 0x1768); }
 static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }
 
-// q28x: slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
+// Slots 0 and 2 are both this and nothing else, so the linker keeps one body (the table has 0x2D7B0 twice).
 __forceinline void CTournament::Clear()
 {
     m_04 = 2;
@@ -71,7 +69,7 @@ __forceinline void CTournament::Clear()
     m_numRaces = 0;
 }
 
-// Stands in front of slot 0: behind slot 1 the linker kept this copy, at the wrong place.
+// Must stay in front of slot 0, so that the linker keeps that copy.
 void CTournament::Slot2()
 {
     Clear();
@@ -142,6 +140,7 @@ void CTournament::Slot7()
 }
 
 // FUNCTION: 0x0002d9f0
+// The next race: the next player's turn, or the first player's in the next round, or the end.
 void CTournament::Slot5()
 {
     unsigned char races;

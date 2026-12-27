@@ -1,5 +1,4 @@
-// world_r503. Part of world_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A batch of world meshes: turns the offsets of a freshly loaded one into pointers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "world/staticworld.h"
 
-// The file's own constants, in the game's order (row 503 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant. Do not rename it: the name decides where it lies in memory.
 const float krUnitRange = krUnitScale / krFarDistance;                  // 0x0060E7CC 0.001
 
 // FUNCTION: 0x0019b440

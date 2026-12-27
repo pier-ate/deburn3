@@ -1,6 +1,5 @@
-// gamemodes_r044: the game's source file of row 44 of config/xcu/header_profiles.csv. Part of gamemodes_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
+// CModeSlots, the part of the offline modes that shows a takedown: for a few seconds (SModeSlot, one per player) the player's
+// car is driven by the AI while the camera and the HUD show the car that was taken down.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -58,7 +57,7 @@
 #include "core/conv.h"
 #include <string.h>
 
-// The file's own constants, in the game's order (row 44 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krShowTargetTime  = 2.5f;
 const float krEarlyEndTime    = 2.8f;
 const float krAiDriveTime     = 2.8f;
@@ -77,9 +76,8 @@ static inline T &RawField(void *base, int off)
     return *(T *)((char *)base + off);
 }
 
-// SetAIControlled 0x18CB60 (src/vehicle/vehiclemodel.cpp) as LTCG expands it into Release with on = false. The
-// `on` arm is dead there, but its CVec4 store still costs the game's push/pop of EDI, so the twin keeps
-// the whole body (esc140).
+// SetAIControlled 0x18CB60 (src/vehicle/vehiclemodel.cpp) for Release, which calls it with on = false.
+// ONLY-MATCHING: the arm for `on` never runs, but must stay.
 static __forceinline void SetModelOutInline(CB3AICar *self, bool on)
 {
     if (on == RawField<bool>(self, 0x27D8))
@@ -131,7 +129,7 @@ bool CModeSlots::V01()
 }
 
 // FUNCTION: 0x000276c0
-// ResetSlots: CModeSlots's own slot 9 (esc56: base vtable dead; the concrete modes' V09 call it qualified).
+// ResetSlots: CModeSlots's own slot 9; the modes' V09 call it by its class name.
 bool CModeSlots::V09()
 {
     for (int i = 0; i < 2; i++) {
@@ -148,13 +146,14 @@ bool CModeSlots::V09()
 }
 
 // FUNCTION: 0x00027700 ?V02@CModeSlots@@UAEXXZ
-// CModeSlots's own slot 2 (esc56: base vtable dead; the concrete modes' V02 call it qualified).
+// CModeSlots's own slot 2, per frame; the modes' V02 call it by its class name. When nobody has touched a pad for five minutes,
+// fe2E1E0 is set to 0.
 void CModeSlots::V02()
 {
     for (int i = 0; i < 2; i++)
         m_slots[i].Func_27AD0();
     if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_noFrontEndReturn && !g_feFade.m_screen)
-        g_game.fe2E1E0 = 0;     // esc62: 0x4D5380, not feLocalPlayer (0x4D537C)
+        g_game.fe2E1E0 = 0;     // 0x4D5380, not feLocalPlayer (0x4D537C)
 }
 
 // FUNCTION: 0x000277e0 ?V03@CModeSlotsBase@@UAEXXZ
@@ -184,9 +183,8 @@ void CModeSlotsBase::V03()
 // FUNCTION: 0x000278a0 ?SlotActive@CB3GameMode@@UAEEH@Z
 unsigned char CB3GameMode::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
 
-// FUNCTION: 0x000278b0 ?V23@CModeSlotsBase@@UAEXPAUCRacer@@0@Z (esc601 MATCH: the driver's RecordGoals
-// stand-in now reads `this` (convverdict DIFF: ours regs[-], game ECX), body unchanged; history, formerly not matching: callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI, the slot-65 `test al` matches since BothKindZero returns bool, esc20; tried: early-return form, nested ifs, no player local = 36, slot pointer local = 54, local copy of m_slots = 35, condition order; suspect: the BothKindZero/RecordGoals stand-ins or the driver's call `OnRaceEvent with racer,racer` give the use-count tie to b; esc574: the driver's call with distinct a/b (`racer, (CRacer *)car`) instead of `racer, racer`: 14, reverted; permuter 600 s mix 14; best score 14)
-// esc680: the slot-pair base's own slot 23 (modes007.h): virtual, so thiscall + ret 8 in the whole program too.
+// FUNCTION: 0x000278b0 ?V23@CModeSlotsBase@@UAEXPAUCRacer@@0@Z
+// Slot 23: racer b has taken a down. Counts it for the goals and, if the option is on, starts showing it to b's player.
 void CModeSlotsBase::V23(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
@@ -221,6 +219,7 @@ void SModeSlot::Activate()
 }
 
 // FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ
+// Ends the showing and gives the car back to the player.
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
@@ -237,6 +236,7 @@ void SModeSlot::Release()
 }
 
 // FUNCTION: 0x00027a60 ?Check@SModeSlot@@QAE_NXZ
+// May the showing start? The other car must have crashed at most 1.5 s ago, and the player's own must not have.
 bool SModeSlot::Check()
 {
     CRacer *racer = &g_raceState.racerPool[player];

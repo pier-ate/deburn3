@@ -1,6 +1,5 @@
-// AI tuning defaults (config/tu_split.csv tu 460, 0x16AFD0-0x16C370): one function, called once at
-// start-up (0x16538) on g_aiTuning. It sets every default and then registers the 73 values with the
-// ValueDB (../Export/ValueDB/AI/defaults.cfg).
+// AI tuning defaults (0x16AFD0): one function, called once at start-up (0x16538) on g_aiTuning. It sets every
+// default and then registers the 73 values with the ValueDB (../Export/ValueDB/AI/defaults.cfg).
 #include "core/valuedb.h"
 #include "ai/aituning.h"
 #include "core/rdataconst.h"
@@ -12,8 +11,7 @@ const char *g_aiTuningGroups[10] = {                // 0x003F7294
 const char *g_aiTuningCfg = "../Export/ValueDB/AI/defaults.cfg";    // 0x003F72BC
 
 // An int variable: registered by hand (0x1AEDB0 plus the entry set-up), inlined at each use.
-// TODO(merge): the same helper is in src/input/rumbletuning.cpp; it belongs in core/valuedb.h.
-// esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.
+// The same helper is in src/input/rumbletuning.cpp; it belongs in core/valuedb.h. Must be __forceinline.
 static __forceinline void RegisterInt(int *var, const char *name, const char *group, const char *cfg)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
@@ -186,9 +184,9 @@ void CAITuning::Init()
     g_valueDB->m_registry.RegisterFloat("How long a rubbed AI car goes blind for (seconds)", g_aiTuningGroups[9], &m_longRubbedAICarGoesBlind, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const float g_k3A2808 = 500.0f;                   // 0x003A2808 (q34x: LTCG keeps this one copy for the program)
+// ==== data this file owns ====
+extern const float g_k3A2808 = 500.0f;                   // 0x003A2808
 extern const float g_k3A2928;
-extern const float g_k3A2928 = 100.0f;                   // 0x003A2928 (dp1: from C_vt_003B1204.cpp; it stands between its two neighbours here)
+extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
 extern const float g_k3A292C = 200.0f;                  // 0x003A292C
 // ==== end of data ====

@@ -1,5 +1,4 @@
-// C_vt_003AA0DC: the game's source file of row 459 of config/xcu/header_profiles.csv. Part of ai_001.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A player's camera state (vtable 0x3AA0DC, race/playerflow.h) that watches the player's own racer.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,17 +33,17 @@ static const CgsID kState16      = 0xBA38E63A96099FBFui64;
 #include "race/flowstates.h"     // C_vt_003AA0DC
 
 // FUNCTION: 0x00168bf0
-// Watches the flow's own racer on ENTER (state 8 with m_b80 set), and maps the NOTIFY codes to camera states
-// (the inner switch arms are in the game's jump-table order, 0x168CC0).
+// Watches the flow's own racer on ENTER (sub-state 8 with m_b80 set), and maps the NOTIFY codes to camera states
+// (the order of the inner cases must stay; jump table 0x168CC0).
 void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
 {
-    unsigned code = msg;    // switched on as unsigned (permuter form, kept)
+    unsigned code = msg;    // must be switched on as unsigned
     CPlayerFlow *flow = (CPlayerFlow *)context;
     switch (code) {
     case STATEMSG_ENTER: {
         flow->m_b80 = 1;
         int racer = flow->m_racer;
-        flow->m_b70 = flow->m_b70 = racer;     // matching: the chained store (a single store scores 2: EDX for EAX)
+        flow->m_b70 = flow->m_b70 = racer;     // ONLY-MATCHING: stored twice
         flow->Func_167CE0(8);
         break;
     }

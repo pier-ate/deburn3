@@ -1,5 +1,5 @@
-// track_r086: the game's source file of row 86 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x263360 on) and its own constants (q37x). Its function 0x43EC0 still stands in track_002.cpp (q25x; config/xcu/row_functions.csv, evidence medium).
+// A source file of the game of which only the header constants with their start-up functions (0x263360 on) and its own constants
+// are here. The function 0x43EC0, in track_002.cpp, probably belongs to it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -9,7 +9,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
-extern const float g_k387C04 = 0.06f;                    // 0x00387C04 (q37x: the copy all code reads; from audio/C_vt_003AD188.cpp)
+extern const float g_k387C04 = 0.06f;                    // 0x00387C04 (the copy that all code reads)
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -24,7 +24,7 @@ extern const float g_k387C04 = 0.06f;                    // 0x00387C04 (q37x: th
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 
-// (q37x) The file's own constants behind the headers, in the game's order (0x387C84). No reader is known; the names only number them.
+// The file's own constants behind the headers, in the game's order (0x387C84). No reader is known; the names only number them.
 const float krTrackFileValue1 = 0.0f;
 const float krTrackFileValue2 = 0.7f;
 

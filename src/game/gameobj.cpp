@@ -1,4 +1,5 @@
-// Game object TU (provisional; config/tu_split.csv tu 6, 0x15510-0x17750, .CRT$XCU segment 0).
+// The game object g_game: its construction, the start-up load sequence, the per-frame step, pause handling, and the start and
+// end of the current task (front end, race or other game mode). Also the small default answers of the game-mode classes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -86,7 +87,7 @@
 #include "render/radialblur.h"
 #include "ai/aituning.h"
 
-// The file's own constants, in the game's order (row 8 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 extern const char *const g_globalFileNames[9] = { "Data/GlobalEn.bin", "Data/GlobalDu.bin", "Data/GlobalSp.bin", "Data/GlobalSw.bin", "Data/GlobalUs.bin", "Data/GlobalJa.bin", "Data/GlobalFr.bin", "Data/GlobalGe.bin", "Data/GlobalIt.bin" }; // 0x00383E6C, by language: no reader found (0x7A4C0's names are its own)
 extern const char *const g_headFileNames[9] = { "Data/HeadEn.bin", "Data/HeadDu.bin", "Data/HeadSp.bin", "Data/HeadSw.bin", "Data/HeadUs.bin", "Data/HeadJa.bin", "Data/HeadFr.bin", "Data/HeadGe.bin", "Data/HeadIt.bin" }; // 0x00383E90
 
@@ -101,16 +102,14 @@ void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cp
 void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
 
 #ifndef B3_MVP
-CB3Game g_game;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
+CB3Game g_game;                        // 0x004A71A0
 #else
-// MVP boot build (tools/mvplink.py): g_game stays in the original .data/.bss blob, so that the ~105
-// globals declared inside it (g_loadQueue = g_game+0x7C3C, g_fileDevice = +0x7BFC, ...) are the same storage.
+// The test build (tools/mvplink.py) keeps g_game in the original's data, so that the globals declared inside it
+// (g_loadQueue = g_game+0x7C3C, g_fileDevice = +0x7BFC, ...) are the same storage.
 extern CB3Game g_game;                 // 0x004A71A0
 #endif
 
-// The embedded objects' constructors run on their raw storage (q28x: they were stores of table addresses, so this file did not hold the
-// tables). q30x: the cameras, the boot task, the front-end loader and the value registry are the classes themselves; q31x: the sixteen modes too
-// (their `return 1` / `return 4` slots are folded into the library functions 0x1E8760 / 0x1F30D0 in the game).
+// Runs the constructor of the object that lies at offset `off` of p.
 #define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
 
 // Raw field access for CB3Game members that are still padding in game/raceobj.h.
@@ -124,8 +123,7 @@ extern "C" void __stdcall XPhysicalFree(void *address);         // 0x001CFF7A (X
 static inline CMusicStream *MusicStream() { return reinterpret_cast<CMusicStream *>(reinterpret_cast<char *>(&g_soundMgr) + 0x62D8 + 8); }
 
 
-// A COMDAT in the game (extern inline): its callers treat it as clobber-all in the whole-program link, which 0x146FA0
-// needs there (h2h; 0x15510 matches either way).
+// The next random number. Must stay `extern inline`: 0x146FA0, a caller, needs it.
 // FUNCTION: 0x00015510
 extern inline __declspec(noinline) int CRandomGen::Next()
 {
@@ -138,7 +136,7 @@ extern inline __declspec(noinline) int CRandomGen::Next()
 // FUNCTION: 0x00015530
 void CViewSlot::SetName(const UTF16 *name)
 {
-    // WStrNCpy(m_name, name, 9) inlined (cg1/wstring.h's out-of-line copy is not used here).
+    // WStrNCpy(m_name, name, 9), written out.
     UTF16 *dst = m_name;
     UTF16 *last = dst + 9 - 1;
     *dst = *name;
@@ -150,8 +148,8 @@ void CViewSlot::SetName(const UTF16 *name)
     *last = 0;
 }
 
-// ---- Tiny vtable slot bodies (p138_tiny, p142_tiny; owners in gamemodes/gamemode.h, gamemodes/modes007.h
-// and race/playerflow.h; vtables and slots in the header comments) ----
+// ---- Small virtual functions of the game modes and the player flow (classes in gamemodes/gamemode.h,
+// gamemodes/modes007.h and race/playerflow.h) ----
 
 // FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
 void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
@@ -160,7 +158,7 @@ void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock
 }
 
 // FUNCTION: 0x00015570
-// Slot 2 of every F03 vtable (the state machine owners share it).
+// Slot 2 of every state machine's vtable.
 void CStateMachine::Update()
 {
     if (m_current)
@@ -176,7 +174,7 @@ float CB3GameMode::GetBoostEarnScale() { return 1.0f; }
 // FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
 unsigned char CModeCOnline::SlotActive(int) { return false; }
 
-// q31x: the base's other default slots. In the game the linker folded them into equal functions of other files
+// The base's other default slots. In the game the linker folded them into equal functions of other files
 // (0x20CD0, 0x249B0, 0x24BA0, 0x24B90, 0x23C10), so their own places are not known.
 void CB3GameMode::V05() {}
 void CB3GameMode::V06() {}
@@ -222,8 +220,6 @@ bool CModeSlotsBase::BothKindZero(const CRacer *, const CRacer *) { return true;
 // FUNCTION: 0x000155d0 ?V66@CModeSlots@@UAE_NXZ
 bool CModeSlots::V66() { return m_40 == 2; }
 
-// ---- p142_tiny ----
-
 // FUNCTION: 0x000155e0 ?V36@CModeCOnline@@UAEHXZ
 int CModeCOnline::V36() { return 7; }
 
@@ -244,7 +240,7 @@ int C_vt_003A9280::V10() { return 15; }
 
 // FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
 bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
-// q31x: the same body once more; the linker folds the two.
+// The same body once more; the linker folds the two.
 bool C_vt_003A9650::V38() { return g_tourSetup.cars > 1; }
 
 // FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
@@ -293,20 +289,15 @@ void C_vt_003A98A0::V59(int value) { m_70 += value; }
 bool C_vt_003A98A0::V61() { return m_11e; }
 
 // FUNCTION: 0x00015750
-// Out-of-line copy of the RW Xbox driver's render-state setter (rw/rwcore.h's inline).
-// f39e: `extern inline` (a COMDAT, esc514/esc516), as the copy of an inline is in the game: the body writes only
-// ECX, yet CLightVolume::SetTypeB 0x3A3C0 reloads EDX between its two calls (`mov edx,ebx` at 0x3A437 and 0x3A443).
-// As a plain function the whole-program link kept EDX across the first call (0x3A3C0 link score 49).
+// The called copy of RenderWare's render-state setter (rw/rwcore.h's inline). Must stay `extern inline`:
+// CLightVolume::SetTypeB 0x3A3C0, a caller, needs it.
 extern inline __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value)
 {
     RwXbSetRenderState(state, value);
 }
 
-// esc582: a polymorphic base whose constructor installs its own vtable, which every derived constructor
-// below overwrites. The base store is dead (the game has none), but it is still in the code while VC
-// folds addresses and schedules, and only it gives 0x15790's layout: the pad walk keeps its last
-// `add eax,0x120` unfolded and the epilogue's `pop edi` stays after the +0x2E068 store (19 -> MATCH).
-// The base's real vtable is unknown (the store never reaches the binary); 0 stands in for it.
+// ONLY-MATCHING: a base whose constructor sets a vtable pointer that every derived constructor below overwrites. The store
+// never reaches the program, but the constructor at 0x15790 needs it. The 0 stands for a vtable that is not known.
 struct SVtBase
 {
     const void *const *vt;
@@ -327,7 +318,7 @@ struct STail2E070 : SVtBase
 {
     STail2E070() { reinterpret_cast<CSeries *>(this)->CSeries::CSeries(); }
 };
-// The task object at +0x2CE68 (vtable 0x3A9E7C).
+// The front-end task at +0x2CE68 (vtable 0x3A9E7C).
 struct STask2CE68
 {
     char pad00[0x264];
@@ -346,16 +337,9 @@ struct STask2CE68
 };
 
 // FUNCTION: 0x00015790
-// esc582: 19 -> MATCH. The pad slots and the +0x2E070 object derive from SVtBase, whose constructor's
-// vtable store is dead: with it the last `add eax,0x120` of the pad walk stays unfolded (19 -> 8) and the
-// epilogue's `pop edi` lands after the +0x2E068 store (8 -> 0). esc337 (48 -> 19): the pads are a member
-// array of a class with an inline ctor (SPadVtBlock, constructed by an explicit `->SPadVtBlock::SPadVtBlock()`
-// call: the compiler's own member-array loop gives the game's peeled pointer walk; placement `new` adds a
-// null test, with or without a throw() spec (40-44)), and the +0x2CE68 object is an inline ctor (vt, m_278,
-// m_268, m_264: keeps the game's store order).
-// Constructor of the game object g_game (called from its .CRT$XCU initialiser, this=ESI): installs
-// the vtables of the embedded task/mode objects. Not a real constructor in this tree (CB3Game stays
-// trivially constructible so that harnesses can define g_game).
+// Constructor of the game object g_game, run at start-up: constructs the embedded task and mode objects. Not a real
+// constructor here, because the matching harnesses define g_game themselves. Must stay: the explicit constructor calls
+// (placement `new` adds a null test) and the pads as a member array of their own block.
 
 CB3Game *ConstructRaceObj(CB3Game *self)
 {
@@ -404,10 +388,8 @@ static inline CTaskLink *TaskOf(CB3Game *race)
 }
 
 // FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@
-// (esc253, from ddc's lead: the 0x930 x4 array as an explicit pointer walk with a trailing dead `q += 0x50`; the
-// walk keeps the game's ECX pointer and stops 3A9AEC being hoisted into EDX. Was 57.)
-// Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
-// constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
+// Constructs one player's flow object: the CPlayerFlow and the camera and flow states behind it. The four groups at +0x930
+// must stay written out, with the last `q += 0x50` that nothing uses.
 CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 {
     char *p = reinterpret_cast<char *>(this);
@@ -466,29 +448,26 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     return this;
 }
 
-// The TU's .CRT$XCU segment 0 (0x257580): `mov esi, &g_game; call 0x15790`, then atexit(0x2CC1F0). In the game both are
-// g_game's own: its constructor, and the destructor the compiler makes from its members, of which only the loader task's
-// packet buffer (+0x2CE68 + 0x264) has one. CB3Game stays trivially constructible and destructible here (see above; 82
-// harness files define g_game), so both are spelled out. MVP: without the constructor the embedded task objects have no
-// vtables (CB3Game::Init calls their Reset).
-// q1x: the call of atexit is the first start-up function LTCG cannot run at link time. It stands in front of every other file's, so
-// the header constants of all files stay start-up code, as in the game (docs/research/header-constants.md rule 5).
+// The start-up code of g_game (0x257580) and what atexit runs (0x2CC1F0). In the game both are g_game's own: its constructor,
+// and the destructor the compiler makes from its members, of which only the loader task's packet buffer (+0x2CE68 + 0x264)
+// has one. Here both are spelled out, see ConstructRaceObj. This must stay the first start-up code of the program
+// (docs/research/header-constants.md rule 5).
 static struct SRaceObjInit
 {
     SRaceObjInit() { ConstructRaceObj(&g_game); }
     ~SRaceObjInit() { reinterpret_cast<SFeLoaderData *>(&g_frontEnd)->m_buffer.~CFeStreamBuffer(); }
 } s_raceObjInit;
 
-// Globals of the race-object constructor's callees whose owners are not decompiled yet (placeholder names).
+// Globals that CB3Game::Init sets up (partly placeholder names).
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
 extern int          g_idBlock[31];      // 0x00420BE0 (FillInvalidIds block)
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_flag3F7B14;       // 0x003F7B14
-extern int          g_frameInterval;    // 0x0049C11C 20 (50 Hz) or 16 frames per second step
+extern int          g_frameInterval;    // 0x0049C11C ms per frame: 20 (50 Hz) or 16 (60 Hz)
 extern int          g_499E48;           // 0x00499E48
 extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
-extern char         g_profileBuf44CB20[];       // 0x0044CB20 (esc287: was misnamed g_saveJob.m_clustersFree = 0x44CB18)
+extern char         g_profileBuf44CB20[];       // 0x0044CB20 the storage of the current profile
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 void FillInvalidIds(int *p);            // 0x13B20 (src/app/app_001.cpp)
@@ -500,16 +479,10 @@ struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 extern CB3World   g_world;        // 0x0060EA00
 
 // FUNCTION: 0x00015a60
-// (matched esc293: InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History:
-// esc287: 12 -> 6, only InitSpriteView's ECX/EDX set-up order left, and that
-// is esc268's pending twod.h merge item (`__stdcall InitSpriteView(nodeCount, totalSize, ...)`, unpinned, body
-// homing totalSize=ECX): MATCH in the scratch harness build/agent_esc287/go with it; fixed here: the 0x2AE38 id
-// is the CRandomGen (0x15510) state, stored through a CRandomGen pointer m_b first (the game's hi-first order,
-// pushes in place), the three this=EAX stand-ins unfolded, g_profile = 0x44CB20 (was 0x44CB18, a misnamed
-// extern: behaviour fix, also in LoadStep). Earlier, sv57_10: 21 -> 13 by g_frameCount = 0 inside each g_pal50Hz arm + CFrameTimer *timer local; left: CgsID 0x2AE38 halves stored lo-first (two int stores hi-first = 25, worse), lea queue EAX vs EDX, InitSpriteView ecx/edx setup order; best score 13. esc91: score 66 -> 21.Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order; esc222: idHi/idLo member stores hi-first (18: push edi rises above both), idHi member + RaceField<int> lo (17: hi above push esi); a pinned __fastcall sink taking the ctor's `this` as 2nd arg in the CLoadQueue stand-in still gives this=EAX (no change))
 // Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
 // (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
 // flow, save job, value database) and resets the embedded mode objects and both player flows.
+// Must stay: which fields are written as members and which through RaceField, g_frameCount = 0 in both arms.
 void CB3Game::Init()
 {
     char *p = reinterpret_cast<char *>(this);
@@ -538,7 +511,7 @@ void CB3Game::Init()
     g_threads[3].handle = 0;
     g_threads[0].id = GetCurrentThreadId();
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
-    g_statusTable.C_vt_003AAE48::V00();     // 0x22F60, direct
+    g_statusTable.C_vt_003AAE48::V00();     // 0x22F60
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
     g_flag3F7B14 = true;
@@ -551,7 +524,7 @@ void CB3Game::Init()
     } else {
         g_frameCount = 0;
         g_frameInterval = 16;
-        g_frameStep = 0.0166666675f;        // 1/60 (0x3C888889 at 0x3B1838; esc208: was 0.0166667f)
+        g_frameStep = 0.0166666675f;        // 1/60 (0x3B1838)
         timer->Init(1000.0f / 60.0f, 0.0f);
     }
     frameCount7054 = g_frameCount;
@@ -654,24 +627,23 @@ void CB3Game::Init()
     feLocalPlayer = -1;
 }
 
-// ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
-// Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
+// ---- The load state machine (LoadStep, 0x15F10) and the per-frame step (Update, 0x165F0) -----------------
+// What they use from files without a header (partly placeholder names).
 #define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
 extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
 #define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
-// esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
-// uses both, and two extern names are two objects in the whole-program link ("orig 0x60ea00 -> two of ours"),
-// so in this TU the clock is a view of g_world.
+// g_raceClock is the clock at the start of g_world (0x60EA00). This file uses both, so here the clock must be a view of
+// g_world, not a second extern name.
 #define g_raceClock (*(CRaceClock *)&g_world)
 #define g_activePadTable IN_OBJECT(g_game, 0x7ba5, char (*)[])  // 0x004AED45
 #define g_onlinePlayersTable IN_OBJECT(g_game, 0x7584, char (*)[])  // 0x004AE724 (stride 0x188)
 
-bool  WaitDiscReady(CB3Game *race);                // 0x00021790 (race=EBX)
-void  EntityMgr_Release(CB3World *mgr);           // 0x001AA990 (mgr=EAX)
-bool  __stdcall EntityMgr_LoadStep(CB3World *mgr); // 0x001AA100 (ret 4; CB3World::Prepare)
-void  RwObjectRelease(int obj);                     // 0x001D9280 (cdecl)
-void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420 (cdecl)
+bool  WaitDiscReady(CB3Game *race);                // 0x00021790
+void  EntityMgr_Release(CB3World *mgr);           // 0x001AA990
+bool  __stdcall EntityMgr_LoadStep(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
+void  RwObjectRelease(int obj);                     // 0x001D9280
+void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420
 void  RegisterScoreTuning();                        // 0x00190430 (src/score/score.cpp)
 
 // Copies a wide name of at most 8 characters (+ terminator) into a player record.
@@ -689,8 +661,8 @@ static __forceinline void CopyName(short *dst, const short *src)
     *end = 0;
 }
 
-// esc482: copies of CRaceClock::Init (0x1B5A80) and CInput::StopRumble (0x18250) that the game inlines into
-// LoadStep (0x163D5, 0x164BC) while calling the out-of-line copies elsewhere: header inlines in the original.
+// Copies of CRaceClock::Init (0x1B5A80) and CInput::StopRumble (0x18250), which the game has inlined in LoadStep and calls
+// elsewhere: header inlines in the original.
 static __forceinline void InitClockInline(CRaceClock *c)
 {
     c->m_startFrame = g_frameCount;
@@ -705,8 +677,7 @@ static __forceinline void InitClockInline(CRaceClock *c)
     c->m_running = false;
     c->m_time = 0.0f;
 }
-// The start-if-stopped tail after it. The game still tests the just-cleared m_running (`mov al,bl; cmp al,bl`
-// at 0x16304): it stays when each inline gets its own address expression (h5h).
+// Start the clock if it is stopped. The game still tests m_running although Init has just cleared it.
 static __forceinline void StartClockInline(CRaceClock *c)
 {
     if (!c->m_running) {
@@ -726,24 +697,13 @@ static __forceinline void StopRumbleInline(CInput *in)
 }
 
 
-// t2x: a member that stores its own `this`: VC keeps that address apart from a plain `&record` (the store at 0x161D5 is an immediate).
+// ONLY-MATCHING: g_profile must be set by a member that stores its own `this`.
 struct SCurrentProfile : public SProfileRecord
 {
     void MakeCurrent() { g_profile = this; }
 };
 
 // FUNCTION: 0x00015f10
-// t2x 34 -> 0: g_profile is stored by an inline member (MakeCurrent). Older notes (m8h, 29 forms: the zero from memset 68-113 (not folded, but tested), types, arrays 34-153; m6c unchanged, 52 forms: empty loops, dead ifs, switches, BLOCK_BORDER all 34 (a border with one
-// predecessor does not make the compiler forget the zero in EBX: it needs a join where EBX is unknown on one edge). h7d 53 -> 34: Func_63590's stand-in needs an aligned stack like the real body (the frame of 8);
-// CONV_ALIGN_NEED here is not needed. Left: g_profile's store takes its value from EBX (the game: an immediate) and the four
-// bytes that shift every jump. m2c: the merge item (record 0x44CB20 and g_profile as one object) is WRONG: its score 0 came only
-// from the driver's record of 0x400 bytes, which the store at +0x49C overran; with a record of 0x49C bytes or more, or a real struct
-// { record; current; }, 34 in every form. What the game has there is a basic-block border between the call and the store: a dead
-// `case` label in that place gives the immediate (1, only the switch's range then differs), an `if` on the call's result 14.
-// Loops, blocks, gotos, equal arms, helpers and `__asm {}` in that place are removed too early (34). h5h 114 -> 53: the tuning file's header reached twice (7 in EDI, queue in ESI), the clock's address
-// written at each inline (its m_running test stays), +0x2E1FC read before the +0x2E200 store. Left: frame 8 against our 4 (the first
-// slot is unused in the game), g_profile stored as an immediate (ours from EBX), three loop pads. No gain: order of the two bank
-// pointers, clearing them, a second alignment need. Older: w22a 125 -> 114: g_statusTable.mode added to the driver's escape array (the game reloads [0x3FA644] into EDX before every TryAcquire call 0x18BB0: its lock write may alias the global, ours CSE'd it across the second call; same lesson as esc653 / vehiclemodel.p289.cpp); left: queue pointer in ESI + `mov edi,esi` for the Update call and the constant 7 in EDI from the dispatch (state := 7 and `cmp [..+4],edi`), frame `sub esp,8`, the [0x2E200] store after the `test ecx,ecx`, the clock-start test `mov al,bl; cmp al,bl`; esc567 139 -> 133: the driver no longer escapes &g_frameCount (esc339's re-escape went stale; tools/escprune.py); esc482 420 -> 139: callee stand-ins with the game's conventions (harness/game/gameobj.callees.cpp), CRaceClock::Init and CInput::StopRumble inlined as the game does, LoadTextBank's real leaf body, g_textBank/g_audioTime escaped, members in the tail but RaceField in the switch (members there: 195), device read above the flag stores. Left: the constant 7 the game keeps in EDI from the dispatch (state 7 store + `cmp [ecx+4],edi` / `dec [eax+4]` at 0x1618C; ours `cmp ecx,7` and queue in EDI instead of ESI), frame `sub esp,8` vs our 4 (the game leaves the first local slot unused), the folded m_running test after the clock init (0x163F4), g_profile stored as an immediate (0x161D5), eatrax xorps register, tail store order)
 // One step of the start-up load sequence (state at +0x2E1E8, 1..0x18): each state starts the next
 // file read through the load queue and waits for it; the last one resets the clocks, the app flags,
 // the sprite views and the options/tuning singletons. Returns true once everything is loaded.
@@ -753,8 +713,7 @@ bool CB3Game::LoadStep()
     char *p = reinterpret_cast<char *>(this);
     CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
     queue->Update();
-    // esc482: the members (loadStep, textBankBuf, ...) in this switch cost 175 -> 195: the RaceField (char *)
-    // stores keep the game's schedule here; the tail below uses the members (201 -> 195).
+    // Must stay: RaceField in this switch, although loadStep, textBankBuf and others exist, and the members after it.
     switch (RaceField<int>(this, 0x2E1E8)) {
     case 1:
     case 0x18:
@@ -776,7 +735,7 @@ bool CB3Game::LoadStep()
         RaceField<int>(this, 0x2E1FC) = g_statusTable.m_rec014.TryAcquire(g_statusTable.mode);
         {
             int head = g_statusTable.m_rec024.TryAcquire(g_statusTable.mode);
-            int text = RaceField<int>(this, 0x2E1FC);   // read before the store below (0x15FFB)
+            int text = RaceField<int>(this, 0x2E1FC);   // must be read before the store below
             RaceField<int>(this, 0x2E200) = head;
             if (text == 0 || head == 0)
                 return false;
@@ -812,9 +771,9 @@ bool CB3Game::LoadStep()
         if (!RaceField<bool>(this, 0x2AE4E))
             return false;
         RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
-        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself (0x16170: eax = +0x2E204)
+        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself
         {
-            // h5h: the header is reached through the file twice, which keeps the constant 7 in a register
+            // must stay: the header is reached through the file twice
             char *file = (char *)RaceField<int>(this, 0x2AE48);
             if (*(int *)(*(char **)(file + 4) + 4) >= 7)
                 (*(int *)(*(char **)(file + 4) + 4))--;
@@ -827,7 +786,7 @@ bool CB3Game::LoadStep()
         if (!InitGlassOverlay(&g_graphicsManager))
             return false;
         ResetProfile((SProfileRecord *)g_profileBuf44CB20);
-        reinterpret_cast<SCurrentProfile *>(g_profileBuf44CB20)->MakeCurrent();     // t2x
+        reinterpret_cast<SCurrentProfile *>(g_profileBuf44CB20)->MakeCurrent();
         if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
             return false;
         RaceField<int>(this, 0x2E1E8) = 9;
@@ -858,7 +817,7 @@ bool CB3Game::LoadStep()
         break;
     }
 
-    // esc482: both arms store g_frameCountNext first (0x163B0 / 0x163C4).
+    // must stay: the same store in both arms
     if (g_pal50Hz) {
         g_frameCountNext = g_graphicsManager.m_netClock;
         g_flag3F7B14 = false;
@@ -866,8 +825,7 @@ bool CB3Game::LoadStep()
         g_frameCountNext = g_graphicsManager.m_netClock;
         g_flag3F7B14 = true;
     }
-    // esc482: CRaceClock::Init (0x1B5A80) inlined here, then the start-if-stopped tail (0x163E3..0x16430).
-    // h5h: the clock's address written at both uses; through one pointer the m_running test folds away.
+    // must stay: the clock's address written at both uses
     InitClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
     StartClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
     g_420C60 = 0;
@@ -886,9 +844,7 @@ bool CB3Game::LoadStep()
     g_feFade.Func_63590();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
     view->Reset();
-    // The sprite comes from g_eaTraxDisplay's own pool (this = 0x45BAD0 at 0x163A5). It was allocated from g_feFade.m_texDict
-    // (0x557A20), so the "EA Trax" panel lived in the front end's view (drawn among the menu sprites, and
-    // never drawn in a race, where that view is skipped): mvploop93, bug 9.
+    // The "EA Trax" panel lives in a view of its own, so that it is also drawn in a race, where the front end's is skipped.
     CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeTexDict *)&g_eaTraxDisplay)->Alloc(*(int *)((char *)&g_eaTraxDisplay + 0x14), 0));
     *(CEATraxSprite **)((char *)&g_eaTraxDisplay + 0x34) = sprite;
     InitEATraxSprite(sprite);
@@ -906,8 +862,8 @@ bool CB3Game::LoadStep()
     fe2E1E0 = -1;
     fe2E1E4 = -1;
     feLocalPlayer = -1;
-    StopRumbleInline(&input);   // esc482: 0x18250 inlined here (lea edi,[ebp+0x706c] at 0x164BC; word store 0x101 = stop[0..1])
-    CFileDevice *device = RaceField<CFileDevice *>(this, 0x7BFC);   // read above the flag stores (0x164F7)
+    StopRumbleInline(&input);
+    CFileDevice *device = RaceField<CFileDevice *>(this, 0x7BFC);   // must be read before the flags are stored
     loading = false;
     saverRequest = false;
     saverOn = false;
@@ -930,13 +886,9 @@ bool CB3Game::LoadStep()
 }
 
 // FUNCTION: 0x000165f0
-// esc482 (481 -> MATCH): callee stand-ins with the game's conventions; arms in the game's layout order with
-// `case 5:` inside the mode-4 else arm (0x16A72); members for the flags; the step loop a `for` with the
-// fe2E1E0 exit inside; thiscall vcalls for mode slots 27/28; the timer reset through CFrameTimer's members;
-// harness: g_raceClock aliased to g_world (both 0x60EA00).
 // One frame of the race object: advances the id generator, applies the pause requests and then runs
 // the state of the front end / race (modes 1..0xC): load, start, update, render; finally flushes
-// the views and releases the per-frame camera.
+// the views and releases the per-frame camera. Must stay: the order of the cases, with `case 5:` inside case 4's else arm.
 void CB3Game::Update()
 {
     CONV_STACK_THIS();
@@ -953,7 +905,7 @@ void CB3Game::Update()
     if (g_game.flag && g_app.paused && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
-    g_statusTable.C_vt_003AAE48::Update();  // 0x23800 (this=ECX), direct
+    g_statusTable.C_vt_003AAE48::Update();  // 0x23800
     g_frameCountNext = g_graphicsManager.m_netClock;
     *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
     switch (mode) {
@@ -969,8 +921,6 @@ void CB3Game::Update()
         g_feFade.Func_636D0();
         state = 7;
         break;
-    // esc482: arms in the game's layout order (1, 6, 10, 11, 8, 7/9, 12, 4; case 5 enters the frame step
-    // inside the mode-4 arm at 0x16A72).
     case 6:
         g_frameCount++;
         g_netClock++;
@@ -1082,8 +1032,7 @@ void CB3Game::Update()
             int step = stepNormal;
             if (step == 3)
                 step = stepSaver;
-            // matching: Check2d0 writes all of EAX (0x172E3) but the caller tests AL (0x16AA3); `(char)` gives that
-            // (a bool Check2d0 costs its own MATCH: xor al,al / mov al,1)
+            // the `(char)` must stay: Check2d0 returns an int and only its low byte is tested here
             if (feLocalPlayer == -1 && !(char)g_game.Check2d0())
                 RaceField<bool>(this, 0x2E1CC) = false;
             else
@@ -1101,8 +1050,7 @@ void CB3Game::Update()
                     g_raceClock.Update();
                     if (!g_fe_5A3749)
                         input.Poll();
-                    // esc482 behaviour fix: +0x28930 / +0x28954 hold the players' CPad pointers (0x16B21:
-                    // mov eax,[ebp+0x28930]; the draft passed the field's address).
+                    // +0x28930 / +0x28954: the two players' pads; remember when each last pressed something
                     if (RaceField<CPad *>(this, 0x28930)->AnyButton())
                         RaceField<float>(this, 0x2894C) = g_audioTime;
                     if (RaceField<CPad *>(this, 0x28954)->AnyButton())
@@ -1112,8 +1060,7 @@ void CB3Game::Update()
                         g_taskFlag649B9B = 0;
                     if (g_3EAD58 >= 0.0f)
                         g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
-                    // esc482 behaviour fix: only with no local player AND the flag set (0x16BA1: jne past the
-                    // call at 0x16BB3); the draft called it whenever feLocalPlayer != -1.
+                    // the race goes on only while no player has paused it
                     if (feLocalPlayer == -1 && g_app.paused)
                         UpdateCurrent();
                     if (g_app.paused && g_menuFlow.m_current)
@@ -1145,8 +1092,6 @@ void CB3Game::Update()
 }
 
 // FUNCTION: 0x00016d00
-// esc87: `quit` is a real bool member: a store through RaceField's char*-derived pointer aliases the
-// flow's vptr load (mov eax,[edi+0x28980]), which the game schedules above the byte store.
 // Leaves the race for the front end: aborts loads, stops the music and the audio engine, resets
 // the entity effects, the menu flow, the net session and the per-player flows, frees the audio
 // buffers and returns the object to state 3.
@@ -1214,8 +1159,7 @@ bool CB3Game::StartTask()
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
 void CB3Game::UpdatePreSimulation()
 {
-    // matching: g_paused is read at each test, not cached in a local first (a `bool app = g_paused`
-    // local: 28, -1 lands in EBX instead of EBP)
+    // must stay: g_paused read at each test, not kept in a local
     if (feLocalPlayer < 0 && !g_752D31 && !g_752D30) {
         if (g_game.flag && g_paused) {
             if (!g_raceClock.m_running) {
@@ -1272,7 +1216,7 @@ void CB3Game::UpdatePreSimulation()
     }
 }
 
-// CVec2 comparison as a helper: the loads come out in the game's order (an open-coded || does not).
+// CVec2 comparison. Must stay a helper.
 static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
 
 // FUNCTION: 0x00017060
@@ -1288,10 +1232,6 @@ void CB3Game::UpdateCurrent()
 }
 
 // FUNCTION: 0x000170b0
-// esc91: frameSteps/frameDt are real members (a RaceField store aliased feLocalPlayer and kept its
-// cmp below the mulss); each flow is addressed from `this` (the game's lea esi,[edi+0x295d0], not
-// flows+1); harness stand-ins: Func_13EF40 uses this only before its call (this=EAX), Tick has the
-// real early-out on +0xC44.
 // Per-frame service of the race object: reports the frame to the net listener, services the audio
 // engine and, while no local player has paused, advances both player flows by the frame time.
 void CB3Game::FrameService()
@@ -1357,8 +1297,7 @@ void CB3Game::Set2f0(CB3FrontEnd *t)
     }
 }
 
-// The game-mode rules object's slot 36 (+0x90) returns an int; the shared headers declare it void.
-// MERGE ITEM (gamemodes/gamemode.h, app/racetask.h): type slot 36.
+// A view of the game mode's vtable with slot 36 (+0x90) as it really is: it returns an int.
 struct CModeSlot36
 {
 #define S4(n) virtual void V##n##a(); virtual void V##n##b(); virtual void V##n##c(); virtual void V##n##d();
@@ -1450,8 +1389,7 @@ struct SCarSlotView
 template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
-// 0x1AACB0 (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4): clears the entity
-// manager's slot lists and counts the race's cars (not decompiled yet).
+// 0x1AACB0: clears the world's slot lists and counts the race's cars.
 void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
 
 // FindCarIndex (0x158A60) as the loops below expand it.
@@ -1477,22 +1415,17 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
 }
 
 // FUNCTION: 0x00017450 ?Start@CTaskLink@@UAE_NXZ
-// (f2c 6 -> MATCH: the first loop's `add edx,8` / `add eax,0x27E0` order follows the base the car array is
-// read from: `this` + member offset, not the Data() sub-object pointer; esc187/esc323/esc660 tried ~40 loop
-// and helper forms on the data-pointer base, all 6 or worse.)
 // Start the race a task was set up for: copy the set-up's cars into the car slots, hand the track
 // and event to the world environment and entity manager, then start the mode and its owner.
 // (this is a CRaceSetup: the task classes derive from the set-up's layout.)
-// The base class's own slot 1 (esc681): the stage classes' Start overrides call it qualified.
+// The base class's own slot 1: the stage classes' Start overrides call it qualified.
 bool CTaskLink::Start()
 {
     if (reset) {
         CRaceSetup *setup = (CRaceSetup *)this;
         SRaceSetupData *data = setup->Data();
         EntityMgr_StartRace(&g_world, data->numB, data->numOpponents, data->numA);
-        // f2c: the cars and colours are read as the set-up's own members (this + 0x10 + i*8). Through the
-        // data pointer (`data->cars[i]` = (this + 8) + 8 + i*8) the first loop advanced its slot pointer
-        // before its car pointer (6 -> MATCH).
+        // must stay: the cars and colours read as the set-up's own members, not through `data`
         SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
         for (int i = 0; i < data->numA; i++)
             FillCarSlot(&racers[i], setup->m_cars[i], setup->m_colours[i]);
@@ -1530,17 +1463,17 @@ bool CTaskLink::Start()
 // FUNCTION: 0x00017740 ?V15@CB3GameMode@@UAEHXZ
 int CB3GameMode::V15() { return 3; }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// (q33x) What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
+// ==== data this file owns ====
+// What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
 // (frontend/carslots), g_frameStep and its neighbours (cg1/timer/timer_001), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
-int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows; the game has it in a file of rows 0 to 5)
-CSaveGame g_saveGame;                                    // 0x00420C88 (q33x: from game/savegame.cpp)
-CSaveJob g_saveJob;                                      // 0x0044CAA8 (q33x: from core/objdata.cpp)
+int g_idBlock[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
+CSaveGame g_saveGame;                                    // 0x00420C88
+CSaveJob g_saveJob;                                      // 0x0044CAA8
 char g_profileBuf44CB20[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC
 int g_profileResets;                                     // 0x0044CFC0
-int g_499E48;                                            // 0x00499E48 (a file of rows 517 to 534)
-SThreadHandle g_threads[4];                              // 0x0049FA54 (a file of rows 544 to 554)
+int g_499E48;                                            // 0x00499E48 (in the game a later file holds it)
+SThreadHandle g_threads[4];                              // 0x0049FA54 (in the game a later file holds it)
 CAppState g_app;                                        // 0x004A4B90
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 #define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
@@ -1551,5 +1484,5 @@ CAppState g_app;                                        // 0x004A4B90
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 #include "core/vec2.h"
-CVec2 g_unread3F84C0(0.35f, 0.23333333f);                // 0x003F84C0 (q38x: as in app/feloadtask.cpp; nothing reads it)
+CVec2 g_unread3F84C0(0.35f, 0.23333333f);                // 0x003F84C0 (nothing reads it)
 // ==== end of data ====

@@ -1,5 +1,5 @@
-// Save game image and the save-flow entry points (config/tu_split.csv tu 13, 0x182E0-0x18B30,
-// .CRT$XCU segment 7). Placeholder names; see include/game/savegame.h.
+// The save game: filling it from the live game and back, its checksum and signature, and the functions that start saving,
+// loading and deleting. Placeholder names; see include/game/savegame.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 #include "profile/records.h"             // MergeRecords
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 10 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krSaveAlmostOne = 0.999999f;
 const float krSaveValue2    = 2.0f;
 
@@ -63,18 +63,16 @@ static const CgsID kStateMasterIdle    = 0x93D12267889D607Fui64;
 static const CgsID kStateMasterCancel  = 0x93D12267661960F7ui64;
 static const CgsID kStateMasterCheck   = 0x93D1226778721623ui64;
 
-// The flow owners' state variables read here.
-// (q33x: fields of the save flow's states, not globals: gamemodes_001.cpp CSaveFlowObject)
+// Fields of the save flow's states (gamemodes_001.cpp, CSaveFlowObject) read here.
 #define g_saveLoadPending IN_OBJECT(g_saveFlow, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
 #define g_saveLoadResult IN_OBJECT(g_saveFlow, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
 #define g_saveDeleteResult IN_OBJECT(g_saveFlow, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
-// Out-of-line copy of the header inline (include/cg1/statemachine.h) at the head of this module.
+// The compiler's own copy of the header inline (include/cg1/statemachine.h).
 HEADER_INLINE(CgsID CurrentStateId(const CStateMachine *sm))
 
-// Copy at most n characters and terminate at dst[n] (an inline helper: the loop is inlined into Save
-// with its own register set).
+// Copy at most n characters and terminate at dst[n].
 static inline void CopyName(unsigned short *dst, const unsigned short *src, int n)
 {
     unsigned short *end = dst + n;
@@ -119,10 +117,7 @@ void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int res
 }
 
 // FUNCTION: 0x00018440 ?Load@CSaveGame@@
-// Copy a slot back into the live game. The profile goes through memcpy from a pointer taken before
-// the first copies (esc660): memcpy sets up count, source, destination in that order (`mov ecx,0x127`
-// before `add esi,0xe390`, like the records memcpy below), a struct assignment source, count, destination;
-// the pointer local makes the reload of the slot base its own step ahead of the count.
+// Copy a slot back into the live game. The profile must stay a memcpy from a pointer taken before the first copies.
 void CSaveGame::Load(int slot)
 {
     CONV_STACK_THIS();
@@ -142,7 +137,7 @@ void CSaveGame::Load(int slot)
     m_checksum = m_slots[slot].checksum;
 }
 
-// Validate's integrity test (version, checksum, signature), inlined there (esc250, ddc's form).
+// Validate's integrity test: version, checksum, signature.
 static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
 {
     const SSaveSlot *s = &save->m_slots[slot];
@@ -153,15 +148,11 @@ static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
     return save->VerifySignature(slot);
 }
 
-// The profile's timestamp as the 4-byte aggregate Validate copies (esc660).
+// ONLY-MATCHING: Validate must copy the profile's timestamp as a struct before the compare.
 struct SStampView { unsigned value; };
 
 // FUNCTION: 0x00018510 ?Validate@CSaveGame@@
 // 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
-// The timestamp is copied as a 4-byte aggregate before the compare (esc660): a scalar local is
-// forwarded into the compare and VC then loads the LEFT operand (`mov edx,[m_timestamp]; cmp edx,[ts]`
-// or the reverse with the operands swapped); an aggregate copy (or memcpy into a local) is not
-// forwarded, so the copy is the load and the compare is the game's `cmp [m_timestamp], edx`.
 int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];

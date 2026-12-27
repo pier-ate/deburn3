@@ -1,5 +1,4 @@
-// World environment TU (config/tu_split.csv tu 486, 0x18B150-0x18B250, .CRT$XCU segment 467;
-// header blocks H1 H2 H3 H5 H4).
+// The data of the event being played (CB3GameData, see pickups.cpp): the start state, with nothing loaded.
 #include "world/worldenv.h"
 
 // FUNCTION: 0x0018b150

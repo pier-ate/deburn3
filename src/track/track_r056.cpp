@@ -1,5 +1,4 @@
-// track_r056: the game's source file of row 56 of config/xcu/header_profiles.csv. Part of C_vt_003AA0F8.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The question whether the race is in its last lap.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -16,7 +15,6 @@
 #include "track/series.h"
 #include "track/lapcounter.h"
 
-// ---- track_003.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x0002dd30
 // In the g_special mode (0x4D4798, see raceobj.h) the race lasts half the laps.
 bool CLapCounter::IsOnLastLap()

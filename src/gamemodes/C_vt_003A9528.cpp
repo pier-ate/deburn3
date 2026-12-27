@@ -1,8 +1,5 @@
-// C_vt_003A9528: the game's source file of row 49 of config/xcu/header_profiles.csv. Part of gamemodes_013.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Group C mode helpers and overrides, 0x28940-0x2C070 (config/tu_split.csv tu 45): the shared
-// online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
-// gamemodes_009 (0x3A9280), gamemodes_011 (0x3A9EA0).
+// The plainest of the online modes (C_vt_003A9528): one race from the start line to the results.
+// The base class shared with the other online modes is in gamemodes_013.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"
@@ -56,12 +53,12 @@
 #include "gamemodes/statustable_aae48.h"
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
-#include "game/snapshotin.h"                    // k2x: g_snapshotIn (0x004D5144, was two globals)
+#include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000298d0
-// Shared by 0x3A9528, 0x3A9EA0 and 0x3AA240 (ICF): slots 3 and 4 trade places while the session
-// owner flag allows it; a different selection clears the mark.
+// Shared by 0x3A9528, 0x3A9EA0 and 0x3AA240. The game may have another owner now: whoever waits as owner (state 3) or as guest
+// (state 4) changes over. A different selection clears the mark.
 void CModeCRun::V32(int, int selected)
 {
     switch (m_state) {

@@ -1,6 +1,6 @@
-// Which side of the road is free ahead: scores of the key nodes and lane segments (0x173790-0x1746F0; names are ours).
-// Part of ai_016.cpp until q22x (row 472 of config/xcu/row_functions.csv).
-#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+// Where a position lies on the road network: along and beside the lane quads, the nearest one, their width, their side
+// vectors and whether the nodes ahead are drivable. Names are ours.
+#define OWN_g_pickupState
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -65,8 +65,7 @@ static __forceinline float KeyCrossAdd(float s, const CVec2 &a, const CVec2 &b)
     return s - b.y * a.x + a.y * b.x;
 }
 
-// CRoadTrack::ClearAhead (0x173C60) expanded in place: AILanePoint, AILaneLength and UpdateCurrentSegment's
-// lane hop inline it (the copy in ai_014.cpp serves that TU).
+// CRoadTrack::ClearAhead (0x173C60) as AILaneLength expands it in place.
 static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
 {
     while (count != 0) {
@@ -89,22 +88,19 @@ static __forceinline bool SegNodeClearInline(unsigned char slot, unsigned short 
     return ClearAheadInline(g_roadSegs[slot].m_track, node, 1);
 }
 
-// Dot(*a - b, n) over xyz into float `r`, spelled out because inline_depth(0) (below) stops CVec4::Dot /
-// Vec4Sub inlining (and __forceinline does not override it).
+// Dot(*a - b, n) over xyz into float `r`; a macro because inline_depth(0) (below) stops CVec4::Dot and Vec4Sub from
+// being expanded.
 #define SIDE_DOT(r, a, b, n)     {         __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
 #include "core/startvalue.h"
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
-// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (MATCH h8a, was 342: an if / else-if / else chain (the
-// merged ratio tail then sits in arm 1 with arm 2 jumping back: 157), the four differences in the SAME four function-scope
-// CVec2 a, b, c, d in every arm (the game's slots -8, -0x10, -0x18, -0x20 are shared by position, not by meaning: 109), in
-// the order g, p, u, v, and the middle coefficient summed term by term through a const-reference helper (0). With the
-// terms spelled out on the locals 109, `KeyCross(b, a) + KeyCross(c, d)` 147)
+// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
 // Where `ctx` lies across the quad of the key's two segments (corners A, B of the first segment, C, D of
 // the second), as a 0..1 parameter along A->B: the inverse bilinear solve for the quad A + s*u + t*v +
 // s*t*g (u = B-A, v = C-A, g = A-B-C+D). Segments with a repeated end point are triangles and give the
 // ratio of the cross products against the long edge instead.
+// All arms must use the same four locals a, b, c, d (their meaning differs per arm) and KeyCrossAdd for the sum.
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
@@ -143,7 +139,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     }
 }
 
-// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (MATCH esc371: each mid-point is `Vec4Add(b, a) * 0.5f` through the header CVec4::operator*(float) (its `float t = s; _mm_load1_ps(&t)` copy stores the splat after the add, once per call); the old forceinline KeyMid helper splatting its by-value float param scored 80)
+// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
 // How far along the line through the key's two segment mid-points `ctx` is: the distance from the first mid-point
 // to the position, over the mid-point separation, clamped to [0, 1] (0 when the mid-points coincide).
 float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
@@ -164,7 +160,7 @@ float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
 }
 
 // FUNCTION: 0x00173c40
-// j1a: the node is an unsigned short, not airoad.h's int: 0x176951 pushes the caller's EDI as loaded (`mov di,[..]`).
+// Whether the `count` nodes from `start` on segment `slot` can be driven on (0xFF = no segment: false).
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start)
 {
     CONV_STACK(start);
@@ -174,10 +170,9 @@ bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short sta
 }
 
 // FUNCTION: 0x00173c60
+// True if none of the `count` nodes from `from` is of kind 5 (not drivable). A track that does not loop is clear past its end.
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 {
-    // m60x: plain again. h10a stepped the node through a pointer, which made this function a memory writer for its callers. That made RoadLaneCheck
-    // 0x1785C0 a writer too, and 0x176AF0 shows that it is none in the game. The two direct callers read their fields again by ClearAheadSeen.
     while (count != 0) {
         count--;
         if ((m_nodes[from].m_flags & 7) == 5)
@@ -196,7 +191,7 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 // Walks every segment (g_pickupState[5] of them) that does not start on a kind-5 node, and every node of
 // its track: the centre of the four points of the lane edge starting there, scaled by 0.25, is compared
 // with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
-// `side` is never read (m60x: PS2 signature; 0x176290 passes the planner's +0x290 for it).
+// `side` is never read (0x176290 passes the planner's +0x290 for it).
 void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos,
                                        signed char side)
 {
@@ -230,8 +225,6 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x00173e40
-// esc149: MATCH once 0x174610/0x174680 became CAILaneView members (Right0/Right1): a member call sets `this`
-// (ECX) up last, the game's `mov eax,ebx; mov ecx,esi`.
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
 // (further than `thr` along the edge's normalised right vector): 4 = next link's start edge, 1 / 2 = this link's
 // start / end edges, 8 = the end edge's mirror. Caller 0x170b30.
@@ -275,8 +268,8 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00174050 (matched; esc293: a CRoadSeg member, unpinned, so LTCG homes node=ECX, this=EDX; `flags` declared first puts it in EAX and ctx in EBX; the four CVec4 temporaries are declared up front, the negation applies to the Cross result in one expression)
-// Classifies the key node `node` of `seg` against the position `ctx` (a CVec4): returns a mask: 4 = continue
+// FUNCTION: 0x00174050
+// Classifies the key node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
 // forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
 unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
@@ -320,22 +313,17 @@ unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
     return flags;
 }
 
-// CRoadTrack::ClearAhead (0x173C60) is expanded in place by AILaneLength too: ClearAheadInline above.
-
-// FUNCTION: 0x001742f0 (MATCH h1a, 178 -> 0)
-// h1a / n1x: top-tested walks with the inlined bool helper as their test (no dead asm: that made this function a memory
-// writer for its caller 0x16D420), a segment walker with the track read through it at each use, id read before node.
-// (Attempts before h1a, for the record: f43c: AILanePoint 0x175390's lever (the walker is the segment: `w = &g_roadSegs[id]` after the ClearAhead test, track read through it) does not transfer: both walks as whiles with a walker local, one shared or one each, or the second on `s` itself 189, both as for(;;) with the id / next read at the top 216; w49ah: still 178; the game's first walk keeps n in EBX, nodes in EDI, count in ESI, id*8 in EDX and has no register left for the track (re-read at the m_count test: rematerialised under pressure), ours spills n and keeps the track in ESI; `b` declared before `a` 184 (the game's slot order is a above b, node lowest, n dword at +0x1c); logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate; esc171: the game's two walks are top-tested (`cmp dl,0xff; je` alone at the head, id/next loaded in front and at the latch, next in a dword stack slot); done-flag forms give the unrotated shape but merge the id load into the head too: 189 -> 198 (done-flag around this while), 196 (plus &g_roadSegs[id] after ClearAhead), 244 (a nodes-pointer walk); kept the while form; esc413: esc164's do { if (id == 0xFF) break; .. } while (id != 0xFF) on both walks 178 -> 198 (ours enters with a jmp to the bottom test); the game keeps node in a DWORD slot [esp+0xc] (word store at entry, movzx dword stores at the latch) and re-reads g_roadSegs[id].m_track at the inlined ClearAhead's m_count test (`mov eax,[edx+0x60ea30]`, edx = id*8 kept), so ClearAhead may be inlined on &g_roadSegs[id] rather than on a track local; f13b: that form tested (`ClearAheadInline(g_roadSegs[id].m_track, node, 1)` with `tr` read after it) together with node read before id at both walk entries (the game's entry order): 181, the track is still CSE'd into ESI and the walks stay rotated; the game's first walk has n in EBX (so the track gets no register and is re-read) while its second walk keeps the track in EBX and reloads n from [esp+0x1c])
+// FUNCTION: 0x001742f0
 // Horizontal length of the lane between its start and end node: the two road points are taken from
 // the end node, then replaced by those reached by following link 0 (start point) and link 1 (end
 // point) of the start node through successive segments while the node reached is clear.
-// from=EAX, lane and to on the stack (ret 8), result XMM0.
+// Must stay: the track read through the segment at each use, and `id` before `node`.
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
 {
     CONV_STACK(to);
     CRoadSeg *s = (CRoadSeg *)lane;
     int n = to - from;
-    unsigned short a = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_a;   // esc210: no pp local (189 -> 178)
+    unsigned short a = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_a;
     unsigned short b = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_b;
     unsigned char id = s->m_track->m_nodes[from].m_seg[0];
     unsigned short node = s->m_track->m_nodes[from].m_next[0];
@@ -360,10 +348,8 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
 }
 
 // FUNCTION: 0x001744f0
-// The right-hand vector of a lane link (a flat link has equal ends, so the next link is used).
-// mvploop86: the game's v=ESI, out=EDI (callee-saved, frameless leaf) appear only when every use re-reads
-// v->m_links->m_links[...] and g_pickupState[4] (no shared `l`/`pts` locals) and each branch ends in its own
-// cross-product store; with shared locals v went to ECX and out to the stack.
+// The normal of a lane link's cross edge: (a - b) x up. A link whose two points are the same uses the next one and returns
+// false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
@@ -387,7 +373,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 }
 
 // FUNCTION: 0x00174580
-// (m31: the harness reports MATCH (v=ESI, out=EDI as in 0x1744F0); the old NONMATCHING note was stale)
+// The opposite vector of AILaneRight2: (b - a) x up.
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
@@ -411,6 +397,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 }
 
 // FUNCTION: 0x00174610 ?Right0@CAILaneView@@
+// The outward vector of the lane's edge on the side of the points m_a, from link i to i + 1.
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
@@ -422,6 +409,7 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 }
 
 // FUNCTION: 0x00174680 ?Right1@CAILaneView@@
+// The same for the edge on the side of the points m_b.
 bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;

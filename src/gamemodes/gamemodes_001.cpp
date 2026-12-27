@@ -1,7 +1,6 @@
-// The save-flow owners' states (config/tu_split.csv tu 32, 0x22660-0x22EF0). The static owner
-// 0x3F9A30 (g_saveFlowMaster, vtable 0x3AAE00) enters its first state from Init; the I01 states
-// of g_saveFlow (0x3F9BA0: 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28) drive it, pass the
-// update on to its current state and report results to the front-end flow. Placeholder names.
+// The save flow, between the menus and the save device. g_saveFlow (0x3F9BA0) has one state per task (reset, load, save, delete,
+// idle; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_saveFlowMaster (0x3F9A30, vtable 0x3AAE00), which does
+// the steps, and tells the menu flow how it went.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -76,8 +75,7 @@ public:
     int m_1c;                           // +0x1C
 };
 
-// CStateMachine::Notify, inlined (the game's copy is the header inline behind vtable slot 3).
-// TODO(merge): cg1/statemachine.h could define Notify/Update inline in the class.
+// CStateMachine::Notify for the menu flow, inlined.
 inline void NotifyMenuFlowInline(int a, int b)
 {
     if (g_menuFlow.m_current)
@@ -98,7 +96,7 @@ extern const CStateEntry g_saveFlowStates[6] = {         // 0x003850A8
 
 // FUNCTION: 0x00022660
 // Caller 0x18679: g_saveFlowMaster.Init(&g_saveFlow, table 0x384F68, clock 0x4AE1E0). Enters the
-// first screen (SetState written out: its body is inlined here).
+// first state.
 void C_vt_003AAE00::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
@@ -360,7 +358,7 @@ void C_vt_003AAE1C::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// The save flow with its five states (q33x: from core/objdata.cpp, where it had none of them; g_saveFlowStates above holds their offsets).
+// The save flow with its five states (g_saveFlowStates above holds their offsets).
 // The other files declare it with a base class, so the names they use are aliases of this object.
 class CSaveFlowObject : public CSaveFlow
 {

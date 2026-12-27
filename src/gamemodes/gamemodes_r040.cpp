@@ -1,5 +1,5 @@
-// gamemodes_r040: the game's source file of row 40 of config/xcu/header_profiles.csv. Nothing but its header constants and their start-up functions
-// (0x25A730 on) is left of it in the game (q25x; the folder is that of its neighbours).
+// A source file of the game of which only the header constants and their start-up functions (0x25A730 on) are left. What was in it
+// is not known; it lies between files of game modes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

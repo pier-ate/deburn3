@@ -1,5 +1,4 @@
-// C_vt_003A9044: the game's source file of row 460 of config/xcu/header_profiles.csv. Part of ai_001.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A player's camera state (vtable 0x3A9044, race/playerflow.h) that plays one given camera request.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

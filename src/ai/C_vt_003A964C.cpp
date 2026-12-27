@@ -1,7 +1,6 @@
-// A per-player flow state (vtable 0x3A964C, config/tu_split.csv tu 454, 0x168D60-0x168FC0),
-// installed by 0x15900 at owner+0x1E0. While active it re-picks a racer to watch every few
-// seconds (sooner the faster the racer goes) and passes screen results on to other states.
-// Names are placeholders.
+// A player's camera state (vtable 0x3A964C, race/playerflow.h), installed by 0x15900 at owner+0x1E0.
+// While active it re-picks a racer to watch every few seconds (sooner the faster the racer goes) and passes screen results
+// on to other states. Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,10 +29,10 @@
 #include "core/maths.h"
 #include "core/rdataconst.h"            // g_k384208
 
-// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// TODO(merge): CRacer +0x64 (include/game/racers.h).
+// CRacer +0x64 (include/game/racers.h).
 inline float RacerSpeed(const CRacer *r)
 {
     return *(const float *)((const char *)r + 0x64);
@@ -55,8 +54,7 @@ void C_vt_003A964C::PickNext(CPlayerFlow *flow)
     m_wait = wait;
     flow->m_b80 = 0;
     {
-        // matching: the racer index goes through a one-element array and a pointer (a plain `unsigned` local
-        // leaves the m_racer reload in EDX instead of the game's EAX)
+        // ONLY-MATCHING: the racer index goes through a one-element array and a pointer.
         unsigned racerSlot[1];
         racerSlot[0] = flow->m_racer;
         unsigned *p = racerSlot;

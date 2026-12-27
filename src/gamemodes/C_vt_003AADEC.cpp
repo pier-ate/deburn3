@@ -1,5 +1,4 @@
-// Save-flow state (provisional; config/tu_split.csv tu 31, 0x22520-0x22660, .CRT$XCU segment 25;
-// header blocks H2 H1 H3 H5 H4).
+// A state of the save flow that waits for the save device to finish.
 #include "gamemodes/savestate.h"
 
 // FUNCTION: 0x00022520

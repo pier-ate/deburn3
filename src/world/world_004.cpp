@@ -1,4 +1,4 @@
-// Track bloom / static world, first function (config/tu_split.csv world_004, 0x19AAC0-0x19AE10).
+// The glow of a light that hangs on a model.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -20,8 +20,6 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 499 of config/xcu/header_profiles.csv).
-
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 #include <xtl.h>
@@ -33,7 +31,7 @@ inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 #include "physics/physicsdebug.h"
 #include "vehicle/vehiclemodelset.h"
 
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;         // 0x004A1D34 (the float after g_blendMode 0x4A1D30)
 
 // The pose a model light hangs on: position and facing.
@@ -54,7 +52,7 @@ struct SLightVert
 };
 
 
-// CRGBA::Set (0x11F10) is called out of line here; the pragma applies to this wrapper only.
+// ONLY-MATCHING: CRGBA::Set (0x11F10) must be called here, not inlined, hence the pragma and the wrapper.
 #pragma inline_depth(0)
 static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 {
@@ -63,18 +61,13 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x0019aac0
-// g10 80 -> MATCH: the centre and the lift are `__m128` locals read once before the corners (the game holds
-// them in XMM2 / XMM4 across the `-up` asm blocks; a CVec4 copy or a by-value helper parameter is loaded at
-// its use instead), each corner is `(up +- side) + pos + lift` with the offset as the add's destination, and
-// the centre is read again through `this` once, between corners 2 and 3 (`mov ecx,[ecx]; movaps xmm2,[ecx]`).
-// this=ECX is the body's own choice (the harness needs no pin).
-// Earlier: f10c centre-first corners 99 -> 80; esc387 / esc506 cross and pose re-read forms.
 // Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
 // by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip
 // through the debug-draw state. `this` is a slot whose first field points to the light's pose.
+// Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CModelLight::SetColour(int material, const CVec4 *colour)
 {
-    static float g_lightGlowUp = 5.0f;          // 0x0041A7A0 (.data; statics are laid out last one first)
+    static float g_lightGlowUp = 5.0f;          // 0x0041A7A0
     static float g_lightGlowSide = 10.0f;       // 0x0041A79C
     SLightPose *pose = *(SLightPose **)this;
 
