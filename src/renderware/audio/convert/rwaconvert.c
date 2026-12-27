@@ -300,8 +300,6 @@ static FoundSteps found[5] = {0};
 static RwUInt32 nextFound = 0;
 
 // FUNCTION: 0x00204720
-// NONMATCHING: one instruction: `add esi, found` for the new entry stands too early. Tried: 168 variants of the address, of best++ and of the
-// order of the statements
 RwUInt32 _rwaConvertFindSteps(const RwaWaveFormatRange *from, RwUInt32 fromRate, const RwaWaveFormatRange *to, RwUInt32 toRate,
                               const RwaConverter **steps, const RwaConverter **work, RwUInt32 maxSteps, RwUInt32 numSteps, RwUInt32 best)
 {
@@ -381,10 +379,11 @@ RwUInt32 _rwaConvertFindSteps(const RwaWaveFormatRange *from, RwUInt32 fromRate,
         return 0;
     }
     if (!numSteps) {
-        FoundSteps *entry = &found[nextFound];
+        FoundSteps *entry;
 
         best++;
-        _rwaWaveFormatFromRange(from, &entry->from, TRUE);
+        /* as a statement of its own the assignment puts the address in front of the push of TRUE */
+        _rwaWaveFormatFromRange(from, &(entry = &found[nextFound])->from, TRUE);
         _rwaWaveFormatFromRange(to, &entry->to, TRUE);
         entry->from.sampleRate = fromRate;
         entry->numSteps = best;
@@ -697,8 +696,9 @@ static RwUInt32 ConvertChannels(RwaWaveFormat *format, const void *data, RwUInt3
 #define SAMPLEINT16  4
 
 // FUNCTION: 0x002051F0
-// NONMATCHING: 242 rows, 836 bytes for the game's 872 (frame 0x40 for 0x48): the game keeps the size in ebp and data in memory. Tried: 864
-// variants of the first half; `sample = 0` behind the choice of the type gives 195 rows. The order of the declarations is still to try
+// NONMATCHING: 242 rows, 836 bytes for the game's 872 (frame 0x40 for 0x48): the game keeps the size in ebp and data in memory. Tried: about
+// 25,000 variants. Another order of the declarations (type and numSamples first) and `sample = 0` behind the choice of the type give 132 rows. The
+// game reads target->flags again in the second branch of that choice; the compiler moves our two reads in front of the test
 static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                   RwUInt32 *targetPosition)
 {
@@ -814,19 +814,19 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
     return size - *targetPosition;
 }
 
+/* y and the two pairs of brackets leave no code, but the compiler counts them, and the count decides [esi+edi] or [edi+esi] in the last loops */
 #define CONVERTSAMPLES(type, targetType, count, expression)     \
     if (targetData) {                                           \
         for (i = 0; i < (count); i++) {                         \
             RwReal x = ((const type *)data)[i];                 \
+            RwReal y = ((expression));                          \
                                                                 \
-            ((targetType *)targetData)[i] = (targetType)(expression);   \
+            ((targetType *)targetData)[i] = (targetType)y;      \
         }                                                       \
     }
 
 /* between 8 and 16 bits, and between samples with and without a sign */
 // FUNCTION: 0x00205560
-// NONMATCHING: the last two loops address with [esi+edi], the game with [edi+esi]. Tried: 270 variants of the two (typed pointers, own counters,
-// a local for the result, forms of count)
 static RwUInt32 ConvertDepth(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                              RwUInt32 *targetPosition)
 {
@@ -1097,17 +1097,17 @@ static RwUInt32 GameCubeMakeHeader(RwaWaveFormat *target, const RwInt16 *firstSa
 
 /* one channel of data */
 // FUNCTION: 0x00205D80
-// NONMATCHING: written once from the disassembly, 320 rows, 2,198 bytes for the game's 2,174; no variants tried yet. Order of the declarations
-// first: it decided the smaller functions of this file
 static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock *target, RwInt8 numChannels, RwInt8 channel)
 {
     RwUInt32       numSamples = size / 2 / numChannels;
     RwUInt32       numBlocks = (numSamples + SAMPLESPERGAMECUBEBLOCK - 1) / SAMPLESPERGAMECUBEBLOCK;
-    const RwInt16 *first = data + channel;
+    GameCubeBlock *out = target;
+    const RwInt16 *from = data + channel;
     RwUInt8       *filters = (RwUInt8 *)RwaMalloc(numBlocks, rwaCONVERTHINT);
-    const RwInt16 *from;
-    RwReal         last;
     RwReal         beforeLast;
+    RwReal         last;
+    RwReal         a;
+    RwReal         b;
     RwReal         lastError;
     RwReal         beforeLastError;
     RwReal         work[SAMPLESPERGAMECUBEBLOCK];
@@ -1116,21 +1116,20 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
     RwUInt32       block;
     RwUInt32       count;
     RwUInt32       i;
+    RwUInt32       filter;
+    RwReal         guess;
+    RwReal         error;
+    RwReal         largest;
 
     /* the best filter for each block */
-    from = first;
     beforeLast = *from * (1.0f / 32768.0f);
     from += numChannels;
     last = *from * (1.0f / 32768.0f);
     from += numChannels;
-    numSamples -= 2;
-    left = numSamples;
+    left = numSamples - 2;
     for (block = 0; block < numBlocks; block++) {
-        RwUInt32 best = (RwUInt32)-1;
-        RwReal   bestError = 3.40282347e+38f;
-        RwReal   a;
-        RwReal   b;
-        RwUInt32 filter;
+        RwUInt32 best;
+        RwReal   bestError;
 
         count = SAMPLESPERGAMECUBEBLOCK;
         if (left < SAMPLESPERGAMECUBEBLOCK) {
@@ -1142,15 +1141,14 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
             work[i] = *from * (1.0f / 32768.0f);
             from += numChannels;
         }
+        bestError = 3.40282347e+38f;
+        best = (RwUInt32)-1;
         for (filter = 0; filter < 8; filter++) {
-            RwReal largest = 0.0f;
-
             b = beforeLast;
             a = last;
+            largest = 0.0f;
             for (i = 0; i < SAMPLESPERGAMECUBEBLOCK; i++) {
-                RwReal guess = b * gameCubeFilters[filter][1] + a * gameCubeFilters[filter][0];
-                RwReal error = (RwReal)fabs(work[i] - guess);
-
+                error = (RwReal)fabs(work[i] - (a * gameCubeFilters[filter][0] + b * gameCubeFilters[filter][1]));
                 b = a;
                 a = work[i];
                 if (error >= largest) {
@@ -1167,19 +1165,19 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         last = a;
     }
 
-    from = first;
+    from = data + channel;
     beforeLast = *from * (1.0f / 32768.0f);
     from += numChannels;
     last = *from * (1.0f / 32768.0f);
     from += numChannels;
-    left = numSamples;
-    lastError = 0.0f;
     beforeLastError = 0.0f;
+    lastError = 0.0f;
+    left = numSamples - 2;
     for (block = 0; block < numBlocks; block++) {
         GameCubeBlock result;
         RwUInt8      *to;
-        RwReal        largest;
         RwReal        scale;
+        RwReal        wanted;
         RwInt32       value;
         RwInt32       shift;
         RwUInt32      bit;
@@ -1196,9 +1194,7 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         }
         largest = 0.0f;
         for (i = 0; i < SAMPLESPERGAMECUBEBLOCK; i++) {
-            RwReal guess = last * gameCubeFilters[filters[block]][0] + beforeLast * gameCubeFilters[filters[block]][1];
-            RwReal error;
-
+            guess = last * gameCubeFilters[filters[block]][0] + beforeLast * gameCubeFilters[filters[block]][1];
             beforeLast = last;
             last = work[i];
             errors[i] = (work[i] - guess) * 32767.0f;
@@ -1210,11 +1206,10 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         value = (RwInt32)largest;
         CLAMPSAMPLE(value);
         bit = 0x4000;
-        for (shift = 12; shift >= 0; shift--) {
+        for (shift = 12; shift >= 0; shift--, bit >>= 1) {
             if (bit & ((bit >> 3) + value)) {
                 break;
             }
-            bit >>= 1;
         }
         if (shift < 0) {
             shift = 0;
@@ -1225,12 +1220,10 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         result.bytes[0] = (RwUInt8)((filters[block] << 4) | shift);
         shift = 12 - shift;
         to = &result.bytes[1];
-        scale = (RwReal)(1 << shift);
         for (i = 0; i < count; i++) {
-            RwReal guess = lastError * gameCubeFilters[filters[block]][0] + beforeLastError * gameCubeFilters[filters[block]][1];
-            RwReal wanted = errors[i] - guess;
-
-            value = (RwInt32)(scale * wanted);
+            wanted = errors[i] - (lastError * gameCubeFilters[filters[block]][0] + beforeLastError * gameCubeFilters[filters[block]][1]);
+            scale = (RwReal)(1 << shift);
+            value = (RwInt32)(wanted * scale);
             value = (value + 0x800) & ~0xFFF;
             CLAMPSAMPLE(value);
             if (i & 1) {
@@ -1239,25 +1232,34 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
                 *to = (RwUInt8)((value >> 8) & 0xF0);
             }
             beforeLastError = lastError;
-            value >>= shift;
-            lastError = value - wanted;
+            lastError = (RwReal)(value >> shift) - wanted;
         }
-        *target++ = result;
+        *out++ = result;
     }
     RwaFree(filters);
     return numBlocks * sizeof(GameCubeBlock);
 }
 
+/* the next sample from the nibble in bits 12 to 15 */
+#define NEXTGAMECUBESAMPLE(nibble)                  \
+    value = (RwInt16)(nibble) >> 12;                \
+    value <<= shift;                                \
+    value += (weights[0] * beforeLast) >> 11;       \
+    value += (weights[1] * last) >> 11;             \
+    CLAMPSAMPLE(value);                             \
+    *to++ = (RwInt16)value;                         \
+    beforeLast = last;                              \
+    last = value
+
 /* one channel. (The functions that are not static here cannot be: the compiler would give them a calling convention of its own.) */
 // FUNCTION: 0x00206600
-// NONMATCHING: 78 rows, 461 bytes for the game's 460: the game keeps `to` in ebp and loads the second weight again for each sample. Tried: 64
-// variants (copies of the header's words, places of from and to, loop forms); the order of the declarations is still to try
 void GameCubeDecode(const RwaWaveFormat *format, const RwUInt8 *data, RwInt16 *target)
 {
     const GameCubeHeader *header = (const GameCubeHeader *)format->extra;
     const RwUInt8        *from;
     RwInt16              *to;
-    RwUInt32              left = SWAP32(header->numSamples) - 2;
+    RwUInt32              numSamples = header->numSamples;
+    RwUInt32              left = SWAP32(numSamples) - 2;
     RwInt16               filters[8][2];
     RwInt32               beforeLast;
     RwInt32               last;
@@ -1273,23 +1275,26 @@ void GameCubeDecode(const RwaWaveFormat *format, const RwUInt8 *data, RwInt16 *t
     }
     firstSwapped = header->firstSamples[0];
     secondSwapped = header->firstSamples[1];
-    from = data;
     to = target;
     beforeLast = (RwInt16)(firstSwapped << 8) | (firstSwapped >> 8);
+    from = data;
     last = (RwInt16)(secondSwapped << 8) | (secondSwapped >> 8);
     numBlocks = (left + SAMPLESPERGAMECUBEBLOCK - 1) / SAMPLESPERGAMECUBEBLOCK;
     *to++ = (RwInt16)beforeLast;
     *to++ = (RwInt16)last;
     for (i = 0; i < numBlocks; i++) {
         RwUInt32 filter = *from >> 4;
-        RwInt16  weight0 = filters[filter][0];
-        RwInt16  weight1 = filters[filter][1];
-        RwInt32  shift = *from & 0xF;
-        RwUInt32 count = SAMPLESPERGAMECUBEBLOCK;
+        RwInt16  weights[2];
+        RwInt32  shift;
+        RwUInt32 count;
         RwUInt32 k;
 
+        shift = *from & 0xF;
+        weights[1] = filters[filter][0];
+        weights[0] = filters[filter][1];
         from++;
-        if (left < SAMPLESPERGAMECUBEBLOCK) {
+        count = SAMPLESPERGAMECUBEBLOCK;
+        if (left < count) {
             count = left;
         }
         left -= count;
@@ -1297,26 +1302,15 @@ void GameCubeDecode(const RwaWaveFormat *format, const RwUInt8 *data, RwInt16 *t
             RwInt32 value;
 
             if (!(k & 1)) {
-                value = (RwInt16)(*from << 8) >> 12;
-                value <<= shift;
-                value += (weight1 * beforeLast) >> 11;
-                value += (weight0 * last) >> 11;
-                CLAMPSAMPLE(value);
-                *to++ = (RwInt16)value;
+                NEXTGAMECUBESAMPLE(*from << 8);
             } else {
-                value = (RwInt16)(*from << 12) >> 12;
-                value <<= shift;
-                value += (weight1 * beforeLast) >> 11;
-                value += (weight0 * last) >> 11;
-                CLAMPSAMPLE(value);
-                *to++ = (RwInt16)value;
+                NEXTGAMECUBESAMPLE(*from << 12);
                 from++;
             }
-            beforeLast = last;
-            last = value;
         }
     }
 }
+#undef NEXTGAMECUBESAMPLE
 
 /* two blocks for every block of VAG: they have the same filters, and the shift counts the other way */
 // FUNCTION: 0x002067D0
@@ -1361,7 +1355,6 @@ typedef struct VAGBlockWords {
 #define SAMPLESPERVAGBLOCK 28
 
 // FUNCTION: 0x002068B0
-// NONMATCHING: written once from the disassembly, 110 rows, 1,123 bytes for the game's 1,139; no variants tried yet
 static void VAGEncodeBlock(const RwInt16 *data, RwUInt8 *target, RwInt32 *last, RwInt32 *beforeLast, RwReal *lastError,
                            RwReal *beforeLastError)
 {
@@ -1377,6 +1370,8 @@ static void VAGEncodeBlock(const RwInt16 *data, RwUInt8 *target, RwInt32 *last, 
     RwInt32 bit;
     RwInt32 shift;
     RwReal  scale;
+    RwReal  exact;
+    RwReal  size;
     RwInt32 i;
 
     for (i = 0; i < SAMPLESPERVAGBLOCK; i++) {
@@ -1393,18 +1388,17 @@ static void VAGEncodeBlock(const RwInt16 *data, RwUInt8 *target, RwInt32 *last, 
         b = *beforeLast;
         largest[filter] = 0.0f;
         for (i = 0; i < SAMPLESPERVAGBLOCK; i++) {
-            RwInt32 sample = samples[i];
-            RwReal  size;
-
-            errors[filter][i] = a * vagFilters[filter][0] + b * vagFilters[filter][1] + sample;
+            exact = samples[i];
+            exact += a * vagFilters[filter][0] + b * vagFilters[filter][1];
+            errors[filter][i] = exact;
             size = (RwReal)fabs(errors[filter][i]);
             if (largest[filter] < size) {
                 largest[filter] = size;
             }
             b = a;
-            a = sample;
+            a = samples[i];
         }
-        if (largest[filter] < smallest) {
+        if (smallest > largest[filter]) {
             smallest = largest[filter];
             best = filter;
         }
@@ -1418,19 +1412,19 @@ static void VAGEncodeBlock(const RwInt16 *data, RwUInt8 *target, RwInt32 *last, 
     value = (RwInt32)largest[best];
     CLAMPSAMPLE(value);
     bit = 0x4000;
-    for (shift = 0; shift < 12; shift++) {
+    for (shift = 0; shift < 12; shift++, bit >>= 1) {
         if (bit & ((bit >> 3) + value)) {
             break;
         }
-        bit >>= 1;
     }
-    *target++ = (RwUInt8)((best << 4) | (shift & 0xF));
-    *target++ = 0;
-    scale = (RwReal)(1 << shift);
+    target[0] = (RwUInt8)((RwUInt8)(best << 4) | (shift & 0xF));
+    target[1] = 0;
+    target += 2;
     for (i = 0; i < SAMPLESPERVAGBLOCK; i++) {
-        RwReal wanted = *lastError * vagFilters[best][0] + *beforeLastError * vagFilters[best][1] + errors[best][i];
-
-        value = (RwInt32)(scale * wanted);
+        exact = errors[best][i];
+        exact += *beforeLastError * vagFilters[best][1] + vagFilters[best][0] * *lastError;
+        scale = (RwReal)(1 << shift);
+        value = (RwInt32)(scale * exact);
         value = (value + 0x800) & ~0xFFF;
         CLAMPSAMPLE(value);
         if (i & 1) {
@@ -1439,18 +1433,15 @@ static void VAGEncodeBlock(const RwInt16 *data, RwUInt8 *target, RwInt32 *last, 
             *target = (RwUInt8)((value >> 12) & 0xF);
         }
         *beforeLastError = *lastError;
-        value >>= shift;
-        *lastError = value - wanted;
+        *lastError = (RwReal)(value >> shift) - exact;
     }
 }
 
 /* one channel; the bytes written */
 // FUNCTION: 0x00206D30
-// NONMATCHING: 85 rows, 317 bytes for the game's 325: the game computes 28 * numChannels and -28 * numChannels apart and keeps both in memory.
-// Tried: 624 variants (order of the declarations, forms of the loop and of the steps); the best has the game's size and 65 rows
 static RwInt32 VAGEncode(RwUInt32 size, const RwInt16 *data, VAGBlockWords *target, RwInt8 numChannels, RwInt8 channel, RwInt32 targetSize)
 {
-    RwInt32  left = size / 2;
+    RwInt32  numSamples = size / 2;
     RwInt32  last = 0;
     RwInt32  beforeLast = 0;
     RwInt32  written = 0;
@@ -1461,23 +1452,23 @@ static RwInt32 VAGEncode(RwUInt32 size, const RwInt16 *data, VAGBlockWords *targ
     VAGBlock block;
 
     while (written + (RwInt32)sizeof(VAGBlock) <= targetSize) {
-        RwInt32 count = left;
+        RwInt32 count = numSamples - position;  /* right for one channel only */
         RwInt32 i;
 
         if (count > SAMPLESPERVAGBLOCK) {
             count = SAMPLESPERVAGBLOCK;
         }
         for (i = 0; i < count; i++) {
-            samples[i] = data[i * numChannels + position + channel];
+            samples[i] = data[position + i * numChannels + channel];
         }
         for (; i < SAMPLESPERVAGBLOCK; i++) {
             samples[i] = 0;
         }
         VAGEncodeBlock(samples, (RwUInt8 *)&block, &last, &beforeLast, &lastError, &beforeLastError);
         block.flags = 2;
-        *target++ = *(VAGBlockWords *)&block;
+        *target = *(VAGBlockWords *)&block;
         position += numChannels * SAMPLESPERVAGBLOCK;
-        left -= numChannels * SAMPLESPERVAGBLOCK;
+        target++;
         written += 16;
     }
     return written;
@@ -1486,8 +1477,8 @@ static RwInt32 VAGEncode(RwUInt32 size, const RwInt16 *data, VAGBlockWords *targ
 /* one channel */
 // FUNCTION: 0x00206E80
 // NONMATCHING: 65 rows, 216 bytes for the game's 207 (frame 0x14 for 0xC): in the game beforeLast shares its place with i and is in edi at the
-// start of the inner loop. Tried: 1,552 variants, 47 rows at best (order of the declarations, forms of the nibbles, a bit field, copies of the
-// parameters)
+// start of the inner loop. Tried: about 150,000 variants, 38 rows at best. One `value` for both samples with `beforeLast = last; last = value;`
+// twice gives the right frame, and the shift belongs between or before the two table reads. The rank of data must rise above beforeLast's
 void VAGDecode(const RwUInt8 *data, RwInt16 *target, RwUInt32 numBlocks)
 {
     RwInt32 last = 0;
@@ -1522,13 +1513,10 @@ void VAGDecode(const RwUInt8 *data, RwInt16 *target, RwUInt32 numBlocks)
 #define SAMPLESPERIMABLOCK 64
 
 // FUNCTION: 0x00206F50
-// NONMATCHING: 22 rows, the same 164 bytes and instructions, but step is in edx and difference in ecx, the game has them the other way round.
-// Tried: 760 variants (order of the declarations and of the first statements, forms of the two sums and of the limits)
 RwUInt8 IMAEncodeSample(RwInt16 value, RwInt32 *last, RwInt32 *index)
 {
-    RwInt32 sample = value;
     RwInt32 step = imaSteps[*index];
-    RwInt32 difference = sample - *last;
+    RwInt32 difference = value - *last;
     RwUInt8 code = 0;
 
     if (difference < 0) {
@@ -1549,11 +1537,10 @@ RwUInt8 IMAEncodeSample(RwInt16 value, RwInt32 *last, RwInt32 *index)
         code |= 1;
         difference -= step;
     }
-    step >>= 1;
     if (code & 8) {
-        *last = sample - step + difference;
+        *last = value - ((step >> 1) - difference);
     } else {
-        *last = step - difference + sample;
+        *last = value + ((step >> 1) - difference);
     }
     CLAMPSAMPLE(*last);
     *index += imaIndexSteps[code];
