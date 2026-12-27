@@ -99,11 +99,11 @@ SIZE = {"i": 4, "f": 4, "u": 4,"h": 2, "B": 1, "?": 1, "x": 4, "s": 4, "p": 4}
 # 0x00NN2078, NN instructions of four dwords follow; everything else is a D3DPIXELSHADERDEF (60 dwords).
 SHADERS = (0x3E7D58, 0x3EAD54)
 SHADERS_INC = "src/render/shaderdata.inc"
-# Their names, in the same order (g_vs<name>Code / g_ps<name>Def).
-SHADER_NAMES = ("vsCar vsCarSkinned psCarGlass psCarGlassReflection vsTrack vsTrackCameraTint psTrackCameraTint vsBlobShadow psBlobShadow "
-                "vsSkyDome psSkyDome vsFlareB psFlareB vsFlareA psFlareA psComposite vsBloomBright vsBloomBlur vsComposite psBloomBright "
-                "psBloomBlurV psBloomBlurH vsBlur psBlur vsTrackAdditive psTrackAdditive vsShapeParticle psScreenBlur psScreenBlur2 psTrail "
-                "vsTrail psTrackScreenSpace vsTrackScreenSpace").split()
+# Their names, in the same order (g_vs<name>Code / g_ps<name>Def); `-` = use not known, named by its address.
+SHADER_NAMES = ("vsCar vsCarSkinned psCarGlass psCarGlassReflection - - - - vsTrack - - vsTrackCameraTint - - - - - psTrackCameraTint - - - - - - "
+                "vsBlobShadow psBlobShadow - vsSkyDome - psSkyDome vsFlareB psFlareB vsFlareA psFlareA psComposite vsBloomBright vsBloomBlur "
+                "vsComposite psBloomBright psBloomBlurV psBloomBlurH vsBlur psBlur - - vsTrackAdditive psTrackAdditive vsShapeParticle "
+                "psScreenBlur psScreenBlur2 psTrail vsTrail psTrackScreenSpace vsTrackScreenSpace").split()
 
 
 def render_shaders(img):
@@ -118,8 +118,9 @@ def render_shaders(img):
         n = 1 + 4 * (head >> 16) if vertex else 60
         v = struct.unpack_from("<%dI" % n, img, at)
         name = next(names)
-        assert name[:2] == ("vs" if vertex else "ps"), name
-        lead = "DWORD g_%sCode[%d] = {" % (name, n) if vertex else "D3DPIXELSHADERDEF g_%sDef = {" % name
+        assert name == "-" or name[:2] == ("vs" if vertex else "ps"), name
+        name = "%s%06X" % ("vs" if vertex else "ps", at) if name == "-" else name + ("Code" if vertex else "Def")
+        lead = "DWORD g_%s[%d] = {" % (name, n) if vertex else "D3DPIXELSHADERDEF g_%s = {" % name
         out.append("%-56s // 0x%08X" % (lead, at))
         out += ["    " + " ".join("0x%08X," % q for q in v[i:i + 9]) for i in range(0, n, 9)] + ["};"]
         at += 4 * n

@@ -26,7 +26,7 @@ the symbols of a PS2 prototype), many are ours, and many things have no name yet
 | `harness/` | test drivers for matching. Not part of the game |
 | `port/` | the PC version. Nothing for the PC goes into `src/` |
 
-Start with `src/hud/speedometer`-sized things, not with `src/physics`. Look an address up in `config/symbols.csv`; ideas about how the game is built are in
+Start with `src/hud/speedo.cpp`-sized things, not with `src/physics`. Look an address up in `config/symbols.csv`; ideas about how the game is built are in
 [research/game-architecture.md](research/game-architecture.md).
 
 ## Things that look odd
@@ -35,7 +35,7 @@ Start with `src/hud/speedometer`-sized things, not with `src/physics`. Look an a
 |---|---|
 | `// FUNCTION: 0x000d6d20` | the function's address in the game. Tools read this line, and the symbol that may follow it: never change it |
 | `// 0x004080D8` behind a global, `// +0x44` behind a member | its address, or its offset in the object. Tools and people look things up by it: keep it |
-| `Func_D6D20`, `g_flag567820`, `m_1c`, `C_vt_003AB4D0`, `Slot3` | nobody has worked out what this is. The number is its address, its offset, or its virtual slot |
+| `Func_D6D20`, `g_567820`, `m_1c`, `Slot3` | nobody has worked out what this is. The number is its address, its offset, or its virtual slot |
 | `CONV_STACK(x)`, `CONV_EXPOSE(x)`, `MATCH_VOLATILE`, `LOOP_UNROTATED()` | no effect on what the game does. They make the compiler choose the same registers as in 2004 (`include/core/conv.h`) |
 | `extern inline`, `__forceinline` on a helper | says whether the game has a separate copy of it. Do not tidy it away |
 | `ONLY-MATCHING` in a comment | an unnatural form that is the only one found that gives the right bytes |

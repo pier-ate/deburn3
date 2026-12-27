@@ -45,11 +45,11 @@ tool, not the linker, puts much of the data at its address.
 | Check | Files where it finds nothing |
 |---|---|
 | The file is named after what is in it | 1,248 of 1,261 (98.9%) |
-| No functions, classes or globals named by address | 757 of 1,261 (60.0%) |
-| No fields named by offset | 740 of 1,261 (58.6%) |
+| No functions, classes or globals named by address | 951 of 1,261 (75.4%) |
+| No fields named by offset | 801 of 1,261 (63.5%) |
 | No memory read through a cast and a number | 1,036 of 1,261 (82.1%) |
-| No matching diary in the comments | 1,165 of 1,261 (92.3%) |
-| **All five** | **576 of 1,261 (45.6%)** |
+| No matching diary in the comments | 1,166 of 1,261 (92.4%) |
+| **All five** | **656 of 1,261 (52.0%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
