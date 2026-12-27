@@ -228,7 +228,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     tableSelect->Raw<int>(0x14) = 0;
     CB3BuddyReadMailComponent *buddyReadMail = &mgr->m_buddyReadMail;
     FeRegisterWidget(buddyReadMail, 3);
-    buddyReadMail->m_30 = 0;
+    buddyReadMail->m_panel = 0;
     CB3BuddyDisplayComponent *buddyDisplay = &mgr->m_buddyDisplay;
     FeRegisterWidget(buddyDisplay, 3);
     buddyDisplay->m_panel = 0;
@@ -403,7 +403,7 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
         opponentResult = (char *)&g_raceState.racerPool[1] + 0x16D0;
         if (!block->m_teams) {
             int myScore = g_localCrashScore;
-            int theirScore = g_raceState.racerPool[1].progress.score;
+            int theirScore = g_raceState.racerPool[1].progress.finalScore.crashTotal;
             if (myScore > theirScore) {
                 block->m_wins[0] = 1;
                 block->m_wins[1] = 0;
@@ -432,7 +432,7 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
             FillOnlineTeamResult(block);
         }
     } else {
-        int theirScore = *(int *)(opponentResult + 0x98);   // the same as progress.score
+        int theirScore = *(int *)(opponentResult + 0x98);   // the same as finalScore.crashTotal
         if (g_localCrashScore > theirScore)
             block->m_titleStyle = 0xB;
         else

@@ -556,14 +556,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 13: {
         if (breakerFlag) {
             if (arg)
-                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.score, false);
+                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, false);
             if (extra)
                 g_helpBar.SetAmount(g_localCrashScore, true);
         } else {
             if (arg)
                 g_helpBar.SetAmount(g_localCrashScore, false);
             if (g_game.Is390() && extra)
-                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.score, true);
+                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, true);
         }
         CFeTallyObj *t = TallyOf(w);
         TallySetParent(t, t->m_layerW);
@@ -646,7 +646,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     case 20:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
-        TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.score);
+        TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.finalScore.crashTotal);
         return;
     default:
         return;
