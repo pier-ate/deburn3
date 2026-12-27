@@ -1,0 +1,20 @@
+# mn4: names of the front-end widgets (second reading)
+
+Lists: `build/names/mn4.csv` (136 rows: 69 members, 16 methods, 1 function, 50 globals) and `build/names/mn4_drop.csv` (13 rows of mn1 to leave out, each with its reason; 12 have a replacement in mn4.csv). Checked by `build/names/mn4b_check.py`: old name declared in its scope, new name unused in class, bases, heirs, methods and in mn1-mn3 / mn5. Not compiled or applied. All mn1 widget rows were read against the code; the rest is right. Evidence that is wrong there though the name is right: `MoveCursorLeft/Right` move the text cursor, `BuildEventSlots` / `UpdateEventSlots` make the map's two slots, not the list.
+Of about 430 offset-style members and methods in the widget structs, mn1 has 189, this list 80, 87 are `char` padding or blobs (below) and about 75 stay (`build/names/mn4b_count.py`). mn3 names `0x419B90`, `0x41A360`, `0x4131C0`, `0x4131C8`, so they are not here; `0x4131C0` (144, 108) is the size of the junction's movie window rather than of an entry.
+
+## Raw offsets that should be members (class: offset, type)
+- CB3PostEventComponent: split `m_140[34]` = value texts[8], "+n" texts[8] (+0x160), int old values[8] (+0x180), int new values[8] (+0x1A0), s8 places[8] (+0x1C0); split `m_1c8` = s8 row types[8], bar kinds[8], short tags[8][2] (+0x1D8), +0x1F8 scan position, +0x1F9 row to move, +0x1FA player's row, +0x1FB raised, +0x1FC start pulse over, +0x1FD count first, +0x1FE next-car row, int +0x200 summary mode, bool +0x204 finished. `m_13c` is a float.
+- CB3SatNavComponent: CVec2 +0x10 start scale, +0x18 zoom scale, +0x20 zoom offset, +0x28 cursor; sprites +0x30[4] cross lines, CPickSlot +0x40 / +0x80, +0x164[6] map tiles, +0x18C[12] / +0x1C0[12] icons / captions, +0x1BC flash, +0x1F0[5] track points, +0x204[4] intro pictures, +0x214 black, +0x228 root, +0x22C SUiPanel *outline, +0x230..+0x248 list sprites, +0x24C list node; int +0x21C intro phase; float +0x28C blink; bool +0x290 outline changed; SUiItemList +0x294; int +0x300 shown event; int[] +0x304 entries [12] per location; int[28] +0x71C unlocked, +0x78C entries, +0x7FC gold, +0x86C with a car to win; float +0x704 state time, +0x708 slot time; text +0x8EC.
+- CB3HeadingComponent: +0x1C float slide, +0x20 pending text, +0x24 short pending id (0xF90 none), +0x26 s8 style, +0x27 / +0x28 bool medal to draw / rolling.
+- CB3PromptsComponent: +0x10 u64 mask, +0x18 flag-box flags, +0x1C[11] / +0x48[11] texts / buttons, +0x74[5] / +0x88[5] the same, +0x9C / +0xA0 flag-box text / box, +0xA4 icon, +0xA8 float slide, +0xAC hidden.
+- CB3CarouselComponent: +0x1EC[4] pictures, +0x1FC[4] locks, +0x20C panel, +0x210 bar, +0x214 node, +0x218 / +0x21C names, +0x220..+0x22C arrows, +0x24C int second count, +0x260 int single car (-1 all), +0x264 / +0x265 bool.
+- CB3HelpBarComponent, the scrolling list, tabs, message boxes, aftermath, globe and background are used through view structs or `Raw` as well; the views (SHelpBarView, SPromptBarView, SStatView, C518Data, C558Data) show the fields and could become the classes' own.
+
+## Wrong types and names
+- Declared void * or int but CFeSpriteDef *: CFeItem480, CB3TableComponent `m_0c`, `CPickSlot::m_08`, CFeRowItem `m_08`, `g_fe4A1D50` / `58`, CB3VOptionsSelectComponent `m_A4`, `m_A8`, `m_D0`, `m_D4`, `m_D8`. CB3SatNavComponent `m_8e5` is a signed char.
+- One address, two names: `g_fe_39F530` = `g_trackSideTable`; the `g_feScr_*` macros of heading.cpp are members of `g_screenMgr`; CPromptTextView is declared in four files.
+- Misleading: `CB3BackgroundComponent::Update` lays the pattern, `CB3AftermathComponent::GetCount` returns a texture, `CFeShowCar::flag` is the car's colour, vselect's item `enabled` means greyed out.
+
+## Unknown
+CB3SatNavComponent `m_258`, `m_260`; CFeFlashParams `m_20` (an id that nothing reads); CB3BackgroundComponent `m_68`, C558Data `m_60` (only cleared); CB3TableComponent `m_3c`; CB3ProgressComponent `m_e`; CB3CarViewComponent `m_0c`; CB3PromptsComponent `Func_D4180` (text 0x14, button 5); `g_fe4A1D68` (only cleared); CFeSpriteDef `m_28`, `m_2C` differ by draw callback.
