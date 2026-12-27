@@ -36,6 +36,7 @@ Start with `src/hud/speedo.cpp`-sized things, not with `src/physics`. Look an ad
 | `// FUNCTION: 0x000d6d20` | the function's address in the game. Tools read this line, and the symbol that may follow it: never change it |
 | `// 0x004080D8` behind a global, `// +0x44` behind a member | its address, or its offset in the object. Tools and people look things up by it: keep it |
 | `Func_D6D20`, `g_567820`, `m_1c`, `Slot3` | nobody has worked out what this is. The number is its address, its offset, or its virtual slot |
+| `kDegToRad`, `kTenth`, `k500` beside `krDegToRad`, `krTenth` | macros for the constants named by address (`g_k3A1248`), at the end of `include/core/rdataconst.h`: the game reads this very object. Use them, not the bare name; a `kr` constant or a plain number is another object and gives other code |
 | `CONV_STACK(x)`, `CONV_EXPOSE(x)`, `MATCH_VOLATILE`, `LOOP_UNROTATED()` | no effect on what the game does. They make the compiler choose the same registers as in 2004 (`include/core/conv.h`) |
 | `extern inline`, `__forceinline` on a helper | says whether the game has a separate copy of it. Do not tidy it away |
 | `ONLY-MATCHING` in a comment | an unnatural form that is the only one found that gives the right bytes |
