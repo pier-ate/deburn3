@@ -45,18 +45,18 @@ static RwUInt32 QuantDepth = 6;
 
 #define RwRGBARealScaleMacro(o, a, scale)       \
     do {                                        \
-        (o)->red = (a)->red * (scale);          \
-        (o)->green = (a)->green * (scale);      \
-        (o)->blue = (a)->blue * (scale);        \
-        (o)->alpha = (a)->alpha * (scale);      \
+        (o)->red = ((a)->red * (scale));        \
+        (o)->green = ((a)->green * (scale));    \
+        (o)->blue = ((a)->blue * (scale));      \
+        (o)->alpha = ((a)->alpha * (scale));    \
     } while (0)
 
 #define RwRGBARealAddMacro(o, a, b)             \
     do {                                        \
-        (o)->red = (a)->red + (b)->red;         \
-        (o)->green = (a)->green + (b)->green;   \
-        (o)->blue = (a)->blue + (b)->blue;      \
-        (o)->alpha = (a)->alpha + (b)->alpha;   \
+        (o)->red = ((a)->red + (b)->red);       \
+        (o)->green = ((a)->green + (b)->green); \
+        (o)->blue = ((a)->blue + (b)->blue);    \
+        (o)->alpha = ((a)->alpha + (b)->alpha); \
     } while (0)
 
 #define RwRGBARealSubMacro(o, a, b)             \
@@ -96,7 +96,7 @@ static __inline void LeafAddPixel(LeafNode *leaf, const RwRGBA *color, RwReal we
     RwRGBARealFromRwRGBAMacro(&realColor, &offset);
     ToMatchSpace(&realColor);
 
-    leaf->weight = weight + leaf->weight;
+    leaf->weight += weight;
     leaf->variance += weight * RwRGBARealLengthSq(&realColor);
     RwRGBARealScaleMacro(&realColor, &realColor, weight);
     RwRGBARealAddMacro(&leaf->ac, &realColor, &leaf->ac);
@@ -225,11 +225,11 @@ static OctNode *AllocateToLeaf(rwPalQuant *pq, OctNode *root, OctantMap octants,
     return AllocateToLeaf(pq, root->Branch.dir[octants & 15], octants >> 4, depth - 1);
 }
 
+/* shift is not used, in 3.7 neither; without it the first of the two loops adds leaf->weight and weight in the other order */
 // FUNCTION: 0x001E90C0
-// NONMATCHING: 33 rows, 1005 bytes for 1017: the sums at the end of LeafAddPixel: the game reads weight first, then leaf->weight, and loads
-// ac.blue and ac.alpha before it adds. Tried: both orders of the sums, and += (all 33 rows) (rw2a)
 void RwPalQuantAddImage(rwPalQuant *pq, RwImage *img, RwReal weight)
 {
+    RwInt32  shift = 8 - QuantDepth;
     RwInt32  stride = img->stride;
     RwUInt8 *pixels = img->cpPixels;
     RwRGBA  *palette = img->palette;
@@ -583,8 +583,6 @@ static RwUInt8 GetIndex(OctNode *root, OctantMap octants, RwInt32 depth)
 
 /* returns the number of colours used */
 // FUNCTION: 0x001E9E60
-// NONMATCHING: 4 rows, 1211 bytes for 1212: the last RepresentativeColor inlined here: the game loads ac.green and multiplies it by
-// 1 / weight, ours copies 1 / weight and multiplies that. Nothing tried yet (rw2a)
 RwInt32 RwPalQuantResolvePalette(RwRGBA *palette, RwInt32 maxcols, rwPalQuant *pq)
 {
     RwInt32 numcols, uniquecols;
@@ -655,14 +653,11 @@ RwInt32 RwPalQuantResolvePalette(RwRGBA *palette, RwInt32 maxcols, rwPalQuant *p
 
 /* the image's pixels as palette entries; dstPacked: two pixels of 4 bits in each byte, else one */
 // FUNCTION: 0x001EA320
-// NONMATCHING: 261 rows, 1163 bytes for 1148: the game reads QuantDepth again for every pixel, here it is read once in front of the loops. A
-// public QuantDepth is read again too, but spoils RwPalQuantAddImage (115 rows) and RwPalQuantResolvePalette (140 rows) (rw2a)
 void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdepth, RwBool dstPacked, rwPalQuant *pq, RwImage *img)
 {
     RwUInt32  width, x, height;
     RwUInt32  stride = img->stride;
     RwUInt8  *pixels = img->cpPixels;
-    RwRGBA   *palette;
     RwUInt8  *dst;
     RwUInt8   index;
     OctantMap octants;
@@ -670,8 +665,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
     if ((dstdepth == 4) && (dstPacked == TRUE)) {
         switch (img->depth) {
             case 4:
-            case 8:
-                palette = img->palette;
+            case 8: {
+                RwRGBA *palette = img->palette;
+
                 height = img->height;
                 while (height--) {
                     RwUInt8 *src = pixels;
@@ -679,7 +675,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dst = dstpixels;
                     width = img->width;
                     for (x = 0; x < width; x++) {
-                        octants = GetOctAdr(&palette[*src++]);
+                        RwRGBA *color = &palette[*src++];
+
+                        octants = GetOctAdr(color);
                         index = GetIndex(pq->root, octants, QuantDepth);
                         if (x & 1) {
                             *dst &= 0x0F;
@@ -694,6 +692,7 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dstpixels += dststride;
                 }
                 break;
+            }
 
             case 32:
                 height = img->height;
@@ -703,7 +702,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dst = dstpixels;
                     width = img->width;
                     for (x = 0; x < width; x++) {
-                        octants = GetOctAdr(src++);
+                        RwRGBA *color = src++;
+
+                        octants = GetOctAdr(color);
                         index = GetIndex(pq->root, octants, QuantDepth);
                         if (x & 1) {
                             *dst &= 0x0F;
@@ -722,8 +723,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
     } else {
         switch (img->depth) {
             case 4:
-            case 8:
-                palette = img->palette;
+            case 8: {
+                RwRGBA *palette = img->palette;
+
                 height = img->height;
                 while (height--) {
                     RwUInt8 *src = pixels;
@@ -731,7 +733,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dst = dstpixels;
                     width = img->width;
                     while (width--) {
-                        octants = GetOctAdr(&palette[*src++]);
+                        RwRGBA *color = &palette[*src++];
+
+                        octants = GetOctAdr(color);
                         index = GetIndex(pq->root, octants, QuantDepth);
                         *dst++ = index;
                     }
@@ -739,6 +743,7 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dstpixels += dststride;
                 }
                 break;
+            }
 
             case 32:
                 height = img->height;
@@ -748,7 +753,9 @@ void RwPalQuantMatchImage(RwUInt8 *dstpixels, RwInt32 dststride, RwInt32 dstdept
                     dst = dstpixels;
                     width = img->width;
                     while (width--) {
-                        octants = GetOctAdr(src++);
+                        RwRGBA *color = src++;
+
+                        octants = GetOctAdr(color);
                         index = GetIndex(pq->root, octants, QuantDepth);
                         *dst++ = index;
                     }

@@ -419,7 +419,7 @@ is a folded `return 1` or a wrong name.
 ## Into the final link
 
 `python tools/rwlink.py` links every complete file of `src/renderware/` into a copy of the game; the result has the original's SHA-1. There
-is no list of files: a file finished later joins by itself. What is not one of these objects is still copied from the XBE.
+is no list of files: a file finished later joins by itself, of Graphics as of Audio. What is not one of these objects is still copied from the XBE.
 
 How an object finds its place, and what each step needs:
 
@@ -435,8 +435,10 @@ How an object finds its place, and what each step needs:
    first copy has them, in a section that sorts last (`.rdata$z`).
 6. **Commons** (`int x;` in a public scope) stand at the end of .bss. The copy defines them and the object's common symbol joins it. Their
    order has not been studied; they hold no bytes of the file.
-7. **Folded functions.** The three `return code;` functions of `batkreg.c` are one function of RenderWare Audio in the game (`0x2087B0`). The copy
-   needs the compiler's checksum for that, and which of the equal functions stays is the outcome of a sort. With 48 of the game's in a row it is one of them.
+7. **Folded functions.** The three `return code;` functions of `batkreg.c` are one function of RenderWare Audio in the game (`0x2087B0`), and `HMalloc`
+   of `bamemory.c` is Audio's `0x1FEDE0`. Write `// EXTERN: 0x<address of the function that stayed>` above the body or the declaration; the tool checks
+   that the bytes agree. The linker folds equal functions too (`/OPT:ICF`), but which copy it keeps is the outcome of a sort. So the tool changes the
+   references in a copy of the object to the function that stayed; nothing uses ours then and `/OPT:REF` drops it.
 8. **`$Id` strings.** Write `static const char rcsid[] = "@@(#)$Id: .. $";`: the compiler keeps it although nothing reads it (without `const` it
    lands in .data). The number of `@` differs from file to file. From 64 bytes on the compiler aligns it to 8.
 9. **.bss** begins on the largest alignment that any object asks for (8 since `xbrendst.c`), so the copy's part begins there too.
@@ -494,6 +496,63 @@ Rules that decided matches:
 Mistakes of the original that a port should know: `_rwaBufferRingAdd` (`0x202310`) writes through NULL when the ring is full; `_rwaStrnicmp`
 (`0x1FE420`) compares the second string with another condition than the first, so digits differ; the begin- and end-frame functions return an
 unset value for a class without such a function.
+
+## Rules from the Xbox device and voice (rwaE)
+
+`audio/xbox/`: `rwadevice.c`, `rwaeffectparam.c`, `rwaplatform.c`, `rwaifxboxdevice.c` and `rwaifxboxvoice.c` match in full, `rwavoice.c` in 84 of
+87 functions. The flags are those of the rest of the library, `/O2 /Ob1 /G6`. `rwavoice.h` includes the XDK's own `dsound.h`.
+
+- **How often a parameter is used decides its register.** `VoicePan` (`0x20B8F0`) had 177 wrong rows and no order of the parameters helped (about
+  1,200 tried). Its last two `switch` cases end in the same four stores; written in both cases instead of once behind the `switch`, all registers
+  were right. The compiler merges the copies, so the code does not show them.
+- **Order of the parameters of a static function:** it decides which of them stay on the stack, and it moves the registers of the others too
+  (`0x20B8F0`, `0x20B610`: `frontLeft` comes in EAX only behind `centre`). Settle the number of uses first, then the order.
+- **Absolute value by hand:** `x >= 0 ? x : -x` gives `test ah, 1 / je`, `x < 0 ? -x : x` gives `test ah, 5 / jp` (`0x20B8F0`).
+- **A local with `= 0` whose address is passed:** the store stands where the declaration stands. In `if (buffer) { DWORD status = 0; .. }` it comes
+  behind the test (`VoiceStop`, `0x20B590`).
+- **Setters in line** (`VoiceConstruct`, `0x20CA50`): each one is a block with its own pointers, from the object to its data and back:
+  `RwaVoiceData *_data = &(v)->voice; RwaVoice *_v = (RwaVoice *)((RwUInt8 *)_data - offsetof(RwaVoice, voice));`, the value stored through `_v`, the
+  flag set through `_data`. Then every setter loads and stores the flags. With the object's pointer alone the stores of the flags merge; with the data pointer alone
+  the values are addressed from the wrong register.
+- **A test behind a search loop that is jumped over from inside the loop:** the search is an inline function that returns TRUE or FALSE (`0x20B4B0`).
+- **Where the failure block stands:** `if (SUCCEEDED(..)) { .. } else { fail; return; }` puts it at the end, `if (FAILED(..)) { fail; return; }` in line
+  (`0x20BEB0`).
+- **An address kept in a register through a whole function** goes away when the later accesses are in an inline function that takes the inner
+  structure (`0x20A540`).
+- **Unused `switch` cases keep their jump table** if they set a local, even one nobody reads (`0x20AF70`).
+- **`volatile` device flags:** `RwaDeviceData.flags` is loaded, changed and stored back everywhere, where a plain member gives `or [mem]`. The
+  voice's flags are not volatile.
+- **Float constants:** `static const float` scalars are read from memory, elements of a constant array or structure are folded into literals. `x / c` becomes
+  a product with a new literal. `(a / c) * k` is one product, `((RwReal)(a / c)) * k` two. `c > x` loads the constant first, `x < c` loads x first (`0x20B8F0`).
+
+Traps in the tools: `rwvary.py` and copies outside `audio/` do not get the library's flags, so the copy needs the line
+`// RWMATCH-FLAGS: /O2 /Ob1 /G6`; a choice that ends in `}` must be written `} }}`; a `#define` between `// FUNCTION:` and the function hides it.
+`push 0x3C3E00` at `0x22F73` is a number that looks like an address of this library (`xboxDeviceSetTable`): `rwlink.py` refuses
+`rwaifxboxdevice.c` for it.
+
+**DirectSound names.** The linker folded equal DirectSound functions, so one address has several names and the names in the library hits are often the wrong
+ones. The pseudo-C has the right ones. As called here:
+
+| Address | Function | Address | Function |
+|---|---|---|---|
+| `0x2F4217` | Buffer Release | `0x2F422D` | DirectSoundUseLightHRTF |
+| `0x2F5500` | GetSpeakerConfig | `0x2F551C` | DownloadEffectsImage |
+| `0x2F5543` | GetEffectData | `0x2F556A` | SetEffectData |
+| `0x2F5594` | CommitEffectData | `0x2F55AC` | EnableHeadphones |
+| `0x2F55E8` | GetOutputLevels | `0x2F5620` | Buffer SetVolume |
+| `0x2F563C` | Buffer SetHeadroom | `0x2F5658` | Buffer SetMixBinVolumes |
+| `0x2F5674` | Buffer Play | `0x2F56B0` | Buffer StopEx |
+| `0x2F56D4` | Buffer SetLoopRegion | `0x2F56F4` | Buffer GetStatus |
+| `0x2F5710` | Buffer GetCurrentPosition | `0x2F5730` | Buffer SetCurrentPosition |
+| `0x2F6038` | Buffer SetFrequency | `0x2F6054` | Buffer SetOutputBuffer |
+| `0x2F6070` | Buffer SetMixBins | `0x2F608C` | Buffer SetAllParameters |
+| `0x2F60AC` | Buffer SetRolloffCurve | `0x2F60D0` | Buffer SetI3DL2Source |
+| `0x2F60F0` | Buffer SetPlayRegion | `0x2F6734` | Buffer SetFormat |
+| `0x2F6750` | Buffer SetBufferData | `0x2F7128` | CreateSoundBuffer |
+| `0x2F714C` | SetDistanceFactor | `0x2F7170` | SetDopplerFactor |
+| `0x2F7194` | SetOrientation | `0x2F71DE` | SetPosition |
+| `0x2F7213` | SetRolloffFactor | `0x2F7237` | SetVelocity |
+| `0x2F726C` | SetI3DL2Listener | | |
 
 ## The rest, in four packages
 

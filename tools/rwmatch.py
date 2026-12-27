@@ -268,7 +268,7 @@ class File:
         mask = set(k for o in rel for k in range(o, o + 4))
         tail = read(va + len(body), 1)
         r["bytes_ok"] = len(g) == len(body) and all(k in mask or g[k] == body[k] for k in range(len(body))) and \
-            (tail == b"\xcc" or (va + len(body)) % 16 == 0 or not tail)
+            (tail == b"\xcc" or (va + len(body)) % 16 == 0 or not tail or any(va + len(body) == hi for _lo, hi in RANGES))
         if r["bytes_ok"]:
             for o, (sy, ty) in sorted(rel.items()):
                 t = self.target(va, y, o, sy, ty, body, g)

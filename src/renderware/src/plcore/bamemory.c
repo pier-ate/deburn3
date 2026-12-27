@@ -126,9 +126,8 @@ static __inline RwUInt32 SumBitmap(const RwUInt8 *bitmap, RwUInt32 size)
     return sum;
 }
 
+/* bitmap is set behind byte: base and index of bitmap[byte] follow the order in which the two get their values */
 // FUNCTION: 0x001E0B40
-// NONMATCHING: 2 rows, base and index of bitmap[byte] change places (the game [esi + edx + 8], ours [edx + esi + 8]); 450
-// spellings of the statement tried with tools/rwvary.py
 RwFreeList *_rwFreeListFreeReal(RwFreeList *fl, void *pData)
 {
     RwUInt32  bitmapSize = fl->heapSize;
@@ -136,13 +135,13 @@ RwFreeList *_rwFreeListFreeReal(RwFreeList *fl, void *pData)
     RwLLLink *cur;
 
     for (cur = rwLLLinkGetNext(end); cur != end; cur = rwLLLinkGetNext(cur)) {
-        RwUInt8 *bitmap = (RwUInt8 *)(cur + 1);
-        RwUInt32 first = (RwUInt32)&bitmap[bitmapSize];
+        RwUInt32 first = (RwUInt32)(cur + 1) + bitmapSize;
 
         if ((RwUInt32)pData >= first && (RwUInt32)pData <= first + fl->entriesPerBlock * fl->entrySize) {
             RwUInt32 index = ((RwUInt32)pData - first) / fl->entrySize;
             RwUInt32 byte = index >> 3;
             RwUInt32 bit = index - (byte << 3);
+            RwUInt8 *bitmap = (RwUInt8 *)(cur + 1);
 
             bitmap[byte] = (RwUInt8)(bitmap[byte] & ~(0x80 >> bit));
             if (fl->flags & rwFREELISTFLAGFREEBLOCKS) {
@@ -234,21 +233,21 @@ RwInt32 RwFreeListPurgeAllFreeLists(void)
     return freed;
 }
 
-/* the linker kept RenderWare Audio's equal function for this one */
-// FUNCTION: 0x001FEDE0
-static void *MallocNoHint(size_t size, RwUInt32 hint)
+/* the C library's functions behind the interface with a hint (names as in 3.7); the linker kept RenderWare Audio's equal function for this one */
+// EXTERN: 0x001FEDE0
+static void *HMalloc(size_t size, RwUInt32 hint)
 {
     return malloc(size);
 }
 
 // FUNCTION: 0x001E0DC0
-static void *ReallocNoHint(void *mem, size_t newSize, RwUInt32 hint)
+static void *HRealloc(void *mem, size_t newSize, RwUInt32 hint)
 {
     return realloc(mem, newSize);
 }
 
 // FUNCTION: 0x001E0DE0
-static void *CallocNoHint(size_t numObj, size_t sizeObj, RwUInt32 hint)
+static void *HCalloc(size_t numObj, size_t sizeObj, RwUInt32 hint)
 {
     return calloc(numObj, sizeObj);
 }
@@ -365,10 +364,10 @@ RwBool _rwMemoryOpen(const RwMemoryFunctions *memFuncs)
     if (memFuncs) {
         RWSRCGLOBAL(memoryFuncs) = *memFuncs;
     } else {
-        RWSRCGLOBAL(memoryFuncs).rwmalloc = MallocNoHint;
+        RWSRCGLOBAL(memoryFuncs).rwmalloc = HMalloc;
         RWSRCGLOBAL(memoryFuncs).rwfree = free;
-        RWSRCGLOBAL(memoryFuncs).rwrealloc = ReallocNoHint;
-        RWSRCGLOBAL(memoryFuncs).rwcalloc = CallocNoHint;
+        RWSRCGLOBAL(memoryFuncs).rwrealloc = HRealloc;
+        RWSRCGLOBAL(memoryFuncs).rwcalloc = HCalloc;
     }
     return TRUE;
 }

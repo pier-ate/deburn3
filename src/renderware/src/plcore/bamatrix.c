@@ -50,20 +50,18 @@ static void MatrixMultiply(RwMatrix *dstMat, const RwMatrix *matA, const RwMatri
 }
 
 /*
- * the cofactors through the determinant; a determinant of zero counts as one. The brackets are the best of about 80,000 spellings of
- * factors, sums and brackets in seven searches with tools/rwbatch.py (rw2a); some of the spellings were in more than one search.
+ * the cofactors through the determinant; a determinant of zero counts as one. Every product has its factors in the order of the rows
+ * (right, up, at). The brackets around single products count: one more or less changes the order of the factors in a later statement.
  */
 // FUNCTION: 0x001E0130
-// NONMATCHING: 5 rows, 561 bytes for 560: two products with right.y (by up.x, and by recip) take their factors in the other order. Exchanging
-// the factors in the source changes nothing
 static RwMatrix *MatrixInvertGeneric(RwMatrix *matrixOut, const RwMatrix *matrixIn)
 {
     RwSplitBits determinant;
     RwReal      recip;
 
-    matrixOut->right.x = (matrixIn->up.y * matrixIn->at.z - (matrixIn->at.y * matrixIn->up.z));
-    matrixOut->right.y = -((matrixIn->right.y * matrixIn->at.z - (matrixIn->at.y * matrixIn->right.z)));
-    matrixOut->right.z = (matrixIn->right.y * matrixIn->up.z - (matrixIn->up.y * matrixIn->right.z));
+    matrixOut->right.x = (matrixIn->up.y * matrixIn->at.z - matrixIn->up.z * matrixIn->at.y);
+    matrixOut->right.y = -(matrixIn->right.y * matrixIn->at.z - matrixIn->right.z * matrixIn->at.y);
+    matrixOut->right.z = (matrixIn->right.y * matrixIn->up.z - matrixIn->right.z * matrixIn->up.y);
     determinant.nReal = (matrixOut->right.x * matrixIn->right.x) + matrixOut->right.y * matrixIn->up.x +
                         (matrixOut->right.z * matrixIn->at.x);
     recip = 1.0f;
@@ -73,18 +71,18 @@ static RwMatrix *MatrixInvertGeneric(RwMatrix *matrixOut, const RwMatrix *matrix
     matrixOut->right.x *= recip;
     matrixOut->right.y *= recip;
     matrixOut->right.z *= recip;
-    matrixOut->up.x = -((((matrixIn->up.x * matrixIn->at.z) - (matrixIn->at.x * matrixIn->up.z))) * recip);
-    matrixOut->up.y = ((((matrixIn->right.x * matrixIn->at.z) - (matrixIn->at.x * matrixIn->right.z))) * recip);
-    matrixOut->up.z = -((((matrixIn->right.x * matrixIn->up.z) - (matrixIn->up.x * matrixIn->right.z))) * recip);
-    matrixOut->at.x = ((((matrixIn->up.x * matrixIn->at.y) - (matrixIn->at.x * matrixIn->up.y))) * recip);
-    matrixOut->at.y = -((((matrixIn->right.x * matrixIn->at.y) - (matrixIn->at.x * matrixIn->right.y))) * recip);
-    matrixOut->at.z = ((((matrixIn->right.x * matrixIn->up.y) - (matrixIn->up.x * matrixIn->right.y))) * recip);
-    matrixOut->pos.x = -(matrixIn->pos.x * matrixOut->right.x + matrixIn->pos.y * matrixOut->up.x +
+    matrixOut->up.x = -(((matrixIn->up.x * matrixIn->at.z) - (matrixIn->up.z * matrixIn->at.x)) * recip);
+    matrixOut->up.y = ((matrixIn->right.x * matrixIn->at.z - matrixIn->right.z * matrixIn->at.x) * recip);
+    matrixOut->up.z = -((matrixIn->right.x * matrixIn->up.z - matrixIn->right.z * matrixIn->up.x) * recip);
+    matrixOut->at.x = ((matrixIn->up.x * matrixIn->at.y - matrixIn->up.y * matrixIn->at.x) * recip);
+    matrixOut->at.y = -(((matrixIn->right.x * matrixIn->at.y) - matrixIn->right.y * matrixIn->at.x) * recip);
+    matrixOut->at.z = ((matrixIn->right.x * matrixIn->up.y - matrixIn->right.y * matrixIn->up.x) * recip);
+    matrixOut->pos.x = -((matrixIn->pos.x * matrixOut->right.x + matrixIn->pos.y * matrixOut->up.x) +
                          matrixIn->pos.z * matrixOut->at.x);
-    matrixOut->pos.y = -((matrixIn->pos.x * matrixOut->right.y) + (matrixIn->pos.y * matrixOut->up.y) +
-                         (matrixIn->pos.z * matrixOut->at.y));
+    matrixOut->pos.y = -(matrixIn->pos.x * matrixOut->right.y + matrixIn->pos.y * matrixOut->up.y +
+                         matrixIn->pos.z * matrixOut->at.y);
     matrixOut->pos.z = -((matrixIn->pos.x * matrixOut->right.z) + matrixIn->pos.y * matrixOut->up.z +
-                         (matrixIn->pos.z * matrixOut->at.z));
+                         matrixIn->pos.z * matrixOut->at.z);
     matrixOut->flags = 0;
     return matrixOut;
 }
@@ -129,7 +127,7 @@ RwReal _rwMatrixIdentityError(const RwMatrix *matrix)
     RwReal       atZ = (at->z - 1.0f);
 
     return (rightX * rightX + right->y * right->y + right->z * right->z) + (up->x * up->x + upY * upY + up->z * up->z) +
-           (at->x * at->x + at->y * at->y + atZ * atZ) + RwV3dDotProductMacro(pos, pos);
+           (at->x * at->x + at->y * at->y + atZ * atZ) + (pos->x * pos->x + pos->y * pos->y + pos->z * pos->z);
 }
 
 // FUNCTION: 0x001E04A0

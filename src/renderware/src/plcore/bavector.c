@@ -66,12 +66,15 @@ static RwModuleInfo vectorModule;
         (out)->z = (matrix)->at.z * _scale + _sum.z;                \
     } while (0)
 
-/* the steps of the loops below; as functions with the scale by value, which gives other code than the macros above */
+/*
+ * the steps of the loops below; as functions with the scale by value, which gives other code than the macros above. The brackets
+ * around two of the products count: without them the compiler takes the factors of all later products in the other order.
+ */
 static __inline void VectorScale(RwV3d *out, const RwV3d *in, RwReal scale)
 {
-    out->x = in->x * scale;
+    out->x = (in->x * scale);
     out->y = in->y * scale;
-    out->z = in->z * scale;
+    out->z = (in->z * scale);
 }
 
 static __inline void VectorIncrementScaled(RwV3d *out, const RwV3d *in, RwReal scale)
@@ -108,24 +111,26 @@ static __inline void MultPoint(RwV3d *out, const RwV3d *in, const RwMatrix *matr
     VectorLastPoint(out, &matrix->at, in->z, &sum, &matrix->pos);
 }
 
+/* with a local for the scale, unlike MultPoint: that too decides the order of the factors */
 static __inline void MultVector(RwV3d *out, const RwV3d *in, const RwMatrix *matrix)
 {
-    RwV3d sum;
+    RwV3d  sum;
+    RwReal scale;
 
-    VectorScale(&sum, &matrix->right, in->x);
-    VectorIncrementScaled(&sum, &matrix->up, in->y);
-    VectorLastVector(out, &matrix->at, in->z, &sum);
+    scale = in->x;
+    VectorScale(&sum, &matrix->right, scale);
+    scale = in->y;
+    VectorIncrementScaled(&sum, &matrix->up, scale);
+    scale = in->z;
+    VectorLastVector(out, &matrix->at, scale, &sum);
 }
 
 // FUNCTION: 0x001DB2C0
-// NONMATCHING: 9 rows, the loop's control: four points a turn and a loop for the rest are the same, the counter is prepared otherwise.
-// `while (--numPoints >= 0)` gives the game's control, but then the sums take other registers (81 rows at best in 12,549 variants of brackets
-// and orders, tools/rwbatch.py, rw2a)
 static RwV3d *VectorMultPoints(RwV3d *pointsOut, const RwV3d *pointsIn, RwInt32 numPoints, const RwMatrix *matrix)
 {
     RwV3d *result = pointsOut;
 
-    while (numPoints-- >= 1) {
+    while (--numPoints >= 0) {
         MultPoint(pointsOut, pointsIn, matrix);
         pointsOut++;
         pointsIn++;
@@ -141,13 +146,11 @@ static RwV3d *VectorMultPoint(RwV3d *pointOut, const RwV3d *pointIn, const RwMat
 }
 
 // FUNCTION: 0x001DB6D0
-// NONMATCHING: 22 rows, 736 bytes for 753: the loop's control as in VectorMultPoints, and products with other operand roles. 13 rows were
-// reached in tools/rwbatch.py with `numVectors-- > 0` and brackets in the last sum only (rw2a)
 static RwV3d *VectorMultVectors(RwV3d *vectorsOut, const RwV3d *vectorsIn, RwInt32 numVectors, const RwMatrix *matrix)
 {
     RwV3d *result = vectorsOut;
 
-    while (numVectors-- >= 1) {
+    while (--numVectors >= 0) {
         MultVector(vectorsOut, vectorsIn, matrix);
         vectorsOut++;
         vectorsIn++;
