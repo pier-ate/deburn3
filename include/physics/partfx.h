@@ -108,18 +108,47 @@ struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
     unsigned char kind;                 // +0x20
     char          pad21[0x0F];
 };
-struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; };
-struct SPartPoseDyn  { char pad00[0xF90]; float m_f90[32]; char pad1010[6]; unsigned char m_pointMask; };
-struct SPartSrc      { char pad00[0x168C]; CVec4 *m_168c; char pad1690[0x16B6 - 0x1690]; unsigned char m_16b6; };
+struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; char pad1AC[0xAC0 - 0x1AC]; int m_ac0; };
+struct SPartPoseDyn  { char pad00[0xF90]; float m_partWear[32]; char pad1010[6]; unsigned char m_pointMask; };
+struct SPartSrc
+{
+    char          pad00[0x0C];
+    signed char   m_numParts;           // +0x0C
+    char          pad0D[0xE80 - 0x0D];
+    CVec4         m_anchorA;            // +0xE80 the two ends of the car's length (SCarPartModel::anchorA/B)
+    CVec4         m_anchorB;            // +0xE90
+    char          padEA0[0x168C - 0xEA0];
+    CVec4        *m_168c;
+    char          pad1690[0x16B6 - 0x1690];
+    unsigned char m_16b6;
+};
 struct SPartOwner    { char pad00[0x40]; SPartSrc *m_model; };
 
-struct CPartDyn
+// How heavy the car counts in a hit: the divisor of the hit's strength (0x12FA40).
+enum EHitWeight
 {
-    char           pad00[0x10];
+    HIT_WEIGHT_CAR    = 0,
+    HIT_WEIGHT_LONG   = 1,              // longer than 5.5, or one of five cars named by id
+    HIT_WEIGHT_2      = 2,              // one car named by id
+    HIT_WEIGHT_3      = 3
+};
+
+struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
+{
+    char           pad00[8];
+    unsigned __int64 m_carId;           // +0x08
     SPartOwner    *m_owner;             // +0x10
     SPartPoseDyn  *m_pose;              // +0x14
     SPartModelDyn *m_model;             // +0x18
-    char           pad1C[0x80 - 0x1C];
+    struct CVehicle *m_car;             // +0x1C
+    char           pad20[4];
+    float          m_damageScale;       // +0x24
+    char           pad28[0x38 - 0x28];
+    int            m_weightClass;       // +0x38 EHitWeight
+    int            m_3C, m_40;          // +0x3C
+    char           pad44[2];
+    char           m_46;                // +0x46 set: hits count one and a half times
+    char           pad47[0x80 - 0x47];
     SPartHitSlot   m_hits[4];           // +0x80
     CVec4          m_hitPos;               // +0x140 (z = +0x148)
     float          m_hitDir[3];            // +0x150 (y = +0x154)
@@ -144,6 +173,8 @@ struct CPartDyn
     float          m_180;               // +0x180
     signed char    m_nearestPartA;               // +0x184 (part kind of the first pair member)
     signed char    m_nearestPartB;               // +0x185
+    char           pad186[2];
+    int            m_188;               // +0x188
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.
