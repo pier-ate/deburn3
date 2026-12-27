@@ -30,7 +30,7 @@ def progress():
     s, size = st["states"], st["size"]
     ours, lib, copied = s.get("done", 0), s.get("libdone", 0), s.get("copied", 0)
     rows = [
-        ("Game functions that match on their own", of(h["matched"], h["game_functions"])),
+        ("Game functions that match on their own", of(h["matched"], h["functions"])),
         ("Functions that match in the whole game (with start-up)", of(st["final"]["identical"], st["final"]["total"])),
         ("RenderWare functions that match", of(sum(1 for r in rw if r[4] == "MATCH"), len(rw))),
         ("The game's file, built from this source", f"{100 * ours / size:.1f}% of {size:,} bytes"),

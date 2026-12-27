@@ -20,6 +20,15 @@ The game plays the way it did on the Xbox, with PC options on top.
 ## Progress
 
 <!-- progress: written by tools/readmestatus.py -->
+| Measure | Burnout 3, Xbox, USA |
+|---|---|
+| Game functions that match on their own | 4,254 of 4,254 (100.0%) |
+| Functions that match in the whole game (with start-up) | 4,257 of 4,257 (100.0%) |
+| RenderWare functions that match | 1,376 of 1,376 (100.0%) |
+| The game's file, built from this source | 72.4% of 4,308,992 bytes |
+| The game's file, from the real Xbox libraries | 20.3% |
+| Still copied from the original | 271,627 bytes (6.3%) |
+| SHA-1 of the result | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
 ![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
@@ -33,6 +42,14 @@ tool, not the linker, puts much of the data at its address.
 ## Source quality
 
 <!-- quality: written by tools/readmestatus.py -->
+| Check | Files where it finds nothing |
+|---|---|
+| The file is named after what is in it | 633 of 1,261 (50.1%) |
+| No functions, classes or globals named by address | 679 of 1,261 (53.8%) |
+| No fields named by offset | 740 of 1,261 (58.6%) |
+| No memory read through a cast and a number | 1,036 of 1,261 (82.1%) |
+| No matching diary in the comments | 438 of 1,261 (34.7%) |
+| **All five** | **257 of 1,261 (20.3%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
