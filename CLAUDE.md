@@ -17,7 +17,7 @@ A **byte-identical (matching) decompilation** of Burnout 3: Takedown for the ori
 
 The eventual goal is a modified **Windows build with D3D12** (maybe Vulkan), built from the matched source. Write decompiled code to be readable, properly typed and portable within what matching allows, and keep Xbox-specific code identifiable.
 
-Scope is Criterion's game code, plus (since 2026-11-28, user decision) EA's online SDK `0x210710`–`0x2276E9` (DirtySock family: lobby, buddy, rank, NetConn, ProtoSSL/HTTP; 433 functions of plain C built WITHOUT `/GL` (`/O2 /Ob1 /G6`, ea1), in `src/eaonline/`, which `tools/srcsets.py` makes harness.py compile without /GL and the whole-program links leave out: the final link keeps the `b3ea.lib` blob for now), matched byte for byte before the PC port's online work (`docs/research/pc-port-online.md`). The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK) stays as code extracted from the XBE.
+Scope is Criterion's game code, plus (since 2026-11-28, user decision) EA's online SDK `0x210710`–`0x2276E9` (DirtySock family: lobby, buddy, rank, NetConn, ProtoSSL/HTTP; 433 functions of plain C built WITHOUT `/GL` (`/O2 /Ob1 /G6`, ea1), in `src/eaonline/`, which `tools/srcsets.py` makes harness.py compile without /GL and the whole-program links leave out: the final link keeps the `b3ea.lib` blob for now), matched byte for byte before the PC port's online work (`docs/research/pc-port-online.md`). The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK): since 2026-12-27 (user decision) its graphics half `0x1D7030`–`0x1F5000` is being decompiled in `src/renderware/` (plain C without `/GL`); this decompiled source is committed. RenderWare Audio `0x1F5000`–`0x20F9AE` and everything not yet matched stay as code extracted from the XBE.
 
 ## Decompiling
 
@@ -33,7 +33,7 @@ So a function's bytes depend on the whole program. A source file compiled on its
 
 ## Layout and untracked inputs
 
-None of these are in git (see `.gitignore`). Never commit them, or any game data, XDK files or RenderWare files.
+None of these are in git (see `.gitignore`). Never commit them, or any game data, XDK files or original RenderWare files (our decompiled `src/renderware/` is fine).
 - `*.iso`: the user's disc image, in the repo root.
 - `sdk/xdk5849/`: the XDK 5849 unpacked from its installer CAB, not installed.
   - Compiler and linker: `XDK/xbox/bin/vc71/{CL.Exe,Link.Exe}` (13.10.3077 / 7.10.3077).
