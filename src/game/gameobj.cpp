@@ -1154,7 +1154,7 @@ bool CB3Game::StartTask()
 }
 
 // FUNCTION: 0x00016ef0
-// Pause/resume bookkeeping: keeps the race clock's running latch in step with the race worldRunning, mirrors
+// Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
 void CB3Game::UpdatePreSimulation()

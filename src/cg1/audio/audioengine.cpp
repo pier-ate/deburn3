@@ -1831,7 +1831,7 @@ void CVoice::SetParams(const CSoundParams *params)
 }
 void PoolVoiceUpdate(CPoolVoice *voice);
 
-// FUNCTION: 0x001cc700 Update
+// FUNCTION: 0x001cc700 ?Update@CVoice@@
 // Per frame: sends pitch and volume of the voice to its sound object and runs its fade-out (d = seconds passed).
 void CVoice::Update(float d)
 {

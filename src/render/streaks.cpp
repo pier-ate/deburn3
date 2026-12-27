@@ -519,7 +519,7 @@ void CStreak::DrawList(CStreakList *list)
 
 // FUNCTION: 0x00035740
 // Sets up a streak (trail) effect from the definition table entry `defIndex`: allocates its two segment
-// lists, copies the colours (dimmed by 0.5, or 0.25 for brighter definitions) and the shape parameters, and
+// lists, copies the colours (times 0.5 if the definition is `brighter`, else 0.25) and the shape parameters, and
 // picks the render mode from the definition's mode and second-list flag.
 void CStreak::Init(int defIndex)
 {

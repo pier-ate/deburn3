@@ -1198,6 +1198,9 @@ class Job:
                 n = None if A.PATH_AFTER.match(info.text, off + len(name)) else self.by_address[name]
             elif known:
                 n = self.lookup(q, name)
+            elif name.isalpha() and name.islower() and info.text[off - 1:off] != "`":
+                self.notes.append(("comment", f, info.line(off), name, "may be a plain word: " + line_of(info.text, off)))
+                continue
             else:
                 a, b = info.region(off)
                 near = {n for o, n in code[name] if a <= o < b} or {n for _o, n in code[name]}

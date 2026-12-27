@@ -394,7 +394,7 @@ struct SFeSelectView
     char          pad00[0x34];
     CVehicleInfo *info;                 // +0x34
 };
-// The profile record as 0x1DFC0 sees it: the best level headlineDone per event/vehicle at +0x386/+0x3CF
+// The profile record as 0x1DFC0 sees it: the best medal reached per race and crash event at +0x386/+0x3CF
 // and the current selection at +0x380 and +0x494.
 struct SSelectView
 {
@@ -413,13 +413,13 @@ struct SSelectView
     char lastWasRace;                       // +0x49A
 };
 
-// Profile crashDamage (+0x44) and per-milestone flags (+0x447) as 0x1B760 sees them.
+// Profile total (+0x44) and per-milestone flags (+0x447) as 0x1B760 sees them.
 struct SProfileTotalView { char pad00[0x44]; int crashDamage; char pad48[0x447 - 0x48]; bool headlineDone[10]; };
 extern const signed char g_milestoneTrack[10];  // 0x0039DE40 track index of each milestone
-extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C crashDamage needed
+extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed
 
 // FUNCTION: 0x0001b760
-// Adds the damage of a crash (probably in dollars) to the profile's crashDamage and marks the headline that this much damage earns on
+// Adds the damage of a crash (probably in dollars) to the profile's total and marks the headline that this much damage earns on
 // this track. `a` and `b` are the two halves of the track's id.
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 {
@@ -839,7 +839,7 @@ struct SUnlockEntry
 {
     char          pad00[0x1C];
     unsigned      flags;                // +0x1C 0 = always; 1 = the previous one played; 2 = record+0x40
-                                        //       headlineDone `need`; 8 = by keys (0x10: any, else all); 4 = "played"
+                                        //       reached `need`; 8 = by keys (0x10: any, else all); 4 = "played"
                                         //       means won; 0x20 = no earlier sibling played; 0x1C00 = mark won
     unsigned      need;                 // +0x20
     unsigned char keys[4];              // +0x24 FindVehicleIdByKey keys (0xFF = none)
@@ -1372,7 +1372,7 @@ void EvaluateHeadlines(SProfileRecord *record)
 extern const int g_goalTypes[20];       // 0x0039FBB0
 extern const int g_goalTargets[20];     // 0x0039FC00
 // FUNCTION: 0x0001d1d0
-// Whether goal `goal` is headlineDone: a counter of the record (chosen by the goal's type) against its target.
+// Whether goal `goal` is reached: a counter of the record (chosen by the goal's type) against its target.
 bool IsGoalDone(const SProfileRecord *record, int goal)
 {
     bool done = false;
@@ -1400,7 +1400,7 @@ bool IsGoalDone(const SProfileRecord *record, int goal)
 }
 
 // FUNCTION: 0x0001d2c0 IsGoalMet
-// Whether goal `goal` is headlineDone: the larger of the record's counter and the live race counter (by the goal's type) against its target.
+// Whether goal `goal` is reached: the larger of the record's counter and the live race counter (by the goal's type) against its target.
 bool IsGoalMet(const CGoalSet *set, int goal)
 {
     bool met = false;
@@ -1872,7 +1872,7 @@ linked:
     return true;
 }
 
-// FUNCTION: 0x0001e3d0 RegionHasNewEvent
+// FUNCTION: 0x0001e3d0 ?RegionHasNewEvent@@
 // Whether `region` has a crash event (flag) or a race that is new for the player.
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region)
 {
