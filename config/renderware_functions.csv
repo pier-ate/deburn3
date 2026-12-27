@@ -582,8 +582,7 @@ address,size,file,name,confidence,evidence
 0x001F3BB0,323,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorAllInOneNode,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
 0x001F3D00,40,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,_rxXbWorldSectorAllInOnePipelineInit,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
 0x001F3D30,6,world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c,RxNodeDefinitionGetXboxWorldSectorAllInOne,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
-0x001F3D40,383,world/pipe/p2/xbox/xblights.c,rw_1F3D40,none,no name known
-0x001F3EC0,246,world/pipe/p2/xbox/xblights.c,rw_1F3EC0,none,no name known
+0x001F3D40,630,world/pipe/p2/xbox/xblights.c,rw_1F3D40,none,no name known
 0x001F3FC0,387,world/pipe/p2/xbox/xblights.c,rw_1F3FC0,none,no name known
 0x001F4150,196,world/pipe/p2/xbox/xblights.c,_rwXbLightsEnable,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
 0x001F4220,398,world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c,_rxXbAtomicDefaultLightingCallback,guess,role from the code; the name is made up here (RenderWare 3.7 has none like it)
