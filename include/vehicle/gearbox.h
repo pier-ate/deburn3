@@ -16,9 +16,9 @@ struct CGearbox
     float m_limit;                      // +0x28 the rpm at which it changes up
     float m_down;                       // +0x2C down-shift rpm
     char  pad30[0x38 - 0x30];
-    int m_maxRpm;                 // +0x38
+    float m_maxRpm;                     // +0x38
     float m_torque;                     // +0x3C
-    int   m_currentMaxRpm;                         // +0x40
+    float m_currentMaxRpm;              // +0x40
     float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
     float m_boost, m_boostRange;        // +0x4C / +0x50 slipstream boost
     float m_engineSpeed;                // +0x54 engine speed, rad/s

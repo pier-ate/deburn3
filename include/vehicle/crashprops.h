@@ -125,6 +125,8 @@ struct SCrashModeObj
     float         m_ramSide;               // +0x584
     float         m_ramFront;               // +0x588
     float         m_ramBack;               // +0x58C
+    float         m_ramWall;               // +0x590 head-on into a wall (0x10DD20)
+    float         m_ramSlowScale;          // +0x594 factor for a crash below 100 mph (0x10DD20)
 };
 struct CCarView;
 struct CMatrix;

@@ -33,9 +33,9 @@ public:
     void Reset();
 
     char          pad4D0[0xCA0 - 0x4D0];
-    void         *m_CA0;                // +0xCA0
+    int           m_attachHeightFront;  // +0xCA0 the bits of a float: the wheels' m_restHeight
     char          padCA4[0xCB0 - 0xCA4];
-    void         *m_CB0;                // +0xCB0
+    int           m_attachHeightRear;   // +0xCB0
     char          padCB4[0xCC0 - 0xCB4];
     CCarDef      *m_def;                // +0xCC0
     CCarDamage   *m_damage;             // +0xCC4

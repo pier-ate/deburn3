@@ -303,7 +303,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
     CVec4 contact = car->m_direction;
     if (table->rec[index].f[6] > 0.1f) {
         if (g_session) {
-            CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+            CB3StageLogic *mode = g_session->m_mode;
             if (mode) {
                 if (mode->GetOfflineGameModeType() == 6)
                     return;
@@ -348,9 +348,9 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
             table->m_rng.Int();
             float amount = ClampF((1.0f / k) * ((float)(unsigned)table->m_rng.a * g_breakerRandScale * 1.4f + 1.0f), 0.7f, 1.4f);
             if (side > 0.5f)
-                ((CSlotCar *)car)->FireAirRamWithDirection(8, amount, (char *)car->m_matrix + 0x10);
+                ((CSlotCar *)car)->FireAirRamWithDirection(8, amount, &car->m_matrix->row[1]);
             else if (-0.5f > side)
-                ((CSlotCar *)car)->FireAirRamWithDirection(4, amount, (char *)car->m_matrix + 0x10);
+                ((CSlotCar *)car)->FireAirRamWithDirection(4, amount, &car->m_matrix->row[1]);
             else
                 return;
             *(int *)&table->rec[index].f[5] = 1;
@@ -383,7 +383,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
     if (!g_session) {
         skip = false;
     } else {
-        CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+        CB3StageLogic *mode = g_session->m_mode;
         if (!mode) {
             skip = false;
         } else {
@@ -607,31 +607,31 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
     case 1: {
         float v = obj->m_ramFrontCorner;
         car->FireAirRam(flags | 1, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, (char *)car->m_matrix + 0x10);
+        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
         return true;
     }
     case 2: {
         float v = obj->m_ramBackCorner;
         car->FireAirRam(flags | 2, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, (char *)car->m_matrix + 0x10);
+        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
         return true;
     }
     case 3: {
         float v = obj->m_ramSide;
         car->FireAirRam(flags, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, (char *)car->m_matrix + 0x10);
+        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
         return true;
     }
     case 4: {
         float v = obj->m_ramFront;
         car->FireAirRam(1, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, (char *)car->m_matrix + 0x10);
+        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
         return true;
     }
     case 5: {
         float v = obj->m_ramBack;
         car->FireAirRam(2, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, (char *)car->m_matrix + 0x10);
+        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
         return true;
     }
     case 6: {
@@ -657,10 +657,10 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(car);
-    CSessionMode *mode = *(CSessionMode **)((char *)g_session + 0x1B8);
+    CSessionMode *mode = (CSessionMode *)g_session->m_mode;
     if (!mode->IsReplayLike()) {
         if (g_session) {
-            void *m = *(void **)((char *)g_session + 0x1B8);
+            void *m = g_session->m_mode;
             if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
                 goto usePlayerSlot;
         }
@@ -668,7 +668,7 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zer
         return;
     }
 usePlayerSlot:
-    car->StartRaceCarCrashing(table, zeroB, *(signed char *)(*(char **)((char *)car + 0x13F4) + 0x19BC), zeroA);
+    car->StartRaceCarCrashing(table, zeroB, ((CVehicle *)car)->m_racer->progress.slot, zeroA);
 }
 template <class T> static inline T &CrashAt(const void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -730,31 +730,31 @@ struct SMvpCrashTable
 // (3 s in a race) and message 0x13 to the player's flow (the crash camera and HUD).
 void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 {
-    char *c = (char *)this;
-    if (CrashAt<char>(c, 0x210) || slot == -1)
+    CVehicle *c = (CVehicle *)this;
+    if (c->m_crashed || slot == -1)
         return;
     bool replay = g_game.IsCrashMode();
-    char *racer = CrashAt<char *>(c, 0x13F4);
-    (*(IMvpCrashMode **)((char *)g_session + 0x1B8))->S18(c, (void *)zeroA);
+    CRacer *racer = c->m_racer;
+    ((IMvpCrashMode *)g_session->m_mode)->S18(c, (void *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
     SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;
-    if (CrashAt<signed char>(racer, 0x19BC) != slot) {
-        if (CrashAt<int>(racer, 0x1920) != 0)
+    if (racer->progress.slot != slot) {
+        if (racer->progress.kind != 0)
             return;
         rec->kind = 0xC;
-        ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
+        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Slot3(0x13, rec);
         return;
     }
     if (((SMvpCrashTable *)table)->recs[slot].time > g_k3B16E0)     // must not be rec->time
         return;
     CrashAt<char>(table, 0xD) = 0;
-    char *r2 = CrashAt<char *>(c, 0x13F4);
-    bool player = r2 && CrashAt<int>(r2, 0x1920) == 0;
+    CRacer *r2 = c->m_racer;
+    bool player = r2 && r2->progress.kind == 0;
     float b;        // the kick strength (must be one variable); unset if the quadrant is out of range, in the original too
-    char *pair = (char *)zeroB;
+    const CSlotContact *pair = (const CSlotContact *)zeroB;
     if (pair) {
-        CMatrix *m = CrashAt<CMatrix *>(c, 0x204);
+        CMatrix *m = c->m_matrix;
         const CVec4 *fwd = &m->row[2];
         CMatrix *mb;
         const CVec4 *fwdB;
@@ -767,23 +767,23 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
             inv = *m;
             NormaliseLook(&inv);
 #pragma inline_depth(0)
-            la = TransformPoint(inv, *(const CVec4 *)pair);
+            la = TransformPoint(inv, pair->point);
 #pragma inline_depth()
         }
         {   // this block must end at the last use of lb
             CVec4 lb;       // the contact point in the other car's space
-            mb = CrashAt<CMatrix *>(CrashAt<char *>(pair, 0x28), 4);
+            mb = (CMatrix *)pair->b->model;
             fwdB = &mb->row[2];
             {
                 CMatrix inv;
                 inv = *mb;
                 NormaliseLook(&inv);
 #pragma inline_depth(0)
-                lb = TransformPoint(inv, *(const CVec4 *)pair);
+                lb = TransformPoint(inv, pair->point);
 #pragma inline_depth()
             }
-            boxB = CrashAt<const CVec4 *>(CrashAt<char *>(pair, 0x28), 8);
-            FindBoxSide(&la, CrashAt<const CVec4 *>(CrashAt<char *>((char *)zeroB, 0x24), 8), &rec->quadA, &rec->edgeA);
+            boxB = pair->b->box;
+            FindBoxSide(&la, ((const CSlotContact *)zeroB)->a->box, &rec->quadA, &rec->edgeA);
             FindBoxSide(&lb, boxB, &rec->quadB, &rec->edgeB);
             rec->side = 0;
             if (la.z > 0.0f) {
@@ -791,19 +791,19 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
                 if (ang > 45.0f && 135.0f > ang)
                     rec->side = 1;
             }
-            if (CrashAt<float>(c, 0xBC) * 2.2369363f > krBreakUpMph)
+            if (c->m_speed * 2.2369363f > krBreakUpMph)
                 rec->fast = 1;
             else
                 rec->fast = 0;
             flags = 4;
             if (!(la.x > 0.0f))
                 flags = 8;
-            char *hullB = CrashAt<char *>((char *)zeroB, 0x28);
-            char ty = *hullB;
+            const CEntitySlot *other = ((const CSlotContact *)zeroB)->b;
+            char ty = other->type;
             if (ty == 4)
-                rec->otherType = CrashAt<int>(CrashAt<char *>(hullB, 0xC), 0x2420);
+                rec->otherType = CrashAt<int>(other->obj, 0x2420);
             else if (ty == 3)
-                rec->otherType = CrashAt<signed char>(CrashAt<char *>(hullB, 0xC), 0x173);
+                rec->otherType = CrashAt<signed char>(other->obj, 0x173);
             else
                 rec->otherType = 1;
             int k = rec->otherType;
@@ -823,22 +823,22 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
                     rec->quadrant = 3;
             }
         }
-        char *t = (char *)table;
+        SCrashModeObj *t = (SCrashModeObj *)table;
         CRandomGen *rng = (CRandomGen *)t;
-        if (DebugCrashEffect(flags, boxB, (SCrashModeObj *)t, (CCarView *)c, mb))
+        if (DebugCrashEffect(flags, boxB, t, (CCarView *)c, mb))
             goto tail;
-        if (player && 120.0f > CrashAt<float>(c, 0xBC) * 2.2369363f && (rng->Next() & 3) == 0)
+        if (player && 120.0f > c->m_speed * 2.2369363f && (rng->Next() & 3) == 0)
             goto tail;
         {
             CVec4 v = ((const CCrashProp *)c)->GetVec();
             if (CrashPairBytesSet((const unsigned char *)rec)) {
-                b = CrashAt<float>(t, 0x580);
+                b = t->m_ramBackCorner;
                 ((CCarView *)c)->FireAirRam(flags | 2, b, 0);
-                FireAirRamWithDirection(0x10, b, &CrashAt<CMatrix *>(c, 0x204)->row[1]);
+                FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
                 rec->kind = 1;
                 goto tail;
             }
-            if (50.0f > CrashAt<float>(c, 0xBC) && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
+            if (50.0f > c->m_speed && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
                 flags = 0.0f > fwd->Dot(v) ? 1 : 2;
                 float s = ((CRandom *)t)->Float();
                 b = ClampF(s + s, 1.0f, krMaxBreakUpScale);
@@ -865,9 +865,9 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
             goto tail;
         }
         if (CrashPairPtrsSet((const int *)rec)) {
-            b = CrashAt<float>(t, 0x584);
+            b = t->m_ramSide;
             ((CCarView *)c)->FireAirRam(flags, b, 0);
-            FireAirRamWithDirection(0x10, b, &CrashAt<CMatrix *>(c, 0x204)->row[1]);
+            FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
             rec->kind = 3;
             goto tail;
         }
@@ -875,10 +875,10 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
         case 0:
         case 3:
             if (!rec->hard && (rng->Next() & 1)) {
-                b = CrashAt<float>(t, 0x584);
+                b = t->m_ramSide;
                 rec->kind = 4;
             } else {
-                b = CrashAt<float>(t, 0x57C);
+                b = t->m_ramFrontCorner;
                 if (rec->fast) {
                     flags |= 2;
                     rec->kind = 5;
@@ -890,42 +890,42 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
             break;
         case 1:
             if (!rec->hard && (rng->Next() & 1)) {
-                b = CrashAt<float>(t, 0x57C);
+                b = t->m_ramFrontCorner;
                 flags |= 1;
                 rec->kind = 7;
             } else if (rec->fast) {
-                b = CrashAt<float>(t, 0x57C);
+                b = t->m_ramFrontCorner;
                 flags |= 1;
                 rec->kind = 8;
             } else {
-                b = CrashAt<float>(t, 0x580);
+                b = t->m_ramBackCorner;
                 flags |= 2;
                 rec->kind = 9;
             }
             break;
         case 2:
-            b = CrashAt<float>(t, 0x580);
+            b = t->m_ramBackCorner;
             flags |= 2;
             rec->kind = 10;
             break;
         }
-        if (100.0f > CrashAt<float>(c, 0xBC) * 2.2369363f)
-            b = CrashAt<float>(t, 0x594) * b;
+        if (100.0f > c->m_speed * 2.2369363f)
+            b = t->m_ramSlowScale * b;
         ((CCarView *)c)->FireAirRam(flags, b, 0);
-        FireAirRamWithDirection(0x10, b, &CrashAt<CMatrix *>(c, 0x204)->row[1]);
+        FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
     } else {
         CCrashState st;
-        ((const CCrashState *)(c + 0x160))->CopyTo(&st);
-        CMatrix *m = CrashAt<CMatrix *>(c, 0x204);
+        ((const CCrashState *)&c->m_contactPoint)->CopyTo(&st);
+        CMatrix *m = c->m_matrix;
         if (-0.70710677f > st.b.Dot(m->row[2])) {
-            b = CrashAt<float>(table, 0x590);
+            b = ((SCrashModeObj *)table)->m_ramWall;
             FireAirRamWithDirection(2, b, &m->row[1]);
-            FireAirRamWithDirection(0x10, b, &CrashAt<CMatrix *>(c, 0x204)->row[1]);
+            FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
         }
         rec->kind = 0xB;
     }
 tail:
-    if (CrashAt<int>(racer, 0x1920) == 2) {
+    if (racer->progress.kind == 2) {
         rec->time = replay ? 15.0f : 7.0f;
         rec->f2C = krBombShare;
         rec->f38 = 0.0f;
@@ -945,8 +945,8 @@ tail:
         rec->i34 = 0;
         rec->f24 = 0.0f;
     }
-    if (CrashAt<int>(racer, 0x1920) == 0)
-        ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
+    if (racer->progress.kind == 0)
+        ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Slot3(0x13, rec);
 }
 
 // FUNCTION: 0x0010e510
@@ -993,7 +993,7 @@ void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
     CPartState *s = (CPartState *)car->m_damage;
-    int *t = (int *)((char *)s + 0x1000);
+    int *t = (int *)&s->m_target;
     t[0] = ((const int *)target)[0];
     t[1] = ((const int *)target)[1];
     t[2] = ((const int *)target)[2];

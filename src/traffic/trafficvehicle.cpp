@@ -22,6 +22,7 @@
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
+#include "physics/cardamage.h"
 #include "world/trafficnet.h"           // CTrafficWorld (g_trafficWorld), CTrafficCar
 #include "debug/entitymgr.h"
 #include <string.h>
@@ -297,21 +298,23 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_link = 0;
     axles[0].Reset();
     axles[1].Reset();
-    char *body = (char *)m_body;
+    SCarPartModel *body = (SCarPartModel *)m_body;
     m_leader = 0;
     m_trailer = 0;
     m_rearAxle = 0.0f;
     m_frontAxle = 0.0f;
     if (body) {
-        float radius = *(float *)(body + 0x18);
+        float radius = body->wheelScale;
         m_wheelRadius = radius;
         if (radius < 0.1f)
             m_wheelRadius = 0.1f;
         CVec4 point;
-        if ((unsigned char)body[0x16BA] > 0) { point = **(CVec4 **)(body + 0x169C); m_frontAxle = point.z; }
-        if ((unsigned char)body[0x16BB] > 0) { point = **(CVec4 **)(body + 0x16A0); m_rearAxle = point.z; }
-        if ((unsigned char)body[0x16BC] > 0) { point = **(CVec4 **)(body + 0x16A4); m_frontHitch = point.z * -1.0f; }
-        if ((unsigned char)body[0x16BD] > 0) { point = **(CVec4 **)(body + 0x16A8); m_rearHitch = point.z; }
+#define POINT(kind) (body->pointLists[kind]->pos)
+        if (body->pointCounts[CAR_POINTS_FRONT_AXLE] > 0) { point = POINT(CAR_POINTS_FRONT_AXLE); m_frontAxle = point.z; }
+        if (body->pointCounts[CAR_POINTS_REAR_AXLE] > 0) { point = POINT(CAR_POINTS_REAR_AXLE); m_rearAxle = point.z; }
+        if (body->pointCounts[CAR_POINTS_FRONT_HITCH] > 0) { point = POINT(CAR_POINTS_FRONT_HITCH); m_frontHitch = point.z * -1.0f; }
+        if (body->pointCounts[CAR_POINTS_REAR_HITCH] > 0) { point = POINT(CAR_POINTS_REAR_HITCH); m_rearHitch = point.z; }
+#undef POINT
     }
     if (m_rearAxle == 0.0f && m_frontAxle == 0.0f)
         m_rearAxle = -0.5f;
@@ -323,8 +326,8 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_bc = 0.0f;
     m_c0 = 1.0f;
     if (body) {
-        m_pitchGain = krAxleSpeed / *(float *)(body + 0xE80);
-        m_rollGain = krAxleSpeed / *(float *)(body + 0xE88);
+        m_pitchGain = krAxleSpeed / body->anchorA.x;
+        m_rollGain = krAxleSpeed / body->anchorA.z;
     } else {
         m_pitchGain = 0.2f;
         m_rollGain = 0.2f;
@@ -537,7 +540,7 @@ void CB3TrafficVehicle::Drive()
     m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
     if (m_matrix.row[1].NormaliseLength() == 0.0f)
         m_matrix.row[1].y = 1.0f;
-    if (*((signed char *)m_body + 0xD) > 0) {
+    if (((SCarPartModel *)m_body)->numWheels > 0) {
         m_wheelAngle = step / m_wheelRadius + m_wheelAngle;
         if (m_wheelAngle > 628.31854f)
             m_wheelAngle -= 628.31854f;
@@ -607,7 +610,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
             t->m_matrix.row[1].y = 1.0f;
         int numRacers = g_raceState.numRacers;
         for (int r = 0; r < numRacers; r++) {
-            CVec4 d = Vec4Sub(t->m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
+            CVec4 d = Vec4Sub(t->m_matrix.row[3], g_raceState.racers[r]->Position());
             d.y = 0.0f;
             float dist = d.Length();
             CB3TrafficSystem &w = g_trafficSystem;
@@ -697,13 +700,13 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     } else {
         m_matrix = p->m_matrix;
         unsigned char drv = ax[1].m_driver;
-        ax[1] = *(CTrafficAxle *)((char *)m_leader + 0x30);
+        ax[1] = ((CTrafficAxle *)m_leader)[1];
         ax[1].m_driver = drv;
     }
     int numRacers = g_raceState.numRacers;
     if (!(m_flags & 2)) {
         for (int r = 0; r < numRacers; r++) {
-            CVec4 d = Vec4Sub(m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
+            CVec4 d = Vec4Sub(m_matrix.row[3], g_raceState.racers[r]->Position());
             d.y = 0.0f;
             float dist = d.Length();
             CB3TrafficSystem &w = g_trafficSystem;

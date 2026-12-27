@@ -165,9 +165,11 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 // ---- The car physics set-up reached from ResetEntityTable / InitRacerSlot. Fields are reached by their offset. ----
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/collisionhull.h"
 struct CRumbleSlot;
 bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
-template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
+// The car's own hull, a CTrailState at +0x220 (the arrays of the CHull stand behind it).
+#define CAR_HULL(car) ((CHull *)&(car)->m_220)
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
 #include "core/vec4init.h"
 extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
@@ -195,17 +197,17 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     CMat3 t2;
     Mat3Mul(&t2, rec->m_world, b);
     rec->m_world = t2;
-    char *r = (char *)rec;
-    CVec4 *v = (CVec4 *)(r + 0x60);
+    CInertiaView *r = rec;              // must be a copy
+    CVec4 *v = &r->m_lastVelocity;      // the five vectors from here on
     v[0].v = _mm_setzero_ps();
     v[1].v = _mm_setzero_ps();
     v[2].v = _mm_setzero_ps();
     v[3].v = _mm_setzero_ps();
     v[4].v = _mm_setzero_ps();
-    CarField<float>(r, 0xB0) = 0.0f;
-    CarField<float>(r, 0xB4) = 260.0f;
-    CarField<int>(r, 0xB8) = 0;
-    CarField<int>(r, 0xBC) = 0;
+    r->m_hingeAngle = 0.0f;
+    r->m_mass = 260.0f;
+    r->m_basis = 0;
+    r->m_BC = 0;
     return 0;
 }
 
@@ -218,10 +220,10 @@ void SetPartInertia(CInertiaView *rec, const float *box)
     float hz = MaxF(box[2], 0.0f - box[6]);
     float z2 = hz * hz, y2 = hy * hy;
     CVec4 inv;                          // must hold the first two results only; keep the order of the squares
-    inv.x = 1.0f / ((y2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
+    inv.x = 1.0f / ((y2 + z2) * rec->m_mass * 0.5f);
     float x2 = hx * hx;
-    inv.y = 1.0f / ((x2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
-    float c = 1.0f / ((x2 + y2) * CarField<float>(rec, 0xB4) * 0.5f);
+    inv.y = 1.0f / ((x2 + z2) * rec->m_mass * 0.5f);
+    float c = 1.0f / ((x2 + y2) * rec->m_mass * 0.5f);
     rec->Init(inv.x, inv.y, c);
 }
 
@@ -242,7 +244,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
     __m128 px = _mm_mul_ps(part->m_world.row[0].v, _mm_load1_ps(&x));
     CVec4 w;
     w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
-    float denom = 1.0f / CarField<float>(part, 0xB4) + Vec4Cross(w, r).Dot(*n);
+    float denom = 1.0f / part->m_mass + Vec4Cross(w, r).Dot(*n);
     float num = (e + 1.0f) * vn;
     float j = (0.0f - num) / denom;
     float aj = fabsf(j);                // must be fabsf, not Abs
@@ -256,64 +258,62 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
 void ConstructVehiclePhysics(CVehicle *car)
 {
-    char *c = (char *)car;
-    CarField<char>(c, 0x215) = 0;
-    CarField<int>(c, 0x204) = 0;
-    CarField<CRumbleHead *>(c, 0x200) = &g_rumbleHead;
+    car->m_driverKind = 0;
+    car->m_matrix = 0;
+    car->m_contacts = (CContactList *)&g_rumbleHead;
     g_rumbleHead.m_count = 0;
     g_rumbleHead.m_triList = g_rumblePoolA;
     g_rumbleHead.m_idList = g_rumblePoolB;
     PrepareCollidingBody((CRumbleSlot *)car);
-    // The six wheels at +0x820 (0xC0 each) and their damage slots at +0xCC8. The first and the last wheel must be written
-    // out, not done in the loop.
-    CarField<float>(c, 0x88C) = 1.0f;
-    CarField<float>(c, 0x890) = 1.0f;
+    // The six wheels. The first and the last must be written out, not done in the loop.
+    car->m_wheels[0].m_scaleY = 1.0f;
+    car->m_wheels[0].m_scaleX = 1.0f;
     BLOCK_BORDER(wheel0)
-    CarField<float>(c, 0x870) = 29.0f;
-    CarField<int>(c, 0xCC8) = 0;
+    car->m_wheels[0].m_radius = 29.0f;
+    car->m_wheelMounts[0] = 0;
     for (int i = 1; i < 5; i++) {
-        char *w = c + 0x820 + i * 0xC0;
-        CarField<float>(w, 0x6C) = 1.0f;
-        CarField<float>(w, 0x70) = 1.0f;
-        CarField<float>(w, 0x50) = 29.0f;
-        CarField<int>(c, 0xCC8 + i * 4) = 0;
+        CWheelRec *w = &car->m_wheels[i];
+        w->m_scaleY = 1.0f;
+        w->m_scaleX = 1.0f;
+        w->m_radius = 29.0f;
+        car->m_wheelMounts[i] = 0;
     }
-    CarField<float>(c, 0xC4C) = 1.0f;
-    CarField<float>(c, 0xC50) = 1.0f;
+    car->m_wheels[5].m_scaleY = 1.0f;
+    car->m_wheels[5].m_scaleX = 1.0f;
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(limits)
     // MATCH_VOLATILE: the three limits must be read here and in this order.
     float limitB = *(const MATCH_VOLATILE float *)&g_k3B174C;       // 60000
     float limitC = *(const MATCH_VOLATILE float *)&g_k3A3408;       // 5000
-    CarField<float>(c, 0xC30) = 29.0f;
+    car->m_wheels[5].m_radius = 29.0f;
     float limitA = *(const MATCH_VOLATILE float *)&g_k3A69B4;       // 0.2
-    CarField<int>(c, 0xCDC) = 0;
-    CarField<char>(c, 0x1169) = 0;
-    CarField<char>(c, 0x116A) = 0;
-    _mm_store_ss(&CarField<float>(c, 0xCA0), zero);
-    _mm_store_ss(&CarField<float>(c, 0xCB0), zero);
-    _mm_store_ss(&CarField<float>(c, 0x1164), zero);
-    CarField<char>(c, 0x1168) = 0;
-    CarField<float>(c, 0xCAC) = limitA;
-    CarField<float>(c, 0xCA8) = limitB;
-    CarField<float>(c, 0xCA4) = limitC;
-    CarField<float>(c, 0xCBC) = limitA;
-    CarField<float>(c, 0xCB8) = limitB;
-    CarField<float>(c, 0xCB4) = limitC;
-    CarField<char>(c, 0x1352) = 1;
+    car->m_wheelMounts[5] = 0;
+    car->m_numWheels = 0;
+    car->m_116A = 0;
+    _mm_store_ss(&car->m_attachHeightFront, zero);
+    _mm_store_ss(&car->m_attachHeightRear, zero);
+    _mm_store_ss(&car->m_steerAngle, zero);
+    car->m_inAir = 0;
+    car->m_travelFront = limitA;
+    car->m_stiffnessFront = limitB;
+    car->m_dampingFront = limitC;
+    car->m_travelRear = limitA;
+    car->m_stiffnessRear = limitB;
+    car->m_dampingRear = limitC;
+    car->m_wheelsCollided = 1;
     BLOCK_BORDER(state)
-    CarField<char>(c, 0x1160) = 0;
-    CarField<char>(c, 0x238) = 0;
-    CarField<char>(c, 0x239) = 0;
-    CarField<char>(c, 0x23A) = 0;
-    CarField<char>(c, 0x20C) = 2;
-    CarField<char *>(c, 0x208) = c + 0x220;
-    CarField<CVec4>(c, 0x1E0) = g_vecZero4A3830;
-    CarField<CVec4>(c, 0x1D0) = g_vecZero4A3830;
-    CarField<float>(c, 0x1C0) = g_vecZero4A3830.x;
-    CarField<float>(c, 0x1C4) = g_vecZero4A3830.y;
-    CarField<float>(c, 0x1C8) = g_vecZero4A3830.z;
-    CarField<float>(c, 0x1CC) = 2.0f;
+    *(char *)&car->m_surface = 0;
+    CAR_HULL(car)->numVerts = 0;
+    CAR_HULL(car)->numPlanes = 0;
+    CAR_HULL(car)->numEdges = 0;
+    car->m_hullReady = 2;
+    car->m_hull = CAR_HULL(car);
+    car->m_boxMin = g_vecZero4A3830;
+    car->m_boxMax = g_vecZero4A3830;
+    car->m_1C0 = g_vecZero4A3830.x;
+    car->m_1C4 = g_vecZero4A3830.y;
+    car->m_1C8 = g_vecZero4A3830.z;
+    car->m_boundRadius = 2.0f;
 }
 
 // FUNCTION: 0x00122710
@@ -321,40 +321,39 @@ void ConstructVehiclePhysics(CVehicle *car)
 // result (the caller 0x110420 ignores it).
 bool PrepareVehiclePhysics(CVehicle *car)
 {
-    char *c = (char *)car;
     bool ok = PrepareCollidingBody((CRumbleSlot *)car);
     if (ok) {
-        memset(c + 0x220, 0, 0x180 * 4);
-        memset(c + 0x820, 0, 0x120 * 4);
-        memset(c + 0xCA0, 0, 0x20);
-        CarField<int>(c, 0xCC0) = 0;
-        CarField<int>(c, 0xCC4) = 0;
-        memset(c + 0xCC8, 0, 0x18);
-        memset(c + 0xCE0, 0, 0x120 * 4);
-        CarField<float>(c, 0x1164) = 0.0f;
-        CarField<short>(c, 0x1160) = 0;
-        CarField<char>(c, 0x1168) = 0;
-        CarField<char>(c, 0x1169) = 0;
-        CarField<char>(c, 0x116A) = 0;
-        CarField<char>(c, 0x116B) = 0;
-        CarField<float>(c, 0x116C) = 9999.0f;
-        memset(c + 0x1170, 0, 0x40);
-        memset(c + 0x11B0, 0, 0x20);
-        memset(c + 0x11D0, 0, 0x180);
-        CarField<char *>(c, 0x208) = c + 0x220;
-        CarField<char>(c, 0x1350) = 0;
-        CarField<char>(c, 0x1351) = 0;
-        CarField<char>(c, 0x20C) = 2;
-        CarField<char>(c, 0x1353) = 0;
-        CarField<char>(c, 0x1354) = 0;
+        memset(CAR_HULL(car), 0, sizeof(CTrailState));
+        memset(car->m_wheels, 0, sizeof(car->m_wheels));
+        memset(&car->m_attachHeightFront, 0, 0x20);     // the suspension, front and rear
+        car->m_def = 0;
+        car->m_damage = 0;
+        memset(car->m_wheelMounts, 0, sizeof(car->m_wheelMounts));
+        memset(car->m_partBodies, 0, sizeof(car->m_partBodies));
+        car->m_steerAngle = 0.0f;
+        car->m_surface = 0;
+        car->m_inAir = 0;
+        car->m_numWheels = 0;
+        car->m_116A = 0;
+        car->m_116B = 0;
+        car->m_116C = 9999.0f;
+        memset(car->m_1170, 0, sizeof(car->m_1170));
+        memset(car->m_11B0, 0, sizeof(car->m_11B0));
+        memset(car->m_hullFaces, 0, sizeof(car->m_hullFaces));
+        car->m_hull = CAR_HULL(car);
+        car->m_frontFacesOn = 0;
+        car->m_allFacesOn = 0;
+        car->m_hullReady = 2;
+        car->m_flags1353 = 0;
+        car->m_settleFrames = 0;
     }
     return ok;
 }
 
 // BindModel must call SCarPartFx::Prepare through this wrapper, or 0x131780 further down changes.
-static __forceinline void BindPartFx(char *dmg, const void *def)
+static __forceinline void BindPartFx(SCarDamage *dmg, SCarDefinition *def)
 {
-    ((SCarPartFx *)(dmg + 0x300))->Prepare((SCarDefinition *)def, (SCarDamage *)dmg);
+    dmg->fx.Prepare(def, dmg);
 }
 
 // FUNCTION: 0x00122830 ?BindModel@CVehicle@@
@@ -362,103 +361,102 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
 // part effects, the inertia box and the trail state.
 bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
-    char *c = (char *)this;
-    char *def = (char *)defp;
-    char *dmg = (char *)damagep;
+    SCarDefinition *def = (SCarDefinition *)defp;
+    SCarDamage *dmg = (SCarDamage *)damagep;
     PrepareCollidingBody((CRumbleSlot *)this);
-    CarField<char *>(c, 0xCC4) = dmg;
-    CarField<char *>(c, 0xCC0) = def;
-    CarField<char *>(c, 0x204) = def;
-    char *model = CarField<char *>(def, 0x40);
-    CarField<char>(c, 0x1169) = model[0xD];
+    m_damage = dmg;
+    m_def = def;
+    m_matrix = &def->m;
+    SCarPartModel *model = def->model;
+    m_numWheels = model->numWheels;
     int i = 0;
-    // Must stay a do-while behind a test, with walked pointers for the health and the wheel and an index for the rest.
-    if (i < CarField<char>(c, 0x1169)) {
-        int *health = (int *)(dmg + 0x4D0);
-        int *wp = (int *)(c + 0x890);           // the wheel record's +0x70
+    // Must stay a do-while behind a test, with walked pointers for the radius and the wheel and an index for the rest.
+    if (i < m_numWheels) {
+        int *radius = (int *)dmg->wheelRadius;
+        int *wp = (int *)&m_wheels[0].m_scaleX;
         do {
-            char *src = dmg + i * 0x40;
+            CMatrix *src = &dmg->body[i];
             ((CWheelRec *)(wp - 28))->Reset();
-            CarField<char *>(c, 0xCC8 + i * 4) = src;
-            wp[0] = CarField<int>(src, 0);
-            wp[-1] = CarField<int>(src, 0x14);  // +0x6C
-            wp[-8] = *health;                   // +0x50
+            m_wheelMounts[i] = src;
+            wp[0] = *(int *)&src->row[0].x;
+            wp[-1] = *(int *)&src->row[1].y;    // m_scaleY
+            wp[-8] = *radius;                   // m_radius
             i++;
-            health++;
+            radius++;
             wp += 48;                           // 0xC0
-        } while (i < CarField<char>(c, 0x1169));
+        } while (i < m_numWheels);
     }
     for (; i < 6; i++)
-        CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
-    BindPartFx(CarField<char *>(c, 0xCC4), CarField<char *>(c, 0xCC0));
+        m_wheels[i].m_restHeight = 0.0f;
+    BindPartFx(m_damage, m_def);
     // ONLY-MATCHING: the zero made in front of the block border, and the three stores from it.
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(still)
-    CarField<char>(c, 0x20C) = 2;
-    _mm_store_ss(&CarField<float>(c, 0x1C0), zero);
-    _mm_store_ss(&CarField<float>(c, 0x1C4), zero);
-    _mm_store_ss(&CarField<float>(c, 0x1C8), zero);
-    CarField<int>(c, 0x1CC) = CarField<int>(CarField<char *>(def, 0x40), 0x14);
-    const CVec4 *box = (const CVec4 *)(CarField<char *>(def, 0x40) + 0xE80);
-    CarField<CVec4>(c, 0x1D0) = box[0];
-    CarField<CVec4>(c, 0x1E0) = box[1];
-    char *trail = c + 0x220;
-    CopyTrailState((CTrailState *)trail, (const CTrailState *)(CarField<char *>(def, 0x40) + 0x1060));
-    CarField<char *>(trail, 4) = trail + 0xA0;
-    CarField<char *>(trail, 0) = trail + 0x1C;
-    CarField<char *>(trail, 8) = trail + 0x320;
-    CarField<char *>(trail, 0xC) = trail + 0x480;
-    CarField<char *>(trail, 0x10) = trail + 0x4F8;
-    CarField<char *>(c, 0x208) = trail;
-    CarField<char>(c, 0x20C) = 2;
-    memset(c + 0xCE0, 0, 0x120 * 4);
-    for (int k = 0; k < CarField<char>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xC); k++) {
-        struct SPartRec { char b[0xC0]; };      // the part records at +0xCE0; must be indexed at every use
-        ResetPartRecord((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k]);
-        CarField<int>(&((SPartRec *)(c + 0xCE0))[k], 0xB0) = CarField<int>(CarField<char *>(def, 0x40), 0xAFC + k * 4);
-        ((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k])->m_basis = (CMat3 *)(dmg + 0x180 + k * 0x40);
-        CarField<int>(&((SPartRec *)(c + 0xCE0))[k], 0xBC) = 0;
-        SetPartInertia((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k], (const float *)(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + 0xEA0 + k * 0x20));
+    m_hullReady = 2;
+    _mm_store_ss(&m_1C0, zero);
+    _mm_store_ss(&m_1C4, zero);
+    _mm_store_ss(&m_1C8, zero);
+    *(int *)&m_boundRadius = *(int *)&def->model->boundRadius;
+    const CVec4 *box = &def->model->anchorA;
+    m_boxMax = box[0];
+    m_boxMin = box[1];
+    CTrailState *trail = (CTrailState *)CAR_HULL(this);
+    CopyTrailState(trail, (const CTrailState *)def->model->hull);
+    trail->m_hdr.arr[1] = trail->m_b;
+    trail->m_hdr.arr[0] = trail->m_a;
+    trail->m_hdr.arr[2] = trail->m_c;
+    trail->m_hdr.arr[3] = trail->m_d;
+    trail->m_hdr.arr[4] = trail->m_e;
+    m_hull = (CHull *)trail;
+    m_hullReady = 2;
+    memset(m_partBodies, 0, sizeof(m_partBodies));
+    for (int k = 0; k < m_def->model->numParts; k++) {
+        // m_partBodies must be indexed at every use.
+        ResetPartRecord(&m_partBodies[k]);
+        *(int *)&m_partBodies[k].m_hingeAngle = *(int *)&def->model->hingeLimit[k];
+        m_partBodies[k].Matrix() = &dmg->partBase[k];
+        m_partBodies[k].m_BC = 0;
+        SetPartInertia(&m_partBodies[k], &m_def->model->partBox[k][0].x);
     }
-    CarField<char>(c, 0x116A) = CarField<char>(c, 0x1169);
-    CarField<char *>(c, 0xCC4)[0x1014] = 0;
-    float *f1164 = &CarField<float>(c, 0x1164);    // these two must be stored through pointers
+    m_116A = m_numWheels;
+    m_damage->level = 0;
+    float *f1164 = &m_steerAngle;    // these two must be stored through pointers
     *f1164 = 0.0f;
-    char *b1160 = &CarField<char>(c, 0x1160);
+    char *b1160 = (char *)&m_surface;
     *b1160 = 0;
-    // The damage pointer (+0xCC4) must be read again at every use; each group of floats must go through one pointer.
-    float *v = (float *)(CarField<char *>(c, 0xCC4) + 0x490);
-    CarField<char>(c, 0x1168) = 0;
-    CarField<float>(c, 0x1F8) = 0.0f;
+    // m_damage must be read again at every use; each group of floats must go through one pointer.
+    float *v = m_damage->groundNormal;
+    m_inAir = 0;
+    m_restitution = 0.0f;
     v[0] = 0.0f;
     v[1] = 0.0f;
     v[2] = 0.0f;
-    CarField<float>(CarField<char *>(c, 0xCC4), 0x49C) = 9999.0f;
-    memset(c + 0x11D0, 0, 0x60 * 4);
-    CarField<char>(c, 0x1350) = 0;
-    CarField<char>(c, 0x1351) = 0;
-    CarField<char *>(c, 0xCC4)[0x1016] = 0;
-    CarField<int>(CarField<char *>(c, 0xCC4), 0x1024) = 0;
-    CarField<char *>(c, 0xCC4)[0x1023] = 0;
-    CarField<char *>(c, 0xCC4)[0x1015] = 0;
-    CarField<char *>(c, 0xCC4)[0x1017] = 0;
-    CarField<char *>(c, 0xCC4)[0x1019] = 0;
-    CarField<char *>(c, 0xCC4)[0x1018] = 0;
-    CarField<char *>(c, 0xCC4)[0x101A] = 0;
-    float *z = (float *)(CarField<char *>(c, 0xCC4) + 0xFF0);
+    m_damage->groundDist = 9999.0f;
+    memset(m_hullFaces, 0, sizeof(m_hullFaces));
+    m_frontFacesOn = 0;
+    m_allFacesOn = 0;
+    m_damage->pointMask = 0;
+    m_damage->payload = 0;
+    m_damage->payloadDropped = 0;
+    m_damage->pending = 0;
+    m_damage->sparkCarry[0] = 0;
+    m_damage->sparkCarry[2] = 0;
+    m_damage->sparkCarry[1] = 0;
+    m_damage->sparkCarry[3] = 0;
+    float *z = m_damage->m_ff0;
     z[0] = 0.0f;
     z[1] = 0.0f;
     z[2] = 0.0f;
     z[3] = 0.0f;
-    z = (float *)(CarField<char *>(c, 0xCC4) + 0x1000);
+    z = m_damage->partTarget;           // and partTargetTime
     z[0] = 0.0f;
     z[1] = 0.0f;
     z[2] = 0.0f;
     z[3] = 0.0f;
-    CarField<char>(c, 0x116B) = 0;
-    memset(c + 0x11B0, 0, 0x20);
-    CarField<char>(c, 0x1353) = 0;
-    CarField<char>(c, 0x1354) = 0;
+    m_116B = 0;
+    memset(m_11B0, 0, sizeof(m_11B0));
+    m_flags1353 = 0;
+    m_settleFrames = 0;
     return true;
 }
 
@@ -617,23 +615,22 @@ extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
 void CVehicle::CollideHingedPartWithWorld(int part)
 {
     static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC (must be a static of the function)
-    char *c = (char *)this;
-    char *body = c + 0xCE0 + part * 0xC0;
-    if (CarField<CRumbleHead *>(c, 0x200)->m_count == 0)
+    CInertiaView *body = &m_partBodies[part];
+    if (m_contacts->count == 0)
         return;
-    CMatrix M = (*CarField<CMatrix *>(body, 0xB8)) * (*CarField<CMatrix *>(c, 0x204));
+    CMatrix M = (*body->Matrix()) * (*m_matrix);
     CMatrix Mw, Minv;               // must be assigned afterwards, not initialised
     Mw = M;
     Minv = M;
     NormaliseLook(&Minv);
     CVec4 pushv, point, normal, v, imp;
     short surf;
-    bool hit = BoxContactTriangles(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
+    bool hit = BoxContactTriangles((char *)m_def->model->partBox[part], &Mw, &Minv, m_contacts, &point,
                                    &normal, &surf, 0, 0, &pushv);
     if (hit) {
-    v = ((CPlayerCar *)c)->VelocityAt(&point);
-    float j = PartContactImpulse((CInertiaView *)body, &normal, &point, &v, 0.1f, &imp);
-    const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
+    v = ((CPlayerCar *)this)->VelocityAt(&point);
+    float j = PartContactImpulse(body, &normal, &point, &v, 0.1f, &imp);
+    const CMatrix &carInv = m_invMatrix;
     // To car space. The three vectors must be overwritten in place.
     point = TransformPoint(carInv, point);
     pushv = TransformDirection(carInv, pushv);
@@ -643,7 +640,7 @@ void CVehicle::CollideHingedPartWithWorld(int part)
     CVec4 axis;                         // x, y, z are written below (w is never read as a value)
 
     // Each arm must write the whole axis.
-    int kind = CarField<unsigned char *>(CarField<char *>(c, 0xCC0), 0x40)[0xADC + part];
+    int kind = m_def->model->partKind[part];
     if (kind == 0) {
         axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f; pushv.x = 0.0f;
     } else if (kind == 1) {
@@ -653,7 +650,7 @@ void CVehicle::CollideHingedPartWithWorld(int part)
     }
     CVec4 sum = Vec4Add(axis, pushv);
     float turn = AngleBetween(&axis, &sum);
-    float &ang = CarField<float>(body, 0xB0);
+    float &ang = body->m_hingeAngle;
     if (0.0f > ang) {
         ang += turn;
         if (ang > 0.0f)
@@ -664,10 +661,10 @@ void CVehicle::CollideHingedPartWithWorld(int part)
             ang = 0.0f;
     }
     if (j > g_crashPartKnockOff)
-        CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kBrokenPartKnockOffLoad;
+        m_damage->partWear[part] = kBrokenPartKnockOffLoad;
     } else {
-        float limit = CarField<float>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xAFC + part * 4);
-        float &ang = CarField<float>(body, 0xB0);
+        float limit = m_def->model->hingeLimit[part];
+        float &ang = body->m_hingeAngle;
         if (Abs(ang) < Abs(limit)) {
             ang = limit * g_crashPartSwing + ang;
             if (Abs(ang) > Abs(limit))
@@ -679,30 +676,31 @@ void CVehicle::CollideHingedPartWithWorld(int part)
 extern const CVec4F kPartAxisZ;  // 0x0040AE00 (0,0,1,0)
 
 
-// The fields must be read through CarField at each use, not through references.
+// The fields must be read through `rec` at each use, not through references.
 // FUNCTION: 0x00122270 PartIntegrate
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
 void __stdcall PartIntegrate(char *rec, float dt)
 {
-    CarField<CVec4>(rec, 0x80) += CarField<CVec4>(rec, 0x70) * dt;
-    CarField<CVec4>(rec, 0x90) += CarField<CVec4>(rec, 0x80);
-    const CVec4 *I = (const CVec4 *)(rec + 0x30);
-    float lx = CarField<CVec4>(rec, 0x90).x;
-    float ly = CarField<CVec4>(rec, 0x90).y;
-    float lz = CarField<CVec4>(rec, 0x90).z;
+#define BODY ((CInertiaView *)rec)
+    BODY->m_angImpulse += BODY->m_torque * dt;
+    BODY->m_angMomentum += BODY->m_angImpulse;
+    const CVec4 *I = BODY->m_world.row;
+    float lx = BODY->m_angMomentum.x;
+    float ly = BODY->m_angMomentum.y;
+    float lz = BODY->m_angMomentum.z;
     CVec4 xy, z;
     xy.v = _mm_add_ps(_mm_mul_ps(I[0].v, _mm_load1_ps(&lx)), _mm_mul_ps(I[1].v, _mm_load1_ps(&ly)));
     z.v = _mm_mul_ps(I[2].v, _mm_load1_ps(&lz));
-    CarField<CVec4>(rec, 0xA0) = Vec4Add(xy, z);
-    CVec4 s = CarField<CVec4>(rec, 0xA0) * dt;
+    BODY->m_angVelocity = Vec4Add(xy, z);
+    CVec4 s = BODY->m_angVelocity * dt;
     CInertiaView *bv = (CInertiaView *)rec;
     bv->m_basis->row[2] -= Vec4Cross(bv->m_basis->row[2], s);
     bv->m_basis->row[1] -= Vec4Cross(bv->m_basis->row[1], s);
     bv->m_basis->row[0] -= Vec4Cross(bv->m_basis->row[0], s);
-    CarField<CMatrix *>(rec, 0xB8)->Orthonormalise();
-    const CMatrix *pm = CarField<CMatrix *>(rec, 0xB8);
+    BODY->Matrix()->Orthonormalise();
+    const CMatrix *pm = BODY->Matrix();
     CMat3 R, RT;
     R.row[0] = pm->row[0]; R.row[1] = pm->row[1]; R.row[2] = pm->row[2];
     // the transpose, x, y, z only (the w parts of RT are never set)
@@ -722,8 +720,9 @@ void __stdcall PartIntegrate(char *rec, float dt)
         Mat3Mul(&t, iv->m_world, R);
         iv->m_world = t;
     }
-    CarField<CVec4>(rec, 0x70).v = _mm_setzero_ps();
-    CarField<CVec4>(rec, 0x80).v = _mm_setzero_ps();
+    BODY->m_torque.v = _mm_setzero_ps();
+    BODY->m_angImpulse.v = _mm_setzero_ps();
+#undef BODY
 }
 
 #ifdef B3_WHOLE_PROGRAM

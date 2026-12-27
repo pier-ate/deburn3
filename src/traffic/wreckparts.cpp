@@ -111,32 +111,12 @@ static __forceinline void DetachSound(int part, CCarView *other)
 static inline int &FlowCounter(CB3CrashAnalyser &r) { return *(int *)((char *)&r + 0x1038); }
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
-template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
 #include "vehicle/carentity.h"
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 world clock
 #include "core/maths.h"
 #include "vehicle/playercar.h"
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
-// The wheels as 0x125E20 sees them: two arrays of the car. It must write m_wheels[i] and m_wheelMatrix[i] at every use.
-struct SCrashWheel                      // 0xC0 bytes
-{
-    float         m_radius;             // +0x00
-    char          pad04[8];
-    float         m_spin;               // +0x0C (at most 999)
-    char          pad10[0x24 - 0x10];
-    float         m_contactY;           // +0x24
-    char          pad28[0x63 - 0x28];
-    unsigned char m_onGround;           // +0x63
-    char          pad64[0xC0 - 0x64];
-};
-struct SCrashWheels
-{
-    char         pad000[0x870];
-    SCrashWheel  m_wheels[4];           // +0x870
-    char         padB70[0xCC8 - 0xB70];
-    CMatrix     *m_wheelMatrix[4];      // +0xCC8
-};
 // A dot product stored straight into the caller's variable.
 static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
 {
@@ -191,34 +171,34 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     // Tuning values; must not be const, and must stand in front of the scale they multiply.
     static float g_crashKickScale = 10.0f;      // 0x0041A504
     static float g_crashKickLong = 1.2f;        // 0x0041A500
-    char *c = (char *)this;
-    const CVec4 *m = CarField<CVec4 *>(c, 0x204);
+    CVehicle *c = (CVehicle *)this;
+    const CVec4 *m = c->m_matrix->row;
     const CVec4 &dir = *(const CVec4 *)dirp;
     CVec4 pt;
     CVec4 kick;                         // the damage block's kick state (x, y, z = 0)
     pt.v = m[3].v;
     if (flags & 8)
-        pt = Vec4Add(pt, m[0] * (0.0f - CarField<float>(c, 0x1D0)));
+        pt = Vec4Add(pt, m[0] * (0.0f - c->m_boxMax.x));
     else if (flags & 4)
-        pt = Vec4Add(pt, m[0] * (0.0f - CarField<float>(c, 0x1E0)));
+        pt = Vec4Add(pt, m[0] * (0.0f - c->m_boxMin.x));
     if (!(flags & 0x21)) {
         if (flags & 0x42) {
-            pt = Vec4Add(pt, m[2] * CarField<float>(c, 0x1E8));
+            pt = Vec4Add(pt, m[2] * c->m_boxMin.z);
             scale = g_crashKickLong * scale;
         }
     } else {
-        pt = Vec4Add(pt, m[2] * CarField<float>(c, 0x1D8));
+        pt = Vec4Add(pt, m[2] * c->m_boxMax.z);
         scale = g_crashKickLong * scale;
     }
     if (0.0f > m[1].y)
-        pt = Vec4Add(pt, m[1] * CarField<float>(c, 0x1D4) * 0.8f);
-    CVec4 iv = dir * g_crashKickScale * CarField<float>(c, 0x1F0) * scale;
+        pt = Vec4Add(pt, m[1] * c->m_boxMax.y * 0.8f);
+    CVec4 iv = dir * g_crashKickScale * c->m_mass * scale;
     CVec4 imp;                          // must be a copy for ApplyForce; the force add uses iv
     imp.v = iv.v;
     if (!(flags & 0xE0)) {
         kick.x = 0.0f;
         kick.y = 1.0f;
-        CarField<char *>(c, 0xCC4)[0x1015] |= 6;
+        c->m_damage->pending |= 6;
     } else {
         kick.x = 1.0f;
         kick.y = 0.0f;
@@ -226,20 +206,20 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     kick.z = 0.0f;
     if (!(flags & 0x90)) {
         CVec4 saved;
-        saved.v = CarField<CVec4>(c, 0x110).v;
+        saved.v = c->m_force.v;
         ((CCarEntity *)c)->ApplyForce(imp, pt);
-        CarField<CVec4>(c, 0x110).v = saved.v;
+        c->m_force.v = saved.v;
     } else {
         CCarEntity *e = (CCarEntity *)c;
         e->m_force = Vec4Add(e->m_force, iv);
     }
-    float *out = (float *)(CarField<char *>(c, 0xCC4) + 0xFF0);
+    float *out = c->m_damage->m_ff0;
     out[0] = kick.x;
     out[1] = kick.y;
     out[2] = kick.z;
-    CarField<float>(CarField<char *>(c, 0xCC4), 0xFFC) = g_worldTime;
-    bool state1 = CarField<unsigned char>(c, 0x215) == 1;
-    CarField<char>(c, 0x20E) = 0;
+    c->m_damage->m_ff0[3] = g_worldTime;
+    bool state1 = (unsigned char)c->m_driverKind == 1;
+    c->m_atRest = 0;
     g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, state1);
 }
 
@@ -416,9 +396,9 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 // Throws off all the car's loose pieces (kind 2), once.
 void CCarView::ReleasePayload()
 {
-    if (!m_damage->m_1023 && m_damage->m_1024) {
-        m_damage->m_1023 = 1;
-        for (int i = 0; i < *m_damage->m_1024; i++) {
+    if (!m_damage->m_payloadDropped && m_damage->m_payload) {
+        m_damage->m_payloadDropped = 1;
+        for (int i = 0; i < *m_damage->m_payload; i++) {
             CCarView *c = AddBodyPart(&g_carMgr, this, i, 2);
             if (!c)
                 break;
@@ -458,23 +438,23 @@ void CB3VehiclePhysics::Reset()
 {
     CB3CollidingBody::Reset();
     for (int i = 0; i < m_numWheels; i++) {
-        void **p = (void **)((char *)this + 0x894 + i * 0xC0);
+        int *p = (int *)&((CVehicle *)this)->m_wheels[i].m_restHeight;
         if (i < 2)
-            *p = m_CA0;
+            *p = m_attachHeightFront;
         else
-            *p = m_CB0;
+            *p = m_attachHeightRear;
     }
-    CPartEffects *fx = (CPartEffects *)((char *)m_damage + 0x300);
+    CPartEffects *fx = (CPartEffects *)&((SCarDamage *)m_damage)->fx;
     fx->Reset(m_def, m_damage);
     CTrailState *t = Trail();
-    CopyTrailState(t, (CTrailState *)((char *)m_def->m_layout + 0x1060));
-    char *b = (char *)this;
-    for (int i = 0; i < m_def->m_layout->m_numParts; b += 0xC0, i++) {
-        ((CVec4 *)(b + 0xD40))->v = _mm_setzero_ps();
-        ((CVec4 *)(b + 0xD50))->v = _mm_setzero_ps();
-        ((CVec4 *)(b + 0xD60))->v = _mm_setzero_ps();
-        ((CVec4 *)(b + 0xD70))->v = _mm_setzero_ps();
-        ((CVec4 *)(b + 0xD80))->v = _mm_setzero_ps();
+    CopyTrailState(t, (CTrailState *)((SCarDefinition *)m_def)->model->hull);
+    CInertiaView *b = ((CVehicle *)this)->m_partBodies;
+    for (int i = 0; i < m_def->m_layout->m_numParts; b++, i++) {
+        b->m_lastVelocity.v = _mm_setzero_ps();
+        b->m_torque.v = _mm_setzero_ps();
+        b->m_angImpulse.v = _mm_setzero_ps();
+        b->m_angMomentum.v = _mm_setzero_ps();
+        b->m_angVelocity.v = _mm_setzero_ps();
     }
     t->m_hdr.arr[1] = t->m_b;
     t->m_hdr.arr[0] = t->m_a;
@@ -506,9 +486,9 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
                     int w;
                     do {
                         i--;
-                        if (m_wheels[i].m_63) {
+                        if (m_wheels[i].m_onGround) {
                             if (m_damage->m_wheelState[i] != 3) {
-                                char tmp9 = m_wheels[i].m_60;
+                                char tmp9 = m_wheels[i].m_surface;
                                 unsigned long tmp8 = tmp9;
                                 w = tmp8 & 0xFF;
                                 if (w >= 0) {
@@ -540,9 +520,8 @@ bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
     if (i != 0) {
         do {
             i--;
-            if (car->m_wheels[i].m_63 && car->m_damage->m_wheelState[i] != 3) {
-                // the vector at wheel + 0x840 sits just before the wheel record's +0x30 block
-                if (AngleBetween((const CVec4 *)((char *)car + 0x840 + i * 0xC0), &g_vecUp) < limit)
+            if (car->m_wheels[i].m_onGround && car->m_damage->m_wheelState[i] != 3) {
+                if (AngleBetween(&((CVehicle *)car)->m_wheels[i].m_contactNormal, &g_vecUp) < limit)
                     return true;
             }
         } while (i != 0);
@@ -559,30 +538,29 @@ bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
 // The statement order, the reused locals, and the wheel read from the car at each use must stay.
 void UpdateCrashSteering(CVehicle *car)
 {
-    char *c = (char *)car;
-    SCrashWheels *cw = (SCrashWheels *)car;
+    CVehicle *c = car;
     CVec4 axis;
     axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
     float cone = 0.4f;
     float coneNeg = -0.4f;
-    float speed = CarField<float>(c, 0xBC);
+    float speed = c->m_speed;
     CMatrix A;
-    A = *CarField<CMatrix *>(c, 0x204);
+    A = *c->m_matrix;
     CMatrix B;
-    B = CMatrix::Rotation(axis, CarField<float>(c, 0x1164));
+    B = CMatrix::Rotation(axis, c->m_steerAngle);
     A = B * A;
-    for (int i = 0; i < CarField<signed char>(c, 0x1169); i++) {
-        if (!cw->m_wheels[i].m_onGround)
+    for (int i = 0; i < c->m_numWheels; i++) {
+        if (!c->m_wheels[i].m_onGround)
             continue;
-        if (CarField<unsigned char>(CarField<char *>(c, 0xCC4), 0x4AC + i))
+        if (c->m_damage->wheelState[i])
             continue;
-        cw->m_wheels[i].m_spin = speed / cw->m_wheels[i].m_radius;
-        cw->m_wheels[i].m_spin = MinF(cw->m_wheels[i].m_spin, 999.0f);
-        float k5 = CarField<float>(c, 0x1F0) * 5.0f;
+        c->m_wheels[i].m_spinRate = speed / c->m_wheels[i].m_radius;
+        c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
+        float k5 = c->m_mass * 5.0f;
         CVec4 P;
-        P = cw->m_wheelMatrix[i]->row[3];
-        P.y = cw->m_wheels[i].m_contactY;
-        P = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
+        P = c->m_wheelMounts[i]->row[3];
+        P.y = c->m_wheels[i].m_restHeight;
+        P = TransformPoint(*c->m_matrix, P);
         CVec4 V;
         V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
         CVec4 right, fwd;
@@ -590,16 +568,16 @@ void UpdateCrashSteering(CVehicle *car)
             fwd = A.row[2];
             right = A.row[0];
         } else {
-            CMatrix *bm = CarField<CMatrix *>(c, 0x204);
+            CMatrix *bm = c->m_matrix;
             fwd = bm->row[2];
             right = bm->row[0];
         }
         float vR;
         DotTo(vR, right, V);
         const float &vF = fwd.Dot(V);
-        float roll = cw->m_wheels[i].m_spin * cw->m_wheels[i].m_radius;
-        cw->m_wheels[i].m_spin = vF / cw->m_wheels[i].m_radius;
-        cw->m_wheels[i].m_spin = MinF(cw->m_wheels[i].m_spin, 999.0f);
+        float roll = car->m_wheels[i].m_spinRate * c->m_wheels[i].m_radius;     // must be `car` here
+        c->m_wheels[i].m_spinRate = vF / c->m_wheels[i].m_radius;
+        c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
         float slip = vF - roll;
         float vr = *(MATCH_VOLATILE float *)&vR;            // MATCH_VOLATILE: must be read once, here
         float len = Sqrt(vr * vr + slip * slip);
@@ -650,11 +628,11 @@ void UpdateCrashSteering(CVehicle *car)
         float G = (-1.0f / len) * mag;
         CVec4 imp = right * (G * vR);
         CCarEntity *e = (CCarEntity *)c;
-        CVec4 up = CarField<CMatrix *>(c, 0x204)->row[1] * g_crashWheelLever;
+        CVec4 up = c->m_matrix->row[1] * g_crashWheelLever;
         CVec4 at = Vec4Add(up, P);
         e->ApplyImpulse(imp, at);
         imp = fwd * (G * slip);
-        CMatrix *bm = CarField<CMatrix *>(c, 0x204);
+        CMatrix *bm = c->m_matrix;
         up = bm->row[1] * g_crashWheelLever;
         CVec4 pivot = bm->row[3];
         at = Vec4Add(pivot, up);
@@ -672,68 +650,68 @@ void UpdateCrashSteering(CVehicle *car)
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 {
     static const float kPartBangVolume = 100.0f;    // 0x003A2928; must be declared in the function
-    char *c = (char *)car;
-    char *body = c + 0xCE0 + part * 0xC0;
-    char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
-    int kind = (unsigned char)model[0xADC + part];
-    const CVec4 &ha = *(const CVec4 *)(model + (part + 0x75) * 0x20);
-    const CVec4 &hb = *(const CVec4 *)(model + 0xEB0 + part * 0x20);
+    CVehicle *c = car;
+    CInertiaView *body = &c->m_partBodies[part];
+    SCarPartModel *model = c->m_def->model;
+    int kind = model->partKind[part];
+    const CVec4 &ha = model->partBox[part][0];
+    const CVec4 &hb = model->partBox[part][1];
     CVec4 mid = Vec4Add(ha, hb) * krHalfPoint;
     CVec4 P;
-    P.v = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid).v;
+    P.v = TransformPoint(*body->Matrix(), mid).v;
     // The force, the velocity and the hinge vector must each be one variable that is turned or reused in place, and the
     // part's fields must be read through `body` every time.
-    CVec4 g = g_gravity4 * CarField<float>(body, 0xB4);
-    g.v = TransformDirection(CarField<CMatrix>(c, 0x70), g).v;
-    CarField<CVec4>(body, 0x70) = Vec4Add(CarField<CVec4>(body, 0x70), Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), g));
+    CVec4 g = g_gravity4 * body->m_mass;
+    g.v = TransformDirection(c->m_invMatrix, g).v;
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), g));
     CVec4 hinge;                    // the hinge point in the world
-    hinge.v = TransformPoint(*CarField<CMatrix *>(c, 0x204), P).v;
+    hinge.v = TransformPoint(*c->m_matrix, P).v;
     CVec4 vel;
     vel.v = ((CPlayerCar *)car)->VelocityAt(&hinge).v;
-    vel.v = TransformDirection(CarField<CMatrix>(c, 0x70), vel).v;
-    CVec4 &pv = CarField<CVec4>(body, 0x60);
+    vel.v = TransformDirection(c->m_invMatrix, vel).v;
+    CVec4 &pv = body->m_lastVelocity;
     CVec4 f;                        // the previous velocity, then the force
     f.v = pv.v;
     pv.v = vel.v;
     f = Vec4Sub(vel, f);
-    f = f * -(g_crashPartVelDamp * CarField<float>(body, 0xB4));
-    CarField<CVec4>(body, 0x70) = Vec4Add(CarField<CVec4>(body, 0x70), Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
+    f = f * -(g_crashPartVelDamp * body->m_mass);
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
     float len = 0.0f - vel.Length();
     f = vel * len * g_crashPartDrag;
-    CarField<CVec4>(body, 0x70) = Vec4Add(CarField<CVec4>(body, 0x70), Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
     {   // `axis` must be in a block of its own.
     CVec4 axis;                     // the hinge's axis row, from before the step
     if (kind == 0) {
-        CarField<CVec4>(body, 0x70).y = 0.0f;
-        CarField<CVec4>(body, 0x70).z = 0.0f;
-        axis.v = CarField<CMatrix *>(body, 0xB8)->row[0].v;
+        body->m_torque.y = 0.0f;
+        body->m_torque.z = 0.0f;
+        axis.v = body->Matrix()->row[0].v;
     } else if (kind == 1) {
-        CarField<CVec4>(body, 0x70).x = 0.0f;
-        CarField<CVec4>(body, 0x70).z = 0.0f;
-        axis.v = CarField<CMatrix *>(body, 0xB8)->row[1].v;
+        body->m_torque.x = 0.0f;
+        body->m_torque.z = 0.0f;
+        axis.v = body->Matrix()->row[1].v;
     } else {
-        CarField<CVec4>(body, 0x70).x = 0.0f;
-        CarField<CVec4>(body, 0x70).y = 0.0f;
-        axis.v = CarField<CMatrix *>(body, 0xB8)->row[2].v;
+        body->m_torque.x = 0.0f;
+        body->m_torque.y = 0.0f;
+        axis.v = body->Matrix()->row[2].v;
     }
-    CVec4 &mom = CarField<CVec4>(body, 0x90);
+    CVec4 &mom = body->m_angMomentum;
     mom *= g_crashPartSpinKeep;
-    PartIntegrate(body, dt);
+    PartIntegrate((char *)body, dt);
     float lo = 0.0f;
-    float hi = CarField<float>(body, 0xB0);
+    float hi = body->m_hingeAngle;
     if (lo > hi) {
         float x = lo;
         lo = hi;
         hi = x;
     }
     CVec4 keep;
-    keep.v = CarField<CMatrix *>(body, 0xB8)->row[3].v;
+    keep.v = body->Matrix()->row[3].v;
     bool clamped = false;
     // Measures the hinge angle and turns the part back to the limit it passed; must be written out for each kind.
     CVec4 v;
     CMatrix R;
     if (kind == 0) {
-        v.v = CarField<CMatrix *>(body, 0xB8)->row[2].v;
+        v.v = body->Matrix()->row[2].v;
         v.x = 0.0f;
         if (!(LengthSq(v) < kVec4ZeroLenSq)) {
             float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisX);
@@ -741,16 +719,16 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
                 a -= 360.0f;
             if (a > hi) {
                 R = CMatrix::Rotation(kPartAxisX, a - hi);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             } else if (lo > a) {
                 R = CMatrix::Rotation(kPartAxisX, a - lo);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             }
         }
     } else if (kind == 1) {
-        v.v = CarField<CMatrix *>(body, 0xB8)->row[2].v;
+        v.v = body->Matrix()->row[2].v;
         v.y = 0.0f;
         if (!IsNearZero(v)) {
             float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisY);
@@ -758,52 +736,52 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
                 a -= 360.0f;
             if (a > hi) {
                 R = CMatrix::Rotation(kPartAxisY, a - hi);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             } else if (lo > a) {
                 R = CMatrix::Rotation(kPartAxisY, a - lo);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             }
         }
     } else {
-        v.v = CarField<CMatrix *>(body, 0xB8)->row[0].v;
+        v.v = body->Matrix()->row[0].v;
         v.y = 0.0f;
         if (!IsNearZero(v)) {
-            float a = SignedAngleAbout(&CarField<CMatrix *>(body, 0xB8)->row[0], &v, &CarField<CMatrix *>(body, 0xB8)->row[2]);
+            float a = SignedAngleAbout(&body->Matrix()->row[0], &v, &body->Matrix()->row[2]);
             if (a > 180.0f)
                 a -= 360.0f;
             if (a > hi) {
-                R = CMatrix::Rotation(CarField<CMatrix *>(body, 0xB8)->row[2], a - hi);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                R = CMatrix::Rotation(body->Matrix()->row[2], a - hi);
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             } else if (lo > a) {
-                R = CMatrix::Rotation(CarField<CMatrix *>(body, 0xB8)->row[2], a - lo);
-                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                R = CMatrix::Rotation(body->Matrix()->row[2], a - lo);
+                *body->Matrix() = *body->Matrix() * R;
                 clamped = true;
             }
         }
     }
-    CarField<CMatrix *>(body, 0xB8)->row[3] = keep;
+    body->Matrix()->row[3] = keep;
     if (kind == 0) {
-        CMatrix m = MakeBasisCall(axis, CarField<CMatrix *>(body, 0xB8)->row[1]);
-        m.row[3] = CarField<CMatrix *>(body, 0xB8)->row[3];
+        CMatrix m = MakeBasisCall(axis, body->Matrix()->row[1]);
+        m.row[3] = body->Matrix()->row[3];
         CMatrix mc = m;            // must be copied twice, here and below
-        *CarField<CMatrix *>(body, 0xB8) = mc;
+        *body->Matrix() = mc;
     } else if (kind == 1) {
-        CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
-        CMatrix *dst = CarField<CMatrix *>(body, 0xB8);    // must be read again, not taken from pm
+        CMatrix *pm = body->Matrix();
+        CMatrix *dst = body->Matrix();    // must be read again, not taken from pm
         *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);
     } else {
-        CMatrix m = LookBasisCall(axis, CarField<CMatrix *>(body, 0xB8)->row[1]);
-        m.row[3] = CarField<CMatrix *>(body, 0xB8)->row[3];
+        CMatrix m = LookBasisCall(axis, body->Matrix()->row[1]);
+        m.row[3] = body->Matrix()->row[3];
         CMatrix mc = m;
-        *CarField<CMatrix *>(body, 0xB8) = mc;
+        *body->Matrix() = mc;
     }
     if (clamped) {
         mom *= 0.0f - g_crashPartBounce;
-        if (CarField<char>(c, 0x215) == 1)
-            PartBangSound(&CarField<CMatrix *>(body, 0xB8)->row[3], kPartBangVolume);
+        if (c->m_driverKind == 1)
+            PartBangSound(&body->Matrix()->row[3], kPartBangVolume);
     }
     }
 }

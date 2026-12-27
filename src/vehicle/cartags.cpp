@@ -135,7 +135,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
     if (results->modeValue && (void *)g_session != (void *)&g_tracker) {
         CResultRacer *self = (CResultRacer *)&g_raceState.racerPool[view];
         int selfSlot = self->progress.slot;
-        if (!*((char *)self + 0x18FA) && !*(int *)((char *)self + 0x10D8)) {
+        if (!self->progress.crashing && !self->progress.finishReason) {
             int n = g_raceState.numRacers;
             CVec4 camPos;
             camPos = *(CVec4 *)((char *)g_graphicsManager.m_currentView->m_target + 0x30);
@@ -172,10 +172,10 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 if (idx < 0 || idx == selfSlot)
                     continue;
                 CResultRacer *other = (CResultRacer *)g_raceState.racers[idx];
-                if (*((char *)other + 0x18FA))
+                if (other->progress.crashing)
                     continue;
                 int place;
-                CB3StageLogic *mode = g_session ? *(CB3StageLogic **)((char *)g_session + 0x1B8) : 0;
+                CB3StageLogic *mode = g_session ? g_session->m_mode : 0;
                 if (mode && mode->IsRoadRage()) {
                     place = 0;
                     for (int j = 0; j < n; j++) {
@@ -333,15 +333,14 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define kTagBlue ((const CVec4 &)kTagBlueData)
 #define kTagDim ((const CVec4 &)kTagDimData)
 
-template <class T> static inline T &TagAt(void *p, int off) { return *(T *)((char *)p + off); }
 
 // A racer as DrawTagSprite reads it (byte offsets into the racer record).
-#define TAG_STATE(r)    TagAt<int>(r, 0x134C)
-#define TAG_FINISHED(r) TagAt<bool>(r, 0x1170)
-#define TAG_PROGRESS(r) ((CRaceProgress *)((char *)(r) + 0x10D0))
-#define TAG_COMBO(r)    ((CScoreCombo *)((char *)(r) + 0x11F4))
-#define TAG_BUMP(r)     TagAt<float>(r, 0x16C4)
-#define TAG_FLAG(r)     TagAt<int>(r, 0x1920)
+#define TAG_PROGRESS(r) (&((CRacer *)(r))->progress)
+#define TAG_STATE(r)    TAG_PROGRESS(r)->state
+#define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
+#define TAG_COMBO(r)    ((CScoreCombo *)((CRacer *)(r))->progress.combo)
+#define TAG_BUMP(r)     TAG_PROGRESS(r)->boost
+#define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
 
 // The view being rendered as the tags read it (g_graphicsManager.m_currentView, 0x4D6520): a CViewCamera (cg1/viewcamera.h)
 // followed by the screen size and the clip planes.
@@ -456,7 +455,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     TagTransformPoint(&clip, &p, &clipM);
 
     if (b != 0) {
-        if (!TagAt<char>((void *)b, 0x19A8))
+        if (!TAG_PROGRESS((void *)b)->active)
             return;
         if (TAG_STATE((void *)b) == 0)
             return;
@@ -713,7 +712,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         textScale.x = 0.03f;
         textScale.y = 0.03f;
         CVec2 pivot(0.5f, 1.0f);
-        unsigned short *who = (unsigned short *)((char *)b + 0x1984);      // the racer's name
+        unsigned short *who = ((CRacer *)b)->progress.name;
         spr.SetupStyledTextB(0.0f, 0.0f, lineH, &anchor, &pivot, who, &textScale, 2, &col1, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
     }

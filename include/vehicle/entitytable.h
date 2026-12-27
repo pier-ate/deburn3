@@ -45,10 +45,11 @@ struct CEntitySlot                      // 0x30 bytes
 {
     char        type;                   // 0x00 0 = free?, 1, 2, 4, 6, 7 = car kinds, 3 = crashed car
     char        dirty;                  // 0x01
-    char        pad02[0x04 - 0x02];
+    unsigned char index;                // 0x02 kinds 6 and 7: which pool object it is
+    char        pad03;
     const CMatrix *model;               // 0x04 world matrix of the object
-    char        pad08[0x0C - 0x08];
-    CCarObject *obj;                    // 0x0C
+    const CVec4 *box;                   // 0x08 the object's box: maximum, then minimum
+    CCarObject *obj;                   // 0x0C
     float       minX, f14, minZ, f1C;       // 0x10 bounding rectangle (x/z extents)
     float       maxX, f24, maxZ, f2C;       // 0x20
 
@@ -83,10 +84,12 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
 {
     char        pad00[0x70];
     CEntitySlot slots[1];               // 0x70 (0x64B380)
+    char        padSlots[0x1CB70 - 0x70 - sizeof(CEntitySlot)];
+    int         slotCount;              // 0x1CB70
 
     // Clears 'dirty'-flagged states of the car that owns racer slot 'index' (0x115FC0).
     void ResetRacerSlot(int index);     // EAX = index, table on the stack (ret 4)
-    int  Count() const { return *(const int *)((const char *)this + 0x1CB70); }
+    int  Count() const { return slotCount; }
     // 0x00111620 (this=ESI, car=ECX): appends a crashed car (type 3) as a new slot.
     void AddCrashedCar(struct CCrashCar *car);
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.

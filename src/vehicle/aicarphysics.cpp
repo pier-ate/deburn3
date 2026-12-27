@@ -1139,7 +1139,7 @@ void CPlayerCar::LeaveFullPhysics()
         int slot = c->m_racerIndex;
         g_racerTimers[slot].timeLeft = -1.0f;
         ClearCrashingBodies((CEntityTable *)&g_carMgr, slot);
-    } else if (((CSessionModeV44 *)*(void **)((char *)g_session + 0x1B8))->IsRoadRage()) {
+    } else if (((CSessionModeV44 *)g_session->m_mode)->IsRoadRage()) {
         ((CEntityTable *)&g_carMgr)->ResetRacerSlot(c->m_racer->m_slot);
     }
     ZeroForcesV();

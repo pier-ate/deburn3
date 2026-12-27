@@ -47,11 +47,15 @@ public:
     bool        m_viewHasWorld;                 // +0x054
     char        _pad055[0x5D - 0x55];
     unsigned char m_trafficDrawOn;              // +0x05D
-    char        _pad05E[0x62 - 0x5E];
+    bool        m_raceCarDrawOn;                // +0x05E (0x18DE00)
+    char        _pad05F[0x62 - 0x5F];
     bool        m_feViewPasses;                 // +0x062
     char        _pad063[1];
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
-    char        _pad065[0x74 - 0x65];
+    char        _pad065[3];
+    float       m_raceCarLodNear;               // +0x068 the distances where a racer's car changes to a coarser model
+    float       m_raceCarLodMid;                // +0x06C
+    float       m_raceCarLodFar;                // +0x070
     float       m_trafficLodFar;                // +0x074
     float       m_trafficLodNear;               // +0x078
     char        _pad07C[0x368 - 0x7C];

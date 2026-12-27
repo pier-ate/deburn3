@@ -54,10 +54,32 @@ struct CWheelRec
     unsigned char  m_onGround;          // +0xB3
     unsigned char  m_landed;            // +0xB4
     char           padB5[0xC0 - 0xB5];
+    void AddTorque(float t) { m_driveTorque = t + m_driveTorque; }
     // 0x00121C90 (this=EDX): all zero except the up vector (0,1,0) at +0x20 and -1 at +0x94.
     void Reset();
 };
 typedef char CheckSize_CWheelRec[sizeof(CWheelRec) == 0xC0 ? 1 : -1];
+
+// The body of a part that hangs on its hinge (a door, the bonnet): 0xC0 bytes, six from car+0xCE0, one per part
+// (UpdateHingedPart 0x126520). CBodyView (traffic/carview.h) is the same record.
+struct CInertiaView
+{
+    CMat3    m_local;                   // +0x00 inverse inertia along the part's own axes
+    CMat3    m_world;                   // +0x30 the same along the car's axes
+    CVec4    m_lastVelocity;            // +0x60 of the part's centre, in car space, the step before
+    CVec4    m_torque;                  // +0x70
+    CVec4    m_angImpulse;              // +0x80
+    CVec4    m_angMomentum;             // +0x90
+    CVec4    m_angVelocity;             // +0xA0
+    float    m_hingeAngle;              // +0xB0 degrees; its limit is SCarPartModel::hingeLimit
+    float    m_mass;                    // +0xB4 260 for every part
+    CMat3   *m_basis;                   // +0xB8 the part's matrix, a CMatrix in SCarDamage::partBase
+    int      m_BC;                      // +0xBC
+    // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
+    void Init(float a, float b, float c);
+    CMatrix *&Matrix() { return *(CMatrix **)&m_basis; }
+};
+typedef char CheckSize_CInertiaView[sizeof(CInertiaView) == 0xC0 ? 1 : -1];
 
 // CWheelRec::m_skidState.
 enum EWheelSkid
@@ -103,7 +125,7 @@ struct CCarFieldsAfter : public CBefore
     int           m_contactKind;            // +0x198 0 none, 1 wall, 2 ground
     char          pad19C[0x1A0 - 0x19C];
     CVec4         m_contactEnds[2]; // +0x1A0 the two ends of the touching area
-    char          pad1C0[0x1CC - 0x1C0];
+    float         m_1C0, m_1C4, m_1C8;  // +0x1C0 always zero
     float         m_boundRadius;    // +0x1CC
     CVec4         m_boxMax;         // +0x1D0
     CVec4         m_boxMin;         // +0x1E0
@@ -145,7 +167,7 @@ struct CCarFieldsAfter : public CBefore
     SCarDefinition *m_def;          // +0xCC0
     SCarDamage   *m_damage;         // +0xCC4
     CMatrix      *m_wheelMounts[6]; // +0xCC8
-    char          padCE0[0x1160 - 0xCE0];
+    CInertiaView  m_partBodies[6];  // +0xCE0
     unsigned short m_surface;          // +0x1160
     char          pad1162[2];
     float         m_steerAngle;     // +0x1164 of the front wheels, degrees
@@ -154,7 +176,8 @@ struct CCarFieldsAfter : public CBefore
     char          m_116A;           // +0x116A set to 4 with m_numWheels
     char          m_116B;           // +0x116B
     float         m_116C;           // +0x116C
-    char          pad1170[0x11D0 - 0x1170];
+    char          m_1170[0x40];     // +0x1170
+    char          m_11B0[0x20];     // +0x11B0
     CMatrix       m_hullFaces[6];   // +0x11D0
     char          m_frontFacesOn;   // +0x1350
     char          m_allFacesOn;     // +0x1351

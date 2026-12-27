@@ -210,33 +210,7 @@ static __forceinline void AddXYZ(CVec4 &d, const CVec4 &v)
     d.z = t.z;
 }
 
-// Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
-template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
-struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
-
-// The racer's replay/crash timer block at racer+0x11F4, as 0x119C90 sees it.
-struct CReplayTimers
-{
-    char  pad00[0x10];
-    bool  m_10;                 // +0x10
-    bool  m_11;                 // +0x11
-    char  pad12[0x130 - 0x12];
-    int   m_130;                // +0x130 frames in the state (0xCF = limit)
-    int   m_134;                // +0x134
-    int   m_138;                // +0x138 (the racer's race time when the limit was reached)
-    char  pad13C[0x148 - 0x13C];
-    char *m_148;                // +0x148 the opponent's racer record
-};
-
-// The session's mode object, as 0x119C90 calls it: slot 16 (+0x40) returns a flag.
-struct ISessionMode16
-{
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual int  Slot16();
-};
+#include "score/combo.h"                // CScoreCombo, at racer+0x11F4
 
 // CInput::JoltSmall (0x17F00, src/game/game_004.cpp), a header inline in the original and expanded here.
 // (JoltLarge is 0x17F60; the only calls to the two are at 0x17EDE and 0x17EEF.)
@@ -335,11 +309,6 @@ struct CRaceProgressMarkView { char pad[0x1198 - 0x10D0]; CRacerMark *m_followed
 struct CImpulseBody;
 float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 
-// The player car's physics step. Many fields are reached by their offset (CarAt). The per-wheel record is 0xC0 bytes
-// from +0x820 (+0x820 world position, +0x830 contact point, +0x840 contact normal, +0x850/+0x860 the previous two,
-// +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
-// +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
-// +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 struct CCtlCarView;
 void __stdcall GetCrashingDrivingControls(CCtlCarView *car);         // 0x00118410 (above)
 
@@ -418,37 +387,11 @@ static __forceinline void RumbleHold(CInput *in, char player, float level)
         in->largeHold[player] = level * krLargeMotorShare;
 }
 
-// The racer's rumble block (racer + 0x11F4).
-struct CRacerRumbleBlock
-{
-    char     pad00[0x10];
-    bool     m_10;                  // +0x10
-    bool     m_11;                  // +0x11
-    char     pad12[0x130 - 0x12];
-    int      m_130;                 // +0x130
-    int      m_134;                 // +0x134
-    int      m_138;                 // +0x138
-    char     pad13C[0x148 - 0x13C];
-    void    *m_148;                 // +0x148 (its +0x10DC int is copied to m_138)
-};
 CRandom g_random478A40;                                  // 0x00478A40
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
-// The spin and scale part of a wheel record (car + 0x878 + w * 0xC0). Must be read as members, not as a float array.
-struct CWheelSpin
-{
-    float angle;                // +0x00 spin angle (radians, wrapped to +-100 turns)
-    float rate;                 // +0x04 spin rate
-    int   hub;                  // +0x08 copied into the wheel matrix (+0x34)
-    float unk0C, unk10;
-    float scaleY;               // +0x14
-    float scaleX;               // +0x18
-    char  pad1C[0x5B - 0x1C];
-    char  locked;               // +0x5B
-    char  pad5C[0xC0 - 0x5C];
-};
 // The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). `x` must be a reference here.
 static inline float SinSeries(float x2, const float &x)
 {
@@ -469,7 +412,6 @@ static inline float SteerSin(float angle)
 #include "core/vec4init.h"
 extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
-struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
 static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
@@ -486,7 +428,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         return;
     if (0.0f >= dist)
         return;
-    if (CarAt<char>(D, 0x46) && one == 2)
+    if (D->m_46 && one == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -499,28 +441,28 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
             return;
         d.Normalise();
     }
-    float height = *(float *)((char *)def->m_model + 0xE88) - *(float *)((char *)def->m_model + 0xE98);
+    float length = def->m_model->m_anchorA.z - def->m_model->m_anchorB.z;
     if (c >= 6 && c <= 10) {
-        CarAt<int>(D, 0x38) = 3;
+        D->m_weightClass = 3;
     } else {
-        if (height > 5.5f)
-            CarAt<int>(D, 0x38) = 1;
+        if (length > 5.5f)
+            D->m_weightClass = 1;
         else
-            CarAt<int>(D, 0x38) = 0;
+            D->m_weightClass = 0;
         if (id == 0x7704283867D5A000ui64 || id == 0x7704283867FCB000ui64 || id == 0x770428386823C000ui64
             || id == 0x7704283866EE2E00ui64 || id == 0x790798FBA1422A00ui64)
-            CarAt<int>(D, 0x38) = 1;
+            D->m_weightClass = 1;
         else if (id == 0x77042838671E0800ui64)
-            CarAt<int>(D, 0x38) = 2;
+            D->m_weightClass = 2;
     }
-    CarAt<int>(D, 0x3C) = two;
-    CarAt<int>(D, 0x40) = one;
+    D->m_3C = two;
+    D->m_40 = one;
     D->m_hitStrength = dist;
-    CarAt<CVehicle *>(D, 0x1C) = car;
-    CarAt<unsigned __int64>(D, 0x8) = id;
-    CarAt<int>(D, 0x188) = 0;
+    D->m_car = car;
+    D->m_carId = id;
+    D->m_188 = 0;
     // case 1 and default do the same, but both must stay
-    switch (CarAt<int>(D, 0x38)) {
+    switch (D->m_weightClass) {
     case 1:
         D->m_hitStrength *= 0.00015625f;
         break;
@@ -534,7 +476,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         D->m_hitStrength *= 0.00015625f;
         break;
     }
-    if (CarAt<char>(D, 0x46))
+    if (D->m_46)
         D->m_hitStrength *= 1.5f;
     const CMatrix *om = (const CMatrix *)D->m_owner;
     CMatrix inv;
@@ -545,17 +487,17 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     NormaliseLook(&inv);
     D->m_hitPos = TransformPoint(inv, *at);
     *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < CarAt<signed char>(D->m_owner->m_model, 0xC); i++)
-        D->m_wearBefore[i] = D->m_pose->m_f90[i];
+    for (int i = 0; i < D->m_owner->m_model->m_numParts; i++)
+        D->m_wearBefore[i] = D->m_pose->m_partWear[i];
     if (D->m_hitStrength > 5.0f)
         D->WearByHit(D->m_hitStrength);
     CVec4 *hd = (CVec4 *)D->m_hitDir;
     if (D->IsRoofHit()) {
-        CarAt<float>(D, 0x17C) = CarAt<float>(D, 0x24) * D->m_hitStrength;
+        D->m_hitStrength = D->m_damageScale * D->m_hitStrength;
     } else {
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
-        if (CarAt<char>(D, 0x46))       // must stay an if/else, not one *= with a choice
+        if (D->m_46)       // must stay an if/else, not one *= with a choice
             *hd *= g_debrisScaleB;
         else
             *hd *= g_debrisScaleA;
@@ -564,14 +506,14 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (CarAt<int>(D->m_model, 0xAC0)) {
+        if (D->m_model->m_ac0) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
         }
     }
-    if (CarAt<float>(D, 0x24) <= 1.0f)
-        CarAt<float>(D, 0x24) = 3.0f;
+    if (D->m_damageScale <= 1.0f)
+        D->m_damageScale = 3.0f;
     D->m_hitStrength *= 0.0125f;
     D->m_hitStrength = ClampF(D->m_hitStrength, 0.0f, 1.0f);
     D->m_180 = D->m_hitStrength;
@@ -589,12 +531,11 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
 // wheel models are placed: steered, spun and scaled.
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
-    char *c = (char *)this;
-// The wheel record (N = its contact normal at +0x840) must be indexed again at every use.
-#define N ((char *)&((CWheelBlock *)((char *)this + 0x840))[w])
-#define y0 (*(float *)(N + 0x40))
-#define y1 (*(float *)(N + 0x44))
-#define pos (*(CVec4 *)(N - 0x20))
+// The wheel must be indexed again at every use.
+#define WHEEL (m_wheels[w])
+#define y0 (WHEEL.m_lastRideHeight)
+#define y1 (WHEEL.m_rideHeight)
+#define pos (WHEEL.m_pos)
     int w;                              // must be one counter for all three wheel loops
     int hits = 0;
     CVec4 sumN;
@@ -613,40 +554,40 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         return;
     const CVec4 *up = (m_matrix ? m_matrix : 0)->row + 1;   // ONLY-MATCHING: the test decides nothing
     for (w = 0; w < m_numWheels; w++) {
-        CVec4 &nrm = *(CVec4 *)N;
-        N[0x92] = 0;
-        N[0x94] = 0;
-        if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 3)
+        CVec4 &nrm = WHEEL.m_contactNormal;
+        WHEEL.m_bump = 0;
+        WHEEL.m_landed = 0;
+        if (m_damage->wheelState[w] == 3)
             continue;
-        float rest = *(float *)(N + 0x54);
+        float rest = WHEEL.m_restHeight;
         float k, travel, damp;
         if (w < 2) {
-            k = CarAt<float>(this, 0xCA8);
-            travel = CarAt<float>(this, 0xCAC);
-            damp = CarAt<float>(this, 0xCA4);
+            k = m_stiffnessFront;
+            travel = m_travelFront;
+            damp = m_dampingFront;
         } else {
-            travel = CarAt<float>(this, 0xCBC);
-            k = CarAt<float>(this, 0xCB8);
-            damp = CarAt<float>(this, 0xCB4);
+            travel = m_travelRear;
+            k = m_stiffnessRear;
+            damp = m_dampingRear;
         }
-        if (N[0x93]) {
+        if (WHEEL.m_onGround) {
             int doImp = 0;
-            N[0x92] = 0;
+            WHEEL.m_bump = 0;
             if (y1 - y0 > 0.12f)
-                N[0x92] = 1;
+                WHEEL.m_bump = 1;
             float comp = rest - y1;
             if (travel * 0.25f > comp) {
                 float p = travel * 0.25f - comp;
                 comp = travel * 0.25f;
                 y1 = rest - travel * 0.25f;
-                if (CarAt<float>(this, 0xBC) > 1.0f || !CarAt<char>(this, 0x210))
+                if (m_speed > 1.0f || !m_crashed)
                     doImp = 1;
                 if (p > 0.001f) {
                     lp = nrm * p;       // must use lp, not a local of its own
                     sumN = Vec4Add(sumN, lp);
                     pen++;
                 }
-            } else if (CarAt<char>(this, 0x210) && comp > travel * krTravelShare) {
+            } else if (m_crashed && comp > travel * krTravelShare) {
                 comp = travel * krTravelShare;
             }
             float x = comp - travel;
@@ -659,37 +600,37 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             y0 = y1;
             float ycur = y0;
             {
-                lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
+                lp.v = m_wheelMounts[w]->row[3].v;
                 lp.y = ycur;
                 pos = TransformPoint(*m_matrix, lp);
             }
             float F = (0.0f - x * k) + vel * damp;
             CVec4 f = nrm * F;
-            if (CarAt<char>(this, 0x210)) {
+            if (m_crashed) {
                 // A wreck's spring gives way when deeply compressed: above half of the usable travel
                 // (0.75 * travel) the force is scaled by (1 - t) * 2.
                 float t = comp / (travel * krTravelShare);
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
             }
-            CarAt<CVec4>(this, 0xF0) = Vec4Add(CarAt<CVec4>(this, 0xF0), f);
+            m_impulse = Vec4Add(m_impulse, f);
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            CarAt<CVec4>(this, 0x100) = Vec4Add(CarAt<CVec4>(this, 0x100), tq);
-            N[0x94] = 0;
+            m_angImpulse = Vec4Add(m_angImpulse, tq);
+            WHEEL.m_landed = 0;
             if (doImp) {
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not the wheel's contact normal.
                 float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
-                    N[0x94] = 1;
+                    WHEEL.m_landed = 1;
                     hits++;
                     // A crashed car's hard landing on a front wheel damages the parts.
-                    if (CarAt<char>(this, 0x210) && CarAt<char>(this, 0x215) == 1 && w < 2 && j > 2000.0f) {
-                        unsigned __int64 id = *(unsigned __int64 *)(CarAt<char *>(this, 0x13F4) + 0x1970);
-                        SpawnDebrisPieceInl(CarAt<SPartPoseDyn *>(this, 0xCC4), 0, (CPartDyn *)(CarAt<char *>(this, 0xCC4) + 0x300), this,
-                                            CarAt<SPartOwner *>(this, 0xCC0), id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                    if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
+                        CgsID id = m_racer->progress.CarId();
+                        SpawnDebrisPieceInl((SPartPoseDyn *)m_damage, 0, (CPartDyn *)&m_damage->fx, this,
+                                            (SPartOwner *)m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -697,20 +638,20 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             // (+0x116B clear) and that is moving faster than 0.1 gets, per wheel on the ground, an impulse against its
             // direction of travel at the wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1),
             // halved for a car not driven (+0x215 not 1..3) unless the damage block's +0x101B is set.
-            char st2 = CarAt<char>(this, 0x215);
+            char st2 = m_driverKind;
             bool drv = st2 == 1 || st2 == 2 || st2 == 3;
-            if (CarAt<char>(this, 0x210) && !CarAt<char>(this, 0x116B)) {
-                *(int *)(N + 0x58) = 5;
-                if (CarAt<float>(this, 0xBC) > 0.1f) {
-                    CVec4 *cp = (CVec4 *)(N - 0x10);
+            if (m_crashed && !m_116B) {
+                WHEEL.m_skidState = 5;
+                if (m_speed > 0.1f) {
+                    CVec4 *cp = &WHEEL.m_contactPoint;
                     CVec4 dirv;
                     dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
                     dirv.Normalise();
                     float lat = dirv.Dot(m_matrix->row[0]);
                     // must be computed in double, with float literals
-                    float s = (float)((fabs(lat) + 1.0f) * CarAt<float>(this, 0x1F0) * (int)m_numWheels * -0.75f);
+                    float s = (float)((fabs(lat) + 1.0f) * m_mass * (int)m_numWheels * -0.75f);
                     dirv *= s;
-                    if (!drv && !CarAt<char>(CarAt<char *>(this, 0xCC4), 0x101B))
+                    if (!drv && !m_damage->deformed)
                         dirv *= 0.5f;
                     ((CCarEntity *)this)->ApplyImpulse(dirv, *cp);
                 }
@@ -726,49 +667,47 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 y0 = rest - lo;
             else if (d > travel * krTravelShare)
                 y0 = rest - travel * krTravelShare;     // must be written out again
-            lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
+            lp.v = m_wheelMounts[w]->row[3].v;
             lp.y = y0;
             pos = TransformPoint(*m_matrix, lp);
         }
     }
     if (pen > 0)
-        CarAt<CVec4>(this, 0x130) = Vec4Add(CarAt<CVec4>(this, 0x130), sumN * (1.0f / (float)pen));
+        m_pushOut = Vec4Add(m_pushOut, sumN * (1.0f / (float)pen));
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
-        float d = CarAt<CVec4>(this, 0x110).Dot(upr);
+        float d = m_force.Dot(upr);
         upr *= d;
-        CarAt<CVec4>(this, 0x110) -= upr;
+        m_force -= upr;
         for (w = 0; w < 4; w++) {
-            CVec4 &force = imp[w];          // must come before W
-            char *W = c + 0x820 + w * 0xC0;
-            if (W[0xB4]) {
+            CVec4 &force = imp[w];          // must come before wheel
+            CWheelRec *wheel = &m_wheels[w];
+            if (wheel->m_landed) {
                 force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyForce(force, *(CVec4 *)W);
+                ((CCarEntity *)this)->ApplyForce(force, wheel->m_pos);
             }
         }
     }
-    float s = SteerSin(CarAt<float>(this, 0x1164) * -0.017453292f);
+    float s = SteerSin(m_steerAngle * -0.017453292f);
     float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
     for (w = 0; w < m_numWheels; w++) {
-        // Must be indexed from the car at every use; no local for the wheel.
-#define pf (&((CWheelSpin *)(c + 0x878))[w])
-        if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 3)
+        if (m_damage->wheelState[w] == 3)
             continue;
-        char st = CarAt<char>(this, 0x215);
+        char st = m_driverKind;
         bool driven = st == 1 || st == 2 || st == 3;
-        if (CarAt<char>(this, 0x210) || !driven) {
-            pf->rate *= 0.99f;
-            if (pf->locked)
-                pf->rate *= 0.8f;
+        if (m_crashed || !driven) {
+            WHEEL.m_spinRate *= 0.99f;
+            if (WHEEL.m_onGround)
+                WHEEL.m_spinRate *= 0.8f;
         }
-        pf->angle += dt * pf->rate;
-        float a = pf->angle;
+        WHEEL.m_spinAngle += dt * WHEEL.m_spinRate;
+        float a = WHEEL.m_spinAngle;
         if (a > 628.31854f)
-            pf->angle = a - 628.31854f;
+            WHEEL.m_spinAngle = a - 628.31854f;
         else if (-628.31854f > a)
-            pf->angle = a + 628.31854f;
-        float r = pf->angle;
+            WHEEL.m_spinAngle = a + 628.31854f;
+        float r = WHEEL.m_spinAngle;
         r = r - (float)(int)(r * 0.15915494f) * 6.2831855f;
         if (r > 3.1415927f)
             r -= 6.2831855f;
@@ -782,16 +721,16 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             cy = cs;
         else
             sy = 0.0f;
-        CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
+        CMatrix *wm = m_wheelMounts[w];
         CVec4 sc;
         if (w & 1) {                    // the right wheels are mirrored; each arm must set the whole vector
-            sc.x = pf->scaleX;
-            sc.y = pf->scaleY;
-            sc.z = 0.0f - pf->scaleY;
+            sc.x = WHEEL.m_scaleX;
+            sc.y = WHEEL.m_scaleY;
+            sc.z = 0.0f - WHEEL.m_scaleY;
         } else {
-            sc.x = pf->scaleX;
-            sc.y = pf->scaleY;
-            sc.z = pf->scaleY;
+            sc.x = WHEEL.m_scaleX;
+            sc.y = WHEEL.m_scaleY;
+            sc.z = WHEEL.m_scaleY;
         }
         CVec4 *r0 = &wm->row[0];        // must go through row pointers
         CVec4 *r1 = &wm->row[1];
@@ -805,9 +744,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         r2->x = 0.0f - sy * ca;
         r2->y = 0.0f - sa;
         r2->z = cy * ca;
-        CarAt<int>(wm, 0x34) = pf->hub;
+        *(int *)&wm->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
         // A wheel in state 2 (damaged) is tilted 20 degrees about z.
-        if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 2) {
+        if (m_damage->wheelState[w] == 2) {
             CMatrix rot;
             rot = CMatrix::Rotation(zAxis, 20.0f);
             *wm = rot * *wm;
@@ -821,10 +760,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         t.row[2].z = sc.z;
         CMatrix scaled = t * *wm;
         *wm = scaled;
-        CarAt<int>(CarAt<char *>(this, 0xCC4), 0x4E8 + w * 4) = *(int *)&pf->rate;
+        *(int *)&m_damage->wheelSpinRate[w] = *(int *)&WHEEL.m_spinRate;
     }
-#undef pf
-#undef N
+#undef WHEEL
 #undef y0
 #undef y1
 #undef pos
@@ -990,21 +928,21 @@ bool CVehicle::InitRacerSlot(void *racer)
 // original does. The odd and even wheels' kerb jolts, and &g_game.input at each call, must be written out.)
 void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
 {
-    char *c = (char *)car;
-    char *racer = CarAt<char *>(c, 0x1580);
-    int slot = CarAt<int>(racer, 0x27D0);
-    if (CarAt<int>(racer, 0x134C) != 3)
-        ((SDebugWallBuffer *)(c + 0x1590))->GatherWalls(slot);
+    CVehicle *c = (CVehicle *)car;
+    CRacer *racer = c->m_playerRacer;
+    int slot = racer->progress.playerIndex;
+    if (racer->progress.state != 3)
+        ((SDebugWallBuffer *)c->m_wallQuads)->GatherWalls(slot);
     else
-        CarAt<int>(c, 0x3A50) = 0;
-    if (CarAt<char>(CarAt<char *>(c, 0x1580), 0x27D8))
+        c->m_numWallQuads = 0;
+    if (c->m_playerRacer->progress.out)
         ((CAICarSlots *)car)->Update(arg);
     else
         ((CCarSlot9Base *)car)->CCarSlot9Base::StepPhysics(arg);
     ((CMvpCarSlots *)car)->S7();
-    for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
-        const char *w = c + 0x8D2 + i * 0xC0;
-        if (w[1] && w[0] && 20.0f < CarAt<float>(c, 0xBC) * 2.2369363f) {
+    for (int i = 0; i < c->m_numWheels; i++) {
+        const CWheelRec *wheel = &c->m_wheels[i];
+        if (wheel->m_onGround && wheel->m_bump && 20.0f < c->m_speed * 2.2369363f) {
             if (i & 1)
                 RumbleKerb(&g_game.input, (char)slot, 1);
             else
@@ -1013,9 +951,9 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
         }
     }
     RumbleHold(&g_game.input, (char)slot, 0.0f);
-    if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x179C) != 1) {
-        if (CarAt<char>(c, 0x1446)) {
-            if (!CarAt<char>(c, 0x4AC1)) {
+    if (c->m_racer->progress.driveStage != 1) {
+        if (c->m_boostStart) {
+            if (!c->m_boostStartJolt) {
                 switch (g_rumbleBoostBoostJoltType0Samll1Large) {
                 case 0:
                     JoltSmallInline(&g_game.input, (char)slot, g_rumbleBoostBoostJoltAmount00To10);
@@ -1025,14 +963,14 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
                                     g_rumbleBoostBoostJoltAmount00To10, g_rumbleBoostBoostFadeTimeS);
                     break;
                 }
-                CarAt<char>(c, 0x4AC1) = 1;
+                c->m_boostStartJolt = 1;
             }
         } else {
-            CarAt<char>(c, 0x4AC1) = 0;
-            if (CarAt<char>(c, 0x1529)) {
-                if (!CarAt<char>(c, 0x152A))
+            c->m_boostStartJolt = 0;
+            if (c->m_wheelspin) {
+                if (!c->m_startStageA)
                     RumbleHold(&g_game.input, (char)slot, g_rumbleBoostStartBoostStartAcceleratorRumble00To10);
-                else if (!CarAt<char>(c, 0x152B))
+                else if (!c->m_startStageB)
                     RumbleHold(&g_game.input, (char)slot, g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10);
                 else
                     RumbleHold(&g_game.input, (char)slot, 0.0f);
@@ -1050,7 +988,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
     static float g_rumble41A4D8 = 0.3f;         // 0x0041A4D8 time
     static float g_rumble41A4D4 = 3.0f;         // 0x0041A4D4 amount
     static float g_rumble7547C4 = 0.0f;         // 0x007547C4 fade
-    if (CarAt<unsigned char>(CarAt<char *>(c, 0xCC4), 0x1015) & 8) {
+    if (c->m_damage->pending & 8) {
         switch (g_rumble41A4E8) {
         case 0:
             JoltSmallInline(&g_game.input, (char)slot, g_rumble41A4E4);
@@ -1129,16 +1067,16 @@ void CVehicle::GetDrivingControls()
     if (c->m_4AC2) {
         if (c->m_buttons & 4) {
             CrashStartRacer(this, ri->m_slot, 0, 0);
-            ((CSlotCar *)this)->FireAirRamWithDirection(9, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(9, 0.6f, &m_matrix->row[1]);
         } else if (c->m_buttons & 0x10) {
             CrashStartRacer(this, ri->m_slot, 0, 0);
-            ((CSlotCar *)this)->FireAirRamWithDirection(5, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(5, 0.6f, &m_matrix->row[1]);
         } else if (c->m_buttons & 1) {
             CrashStartRacer(this, ri->m_slot, 0, 0);
-            ((CSlotCar *)this)->FireAirRamWithDirection(10, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(10, 0.6f, &m_matrix->row[1]);
         } else if (c->m_buttons & 2) {
             CrashStartRacer(this, ri->m_slot, 0, 0);
-            ((CSlotCar *)this)->FireAirRamWithDirection(6, 0.6f, (char *)m_matrix + 0x10);
+            ((CSlotCar *)this)->FireAirRamWithDirection(6, 0.6f, &m_matrix->row[1]);
         }
     }
     if (c->m_buttons & 8)
@@ -1171,7 +1109,7 @@ void CVehicle::GetDrivingControls()
     if (gear < 0)
         bits = 7;
     pk[2] = (pk[2] & 0xF8) | bits;
-    CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+    CB3StageLogic *mode = g_session->m_mode;
     float boost;
     // The progress pointer must be set inside the condition and used for both the followed racer's times and
     // TimeSinceMarkC.
@@ -1513,19 +1451,19 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 // to normal and restores the damage saved by 0x118E30. Wheels that were gone (state 3) become state 4.
 void CVehicle::StopCrashingPlayer()
 {
-    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
+    if (m_playerRacer->progress.m_19BE) {
         StopCrashing();
         g_timeScaleMode = 1;
-        void *ps = CarAt<void *>(this, 0xCC4);
-        char *sub = &CarAt<char>(this, 0x3A80);
+        SCarDamage *damage = m_damage;
+        char *saved = m_savedSimState;
         g_soundPitchScale = 1.0f;
-        *(CCarSimState *)ps = *(CCarSimState *)sub;     // 0x118E60
-        for (int i = 0; i < CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count; i++) {
-            char *state = (char *)CarAt<void *>(this, 0xCC4) + 0x4B2 + i;
+        *(CCarSimState *)damage = *(CCarSimState *)saved;     // 0x118E60
+        for (int i = 0; i < m_def->model->numParts; i++) {
+            unsigned char *state = &m_damage->partState[i];
             if (*state == 3)
                 *state = 4;
         }
-        CarAt<char>(this, 0x4AC5) = 0;
+        m_4AC5 = 0;
     }
 }
 
@@ -1534,18 +1472,18 @@ void CVehicle::StopCrashingPlayer()
 // FUNCTION: 0x00119c90
 void CVehicle::ActivateCrashBreaker()
 {
-    CReplayTimers *t = (CReplayTimers *)((char *)m_racer + 0x11F4);
-    *((char *)this + 0x4AC6) = 1;
-    if (!g_game.IsCrashMode() && t->m_130 > 0xCF) {
-        if (((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16())
-            t->m_134 = Max(0, t->m_134);
+    CScoreCombo *combo = (CScoreCombo *)m_racer->progress.combo;
+    m_crashbreakerReady = 1;
+    if (!g_game.IsCrashMode() && combo->m_award > 0xCF) {
+        if (g_session->m_mode->GetScoreModeFlags())
+            combo->m_awardValue = Max(0, combo->m_awardValue);
     } else {
-        t->m_11 = true;
-        ((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16();
-        t->m_130 = 0xCF;
-        t->m_134 = Max(0, t->m_134);
-        t->m_138 = *(int *)(t->m_148 + 0x10DC);
-        t->m_10 = true;
+        combo->m_11 = true;
+        g_session->m_mode->GetScoreModeFlags();
+        combo->m_award = 0xCF;
+        combo->m_awardValue = Max(0, combo->m_awardValue);
+        *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
+        combo->m_showAward = true;
     }
     g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
 }
@@ -1560,14 +1498,14 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
 // Slot 8: the wreck blows up (probably the Crashbreaker). Hits the car with a 'bump' impulse (0x10),
 // then a random one of four (1/2 | 4/8) along the up (or X) axis, tells the player's flow (state 6), resets the peer states,
-// runs the CCarView part (0x120800) and clamps the racer's jolt counter.
+// runs the CCarView part (0x120800) and posts an award message (number 0) to the racer's score combo.
 void CVehicle::DoCrashBreaker(int arg)
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
     float amount = g_session && (void *)g_session == (void *)& g_game.crashSetup2P ? 1.0f : krSoftAmount;
     CRacerInputView *ri = c->m_racerIn;
     __m128 dv;
-    int player = CarAt < int > (ri, 0x27D0);
+    int player = ((CRacer *)ri)->progress.playerIndex;
     int slot = ri->m_slot;
     {
         CVec4 up;
@@ -1598,19 +1536,19 @@ void CVehicle::DoCrashBreaker(int arg)
     ResetPeerStates(&g_netSession);
     ((CCarView *)this)->DoCrashBreaker(arg);
     {
-        CRacerRumbleBlock *blk = (CRacerRumbleBlock *)((char *)c->m_racer + 0x11F4);
+        CScoreCombo *combo = m_racer->progress.Combo();
         if (!g_game.IsCrashMode()) {
-            if (blk->m_130 > 0) {
-                if ((*(CB3StageLogic * *)(0x1B8 + (char *)g_session))->GetScoreModeFlags()) {
-                    blk->m_134 = Max(0, blk->m_134);
+            if (combo->m_award > 0) {
+                if (g_session->m_mode->GetScoreModeFlags()) {
+                    combo->m_awardValue = Max(0, combo->m_awardValue);
                 }
             } else {
-                blk->m_11 = true;
-                (*(CB3StageLogic * *)((char *)g_session + 0x1B8))->GetScoreModeFlags();
-                blk->m_130 = 0;
-                blk->m_134 = Max(0, blk->m_134);
-                blk->m_138 = CarAt < int > (blk->m_148, 0x10DC);
-                blk->m_10 = true;
+                combo->m_11 = true;
+                g_session->m_mode->GetScoreModeFlags();
+                combo->m_award = 0;
+                combo->m_awardValue = Max(0, combo->m_awardValue);
+                *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;   // copied as an integer
+                combo->m_showAward = true;
             }
         }
     }

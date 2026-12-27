@@ -13,13 +13,13 @@ struct CCarDef;
 class CPlayerCar;                       // vehicle/playercar.h's view (racestate.h has another)
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
-// Per-wheel record (0xC0 bytes, array at car+0x870): two bytes read by 0x125CF0.
+// Per-wheel record (0xC0 bytes, array at car+0x870 = &CWheelRec::m_radius): two bytes read by 0x125CF0.
 struct CWheelFlags
 {
     char          pad00[0x60];
-    unsigned char m_60;                 // +0x60
+    unsigned char m_surface;            // +0x60
     char          pad61[2];
-    char          m_63;                 // +0x63
+    char          m_onGround;           // +0x63
     char          pad64[0xC0 - 0x64];
 };
 
@@ -31,11 +31,11 @@ struct CCarDamageView
     char          pad4CC[0xF78 - 0x4CC];
     float         m_wheelWear[16];            // +0xF78 per-wheel (6) then per-part float
     char          padFB8[0x1023 - 0xFB8];
-    unsigned char m_1023;               // +0x1023
-    signed char  *m_1024;               // +0x1024 (first byte = a count)
+    unsigned char m_payloadDropped;     // +0x1023
+    signed char  *m_payload;            // +0x1024 a SCarPayload (first byte = the number of loose bodies)
 };
 
-// The 0x80-byte block at car+0x1360 that 0x120EC0 copies.
+// A SCarDefinition (physics/cardamage.h) as 0x120EC0 copies it, from a traffic car's +0x70 to a crashed car's +0x1360.
 struct CCarSnapshot
 {
     CVec4         m_vec[4];             // +0x00
@@ -52,7 +52,7 @@ struct CCarView
 {
     char          pad000[0xBC];
     float         m_speed;              // +0xBC
-    CVec4         m_vel;                // +0xC0
+    CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                 // +0xE0 (0x120AA0 removes the part along the matrix's first row)
     CVec4         m_force[5];           // +0xF0 impulse, angular impulse, force, torque, +0x130
@@ -62,7 +62,10 @@ struct CCarView
     unsigned char m_contactSurface;                // +0x190
     char          pad191[0x198 - 0x191];
     int           m_contactKind;                // +0x198
-    char          pad19C[0x204 - 0x19C];
+    char          pad19C[0x1D0 - 0x19C];
+    CVec4         m_boxMax;             // +0x1D0 the car's box, in its own frame
+    CVec4         m_boxMin;             // +0x1E0
+    char          pad1F0[0x204 - 0x1F0];
     CMatrix      *m_matrix;             // +0x204 (position row at +0x30)
     char          pad208[0x212 - 0x208];
     char          m_touching;                // +0x212
@@ -74,7 +77,7 @@ struct CCarView
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
     char          pad116A[0x1353 - 0x116A];
-    unsigned char m_1353;               // +0x1353
+    unsigned char m_flags1353;          // +0x1353
     char          pad1354[0x2424 - 0x1354];
     CCarView     *m_towed;              // +0x2424
     char          m_isTrailer;               // +0x2428
@@ -155,16 +158,4 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst);
 void Mat3Transpose(CMat3 *m);
 CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a);
 
-// Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
-// matrix pointer at +0xB8 (CBodyView's layout).
-struct CInertiaView
-{
-    CMat3    m_local;                   // +0x00
-    CMat3    m_world;                   // +0x30
-    char     pad60[0xB8 - 0x60];
-    CMat3   *m_basis;                   // +0xB8
-    // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
-    void Init(float a, float b, float c);
-};
-
-#include "vehicle/carfields.h"          // CWheelRec
+#include "vehicle/carfields.h"          // CWheelRec, CInertiaView
