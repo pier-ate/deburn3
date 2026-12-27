@@ -167,7 +167,7 @@ void CSphereTree::RefitNode(SSphereNode *node)
     SListLink *link;
     for (link = node->m_children.m_next; link != &node->m_children; link = link->m_next)
         sum = _mm_add_ps(sum, NodeOfLink(link)->m_sphere.v);
-    float scratch = g_k3B168C[0] / (float)node->m_numChildren;
+    float scratch = kUnity / (float)node->m_numChildren;
     sum = _mm_mul_ps(sum, _mm_load1_ps(&scratch));
     centre.v = sum;
     float radius = 0.0f;

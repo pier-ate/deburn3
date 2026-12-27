@@ -109,7 +109,7 @@ class CGameModeTypes
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
+    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
     virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
     virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
     virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();

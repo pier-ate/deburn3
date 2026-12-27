@@ -228,14 +228,14 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
         CFeRowTextRect r = *(CFeRowTextRect *) spr;
         if (params && (params[1]) >= 0.0f) {
             // ONLY-MATCHING: `+=`, and the cast to double
-            r.size += (r.size * params[1]) * (double)g_k3A69B4;
+            r.size += (r.size * params[1]) * (double)kFifth;
             r.pos += (spr->size - r.size) * 0.5f;
         }
         Draw2DTextOutlineA((CFeSpriteDef *) & r, (CFeTextCtx *) ctx);
         if (params && params[0] >= 0.0f) {
             // must stay two statements: the game multiplies by 90 first (0xE3CF3)
             float angle = params[0] * 9e+01f;
-            angle *= g_k3A1248;
+            angle *= kDegToRad;
             float c = Cos(angle);
             r.pos = spr->pos;
             r.size = spr->size;
@@ -456,7 +456,7 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     item->m_sprites[slot] = spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + y, 0.0f);
-    spr->SetupFontText(g_k388F08, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, text, g_2dTextDraw[2]);
+    spr->SetupFontText(kTwentyTwo, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, text, g_2dTextDraw[2]);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -662,9 +662,9 @@ void CB3PostEventComponent::AddMainIcon(int index)
     CFeRowItem *item = &m_items[index];
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(item->m_node, layer);
     item->m_shadow = (CFeSpriteDef *)spr;
-    CVec2 size(g_k395BE0, g_k395BE0);
+    CVec2 size(k128, k128);
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(g_k3A7964, 0.0f);
+    CVec2 pos(kThirty, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_pointsGlobeTexture,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     PostEventIntroCue();
@@ -707,7 +707,7 @@ void CB3PostEventComponent::SetupRecordRow(int a, int index, int textIndex, CFeS
                                bool flag1, bool flag2)
 {
     SetRowType(index, 0, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
     FeRowLabel(spr1, this, index, 1, 1.0f, krLabelPlace);
     FeRowPrompt(flag1, index, this, 2, 1);
     if (spr2) {
@@ -1087,7 +1087,7 @@ void CB3PostEventComponent::AddRecordRows()
                 rowType = 3;
             int row = m_numItems;
             SetRowType(row, 0, rowType);
-            FeRowSetText(this, row, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+            FeRowSetText(this, row, 0, g_textBank->strings[textId], 0.0f, kThirty);
             FeRowLabel(primarySrc, this, row, 1, 1.0f, krLabelPlace);
             FeRowPrompt(primaryFlag, row, this, 2, 1);
         } else {
@@ -1130,8 +1130,8 @@ found:
     UpdateCountingNumber(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
     FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, krRacerNameX);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -g_k3A7964);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, g_k3A7964);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
     FeRowIcon(this, row, racer, 2, krRaceIconX);
     if (racer == 0) {
         m_playerRow = (signed char)row;
@@ -1151,7 +1151,7 @@ bool CB3PostEventComponent::PrepareSeriesStandings()
         PrepareStandingsEntry(m_numItems, *((signed char *)&g_game + 0x2e0ba + i), i);
         m_numItems++;
     }
-    LayoutRows(0, m_numItems, g_k398CC0, 44.0f, 0.0f);       // 44: must stay a plain number
+    LayoutRows(0, m_numItems, k240, 44.0f, 0.0f);            // 44: must stay a plain number
     return true;
 }
 // ONLY-MATCHING: takes the address of these globals; the linker removes the array.
@@ -1292,7 +1292,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
         text = g_textBank->strings[textIdx];
     }
     FeRowSetText(this, row, 1, text, 0.0f, krScoreInset);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -g_k3A7964);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
     int icon = racer;
     if (g_frontEndRequest.m_teams) {
         icon = racer * 2;
@@ -1360,7 +1360,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
 void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
 {
     SetRowType(index, 1, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
     FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
     if (spr2)
         FeRowLabel(spr2, this, index, 2, 1.0f, -190.0f);
@@ -1911,7 +1911,7 @@ void CB3PostEventComponent::SetupValueRow(int type, int index, CFeSpriteDef *spr
         break;
     }
     SetRowType(index, type, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
     FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
 }
 
@@ -2038,7 +2038,7 @@ static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int 
     w->UpdateCountingNumber(0.0f, idx);
     CFeSpriteDef *spr = (CFeSpriteDef *)w->m_valueTexts[idx];
     w->SetRowType(idx, type, typeArg);
-    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, kThirty);
     FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
 }
 
@@ -2080,7 +2080,7 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
             int idx = m_numItems;
             CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
             SetRowType(idx, 8, 2);
-            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, g_k3A7964);
+            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, kThirty);
             FeRowLabel(label, this, idx, 1, 1.0f, krLabelPlace);
             m_numItems++;
         }
@@ -2165,7 +2165,7 @@ static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int sta
     w->UpdateCountingNumber(0.0f, idx);
     CFeSpriteDef *spr = (CFeSpriteDef *)w->m_valueTexts[idx];
     w->SetRowType(idx, 10, 4);
-    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, kThirty);
     FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
 }
 
@@ -2287,7 +2287,7 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
     int gained;
     float at = Abs(t);
     const float one = 1.0f;         // must be named and stand here
-    if (at <= g_k384208) {
+    if (at <= kNearZero) {
         gained = diff;
     } else {
         gained = (int)((one - t) * diff);
@@ -2347,11 +2347,11 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *outFa
     float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, krRowFadeTime);
     fadeIn = 1.0f - krInvRowInSeconds * fadeIn;
     if (fadeIn == 0.0f && 1.0f - krInvRowInSeconds * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
-        SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
+        SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, kFifth);
         g_sfx.m_busy = 5;
     }
     *outFade = krResultTurnRate * fadeIn;
-    float offset = ClampF(remaining, 0.0f, g_k3A69B4);
+    float offset = ClampF(remaining, 0.0f, kFifth);
     float offsetScale = krInvFlashLength;
     *outOffset = offset * offsetScale;
     *slidePos += krRowStartInPixels;
@@ -2632,7 +2632,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
         m_clock = t - (float)(int)t;
         float ph = m_clock * krBeatSpeed;
         ph = ph * kPulseDegrees;
-        ph = ph * g_k3A1248;
+        ph = ph * kDegToRad;
         c = Cos(ph);
         m_items[m_playerRow].HighlightItem((kPulseTop - c) * kPulseHalf, 3);
         return;
@@ -2650,7 +2650,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
                 ph = kIntroEndPhase;
             }
             ph = ph * kIntroDegrees;
-            ph = ph * g_k3A1248;
+            ph = ph * kDegToRad;
             c = Cos(ph);
             m_items[m_playerRow].HighlightItem((kIntroTop - c) * kIntroHalf, 3);
             // ONLY-MATCHING: equal arms (0xE8675, 0xE8678)
@@ -2845,7 +2845,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             clock = t - (float)(int)t;
             float arg2 = clock * krIconZoom;
             arg2 = arg2 * kSummaryDegrees;
-            arg2 = arg2 * g_k3A1248;
+            arg2 = arg2 * kDegToRad;
             float c = Cos(arg2);
             CallSetItemsOfType(this, 0xB, (1.0f - c) * kSummaryIdleHalf, 1);
         }
@@ -2919,7 +2919,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                         }
                         // must stay two statements, also below
                         float angle = pulse * kSummaryDegrees;
-                        angle *= g_k3A1248;
+                        angle *= kDegToRad;
                         fade[1] = (1.0f - Cos(angle)) * kSummaryHalf;
                     }
                     cursor += krLargeFactorValue - kSummaryRowStep;
@@ -2971,7 +2971,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_page == 6)
-                    SfxPlayInline(g_sfx.m_channelB, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
+                    SfxPlayInline(g_sfx.m_channelB, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, kFifth);
                 else
                     SfxPlayInline(g_sfx.m_channelB, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }
@@ -2983,7 +2983,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         CVec4 colour = g_feFade.m_white;
         float outA, outB;
         float *fade = 0;
-        cursor -= g_k3A69B4;
+        cursor -= kFifth;
         AnimateNewRecordPrompt(&cursor, &outA, &outB);
         colour.w = outB;
         // must be looked up after the call
@@ -2999,7 +2999,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         }
         float h = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue);
         if (h > 0.0f && h <= 0.03f &&!g_sfx.m_busy) {
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
+            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, kFifth);
             g_sfx.m_busy = 5;
         }
         h *= krIconRate;
@@ -3008,7 +3008,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = kSummaryNoFade;
             float angle = h * kSummaryDegrees;
-            angle *= g_k3A1248;
+            angle *= kDegToRad;
             g_feRowFadeB[1] = (1.0f - Cos(angle)) * kSummaryHalf;
         }
         *(float **)&item->m_sprites[1]->drawParam = fade;
@@ -3020,10 +3020,10 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         float scale;
         if (cursor >= clock) {
             float s = 1.0f - s1 * krSwapFactor;
-            scale = MaxF(g_k3A69BC, s);
+            scale = MaxF(kTwentieth, s);
         } else {
             float s = ClampF(clock - cursor, 0.0f, kSummarySwapTime) * krSwapFactor;
-            scale = MaxF(g_k3A69BC, s);
+            scale = MaxF(kTwentieth, s);
             item->m_sprites[0]->colour = g_zeroRowColour;
             item->m_sprites[3]->colour = g_zeroRowColour;
             item->m_sprites[4]->colour = g_feFade.m_white;

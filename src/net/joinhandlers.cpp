@@ -85,7 +85,7 @@ class CModeObj
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
     virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
     virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
@@ -94,8 +94,8 @@ public:
     virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
     virtual int  Kind();                                    // slot 37 (+0x94)
     virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void V43(); virtual void IsRoadRage();
-    virtual void IsCrashType(); virtual void V46(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
+    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage();
+    virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
     virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
     virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore();
     virtual void AddScore(int v);                           // slot 59 (+0xEC)

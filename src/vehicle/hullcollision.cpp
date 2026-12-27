@@ -508,7 +508,7 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
 {
     float depth[39];
     *plane = -1;
-    CVec4 end = *dir * g_k3A2928;
+    CVec4 end = *dir * kHundred;
     end += *start;
     for (int i = 0; i < hull->numPlanes; i++) {
         const CVec4 &pl = hull->planes[i];
@@ -545,7 +545,7 @@ float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned
     CONV_STACK(planes);
     float depth[39];
     *plane = -1;
-    CVec4 end = *dir * g_k3A2928;
+    CVec4 end = *dir * kHundred;
     end += *start;
     for (int i = 0; i < numPlanes; i++) {
         const CVec4 &pl = planes[i];

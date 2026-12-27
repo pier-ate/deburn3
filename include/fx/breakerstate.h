@@ -31,6 +31,6 @@ public:
     unsigned char  m_numCashBonuses[2], m_breakerGiven[2], m_breakerUsed[2];        // +0x4F2
     bool           m_battleScoring, m_crashBattle, m_cooperative, m_scoreStealer;   // +0x4F8
 };
-typedef char CheckSize_C_vt_003B122C[sizeof(CB3CrashScore) == 0x4fc ? 1 : -1];
+typedef char CheckSize_CB3CrashScore[sizeof(CB3CrashScore) == 0x4fc ? 1 : -1];
 
 #endif

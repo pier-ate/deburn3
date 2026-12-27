@@ -108,7 +108,7 @@ bool CB3OnePlayerStage::Start()
     g_raceViewFlag = false;
     g_graphicsManager.SetView(0);
     int layout = mode->HudLayout();
-    g_hudManager.players[0].rectMin.x = g_k3A7964;
+    g_hudManager.players[0].rectMin.x = kThirty;
     g_hudManager.players[0].rectMin.y = 22.0f;
     g_hudManager.players[0].rectMax.x = g_hudSafeRight;
     g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
@@ -284,13 +284,13 @@ void DrawWorldTime()
     float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
     float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
     float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;
-    float size = sy * g_k3A7964;
+    float size = sy * kThirty;
     char text[256];
     wchar_t wtext[256];
     sprintf(text, "World Time %.5f", (double)g_worldTime);
     Utf8ToUnicode(text, (UTF16 *)wtext, 256);
     float y = sy * 50.0f;
-    float x = sx * g_k396EB0 - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)wtext) * size * 0.5f;
+    float x = sx * k320 - HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)wtext) * size * 0.5f;
     DrawFontString(g_graphicsManager.m_font, wtext, x, y, size, colour);
 }
 

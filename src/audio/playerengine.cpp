@@ -22,7 +22,7 @@
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include <string.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"

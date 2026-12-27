@@ -132,7 +132,7 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
         m_texts[slot] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
-    m_texts[slot]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
+    m_texts[slot]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_buttons[slot])
         m_buttons[slot] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -222,7 +222,7 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     CVec2 pivot(1.0f, 0.5f);
     const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 textPos(x, y);
-    w->m_texts[3]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_buttons[3])
         w->m_buttons[3] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -244,12 +244,12 @@ void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kSlideAnchor.x + textOffsetX, kSlideAnchor.y);
-        m_upperTexts[1]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kFlagAnchor.x + textOffsetX, kFlagAnchor.y);
-        m_upperTexts[1]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
+        m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!m_upperButtons[1])
         m_upperButtons[1] = g_feFade.m_texDict.Alloc(texId, layer);
@@ -274,7 +274,7 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
     const unsigned short *text = g_textBank->strings[0x147];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, kBackAnchor.y);
-    w->m_upperTexts[2]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_upperButtons[2])
         w->m_upperButtons[2] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -293,7 +293,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *prompts)
     const unsigned short *labelText = g_textBank->strings[0x1C7];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kLowerRightAnchor.y);
-    prompts->m_upperTexts[4]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[4])
         prompts->m_upperButtons[4] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -313,7 +313,7 @@ void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kUpperRightAnchor.y);
-    prompts->m_upperTexts[3]->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    prompts->m_upperTexts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->m_upperButtons[3])
         prompts->m_upperButtons[3] = g_feFade.m_texDict.Alloc(texDictId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -338,7 +338,7 @@ void CB3PromptsComponent::AddFlagBoxHint(int textId, bool flag)
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    m_flagBoxText->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
+    m_flagBoxText->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_fade2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!m_flagBox)
         m_flagBox = g_feFade.m_texDict.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);

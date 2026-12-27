@@ -1,5 +1,6 @@
 // Float constants that the game reads from one particular address (`movss xmm0,[0x3A69C4]`), where it has many copies of
-// the same value. The names carry the address (g_k<hex>); the text behind each is its value.
+// the same value. The names carry the address (g_k<hex>); the text behind each is its value. The code uses the readable
+// names at the end of this file.
 //
 // Most are constants of some file's header constants (core/consts/readme.h). "Pool" ones are float literals that the
 // linker collected (0x3B1684-0x3B2354); they are named here where the function named needs a read from memory.
@@ -49,7 +50,6 @@ extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
 extern const float krBoardTextScale;    // 0x003925A4  1.4f (boardinput.cpp)
-#define g_k3925A4 krBoardTextScale      // the same object, for readers that have nothing to do with the board
 extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f
@@ -79,5 +79,60 @@ extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; pool; PackQuat
 extern const float g_k3B1EBC;   // 0x003B1EBC  1.5259022e-05f (1/65535; pool; DrawGlobe 0xF31E0 `x * 360 * k` must not be folded)
 extern const float g_k389DD0;   // 0x00389DD0  0.51f (DrawGradientQuads 0x5CA10)
 extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; ConstructVehiclePhysics 0x122500 loads it well in front of its stores)
+
+// Readable names for the constants above. They are macros because the objects must keep the names with the address: the
+// linker's order depends on them, and the tools read the address from them. A plain number, or a constant of the same
+// value from core/consts (those are called kr..: krTenth, krDegToRad), is another object and gives other code.
+#define kDegToRad           g_k3A1248       // pi / 180
+#define kRadToDeg           g_k395D78       // 180 / pi
+#define kPiRadians          g_k39BF24       // pi
+#define kHalfPi             g_k39A25C       // pi / 2
+#define kMpsToMph           g_k38994C       // 2.2369363
+#define kNearZero           g_k384208       // 2^-16: what is this small counts as nothing
+#define kFloatMax           g_k3B172C       // FLT_MAX
+#define kMinusThree         g_k3879E4
+#define kMinusOne           g_k3B16C0
+#define kMinusHalf          g_k3B16A4
+#define kZero               g_k3B16E0
+#define kThousandth         g_k3B16D0       // 0.001
+#define kHundredth          g_k3A7ED8       // 0.01
+#define kTwentieth          g_k3A69BC       // 0.05
+#define kPoint06            g_k387C04       // 0.06
+#define kJustBelowTenth     g_k3B1B54       // 0.099999994
+#define kTenth              g_k3A69C4       // 0.1
+#define kPoint15            g_k384A80       // 0.15, also the dead zone of the pads' sticks
+#define kFifth              g_k3A69B4       // 0.2
+#define kPoint28            g_k3A5A58       // 0.28
+#define kPoint35            g_k39B2B0       // 0.35
+#define kThreeEighths       g_k3A7F38       // 0.375
+#define kPoint4             g_k3B16E8       // 0.4
+#define kPoint42            g_k39D074       // 0.42
+#define kHalf               g_k3B1684       // 0.5
+#define kTwoThirds          g_k386EF4[0]
+#define kPoint8             g_k3A5600       // 0.8
+#define kPoint85            g_k39CC00       // 0.85
+#define kPoint9             g_k3A69C0       // 0.9
+#define kPoint95            g_k3A69B8       // 0.95
+#define kUnity              g_k3B168C[0]    // 1.0
+#define kOnePoint4          krBoardTextScale    // 1.4, for readers that have nothing to do with the board
+#define kTen                g_k3A7F34
+#define kTwenty             g_k3A7950
+#define kTwentyTwo          g_k388F08
+#define kTwentyFour         g_k3A35C4
+#define kTwentyFive         g_k3A795C
+#define kThirty             g_k3A7964
+#define kHundred            g_k3A2928
+#define k120                g_k3A1A00
+#define k128                g_k395BE0
+#define k200                g_k3A292C
+#define k240                g_k398CC0
+#define k320                g_k396EB0
+#define k500                g_k3A2808
+#define k5000               g_k3A3408
+#define k10000              g_k3A340C
+#define k10240              g_k39A34C
+#define k20000              g_k3A35E4
+#define k60000              g_k3B174C
+#define k65535              g_k3A69D0
 
 #endif

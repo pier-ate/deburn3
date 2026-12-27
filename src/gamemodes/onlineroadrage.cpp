@@ -131,7 +131,7 @@ bool CB3OnlineRoadRageRaceLogic::Prepare()
     m_state = 1;
     g_frameTimerMode = 2;
     for (int i = 0; i < 6; i++)
-        m_carHealth[i] = g_k3A2928;
+        m_carHealth[i] = kHundred;
     m_numPursuersPlaced = 0;
     m_numRunnersPlaced = 0;
     CStateMachine &flow = g_playerFlows[0];
@@ -212,7 +212,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 continue;
             int kind = racer->progress.kind;
             bool notDisabled = true;
-            if (kind == 2 && racer->progress.time > g_k3A7F34)
+            if (kind == 2 && racer->progress.time > kTen)
                 notDisabled = !racer->progress.ai->disabled;
             bool isOut = racer->progress.finalScore.finishReason == FINISH_OUT;
             if (notDisabled && !racer->progress.retired) {

@@ -8,7 +8,7 @@
 #include "core/vec2.h"
 #include "core/maths.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"            // g_k3B168C
+#include "core/rdataconst.h"
 #include "camera/cameratuning.h"
 #include <math.h>
 
@@ -119,12 +119,12 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
 
 // FUNCTION: 0x001c0890
 // True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
-// flat enough to draw as one piece). dir must be scaled y first, with the 1.0f from g_k3B168C.
+// flat enough to draw as one piece). dir must be scaled y first, with the 1.0f from kUnity.
 bool UiItemIsLeaf(SUiItem *item, float tolerance)
 {
     const CVec2 *p = (const CVec2 *)item;
     CVec2 dir = p[3] - p[0];
-    float invLen = g_k3B168C[0] / Sqrt(dir.x * dir.x + dir.y * dir.y);
+    float invLen = kUnity / Sqrt(dir.x * dir.x + dir.y * dir.y);
     dir.y *= invLen;
     dir.x *= invLen;
     float normalX = 0.0f - dir.y;

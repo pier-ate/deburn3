@@ -38,7 +38,7 @@
 #include <stddef.h>
 #include <float.h>
 #include "core/conv.h"                  // MATCH_VOLATILE
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
 #include "frontend/widgetmgr.h"         // CB3BackgroundComponent (Init)
@@ -392,7 +392,7 @@ void CB3AwardTextComponent::Layout()
             // The game multiplies by 360 first, then by pi/180 (0xB930F): the inner parentheses must stay.
             // ONLY-MATCHING: volatile
             float s = (Sin(((m_time - (*(const MATCH_VOLATILE float *)&m_startTime[i] + kLayoutFadeTime[i])) * 360.0f) *
-                           g_k3A1248) * 0.05f + 1.0f) *
+                           kDegToRad) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
             CB3AwardTextComponent *v = this;    // must stay: with the member itself the product is turned round
             CVec2 ns = ScaleVec2(s, v->m_lineSize[i - 1]);

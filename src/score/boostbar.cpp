@@ -74,7 +74,7 @@ void RegisterBoostBarTuning()
     RegisterFloats(&g_minBoostTime, "Minimum Boost Time (seconds)", "Boost Bar", kBoostBarCfg, 0.0f, 0.0f, 0);
     RegisterFloats(&g_minBoostRecoveryTime, "Minimum Boost Recovery Time (seconds)", "Boost Bar", kBoostBarCfg, 0.0f, 0.0f, 0);
     RegisterFloats(g_boostBarSizes, "Boost Bar sizes (Boost Units)", "Boost Bar", kBoostBarCfg, 0.0f, 720.0f, 4);
-    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", kBoostBarCfg, 0.0f, g_k3A7F34, 4);
+    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", kBoostBarCfg, 0.0f, kTen, 4);
     RegisterFloats(g_boostRate, "Boost Rate (Boost Units per Second)", "Boost Bar", kBoostBarCfg, 0.0f, 720.0f, 4);
 }
 

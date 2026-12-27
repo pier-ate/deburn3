@@ -28,6 +28,6 @@ public:
     int     m_mode;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
                                 //       aiming in Update), other: nothing
 };
-typedef char CheckOffset_C_vt_003A9AB8_20[offsetof(CB3BehaviourTrackSide, m_mode) == 0x20 ? 1 : -1];
+typedef char CheckOffset_CB3BehaviourTrackSide_mode[offsetof(CB3BehaviourTrackSide, m_mode) == 0x20 ? 1 : -1];
 
 #endif

@@ -42,7 +42,7 @@ inline float UnplacedConstants59(float r)
     return r * krBlurNearClip * krHalfFrame + krBlurFarClip * krBlurTime0 - krBlurTime1 * r + krBlurTime2 * krBlurTime3 + krBlurTime4 * krBlurStart + krLoadingLeft - krLoadingTop;
 }
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/assign.h"                // AssignRef
@@ -175,16 +175,16 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
         RwCameraSetViewWindow(mainTarget->m_camera, (RwV2d *)&((SRenderView *)mainTarget)->windowX);
     }
     {
-        ((SRenderView *)mainTarget)->fov = g_k3A7964;
+        ((SRenderView *)mainTarget)->fov = kThirty;
         CRenderTarget *mainCopy = mainTarget;
         CRenderTarget *mainCopy2 = mainCopy;
         mainCopy2->SetNearClip(0.5f);
     }
-    mainTarget->SetFarClip(g_k3A340C);
+    mainTarget->SetFarClip(k10000);
     viewA->SetNearClip(0.5f);
-    viewA->SetFarClip(g_k3A340C);
+    viewA->SetFarClip(k10000);
     viewB->SetNearClip(0.5f);
-    viewB->SetFarClip(g_k3A340C);
+    viewB->SetFarClip(k10000);
 }
 
 // FUNCTION: 0x0002ee70
@@ -237,9 +237,9 @@ struct SBlurEffectsView
 static __forceinline void SetBlurTimes(SBlurEffectsView *v)
 {
     v->t68[0] = 15.0f;
-    v->t68[1] = g_k3A7964;
+    v->t68[1] = kThirty;
     v->t68[2] = 60.0f;
-    v->t68[3] = g_k3A7950;                  // 20. Must be the named constant, not a literal
+    v->t68[3] = kTwenty;                    // 20. Must be the named constant, not a literal
     v->t68[4] = 80.0f;
 }
 

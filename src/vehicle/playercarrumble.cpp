@@ -334,7 +334,7 @@ extern inline void CListCursor::Next()
     if (m_index >= 0 && m_index < m_count) {
         m_index++;
         m_shifting = 1;
-        m_shiftTime = g_k39B2B0;
+        m_shiftTime = kPoint35;
     }
 }
 
@@ -344,7 +344,7 @@ extern inline void CListCursor::Prev()
     if (m_index >= 2) {
         m_index--;
         m_shifting = 1;
-        m_shiftTime = g_k39B2B0;
+        m_shiftTime = kPoint35;
     }
 }
 
@@ -510,7 +510,7 @@ struct CContactCar { char pad00[0xB0]; CVec4 m_velocity; };
 bool PointsClose(const CVec4 *b, const CVec4 *a)
 {
     CVec4 d = Vec4Sub(*b, *a);
-    if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
+    if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < kFifth)
         return true;
     return false;
 }
@@ -1178,9 +1178,9 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
     }
     CVec4 p[3];
     TransformPointsInline(&acc->m, p, tri->v, 3);
-    if (Abs(tri->n.y) < g_k3A69B4) {
+    if (Abs(tri->n.y) < kFifth) {
         CVec4 d = Vec4Sub(p[0], p[1]);
-        if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
+        if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < kFifth)
             return;
         if (PointsClose(&p[0], &p[2]))
             return;
@@ -1197,7 +1197,7 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
         sum.v = _mm_add_ps(sum.v, clipped[i].v);
     CVec4 c = sum * (1.0f / (float)n);
     if (flat) {
-        if (c.y > g_k39B2B0)
+        if (c.y > kPoint35)
             return;
         acc->nFloor += tri->n;
         acc->sumFloor += c;
@@ -1374,10 +1374,10 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
             }
         }
         if (id == 0x26) {
-            car->m_damage->fx.damageScale = g_k3A69B4;
+            car->m_damage->fx.damageScale = kFifth;
         } else {
             SCarDamage *damage = car->m_damage;
-            if (damage->fx.damageScale == g_k3A69B4)
+            if (damage->fx.damageScale == kFifth)
                 damage->fx.damageScale = 1.2f;
         }
     }
@@ -1444,7 +1444,7 @@ void CVehicle::CollideWheels()
         float dist;
         if (m_damage->wheelState[w] != 3 && CastWheelRay(&top[w], &bot[w], &idx, &dist)) {
             wheel->m_onGround = 1;
-            if (m_contacts->tris[idx].row[3].y < g_k3A69B4)
+            if (m_contacts->tris[idx].row[3].y < kFifth)
                 wheel->m_contactNormal = m_matrix->row[1];
             else
                 wheel->m_contactNormal = m_contacts->tris[idx].row[3];
@@ -2209,12 +2209,12 @@ haveLock:
                 && !c->m_boostStart) {
                 c->m_gearbox.m_gear = -1;
                 c->m_gearbox.m_shifting = 1;
-                c->m_gearbox.m_shiftTime = g_k39B2B0;
+                c->m_gearbox.m_shiftTime = kPoint35;
             } else if (g != 1 && c->m_throttle > c->m_brake && c->m_throttle > 0.1f
                        && fwd > -10.5f) {
                 c->m_gearbox.m_gear = 1;
                 c->m_gearbox.m_shifting = 1;
-                c->m_gearbox.m_shiftTime = g_k39B2B0;
+                c->m_gearbox.m_shiftTime = kPoint35;
             } else if (g == 0 && c->m_speed > 0.1f) {
                 c->m_brake = 1.0f;
             }
@@ -2250,7 +2250,7 @@ haveLock:
         }
         if (left < 0.5f) {
             if (c->m_startStageA && !c->m_startStageB) {
-                if (c->m_throttle < g_k3A69B4)
+                if (c->m_throttle < kFifth)
                     c->m_startStageB = 1;
             } else if (c->m_startStageA && c->m_startStageB && c->m_throttle > 0.8f) {
                 if (!c->m_boostStart)
@@ -2311,7 +2311,7 @@ haveLock:
     c->m_gearbox.m_wheelsSlipping = 0;
     brakeTh = MaxF(0.1f, brakeTh);
     if (c->m_racer->progress.state != 3
-        && (brakeTh < c->m_brake || (c->m_throttle > g_k3A69B4 && c->m_brake > g_k3A69B4)))
+        && (brakeTh < c->m_brake || (c->m_throttle > kFifth && c->m_brake > kFifth)))
         slide = 1;
     float blend;
     int st = c->m_powerslide;
@@ -2339,8 +2339,8 @@ haveLock:
         else
             c->m_fullSteerTime = 0.0f;
         float th = ((1.5f - c->m_throttle) - (spd - 43.0f) * 0.04f) + c->m_driftAutoDriftDelay;
-        if (th < g_k3A69B4)
-            th = g_k3A69B4;
+        if (th < kFifth)
+            th = kFifth;
         int held = spd > 43.0f && c->m_fullSteerTime > th;
         if (slide || held) {
             if (c->m_steer > 0.1f) {
@@ -2379,7 +2379,7 @@ struct CBicycleTrig : CVec4
 };
 
 // The front wheels' steer angle, degrees to radians.
-static inline float SteerRadians(float deg) { return deg * g_k3A1248; }
+static inline float SteerRadians(float deg) { return deg * kDegToRad; }
 
 // A matrix row times a scalar.
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
@@ -2498,7 +2498,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         w = tz * h * inertia + w;
         yaw = w * h + yaw;
     }
-    if (!(g_k384208 >= Abs(vel.y)) && Abs(slipMag / vel.y) > 0.5f)
+    if (!(kNearZero >= Abs(vel.y)) && Abs(slipMag / vel.y) > 0.5f)
         c->m_gearbox.m_wheelsSlipping = 1;
     const CVec2 dv = vel - vel0;
     float k = c->m_mass / dt;
@@ -2531,7 +2531,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         else
             wheel->m_spinRate = len / wheel->m_radius;
     }
-    if (c->m_speed < g_k3A69B4 && !c->m_touchingCar && c->m_gearbox.m_gear == 0) {
+    if (c->m_speed < kFifth && !c->m_touchingCar && c->m_gearbox.m_gear == 0) {
         for (int i = 0; i < c->m_numWheels; i++)
             c->m_wheels[i].m_spinRate = 0.0f;
         CVec4 slow = c->Velocity() * 0.9f;
@@ -2852,7 +2852,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                 CRacer *racer = c->m_racer;
                 CgsIDToTrimmedString(racer->progress.CarId(), name);
                 if ((strcmp(name, "HEVYCAR9") == 0 || strcmp(name, "HEVYCAR36") == 0)
-                    && g_worldTime - c->m_racer->progress.startTime < g_k3A69B4) {
+                    && g_worldTime - c->m_racer->progress.startTime < kFifth) {
                     CVec4 &L = c->m_angMomentum;
                     const CMatrix *m = car->m_matrix;
                     L = Vec4Sub(L, MvpScale(m->row[1], MvpDot3(m->row[1], L)));
@@ -3051,7 +3051,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         if (m_gearbox.m_gear != 0) {
             m_gearbox.m_gear = 0;
             m_gearbox.m_shifting = 1;
-            m_gearbox.m_shiftTime = g_k39B2B0;
+            m_gearbox.m_shiftTime = kPoint35;
         }
         m_gearbox.Step(0.0f, 0.0f, 0, 0);
         if (m_racer->progress.kind == 0)

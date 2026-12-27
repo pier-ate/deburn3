@@ -34,7 +34,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 
 #include "core/inobject.h"
 #include "game/racers.h"
-#include "core/rdataconst.h"            // g_k38994C (2.2369363f)
+#include "core/rdataconst.h"
 #include "score/scorenet.h"
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
@@ -586,7 +586,7 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
             k = (combo->m_hitBy == victim && combo->m_hitByTime > combo->m_stepTime) ? 3 : 2;
         else
             k = 4;
-        if (racer->progress.time > last + g_k3B168C[0]) {
+        if (racer->progress.time > last + kUnity) {
             if (combo->m_kind == k) {
                 combo->m_count += 1;
                 combo->m_lastTime = racer->progress.time;

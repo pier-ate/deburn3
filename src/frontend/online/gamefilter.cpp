@@ -87,7 +87,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     view->m_body[2].m_disabled = 0;
     view->m_body[2].m_choiceDisabled = 0;
     view->m_body[2].shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, g_k398CC0, body);
+    g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, k240, body);
     view->m_rankLimit = view->m_filter->rankLimit;
     view->m_languageRow = 0;
     view->m_gameMode = view->m_filter->gameMode;

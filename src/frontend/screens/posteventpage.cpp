@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "core/conv.h"
-#include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
+#include "core/rdataconst.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/posteventpage.h"
@@ -366,7 +366,7 @@ bool CMaskScreenView::PromptCountdownStart()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_COUNTDOWN;
-    m_countdown = g_k3A7950;
+    m_countdown = kTwenty;
     int value = 21;
     FormatInt(&value, m_countdownText, g_textBank->strings[0x126]);
     const unsigned short *text = m_countdownText;

@@ -41,8 +41,8 @@ public:
     int  m_slot;                                // +0x2C
     const CMatrix *m_carMatrix;                 // +0x30
 };
-typedef char CheckOff_C_vt_003A975C_0c[offsetof(CB3BehaviourOffset, m_shotPoints) == 0x0C ? 1 : -1];
-typedef char CheckOff_C_vt_003A975C_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
+typedef char CheckOffset_CB3BehaviourOffset_shotPoints[offsetof(CB3BehaviourOffset, m_shotPoints) == 0x0C ? 1 : -1];
+typedef char CheckOffset_CB3BehaviourOffset_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
 // A racer seen through g_raceState.racers[]: the boost factor the in-car shot's fov follows.
 struct CShotRacer
 {

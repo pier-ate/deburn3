@@ -691,7 +691,7 @@ void UpdateComboSkids(char *fx)
     default:
         goto done;
     }
-    if (run >= g_k3A7F34) {
+    if (run >= kTen) {
         CFxRecord *last;
         if (o->m_orientation != o->m_slideOrientation || !(last = o->m_slideRecord) || last->b != kind) {
             CFxRecord *r = FxNewRecord(fx);
@@ -715,10 +715,10 @@ done:
 }
 
 // FUNCTION: 0x0017b8b0
-// A jump: once the car has been in the air longer than g_k3A69B4 it gets a record (type 0x19) that follows the time in the air.
+// A jump: once the car has been in the air longer than 0.2 s it gets a record (type 0x19) that follows the time in the air.
 void SFxObj::UpdateAirTime()
 {
-    if (m_airborne && m_airTime > g_k3A69B4) {
+    if (m_airborne && m_airTime > kFifth) {
         if (!m_airRecord && m_last && m_last->b == 0x19)
             m_airRecord = m_last;
         if (m_airRecord && m_airRecord->b == 0x19) {
@@ -767,7 +767,7 @@ void FxTrackAir(char *fx)
             o->m_onGround = true;
             o->m_landed = true;
         }
-    } else if (o->m_onGround && o->m_airTime > g_k3A69B4) {
+    } else if (o->m_onGround && o->m_airTime > kFifth) {
         o->m_onGround = false;
     }
 }
@@ -787,7 +787,7 @@ void SFxObj::UpdateSlideState()
     }
     if (m_slideTestTime > g_worldTime)
         return;
-    if (!m_slideEnded && !(m_airTime > g_k3A69B4) && !m_endRequested) {
+    if (!m_slideEnded && !(m_airTime > kFifth) && !m_endRequested) {
         CVec4 v;
         v.v = m_car->m_velocity.v;
         if (!m_car->m_atRest) {

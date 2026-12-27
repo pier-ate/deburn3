@@ -294,7 +294,7 @@ bool CCarViewer::Start()
         g_raceViewReset = false;
         g_raceViewFlag = false;
         if (g_bootKeepView == 0) {
-            d->m_cameraPitch = g_k3A7950;
+            d->m_cameraPitch = kTwenty;
             d->m_cameraYaw = -135.0f;
         }
         d->m_wheelSpin = krBootStartTurn;

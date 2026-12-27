@@ -54,9 +54,9 @@ void CLayeredLoop::Update(bool up)
 {
     if (up) {
         if (m_fade < 1.0f)
-            m_fade += g_k3A69C4;
+            m_fade += kTenth;
     } else if (m_fade > 0.0f) {
-        m_fade -= g_k3A69C4;
+        m_fade -= kTenth;
     }
     if (!m_voices[0])
         Start(0, m_sounds[0]);

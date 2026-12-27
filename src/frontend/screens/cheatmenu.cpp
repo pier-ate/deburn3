@@ -29,7 +29,7 @@
 inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include <float.h>
-#include "core/rdataconst.h"            // g_k3A2928
+#include "core/rdataconst.h"
 #include <stdio.h>
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
@@ -422,7 +422,7 @@ void CB3CheatTimeItem::FormatText(int arg)
         float rest = m_value;
         rest -= (int)(rest / 60.0f) * 60.0f;
         seconds = (int)rest;
-        hundredths = (int)((rest - seconds) * g_k3A2928) % 100;
+        hundredths = (int)((rest - seconds) * kHundred) % 100;
     }
     _snprintf(text, sizeof(text), "%s: %02d:%02d:%02d", m_name, minutes, seconds, hundredths);
     Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));

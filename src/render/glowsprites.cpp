@@ -19,7 +19,7 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-#include "core/rdataconst.h"            // g_k384208
+#include "core/rdataconst.h"
 #include "render/glowpool.h"
 #include "core/matrix.h"
 #include "cg1/viewcamera.h"
@@ -97,7 +97,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
             p = *(CVec4 *)s;
             t = TransformPoint(m, p);
         }
-        if (g_k384208 >= Abs(s->range))     // the constant (2^-16) must come first
+        if (kNearZero >= Abs(s->range))     // the constant (2^-16) must come first
             continue;
         if (view->nearPlane >= t.z)
             continue;

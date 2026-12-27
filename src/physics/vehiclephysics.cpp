@@ -10,7 +10,7 @@
 #include "physics/vehicletuning.h"
 #include "core/valuedb.h"
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
+#include "core/rdataconst.h"
 #include "cg1/cgsid.h"
 #include <stdio.h>
 #include "vehicle/vehiclesim.h"
@@ -257,7 +257,7 @@ void CopyTuning(CVehicleTuning *record, CVehicle *car)
     d[0x4F1] = s[0x65];
     d[0x4F2] = s[0x66];
     d[0x4F3] = s[0x67];
-    const float degToRad = g_k3A1248;
+    const float degToRad = kDegToRad;
     ((float *)d)[0x13D0 / 4] = Cos(((const float *)s)[0x1A0 / 4] * degToRad);
     d[0x4F5] = s[0x69];
     ((float *)d)[0x13DC / 4] = Cos((90.0f - ((const float *)s)[0x1B4 / 4]) * degToRad);

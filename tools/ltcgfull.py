@@ -87,6 +87,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import constalias  # noqa: E402
 import harness  # noqa: E402
 import hdrlink  # noqa: E402  (q1x: $B3_HEADER_CONSTS)
 import libmembers  # noqa: E402
@@ -174,7 +175,8 @@ def opaque_consts(src):
     if os.environ.get("LTCGFULL_OPAQUE_STRICT"):
         # experiment (esc598 model B): every constant the TU reads that no /GL file of its harness defines (the
         # harness then links support.lib's non-/GL pool stub, harness.pool_stubs: opaque)
-        used = set(re.findall(r"\bg_k[0-9A-Fa-f]{6,8}\b", open(src, encoding="utf-8", errors="replace").read()))
+        with open(src, encoding="utf-8", errors="replace") as f:
+            used = set(re.findall(r"\bg_k[0-9A-Fa-f]{6,8}\b", constalias.expand(f.read())))     # kDegToRad -> g_k3A1248
         names |= used - valued
     return sorted(names)
 

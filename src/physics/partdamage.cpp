@@ -25,7 +25,7 @@ const float krPartHiddenAngle = 1000.0f;                                // bent 
 #include "core/consts/fardistance.h"
 #include <string.h>
 #include "core/vec4.h"
-#include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
+#include "core/rdataconst.h"
 #include "core/conv.h"
 #include "core/deadlocals.h"            // DEAD_LOCALS_64
 #include "core/assign.h"
@@ -190,7 +190,7 @@ void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *sc
     c[6].y = h2;
     c[7].y = h3;
     for (int i = 4; i < 8; i++)
-        c[i].y = MaxF(c[i].y - c[i - 4].y, g_k3A69BC) + box->c[i - 4].y;
+        c[i].y = MaxF(c[i].y - c[i - 4].y, kTwentieth) + box->c[i - 4].y;
 }
 
 // FUNCTION: 0x00127cc0 PartBoxFromVerts
@@ -1020,7 +1020,7 @@ static __forceinline void PartBox6(CPartDyn *dyn, const CVec4 &pos, CVec4 *box)
     }
     CVec4 e;
     e.v = _mm_mul_ps(pos.v, scale);
-    p.x = (p.x - e.x) * g_k3925A4 + p.x;
+    p.x = (p.x - e.x) * kOnePoint4 + p.x;
     box[0] = p;
     box[1] = e;
     CVec4 lo = Vec4Min(box[1], box[0]);
@@ -1304,7 +1304,7 @@ void CPartFx::DeformDoor(int type, float duration, float intensity)
     if (type == 0)
         dir = -krPartSwingAngle;
     else if (type == 1)
-        dir = g_k3A7950;
+        dir = kTwenty;
     else
         return;
     float amount = dir * intensity * krPartSwingScale;
@@ -1318,7 +1318,7 @@ void CPartFx::DeformDoor(int type, float duration, float intensity)
     if (angle > 180.0f)
         angle -= 360.0f;
     float d = amount - angle;
-    float lim = ClampF(d, -krPartSwingAngle, g_k3A7950);
+    float lim = ClampF(d, -krPartSwingAngle, kTwenty);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
@@ -1371,9 +1371,9 @@ float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, floa
                                  &g_partAngleAxis);
     int pairOff = idxB * 0x80;
     CVec4 posePt = Vec4Add(*(const CVec4 *)((char *)m_pose + pairOff + 0xC30),
-                           *(const CVec4 *)((char *)m_pose + pairOff + 0xC70)) * g_k3B1684;
+                           *(const CVec4 *)((char *)m_pose + pairOff + 0xC70)) * kHalf;
     CVec4 modelPt = Vec4Add(*(const CVec4 *)((char *)m_model + pairOff + 0x2A0),
-                            *(const CVec4 *)((char *)m_model + pairOff + 0x2E0)) * g_k3B1684;
+                            *(const CVec4 *)((char *)m_model + pairOff + 0x2E0)) * kHalf;
     posePt.v = TransformPoint(*(const CMatrix *)((char *)m_pose + poseOff), posePt).v;
     modelPt.v = TransformPoint(*(const CMatrix *)((char *)m_model + modelOff), modelPt).v;
     const CVec4 &pivot = *(const CVec4 *)((char *)m_pose + idxA * 0x40 + 0x1B0);
@@ -1383,7 +1383,7 @@ float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, floa
         posePt.z *= krPartSquash;
     *zOut = modelPt.z - posePt.z;
     float modelLen = modelPt.Length();
-    if (Abs(modelLen) <= g_k384208)
+    if (Abs(modelLen) <= kNearZero)
         return 0.0f;
     return posePt.Length() * (scale / modelLen);
 }
@@ -1562,7 +1562,7 @@ void CPartFx::DeformBumperLikeThing(int id, int part, int a, int b, float dt)
             angle -= step;
         else
             angle = step + angle;
-        float lim = ClampF(angle, -krPartBendAngle, g_k3A7950);
+        float lim = ClampF(angle, -krPartBendAngle, kTwenty);
         CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + k],
                        RotateMatrixAbout(&PF_MODEL->pairRest[i * 2 + k], lim, &axis, 0));
         ((float *)PF_DAMAGE->pairFlag)[i * 2 + k] = lim;
@@ -2274,7 +2274,7 @@ void CPartFxEnd::AimLinkParts(bool wide)
         d.y += gap;
         d.x = 0.0f;
         float len = d.Length();
-        if (Abs(len) <= g_k384208)
+        if (Abs(len) <= kNearZero)
             return;
         CVec4 e;
         e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);
@@ -2908,7 +2908,7 @@ static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->WorkInHit(); }
 // reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
 void CPartDyn::Update()
 {
-    float step = g_frameTime * g_k3A7950;
+    float step = g_frameTime * kTwenty;
     for (int i = 0; i < 4; i++) {
         SPartHitSlot *h = &m_hits[i];
         if (h->dirTime.w > 0.0f) {
@@ -3127,7 +3127,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
     fx->hitStrength = clamped;
     fx->fullHitStrength = clamped;
     if (!one2) {
-        float lim = g_frameTime * g_k3A7950;
+        float lim = g_frameTime * kTwenty;
         if (clamped > lim) {
             AddHit(fx->hitDir, dyn, &fx->hitPos, clamped - lim);
             fx->hitStrength = lim;
@@ -3463,7 +3463,7 @@ void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CV
     probe->FindPointNearestTo(&r, mesh, verts, 6, c3);
     probe->FindPointNearestTo(&s, mesh, verts, 6, c4);
 
-    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || EndWidth(*c3, *c4, verts) < g_k3A69BC) {
+    if (Vec4Sub(*c1, *c2).Length() < kTwentieth || EndWidth(*c3, *c4, verts) < kTwentieth) {
         probe->FindPointNearestTo(&q, mesh, verts, 8, c1);
         probe->FindPointNearestTo(&q2, mesh, verts, 8, c2);
         probe->FindPointNearestTo(&r, mesh, verts, 8, c3);
@@ -3491,12 +3491,12 @@ void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CV
         d2v = Vec4Sub(*c2, *c4);
     }
     d1v.Normalise();
-    if (d1v.Dot(SubDirect(*e2, A0)) < g_k3A69BC || d1v.Dot(SubDirect(*e2, B0)) < g_k3A69BC) {
+    if (d1v.Dot(SubDirect(*e2, A0)) < kTwentieth || d1v.Dot(SubDirect(*e2, B0)) < kTwentieth) {
         *e2 = *e1;
         e2->y = c1->y * 0.6f + e1->y * 0.4f;
     }
     d2v.Normalise();
-    if (d1v.Dot(SubDirect(*e4, *c2)) < g_k3A69BC || d2v.Dot(SubDirect(*e4, *c4)) < g_k3A69BC) {
+    if (d1v.Dot(SubDirect(*e4, *c2)) < kTwentieth || d2v.Dot(SubDirect(*e4, *c4)) < kTwentieth) {
         *e4 = *e3;
         e4->y = c2->y * 0.6f + e3->y * 0.4f;
     }

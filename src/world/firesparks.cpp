@@ -2,7 +2,7 @@
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/vec2.h"
-#include "core/rdataconst.h"            // g_k3A5600
+#include "core/rdataconst.h"
 #include "render/shapeparticles.h"
 
 struct CB3EffectsManager;
@@ -49,7 +49,7 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
             CVec4 newPos = Vec4Add(oldPos, vel);
             float length = Vec4Sub(newPos, oldPos).Length();
             float fade;
-            if (p->life > g_k3A5600)
+            if (p->life > kPoint8)
                 fade = 1.0f;
             else
                 fade = p->life * 1.25f;

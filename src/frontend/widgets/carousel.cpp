@@ -449,7 +449,7 @@ void CB3CarouselComponent::Update(int dt)
         if (m_layout == 0)
             m_stateTime = ft * 5.0f + m_stateTime;
         else
-            m_stateTime = ft * g_k3A7F34 + m_stateTime;
+            m_stateTime = ft * kTen + m_stateTime;
         if (1.0f > m_stateTime) {
             FreeRowSprites();
             LayoutVisibleEntries(this);

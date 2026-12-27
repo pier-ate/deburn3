@@ -38,7 +38,7 @@ inline float UnplacedConstants62(float r)
     return r * krLodFarDistance + krLodShare0 * krLodShare1 - krLodShare2 * r + krLodShare3 * krLodNearDistance;
 }
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/assign.h"                // AssignRef
@@ -93,8 +93,8 @@ bool ResetBlurSlotTable(void *table)
     g_blurTabA = 0;
     g_blurTabB = 0;
     for (int level = 0; level < 8; level++) {
-        g_blurLevelLo[level] = g_k3A69C4;
-        g_blurLevelMid[level] = g_k39B2B0;
+        g_blurLevelLo[level] = kTenth;
+        g_blurLevelMid[level] = kPoint35;
         g_blurLevelHi[level] = 0.7f;
     }
     *((char *)table + 0x18) = 0;
@@ -104,11 +104,11 @@ bool ResetBlurSlotTable(void *table)
 // FUNCTION: 0x000302a0
 // Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
 // diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
-// Must stay: t in front of `one`, and both read from g_k3B168C (1.0).
+// Must stay: t in front of `one`, and both read from kUnity (1.0).
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
 {
-    float t = g_k3B168C[0] - b;
-    const float one = g_k3B168C[0];
+    float t = kUnity - b;
+    const float one = kUnity;
     CVec4 d = -*n;
     d = d + one;
     d *= t;

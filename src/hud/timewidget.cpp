@@ -120,7 +120,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         float tmp2 = raw;
         float rest = raw - ((int)(raw * (1.0f / 60.0f)) * 60.0f);
         int   secs = (int)rest;
-        int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
+        int   cs = (int)((rest - (float)secs) * kHundred) % 100;
         t = (float)cs * 0.01f + ((float)((int)(tmp2 * (1.0f / 60.0f))) * 60.0f + (float)secs);
     }
     ShowRaceTime(this, t);
@@ -142,7 +142,7 @@ void CTimeWidget::Update(float dt)
         float tmp2 = raw;
         float rest = raw - ((int)(raw * (1.0f / 60.0f)) * 60.0f);
         int   secs = (int)rest;
-        int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
+        int   cs = (int)((rest - (float)secs) * kHundred) % 100;
         t = (float)cs * 0.01f + ((float)((int)(tmp2 * (1.0f / 60.0f))) * 60.0f + (float)secs);
     }
     if (t < krTimeHoldSeconds && m_shown > t)
@@ -256,7 +256,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             float rest = lap - ((int)(lap * (1.0f / 60.0f)) * 60.0f);
             int   secs = (int)rest;
             int   mins = (int)(tmp2 * (1.0f / 60.0f));
-            int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
+            int   cs = (int)((rest - (float)secs) * kHundred) % 100;
             lap = (float)mins;
             lap *= 60.0f;
             lap += (float)secs;
@@ -314,7 +314,7 @@ void __stdcall FormatRaceTime(float time, UTF16 *dst)
         float tmp2 = time;
         float rest = time - ((int)(tmp2 * (1.0f / 60.0f)) * 60.0f);
         secs = (int) rest;
-        cs = (int)((rest - (float) secs) * g_k3A2928) % 100;
+        cs = (int)((rest - (float) secs) * kHundred) % 100;
     }
     _snprintf(buf, 31, "%02d:%02d:%02d", mins, secs, cs);
     Utf8ToUnicode(buf, dst, 32);

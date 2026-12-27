@@ -20,7 +20,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "audio/engineaudio.h"
-#include "core/rdataconst.h"            // g_k38994C
+#include "core/rdataconst.h"
 #include "vehicle/carentity.h"
 
 // The file's own constants, in the game's order.
@@ -54,7 +54,7 @@ void CEngineSoundCfg::Relocate()
 
 // FUNCTION: 0x001594e0
 // The engine speed goes from radians a second to turns a minute, and is raised by 2% for the second player's car. While
-// boosting the throttle counts as pressed at least as far as g_k3A5600.
+// boosting the throttle counts as pressed at least as far as 0.8.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CCarEntity *car = g_playerSlots[src.m_player].car;
@@ -65,8 +65,8 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     if (car->m_engineOff == 0) {
         throttle = car->m_throttle;
         if (car->m_boosting) {
-            if (throttle < g_k3A5600)
-                throttle = g_k3A5600;
+            if (throttle < kPoint8)
+                throttle = kPoint8;
             else if (throttle > krThrottleFull)
                 throttle = krThrottleFull;
         }
@@ -76,6 +76,6 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[0] = throttle;
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
-    out->speedMph = car->m_speed * g_k38994C;
+    out->speedMph = car->m_speed * kMpsToMph;
     out->f18 = f18;
 }

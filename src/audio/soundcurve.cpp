@@ -19,7 +19,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/trafficaudio.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
@@ -98,12 +98,12 @@ float CSoundCurve::EvalPitch(float a, float b)
     if (x >= g_pitchCurveSpeed[0])
     {
         float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, g_k3A7ED8, 2.0f);
+        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, kHundredth, 2.0f);
     }
     if (g_pitchCurveSpeed[3] >= x)
     {
         float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, g_k3A7ED8, 2.0f);
+        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, kHundredth, 2.0f);
     }
     int k, i;
     for (int j = 1; j < 4; j++) {
@@ -118,7 +118,7 @@ float CSoundCurve::EvalPitch(float a, float b)
     float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
     float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
             + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
-    return ClampF(r, g_k3A7ED8, 2.0f);
+    return ClampF(r, kHundredth, 2.0f);
 }
 
 // ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----

@@ -26,7 +26,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "world/worldstream.h"          // CWorldStream::ReadyB
-#include "core/rdataconst.h"            // g_k3A7F34
+#include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
 #include "game/raceobj.h"
@@ -161,8 +161,8 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
             CVec4 proj = d * t;
             CVec4 q = Vec4Sub(w, proj);
             float dist = q.Length();
-            if (proj.y - w.y > g_k3A7F34)
-                dist += g_k3A7F34;
+            if (proj.y - w.y > kTen)
+                dist += kTen;
             if (dist < bestDist) {
                 bestDist = dist;
                 bestAlong = t + run;
@@ -306,7 +306,7 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     CVec4 pos;
     CB3ChildBody *entry = (CB3ChildBody *)owner;
     CFlowCar *car = entry->m_car;
-    float hi = g_k3A7964;
+    float hi = kThirty;
     float fov;
     ClampInto(fov, car->m_velocity.w * entry->m_passTime * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
     switch (m_impactShot) {
@@ -532,7 +532,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
     if (m_shotState == 3) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
-            if (p > g_k3A69B4 && g_k3A5600 > p)
+            if (p > kFifth && kPoint8 > p)
                 g_game.stopWorldRequest = true;
             else
                 g_game.runWorldRequest = true;
@@ -540,7 +540,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
     } else if (m_shotState == 2) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
-            if (p > g_k3A69B4 && g_k3A5600 > p)
+            if (p > kFifth && kPoint8 > p)
                 g_game.stopWorldRequest = true;
             else
                 g_game.runWorldRequest = true;
@@ -576,7 +576,7 @@ noted:
             f = k;
             m_timeLeft = m_timeLeft + k;
         } else {
-            if (!(m_elapsed > g_k3A7F34) || m_shotState == 4) {
+            if (!(m_elapsed > kTen) || m_shotState == 4) {
                 m_elapsed = dt + m_elapsed;
                 return;
             }
@@ -750,7 +750,7 @@ static __forceinline float FlowSnapWeight(CB3CrashCameraDirector *part, CB3Clust
     float x, y;
     if (a) {
         float half = snap->m_fov * 0.5f;
-        float rad = half * g_k3A1248;
+        float rad = half * kDegToRad;
         x = Tan(rad);
         window.x = x;
         y = x / part->m_context->m_view->m_aspect;
@@ -955,7 +955,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
     for (i = 0; i < 16; i++) {
         if (ok[j]) {
             float s = ShotWeight(true, &cand[j], b);
-            if (m_record->m_racerClose && Abs(180.0f - cand[j].m_angle) <= g_k3A795C)
+            if (m_record->m_racerClose && Abs(180.0f - cand[j].m_angle) <= kTwentyFive)
                 s *= 2.0f;
             if (s > best) {
                 bestIdx = j;
@@ -1064,13 +1064,13 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CKeyCtx *ctx, CFlowKe
 {
     bool ok = true;
     const CVec4 &p = FlowBlendKeys(0.0f, idx, table, 1);
-    if (g_k3879E4 > ((CKeyCtxY *)ctx)->m_y - p.y)
+    if (kMinusThree > ((CKeyCtxY *)ctx)->m_y - p.y)
         ok = false;
     return ok;
 }
 
 // FUNCTION: 0x00166c90
-// True while the place at `ctx` is no lower than g_k3879E4 (-3) below the second road point of the key it is on; false
+// True while the place at `ctx` is no lower than 3 m (kMinusThree) below the second road point of the key it is on; false
 // for keys that are unused.
 bool CB3CrashCameraDirector::IsAboveGround(CKeyCtx *ctx)
 {
@@ -1114,7 +1114,7 @@ float CB3CrashCameraDirector::ShotWeight(bool a, CB3ClusterRig *snap, bool b)
     float y;
     if (a) {
         float half = snap->m_fov * 0.5f;
-        float rad = half * g_k3A1248;
+        float rad = half * kDegToRad;
         window.x = Tan(rad);
         y = window.x / part->m_context->m_view->m_aspect;
     } else {

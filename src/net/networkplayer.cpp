@@ -288,8 +288,8 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
     } else
         axis->v = _mm_setzero_ps();
     *angle = ATan2(len, trace) * 57.2957764f;   // the last bit differs from RAD_TO_DEG (0x3B1C28)
-    if (len <= g_k3A7ED8) {
-        if (len <= g_k3A7ED8 && trace <= 0.0f)
+    if (len <= kHundredth) {
+        if (len <= kHundredth && trace <= 0.0f)
             MatrixToQuatAxis(axis, (const float *)m);
     }
     CMatrix t;
@@ -1640,7 +1640,7 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     }
     if (hits != 0) {
         float fhits = (float)(unsigned)(hits * 0x16);
-        float perCar = (g_k39A34C / fplayers - (60.0f / (float)p->m_sendInterval) * 76.0f) / fhits;
+        float perCar = (k10240 / fplayers - (60.0f / (float)p->m_sendInterval) * 76.0f) / fhits;
         int minGap = (int)ceil(60.0f / perCar);
         int clk = g_netClock;
         if ((unsigned short)clk == 0xffff)
@@ -2299,7 +2299,7 @@ static __forceinline float ATan2Ref(const float &y, const float &x)
 static __forceinline unsigned char AngleByte(float ang)
 {
     // the game reads +pi from the object 0x39BF24 twice and -pi from the float pool (0x3B1874)
-    return (unsigned char)((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * krNetSteps);
+    return (unsigned char)((MinF(kPiRadians, MaxF(-3.14159274f, ang)) + kPiRadians) * krNetSteps);
 }
 
 // FUNCTION: 0x00102CA0
@@ -2347,9 +2347,9 @@ static __forceinline CVec4 SinCosInline(float angle)
 // Builds the rotation part of `out` (ESI) from three angle bytes (yaw-like a, pitch-like b, roll c).
 void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
 {
-    float ang0 = (float)a * krByteStep - g_k39BF24;
-    float ang1 = (float)b * krByteStep - g_k39BF24;
-    float ang2 = (float)c * krByteStep - g_k39BF24;
+    float ang0 = (float)a * krByteStep - kPiRadians;
+    float ang1 = (float)b * krByteStep - kPiRadians;
+    float ang2 = (float)c * krByteStep - kPiRadians;
     CVec4 v;
     v = SinCosVec2(ang2, ang1);
     CVec4 sc = SinCosInline(ang0);

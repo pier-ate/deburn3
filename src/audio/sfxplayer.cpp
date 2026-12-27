@@ -217,7 +217,7 @@ void CSfxPlayer::Update()
     if (timer14)
         timer14--;
     if (m_testLevel < 1.0f)
-        m_testLevel += g_k3A69BC;
+        m_testLevel += kTwentieth;
     if (m_testTimer) {
         m_testTimer--;
         CSound3DParams params;
@@ -287,7 +287,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     params.m_priority = 2;
     params.m_pos.z = pos.z;
     if (human)
-        g_engineDuckTime = g_worldTime + g_k387C04;
+        g_engineDuckTime = g_worldTime + kPoint06;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
         voice->m_rwSound->m_priorityWeight = 0xBF;
@@ -314,7 +314,7 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     params.m_sound = FindBankSound((void *)m_channelA, &kSlamSound, 1);
     params.m_volume = m_slam3D;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-    g_engineDuckTime = g_worldTime + g_k387C04;
+    g_engineDuckTime = g_worldTime + kPoint06;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
     params.m_priority = 2;
@@ -673,7 +673,7 @@ void CSfxPlayer::PlayBack()
 // FUNCTION: 0x001414c0
 void CSfxPlayer::PlayGTurn()
 {
-    SfxPlayInline(m_channelB, 0x735FBF1658400000ui64, g_k387C04, 1.0f, false, 0.0f);   // GTURN
+    SfxPlayInline(m_channelB, 0x735FBF1658400000ui64, kPoint06, 1.0f, false, 0.0f);    // GTURN
 }
 
 // FUNCTION: 0x001414f0

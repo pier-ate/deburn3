@@ -12,7 +12,7 @@
 #include "core/consts/frametime.h"
 #include <string.h>
 #include "core/vec4.h"
-#include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
+#include "core/rdataconst.h"
 #include "core/conv.h"
 #include "core/deadlocals.h"            // DEAD_LOCALS_64
 #include "core/assign.h"
@@ -60,7 +60,7 @@ void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
     out[2] = d.y - c.y;
     out[3] = h.y - g.y;
     for (int i = 0; i < 4; i++)
-        out[i] = MaxF(out[0], g_k3A69BC);
+        out[i] = MaxF(out[0], kTwentieth);
 }
 
 // Room for a part's matrix. Must not be a CMatrix: its alignment would change PartProbeExtents (0x131780) and

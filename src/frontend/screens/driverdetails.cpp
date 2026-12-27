@@ -403,10 +403,7 @@ struct SGoalScreenView
 };
 typedef char CheckSize_SGoalScreenView[sizeof(SGoalScreenView) == 0x72C ? 1 : -1];
 
-// Layout constants of the goal list (.rdata).
-extern const float g_k3A35C4;  // 0x003A35C4
-extern const float g_k398CC0;  // 0x00398CC0
-extern const float g_k395BE0;  // 0x00395BE0
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x00082010 ?BuildGoalList@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
 // Builds the goal list: the column table, the name and description cells and the list widget.
@@ -433,7 +430,7 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
         if (i == 0)
             v->columns[i].x = 0.0f;
         else
-            v->columns[i].x = g_k3A35C4;
+            v->columns[i].x = kTwentyFour;
         v->columns[i].y = krGoalTextSize;
         v->columns[i].flag = false;
     }
@@ -460,8 +457,8 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
         v->hooks[i][1].row = &v->nameRows[i];
     }
     CVec2 zero(0.0f, 0.0f);
-    CVec2 size(5.2e+02f, g_k398CC0);
-    CVec2 origin(4e+01f, g_k395BE0);
+    CVec2 size(5.2e+02f, k240);
+    CVec2 origin(4e+01f, k128);
     g_widgetMgr.m_table.PrepareRowBackgrounds(&origin, &size, 1, &zero, true, v->gridExtent, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
     return true;

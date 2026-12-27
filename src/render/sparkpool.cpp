@@ -25,7 +25,7 @@
 #include <d3dx8math.h>
 #include "core/vec4.h"
 #include "core/ftoi.h"
-#include "core/rdataconst.h"            // g_k3A5600
+#include "core/rdataconst.h"
 #include "core/conv.h"                  // CONV_STACK_ASM
 
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
@@ -174,7 +174,7 @@ void DrawSparks(CSparkPool *pool)
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
     }
-    DWORD scaleB = FtoDW(g_k3A5600);
+    DWORD scaleB = FtoDW(kPoint8);
     g_rwXbStageTexture[3] = pool->texture;
     RwXbSetRenderState(D3DRS_POINTSIZE, pool->pointSize);
     RwXbSetRenderState(D3DRS_POINTSCALE_B, scaleB);

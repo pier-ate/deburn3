@@ -34,7 +34,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 #include "fx/fxtypes.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "game/raceobj.h"
@@ -91,7 +91,7 @@ class CSessionHost
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07(); virtual void HasStageFinished(); virtual void StartReplay();
+    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
     virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
     virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
@@ -165,7 +165,7 @@ void BreakerAddCar(CBreakerState *state, char *car)
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
             state->m_carValues[state->m_numCars] = g_laneValues[i];
-            state->m_shares[0][side * 0x42 + state->m_numCars] = g_k3A2928;
+            state->m_shares[0][side * 0x42 + state->m_numCars] = kHundred;
             break;
         }
     }
@@ -199,8 +199,8 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
                 side = ((SFxCar *)car)->m_slot;
             state->m_hit[i] = true;
             float *t = &state->m_shares[0][side * 0x42 + i];
-            if (*t < g_k3A69C4)
-                *t = g_k3A69C4;
+            if (*t < kTenth)
+                *t = kTenth;
             return;
         }
     }
@@ -224,7 +224,7 @@ int __stdcall CrashDamageOf(CBreakerState *state, int slot)
                         add = false;
                     } else {
                         int sw = slot == 0;
-                        if ((g_k3A69C4 > state->m_shares[slot][i]) == 0)
+                        if ((kTenth > state->m_shares[slot][i]) == 0)
                             frac = state->m_shares[slot][i] / (state->m_shares[sw][i] + state->m_shares[slot][i]);
                         id = (int)((float)id * frac);
                     }
@@ -249,7 +249,7 @@ int CBreakerState::AwardTotal(int slot)
             switch (*p) {
             case 1: total += krBonusStep1; break;
             case 2: total += krBonusStep2; break;
-            case 3: total += g_k3A35E4; break;
+            case 3: total += k20000; break;
             }
             p++;
             n--;

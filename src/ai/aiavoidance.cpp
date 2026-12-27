@@ -267,7 +267,7 @@ void CB3AIAvoidance::GenerateTarget()
         float ms = MaxF(5.0f, (minC / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
         CVec4 pos = CarPosition(m_owner->m_car);
         m_target += Vec4Add(m_owner->m_lastDir * ms, pos);
-        minC = g_k3A2808;               // must be the same variable again
+        minC = k500;                    // must be the same variable again
         int q4 = (m_carHighChannel - m_carLowChannel) / 4;
         int b = m_carHighChannel - q4;
         int a = m_carLowChannel + q4;
@@ -329,7 +329,7 @@ void CB3AIAvoidance::GenerateTarget()
         }
         L = best;
         R = best;
-        minC = g_k3A2808;               // must be the same variable again
+        minC = k500;                    // must be the same variable again
         int q4 = (m_carHighChannel - m_carLowChannel) / 4;
         int b = m_carHighChannel - q4;
         int a = m_carLowChannel + q4;
@@ -363,7 +363,7 @@ static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
 {
     for (int i = 0; i < 256; i++) {
         map->m_freeSpace[i] = 0xFF;
-        float scaled = ClampF(g_k3A2808, -500.0f, g_k3A2808) * 32767.0f;
+        float scaled = ClampF(k500, -500.0f, k500) * 32767.0f;
         map->m_coverDist[i] = (short)(scaled * 0.002f);
         map->m_obstacleKind[i] = 0;
     }
@@ -819,7 +819,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     // Lowers the free-space and cover values of the channels between the two ends. The loop must stand in both arms with
     // `lo` itself as the index, as in AddSpan 0x16F400.
     cover = (8.0f - cover) * map->m_riskFade + cover;
-    dist = (g_k3A2808 - dist) * map->m_riskFade + dist;
+    dist = (k500 - dist) * map->m_riskFade + dist;
     if (A > B) {
         int hi = (int)((E0 + A) * krInvMoveTime) + 0x80;
         if (hi >= 0) {
@@ -838,7 +838,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                         map->m_obstacleKind[lo] = (signed char)kind;
                     }
                     if (map->m_coverDist[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
-                        float scaled = ClampF(dist * 1.5f, -500.0f, g_k3A2808) * 32767.0f;
+                        float scaled = ClampF(dist * 1.5f, -500.0f, k500) * 32767.0f;
                         map->m_coverDist[lo] = (short)(scaled * 0.002f);
                     }
                 }
@@ -862,7 +862,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                         map->m_obstacleKind[lo] = (signed char)kind;
                     }
                     if (map->m_coverDist[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
-                        float scaled = ClampF(dist * 1.5f, -500.0f, g_k3A2808) * 32767.0f;
+                        float scaled = ClampF(dist * 1.5f, -500.0f, k500) * 32767.0f;
                         map->m_coverDist[lo] = (short)(scaled * 0.002f);
                     }
                 }
@@ -971,7 +971,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
         CAIAvoidRacer *o = (CAIAvoidRacer *)g_raceState.racers[i];
         if (o == m_racer)
             continue;
-        if (m_racer->m_time > g_k3A7F34) {
+        if (m_racer->m_time > kTen) {
             if (o == m_racer->m_chasedRacer)
                 continue;
             if (!o->m_crashing && o->m_kind == 0 && !o->m_out)
@@ -1146,7 +1146,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
             m_obstacleKind[lo] = risk;
         }
         if (m_coverDist[lo] * (500.0f / 32767.0f) > c) {
-            float scaled = ClampF(c, -500.0f, g_k3A2808) * 32767.0f;
+            float scaled = ClampF(c, -500.0f, k500) * 32767.0f;
             m_coverDist[lo] = (short)(scaled * 0.002f);
         }
     }
@@ -1279,7 +1279,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     if (m_roadWidth == 0.0f)
         return 0;
     float here = AILaneLength(seg, lane, seg);
-    if (Abs(here) <= g_k384208)
+    if (Abs(here) <= kNearZero)
         return 0;
     float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
                     ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)

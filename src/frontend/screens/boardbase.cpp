@@ -111,7 +111,7 @@ void InitBoardLayout()
     g_fe_56D660.colour = g_feFade.m_white;
     g_fe_56D660.pivot = CVec2(0.0f, 0.0f);
     g_fe_56D660.scale = CVec2(krBoardTextScale, krBoardTextScale);
-    g_fe_56D660.height = g_k3A795C;
+    g_fe_56D660.height = kTwentyFive;
     g_fe_56D660.font = g_graphicsManager.m_font;
     g_fe_56D660.text = 0;
     g_fe_56D660.style = 1;
@@ -120,7 +120,7 @@ void InitBoardLayout()
     g_boardTemplateStyle.colour = g_feFade.m_selected;
     g_boardTemplateStyle.pivot = CVec2(0.5f, 0.5f);
     g_boardTemplateStyle.scale = CVec2(krBoardTextScale, krBoardTextScale);
-    g_boardTemplateStyle.height = g_k3A795C;
+    g_boardTemplateStyle.height = kTwentyFive;
     g_boardTemplateStyle.font = g_graphicsManager.m_font;
     g_boardTemplateStyle.text = 0;
     g_boardTemplateStyle.style = 2;

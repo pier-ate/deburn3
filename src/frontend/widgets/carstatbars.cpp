@@ -94,10 +94,10 @@ extern CVec2 g_carCursorPos[2];         // 0x00570088
 void CB3CarStatsComponent::Init()
 {
     Register(3);
-    m_cur[0] = g_k3A69C4;
-    m_target[0] = g_k3A69C4;
-    m_cur[1] = g_k3A69C4;
-    m_target[1] = g_k3A69C4;
+    m_cur[0] = kTenth;
+    m_target[0] = kTenth;
+    m_cur[1] = kTenth;
+    m_target[1] = kTenth;
     m_darkArrows[0] = 0;
     m_sprites[0] = 0;
     m_labels[0] = 0;
@@ -311,11 +311,11 @@ void CB3CarStatsComponent::RefreshTargets()
         flag = g_carousel.m_entries[g_carousel.m_selected].unlocked;
     m_want = (flag == 0);
     if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != 1) {
-        m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
-        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
+        m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), kTenth, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - k500) * 0.0005f, kTenth, 1.0f);
     } else {
-        m_target[0] = g_k3A69C4;
-        m_target[1] = g_k3A69C4;
+        m_target[0] = kTenth;
+        m_target[1] = kTenth;
     }
 }
 

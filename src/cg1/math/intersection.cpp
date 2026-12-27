@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "cg1/intersection.h"
-#include "core/rdataconst.h"          // g_k3A2808
+#include "core/rdataconst.h"
 #include "cg1/spheretree.h"
 #include "vehicle/collisionhull.h"
 #include "core/conv.h"
@@ -817,7 +817,7 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
     origin.x = (float)mesh->m_origin[0];
     origin.y = (float)mesh->m_origin[1];
     origin.z = (float)mesh->m_origin[2];
-    CVec4 shift = origin * g_k3A2808;
+    CVec4 shift = origin * k500;
     const unsigned short *p = mesh->m_verts + index * 3;
     CVec4 v;
     v.x = (float)p[0];

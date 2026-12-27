@@ -9,7 +9,7 @@
 #include "core/consts/frametime.h"
 #include "input/options.h"
 #include "game/raceobj.h"
-#include "core/rdataconst.h"            // g_k3A7ED8
+#include "core/rdataconst.h"
 
 #include <string.h>
 #include "render/graphicsmgr.h"
@@ -67,8 +67,8 @@ void CGameOptions::Apply()
 // The volumes, the rumble switches and the DJ: without him the song that plays repeats.
 void CGameOptions::ApplySound()
 {
-    g_soundMgr.SetSfxVolume(sfxVolume * g_k3A7ED8);
-    g_musicPlayerVolume = musicVolume * g_k3A7ED8;
+    g_soundMgr.SetSfxVolume(sfxVolume * kHundredth);
+    g_musicPlayerVolume = musicVolume * kHundredth;
     g_sfxVolume2 = g_musicPlayerVolume;
     g_djLineVolume = g_djVolumeScale * g_musicPlayerVolume;
     g_identVolume = g_identVolumeScale * g_musicPlayerVolume;

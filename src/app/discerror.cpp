@@ -63,7 +63,7 @@ void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
 static __forceinline float DiscErrorCentreX(const wchar_t *text)
 {
     float half = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * 0.5f;
-    float width = HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)text) * g_k3A7964;
+    float width = HudFontTextWidth(g_graphicsManager.m_font, (const unsigned short *)text) * kThirty;
     return half - width * 0.5f;
 }
 
@@ -122,8 +122,8 @@ void ShowDiscError(int drive, int arg)
         g_graphicsManager.RenderWater(0);
         HudBeginBatch();
         Set2DMode(0);
-        DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, g_k3A7964, &colour.x);
-        DrawFontString(g_graphicsManager.m_font, line2, DiscErrorCentreX(line2), 240.0f, g_k3A7964, &colour.x);
+        DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, kThirty, &colour.x);
+        DrawFontString(g_graphicsManager.m_font, line2, DiscErrorCentreX(line2), 240.0f, kThirty, &colour.x);
         if (g_2dBatchCount > 0)
             Flush2D();
         HudEndBatch();

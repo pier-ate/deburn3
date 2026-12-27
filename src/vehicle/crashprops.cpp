@@ -746,7 +746,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
         ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Notify(0x13, rec);
         return;
     }
-    if (((SMvpCrashTable *)table)->recs[slot].time > g_k3B16E0)     // must not be rec->time
+    if (((SMvpCrashTable *)table)->recs[slot].time > kZero)         // must not be rec->time
         return;
     CrashAt<char>(table, 0xD) = 0;
     CRacer *r2 = c->m_racer;

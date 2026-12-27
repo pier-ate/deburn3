@@ -21,7 +21,7 @@
 #include "core/consts/screen.h"
 #include "core/inobject.h"
 #include "race/crashcamerastate.h"
-#include "core/rdataconst.h"            // g_k3925A4
+#include "core/rdataconst.h"            // kOnePoint4
 #include "game/racers.h"
 #include "core/random.h"
 #include <xtl.h>
@@ -107,7 +107,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
             flow->m_timer.toState = 0x13;
             flow->m_timer.curve = 3;
             flow->m_timer.mode = 1;
-            flow->m_timer.duration = g_k3925A4;
+            flow->m_timer.duration = kOnePoint4;
             *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
             partner->m_flags &= ~(unsigned __int64)0x40000;
             partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
@@ -161,7 +161,7 @@ void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *
     flow->m_timer.toState = 0x12;
     flow->m_timer.curve = 3;
     flow->m_timer.mode = 1;
-    flow->m_timer.duration = g_k3925A4;
+    flow->m_timer.duration = kOnePoint4;
     *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
     partner->m_flags &= ~(unsigned __int64)0x20000;
     partner = (CB3PlayerCameraManager *)flow->m_timer.owner;

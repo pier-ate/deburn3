@@ -798,18 +798,18 @@ unsigned PackQuat(const CQuat *q)
     u.z = v.z;
     float len = u.Length();
     float polar, azimuth;
-    if (len < g_k3B16D0) {
-        polar = g_k39A25C;
+    if (len < kThousandth) {
+        polar = kHalfPi;
         azimuth = 0.0f;
     } else {
-        const float one = g_k3B168C[0];
+        const float one = kUnity;
         float inv = one / len;
         u = u * inv;
-        u.x = ClampF(u.x, g_k3B16C0, one);
-        u.y = ClampF(u.y, g_k3B16C0, one);
-        u.z = ClampF(u.z, g_k3B16C0, one);
+        u.x = ClampF(u.x, kMinusOne, one);
+        u.y = ClampF(u.y, kMinusOne, one);
+        u.z = ClampF(u.z, kMinusOne, one);
         float s = u.y;
-        polar = g_k39A25C - ATan2(s, Sqrt(one - s * s));
+        polar = kHalfPi - ATan2(s, Sqrt(one - s * s));
         azimuth = ATan2(u.x, Sqrt(one - u.x * u.x));
     }
     float p = polar * 0.63661975f;
@@ -1155,7 +1155,7 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
             showIcon = false;
         }
         if (car->m_lastBoost >= 0.0f) {
-            if (g_worldTime - car->m_lastBoost < g_k3A69C0) {
+            if (g_worldTime - car->m_lastBoost < kPoint9) {
                 showIcon = true;
             } else {
                 car->m_lastBoost = -1.0f;
@@ -1197,9 +1197,9 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
         car->m_controls.value = PackQuat(&q);
     }
     // Must read the buttons through the helpers, not with the clamp written here.
-    if (PadButton17(pad) > g_k3A69C4)
+    if (PadButton17(pad) > kTenth)
         car->m_controls.buttons |= 1;
-    if (PadButton18(pad) > g_k3A69C4)
+    if (PadButton18(pad) > kTenth)
         car->m_controls.buttons |= 2;
     if (pad->Button16() != 0.0f)
         car->m_controls.buttons |= 4;

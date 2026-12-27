@@ -86,7 +86,7 @@ void FormatTime(UTF16 *out, float seconds)
     seconds -= (float)minutes * krSecondsPerMinute;
     int secs = (int)seconds;
     seconds -= (float)secs;
-    int hundredths = (int)(seconds * g_k3A2928);
+    int hundredths = (int)(seconds * kHundred);
     FormatSigned(minText, minutes, 1, 0);
     FormatSigned(secText, secs, 2, 0);
     FormatSigned(hunText, hundredths, 2, 0);

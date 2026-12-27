@@ -15,7 +15,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include <stddef.h>
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
-#include "core/rdataconst.h"            // g_k3A69C4
+#include "core/rdataconst.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
@@ -45,7 +45,7 @@ extern char g_contactLock;              // 0x00478A30
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 
-#include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
+#include "core/rdataconst.h"
 
 extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (networkcarphysics.cpp)
 // The start values for finding the smallest and largest corner of a box.
@@ -273,7 +273,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
         bound->m_hull = (CHull *)&bound->m_hullStorage;
         bound->m_boundRadius = radius;
         ((CHullVec *)&bound->m_boxMin)->Set(-0.1f, 0.0f - radius, 0.0f - radius);
-        ((CHullVec *)&bound->m_boxMax)->Set(g_k3A69C4, radius, radius);
+        ((CHullVec *)&bound->m_boxMax)->Set(kTenth, radius, radius);
         InitBoxHull(bound);
         bound->m_centreOffset = CVec4(_mm_setzero_ps());
         bound->m_restitution = 0.7f;
@@ -334,9 +334,9 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
         m_angMomentum *= 0.98f;
     } else if (m_touching) {
         float sideSpeed = Abs(m_matrix->row[0].Dot(m_contactNormal));
-        if (speed < g_k3A69C4 && sideSpeed < g_k3A69C4)
+        if (speed < kTenth && sideSpeed < kTenth)
             m_angMomentum = g_carVecZero;
-        if (m_touching && sideSpeed < g_k3A69C4) {
+        if (m_touching && sideSpeed < kTenth) {
             RemoveRollMomentum((CPlayerCar *)this);
             CVec4 upComponent;
             upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_angMomentum);
@@ -737,6 +737,7 @@ CVec4 DeepestCorner(const COrientedBox *box, const CVec4 *point_dir)
 
 // The constant -0.001f. 0x108240 must read it from here, not as a number.
 extern const float g_k3B1A54[];         // 0x003B1A54  -0.001f
+#define kMinusThousandth g_k3B1A54[0]
 
 // FUNCTION: 0x00108240
 // Moves the box centre to the face/edge side of the box that point `in` lies on, per axis
@@ -753,7 +754,7 @@ CVec4 *SnapToBoxFace(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4
     float dotY = in->Dot(box->m_frame.row[1]);
     const float minusTwo = -2.0f;
     float dotZ = in->Dot(box->m_frame.row[2]);
-    const float lowEdge = g_k3B1A54[0];
+    const float lowEdge = kMinusThousandth;
     if (dotX < lowEdge) {
         pos += CVec4(axisX) * box->m_limit[0];
         out6[0] = box->m_limit[0] * minusTwo;
@@ -1221,9 +1222,9 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     if (b->m_touchingCar)
         b->m_atRest = 0;
     CVec4 s;
-    s.x = g_k3B168C[0];
+    s.x = kUnity;
     s.y = b->m_mass;
-    s.z = g_k3B168C[0];
+    s.z = kUnity;
     g *= s;
     if (!b->m_crashed && b->m_driverKind != 6) {
         b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
@@ -1286,7 +1287,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     float len2 = b->m_w.Dot(b->m_w);
     if (len2 > 10000.0f) {
         b->m_w.Normalise();
-        float k = (g_k3B168C[0] / Sqrt(len2)) * 100.0f;
+        float k = (kUnity / Sqrt(len2)) * 100.0f;
         b->m_w *= k;
         b->m_L *= 0.95f;
     }

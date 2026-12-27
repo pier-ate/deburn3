@@ -149,7 +149,7 @@ bool CInput::MenuPressed10(char player)
 }
 
 // FUNCTION: 0x000179d0 ?ButtonAPressed@CInput@@QAE_N_ND@Z
-// Analogue value 12 of the player's pads, optionally only on the frame it was pressed. g_k384A80 is the pads' dead zone; it
+// Analogue value 12 of the player's pads, optionally only on the frame it was pressed. kPoint15 is the pads' dead zone; it
 // must stay the named constant.
 bool CInput::ButtonAPressed(bool edge, char player)
 {
@@ -165,7 +165,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
                 if (edge && !device->JustPressed(12))
                     v = 0.0f;
             }
-            if (Abs(v) > g_k384A80)
+            if (Abs(v) > kPoint15)
                 pad->lastActive = g_timeNow;
             if (v > 0.0f) {
                 acceptPad = i;

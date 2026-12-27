@@ -20,7 +20,7 @@
 #include "core/consts/fardistance.h"
 #include "core/inobject.h"
 #include <xmmintrin.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
@@ -90,7 +90,7 @@ void CB3BehaviourOffset::Update(CCamOut *out, float dt)
         m.row[3] = TransformPoint(*m_carMatrix, *m_shotPoints);
         {
             float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
-            out->m_fov = (1.0f - d * d) * g_k3A795C + krShotFovWide;
+            out->m_fov = (1.0f - d * d) * kTwentyFive + krShotFovWide;
         }
         break;
     case 2:

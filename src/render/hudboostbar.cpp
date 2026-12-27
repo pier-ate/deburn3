@@ -187,7 +187,7 @@ inline float UnplacedConstants97(float r) { return r * krGainLead + r * krGainFl
 
 // Every inlined CRandom::Float reads this file's krRandomIntToUnit (0x54F46C, see 0x4878E).
 
-extern const float g_k387C04;  // 0x00387C04
+#include "core/rdataconst.h"
 #include "core/vec4init.h"
 
 // FUNCTION: 0x00048680
@@ -386,9 +386,6 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
     return r;
 }
 
-extern const float g_k3A69C4;  // 0x003A69C4
-extern const float g_k384A80;  // 0x00384A80
-
 // The generator's next value in [0, 1) (CGtRandom::RandomReal in the PS2 prototype's symbols).
 static __forceinline float RandReal(CRandom *r)
 {
@@ -452,11 +449,11 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
     CVec4 tint = kTrackColour * spr->colour;
     clear.v = _mm_setzero_ps();
     float w4 = spr->size.x * 0.25f;
-    float w40 = w4 * g_k3A69C4;
+    float w40 = w4 * kTenth;
     float step = 0.02f;
     float h3 = spr->size.y * 0.33333334f;
     int count = 10;
-    float cell = g_k384A80;
+    float cell = kPoint15;
     if (small) {
         w4 *= 0.5f;
         count = 5;
@@ -653,14 +650,14 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     CVec4 c = kHaloColour * spr->colour;
     float a = c.w;
     float t = (float)((shade >> 4) | (shade << 4)) * 0.003921569f;
-    t = t * g_k387C04;
+    t = t * kPoint06;
     t = t + 0.94f;
     c *= (t * alpha);
     c.w = a;
     float k = alpha * 0.5f;
     k = k + 0.5f;
     float g = (float)shade * 0.003921569f;
-    g = g * g_k387C04;
+    g = g * kPoint06;
     g = g + 0.94f;
     float grow = g * k;
     grow = grow * (krHaloFullWidth - krShineX) + krShineX;

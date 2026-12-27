@@ -118,7 +118,8 @@ void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *
 // 0xC9370: lays the title text out.
 void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text);
 
-extern const float g_k3A7964;  // 0x003A7964
+#include "core/rdataconst.h"
+
 // 0xC8CD0: builds the caption that says who won.
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);
 // Must stay a wrapper: direct calls from ShowWinnerCaption and FeTitleSetStyle change the registers of WStrFormat.
@@ -186,7 +187,6 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = FeArrowDraw;
 }
 
-extern const float g_k3A1248;  // 0x003A1248
 // Draw2DTexturedStrip with `origin` as a reference, which must stay.
 static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, const CVec2 *pts, int count,
                                      const CVec2 *uvs)
@@ -216,7 +216,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     CVec2 half;
     half = spr->size * 0.5f;
     CMatrix2D m;
-    m = ArrowRotation(((float *) ctx)[1] * g_k3A1248);
+    m = ArrowRotation(((float *) ctx)[1] * kDegToRad);
     m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
     float nx = 0.0f - half.x;
     float ny = 0.0f - half.y;
@@ -825,9 +825,6 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
     CVec2 pos(right, krHeadingTextInsetY);
     ((CFeSprite *)w->m_text)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
 }
-
-
-extern const float g_k3A2928;  // 0x003A2928
 
 // Steps the timer and hands the flag back. Must stay a helper: the flag has to be read before the step.
 static __forceinline bool StepTitleTimer(bool flag, float &timer, float dt)

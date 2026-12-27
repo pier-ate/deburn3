@@ -357,9 +357,9 @@ static __forceinline void RegionCounts(int region, int &count, int &full)
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
 {
     CVec4 c = kFadedColour;
-    c.w = alpha * g_k39B2B0;
+    c.w = alpha * kPoint35;
     pair->a->colour = c;
-    c.w = alpha * g_k384A80;
+    c.w = alpha * kPoint15;
     pair->b->colour = c;
 }
 
@@ -389,7 +389,7 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     CVec2 q = ref->pos + ref->size * *p;
     float dir = 1.0f;
     if (slot->reverse < 0) {
-        if (!(q.x > g_k396EB0))
+        if (!(q.x > k320))
             dir = 0.0f;
     } else {
         dir = (float)slot->reverse;
@@ -407,8 +407,8 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
         w = slot->spr1->size.x;
         o = krSlotShownY;
     }
-    CVec2 from(w + g_k3A7950, 2.0f);
-    CVec2 to(w + g_k3A7950, o);
+    CVec2 from(w + kTwenty, 2.0f);
+    CVec2 to(w + kTwenty, o);
     CVec2 size = from + (to - from) * a;
     CVec2 pivot(dir, 0.0f);
     slot->spr0->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
@@ -443,7 +443,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
     CVec2 q = g_widgetMgr.m_satNav.m_root->pos + g_widgetMgr.m_satNav.m_root->size * *p;
     float dir;
     if (s->reverse < 0)
-        dir = q.x > g_k396EB0 ? 1.0f : 0.0f;
+        dir = q.x > k320 ? 1.0f : 0.0f;
     else
         dir = (float)s->reverse;
     if (dir > 0.0f)
@@ -957,7 +957,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     g_2dCorners[6].y = 1.0f;
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 1.0f;
-    float angle = (0.0f - ctx->m_angle) * g_k3A1248;
+    float angle = (0.0f - ctx->m_angle) * kDegToRad;
     CMatrix2D rot;
     rot = FlashRotation(angle);
     if (ctx->m_outlineIcon != 0x8F && ctx->m_icon != 0x31 && ctx->m_icon != 0x34) {
@@ -965,7 +965,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         if (0.0f > ctx->m_pulse)
             scale = 0.5f;
         else
-            scale = ctx->m_outlinePhase * 2.1f + g_k3A69C0;
+            scale = ctx->m_outlinePhase * 2.1f + kPoint9;
         float k = ctx->m_scale * scale;
         h = half * k;
         float hy = h.y;
@@ -1031,7 +1031,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
 {
     CVec4 c = g_feFade.m_white;
-    float s = t * 0.8f + g_k3A69B4;
+    float s = t * 0.8f + kFifth;
     CVec2 sz = *size * s;
     CVec2 half = sz * 0.5f;
     CVec2 p = *anchor - half;
@@ -1617,7 +1617,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC),
+        m_outline->Init(&origin, &scale, &tint, -kFifth, *(int *)((char *)&g_carSlots + 0x5BC),
                                      &m_outlineList);
     }
     {
@@ -2196,7 +2196,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
     *((char *)&g_game + 0x2D09A) = 1;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        SfxPlayInline(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, kFifth, 1.0f, false, 0.0f);
     }
 }
 
@@ -2241,7 +2241,7 @@ static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *lis
     tint.w = 0.0f;
     CVec2 scale(0.0f, 0.0f);
     CVec2 origin(0.0f, 0.0f);
-    w->m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+    w->m_outline->Init(&origin, &scale, &tint, -kFifth, *(int *)((char *)&g_carSlots + 0x5BC), list);
 }
 
 // FUNCTION: 0x000daed0?OpenEntryView@CB3SatNavComponent@@QAEXXZ
@@ -2342,7 +2342,7 @@ static __forceinline void FePulseRect(CFeFlashSprite *spr, const CVec2 *anchor, 
 // A ramp: the part of t inside [0.2 * step, 0.2 * step + 0.3], scaled.
 float FeBlend(float t, int step)
 {
-    float lo = (float)step * g_k3A69B4;
+    float lo = (float)step * kFifth;
     float hi = lo + 0.3f;
     float c = ClampF(t, lo, hi);
     return (c - lo) * krInvFadeStep;
@@ -2508,7 +2508,7 @@ void CB3SatNavComponent::UpdateEntryView()
         }
         if (!(tt >= 0.5f))
             return;
-        sc = CVec2(kEntrySize.x, kEntrySize.y) * g_k3A69B4;
+        sc = CVec2(kEntrySize.x, kEntrySize.y) * kFifth;
         CVec2 half(0.5f, 0.5f);
         ((CFeFlashSprite *)g_junctionMarkerSprite)->Init(&place, &half, &sc, &g_feFade.m_white, 0.0f, id, 0x40, 0x40,
                                              0xFF);
@@ -2527,7 +2527,7 @@ void CB3SatNavComponent::UpdateEntryView()
             tint.w = tt2;
             CVec2 scale(0.0f, 0.0f);        // must stand before `origin`
             CVec2 origin(0.0f, 0.0f);
-            m_outline->Init(&origin, &scale, &tint, -g_k3A69B4, carCount, &m_outlineList);
+            m_outline->Init(&origin, &scale, &tint, -kFifth, carCount, &m_outlineList);
             m_outlineChanged = 0;
         }
         if (m_outline) {
@@ -2605,7 +2605,7 @@ void CB3SatNavComponent::UpdateEntryView()
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &m_outlineList);
+        m_outline->Init(&origin, &scale, &tint, g_trackOutlineSides[FindTrackIndex(tr)] * kFifth, *(int *)((char *)&g_carSlots + 0x5BC), &m_outlineList);
         m_outlineChanged = 0;
     }
     float t64 = g_entryViewTime;
@@ -2943,7 +2943,7 @@ void CB3SatNavComponent::UpdateBars(float t)
     CVec2 dead(0.0f, 0.0f); (void)dead;
     if (m_listNode == 0)
         return;
-    float step = g_k3A69C0 / (float)m_count;
+    float step = kPoint9 / (float)m_count;
     m_nextEvent = 0;
     memset(m_kindCounts, 0, sizeof(m_kindCounts));
     for (int i = 0; i < m_count; i++) {
@@ -3174,7 +3174,7 @@ void CB3SatNavComponent::OpenIntro()
         FeBackdropSprite((CFeSpriteDef *)m_introBack[i], kPickerBackTex[m_region * 2 + i], 640.0f, 416.0f);
 
     CFeSpriteDef *quad = (CFeSpriteDef *)m_introQuad;
-    CVec2 uv1(g_k3A69C0, g_k3A69C0);
+    CVec2 uv1(kPoint9, kPoint9);
     CVec2 uv0(0.1f, 0.1f);
     CVec2 anchor(0.0f, 0.0f);
     CVec2 size(640.0f, 640.0f);
@@ -3314,7 +3314,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         break;
     }
     case 3: {
-        float b = (m_stateTime - krIntroPhase3 + g_k3A69B4) / krIntroMapTime;
+        float b = (m_stateTime - krIntroPhase3 + kFifth) / krIntroMapTime;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
@@ -3327,7 +3327,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
     }
     case 4: {
         float x = m_stateTime - krIntroPhase4;
-        float y = (m_stateTime - krIntroPhase3 + g_k3A69B4) / krIntroMapTime;
+        float y = (m_stateTime - krIntroPhase3 + kFifth) / krIntroMapTime;
         float fade = x * 40.0f;
         x = x / krIntroTextTime;
         if (fade > 1.0f)
@@ -4179,10 +4179,10 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
                 k = (t - krBoxHoldEnd) * krInvBoxShrinkTime;
                 if (flag) {
                     float degrees = k * 90.0f;
-                    grow = Sin(degrees * g_k3A1248);
+                    grow = Sin(degrees * kDegToRad);
                 } else {
                     float degrees = k * 90.0f;
-                    grow = 1.0f - Sin((degrees + 90.0f) * g_k3A1248);
+                    grow = 1.0f - Sin((degrees + 90.0f) * kDegToRad);
                 }
                 cur = boxEnd;
                 alpha = 1.0f - k;
@@ -4263,7 +4263,7 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
         // must stay separate statements: the game multiplies by 360 (0x3B1C1C) first
         float ph = m_blinkTime;
         ph = ph * 360.0f;
-        ph = ph * g_k3A1248;
+        ph = ph * kDegToRad;
         float s = Sin(ph);
         float a = s * 0.25f + 0.75f;
         CVec4 blink;
@@ -4309,7 +4309,7 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
         m_outline->Init(&origin, &scale, &tint,
-            g_trackOutlineSides[FindTrackIndex(GetEventTrack(GetEventMember(m_shownEvent, 0)))] * g_k3A69B4,
+            g_trackOutlineSides[FindTrackIndex(GetEventTrack(GetEventMember(m_shownEvent, 0)))] * kFifth,
             count, list);
     } else {
         CVec2 scale(0.0f, 0.0f);
@@ -4352,7 +4352,7 @@ void CB3SatNavComponent::Update(float dt)
         float t = m_stateTime - dt;
         m_stateTime = t;
         m_nextJunction = 0;
-        if (t > g_k3B16E0) {
+        if (t > kZero) {
             UpdateZoom(t, false);
         } else {
             UpdateZoom(0.0f, false);
@@ -4370,7 +4370,7 @@ void CB3SatNavComponent::Update(float dt)
     }
     case 1: {
         m_moveTime = dt + m_moveTime;
-        if (g_k3B16E8 > m_moveTime) {
+        if (kPoint4 > m_moveTime) {
             dt = m_moveTime * krInvCursorFlashTime;
         } else {
             dt = 1.0f;

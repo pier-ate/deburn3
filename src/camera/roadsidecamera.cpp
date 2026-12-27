@@ -20,7 +20,7 @@
 #include "core/anglesdeg.h"             // AtanDeg, ASinDeg
 #include "core/inobject.h"
 #include <xmmintrin.h>
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
@@ -333,7 +333,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
         a = t;
     }
     float roll;
-    if (Abs(a.row[0].y) <= g_k384208) {
+    if (Abs(a.row[0].y) <= kNearZero) {
         roll = (a.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
     } else {
         float r = a.row[0].y;

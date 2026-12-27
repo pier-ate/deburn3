@@ -5,7 +5,7 @@
 #define PHYSICS_VEHICLESTATS_H
 
 #include "core/defs.h"
-#include "core/rdataconst.h"            // g_k3A3408 (5000.0f)
+#include "core/rdataconst.h"
 
 // Mass and suspension: the nine values both CVehicleStats and CVehicleTuning register.
 // SetDefaults must read the damping default from the named constant 0x3A3408, not a literal 5000.0f
@@ -27,10 +27,10 @@ struct CVehicleSprings
         mass = 1000.0f;
         frontAttachHeight = 0.1f;
         frontSpringForce = 60000.0f;
-        frontSpringDamping = g_k3A3408;
+        frontSpringDamping = k5000;
         frontSpringLength = 0.2f;
         rearSpringForce = 60000.0f;
-        rearSpringDamping = g_k3A3408;
+        rearSpringDamping = k5000;
         rearSpringLength = 0.2f;
         rearAttachHeight = 0.1f;
     }

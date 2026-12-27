@@ -1,6 +1,6 @@
 // The HUD manager: chooses and places the widgets for the game mode's HUD layout, and updates, draws and frees each
 // player's HUD (CB3HUD). It owns the widgets of both players.
-// The other files know this file's krBottomMargin (22, 0x00388F08) under the name g_k388F08.
+// The other files know this file's krBottomMargin (22, 0x00388F08) under the name kTwentyTwo.
 #define krBottomMargin g_k388F08
 extern const float g_k388F08;
 #include "core/consts/barrier.h"

@@ -283,10 +283,10 @@ void ConstructVehiclePhysics(CVehicle *car)
     __m128 zero = _mm_setzero_ps();
     BLOCK_BORDER(limits)
     // MATCH_VOLATILE: the three limits must be read here and in this order.
-    float limitB = *(const MATCH_VOLATILE float *)&g_k3B174C;       // 60000
-    float limitC = *(const MATCH_VOLATILE float *)&g_k3A3408;       // 5000
+    float limitB = *(const MATCH_VOLATILE float *)&k60000;          // 60000
+    float limitC = *(const MATCH_VOLATILE float *)&k5000;           // 5000
     car->m_wheels[5].m_radius = 29.0f;
-    float limitA = *(const MATCH_VOLATILE float *)&g_k3A69B4;       // 0.2
+    float limitA = *(const MATCH_VOLATILE float *)&kFifth;          // 0.2
     car->m_wheelMounts[5] = 0;
     car->m_numWheels = 0;
     car->m_116A = 0;

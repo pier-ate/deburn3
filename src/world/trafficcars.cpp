@@ -24,7 +24,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 #include "core/inobject.h"
-#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
+#include "core/rdataconst.h"
 #include "world/trafficnet.h"
 #include "core/conv.h"
 #include "world/trafficnode.h"
@@ -443,7 +443,7 @@ bool CTrafficCar::Advance(bool flags)
     GetFrame(pathParam, frame);
     frame->lanePos = frame->m.row[3];
     if (m_lateral != 0.0f) {
-        float maxOffset = p->curve.m_table->entries[segment].width * g_k3A5A58;
+        float maxOffset = p->curve.m_table->entries[segment].width * kPoint28;
         float offset = ClampF(0.0f - m_lateral, 0.0f - maxOffset, maxOffset);
         frame->lanePos += frame->m.row[0] * offset;
     }
@@ -700,7 +700,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 // FUNCTION: 0x0019fec0
 float TrafficCarJitter(const CTrafficCar *car)
 {
-    if (car->panicSpeedChange < -0.1f || car->panicSpeedChange > g_k3A69C4)
+    if (car->panicSpeedChange < -0.1f || car->panicSpeedChange > kTenth)
         return car->panicSpeedChange;
     unsigned u = g_trafficRandom.Int();
     float r = (float)u * g_breakerRandScale * 5.0f - 2.0f;

@@ -4,7 +4,7 @@
 #include "core/conv.h"
 #include "core/random.h"
 #include "core/maths.h"
-#include "core/rdataconst.h"            // g_k39BF24
+#include "core/rdataconst.h"
 #include "core/matrix.h"
 #include "physics/corona.h"
 #include "render/trails.h"
@@ -271,7 +271,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
 
     CVec4 hi1;                          // angle range 1: yaw, pitch, radius-ish
-    hi1.x = g_k39BF24; hi1.y = g_k39BF24;   // pi; must stay read from the constant at 0x39BF24
+    hi1.x = kPiRadians; hi1.y = kPiRadians;  // pi; must stay read from the constant at 0x39BF24
     axes.y = box.row[1];
     axes.z = box.row[2];
     CVec4 lo1;
@@ -340,8 +340,8 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
     }
 
     // 1-4 free-flying sparks from the box centre
-    static float s_pitchLo = g_k39BF24 / 10.0f;         // 0x754B70 pi/10 (0x3B1DAC)
-    static float s_pitchHi = g_k39BF24 * 2.0f / 5.0f;   // 0x754B6C 2pi/5 (0x3B1DA8)
+    static float s_pitchLo = kPiRadians / 10.0f;        // 0x754B70 pi/10 (0x3B1DAC)
+    static float s_pitchHi = kPiRadians * 2.0f / 5.0f;  // 0x754B6C 2pi/5 (0x3B1DA8)
     CRandom *sparkRng = FireRng(sys);
     unsigned n = (sparkRng->Int() & 3) + 1;
     CVec4 hi3;

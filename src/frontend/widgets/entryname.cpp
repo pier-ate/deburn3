@@ -49,7 +49,7 @@ void CB3ItemNameComponent::UpdateFrame(int arg)
             CFeSpriteDef *spr = m_sprite;
             m_shown = pos;
             CVec2 pivot(0.5f, 0.5f);
-            CVec2 anchor(krTextX, g_k3A1A00);
+            CVec2 anchor(krTextX, k120);
             spr->SetupFontText(krEntryTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, m_entries[pos].text, g_2dTextDraw[1]);
             CFeTextScale scale = { 2.0f / spr->size.x, 2.0f / spr->size.y };
             spr->textScale = scale;

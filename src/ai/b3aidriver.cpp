@@ -760,11 +760,11 @@ void CB3AIDriver::GenerateProfile()
         int slot;
         if (g_pickupState[3] != 0 && (slot = (signed char)m_racer->progress.slot) <g_pickupState[7]) {
             const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
-            m_difficultyShare = rec->m_difficulty * g_k3A7ED8;
-            m_catchupEndLap = rec->m_catchupEnd * g_k3A7ED8;
-            m_startAggression = g_k3A7ED8 * rec->m_aggression;
-            m_aggressionGain = rec->m_aggressionGain * g_k3A7ED8;
-            m_maxAggression = rec->m_maxAggression * g_k3A7ED8;
+            m_difficultyShare = rec->m_difficulty * kHundredth;
+            m_catchupEndLap = rec->m_catchupEnd * kHundredth;
+            m_startAggression = kHundredth * rec->m_aggression;
+            m_aggressionGain = rec->m_aggressionGain * kHundredth;
+            m_maxAggression = rec->m_maxAggression * kHundredth;
             m_aggression = m_startAggression;
             m_difficultyType = rec->m_difficultyType;
             m_goodStart = (rec->m_flags & 1) == 1;
@@ -823,8 +823,8 @@ float CB3AIDriver::TargetSpeedA()
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);
         float k = m_latestTimes[idx][lap] + adj;
-        if (k < g_k3A7ED8)
-            k = g_k3A7ED8;
+        if (k < kHundredth)
+            k = kHundredth;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }
     return g_aiTuning.m_minSpeedMps;
@@ -846,8 +846,8 @@ float CB3AIDriver::TargetSpeedB()
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);
         float k = m_earliestTimes[idx][lap] + adj;
-        if (k < g_k3A7ED8)
-            k = g_k3A7ED8;
+        if (k < kHundredth)
+            k = kHundredth;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }
     return g_aiTuning.m_topSpeedMps;

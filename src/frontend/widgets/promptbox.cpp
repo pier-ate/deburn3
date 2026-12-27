@@ -116,7 +116,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     m_textParams.a = -1;
     m_textParams.b = -1;
     m_textParams.scale = 1.0f;
-    m_textParams.size = g_k3A7964;
+    m_textParams.size = kThirty;
     // each must go through its own pointer
     CFeSpriteDef **labels = m_labels;
     labels[0] = 0;
@@ -261,7 +261,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
             PlaceIcon(i, 320.0f, false);
         }
     } else {
-        extra = g_k3A7964;
+        extra = kThirty;
         m_top = m_top - 32.0f - ((float)rows - 1.0f) * 32.0f;
         for (int i = 0; i < rows; i++) {
             if (!m_labels[i])
@@ -279,7 +279,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
             CVec2 *pivot = (CVec2 *)&pts.x;
             CVec2 *rowPos = (CVec2 *)&pts.z;
             CFeSpriteDef *spr = m_labels[i];
-            spr->SetupFontText(g_k3A7964, g_graphicsManager.m_font, rowPos, pivot, &g_feFade.colour, m_rows[i].text, DrawFeMenuText);
+            spr->SetupFontText(kThirty, g_graphicsManager.m_font, rowPos, pivot, &g_feFade.colour, m_rows[i].text, DrawFeMenuText);
             CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
             spr->drawParam = -1.0f;
@@ -530,7 +530,7 @@ void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
         m_pulseTime = 0.0f;
         height = 40.0f;
     } else {
-        height = g_k3A7964;
+        height = kThirty;
         style = 0;
     }
     CFeSpriteDef *spr = m_labels[index];
@@ -599,7 +599,7 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text)
     if (mode == 8)
         h = kPromptIconSize.y;
     else if (mode != 0 && mode != 1)
-        h = g_k3A7964;
+        h = kThirty;
     if (m_tall) {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(kTallPromptBox[2].x, (m_top - h * 0.5f - kTallPromptBox[0].y) * 0.5f + kTallPromptBox[0].y);

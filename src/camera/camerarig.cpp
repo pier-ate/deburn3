@@ -177,7 +177,7 @@ void CCamRig::Resume(float aspect)
     float yaw = ATan2(d.x, d.GetZ()) * RAD_TO_DEG;
     float s = d.y / len;
     float pitch;
-    if (Abs(1.0f - Abs(s)) <= g_k384208)
+    if (Abs(1.0f - Abs(s)) <= kNearZero)
         pitch = UnitSign(s) * 90.0f;
     else
         pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
@@ -438,7 +438,7 @@ void CCamRig::Prepare(float aspect)
             m_mat = prod;
         }
         float roll;
-        if (Abs(m_mat.row[0].y) <= g_k384208) {
+        if (Abs(m_mat.row[0].y) <= kNearZero) {
             roll = (m_mat.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
         } else {
             float r = m_mat.row[0].y;
@@ -627,7 +627,7 @@ void CB3BehaviourCluster::Update(CCamOut *out, float dt)
             m_rig.m_mat.row[3].v = pos.v;
         } else {
             diff.Normalise();
-            float step = g_k3A69C4;
+            float step = kTenth;
             __m128 s = _mm_load1_ps(&step);
             m_rig.m_mat.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(diff.v, s));
         }

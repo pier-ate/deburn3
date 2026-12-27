@@ -405,7 +405,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
                 g_raceState.numActiveRacers--;
         }
         if (racer->progress.kind == 0)
-            racer->progress.carHealth = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
+            racer->progress.carHealth = 1.0f - (float) g_startDamagePercent * kHundredth;
         else
             racer->progress.carHealth = 1.0f;
         if (racer->progress.kind == 1) {

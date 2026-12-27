@@ -468,7 +468,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
 // Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, g_k398CC0, (const SMenuBody *)rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, (const SMenuBody *)rows);
 }
 
 // FUNCTION: 0x00079880
