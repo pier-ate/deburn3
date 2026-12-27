@@ -53,7 +53,9 @@ static RwInt32 numLightsEnabled = 0;
 /* the device's ambient light is the sum of the ambient ones among them */
 // FUNCTION: 0x001F3D40
 // NONMATCHING: right size (630 bytes); behind the ambient sum the four colours are loaded in the order blue, green, red, alpha, ours red,
-// green, blue, alpha, and the registers follow. Tried: about 640 spellings of the sum, the product and the clamp.
+// green, blue, alpha, and the registers follow. With `const RwRGBAReal *c = &light->color;` in the ambient branch only the first two loads
+// are exchanged (green in front of blue); the game's order came only when green and blue are cleared before red, which is wrong at the
+// top. Without effect (about 900,000 variants): the product, clamp and conversion, inline functions, brackets, dead statements.
 RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool directional)
 {
     RwReal     maximum = 255.0f;

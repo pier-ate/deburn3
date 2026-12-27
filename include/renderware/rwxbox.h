@@ -44,13 +44,14 @@ extern RwUInt32 g_rwXbStageStateNumDirty[D3DTSS_MAXSTAGES];
         }                                                                                           \
     } while (0)
 
+/* a plain block: with do .. while (0) around it _rxXbDefaultRender (0x1F5190) loads its constants elsewhere */
 #define RwXbSetStageStateMacro(stage, type, value)                                                  \
-    do {                                                                                            \
+    {                                                                                               \
         if (g_rwXbStageState[type][stage] != (DWORD)(value)) {                                      \
             g_rwXbStageState[type][stage] = (DWORD)(value);                                         \
             D3DDevice_SetTextureStageState((stage), (type), (DWORD)(value));                        \
         }                                                                                           \
-    } while (0)
+    }
 
 /* with the next flush */
 #define RwXbQueueRenderStateMacro(state, value)                                                     \

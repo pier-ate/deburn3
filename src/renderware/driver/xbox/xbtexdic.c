@@ -101,23 +101,20 @@ RwBool _rwXbNativeTextureGetSize(void *pOut, void *pInOut, RwInt32 nIn)
 
 /* the texture pInOut into the stream pOut */
 // FUNCTION: 0x001E67B0
-// NONMATCHING: one instruction: the game has `sub ebx, 12` where bytesLeft gets its first value, we have `add ebx, -12`. Tried: the
-// subtraction in one or two statements, in the call's argument, with 12 from a variable, signed and unsigned (about 800 forms).
 RwBool _rwXbNativeTextureWrite(void *pOut, void *pInOut, RwInt32 nIn)
 {
     RwStream      *stream = (RwStream *)pOut;
     RwTexture     *texture = (RwTexture *)pInOut;
     RwRaster      *raster;
     RwXbRasterExt *ext;
-    RwUInt32       written;                 /* at first the size of the whole chunk */
+    RwUInt32       written;
     RwUInt32       bytesLeft, size;
     RwInt32        level;
     NativeTextureHeader textureHeader;
     NativeRasterHeader  rasterHeader;
 
-    _rwXbNativeTextureGetSize(&written, texture, 0);
-    bytesLeft = written;
-    bytesLeft -= 12;
+    _rwXbNativeTextureGetSize(&bytesLeft, texture, 0);
+    bytesLeft -= 12;                        /* without the header of this chunk */
     if (_rwStreamWriteVersionedChunkHeader(stream, rwID_STRUCT, bytesLeft, NATIVETEXTUREVERSION, 0xFFFF) == NULL) {
         return FALSE;
     }

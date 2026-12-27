@@ -72,21 +72,12 @@ static RxNodeDefinition nodeSubmitNoLight = {
 // GLOBAL: 0x0041B210
 static const NoLightPool *pool = NULL;
 
-/* the device's vertices, without and with texture coordinates; the floats are copied as whole numbers */
-typedef struct NoLightVertex {
-    DWORD x, y, z, color;
-} NoLightVertex;
-
-typedef struct NoLightVertexUV {
-    DWORD x, y, z, color, u, v;
-} NoLightVertexUV;
+/* a device's vertex is x, y, z, color and, with texture coordinates, u, v; the floats are copied as whole numbers */
 
 /* more vertices than this many bytes go through a vertex buffer instead of the push buffer */
 #define NOLIGHTMAXPUSHSIZE 0x2000
 
 // FUNCTION: 0x001EB9F0
-// NONMATCHING: right size; in the two loops that fill the vertex buffer the counter goes up behind both pointers in the game, between them
-// in ours. Tried: about 100 forms of the loops (counter up and down, order of the three increments, comma expressions, while and for).
 static RwBool _rxXbSubmitNoLightNode(RxPipelineNode *self, const RxPipelineNodeParam *params)
 {
     const NoLightState *state = &pool->state;
@@ -197,32 +188,31 @@ static RwBool _rxXbSubmitNoLightNode(RxPipelineNode *self, const RxPipelineNodeP
         *push++ = 0;
         D3DDevice_EndPush(push);
     } else {
-        void               *mem = RwXbVertexBufferLockDynamic(size);
+        DWORD              *dest = (DWORD *)RwXbVertexBufferLockDynamic(size);
         const RwIm3DVertex *vertex;
+        RwUInt32            n = 0;
 
         if (state->flags & rwIM3D_VERTEXUV) {
-            NoLightVertexUV *dest = (NoLightVertexUV *)mem;
-
             vertex = pool->vertices;
             for (i = 0; i < pool->numVertices; i++) {
-                dest[i].x = *(const DWORD *)&vertex->objVertex.x;
-                dest[i].y = *(const DWORD *)&vertex->objVertex.y;
-                dest[i].z = *(const DWORD *)&vertex->objVertex.z;
-                dest[i].color = vertex->color;
-                dest[i].u = *(const DWORD *)&vertex->u;
-                dest[i].v = *(const DWORD *)&vertex->v;
+                dest[n] = *(const DWORD *)&vertex->objVertex.x;
+                dest[n + 1] = *(const DWORD *)&vertex->objVertex.y;
+                dest[n + 2] = *(const DWORD *)&vertex->objVertex.z;
+                dest[n + 3] = vertex->color;
+                dest[n + 4] = *(const DWORD *)&vertex->u;
+                dest[n + 5] = *(const DWORD *)&vertex->v;
                 vertex++;
+                n += 6;
             }
         } else {
-            NoLightVertex *dest = (NoLightVertex *)mem;
-
             vertex = pool->vertices;
             for (i = 0; i < pool->numVertices; i++) {
-                dest[i].x = *(const DWORD *)&vertex->objVertex.x;
-                dest[i].y = *(const DWORD *)&vertex->objVertex.y;
-                dest[i].z = *(const DWORD *)&vertex->objVertex.z;
-                dest[i].color = vertex->color;
+                dest[n] = *(const DWORD *)&vertex->objVertex.x;
+                dest[n + 1] = *(const DWORD *)&vertex->objVertex.y;
+                dest[n + 2] = *(const DWORD *)&vertex->objVertex.z;
+                dest[n + 3] = vertex->color;
                 vertex++;
+                n += 4;
             }
         }
 

@@ -80,9 +80,6 @@ void _rxXbAtomicDefaultLightingCallback(void *object)
 
 /* brings the vertices up to date: those between two morph targets, and what the application has changed */
 // FUNCTION: 0x001F43B0
-// NONMATCHING: the game's static function takes `geometry` in ESI and does not save it, ours takes it in EAX and copies it; the game keeps
-// start, end and header in registers and the rest (size, vertexBuffer, mem, changed, scale) in memory, ours keeps mem in EBP. Tried: all
-// parameter orders, one or three numVertices, locals or fields, orders of the initialisers (about 4000 forms; none takes ESI).
 static void _rxXbAtomicReinstanceMorphed(RpGeometry *geometry, RxXboxResEntryHeader *header, const RpInterpolator *interpolator)
 {
     RpXbVertexFormat *format = RpXbGeometryGetVertexFormat(geometry);
@@ -113,10 +110,11 @@ static void _rxXbAtomicReinstanceMorphed(RpGeometry *geometry, RxXboxResEntryHea
 
     scale = interpolator->position * interpolator->recipTime;
     if (start != end && scale != 0.0f) {
-        RwInt32 numVertices = geometry->numVertices;
+        const RwV3d *startVerts = geometry->morphTarget[start].verts;
+        const RwV3d *endVerts = geometry->morphTarget[end].verts;
+        RwInt32      numVertices = geometry->numVertices;
 
-        offset = _rpXbInstanceMorphedV3d(format->part.position, mem, geometry->morphTarget[start].verts,
-                                         geometry->morphTarget[end].verts, scale, numVertices, header->stride);
+        offset = _rpXbInstanceMorphedV3d(format->part.position, mem, startVerts, endVerts, scale, numVertices, header->stride);
         if (geometry->flags & rpGEOMETRYNORMALS) {
             _rpXbInstanceMorphedV3d(format->part.normal, mem + offset, geometry->morphTarget[start].normals,
                                     geometry->morphTarget[end].normals, scale, numVertices, header->stride);
@@ -124,8 +122,9 @@ static void _rxXbAtomicReinstanceMorphed(RpGeometry *geometry, RxXboxResEntryHea
     } else {
         RwInt32 numVertices = geometry->numVertices;
         const RpMorphTarget *target = &geometry->morphTarget[start];
+        const RwV3d *verts = target->verts;
 
-        offset = _rpXbInstanceV3d(format->part.position, mem, target->verts, numVertices, header->stride);
+        offset = _rpXbInstanceV3d(format->part.position, mem, verts, numVertices, header->stride);
         if (geometry->flags & rpGEOMETRYNORMALS) {
             _rpXbInstanceV3d(format->part.normal, mem + offset, target->normals, numVertices, header->stride);
         }
@@ -140,17 +139,21 @@ static void _rxXbAtomicReinstanceMorphed(RpGeometry *geometry, RxXboxResEntryHea
         }
         if (geometry->flags & rpGEOMETRYPRELIT) {
             if (changed & rpGEOMETRYLOCKPRELIGHT) {
-                header->vertexAlpha = _rpXbInstanceColors(mem + offset, geometry->preLitLum, numVertices, header->stride);
+                const RwRGBA *preLitLum = geometry->preLitLum;
+
+                header->vertexAlpha = _rpXbInstanceColors(mem + offset, preLitLum, numVertices, header->stride);
             }
             offset += sizeof(D3DCOLOR);
         }
         if ((geometry->flags & (rpGEOMETRYTEXTURED | rpGEOMETRYTEXTURED2)) && (changed & rpGEOMETRYLOCKTEXCOORDSALL)) {
             RwInt32 numTexCoordSets = geometry->numTexCoordSets;
+            RwTexCoords **texCoords = geometry->texCoords;
             RwInt32 i;
 
             for (i = 0; i < numTexCoordSets; i++) {
-                offset += _rpXbInstanceTexCoords(RpXbVertexFormatTexCoord(format, i), mem + offset, geometry->texCoords[i],
-                                                 numVertices, header->stride);
+                RwUInt32 component = RpXbVertexFormatTexCoord(format, i);
+
+                offset += _rpXbInstanceTexCoords(component, mem + offset, texCoords[i], numVertices, header->stride);
             }
         }
     }
@@ -172,7 +175,6 @@ RwBool _rxXbAtomicDefaultInstanceCallback(void *object, RxXboxResEntryHeader *he
 }
 
 // FUNCTION: 0x001F46B0
-// NONMATCHING: only because 0x001F43B0 takes `geometry` in another register: it stands in ESI here, so the call needs no move.
 RwBool _rxXbAtomicDefaultReinstanceCallback(void *object, RxXboxResEntryHeader *header)
 {
     RpAtomic   *atomic = (RpAtomic *)object;

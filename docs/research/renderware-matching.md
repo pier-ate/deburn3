@@ -361,6 +361,52 @@ for a form like 3 or 4 first.
 `tools/rwperm.py` runs the source permuter on these files. It found the store of rule 2 in 20 seconds after 12,000 spellings by hand; start
 it early.
 
+## Rules from the Xbox pipelines (rw3c)
+
+Ten open functions, eight matched. In all eight the answer was ordinary code, and none needed a trick. Most had been given up after
+hundreds or thousands of spellings of the *line that differed*; the cause was a variable or a macro somewhere else.
+
+**1. A macro is a block or a `do .. while (0)`, and that is visible.** With `RwXbSetStageStateMacro` as `do { } while (0)`,
+`_rxXbDefaultRender` (`0x1F5190`) was 5 bytes short: `mov esi, 0x800` stood behind a jump instead of in front of it and a second `mov eax, 1`
+was missing. As a plain `{ if (..) { .. } }` all of it is right. Only the last macro of each branch matters. Try both forms for every
+macro at the end of a block where constants are loaded at another place or once too often.
+
+**2. An address-taken variable is changed in place.** `f(&written); left = written; left -= 12;` gives `add ebx, -12`.
+`f(&left); left -= 12;` gives `sub ebx, 12` (`_rwXbNativeTextureWrite` `0x1E67B0`, 800 spellings of the subtraction before). A constant is
+added negatively to a value that was just loaded, and subtracted from a variable that is changed in place.
+
+**3. Pointers for some operands, indices for the others.** Which of the two an operand uses decides the order of loads.
+- `0x1F25A0` and `0x1F2B00`: pointers to the three positions, `texCoords[index]` for the rest. Then the six edge components stand in plain
+  order. With indices only, that order had cost 16 bytes of frame.
+- `_rpXbInstanceColors` (`0x1F2540`): the colour through `const RwRGBA *rgba = &source[i];`, the test with `source[i].alpha`. With the pointer
+  in both it is one byte too long. This is how a macro used on `&source[i]` looks.
+- The normalisation takes its vector through a `const` pointer of the macro.
+
+**4. Pointers that go to a call belong in locals.** In `0x1F43B0` they decided the order of the arguments and the register in which the static
+function gets a parameter. With `geometry->texCoords[i]` in the loop, `geometry` itself is advanced in ESI, so it comes in EAX. With
+`texCoords` in a local it comes in ESI. 187 rows, then none.
+
+**5. The increment stands where the statement stands, if the array has an index of its own.** `dest[n]` with `n += 6;` behind `vertex++`
+puts `add` there and the counter's `inc` last (`0x1EB9F0`). `dest[i * 6]` or a pointer puts it elsewhere.
+
+**6. Build a packed colour in steps.** `color = (a << 8) | r; color = (color << 8) | g; ..` gives `movzx edx, red; mov dh, alpha`. One
+expression shifts alpha (`0x1F2540`).
+
+**7. Read the value again instead of using the copy.** `current = p->x; Set(p->x);` against `Set(current)` moves the scratch registers of
+the rest of the function by one (`0x1F5190`).
+
+**8. After a change of a shared macro, look at the private copies.** `xbvtxfmt.c` had its own cross product and normalisation, tuned
+against wrong brackets in `rwplcore.h`. When those were corrected its functions got worse (16 rows to 44), but with the corrected macros the
+answer was found in seconds.
+
+**How to search.** Leave the other functions of the file in, or at least all that the function calls. The compiler looks into them: without
+the body of `_rwXbNativeTextureGetSize` its pointer argument escapes, and every result for `0x1E67B0` was wrong. Vary the structure
+(pointer or index, local or not, macro form) in all places at once and at random. Then take the choices of a match back one at a time:
+of nine, two were needed. Five of the matches came after 36 to 1,500 variants of the right structure; `0x1F25A0` took about 70,000 in several
+rounds.
+
+**Open:** `0x1F3D40` (load order of two stack slots) and `0x1F34F0` (register of `header->vertexBuffer`), with notes in the source.
+
 ## 3.6 for Xbox against 3.7 for GameCube
 
 | | 3.6 Xbox | 3.7 GameCube |

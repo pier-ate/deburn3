@@ -130,9 +130,6 @@ void _rxXbSetMaterial(const RxXboxInstanceData *instance)
 }
 
 // FUNCTION: 0x001F5190
-// NONMATCHING: 1235 of 1240 bytes, 12 real rows: the game uses EDX, EAX, ECX, EDX behind the call of _rxXbSetMaterial where ours uses ECX,
-// EDX, EAX, ECX; `mov esi, 0x800` stands earlier; it loads 1 into EAX once more in the block that turns the first stage off. Tried: the
-// orders of the initialisers, six forms of the vertex shader test, four of the flags test.
 void _rxXbDefaultRender(RxXboxResEntryHeader *header, void *object, RwUInt8 type, RwUInt32 flags)
 {
     DWORD    pixelShader = 0xFFFFFFFF;
@@ -150,7 +147,7 @@ void _rxXbDefaultRender(RxXboxResEntryHeader *header, void *object, RwUInt8 type
         _rxXbSetMaterial(instance);
         if (vertexShader != instance->vertexShader) {
             vertexShader = instance->vertexShader;
-            RwXbSetVertexShader(vertexShader);
+            RwXbSetVertexShader(instance->vertexShader);
         }
         if (flags & (rpGEOMETRYTEXTURED | rpGEOMETRYTEXTURED2)) {
             RwXbSetTexture(instance->material->texture, 0);

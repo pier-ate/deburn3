@@ -509,19 +509,22 @@ RwInt32 _rpXbInstanceTexCoords(RwUInt32 component, void *mem, const RwTexCoords 
 }
 
 // FUNCTION: 0x001F2540
-// NONMATCHING: 86 of 84 bytes: the game puts alpha into DH (`movzx edx, red; mov dh, alpha`) and walks a pointer to alpha, ours shifts alpha
-// and adds. Tried: about 150 spellings of the four bytes (unions, casts, order, pointer to alpha).
 RwBool _rpXbInstanceColors(void *mem, const RwRGBA *source, RwInt32 numVertices, RwInt32 stride)
 {
     RwUInt8  alpha = 0xFF;
     RwUInt8 *dest = (RwUInt8 *)mem;
+    RwInt32  i;
 
-    while (numVertices > 0) {
-        *(D3DCOLOR *)dest = ((((source->red | (source->alpha << 8)) << 8) | source->green) << 8) | source->blue;
-        alpha &= source->alpha;
-        source++;
+    for (i = 0; i < numVertices; i++) {
+        const RwRGBA *rgba = &source[i];
+        D3DCOLOR      color;
+
+        color = (rgba->alpha << 8) | rgba->red;
+        color = (color << 8) | rgba->green;
+        color = (color << 8) | rgba->blue;
+        *(D3DCOLOR *)dest = color;
+        alpha &= source[i].alpha;           /* not rgba->alpha: one more `lea` */
         dest += stride;
-        numVertices--;
     }
     return alpha != 0xFF;
 }
@@ -535,19 +538,20 @@ static __inline void invSqrt(RwReal *recip, RwReal in)
     _mm_store_ss(recip, _mm_and_ps(_mm_rsqrt_ss(x), positive));
 }
 
-/* the brackets around the whole sum count, too: without them other instructions behind it change places */
 #define NORMALIZE(v, recip)                                                                         \
     do {                                                                                            \
-        invSqrt(&(recip), ((v)->z * (v)->z + ((v)->x * (v)->x + (v)->y * (v)->y)));                 \
-        RwV3dScaleMacro(v, v, recip);                                                               \
+        const RwV3d *in = (v);                                                                      \
+                                                                                                    \
+        invSqrt(&(recip), RwV3dDotProductMacro(in, in));                                            \
+        RwV3dScaleMacro(v, in, recip);                                                              \
     } while (0)
 
-/* RwV3dCrossProductMacro with brackets around the products: another order of the loads */
+/* RwV3dCrossProductMacro with the brackets of the last line around the difference: another order of the loads */
 #define CROSSPRODUCT(o, a, b)                                                                       \
     do {                                                                                            \
-        (o)->x = ((a)->y * (b)->z) - ((a)->z * (b)->y);                                             \
-        (o)->y = ((a)->z * (b)->x) - ((a)->x * (b)->z);                                             \
-        (o)->z = ((a)->x * (b)->y) - ((a)->y * (b)->x);                                             \
+        (o)->x = (((a)->y) * ((b)->z)) - (((a)->z) * ((b)->y));                                     \
+        (o)->y = (((a)->z) * ((b)->x)) - (((a)->x) * ((b)->z));                                     \
+        (o)->z = (((a)->x * (b)->y) - ((a)->y * (b)->x));                                           \
     } while (0)
 
 /*
@@ -556,7 +560,7 @@ static __inline void invSqrt(RwReal *recip, RwReal in)
  */
 #define TANGENTADD(axis, epsilonTest)                                                                  \
     do {                                                                                            \
-        CROSSPRODUCT(&normalOfPlane, &edge1, &edge2);                                               \
+        RwV3dCrossProductMacro(&normalOfPlane, &edge1, &edge2);                                     \
         if (epsilonTest) {                                                                          \
             RwReal recip = 1.0f / normalOfPlane.x;                                                  \
             RwReal part = (recip * normalOfPlane.y);                                                \
@@ -585,6 +589,7 @@ static __inline void invSqrt(RwReal *recip, RwReal in)
         while (i < numIndices) {                                                                    \
             RwInt32 index0, index1, index2;                                                         \
             RwV3d   edge1, edge2, normalOfPlane;                                                    \
+            const RwV3d *corner0, *corner1, *corner2;                                               \
                                                                                                     \
             if (header->primType == D3DPT_TRIANGLELIST) {                                           \
                 index0 = indices[i];                                                                \
@@ -607,27 +612,27 @@ static __inline void invSqrt(RwReal *recip, RwReal in)
                 }                                                                                   \
             }                                                                                       \
                                                                                                     \
-            RwV3dSubMacro(&edge1, &positions[index1], &positions[index0]);                          \
-            RwV3dSubMacro(&edge2, &positions[index2], &positions[index0]);                          \
+            corner0 = &positions[index0];                                                           \
+            corner1 = &positions[index1];                                                           \
+            corner2 = &positions[index2];                                                           \
+            edge1.x = corner1->x - corner0->x;                                                      \
             edge1.y = texCoords[index1].u - texCoords[index0].u;                                    \
             edge1.z = texCoords[index1].v - texCoords[index0].v;                                    \
+            edge2.x = corner2->x - corner0->x;                                                      \
             edge2.y = texCoords[index2].u - texCoords[index0].u;                                    \
             edge2.z = texCoords[index2].v - texCoords[index0].v;                                    \
             TANGENTADD(x, epsilonTest);                                                             \
-            edge1.x = positions[index1].y - positions[index0].y;                                    \
-            edge2.x = positions[index2].y - positions[index0].y;                                    \
+            edge1.x = corner1->y - corner0->y;                                                      \
+            edge2.x = corner2->y - corner0->y;                                                      \
             TANGENTADD(y, epsilonTest);                                                             \
-            edge1.x = positions[index1].z - positions[index0].z;                                    \
-            edge2.x = positions[index2].z - positions[index0].z;                                    \
+            edge1.x = corner1->z - corner0->z;                                                      \
+            edge2.x = corner2->z - corner0->z;                                                      \
             TANGENTADD(z, epsilonTest);                                                             \
         }                                                                                           \
     }
 
 /* tangent and binormal of every vertex, packed; returns their size */
 // FUNCTION: 0x001F25A0
-// NONMATCHING: 1380 of 1376 bytes, 16 rows. First loop: the game computes edge2.x behind edge1.z, ours in front of edge1.y. In that order in
-// the source the frame gets 16 bytes smaller and the registers change; all 1280 orders of the six edge statements were tried, whole and
-// single subtractions, brackets, pointers, inline functions. Second loop: the game multiplies z * normal.y as loaded register times memory.
 RwInt32 _rpXbInstanceTangents(RwUInt8 *mem, const RwV3d *positions, const RwV3d *normals, const RwTexCoords *texCoords,
                               const RxXboxResEntryHeader *header, RwInt32 numVertices, RwInt32 stride)
 {
@@ -642,17 +647,13 @@ RwInt32 _rpXbInstanceTangents(RwUInt8 *mem, const RwV3d *positions, const RwV3d 
     TANGENTSCOLLECT((RwReal)fabs(normalOfPlane.x) > 1e-12f)
 
     for (i = 0; i < header->numVertices; i++) {
-        const RwV3d *normal = &normals[i];
         RwV3d  *vector = &tangents[i];
         RwReal  recip;
         RwV3d  *binormal = &binormals[i];
 
         NORMALIZE(vector, recip);
-        binormal->x = ((vector->y * normal->z) - (vector->z * normal->y));
-        binormal->y = vector->z * normal->x - vector->x * normal->z;
-        binormal->z = vector->x * normal->y - vector->y * normal->x;
-        vector = binormal;
-        NORMALIZE(vector, recip);
+        CROSSPRODUCT(binormal, vector, &normals[i]);
+        NORMALIZE(binormal, recip);
     }
 
     _rpXbInstanceV3d(rpXBCOMPONENTNORMPACKED, mem, tangents, numVertices, stride);
@@ -664,7 +665,6 @@ RwInt32 _rpXbInstanceTangents(RwUInt8 *mem, const RwV3d *positions, const RwV3d 
 
 /* the same with the packed normals of a world sector */
 // FUNCTION: 0x001F2B00
-// NONMATCHING: right size; only the place of edge2.x in the first loop, as in 0x001F25A0. The second loop matches.
 RwInt32 _rpXbInstanceTangentsPacked(RwUInt8 *mem, const RwV3d *positions, const RpVertexNormal *normals,
                                     const RwTexCoords *texCoords, const RxXboxResEntryHeader *header, RwInt32 numVertices,
                                     RwInt32 stride)
@@ -689,9 +689,8 @@ RwInt32 _rpXbInstanceTangentsPacked(RwUInt8 *mem, const RwV3d *positions, const 
         normal.x = NORMALTOREAL(normals[i].x);
         normal.y = NORMALTOREAL(normals[i].y);
         normal.z = NORMALTOREAL(normals[i].z);
-        CROSSPRODUCT(binormal, vector, &normal);
-        vector = binormal;
-        NORMALIZE(vector, recip);
+        RwV3dCrossProductMacro(binormal, vector, &normal);
+        NORMALIZE(binormal, recip);
     }
 
     _rpXbInstanceV3d(rpXBCOMPONENTNORMPACKED, mem, tangents, numVertices, stride);
@@ -943,6 +942,9 @@ DWORD _rpXbVertexFormatGetShader(const RpXbVertexFormat *format)
 // NONMATCHING: 652 of 669 bytes, 35 rows. The game keeps header->vertexBuffer in EBP up to the lock and then loads `format` into EBP again;
 // ours keeps `format` there and reads header->vertexBuffer each time. With vertexBuffer in a local (the likely original) `format` still
 // stays in EBP and numVertices moves instead (138 rows). Tried: types, order, the lock as an inline function (432 forms, 3 different codes).
+// Nearest (16 rows, 669 bytes): the local set behind the format test, a dead `fence = vertexBuffer->Lock;` in front of the fence test, and
+// `vertexBuffer = header->vertexBuffer;` and a dead `mem = NULL;` around RwXbVertexBufferLockDiscard. The registers are the game's then;
+// left are `format` loaded once per path in the position block, the reload and the xor. Not used: nobody writes it so.
 RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxResEntryHeader *header, const RwV3d *positions,
                              const RwV3d *normals, const RpVertexNormal *packedNormals, const RwRGBA *preLitLum,
                              RwInt32 numTexCoordSets, RwTexCoords **texCoords, RwUInt32 changed)
