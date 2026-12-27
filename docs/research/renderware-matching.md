@@ -102,6 +102,7 @@ python tools/rwmatch.py --find <file>         # where functions without an addre
 python tools/rwmatch.py --data <file>         # the file's variables: address, contents equal or not
 python tools/rwvary.py build/x/copy.c 0x1D8FA0 --show    # try {{one<|>another}} spellings of a copy
 python tools/rwperm.py src/renderware/<file>.c 0x1DD7F0 --time 150 --gen dp   # the source permuter; writes to build/rwperm/ only
+python tools/rwtrace.py <file> 0x1F34F0 --colour   # why this register, why this load: the compiler's own decisions ("rw3d"; tests: tools/test_rwtrace.py)
 ```
 
 The comparison masks the four bytes of each relocation and then checks its target: a function or variable must be the one the game
@@ -253,7 +254,8 @@ otherwise than bare ones. This decided what thousands of orders of factors and s
 - `0x1E03C0`: `rightX = (right->x - 1.0f)` matches, `rightX = right->x - 1.0f` has one instruction in another place.
 - `0x1E2D30`: `(x & m) | ((a << 8) | (a << 12))` matches, `(x & m) | (a << 8) | (a << 12)` does not. Here the brackets change the tree.
 
-So try brackets first, all terms alike, then the order. The SDK's own macros have many of them.
+So try brackets first, all terms alike, then the order. The SDK's own macros have many of them. Why brackets matter, and what else has the
+same effect: "Rules from the open core files (rw3b)", rule 1.
 
 **Sums and products**
 - `z*z + (x*x + y*y)` and `x*x + y*y + z*z` take different registers (`0x1DBB70`, `0x1DBA70`, `0x1E0360`, `0x1E04E0`).
@@ -341,7 +343,8 @@ the same, the numbering is not.
 **2. A store of a field into itself** (`p->x = p->x;`) is dropped, but takes a temporary with it.
 - `0x1DD7F0` (`setCameraTarget`): scratch registers go round EAX, ECX, EDX over the whole function. One such store in a branch moves the last
   `lea` from EDX to EAX.
-- `0x1ED410` (`_rpAtomicResyncInterpolatedSphere`): one on `center.x` moves XMM2 and XMM3 and the last sum.
+- `0x1ED410` (`_rpAtomicResyncInterpolatedSphere`): one on `center.x` moved XMM2 and XMM3 and the last sum. It is no longer needed: the vector
+  macros had wrong brackets, and with the corrected ones the function matches without it (rw3b).
 - Not every field works: try each one that the function uses, in each block (`{{;<|>p->x = p->x;}}` with `tools/rwvary.py`).
 
 **3. Write a macro out instead of naming its value.** In `SortPolygons` the raster's format compared three times through the macro
@@ -405,7 +408,104 @@ the body of `_rwXbNativeTextureGetSize` its pointer argument escapes, and every 
 of nine, two were needed. Five of the matches came after 36 to 1,500 variants of the right structure; `0x1F25A0` took about 70,000 in several
 rounds.
 
-**Open:** `0x1F3D40` (load order of two stack slots) and `0x1F34F0` (register of `header->vertexBuffer`), with notes in the source.
+The two that stayed open, `0x1F3D40` and `0x1F34F0`, are solved in the next section.
+
+## Rules from two files that hung on one function each (rw3d)
+
+`xblights.c` (`0x1F3D40`) and `xbvtxfmt.c` (`0x1F34F0`) are complete. Both answers are ordinary C, and in neither was it the line that
+differed. About 900,000 and 440,000 spellings had not found them. What found them was reading the compiler's decisions from a plain compile
+(3 s a time, `tools/rwtrace.py`), then trying the few forms that change exactly that decision.
+
+**1. Loads at one spot in the wrong order: count the locals that leave no code.** Behind the light loop of `0x1F3D40` the four sums are read
+back from the stack. The register allocator puts these loads in, one for each value it splits, in ascending order of an internal number.
+A split value takes the number of a value that was given up before, the last one first, and new numbers when none is left. A value is given
+up when it was merged with another (`end`, a copy of a pointer) or when its uses went into addresses (`const RwRGBAReal *c = &light->color`).
+
+| Locals that leave no code | Order of the four loads |
+|---|---|
+| `end` | red green blue alpha |
+| `end` and a pointer to the colour in one branch | green red blue alpha |
+| `end` and a pointer in each of the two branches (**match**) | blue green red alpha |
+
+So the wanted order says how many such locals the original had. Here it was one pointer per branch. This is the way to find a variable
+that no instruction shows.
+
+**2. An inlined function with one `return` differs from one with two.** `_rpXbVertexComponentSize` as `if (..) return 4; return n;` and as
+`if (..) size = 4; else size = n; return size;` is the same code by itself. Where it is expanded, the second form has a join of its own in
+front of the caller's join. In `0x1F34F0` `format`, which had lost its register, is loaded again there, and a jump to that short block is later
+replaced by a copy of it. With two returns the load stands in both arms from the beginning, and equal instructions that can open two arms are
+moved in front of the test. That happened three times over, so one load was left, in front of the test of `positions`.
+Sign: the game loads a value in each arm, or copies it (`mov ebp, ecx`), where ours loads it once and early. Try both forms for every small
+function the file expands. The change is made in the small function, not in the one that fails.
+
+**3. Change a running pointer once, behind the `if`.** `offset = f(); .. else offset = g(); mem += offset;` (or `mem += c ? f() : g();`), not
+`mem +=` in both arms. The effect is not in the arms: every extra change of `mem` raises its rank (113 against `header`'s 99; changed once per
+block 81 against 103), and the two exchange ESI and EDI in the whole function.
+
+**4. A size that is used once may still have had a name.** `size = stride * count; Create(size);` against `Create(stride * count)`: the named
+value is given a register like any variable, the unnamed one takes the next scratch register of the ring EAX, ECX, EDX. Every scratch register
+behind it moves by one. Sign: many rows that differ only in EAX, ECX and EDX, from one call on.
+
+**How to search with the compiler open.** `tools/rwtrace.py` has two switches that change a decision inside the running compiler. They are for
+measuring only and give no source.
+1. `--colour` lists the values in the order in which they get registers, with their rank and what each got. Find the first one that is wrong.
+2. `--keys header+30` raises a value's rank. When that gives the game's code, or all of it but one spot, look for a source that moves this rank
+   and leave the rest alone.
+3. `--nohoist` leaves out the moving of equal instructions in front of a test. With one such step left out `0x1F34F0` was a match, before the
+   source form was known. So the form was right except for that step, and ten forms of the small function were enough.
+
+## Rules from the open core files (rw3b)
+
+`palquant bamatrix bavector bamemory bacamera`: functions that differed in registers and in the order of float operands. Ten were solved.
+
+**1. CL numbers the values, and the order of operands is that number modulo 4.** While it walks through a function, CL gives every new
+value a number. Of the two operands of a float `+` or `*` it loads the one first whose number is larger *modulo 4*. A tie is decided
+otherwise, often by the order in the source. This holds for operands that are used more than once; very small functions keep the source's
+order. What each construct adds to the count (measured with test functions, not read from the compiler):
+
+| Construct | Count |
+|---|---|
+| Load at offset 0 of a pointer, at another offset | 2, 3 |
+| The same load again, a constant, code that is dropped | 0 |
+| Float operation, also a negation | 1 |
+| Each pair of brackets around an operation | 1 |
+| Brackets around a variable, a load or a parameter | 0 |
+| Store or struct copy to memory at offset 0, at another offset | 1, 2 |
+| A local that is assigned once | 0 |
+| `+=`, `*=`, the second assignment of a local | 1 more |
+
+What follows from it:
+- Everything in front of a line decides its order. Exchanging the two factors of the line itself does nothing.
+- Four pairs of brackets are the same as none (`0x1DB2C0`, 1,000 variants). This is why brackets worked in the older sections.
+- One `+=` in place of an `Add` macro, or one local more, turns every pair behind it. A function that is wrong all over can be one step away.
+- In a product the operand with the longer address is counted first, else the right one. `scale = camera->viewOffset.y; .. * scale` counts the
+  scalar first, `.. * camera->viewOffset.y` counts it last.
+
+**2. The vector macros have these brackets.** `Scale` and `IncrementScaled`: one pair per product. `Add` and `Sub`: one around the sum.
+`CrossProduct`: one per product. `DotProduct`: two per product, two around the first two products, two around the whole. All are
+`do { } while (0)`. With them in `rwplcore.h`, `0x1D88E0`, `0x1D8A80` and `0x1D8FA0` match from plain source, and `0x1ED410` matches without
+its store of a field into itself. So use the header's macros and write no private copies.
+
+**3. Take RenderWare 3.7's locals, scopes and order first.** Also what looks useless:
+- `0x1E90C0` needs `RwInt32 shift = 8 - QuantDepth;`, which nothing reads.
+- `0x1EA320` needs `RwRGBA *color` in each loop and `palette` inside its case. `f(&palette[*src++])` without the local cost 233 rows.
+- `0x1D7D90` went from 313 wrong rows to 29 with 3.7's shape: `-viewOffset.x` in a local, one temporary changed in place, and a loop with
+  pointers to the near and the far corner declared inside it.
+
+**4. Single points**
+- `for (i = 0; i < 4; i++)` with `T *p = &a[i]; T *q = &a[i + 4];` in its body is unrolled completely, with constant addresses. With pointers that
+  run along (`p++`) it stays a loop (`0x1D7D90`). So a function with four equal parts may have been a loop.
+- Both products of a cofactor have their factors in the order of the rows (`0x1E0130`).
+- Base and index of `bitmap[byte]` follow the order in which the two variables get their values (`0x1E0B40`).
+- Loops over points are `while (--num >= 0)` (`0x1DB2C0`, `0x1DB6D0`). A by-value argument copied to a local changes the order (`0x1DB6D0`).
+- A reciprocal declared at the top of the function and one in a block share different stack slots (`0x1D7D90`).
+- `_mm_cmpgt_ss(x, _mm_setzero_ps())` in `rwInvSqrt`, not `_mm_cmplt_ss(0, x)`.
+
+**5. Compare the operand orders, not the rows.** `rwmatch.py` counts rows, and one pointer in another register makes a hundred of them. A
+script that writes every float operation of both versions as an expression, and says which operand the game loads first, showed 1 wrong
+order of 176 where `rwmatch.py` showed 166 rows. Then add 0 to 3 pairs of brackets in one place at a time: the place where one pair repairs
+everything behind it lacks one step, and an ordinary statement that costs one step is the answer. The brackets are only the probe; do not
+leave them in the source.
 
 ## 3.6 for Xbox against 3.7 for GameCube
 
@@ -426,18 +526,14 @@ An empty cell means the difference was seen while writing the function but the o
 
 ## Status
 
-185 of 190 functions of 34 files match (16,487 of 21,658 bytes), and in all 34 the functions and variables stand in the game's order.
-These do not match:
+Of the first 34 files (rw1) 189 of 190 functions match (18,771 of 21,658 bytes), and in all 34 the functions and variables stand in the
+game's order. This one does not match:
 
 | Address | Function | What differs |
 |---|---|---|
-| `0x1D7D90` | `CameraBuildPerspClipPlanes` | order of the float operations, 126 bytes shorter |
-| `0x1D88E0` | `CameraBuildPerspViewMatrix` | order of the products, XMM registers |
-| `0x1D8A80` | `CameraBuildParallelClipPlanes` | as above; frame 16 bytes smaller |
-| `0x1D8FA0` | `CameraBuildParallelViewMatrix` | XMM registers; 46 rows at best |
-| `0x1E0B40` | `_rwFreeListFreeReal` | base and index of one address swapped, 2 rows |
+| `0x1D7D90` | `CameraBuildPerspClipPlanes` | order of 3 of 176 float operations, 4 bytes shorter |
 
-For the four camera functions the meaning was compared by reading only.
+For the files written later, `python tools/rwmatch.py` lists what is open, and the note above each open function says why.
 
 ## Is my file ready for the link?
 
@@ -491,8 +587,9 @@ How an object finds its place, and what each step needs:
 10. **A number that looks like an address** in the middle of one of our functions (`0x1D8800` at `0x233A4`) is none: no object can name such a place.
 11. **Names nothing reads.** Every object with floats asks for `__fltused` (it only brings the C runtime's float code in). An object that uses the D3D
     header's `D3DDevice_SetRenderState` has an own copy of that inline function, which the linker drops, but it wants its callees defined.
-12. **Functions nothing refers to.** The game's linker dropped unused functions, yet two of RenderWare's 1,376 have no reference in the image: `0x204670`
-    and `0x1F3EC0`. What kept them is not known. `/OPT:REF` drops ours, so the link names them (`Plan.unused()`).
+12. **Functions nothing refers to.** The game's linker dropped unused functions, yet one of RenderWare's has no reference in the image: `0x204670`.
+    What kept it is not known. `/OPT:REF` drops ours, so the link names it (`Plan.unused()`). (`0x1F3EC0`, once listed here, is the middle of
+    `0x1F3D40`.)
 
 **In the final link of the whole program:** add `--own-rw` to the `finallink.py` command (it needs `--own-data --blob-libs`). It takes the same
 complete files, keeps the rest of RenderWare as blobs, and prints how many files are its own. Two things only show up there, because only

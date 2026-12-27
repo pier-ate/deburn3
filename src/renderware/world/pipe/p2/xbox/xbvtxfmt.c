@@ -90,13 +90,18 @@ static void shaderTableDestroy(void)
     }
 }
 
+/* One return on purpose: with two, _rpXbInstanceVertices, where the compiler expands this, no longer matches. */
 // FUNCTION: 0x001F16A0
 RwInt32 _rpXbVertexComponentSize(RwUInt32 component, RwInt32 number)
 {
+    RwInt32 size;
+
     if (component == rpXBCOMPONENTNORMPACKED) {
-        return 4;
+        size = 4;
+    } else {
+        size = componentSizes[component] * number;
     }
-    return componentSizes[component] * number;
+    return size;
 }
 
 #define ADDCOMPONENTSIZE(stride, component, number)                                                 \
@@ -939,18 +944,15 @@ DWORD _rpXbVertexFormatGetShader(const RpXbVertexFormat *format)
 
 /* writes the parts of the vertices that have changed; makes the vertex buffer when the entry has none */
 // FUNCTION: 0x001F34F0
-// NONMATCHING: 652 of 669 bytes, 35 rows. The game keeps header->vertexBuffer in EBP up to the lock and then loads `format` into EBP again;
-// ours keeps `format` there and reads header->vertexBuffer each time. With vertexBuffer in a local (the likely original) `format` still
-// stays in EBP and numVertices moves instead (138 rows). Tried: types, order, the lock as an inline function (432 forms, 3 different codes).
-// Nearest (16 rows, 669 bytes): the local set behind the format test, a dead `fence = vertexBuffer->Lock;` in front of the fence test, and
-// `vertexBuffer = header->vertexBuffer;` and a dead `mem = NULL;` around RwXbVertexBufferLockDiscard. The registers are the game's then;
-// left are `format` loaded once per path in the position block, the reload and the xor. Not used: nobody writes it so.
 RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxResEntryHeader *header, const RwV3d *positions,
                              const RwV3d *normals, const RpVertexNormal *packedNormals, const RwRGBA *preLitLum,
                              RwInt32 numTexCoordSets, RwTexCoords **texCoords, RwUInt32 changed)
 {
+    D3DVertexBuffer *vertexBuffer;
     RwInt32  numVertices = header->numVertices;
+    RwUInt32 size;
     RwUInt8 *mem;
+    RwInt32  offset;
     RwInt32  i;
 
     if (numTexCoordSets > rpXBMAXTEXCOORDS) {
@@ -960,7 +962,8 @@ RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxRes
         _rpXbVertexFormatSetDefault(format, flags, numTexCoordSets);
     }
 
-    if (header->vertexBuffer == NULL) {
+    vertexBuffer = header->vertexBuffer;
+    if (vertexBuffer == NULL) {
         RxXboxInstanceData *inst;
         DWORD shader;
 
@@ -969,43 +972,47 @@ RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxRes
         for (inst = header->begin; inst != header->end; inst++) {
             inst->vertexShader = shader;
         }
-        header->vertexBuffer = RwXbVertexBufferCreate(header->stride * numVertices);
-        if (header->vertexBuffer == NULL) {
+        size = header->stride * numVertices;
+        vertexBuffer = RwXbVertexBufferCreate(size);
+        header->vertexBuffer = vertexBuffer;
+        if (vertexBuffer == NULL) {
             return FALSE;
         }
-        mem = D3DVertexBuffer_Lock2(header->vertexBuffer, 0);
+        mem = D3DVertexBuffer_Lock2(vertexBuffer, 0);
     } else {
-        RwUInt32 size = header->stride * numVertices;
-
-        if (header->vertexBuffer->Lock != 0 && D3DDevice_IsFencePending(header->vertexBuffer->Lock)) {
+        size = header->stride * numVertices;
+        if (vertexBuffer->Lock != 0 && D3DDevice_IsFencePending(vertexBuffer->Lock)) {
             /* the device still reads the old vertices: all of them again into other memory */
-            mem = RwXbVertexBufferLockDiscard(header->vertexBuffer, size);
+            mem = RwXbVertexBufferLockDiscard(vertexBuffer, size);
             changed = rpGEOMETRYLOCKALL;
         } else {
-            mem = D3DVertexBuffer_Lock2(header->vertexBuffer, 0);
+            mem = D3DVertexBuffer_Lock2(vertexBuffer, 0);
         }
     }
 
     if (positions != NULL) {
         if (changed & rpGEOMETRYLOCKVERTICES) {
-            mem += _rpXbInstanceV3d(format->part.position, mem, positions, numVertices, header->stride);
+            offset = _rpXbInstanceV3d(format->part.position, mem, positions, numVertices, header->stride);
         } else {
-            mem += _rpXbVertexComponentSize(format->part.position, 3);
+            offset = _rpXbVertexComponentSize(format->part.position, 3);
         }
+        mem += offset;
     }
     if (normals != NULL) {
         if (changed & rpGEOMETRYLOCKNORMALS) {
-            mem += _rpXbInstanceV3d(format->part.normal, mem, normals, numVertices, header->stride);
+            offset = _rpXbInstanceV3d(format->part.normal, mem, normals, numVertices, header->stride);
         } else {
-            mem += _rpXbVertexComponentSize(format->part.normal, 3);
+            offset = _rpXbVertexComponentSize(format->part.normal, 3);
         }
+        mem += offset;
     }
     if (packedNormals != NULL) {
         if (changed & rpGEOMETRYLOCKNORMALS) {
-            mem += _rpXbInstanceVertexNormals(format->part.normal, mem, packedNormals, numVertices, header->stride);
+            offset = _rpXbInstanceVertexNormals(format->part.normal, mem, packedNormals, numVertices, header->stride);
         } else {
-            mem += _rpXbVertexComponentSize(format->part.normal, 3);
+            offset = _rpXbVertexComponentSize(format->part.normal, 3);
         }
+        mem += offset;
     }
     if (preLitLum != NULL) {
         if (changed & rpGEOMETRYLOCKPRELIGHT) {
@@ -1017,10 +1024,11 @@ RwBool _rpXbInstanceVertices(RpXbVertexFormat *format, RwUInt32 flags, RxXboxRes
         RwUInt32 component = RpXbVertexFormatTexCoord(format, i);
 
         if (changed & (rpGEOMETRYLOCKTEXCOORDS1 << i)) {
-            mem += _rpXbInstanceTexCoords(component, mem, texCoords[i], numVertices, header->stride);
+            offset = _rpXbInstanceTexCoords(component, mem, texCoords[i], numVertices, header->stride);
         } else {
-            mem += _rpXbVertexComponentSize(component, 2);
+            offset = _rpXbVertexComponentSize(component, 2);
         }
+        mem += offset;
     }
     if (format->part.tangents && (changed & (rpGEOMETRYLOCKPOLYGONS | rpGEOMETRYLOCKVERTICES | rpGEOMETRYLOCKNORMALS))) {
         if (normals != NULL) {

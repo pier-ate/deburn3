@@ -50,12 +50,11 @@ static RwInt32 numLightsEnabled = 0;
         }                                                                       \
     } while (0)
 
-/* the device's ambient light is the sum of the ambient ones among them */
+/*
+ * The device's ambient light is the sum of the ambient ones among them.
+ * Each branch has a pointer of its own to the light's colour: that decides in which order the compiler reads the sum back.
+ */
 // FUNCTION: 0x001F3D40
-// NONMATCHING: right size (630 bytes); behind the ambient sum the four colours are loaded in the order blue, green, red, alpha, ours red,
-// green, blue, alpha, and the registers follow. With `const RwRGBAReal *c = &light->color;` in the ambient branch only the first two loads
-// are exchanged (green in front of blue); the game's order came only when green and blue are cleared before red, which is wrong at the
-// top. Without effect (about 900,000 variants): the product, clamp and conversion, inline functions, brackets, dead statements.
 RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool directional)
 {
     RwReal     maximum = 255.0f;
@@ -72,12 +71,13 @@ RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool dire
         if (light != NULL && (light->object.object.flags & (RwUInt8)lightFlags)) {
             if (light->object.object.subType == rpLIGHTDIRECTIONAL) {
                 if (directional) {
+                    const RwRGBAReal *lightColor = &light->color;
                     const RwV3d *at;
 
-                    directionalLight.Diffuse.r = light->color.red;
-                    directionalLight.Diffuse.g = light->color.green;
-                    directionalLight.Diffuse.b = light->color.blue;
-                    directionalLight.Diffuse.a = light->color.alpha;
+                    directionalLight.Diffuse.r = lightColor->red;
+                    directionalLight.Diffuse.g = lightColor->green;
+                    directionalLight.Diffuse.b = lightColor->blue;
+                    directionalLight.Diffuse.a = lightColor->alpha;
                     at = &RwFrameGetLTM((RwFrame *)rwObjectGetParent(light))->at;
                     directionalLight.Direction.x = at->x;
                     directionalLight.Direction.y = at->y;
@@ -87,10 +87,12 @@ RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool dire
                     anyLight = TRUE;
                 }
             } else {
-                ambient.red += light->color.red;
-                ambient.green += light->color.green;
-                ambient.blue += light->color.blue;
-                ambient.alpha += light->color.alpha;
+                const RwRGBAReal *lightColor = &light->color;
+
+                ambient.red += lightColor->red;
+                ambient.green += lightColor->green;
+                ambient.blue += lightColor->blue;
+                ambient.alpha += lightColor->alpha;
                 anyLight = TRUE;
             }
         }
