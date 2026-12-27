@@ -1,4 +1,3 @@
-// skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
 // Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -30,13 +29,13 @@
 #include "render/skids.h"
 #include "track/texdict.h"
 
-// The file's own constants, in the game's order (row 73 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krSkidLift = 0.0854f;                                       // metres above the point of contact
 
 
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
-// Skid points sit 8.5 cm above the contact point. (b4x) Static bytes in the game, no start-up code: core/vec4init.h.
+// Skid points sit 8.5 cm above the contact point. Must stay a CVec4F (core/vec4init.h): it needs no start-up code.
 CVec4F g_skidLift(0.0f, krSkidLift, 0.0f, 0.0f);             // 0x003FBD10
 
 // FUNCTION: 0x0003b0b0
@@ -106,8 +105,6 @@ CSkid *CSkidMgr::Alloc(int type)
 // Draws every type's skids, then flips the point buffers.
 void CSkidMgr::Render()
 {
-    // The game keeps `this` on the stack (ret 4); dead asm naming `this` does the same without
-    // emitting code (docs/research/ltcg-conventions.md R2).
     CONV_STACK_THIS();
     BeginSkids();
     for (int t = 0; t < SKID_NUM_TYPES; t++) {
@@ -128,15 +125,12 @@ void CSkidMgr::Render()
     EndSkids();
 }
 
-// CopyPoint is an inline the game calls out of line (its COMDAT copy heads the TU), so the
-// caller treats it as clobbering every scratch register and spills `now` across it.
+// The game does not expand CopyPoint here.
 #pragma inline_depth(0)
 // FUNCTION: 0x0003b350
 // Adds a point to a wheel's skid, starting a new skid when there is none of this type, the
 // last point is more than 1.5 frames old, or the skid is full. A full skid that is still being
 // laid continues into the new one from its last point.
-// h5b: a manager member taking the wheel's trail (like CScrapeMgr::AddPoint 0x44EF0): the caller 0x1807C0 adds
-// 0x3A370 and pushes the manager last, after the vectors, at all three of its call sites.
 void CSkidMgr::AddPoint(CSkidTrail *trail, int type, const CVec4 &pos, const CVec4 &normal,
                         const CMatrix *mat)
 {
@@ -173,7 +167,7 @@ bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
     CVec4 side;
     if (numPoints) {
         unsigned long j = numPoints - 1;
-        // matching: `last` read through a copy of the index (permuter_tier2_1104; points[j] directly: 1 regalloc)
+        // ONLY-MATCHING: a copy of the index
         unsigned long lastIdx = j;
         CVec4 last = points[lastIdx].pos;
         CSkidPoint *pts = points;
@@ -243,14 +237,13 @@ void EndSkids()
     RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 }
 
-// FUNCTION: 0x0003ba10  (MATCH i1b, 62 -> 0: the position is copied through a pointer local and the side vector through the
-// full member path; the colour components are unsigned chars from FloatToInt, packed before the side vector is scaled)
+// FUNCTION: 0x0003ba10
 // Draws one type's skids as immediate-mode triangle strips: per point, a left and a right vertex
 // at +-width/2 along the side vector, fading colour and width with the point's age. typeIndex is
-// unused (LTCG drops it; the caller still counts it, 0x3B2E7).
+// not used, but the caller counts it.
 void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
 {
-    static CVec4 s_unused;          // guard 0x00754B90; never read
+    static CVec4 s_unused;          // never read; the game has it too (its guard is at 0x00754B90)
     float now = g_worldTime;
     g_rwXbStageTexture[0] = g_hudTextures->Find(type->texName);
     switch (type->blend) {
@@ -279,7 +272,7 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             continue;
         D3DDevice_Begin(D3DPT_TRIANGLESTRIP);
         for (int j = 0; j < n; j++) {
-            // Only the position goes through the local: that keeps its address apart from side's.
+            // Must stay: only the position is read through the local.
             const CSkidPoint *points = s->points;
             CVec4 pos = points[j].pos;
             CVec4 offset;
@@ -308,7 +301,7 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x003E7BBC (q27x: nothing reads these three)
+const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x003E7BBC (nothing reads these three)
 const char *g_vehicleMaterialCfg = "../export/ValueDB/VehicleMaterial/default.cfg"; // 0x003E7BC0
 int g_3E7BC4 = 60;                                       // 0x003E7BC4
 CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8

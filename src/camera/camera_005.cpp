@@ -1,5 +1,5 @@
-// Car id tables and track scene relocation (provisional; config/tu_split.csv tu 434,
-// 0x158A60-0x158DE0).
+// The tables of the cars and of the traffic models, with their look-up functions; and CTrackScene::Relocate, which turns the
+// offsets in a loaded track file into pointers.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -11,9 +11,8 @@
 #include "camera/cartables.h"
 #include "camera/trackscene.h"
 
-// The file's own constants, in the game's order (row 424 of config/xcu/header_profiles.csv; q7x). Tables of the cars (index = the car's place in
+// The file's own constants, in the game's order. Tables of the cars (index = the car's place in
 // g_carIds) and of the traffic models (index = place in g_trafficIds). The long ones come from the XBE (tools/gentables.py).
-// g_carIds is a const array whose initialiser the whole program sees: the game folds g_carIds[0] to immediates (GetCarId below, esc682).
 extern const CgsID g_carIds[NUM_CARS] = {           // 0x0039FC90
 #include "carids.inc"
 };
@@ -38,9 +37,9 @@ extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8 text ids of th
 extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508 .. and description
 #include "cardescids.inc"
 };
-// Per car: force and range of the wave a wrecked car sends out (vehicle/surfaces.cpp 0x115130). Steps of 0.5 and 10 over the basic car: the game fills
-// the table in a start-up function (0x2C1870; it lies in .bss), so every entry is computed from the two constants. (q25x) One entry for every
-// car: that function stores 3.5 and 45 for the last one too (0x5A8F28, 0x5A8F2C).
+// Per car: force and range of the wave a wrecked car sends out (vehicle/surfaces.cpp 0x115130). Steps of 0.5 and 10 over the
+// basic car. The game fills the table in a start-up function (0x2C1870), so every entry must be computed from the two
+// constants. One entry for every car, the last one (0x5A8F28) too.
 struct SBlastTune { float force, range; };          // vehicle/surfaces.cpp
 const float krWreckWaveForce = 2.0f;                // 0x003A0614
 const float krWreckWaveRange = 15.0f;               // 0x003A0618
@@ -88,7 +87,7 @@ int FindCarIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158aa0
-// Out-of-range indices give the first car's id (the constant is folded from the table).
+// Out-of-range indices give the first car's id.
 CgsID GetCarId(int index)
 {
     if (index == -1 || index >= NUM_CARS)
@@ -134,8 +133,7 @@ int FindNextCar(int current, int limit, int cls)
 }
 
 // FUNCTION: 0x00158b70
-// this in ESI, base in EDX. The statement order inside each batch of top-level fix-ups
-// (p2C/recsA, pAC/p9C/recsC) is what reproduces the game's register assignment.
+// Adds `base` to every offset of the file, so that it becomes a pointer. The order of the statements must stay.
 void CTrackScene::Relocate(int base)
 {
     p2C = (char *)((int)p2C + base);
@@ -175,7 +173,6 @@ void CTrackScene::Relocate(int base)
 }
 
 // FUNCTION: 0x00158cc0
-// this in ECX, base in EDX.
 void CTrackSplines::Relocate(int base)
 {
     recs = (CSplineRec *)((int)recs + base);
@@ -190,7 +187,6 @@ void CTrackSplines::Relocate(int base)
 }
 
 // FUNCTION: 0x00158d10
-// this in EAX, base in EDX.
 void CTrackSceneItem::Relocate(int base)
 {
     p00 = (char *)((int)p00 + base);

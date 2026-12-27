@@ -1,5 +1,4 @@
-// hud_r119. Part of hud_016.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// FormatTitleText: puts the font codes of a title into a text.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -16,7 +15,7 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 119 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krTitleWords = 10.0f;
 const float krTitleThird = 0.33333334f;
 
@@ -24,6 +23,9 @@ const float krTitleThird = 0.33333334f;
 inline float UnplacedConstants119(float r) { return r * krTitleWords + r * krTitleThird; }
 
 // FUNCTION: 0x0005a920
+// Copies src and puts a code `\1`..`\4` in front of each change of font: the first letter of a word, digits, ! and ? get
+// another one (2, 4) than the rest (1, 3), and with lastWord the last word another pair (3, 4) than those before it.
+// A text that has codes already is copied as it is.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
     const wchar_t *end = src;

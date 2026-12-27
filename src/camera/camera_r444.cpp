@@ -1,5 +1,5 @@
-// camera_r444: the game's source file of row 444 of config/xcu/header_profiles.csv, so far only its header constants (q37x). Its functions 0x163870-0x163C90 still
-// stand in cameratuning.cpp (config/xcu/row_functions.csv).
+// Only the constants of the headers below. In the game this is one file with the functions 0x163870-0x163C90, which stand in
+// cameratuning.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

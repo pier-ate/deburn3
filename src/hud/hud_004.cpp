@@ -1,4 +1,4 @@
-// Distance widget (provisional; config/tu_split.csv tu 96, 0x50200-0x50790, .CRT$XCU seg 90).
+// CB3HUDEscapeDistance: how far the leading racer still has to go, in miles or kilometres.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +25,7 @@
 #include <float.h>
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 103 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krDistanceTextHeight = 25.0f;
 const float krDistanceUnitOffset = -5.0f;
 const float krDistanceUnitGap    = 5.0f;
@@ -71,7 +71,7 @@ void CB3HUDEscapeDistance::Update(float dt)
     Refresh();
 }
 
-// CRaceProgress::LapDistance (0x194380) expanded (the point-to-point test folds away in Refresh).
+// CRaceProgress::LapDistance (0x194380) as an inline function.
 static __forceinline float RacerLapDistance(CRaceProgress *p)
 {
     if (g_raceState.numSplits == 0)
@@ -86,8 +86,7 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
     return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
-// Distance left for a racer to cover (inlined into Refresh).
-// esc678: __forceinline (the whole-program link called an out-of-line copy from 0x503E0; the game has none).
+// Distance left for a racer to cover.
 static __forceinline float DistanceToGo(CRaceProgress *p)
 {
     float d;
@@ -101,15 +100,14 @@ static __forceinline float DistanceToGo(CRaceProgress *p)
     return d;
 }
 
-// esc682 (esc568 wrapper): Refresh holds CVec4 locals; its direct IntToWStr call took the hub's dst=EAX away in
-// the whole-program link (build/agent_esc682/scan1.py).
+// Must stay a wrapper: a direct call from Refresh changes how IntToWStr takes its arguments.
 static __forceinline void EscapeTenthDigit(wchar_t *s, unsigned tenth)
 {
     IntToWStr(s, tenth, 1, 0);
 }
 
 // FUNCTION: 0x000503e0
-// (history: was NONMATCHING; dds1: ddc's body + real LapDistance/_ftol2 stand-ins and g_graphicsManager.m_font escape; IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
+// Finds the leader among the racers that are still driving and writes the distance with one decimal, and its unit.
 void CB3HUDEscapeDistance::Refresh()
 {
     CRacer *leader = 0;

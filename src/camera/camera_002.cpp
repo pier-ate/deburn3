@@ -1,5 +1,4 @@
-// Event and track tables, part 2 (provisional; config/tu_split.csv tu 431, 0x1586F0-0x1587E0,
-// .CRT$XCU segment 412; header blocks H1 H2).
+// Tables of the tracks, and the functions that look a track's map data up in them.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,8 +24,8 @@
 #include "camera/tracktables.h"
 #include "camera/trackpointslot.h"
 
-// The file's own constants, in the game's order (row 421 of config/xcu/header_profiles.csv; q7x): tables by track variant, 36 of each. The
-// functions of camera_001.cpp read them too.
+// The file's own constants, in the game's order: tables by track variant, 36 of each. The functions of camera_001.cpp read
+// them too.
 extern const CgsID g_trackVariants[NUM_TRACKS] = {      // 0x0039EBC0
 #include "trackvariants.inc"
 };
@@ -83,8 +82,7 @@ void GetTrackInfo(CgsID id, CTrackInfo *out)
 }
 
 // FUNCTION: 0x00158770
-// m33x: written through a pointer, as GetTrackNameId 0x158680: LTCG then does not treat the call as pure. Its only caller
-// 0xDB4E0 159 -> 89 (the game calls it in front of the argument pushes, 0xDC059); same bytes here.
+// Must stay written through a pointer, or the compiler moves the call in its only caller 0xDB4E0.
 float GetTrackValue(CgsID id)
 {
     float value;

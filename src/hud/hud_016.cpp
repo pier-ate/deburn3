@@ -1,5 +1,4 @@
-// Start-timer widget and title-text formatting (provisional; config/tu_split.csv tu 111,
-// 0x5A3F0-0x5AA60, .CRT$XCU seg 105).
+// CB3HUDTimer: the time left, as minutes and seconds.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,15 +29,14 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 118 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant.
 const float krTimerTextHeight = krHudIconHeight;                        // 0x0054FDC8 56
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants118(float r) { return r * krHudPanelGap; }
 
 // FUNCTION: 0x0005a3f0
-// esc136: the bar's v/u are stored through a float* view of the pair (v first), which keeps both stores and
-// the texel scale above Place's position temporaries as in the game; member stores (bar->v, bar->u) gave 51.
+// Makes the sprites: label, bar and time. The bar's u and v must stay written through the pointer, v first.
 
 bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
 {
@@ -63,7 +61,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     CHudSprite *bar = m_sprites[BAR];
     float *uv = &bar->u;                // u, v
     uv[1] = 0.0f;
-    // esc199: the game divides 38 (0x399654) and then multiplies by the folded 27/174 (0x3B2094 = 0.155172408)
+    // must stay: 38 (0x399654) is divided first, then multiplied by 27/174 (0x3B2094)
     uv[0] = 38.0f / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 174.0f);
     bar->Place(right, pivot, size, g_hudManager.barColour, DrawSplitBar);
     Refresh();
@@ -71,7 +69,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
 }
 
 // FUNCTION: 0x0005a5d0
-// (formerly not matching: formerly not matching: only through the tail jump into Refresh, which differs)
+// Once the racer has finished, the timer goes on with the first one that has not.
 void CB3HUDTimer::Update(float dt)
 {
     if (m_progress->finished) {
@@ -88,8 +86,7 @@ void CB3HUDTimer::Update(float dt)
 }
 
 // FUNCTION: 0x0005a640
-// esc689: the old "m_shown store scheduled one instruction early" residue (score 6, source-order insensitive) was
-// the harness: its _snprintf stand-in was a /GL leaf, the game's is the non-LTCG CRT (hud_016.snprintf.nogl.cpp).
+// Writes the time; in the last 11 seconds its colour flashes once a second.
 void CB3HUDTimer::Refresh()
 {
     CONV_STACK_THIS();

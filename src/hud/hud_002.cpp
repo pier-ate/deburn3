@@ -1,4 +1,4 @@
-// Countdown widget (provisional; config/tu_split.csv tu 94, 0x4F990-0x4FCA0, .CRT$XCU seg 88).
+// CB3HUDCrashTimer: the big digit that counts down the last five seconds.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +27,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 101 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krOwnCountdownY    = 80.0f;
 const float krSharedCountdownY = 216.0f;
 
@@ -52,25 +52,19 @@ void CB3HUDCrashTimer::Update(float dt)
     Refresh();
 }
 
-// esc602: IntToWStr through an inline candidate. Refresh (a CVec4 local: a 16-class caller) calling it directly
-// took IntToWStr 0x1B2EF0's dst out of EAX for the whole program (keep-ddmin round 4 named this object, stubbing
-// named Refresh). esc600's rule.
+// Must stay a wrapper: a direct call from Refresh changes how IntToWStr 0x1B2EF0 takes its arguments.
 static __forceinline void CrashTimerDigits(wchar_t *p, int n)
 {
     IntToWStr(p, n, 1, 0);
 }
 
-// esc683: the countdown tick through an inline candidate. Refresh (aligned for its CVec4) calling Play directly
-// took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2 named this object). esc568's rule.
+// The countdown tick. Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
 static __forceinline void CrashTimerTick()
 {
     g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 
 // FUNCTION: 0x0004fa10
-// Matching (esc297): the harness SetupFontText 0x1C1B20 must keep to XMM0-3 as the game's body does
-// (HUD_FONTTEXT_GAMEBODY in hud_002.standins.cpp); the caller then keeps 1.0 in XMM4 across the call.
-// Earlier: block-scoped pivot/anchor (50 -> 24), size stored after colour (-> 20).
 // Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
 // every frame, and a tick plays when the second changes.
 void CB3HUDCrashTimer::Refresh()
@@ -141,7 +135,7 @@ void CB3HUDCrashTimer::Refresh()
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(0.0f, rowY);
-        // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
+        // 0x1C1B20 (CHudSprite is the same sprite as CFeSpriteDef)
         ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_graphicsManager.m_font, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
     }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);

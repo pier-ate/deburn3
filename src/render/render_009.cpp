@@ -1,5 +1,6 @@
-// render_009 (config/tu_split.csv tu 67, 0x38C60-0x3A840, .CRT$XCU segment 61).
-// Projected-light volumes (include/render/lightvolume.h).
+// CLightVolume (include/render/lightvolume.h): sets the shaders, constants and render states for a mesh of the track by the
+// type of its material. Also the states of a frame's start and of the blur and trail passes. The class name is ours and
+// doubtful: the meshes are ordinary scenery.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +33,7 @@
 #include "world/texanim.h"                 // g_graphicsManager.m_texAnimPhase
 #include "cg1/viewcamera.h"
 
-// The file's own constants, in the game's order (row 72 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krLightVolumeScale = 0.75f;                                 // nothing in our source reads the first and the third
 const float krBlurDepthScale   = 16777200.0f;                           // the largest depth written, one step of 16 below 2^24
 const float krLightVolumeFade  = 0.9f;
@@ -42,8 +43,7 @@ inline float UnplacedConstants72(float r) { return r * krLightVolumeScale + r * 
 
 
 // FUNCTION: 0x00038c60
-// A header inline (include/render/lightvolume.h): the game's Setup (0x3A740) keeps `rotate` in BL
-// across the call, which needs the callee to be an out-of-line COMDAT copy (esc31).
+// Must stay an inline function of the header (include/render/lightvolume.h) that Setup calls.
 HEADER_INLINE(void CLightVolume::SetBox(const CLightBox &box))
 
 extern D3DResource *g_4A1D10;           // 0x004A1D10 (a D3D resource released by 0x39140)
@@ -73,16 +73,12 @@ static inline CVec4 NegatedColour(const CVec4 &c)
 
 
 // FUNCTION: 0x00038d10 Render_Begin
-// f13c MATCH (174 -> 0, harness): the frame (0x64, no slot shared) and the dirty-list count kept in ESI across
-// the SetVertexShaderConstant1 call both came from the harness stand-in of 0x34F840, not from this source
-// (harness/render/render_009.d3d.cpp: keeps the data pointer, direct stores only, writes EAX/ECX); here only
-// `m2` moved in front of `fog` (the game stores -2.0 before the fog constant). History: esc411 and earlier
-// tried six declaration orders and three negation forms against the 0x54 frame.
 // Sets the frame's fog and light vertex-shader constants (0x78, 0x61, 0x60, 0x70) from the current
 // environment entry, programs the fog render states and puts stage 0 back to the draw defaults.
+// `m2` must be set before `fog`.
 void Render_Begin()
 {
-    CVec4 col = g_environment.m_entries[g_environment.m_130].m_sunDir;      // the sun's direction (esc656: the field was named m_color)
+    CVec4 col = g_environment.m_entries[g_environment.m_130].m_sunDir;      // the sun's direction
     CVec4 negCol = NegatedColour(col);
     const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_130] + 0x10);
     CVec4 lightB = *(CVec4 *)(0x660 + (char *) & g_graphicsManager);
@@ -143,14 +139,8 @@ void ResetBlurPassStates()
 
 static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
 
-// ---- 0x393C0 CLightVolume::SetType (first drafted from the disassembly in mvp_loop18) ----
-// this=EAX, type=ESI in the original. Binds the shaders/constants/states of a light-volume type for
-// the track's lit stream (DrawLightChainA 0x1AD510, CMeshRenderer::RenderGroup 0x1AD050). As a trap,
-// every track batch drew with whatever shaders were bound last. Kinds (jump table 0x39D34):
-// 1/7 tinted (VS +0x3F4, +0x3F8 if flags&0x40), 2 camera-relative (+0x3FC/+0x414), 3 screen-space
-// (+0x484/+0x488, stage 1 = the off-screen scene), 4 additive (+0x418/+0x41C, returns early),
-// 5 nothing, 6/9/10/default the plain lit shaders. Field names follow SLightTypeB.
 class CViewCamera;
+// A type record as SetType 0x393C0 reads it: kind = which shaders, flags = render states.
 struct SLightTypeA
 {
     int            kind;                // +0x00
@@ -164,28 +154,11 @@ struct SLightTypeA
     unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
 };
 
-// B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
-// and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
-// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z (MATCH i9b 12 -> 0: only the harness was wrong, its
-// driver did not escape g_graphicsManager.m_currentView; the link matched already. The notes below about 12 are history)
-// Each case sends its own pixel-shader constant (the game cross-jumps the calls' tails); the scroll
-// constant is built per arm as in SetTypeB, which also puts every stack slot where the game has it.
-// Case 8 sets pc.w in each arm (that places the pending pop after the w load, as the game does).
-// Before i9b (score 12): only the load order at the top of case 2 differs: the game loads g_graphicsManager.m_currentView
-// (ECX) and m_target (EAX) before the 0.5f / env loads, ours after them.
-// f12b (108 -> 12): case 2 keeps the view target in a named local declared first and calls
-// `target->m_placement.ToMatrix()`; that gives the game's ECX/EAX pair, which un-rotates the scratch
-// registers of case 2 and the default case and restores the game's cross-jumps (cases 1/2/default join at
-// `push ecx`). Tried after that: `const CQuatPos *place = &...->m_placement` (18: `add eax,0x20` before the
-// push), a `CViewCamera *view` local as well (12, same code), `CVec4 e = env;` first with `e = e * ty->a`
-// later (79).
-// f15b (12, same code, unless noted): the target line after the c40 stores or before the CVec4 declarations,
-// `target` declared at function scope, the env vector named in full in case 2 instead of through `env`: the
-// three loads are placed by the scheduler, not by statement position. `CVec4 e = env;` after the target line
-// with `e *= ty->a` later: 143.
-// f38d (12, re-measured, no new build): cases 1/7 open with the same pair as case 2 (`movss xmm0,[const]`, then the
-// env vector hoisted into XMM1 behind it), so the env load is a filler behind the first constant load in every case;
-// in case 2 the game has the two view loads in front of that pair, ours behind it.
+// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z
+// Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawLightChainA 0x1AD510,
+// CMeshRenderer::RenderGroup 0x1AD050). Kinds: 1 and 7 tinted by the light, 2 the same relative to the camera, 3 in screen
+// space with the off-screen scene as second texture, 4 additive (returns early), 5 nothing, the others the plain lit shaders.
+// Must stay: each case and each arm sends its constant itself, and `target` in case 2 comes first.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
@@ -372,7 +345,7 @@ void CLightVolume::SetType(int *t)
 // render states and stage 0 reading the second blur texture.
 void SetBlurPassStates()
 {
-    SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);  // esc62: the game's 0x4B7FFFF0 (0x386FD8), not 2^24
+    SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConstant = blurConstants;
     D3DDevice_SetVertexShaderConstant1(100, &shaderConstant);
     RwXbSetVertexShader(g_graphicsManager.m_blurVS);
@@ -433,7 +406,7 @@ void SetTrailPassStates()
 }
 
 
-// A type record as 0x3A3C0 reads it (placeholder names; *type = kind).
+// The same type record as SetTypeB 0x3A3C0 reads it.
 struct SLightTypeB
 {
     int            kind;                // +0x00
@@ -444,15 +417,14 @@ struct SLightTypeB
     float          scroll;              // +0x1C
     float          factor;              // +0x20
     unsigned short flags;               // +0x24 (1: 0x3B on, 2: stage bit, 0x20: 0x93 off, 0x200: scroll
-                                        //  about the fraction; one word, as SLightTypeA's: esc124)
+                                        //  about the fraction)
 };
 
 struct SRgba { float x, y, z, w; };
 
 // FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z
 // Binds the vertex/pixel shaders, pixel-shader constant, texture and render state for a light-volume
-// type record (sibling of SetType). The scroll constant is built and sent in each arm of the flag test
-// (a CVec4 per arm): the tail-merged call puts `mov ecx,0x63` before `lea edx` as the game does.
+// type record (sibling of SetType). The scroll constant must be built and sent in each arm of the flag test.
 void CLightVolume::SetTypeB(int *typeRecord)
 {
     SLightTypeB *rec = (SLightTypeB *)typeRecord;

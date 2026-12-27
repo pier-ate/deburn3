@@ -1,4 +1,4 @@
-// HUD bar drawing TU (config/tu_split.csv tu 89, 0x48430-0x48680, .CRT$XCU segment 83).
+// The dark bar behind the HUD's texts: a left end, a middle and a right end from one texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -13,7 +13,8 @@
 #include "core/consts/screen.h"
 #include "render/hudbar.h"
 
-// The file's own constants, in the game's order (row 96 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
+// or move them alone.
 #include "render/texrect.h"
 const float krBarTextureWidth  = 64.0f;
 const float krBarTextureHeight = 32.0f;
@@ -36,9 +37,6 @@ const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }
 
-// Texture-atlas coordinates of the bar pieces. Dynamically initialised (seg 83, 0x2646F0-0x264790),
-// so the two copies are initialised from the first two.
-// b3x: the first two are the globals the other HUD files read as well (0x48443 / 0x4844B read 0x54F394 / 0x54F374).
 #define kBarTop    g_hudGridTop
 #define kBarBottom g_hudGridBottom
 
@@ -90,8 +88,7 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
     Draw2DRects(&e->m_colour, &e->m_pos, corners, n / 2, uvs);
 }
 
-// The difference with its result assigned to a local before the return. h15b: the extra copy is what lets the game's
-// y add read a.y from memory after the copy-out (`return CVec2(..)` directly, as the header's operator-: 12).
+// ONLY-MATCHING: the difference with its result assigned to a local first, in place of the header's operator-.
 static __forceinline CVec2 SubVec2(const CVec2 &p, const CVec2 &q)
 {
     CVec2 out;
@@ -99,8 +96,8 @@ static __forceinline CVec2 SubVec2(const CVec2 &p, const CVec2 &q)
     return out;
 }
 
-// FUNCTION: 0x000485f0 (MATCH h15b 12 -> 0: SubVec2 above, the step named, `a` added on the right. Earlier forms, all 12 or worse: esc278: named s = (b-a)*t then r.x = a.x + s.x / r.y = s.y + a.y in both operand orders (12; the compiler canonicalises the add operands), CVec2(..) of that (43), adding into the s copy (19); esc574: the game adds a.x + s.x but s.y + a.y (x loads a.x first, y loads the copied s.y first), so one header operator+ cannot give both; `CVec2(a) + ..` (50), `a + CVec2(b - a) * t`, `a + CVec2((b - a) * t)`, a named r (all 12); esc597: a repeated `r = a + (b - a) * t` / `s = (b - a) * t`, declared-then-assigned d and s, a float t copy, a const-ref alias of a, `CVec2 r; r = ..` (12), `r = a; r = r + ..` (50), `d = b - a; d = d * t` (29); permuter 310 variants: 12; same stall class as Draw2DPool 0x1C6500's scaled.x (x and y of one operator use take opposite orders); best score 12)
-// `extern inline` (a COMDAT in the game): the callers keep nothing in a free register over the call (0xDB4E0).
+// FUNCTION: 0x000485f0
+// Must stay `extern inline`: its callers then assume that it changes every register, as in the game.
 extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 {
     CVec2 step = SubVec2(b, a) * t;

@@ -1,7 +1,6 @@
-// radialblur (config/tu_split.csv tu 58, 0x2EBE0-0x32020, .CRT$XCU segment 52): render-part sets
-// and view set-up of the speed/crash blur passes. Only the small helpers are decompiled so far.
-// Not decompiled: 0x318E0 is not a function start (the config/ctxpack extent is a false start: the
-// bytes are the tail of the code before 0x31914 that begins mid-instruction at 0x318DF).
+// Draws the meshes of a car model: lighting constants, render states, and each part of a mesh with its texture and shader.
+// DrawModelAtLod 0x303D0 in render_r062.cpp is the main caller. The names with "Blur" are ours and mislead: a "blur set" is
+// a mesh of the model, a "blur part" one of its pieces with one material.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +25,7 @@
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <xtl.h>
 #include "core/conv.h"
-#include "core/assign.h"                // AssignRef (esc631)
+#include "core/assign.h"                // AssignRef
 #include "core/matrix.h"
 #include "core/vec2.h"
 #include "render/radialblur.h"
@@ -42,7 +41,7 @@
 #include <xgmath.h>
 #include <xmmintrin.h>
 
-// The file's own constants, in the game's order (row 63 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 // Refractive indices, by their values (air is 1.000293, water 1.333, glass 1.5; 2.5 is near diamond's 2.42). No code of the game is known to read them.
 const float krRefractionVacuum  = 1.0f;
 const float krRefractionAir     = 1.000293f;
@@ -59,8 +58,7 @@ float g_blurConst = 0.0f;                                                       
 void Flush2D();                                                                 // 0x1C69C0
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
-// The +0x70 block of InitBlurView: an inline helper (the split keeps the game's store order) that reads the audio
-// time through a volatile load.
+// The +0x70 block of InitBlurView. ONLY-MATCHING: an inline helper, with a volatile read of the audio time.
 static inline void InitBlurViewTail(SBlurView *view)
 {
     view->f70 = 0.5f;
@@ -74,37 +72,14 @@ static inline void InitBlurViewTail(SBlurView *view)
     view->f98 = 1.0f;
 }
 
-// ---- 0x303D0 DrawModelAtLod (draft from the disassembly, mvp_loop25; harness-visible since p523) ----
-// Draws a car model: picks the nearest present LOD object (model+0x4C, five slots), binds its geometry and
-// palette, draws the body (tilted by the two BuildDirectionMatrix rotations at placement+0x44..0x50), then
-// for damage-skinned cars (block+0x101B) the body panels far-to-near, the shell, then the wheels (blur
-// set chosen by wheel spin) and the attached/detached parts. lod in EAX in the original; ret 0xC.
-// placement = car+0x10 (matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette index,
-// +0x5B in-frustum), block = car+0x90 (+0x000 wheel matrices, +0x180 panel matrices, +0x4AC/+0x4B2 wheel/
-// panel states, +0x4E8 wheel spin, +0x500 skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022/+0x1023
-// detached flags, +0x1024 attached part list).
-// Not drafted: the detached-part pool walk at 0x71E690 (64 x 0x4E0, g_maskB bits; the block+0x1023 == 1 or
-// block+0x1022 branch); those parts are not drawn.
-// B3_MVP_CAR_CULL_WORKAROUND: the body draw's CULLMODE 0x900/0x901 becomes 0, like render_009's
-// B3_MVP_CULL_WORKAROUND (winding flip under investigation). Round 26: OFF (test whether the original
-// 0x900/0x901 culling is right for cars too, as round 24 found for the road).
-// #define B3_MVP_CAR_CULL_WORKAROUND 1
-#include <math.h>                           // fabsf
+#include <math.h>                          // fabsf
 #include "app/racetask.h"                    // g_graphicsManager.m_currentView
 
-// ---- 0x2F650 RenderLoadingFrame (stand-ins in harness/b3_render_radialblur.loading.cpp) ----
-// The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
-// value. It clears the frame, polls the pad (when g_game+0x2CE62 and not g_fe_5A3749), opens the view
-// (RenderWater(0)), draws "LOADING" and a 160x15 progress bar at (240,420) of the 640x480 layout with two
-// gradient rules at y 205 and 260, then closes the view. The bar fill (0x75479C) creeps by 0.01 per frame up to
-// 0.75 when no progress is passed. Before this draft it was a trap: the load loop presented never-drawn frames,
-// and xemu ran the whole guest ~40x slower until the first movie frame (mvp_loop33: 30-60 s of black boot).
 #include "app/racetask.h"
 #include "cg1/fenode.h"
 #include "game/raceobj.h"
 #include "render/graphicsmgr.h"
 
-// ---- p425_net: 0x314F0 sits in this TU's range (config/tu_split.csv) but belongs to the traffic renderer ----
 #include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
@@ -147,7 +122,7 @@ void SBlurSet::Relocate()
     }
 }
 
-// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable. Placeholder names.
+// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable.
 extern int   g_blurTabA;                                // 0x0045BB20
 extern int   g_blurTabB;                                // 0x0045BB24
 extern float g_blurLevelLo[8];                          // 0x0045BB28
@@ -156,8 +131,7 @@ extern float g_blurLevelHi[8];                          // 0x0045BB68
 extern float g_blurTabC;                                // 0x0045BB88
 extern float g_blurTabD;                                // 0x0045BB8C
 
-// RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: that body is over the compiler's inline
-// budget, which left the later sites of DrawPart and 0x303D0 as calls (in the whole-program link at least).
+// RwXbSetRenderState (rw/rwcore.h), always expanded. Must stay: that one would become a call at some places.
 static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
 {
     if (!g_rwXbRenderStateDirty[state]) {
@@ -175,7 +149,7 @@ HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
 
 // FUNCTION: 0x000313a0
 // Queues `id` once on the list of slot `slot` and records its value.
-// h1f: `extern inline`: a COMDAT in the game (its callers in render_006 reload ECX = 0).
+// Must stay `extern inline`: its callers in render_006.cpp then assume that it changes every register, as in the game.
 extern inline void BlurSlotSet(int slot, int id, int value)
 {
     if (!g_blurSlotQueued[slot + id * 4]) {
@@ -210,13 +184,13 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
     irradiance.f[12] = krIrradianceC2 * L[3];
     irradiance.f[13] = krIrradianceC2 * L[1];
     irradiance.f[14] = krIrradianceC2 * L[2];
-    irradiance.f[15] = krIrradianceC4 * L[0] - krIrradianceC5 * L[6];     // (q37x) the header's constants by name: final-link.md "q37x"
+    irradiance.f[15] = krIrradianceC4 * L[0] - krIrradianceC5 * L[6];
     *(SMat16 *) out = irradiance;
     return out;
 }
 
 // FUNCTION: 0x000314f0
-// Traffic car draw prep (view = the car's draw view at car+0x1360 in EDI, flag block = car+0x13E0 pushed): the
+// Traffic car draw prep (view = the car's draw view at car+0x1360, flag block = car+0x13E0): the
 // frustum test of the view's bounding sphere (view+0x30, radius = model+0x14) goes to view+0x5B, and the flag
 // block's byte +0x1022 says whether any of the model's wheels (+0x4B2 list, count model+0xC) or parts (+0x4AC
 // list, count model+0xD) shows state 3. Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
@@ -247,12 +221,9 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
 }
 
 // FUNCTION: 0x000315c0
-// (f42b 54 -> MATCH: the result is first copied into a second CMatrix `t = *p` (four loads whose stores to t die
-// later, which pins the loads ascending and ahead of every multiply), the rows are scaled 3..0 into CVec4 values
-// with the by-value `operator*(float)` (not `*=` in place: 34) and written to m row by row at the end. History:
-// the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
-// Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
-// `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
+// Prepares a mesh for drawing: its light (the matrix from the source's nine coefficients, scaled by `scale`) goes to shader
+// constant 0x60, and the object's two vertex buffers are bound to streams 0 and 1.
+// The copy t and the rows scaled from the last to the first must stay.
 void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
 {
     CMatrix m;
@@ -273,8 +244,8 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *) geo + 0x54), 8);
 }
 
-// The lighting block 0x31690 fills: four of the graphics manager's words copied to +0x338 (the
-// game's g_modelBlurState, 0x004D6C90; the vehicle model TU sees its own view of it).
+// The block 0x31690 fills: four of the graphics manager's textures copied to +0x338 (g_modelBlurState, 0x004D6C90);
+// DrawPart takes a part's texture from it.
 struct SModelBlurLights
 {
     char  pad0[0x338];
@@ -302,9 +273,7 @@ void SetupModelBlur(SModelBlurLights *blurLights)
     blurLights->lights[3] = manager[0x40 / 4];
 }
 
-// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
-// its library name so that the whole-program link binds it (f41b / f41c: a plain `D3D_DestroyResource` stays
-// unresolved there, an opaque cdecl call).
+// 0x0034C750, from d3d8ltcg.lib; not in the XDK's headers. The name and the namespace must stay: the linker finds it by them.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // FUNCTION: 0x00031800
@@ -312,7 +281,7 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 // states back to the plain (untextured) defaults after the radial blur pass.
 void ResetBlurDeviceState()
 {
-    char *device = (char *)D3D__pDevice;    // 0x0035FB48 (b4x: the library's own name, one object)
+    char *device = (char *)D3D__pDevice;    // 0x0035FB48
     // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;
     // the decrement is tested in place to match the game's code).
     unsigned int *indexBuffer = *(unsigned int **)(device + 0xf98);
@@ -336,7 +305,6 @@ void ResetBlurDeviceState()
 // FUNCTION: 0x00031920
 // Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
 // graphics manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed.
-// (The two transposes are XGMatrixTranspose inlined from xgraphicsltcg.lib.)
 void SetBlurConstants(const CMatrix *view)
 {
     float viewMatrix[16];
@@ -353,9 +321,9 @@ void SetBlurConstants(const CMatrix *view)
 }
 
 extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
-void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (state=EAX, value=EDX; game/gameobj.cpp)
+void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (game/gameobj.cpp)
 
-// The tuning block the graphics manager points to at +0x370 (placeholder names).
+// The tuning block the graphics manager points to at +0x370.
 struct SBlurTuneTab
 {
     char  pad0[8];
@@ -365,17 +333,10 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C
 };
 
-// (esc107: 42 -> 32: the pass-mask test is `(part->mask & (unsigned)arg) & 0xFC` with no byte casts, so the mask
-// stays in AX from the `& 2` test (game `mov cl,al`); ours still does the AND in ECX/dword (game CL/byte; byte casts
-// on either side re-read the byte: 77-78). f.x/f.y = 1.0f before the if (58) fixes the XMM ties below but moves
-// the stores to the top; `float one`, one-expression f.w (56), f.z = d in the arms (73) are worse; best score 32)
-// FUNCTION: 0x00031ab0 (MATCH, l3b 21 -> 0: `r = part ? one / d : one / d` in both arms, a ternary with equal arms. h2f: 219 climber builds over statement order and expression forms, none under 21. regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42; esc298: f stored x, y, z in source order (the game's store order; the stack-slot row goes, 21 = 16 regalloc + 5 operand, all the 1.0/d/result XMM rotation: game one=XMM2, d=XMM1, result XMM0); tried: one-expression f.w (44), `one` declared before d (21), literal 1.0f instead of `one` (21); f5c: 35 more forms, the XMM rotation is insensitive to names and scopes: all 21: f.x/f.y/f.z stored at the end of each arm (shared or block-local one/d, literals, z first), one float shared by x and the f.w chain (function scope, declared first or last, e.w through it too), `r = one; r /= d; r *= 0.25f`, `d = one; d -= a`, a/b read into locals, w as a variable, d before one, join order z,x,y / y,x,z, literal 1.0f at the join; f.z alone stored in each arm 19 (not the game's store place, not kept); worse: `0.25f * (one / d) * b` 29, d computed after r 58, `d = a` with `f.z = one - d` at the join 38, f.x/f.y right after `one` 49, members only (`f.z = 1 - a; f.w = 1 / f.z * ..`) 68. Note: the game's env copy uses f's slot ([esp+0x10]), which the block scope reproduces)
-// f38m (21 holds, 14 more forms): the XMM picks read as source order one XMM1 (XMM0 holds x / the v copy), d XMM0,
-// r XMM2 in ours against r XMM0, d XMM1, one XMM2 in the game. Moving the v copy behind `one` / d / r / q / f.w
-// in both arms 32-65 (the copy takes XMM2 and its store moves; d still XMM0), `e.w = x` at six later places 21-46,
-// `one` before i 21, d before the v copy 37. What keeps XMM0 busy at d's definition in the game is open.
-// Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
-// (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
+// FUNCTION: 0x00031ab0
+// Draws one part of a mesh: binds its texture, picks the pixel shader and constants by the part's pass mask (arg = the pass
+// mask being drawn). Parts with a bit of 0x300 are drawn twice: first with the alpha part->f4 (probably the glass itself),
+// then with a reflection.
 void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
 {
     char *gm = (char *)gmObj;
@@ -416,7 +377,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
             one = 1.0f;
             d = one - tune->a[i];
-            float r = part ? one / d : one / d;     // matching: equal arms, only the XMM registers of one / d / r change
+            float r = part ? one / d : one / d;     // ONLY-MATCHING: equal arms, for the choice of registers
             float q = r * 0.25f;
             f.w = q * tune->b[i];
         } else {
@@ -434,7 +395,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
             one = 1.0f;
             d = one - tune->f68;
-            float r = part ? one / d : one / d;     // matching: as above
+            float r = part ? one / d : one / d;     // ONLY-MATCHING: as above
             float q = r * 0.25f;
             f.w = q * tune->f6c;
             e.w = g_k3A5600;
@@ -471,8 +432,8 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
 
 // FUNCTION: 0x00031e70
 // Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
-// first three rows go to vertex constants 0xA7.. (D3DDevice_SetVertexShaderConstant inlined from d3d8ltcg), then
-// constants 0xA4..0xA6 get an identity 3x4. view in EAX, matrixCount in ECX; the rest on the stack (ret 0x1C).
+// first three rows go to vertex constants 0xA7.., then constants 0xA4..0xA6 get an identity 3x4. (The library adds 0x60 to
+// the numbers below.)
 void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set,
                                     float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices)
 {
@@ -484,7 +445,7 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
     CVec4 palette[8 * 3];
     CVec4 transposed[4];
     for (int i = 0; i < matrixCount; i++) {
-        XGMatrixTranspose((XGMATRIX *)transposed, (const XGMATRIX *)&matrices[i]);       // xgraphicsltcg.lib, inlined by LTCG
+        XGMatrixTranspose((XGMATRIX *)transposed, (const XGMATRIX *)&matrices[i]);
         palette[i * 3 + 0].v = transposed[0].v;
         palette[i * 3 + 1].v = transposed[1].v;
         palette[i * 3 + 2].v = transposed[2].v;

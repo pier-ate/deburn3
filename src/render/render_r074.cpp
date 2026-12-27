@@ -1,5 +1,5 @@
-// render_r074: the game's source file of row 74 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x262120 on). Its function 0x3BA10 still stands in skids.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// Only the constants of the headers below, with their start-up functions (0x262120 on). In the game this is probably one file
+// with 0x3BA10, which stands in skids.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

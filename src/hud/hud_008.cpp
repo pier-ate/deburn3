@@ -1,4 +1,5 @@
-// HUD TU 98+ (config/tu_split.csv, 0x51c70-0x52ab0): the race-time widget. Only the small pieces are decompiled so far.
+// The HUD's race-time widget: the running time, and with a bar below it the next medal's time or the best time.
+// At the end the HUD manager's one-time set-up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +34,7 @@
 #include "core/textbank.h"
 #include "core/rdataconst.h"
 
-// The file's own constants, in the game's order (row 108 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename or move them alone.
 const float krTimeBarWidth    = 200.0f;
 const float krTimeRowGap      = 4.0f;
 const float krTimeTextInset   = 112.0f;
@@ -48,7 +49,7 @@ const float krTimeRowTop = krFirstTimeY + 15.0f;                        // 0x005
 const float krTimePanelBottom = krFirstTimeY + 47.0f;                   // 0x0054F8A8 90
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+// Where the code below has the same values, it must keep them as numbers.
 inline float UnplacedConstants108(float r) { return r * krTimeBarWidth + r * krHudPanelGap; }
 
 void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
@@ -62,12 +63,8 @@ extern int g_strikePipLayers[];         // 0x004608F0 (the HUD's icon textures, 
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051c70 ?Init@CTimeWidget@@QAE_NHHH_N0@Z
-// esc373 (204 -> MATCH): each bar is placed with the header CHudSprite::Place in hud_004/hud_007's form
-// (size/pos/pivot CVec2 locals by reference, `uv[1] = k19 / (grid * 32) * (27.0f / 200.0f)`): Place's by-ref
-// size goes through memory, so 200/27 are no longer hoisted into XMM6; 19.0 stays a local (a literal folds the
-// 0.135 multiply away); the icon table loop is `int i = 0; do ... while (++i < 3);` (a for loop is unrolled and
-// the table folded; a pointer loop compares unsigned, jb vs the game's jl); the t/60 block is Update 0x51FE0's
-// (tmp2 copy, separate result local, `else t = raw`).
+// Must stay: k19 as a local (as a number it is folded away), the icon loop as do / while (a for loop is unrolled), and tmp2,
+// a copy that makes the compiler work out raw / 60 twice, as in the game.
 // Creates the race-time widget: the time text, and with hasBar a label, an icon and the bar behind them.
 bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 {
@@ -130,7 +127,9 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 }
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
-// FUNCTION: 0x00051fe0 ?Update@CTimeWidget@@UAEXM@Z (esc674 MATCH 26 -> 0, harness only: the driver called this vtable-only function directly; reached through a volatile object pointer (virtual dispatch) EDI is saved around the idiv as in the game; history: esc599: the tight EDI push/pop around the idiv did not follow a forceinline Round/Centi helper (local struct), a block around the % 100 or FormatRaceTime's mins-first form (all 26); same un-CSE'd t/60 conversion as 0x52620 (game recomputes it; constants held in XMM3/XMM4); field layout and tail jmp match; tried: the 0x52620 variants only; esc371: 82 -> 49 with FormatRaceTime's `float tmp2 = t` copy for the second (int)(t/60) (un-CSEs it, 1/60 and 60 hoisted into XMM3/XMM4), 49 -> 26 with a separate result `t` (raw stays in XMM1, `else t = raw;` = the game's jmp over movaps xmm0,xmm1); left: EDI saved at entry for the whole function where the game pushes/pops it around the idiv only (as FormatRaceTime does); `||` test with the arms swapped: no change)
+// FUNCTION: 0x00051fe0 ?Update@CTimeWidget@@UAEXM@Z
+// Shows the racer's time, rounded to hundredths, when it has changed. After a new lap has begun the old, larger time stays
+// for krTimeHoldSeconds.
 void CTimeWidget::Update(float dt)
 {
     CTimeRacer *r = m_racer;
@@ -151,7 +150,7 @@ void CTimeWidget::Update(float dt)
         ShowRaceTime(this, t);
 }
 
-// The race-time widget's racer and widget seen through the fields 0x521F0 reads (placeholder views).
+// The race-time widget's racer and widget seen through the fields 0x521F0 reads.
 struct SRaceTimeRacer
 {
     char   pad00[0x3C];
@@ -178,11 +177,8 @@ struct SRaceTimeView
 
 
 // FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z
-// M33: the "schedule" difference was the harness SetText stand-in: it left text/pivot on the stack (pushed early, before the
-// colour copy). With text=EAX and pivot=ECX (first statement `(int)text << (int)pivot`) the function MATCHes.
-// Shows a time (the widget on the stack, the time in XMM0): formats it into the widget's text at +0x40, lays
-// that text out in the first sprite beside the bar and, with a bar, refreshes the countdown cues.
-// (A real function with its own prologue; tools/falsestarts.py had folded it into CTimeWidget::Update 0x51FE0.)
+// Shows a time: formats it into the widget's text at +0x40, lays that text out in the first sprite beside the bar and, with
+// a second bar, refreshes that one.
 void __stdcall ShowRaceTime(CTimeWidget *w, float time)
 {
     w->m_shown = time;
@@ -201,8 +197,7 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
         UpdateRaceTimeView((SRaceTimeView *)w);
 }
 
-// esc683: the two cues through inline candidates. UpdateRaceTimeView is an aligned frame; its direct calls took
-// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+// The two sounds. Must stay wrappers: direct calls from UpdateRaceTimeView change how FindSound 0x1C9E50 takes its argument.
 static __forceinline void RaceTimeMarkTick(float left)
 {
     g_sfx.PlayCountdownTick5(left);
@@ -213,12 +208,10 @@ static __forceinline void RaceTimeMarkCue()
 }
 void __stdcall FormatRaceTime(float time, UTF16 *dst);
 
-// FUNCTION: 0x000521f0 (NONMATCHING h5h 144 -> 14: `mins` is an int local and the time is rebuilt in steps (`lap = mins; lap *= 60; lap += secs;
-// lap += cs * 0.01`), which also ends a scratch-register rotation through three later calls; `uv0` declared right after `uv1`
-// (the 0.5 / 1.0 loads), pos.y between two statements. 0 in a scratch build with the SetText 0xF68E0 parameter order of
-// docs/research/batches/h5h (merge item). Older: best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only; esc520 266 -> 191: m_d4 stores the marks POINTER (behaviour fix), `int i = 3; while (i--)` mark loop, busy test flattened to `if (state < busy || ..) {..} if (state == 4) state = 0;`, the CgsID read as one 64-bit field, FormatRaceTime's tmp2 form; entry to +0x101 matches. Left: frame 0x74 vs 0x54 (the SetText/SetImage locals share slots in the game), the lap sum order (source order of the final add made no difference), `pos.x - 2.0f` for x: 208; f13c 191 -> 144: the tail re-read from the game (BEHAVIOUR FIXES: the label's pos is (0, y) with the time text's y, not (0, 0); the icon's pos is (0, 13.5) and its pivot (0, 0.5), not (0, 0) / (0.5, 0.5)); colour/pivot/pos in blocks so the SetImage arm's locals share their slots (frame 0x54 as the game: uv1 on pos, size on pivot, the icon pivot on colour, white on the Lerp temporary), y kept in a local (the game spills it at +0x30 and re-stores pos.y from it), white stored x..w. Left: (a) the lap sum: the game truncates the minutes (`mulss xmm1,xmm3; cvttss2si edx`) and converts them back BEFORE the idiv and accumulates in XMM1; ours after it via XMM0; six forms all compile to the same code (int mins / float mins / `whole` local before or after cs, `lap = ..; lap += cs * 0.01f`, the tmp2 copy on the other conversion, cs inline); (b) one EAX/ECX/EDX rotation through all three calls (game: lea -> EAX, sprite -> EDX, state -> ECX; ours ECX / EAX / EDX), unchanged by direct ((CFeSprite *)spr) calls; (c) store order of y / pos.x and of the SetImage arm's zeros (game: one XMM1 zero stored last). Argument-list temporaries (TempVec2, esc535) 196: the frame grows again)
-// Refreshes the time widget: plays the countdown cues as the shown time passes its marks and
-// formats the best time next to the label (a clock icon when no time is shown).
+// FUNCTION: 0x000521f0
+// Refreshes the second bar. While the shown time can still reach one of the three marks (medal times), it shows that mark
+// with its icon and plays the sounds as the time comes near and passes it; otherwise the best time with its label.
+// Must stay: the blocks around the locals (they share stack slots), and the lap time put together in four steps.
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
 {
     SRaceTimeRacer *r = w->racer;
@@ -251,13 +244,13 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         showText = false;
     } else {
         float best = NO_TIME;
-        // f0c/f10 are the track's CgsID, read as one 64-bit value (pushed hi, lo).
+        // The track's CgsID, read as one 64-bit value.
         char *rec = (char *)&g_progress + FindTrackIndex(*(CgsID *)&g_raceState.f0c) * 0x230;
         if (rec)
             best = *(float *)(rec + 0x18);
         float lap = r->best;
         if (lap != NO_TIME && lap != 0.0f) {
-            // FormatRaceTime's form (0x51FE0): the copy un-CSEs the second (int)(lap / 60).
+            // Rounded to hundredths, as in Update; tmp2 must stay.
             float tmp2 = lap;
             float rest = lap - ((int)(lap * (1.0f / 60.0f)) * 60.0f);
             int   secs = (int)rest;
@@ -307,6 +300,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
 }
 
 // FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z
+// "mm:ss:hh"; zeros when there is no time. tmp2 must stay, see Init.
 void __stdcall FormatRaceTime(float time, UTF16 *dst)
 {
     char buf[32];
@@ -382,11 +376,9 @@ extern class CB3HUDLap g_buttonWidget;  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];
-extern char  g_hudViewBlock0[0x1880], g_hudViewBlock1[0x1880];      // (b7x) defined at the end of this file
+extern char  g_hudViewBlock0[0x1880], g_hudViewBlock1[0x1880];      // defined at the end of this file
 
-// g21 (esc44 wrapper): Construct holds CVec4 locals (`and esp,-16`, as the game), which takes EBX away as a
-// parameter register from everything it calls directly; the game's CPool::Init 0x1BEF30 below InitSpriteView
-// keeps EBX, so the call was not made from the aligned body itself.
+// Must stay a wrapper: a direct call from Construct changes how CPool::Init 0x1BEF30 takes its arguments.
 static __forceinline void InitHudSpriteView(CSpriteView *view, void *mem)
 {
     InitSpriteView(0x2F, 0x1880, view, 0x12, 0x12, mem);
@@ -413,9 +405,8 @@ static __forceinline CVec4 HudColour(float x, float y, float z, float w)
 }
 
 // FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ
-// h17d: 12 in the whole-program link (`xor eax,eax; push esi` before the +0x170 / +0x174 stores), cause open: not
-// reproduced by ~19 stand-in variants nor by the real InitSpriteView / InitPoolView2D / CPool::Init bodies.
-// (h14d 16 -> MATCH: every colour through an inlined by-value colour function. Before: esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter; f5c 31 -> 16: the two pairs are two `rectMin.Set(0, 0)` calls (CVec2::Set keeps both pairs AND bases the loop pointer at rectMin.y; two CVec2* locals to rectMin do the same; `= CVec2(0, 0)` twice 173, i++ between the pairs 196). Left (16): only the operator* scale slot store in the white / colourMid blocks, scheduled before v.z / v.w in the game; insensitive to source order: s before v, s between y and z, `v * (1.0f / 255.0f)` all 16; `v *= s; white = v` 36, `white = v; white *= s` 33, w..x store order 17; f38j: only the white and colourMid blocks differ, colourLo already has the game's w, s, x, y, z order; s assigned once / dropped per block / before the vector, and a Colour255(r, g, b, a) inline helper: all 16; all 23 other component orders of each of the two blocks 15-18+ (white with w first or second 15), w first in all six 33)
+// Sets the manager up once, at the start of the game: every widget gets its owner, both players their sprite views, and the
+// HUD its colours.
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
@@ -480,8 +471,7 @@ void CB3HUDManager::Construct()
         players[i].widgets = 0;
         players[i].m_64 = 0;
         InitHudSpriteView((CSpriteView *)&players[i].view, g_hudViewMem[i]);
-        // The game stores rectMin twice and never sets rectMax (two CVec2::Set calls keep both store
-        // pairs and base the loop pointer at rectMin.y, as the game; plain member pairs fold into one).
+        // The game sets rectMin twice and never rectMax: surely a slip.
         players[i].rectMin.Set(0.0f, 0.0f);
         players[i].rectMin.Set(0.0f, 0.0f);
         i++;

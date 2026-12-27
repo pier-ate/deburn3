@@ -1,6 +1,7 @@
 """How readable the sources are: a map of every file under src/ and include/, coloured by the number of lines that a reader would stumble over.
 
-usage: python tools/qualitymap.py                     write docs/images/quality.svg and build/reports/quality.tsv, print the sums
+usage: python tools/qualitymap.py                     write docs/images/quality.svg and build/reports/quality.tsv, print the sums;
+                                                      reads the files as staged (git add first), not other work in the tree
        python tools/qualitymap.py --show FILE ..      the flagged lines of files
        python tools/qualitymap.py --against REV       files with more flagged lines than at REV, per check (exit code 1 if there are any)
 
@@ -53,9 +54,19 @@ def flags(path, text):
     return out
 
 
-def paths():
-    r = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "src", "include"], capture_output=True, encoding="utf-8", timeout=60, check=True)
-    return sorted(p for p in r.stdout.split("\n") if p.endswith((".cpp", ".c", ".h")) and os.path.exists(p))
+def staged():
+    """[(path, text)] of the sources as git add has them: the map belongs to a commit, and others may be editing the same tree"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run(["git", "ls-files", "src", "include"], capture_output=True, encoding="utf-8", timeout=60, check=True, cwd=root)
+    ps = sorted(p for p in r.stdout.split("\n") if p.endswith((".cpp", ".c", ".h")))
+    data = subprocess.run(["git", "cat-file", "--batch"], input="".join(f":{p}\n" for p in ps).encode(), capture_output=True, timeout=120, check=True, cwd=root).stdout
+    out, i = [], 0
+    for p in ps:
+        j = data.index(b"\n", i)
+        n = int(data[i:j].split()[-1])
+        out.append((p, data[j + 1:j + 1 + n].decode("utf-8", "replace").replace("\r\n", "\n")))
+        i = j + n + 2
+    return out
 
 
 def read(p):
@@ -152,8 +163,8 @@ def main():
         print(f"{more} files have more flagged lines than at {args[1]}")
         return 1 if more else 0
     rows = []
-    for p in paths():
-        f = flags(p, read(p))
+    for p, text in staged():
+        f = flags(p, text)
         rows.append((p, {k: len(v) for k, v in f.items()}, len(set().union(*map(set, f.values())))))
     draw(rows)
     os.makedirs(os.path.dirname(TSV), exist_ok=True)

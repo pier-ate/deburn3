@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1216" width="1100" height="1216" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1216" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
 <text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-27</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,261 source files and headers. In 257 of them (20%) none of five text checks finds a line to improve.</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,261 source files and headers. In 258 of them (20%) none of five text checks finds a line to improve.</text>
 <rect x="33" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">50%</text>
@@ -26,8 +26,8 @@
 <text x="674.5999999999999" y="192" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a number</text>
 <rect x="870" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="883.8" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Work notes</text>
-<text x="883.8" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">35%</text>
-<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">823 files to do</text>
+<text x="883.8" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">40%</text>
+<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">752 files to do</text>
 <text x="883.8" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="33" y="222" width="12" height="12" rx="2" fill="#4f9cf0"/>
 <text x="52" y="232" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">nothing found</text>
@@ -646,7 +646,7 @@
 <rect x="760" y="360" width="11" height="11" rx="2" fill="#8a93a3"><title>src/cg1/valuedb/valuedb_001.cpp: 1 file name</title></rect>
 <rect x="732" y="398" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="422" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Rendering</text>
-<text x="1053.0" y="422" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">3 of 66 clear</text>
+<text x="1053.0" y="422" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">4 of 66 clear</text>
 <rect x="746" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>include/render/bitmapfonts.h: 1 work notes</title></rect>
 <rect x="760" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>include/render/boostparticles.h: 1 work notes</title></rect>
 <rect x="774" y="434" width="11" height="11" rx="2" fill="#d9a13b"><title>include/render/boostwidget.h: 12 members, 1 work notes</title></rect>
@@ -667,52 +667,52 @@
 <rect x="984" y="434" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/render/trailcamhist.h: nothing found</title></rect>
 <rect x="998" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>include/render/trails.h: 4 work notes</title></rect>
 <rect x="1012" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>include/render/water.h: 1 work notes</title></rect>
-<rect x="1026" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/C_vt_003AA0E0.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="1040" y="434" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/C_vt_003AB368.cpp: 1 file name, 7 names, 116 members, 1 raw offsets, 68 work notes</title></rect>
-<rect x="746" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/eatrax.cpp: 6 work notes</title></rect>
-<rect x="760" y="448" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/graphicsmgr.cpp: 76 names, 3 members, 8 work notes</title></rect>
-<rect x="774" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/radialblur.cpp: 1 names, 27 raw offsets, 11 work notes</title></rect>
-<rect x="788" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_004.cpp: 1 file name, 8 raw offsets, 16 work notes</title></rect>
-<rect x="802" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_005.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="816" y="448" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/render_006.cpp: 1 file name, 21 names, 1 members, 17 raw offsets, 45 work notes</title></rect>
-<rect x="830" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_007.cpp: 1 file name, 5 names, 38 work notes</title></rect>
-<rect x="844" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_008.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="858" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_009.cpp: 1 file name, 6 names, 2 members, 3 raw offsets, 12 work notes</title></rect>
-<rect x="872" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_010.cpp: 1 file name, 1 raw offsets, 9 work notes</title></rect>
+<rect x="1026" y="434" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/C_vt_003AA0E0.cpp: 1 file name</title></rect>
+<rect x="1040" y="434" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/C_vt_003AB368.cpp: 1 file name, 7 names, 116 members, 1 raw offsets</title></rect>
+<rect x="746" y="448" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/eatrax.cpp: nothing found</title></rect>
+<rect x="760" y="448" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/graphicsmgr.cpp: 76 names, 3 members</title></rect>
+<rect x="774" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/radialblur.cpp: 1 names, 27 raw offsets, 1 work notes</title></rect>
+<rect x="788" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_004.cpp: 1 file name, 8 raw offsets, 1 work notes</title></rect>
+<rect x="802" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_005.cpp: 1 file name, 1 work notes</title></rect>
+<rect x="816" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_006.cpp: 1 file name, 21 names, 1 members, 17 raw offsets, 2 work notes</title></rect>
+<rect x="830" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_007.cpp: 1 file name, 5 names, 1 work notes</title></rect>
+<rect x="844" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_008.cpp: 1 file name</title></rect>
+<rect x="858" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_009.cpp: 1 file name, 6 names, 2 members, 3 raw offsets, 1 work notes</title></rect>
+<rect x="872" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_010.cpp: 1 file name, 1 raw offsets</title></rect>
 <rect x="886" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_011.cpp: 1 file name</title></rect>
-<rect x="900" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_012.cpp: 1 file name, 4 work notes</title></rect>
-<rect x="914" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_013.cpp: 1 file name, 5 work notes</title></rect>
-<rect x="928" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_014.cpp: 1 file name, 3 work notes</title></rect>
+<rect x="900" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_012.cpp: 1 file name, 1 work notes</title></rect>
+<rect x="914" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_013.cpp: 1 file name</title></rect>
+<rect x="928" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_014.cpp: 1 file name</title></rect>
 <rect x="942" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_015.cpp: 1 file name</title></rect>
-<rect x="956" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_016.cpp: 1 file name, 1 names, 3 members, 1 raw offsets, 4 work notes</title></rect>
+<rect x="956" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_016.cpp: 1 file name, 1 names, 3 members, 1 raw offsets</title></rect>
 <rect x="970" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_017.cpp: 1 file name</title></rect>
 <rect x="984" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_018.cpp: 1 file name</title></rect>
-<rect x="998" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_019.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="1012" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_020.cpp: 1 file name, 1 names, 7 work notes</title></rect>
-<rect x="1026" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_022.cpp: 1 file name, 1 raw offsets, 4 work notes</title></rect>
-<rect x="1040" y="448" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_023.cpp: 1 file name, 10 work notes</title></rect>
-<rect x="746" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_024.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="760" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_026.cpp: 1 file name, 4 work notes</title></rect>
-<rect x="774" y="462" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/render_r059.cpp: 1 file name, 9 names, 4 members, 48 raw offsets, 35 work notes</title></rect>
-<rect x="788" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r060.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="802" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r061.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="816" y="462" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/render_r062.cpp: 1 file name, 4 names, 1 raw offsets, 16 work notes</title></rect>
-<rect x="830" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r065.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="844" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r068.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="858" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r069.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="872" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r071.cpp: 1 file name, 1 names, 2 work notes</title></rect>
-<rect x="886" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r074.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="900" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r078.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="914" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r083.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="928" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r084.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="942" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r085.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="956" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r087.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="970" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r091.cpp: 1 file name, 1 names, 2 work notes</title></rect>
-<rect x="984" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r093.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="998" y="462" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/shadow.cpp: 4 names, 2 raw offsets, 7 work notes</title></rect>
-<rect x="1012" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/skids.cpp: 1 names, 2 members, 5 work notes</title></rect>
-<rect x="1026" y="462" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/sparks.cpp: 4 members, 19 work notes</title></rect>
-<rect x="1040" y="462" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/water.cpp: 3 names, 6 members, 51 raw offsets, 48 work notes</title></rect>
+<rect x="998" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_019.cpp: 1 file name</title></rect>
+<rect x="1012" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_020.cpp: 1 file name, 1 names</title></rect>
+<rect x="1026" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_022.cpp: 1 file name, 1 raw offsets, 1 work notes</title></rect>
+<rect x="1040" y="448" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_023.cpp: 1 file name</title></rect>
+<rect x="746" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_024.cpp: 1 file name</title></rect>
+<rect x="760" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_026.cpp: 1 file name, 1 work notes</title></rect>
+<rect x="774" y="462" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/render_r059.cpp: 1 file name, 9 names, 4 members, 48 raw offsets</title></rect>
+<rect x="788" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r060.cpp: 1 file name</title></rect>
+<rect x="802" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r061.cpp: 1 file name</title></rect>
+<rect x="816" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r062.cpp: 1 file name, 4 names, 1 raw offsets</title></rect>
+<rect x="830" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r065.cpp: 1 file name</title></rect>
+<rect x="844" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r068.cpp: 1 file name</title></rect>
+<rect x="858" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r069.cpp: 1 file name</title></rect>
+<rect x="872" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r071.cpp: 1 file name, 1 names</title></rect>
+<rect x="886" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r074.cpp: 1 file name</title></rect>
+<rect x="900" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r078.cpp: 1 file name</title></rect>
+<rect x="914" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r083.cpp: 1 file name</title></rect>
+<rect x="928" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r084.cpp: 1 file name</title></rect>
+<rect x="942" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r085.cpp: 1 file name</title></rect>
+<rect x="956" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r087.cpp: 1 file name</title></rect>
+<rect x="970" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r091.cpp: 1 file name, 1 names</title></rect>
+<rect x="984" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/render_r093.cpp: 1 file name</title></rect>
+<rect x="998" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/shadow.cpp: 4 names, 2 raw offsets</title></rect>
+<rect x="1012" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/skids.cpp: 1 names, 2 members, 1 work notes</title></rect>
+<rect x="1026" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/sparks.cpp: 4 members, 1 work notes</title></rect>
+<rect x="1040" y="462" width="11" height="11" rx="2" fill="#d9534f"><title>src/render/water.cpp: 3 names, 6 members, 51 raw offsets</title></rect>
 <rect x="382" y="426" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="450" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Core</text>
 <text x="703.6666666666666" y="450" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">30 of 58 clear</text>
@@ -911,33 +911,33 @@
 <rect x="620" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/camera/trackpointslot.h: 1 work notes</title></rect>
 <rect x="634" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/camera/trackscene.h: nothing found</title></rect>
 <rect x="648" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/camera/tracktables.h: nothing found</title></rect>
-<rect x="662" y="564" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A9384.cpp: 1 file name, 3 names, 6 members, 1 work notes</title></rect>
-<rect x="676" y="564" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A93BC.cpp: 1 file name, 3 names, 9 members, 8 work notes</title></rect>
-<rect x="690" y="564" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/C_vt_003A93D0.cpp: 1 file name, 10 names, 110 members, 1 raw offsets, 31 work notes</title></rect>
-<rect x="396" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A94FC.cpp: 1 file name, 7 names, 28 members, 13 work notes</title></rect>
-<rect x="410" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A975C.cpp: 1 file name, 10 names, 14 members, 5 work notes</title></rect>
-<rect x="424" y="578" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/C_vt_003A9AB8.cpp: 1 file name, 9 names, 51 members, 8 raw offsets, 20 work notes</title></rect>
-<rect x="438" y="578" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/C_vt_003A9C28.cpp: 1 file name, 13 names, 19 members, 1 raw offsets, 20 work notes</title></rect>
-<rect x="452" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003AA0C4.cpp: 1 file name, 8 names, 16 members, 4 raw offsets, 13 work notes</title></rect>
-<rect x="466" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003AA118.cpp: 1 file name, 7 names, 23 members, 9 work notes</title></rect>
-<rect x="480" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_001.cpp: 1 file name, 1 names, 3 work notes</title></rect>
-<rect x="494" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_002.cpp: 1 file name, 1 names, 3 work notes</title></rect>
-<rect x="508" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_003.cpp: 1 file name, 5 work notes</title></rect>
-<rect x="522" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_004.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="536" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_005.cpp: 1 file name, 1 names, 3 work notes</title></rect>
-<rect x="550" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_006.cpp: 1 file name, 2 names, 1 work notes</title></rect>
-<rect x="564" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_007.cpp: 1 file name, 1 raw offsets, 1 work notes</title></rect>
-<rect x="578" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_008.cpp: 1 file name, 5 work notes</title></rect>
+<rect x="662" y="564" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A9384.cpp: 1 file name, 3 names, 6 members</title></rect>
+<rect x="676" y="564" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A93BC.cpp: 1 file name, 3 names, 9 members, 1 work notes</title></rect>
+<rect x="690" y="564" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/C_vt_003A93D0.cpp: 1 file name, 10 names, 110 members, 1 raw offsets, 1 work notes</title></rect>
+<rect x="396" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A94FC.cpp: 1 file name, 7 names, 28 members</title></rect>
+<rect x="410" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A975C.cpp: 1 file name, 10 names, 14 members</title></rect>
+<rect x="424" y="578" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/C_vt_003A9AB8.cpp: 1 file name, 9 names, 51 members, 8 raw offsets, 2 work notes</title></rect>
+<rect x="438" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003A9C28.cpp: 1 file name, 13 names, 19 members, 1 raw offsets</title></rect>
+<rect x="452" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003AA0C4.cpp: 1 file name, 8 names, 16 members, 4 raw offsets, 1 work notes</title></rect>
+<rect x="466" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/C_vt_003AA118.cpp: 1 file name, 7 names, 23 members, 1 work notes</title></rect>
+<rect x="480" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_001.cpp: 1 file name, 1 names, 1 work notes</title></rect>
+<rect x="494" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_002.cpp: 1 file name, 1 names</title></rect>
+<rect x="508" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_003.cpp: 1 file name</title></rect>
+<rect x="522" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_004.cpp: 1 file name</title></rect>
+<rect x="536" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_005.cpp: 1 file name, 1 names</title></rect>
+<rect x="550" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_006.cpp: 1 file name, 2 names</title></rect>
+<rect x="564" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_007.cpp: 1 file name, 1 raw offsets</title></rect>
+<rect x="578" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_008.cpp: 1 file name</title></rect>
 <rect x="592" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_009.cpp: 1 file name</title></rect>
 <rect x="606" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_010.cpp: 1 file name, 3 names</title></rect>
-<rect x="620" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_011.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="634" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r419.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="648" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r425.cpp: 1 file name, 2 names, 2 work notes</title></rect>
-<rect x="662" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/camera/camera_r439.cpp: 1 file name, 7 names, 1 raw offsets, 2 work notes</title></rect>
-<rect x="676" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r444.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="690" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r445.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="396" y="592" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/cameratuning.cpp: 18 names, 38 members, 1 raw offsets, 45 work notes</title></rect>
-<rect x="410" y="592" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/players.cpp: 13 names, 75 members, 5 raw offsets, 20 work notes</title></rect>
+<rect x="620" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_011.cpp: 1 file name</title></rect>
+<rect x="634" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r419.cpp: 1 file name</title></rect>
+<rect x="648" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r425.cpp: 1 file name, 2 names</title></rect>
+<rect x="662" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r439.cpp: 1 file name, 7 names, 1 raw offsets</title></rect>
+<rect x="676" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r444.cpp: 1 file name</title></rect>
+<rect x="690" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/camera/camera_r445.cpp: 1 file name</title></rect>
+<rect x="396" y="592" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/cameratuning.cpp: 18 names, 38 members, 1 raw offsets</title></rect>
+<rect x="410" y="592" width="11" height="11" rx="2" fill="#d9534f"><title>src/camera/players.cpp: 13 names, 75 members, 5 raw offsets</title></rect>
 <rect x="732" y="602" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="626" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Vehicles</text>
 <text x="1053.0" y="626" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">2 of 45 clear</text>
@@ -1010,28 +1010,28 @@
 <rect x="299" y="662" width="11" height="11" rx="2" fill="#d9a13b"><title>include/hud/strikeout.h: 1 names, 12 members, 2 work notes</title></rect>
 <rect x="313" y="662" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/hud/timerwidget.h: nothing found</title></rect>
 <rect x="327" y="662" width="11" height="11" rx="2" fill="#d9a13b"><title>include/hud/timewidget.h: 10 members</title></rect>
-<rect x="341" y="662" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB32C.cpp: 1 file name, 3 names, 4 members, 5 raw offsets, 19 work notes</title></rect>
-<rect x="47" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB374.cpp: 1 file name, 2 names, 13 work notes</title></rect>
-<rect x="61" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB38C.cpp: 1 file name, 1 names, 6 members, 3 raw offsets, 12 work notes</title></rect>
-<rect x="75" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB3B0.cpp: 1 file name, 2 raw offsets, 15 work notes</title></rect>
-<rect x="89" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/awards.cpp: 3 names, 9 work notes</title></rect>
-<rect x="103" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_001.cpp: 1 file name, 7 work notes</title></rect>
-<rect x="117" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hud_002.cpp: 1 file name, 2 members, 1 raw offsets, 6 work notes</title></rect>
-<rect x="131" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hud_003.cpp: 1 file name, 13 work notes</title></rect>
-<rect x="145" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_004.cpp: 1 file name, 2 work notes</title></rect>
-<rect x="159" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_005.cpp: 1 file name, 1 members, 3 work notes</title></rect>
-<rect x="173" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_006.cpp: 1 file name, 5 work notes</title></rect>
-<rect x="187" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_007.cpp: 1 file name, 2 names, 2 work notes</title></rect>
-<rect x="201" y="676" width="11" height="11" rx="2" fill="#d9534f"><title>src/hud/hud_008.cpp: 1 file name, 86 names, 32 members, 1 raw offsets, 13 work notes</title></rect>
-<rect x="215" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hud_009.cpp: 1 file name, 9 names, 16 members, 1 raw offsets, 21 work notes</title></rect>
-<rect x="229" y="676" width="11" height="11" rx="2" fill="#d9534f"><title>src/hud/hud_012.cpp: 1 file name, 10 names, 95 members, 4 raw offsets, 56 work notes</title></rect>
-<rect x="243" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hud_013.cpp: 1 file name, 6 names, 1 raw offsets, 14 work notes</title></rect>
-<rect x="257" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_014.cpp: 1 file name, 2 names, 3 work notes</title></rect>
-<rect x="271" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_016.cpp: 1 file name, 3 work notes</title></rect>
-<rect x="285" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_r117.cpp: 1 file name, 1 names, 2 members, 1 work notes</title></rect>
-<rect x="299" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_r119.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="313" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hudsigns.cpp: 1 names, 1 members, 8 work notes</title></rect>
-<rect x="327" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/strikeout.cpp: 2 names, 6 members, 38 work notes</title></rect>
+<rect x="341" y="662" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB32C.cpp: 1 file name, 3 names, 4 members, 5 raw offsets</title></rect>
+<rect x="47" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/C_vt_003AB374.cpp: 1 file name, 2 names</title></rect>
+<rect x="61" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/C_vt_003AB38C.cpp: 1 file name, 1 names, 6 members, 3 raw offsets</title></rect>
+<rect x="75" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/C_vt_003AB3B0.cpp: 1 file name, 2 raw offsets</title></rect>
+<rect x="89" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/awards.cpp: 3 names</title></rect>
+<rect x="103" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_001.cpp: 1 file name</title></rect>
+<rect x="117" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_002.cpp: 1 file name, 2 members, 1 raw offsets</title></rect>
+<rect x="131" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_003.cpp: 1 file name</title></rect>
+<rect x="145" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_004.cpp: 1 file name</title></rect>
+<rect x="159" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_005.cpp: 1 file name, 1 members</title></rect>
+<rect x="173" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_006.cpp: 1 file name</title></rect>
+<rect x="187" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_007.cpp: 1 file name, 2 names, 1 work notes</title></rect>
+<rect x="201" y="676" width="11" height="11" rx="2" fill="#d9534f"><title>src/hud/hud_008.cpp: 1 file name, 86 names, 32 members, 1 raw offsets, 1 work notes</title></rect>
+<rect x="215" y="676" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/hud_009.cpp: 1 file name, 9 names, 16 members, 1 raw offsets, 2 work notes</title></rect>
+<rect x="229" y="676" width="11" height="11" rx="2" fill="#d9534f"><title>src/hud/hud_012.cpp: 1 file name, 10 names, 95 members, 4 raw offsets, 1 work notes</title></rect>
+<rect x="243" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_013.cpp: 1 file name, 6 names, 1 raw offsets</title></rect>
+<rect x="257" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_014.cpp: 1 file name, 2 names</title></rect>
+<rect x="271" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_016.cpp: 1 file name</title></rect>
+<rect x="285" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_r117.cpp: 1 file name, 1 names, 2 members</title></rect>
+<rect x="299" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hud_r119.cpp: 1 file name</title></rect>
+<rect x="313" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/hudsigns.cpp: 1 names, 1 members, 1 work notes</title></rect>
+<rect x="327" y="676" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/strikeout.cpp: 2 names, 6 members</title></rect>
 <rect x="382" y="630" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="654" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">World</text>
 <text x="703.6666666666666" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">2 of 39 clear</text>
@@ -1338,12 +1338,12 @@
 <rect x="746" y="990" width="11" height="11" rx="2" fill="#d9a13b"><title>include/fx/breakerstate.h: 6 names, 5 members, 1 work notes</title></rect>
 <rect x="760" y="990" width="11" height="11" rx="2" fill="#d9a13b"><title>include/fx/fxtypes.h: 2 names, 27 members, 4 work notes</title></rect>
 <rect x="774" y="990" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/fx/racertags.h: nothing found</title></rect>
-<rect x="788" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/C_vt_003B122C.cpp: 1 file name, 23 names, 21 members, 12 raw offsets, 7 work notes</title></rect>
-<rect x="802" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/fx_001.cpp: 1 file name, 15 names, 48 members, 3 raw offsets, 16 work notes</title></rect>
-<rect x="816" y="990" width="11" height="11" rx="2" fill="#8a93a3"><title>src/fx/fx_002.cpp: 1 file name, 5 names, 1 raw offsets, 2 work notes</title></rect>
-<rect x="830" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/fx_r477.cpp: 1 file name, 27 names, 13 members, 33 raw offsets, 19 work notes</title></rect>
-<rect x="844" y="990" width="11" height="11" rx="2" fill="#8a93a3"><title>src/fx/fx_r478.cpp: 1 file name, 1 work notes</title></rect>
-<rect x="858" y="990" width="11" height="11" rx="2" fill="#d9a13b"><title>src/fx/fx_r479.cpp: 1 file name, 5 names, 11 members, 4 work notes</title></rect>
+<rect x="788" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/C_vt_003B122C.cpp: 1 file name, 23 names, 21 members, 12 raw offsets, 1 work notes</title></rect>
+<rect x="802" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/fx_001.cpp: 1 file name, 15 names, 48 members, 3 raw offsets, 2 work notes</title></rect>
+<rect x="816" y="990" width="11" height="11" rx="2" fill="#8a93a3"><title>src/fx/fx_002.cpp: 1 file name, 5 names, 1 raw offsets</title></rect>
+<rect x="830" y="990" width="11" height="11" rx="2" fill="#d9534f"><title>src/fx/fx_r477.cpp: 1 file name, 27 names, 13 members, 33 raw offsets</title></rect>
+<rect x="844" y="990" width="11" height="11" rx="2" fill="#8a93a3"><title>src/fx/fx_r478.cpp: 1 file name</title></rect>
+<rect x="858" y="990" width="11" height="11" rx="2" fill="#d9a13b"><title>src/fx/fx_r479.cpp: 1 file name, 5 names, 11 members</title></rect>
 <rect x="33" y="1024" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="1048" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Traffic</text>
 <text x="354.3333333333333" y="1048" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">0 of 7 clear</text>

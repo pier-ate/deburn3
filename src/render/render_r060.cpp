@@ -1,5 +1,4 @@
-// render_r060: the game's source file of row 60 of config/xcu/header_profiles.csv, so far only its header constants (q37x). Its function 0x300A0 still stands in
-// radialblur.cpp (config/xcu/row_functions.csv).
+// Only the constants of the headers below. In the game this is one file with 0x300A0, which stands in radialblur.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

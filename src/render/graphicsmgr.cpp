@@ -1,4 +1,3 @@
-// graphicsmgr (config/tu_split.csv tu 75, 0x3C8A0-0x3D9E0, .CRT$XCU segment 69).
 // CGraphicsManager (include/render/graphicsmgr.h): RenderWare/D3D start-up, shaders and the
 // manager's own render targets.
 #include "core/consts/barrier.h"
@@ -37,10 +36,9 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include "render/bitmapfonts.h"         // g_fontGlobal, g_fontSmall, g_fontHead
 #include <math.h>
 
-// The file's own constants, in the game's order (row 77 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 
-// The vertex shader declarations Construct passes to D3D: an array ends with 0xFFFFFFFF. (q14x: from shaderdata.cpp; the game has them here,
-// between two of the file's own numbers.)
+// The vertex shader declarations Construct passes to D3D: an array ends with 0xFFFFFFFF.
 const DWORD g_vsDecl387558[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x00387558
 const DWORD g_vsDecl38756C[8] = {                        // 0x0038756C
     0x20000000, 0x40320000, 0x40160002, 0x40220009, 0x20000001, 0x40250004, 0x40440005, 0xFFFFFFFF,
@@ -97,12 +95,11 @@ void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h
 extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 
-// Vertex shader microcode and pixel shader definitions, and what stands behind them in .data (q31x: not const, and in this file: they lie
-// between the data of skids.cpp and hud_008.cpp).
+// Vertex shader microcode and pixel shader definitions, and what stands behind them in memory.
 #include "shaderdata.inc"
-unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (q27x: nothing reads it)
+unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (nothing reads it)
 float g_3EAD58 = -1.0f;                                  // 0x003EAD58
-float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (q27x: nothing reads it)
+float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (nothing reads it)
 unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, render_r059.cpp)
     0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
     0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
@@ -127,16 +124,14 @@ static __forceinline void FixupInline(CPackedTable *t)
 {
     t->m_entries = (SPackedEntry *)((char *)t->m_entries + (int)t);
     for (int i = 0; i < t->m_count; i++) {
-        const int &k = i;       // gives the third image's register loop its [entries + offset] order (0x3CB23)
+        const int &k = i;       // ONLY-MATCHING: index through a reference
         t->m_entries[k].m_data += (int)t;
     }
 }
 
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
-// The game calls Fixup out of line for the first image and expands it for the other two, so there are two helpers. (q36x) They take the
-// words by value: a reference to a font takes its address, and InitBlurEffects 0x2EF90 then no longer moves its loads over stores in the
-// whole-program link. The order inside `[entries + offset]` follows the numbers of the address temporaries: it needs the null test inside
-// the helper (only the small font has one), the `const &` on `copy` and the second `const int &k`.
+// The game calls Fixup for the first image and expands it for the other two, so there are two helpers. Must stay: the font's fields
+// passed by value, the null test inside the helper (only the small font has one), `copy` and `k` as references to const.
 static __forceinline void CopyFirstResourceImage(CTexDict *dict, unsigned size, char *&dst)
 {
     CPackedTable *src = (CPackedTable *)dict;
@@ -172,12 +167,7 @@ static __forceinline void CopyResourceImage(CTexDict *dict, unsigned size, char 
 #define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
 void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 
-// FUNCTION: 0x0003c8a0 (MATCH, m3b 1 -> 0: FixupInline indexes through a `const int &`; the last row was in the loop AFTER it. i4b 696 -> 1: the masked video flags are used once more after the widescreen test, by something that
-//   leaves no code: OpenRenderWare takes them as parameters it never reads. That gives the game's `movzx eax,al; and eax,1;
-//   cmp eax,1; sete al`, keeps the 1 as a register constant from the top of the function, and with that `this` wins EBX and
-//   arrives in EAX (ours had it on the stack). The first image has its own helper that calls Fixup, the raster store comes
-//   before `target`, CreateFromRasters is the real body in the harness. Older attempts:
-//   docs/research/batches/w35.md, h11b.md.)
+// FUNCTION: 0x0003c8a0
 // Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
@@ -265,7 +255,7 @@ void CGraphicsManager::Construct()
     target->m_90 = 1.0f;
 
     for (int i = 0; i < 256; i++) {
-        // math.h's inline powf: the exponent is (double)0.95f (.rdata 0x3B20F8 = 0.949999988), not 0.95 (f25a)
+        // must stay powf: the game's exponent is (double)0.95f (0x3B20F8 = 0.949999988), not 0.95
         BYTE v = (BYTE)(int)(powf(i * (1.0f / 255.0f), krGammaPower) * 255.0f);
         g_gammaRamp.red[i] = v;
         g_gammaRamp.green[i] = v;
@@ -357,7 +347,7 @@ struct RwXbStartParams
     RwXbVideoMode *mode;
 };
 
-// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXHH@Z (MATCH: PAL_60Hz set keeps 60 Hz, and the PAL arms share one
+// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXHH@Z
 // Brings RenderWare up in the video mode the console is set to (PAL50/PAL60/NTSC, 480p HDTV,
 // widescreen), then clears and swaps the first two frames to blank the screen.
 // Neither parameter is read (the flags are read again below); 0x3C8A0's code shows that something uses them.
@@ -428,7 +418,7 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
 // FUNCTION: 0x0003d890
 // Creates the manager's off-screen targets: the tiled 640x480 target and three reduced linear
 // ones, then four R5G6B5 textures (256, 128, 64, 32) with their level-0 surfaces as render
-// targets (the out-pointer D3D8 API; d3d8ltcg.lib's CreateTexture / GetSurfaceLevel are inlined here).
+// targets.
 void __stdcall CreateBlurTargets(CGraphicsManager *gm)
 {
     CreateTiledSurface(2, (D3DSurface *)gm->m_blurSurfaces[0], 640, 480, D3DFMT_LIN_A8R8G8B8);

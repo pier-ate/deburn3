@@ -1,5 +1,4 @@
-// render_r068: the game's source file of row 68 of config/xcu/header_profiles.csv, so far only its constants (q37x). Its function 0x35EA0 still stands in
-// render_007.cpp (config/xcu/row_functions.csv, evidence low).
+// Constants only. In the game this is probably one file with 0x35EA0, which stands in render_007.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"

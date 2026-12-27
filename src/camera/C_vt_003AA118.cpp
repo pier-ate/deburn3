@@ -1,5 +1,5 @@
-// A player-flow blend object (config/tu_split.csv tu 443, 0x15B670-0x15BD10, vtable 0x3AA118).
-// Placeholder names.
+// Shakes and sways the camera (vtable 0x3AA118): each mode adds up some decaying sine waves and turns and shifts the pose of
+// the current camera by them.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -57,7 +57,7 @@ bool C_vt_003AA118::Begin(float t)
         m_to = 1.0f;
         break;
     case 1:
-        m_from = g_blendWaves[2].m_duration;            // q31x: these two were globals of their own at the fields' addresses
+        m_from = g_blendWaves[2].m_duration;            // the shake ends with its longest wave
         m_to = 1.0f;
         break;
     case 2:
@@ -73,24 +73,11 @@ bool C_vt_003AA118::Begin(float t)
 }
 
 // FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@
-// History (f9b 57 -> MATCH; stuck at 57 through esc530). Four levers, each needed:
-// (1) the pose product through a named `CMatrix r = m * q; q = r;` like the three turns: the result is read
-//     from its stack temporary, not through EAX (57 -> 45);
-// (2) the angle products rx, ry, rz written BEFORE the in-place scales, and the wave locals declared in the
-//     game's zero-store order (a14, a28, a20, a24, a18, a1c): the pitch product's m_to load then comes early
-//     and the scales use XMM4 (45 -> 11);
-// (3) the z shift as its own local (`shiftZ = m_to * a18`) while x, y and the m_10 push are scaled in place:
-//     a18 then has one reference fewer than a1c / a20, which orders the equal-count slots as the game has
-//     them (a18 0x18, a1c 0x1c; 11 -> 2 with (4));
-// (4) the scales in the order a20, a24, a18, a1c.
-// The local names are the game's stack slots. Not needed: an `a14 = rx` write-back. Tried on the way (105
-// variants): a20 scaled first (31-63), all seven `*= m_to` in place (72-84), every order of the four scales,
-// the m_10 add before the pose is read (45) / after FromMatrix (34), a `static __forceinline TurnMatrix`
-// helper for the identity + three turns (133), named locals for both a18 and a1c (9), for a1c only (5).
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
-// to the object's pose.
+// to the object's pose. A sixth value is added to m_10, the camera's field of view.
+// Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.
 void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
 {
     float a14 = 0.0f;

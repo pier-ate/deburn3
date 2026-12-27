@@ -1,5 +1,5 @@
-// Engine-sound parameter rate limiting and a relocated data block (provisional;
-// config/tu_split.csv tu 440, 0x1595A0-0x159750).
+// Limits how fast an engine-sound parameter may change; and turns the offsets of a loaded data block (groups, items, leaves)
+// into pointers.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -12,8 +12,8 @@
 #include "camera/relocdata.h"
 
 // FUNCTION: 0x001595a0
-// prev in EDX, cur in ECX, limits in EAX. A header inline (include/audio/engineaudio.h), out of line in
-// every caller: a COMDAT, so the callers assume it clobbers EAX/ECX/EDX (esc227/esc229: 0x14A0D0).
+// The inline function of include/audio/engineaudio.h, which no caller expands. It must stay in the header: the callers then
+// assume that it changes every register.
 HEADER_INLINE(void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur, const CParamRange *limits))
 
 // FUNCTION: 0x001596b0

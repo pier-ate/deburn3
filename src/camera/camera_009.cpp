@@ -1,5 +1,4 @@
-// Engine voice 3D update (provisional; config/tu_split.csv tu 438, 0x159330-0x159470, .CRT$XCU
-// segment 419; header blocks H1 H2 H3 H4 H5). Vehicle audio, despite the "camera" label.
+// Moves an engine's voice with its car (nothing to do with cameras).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"

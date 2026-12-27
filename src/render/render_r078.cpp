@@ -1,5 +1,5 @@
-// render_r078: the game's source file of row 78 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2627E0 on). Its functions 0x3D9E0 and 0x3DA90 still stand in water.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// Only the constants of the headers below, with their start-up functions (0x2627E0 on). In the game this is probably one file
+// with 0x3D9E0 and 0x3DA90, which stand in water.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

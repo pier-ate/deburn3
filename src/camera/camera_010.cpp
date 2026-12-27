@@ -1,5 +1,5 @@
-// Engine-sound config relocation and engine-sound parameters (provisional; config/tu_split.csv tu 439,
-// 0x159470-0x1595A0). The CSV calls this camera; 0x1594E0 is really vehicle-audio support.
+// Engine sound (nothing to do with cameras): makes a loaded set of curves ready for use, and reads the car's values that
+// drive them.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/rdataconst.h"            // g_k38994C
 #include "vehicle/carentity.h"
 
-// The file's own constants, in the game's order (row 430 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krThrottleHigh   = 0.8f;
 const float krThrottleFull   = 1.0f;
 extern const char kStageDataFile[] = "Stagedat.bgd"; // 0x003A0CB8: no reader found
@@ -33,7 +33,7 @@ const float krThrottleClosed = 0.0f;
 inline float UnplacedConstants430(float r) { return r * krThrottleHigh + r * krThrottleClosed; }
 
 // FUNCTION: 0x00159470
-// this in EDI. Turns the self-relative offsets of the loaded block into pointers.
+// Turns the self-relative offsets of the loaded block into pointers.
 void CEngineSoundCfg::Relocate()
 {
     if (groups) {
@@ -53,7 +53,8 @@ void CEngineSoundCfg::Relocate()
 }
 
 // FUNCTION: 0x001594e0
-// this in EAX, out in EDX, f18 on the stack (ret 4).
+// The engine speed goes from radians a second to turns a minute, and is raised by 2% for the second player's car. While
+// boosting the throttle counts as pressed at least as far as g_k3A5600.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CCarEntity *car = g_playerSlots[src.m_player].car;

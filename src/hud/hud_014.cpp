@@ -1,5 +1,5 @@
-// Speedometer widget (provisional; config/tu_split.csv tu 108, 0x59850-0x59D20, .CRT$XCU seg 102).
-// (q37x) All code reads this file's copy of the header's 2.2369363 (0x0038994C, m/s to mph): its name for the other files.
+// CB3HUDSpeedo: the speed as a number, in mph for the first two languages, else in km/h.
+// The name by which other files read this file's 2.2369363 (0x0038994C, m/s to mph).
 #define krMpsToMph g_k38994C
 extern const float g_k38994C;
 #include "core/consts/barrier.h"
@@ -32,7 +32,8 @@ extern const float g_k38994C;
 #include "hud/hud013widget.h"
 #include "core/textbank.h"
 
-// The file's own constants, in the game's order (row 115 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
+// or move them alone.
 const float krSpeedUnitInset    = 18.0f;
 const float krSpeedBarWidth     = 168.0f;
 const float krSpeedNumberGap    = 6.0f;
@@ -43,19 +44,15 @@ const float krSpeedUnitScale    = 1.25f;
 const float krSpeedoBarSizeY = krHudPanelGap;                           // 0x0054FCCC 27
 const float krSpeedUnitHeight = krHudPanelGap;                          // 0x0054FCDC 27
 
-// ---- from hud_013.cpp (tools/filemerge.py --move) ----
 // FUNCTION: 0x00059840
-// esc519 test: `extern inline` (0x16C4B0 spills an XMM value across it).
+// Must stay `extern inline`: its callers then assume that it changes every XMM register, as in the game.
 extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
 {
     return speed;
 }
-// ---- end of it ----
-
 
 // FUNCTION: 0x00059850
-// The number position is built field by field (y, then np, then x inside the colour block): np taken between
-// the two keeps the font in ECX and unit->pos.x loaded after the y sum, as the game has them (ddc's form, esc245).
+// Makes the sprites: bar, unit and number. The number's position must stay built field by field, in this order.
 bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);

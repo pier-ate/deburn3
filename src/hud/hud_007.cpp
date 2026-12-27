@@ -1,5 +1,4 @@
-// Lap counter widget (provisional; config/tu_split.csv tu 100, 0x51650-0x51C70, .CRT$XCU seg 94).
-// Class with vtable 0x3AB3A4 (V081); static instances at 0x3FD4F8 (player 0) and 0x3FE648 (player 1).
+// CB3HUDLapTimer, the lap counter (vtable 0x3AB3A4; instances at 0x3FD4F8 for player 0 and 0x3FE648 for player 1).
 // Shows "LAP", the current lap and "/<laps>", and pulses the lap number when it changes.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -28,7 +27,7 @@
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 107 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krLapBarWidth        = 125.0f;
 const float krLapCompactBarWidth = 148.0f;
 
@@ -36,10 +35,8 @@ const float krLapCompactBarWidth = 148.0f;
 inline float UnplacedConstants107(float r) { return r * krHudIconHeight + r * krHudScaleC + r * krHudPanelHeight + r * krHudTextScale + r * krHudShade; }
 
 // FUNCTION: 0x00051650
-// esc107 (43 -> 16 -> 0): &g_textBank escaped in the driver (the game loads g_textBank->strings after the
-// m_totalText stores, R6g), and the bar's u/v written through a float pointer (as an inline SetUV would): a
-// store through another pointer may alias the inlined Place's stores, so it stays before them as in the game
-// (bar->u straight off `bar` was sunk past them: 16). The AllocSprite loop order is fixed by a per-iteration root local.
+// Makes the sprites. `compact` puts the label to the left of the number, else it stands above. Must stay: the bar's u and v
+// written through the pointer, and `root` as a local inside the loop.
 bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);

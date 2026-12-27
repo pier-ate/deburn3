@@ -1,5 +1,5 @@
-// render_r062. Part of radialblur.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Car models: DrawModelAtLod draws a car with its panels, wheels and loose parts; the rest turns the file offsets of a
+// loaded model into pointers. The names with "Blur" are ours and mislead: a "blur set" is a mesh of the model.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -10,7 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/twentyfive.h"
 
-// The file's own constants stand at three places between the headers (row 62 of config/xcu/header_profiles.csv). Names are ours.
+// The file's own constants stand at three places between the headers.
 const float krLodFarDistance = 50.0f;
 #include "core/consts/halves.h"
 #include "core/consts/smallranges.h"
@@ -28,7 +28,7 @@ const float krLodNearDistance = 25.0f;
 #include "core/consts/fardistance.h"
 #include "core/consts/constvector.h"
 
-// The axes a set of blurred parts is tilted about (q37x: constant vectors of the file behind the headers', not data of the function).
+// The axes a car's body is tilted about.
 const CConstVector kTiltAxisX(1.0f, 0.0f, 0.0f);                        // 0x003FB770
 const CConstVector kTiltAxisZ(0.0f, 0.0f, 1.0f);                        // 0x003FB780
 
@@ -41,7 +41,7 @@ inline float UnplacedConstants62(float r)
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <xtl.h>
 #include "core/conv.h"
-#include "core/assign.h"                // AssignRef (esc631)
+#include "core/assign.h"                // AssignRef
 #include "core/matrix.h"
 #include "core/vec2.h"
 #include "render/radialblur.h"
@@ -66,7 +66,7 @@ inline float UnplacedConstants62(float r)
 #include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
 void SetPartMode(SBlurSet *s, int mode);
 
-// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable. Placeholder names.
+// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable.
 extern int   g_blurTabA;                                // 0x0045BB20
 extern int   g_blurTabB;                                // 0x0045BB24
 extern float g_blurLevelLo[8];                          // 0x0045BB28
@@ -100,12 +100,9 @@ bool ResetBlurSlotTable(void *table)
 }
 
 // FUNCTION: 0x000302a0
-// (esc292: MATCH with t = 1 - b computed from the pool constant in its own statement BEFORE `one` is declared:
-// both are stack locals whose address escapes (CVec4 + float takes a reference), and their stores follow
-// statement order; b = 1.0f - b with the literal first scores 17, `one` first 18. esc254: the pool read
-// instead of the literal hoists the 1.0 load to the top.)
 // Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
 // diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
+// Must stay: t in front of `one`, and both read from g_k3B168C (1.0).
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
 {
     float t = g_k3B168C[0] - b;
@@ -128,8 +125,7 @@ CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
     return m;
 }
 
-// RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: that body is over the compiler's inline
-// budget, which left the later sites of DrawPart and 0x303D0 as calls (in the whole-program link at least).
+// RwXbSetRenderState (rw/rwcore.h), always expanded. Must stay: that one would become a call at some places.
 static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
 {
     if (!g_rwXbRenderStateDirty[state]) {
@@ -148,8 +144,7 @@ static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void
     DrawBlurParts((CGraphicsManager *)state, (pass == 1) ? 2 : 0, view, set, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
 }
 
-// esc44: DrawModelAtLod is an aligned (`and esp,-16`) caller; calling DrawBlurPartsSkinned 0x31E70 directly from it moved
-// the callee's matrix (EAX) to the stack and cost its match. The wrapper holds no aligned object.
+// Must stay a wrapper: a direct call from DrawModelAtLod changes how DrawBlurPartsSkinned 0x31E70 takes its matrix.
 static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
                                       float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices)
 {
@@ -180,7 +175,7 @@ struct SPartPoolMgr
 struct CCarMgr;
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 
-// The game reads every product's result from its return slot (never through EAX): a forwarder (esc179).
+// Must stay a wrapper: the results are then read from where the game reads them.
 static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
 {
     return a * b;
@@ -193,34 +188,20 @@ struct SAttachList { signed char count; char pad01[7]; SAttach *items; };
 struct SMatrixPair { CMatrix m[2]; };
 void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
-// h11b 917 -> 28: (1) the parameter order of the draw callees: DrawBlurParts / DrawBlurPartsSkinned take the graphics
-// manager and the cull mode BEFORE the matrix (`lea eax,[matrix]` is evaluated before `push gm`: 284 -> 92), SetBlurGeometry
-// the source before the geometry (-2); (2) each panel's set is read again at its draw, not held in a local (917 -> 752 with
-// the attached parts read through the block each time -> 710); (3) one function-wide `int i` (-156), order[6] / dist[6]
-// (-79), the swap with both temporaries first (-40); (4) c / scale in their own block; (5) the cull-off write once per arm of
-// the state[0x375] test (-15); (6) one matrix W for the attached and the detached parts, declared after their pass (-45).
-// Behaviour (h11b): the detached pool parts are drawn with cull mode 2 (`push 2` at 0x30FCE), i.e. pass 1; this source passed pass
-// 2 (cull mode 0). h13b 28 -> MATCH: the view's matrix pointer goes in a local before its position row is copied (-16), and
-// the wheel's `sel` is set before the matrix copy (-12).
-// w48h 1016 -> 917 (0 lost in the TU): (1) the placement's pass byte (+0x5B) is NOT held in a `vis` local: the game re-reads
-// `mov al,[edi+0x5b]` at each of its uses (the test, then again for `(pass == 1) ? 2 : 0` / the Mvp_DrawParts pass argument),
-// because the char read cannot be kept across the dword stores of the inlined render-state writes and the calls; the local
-// copy (CSE'd in AL) cost 82 points (1016 -> 934); (2) `idx = pl[0x59]` is read before `if (pal)`, as the game's
-// `movsx ecx,[edi+0x59]` sits above the je (-15); (3) statement order tab store, arg, model (-2). Tried, no change (934):
-// wheel sets through a `SBlurSet **` view (`wheelSets[2]` tests): the game's `mov ecx,[ebx+0x24]; test ecx,ecx` instead of
-// our `cmp [edx+0x24], eax` is not the source form. Left (917): lo / pl / blk live in EDI / ESI / EBX (the game: EBX / EDI /
-// ESI) and the loop counters sit in registers where the game keeps them at [esp+0x10] (the pool walk then loads m_used into
-// registers, the game `and eax,[0x734fa8]`); the game's join after the body draw has a dead `mov al,[state+0x375]; test al,al`
-// (a state[0x375] test whose both arms are the same cull-mode write); frame 0x2F4 vs 0x304.
-// FUNCTION: 0x000303d0 (h13b MATCH, notes above; earlier history: w48h 1016 -> 917; w42a 1053 -> 1016 (whole-program relink 1059 -> 1022, DrawModel 0x18DE00 still MATCH): the LOD walk's down loop sits inside `if (!lo) { slot = &lods[lod]; while (!lo && lod > 0) .. }` (the game's `jmp` over the second loop's test and the `lea` after it: -18); the wheel / panel loop bounds are re-read from the model (`i < MvpF<signed char>(model, 0xD)`: the game reloads the byte after each call, `movsx edx,[ecx+0xd]`) and the wheel spin is tested with core/maths.h Abs(*spin) twice through a pointer (fld/fabs/fstp twice: -11 with the re-read bound); state / blk / pl are macros over the three parameters, so VC re-reads the stack parameters as the game does (-8; a local copy of each keeps a register). Tried, no gain: one function-scope `int i` for all loops (1019: the counters stay in EBX in the wheel / pool loops, the game keeps them at [esp+0x10] and gives EBX to lo there), `pool->m_used & (1ULL << i)` (same: the game's `and eax,[mem]` form needs the registers to be busy), dist / order declaration order. Left: register homes (game pl EDI, model ESI, lo EBX in the tail with the loop counters in memory, state ECX); g12:lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
-// TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
+// FUNCTION: 0x000303d0
+// Draws a car model at the level of detail nearest to `lod` that it has: the body, the panels (farthest first), the wheels
+// (three meshes, chosen by the spin) and the attached parts, or the car's parts that fly about on their own.
+// The records have no struct yet; MvpF reads them by offset:
+//   placement = car+0x10: matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette, +0x5B visible;
+//   block = car+0x90: wheel matrices, +0x180 panel matrices, +0x4AC / +0x4B2 wheel / panel states, +0x4E8 wheel spin, +0x500
+//   skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022 / +0x1023 parts are off, +0x1024 list of attached parts.
+// Must stay: fields and loop limits read again at each use, one counter `i` for all loops, products assigned to locals.
 void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, void *block, int lod)
 {
 #define state ((char *)stateArg)
 #define blk ((char *)block)
 #define pl ((char *)placement)
-    // k1: one counter for every loop below, first used beside `model`: the order of their two reloads at 0x308B4 follows the
-    // symbol numbers modulo 64 (tools/padscan.py). p3x: model first, wrong at 1 of 32 pads; the counter first, at 10 of 32.
+    // model must stay in front of i
     char *model = MvpF<char *>(pl, 0x40);
     int i = 0;
     unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
@@ -420,7 +401,7 @@ static __forceinline void RelocateEntry(SBlurFile *file, SBlurSet **slot)
 }
 
 // FUNCTION: 0x00031010
-// Turns the file offsets of a freshly loaded blur file into pointers (file = EBX).
+// Turns the file offsets of a freshly loaded blur file (one level of detail of a model) into pointers.
 void RelocateBlurFile(SBlurFile *file)
 {
     if (file->mainOff) {
@@ -457,8 +438,7 @@ struct SModelBlurFile : SBlurFile
     SBlurSet     set60;                 // +0x60 embedded set
 };
 
-// A loaded model block: offsets become pointers (placeholder name; 0x1C8E20 / 0x31010 / 0x159470 are
-// the per-block fix-ups).
+// A loaded model block (0x1C8E20 / 0x31010 / 0x159470 turn the offsets of its parts into pointers).
 struct SLoadedModel
 {
     char          pad00[0x4C];
@@ -487,10 +467,8 @@ static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
 }
 
 // FUNCTION: 0x000310f0
-// Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
-// The blur-file fix-up goes through a pointer to the entry (RelocBlob): indexed `f->blob[k]` fields are
-// disjoint to the scheduler, which hoisted blob[1]'s flags load above blob[0]'s store; through a pointer
-// it keeps the game's store-then-load order. (The list16c0 SIB pair follows the same edit.)
+// Turns the offsets of a freshly loaded model block into pointers. RelocBlob must stay a helper with a pointer: indexed
+// fields let the compiler exchange a load and a store.
 bool FixupLoadedModel(void *buffer)
 {
     SLoadedModel *model = (SLoadedModel *)buffer;

@@ -1,5 +1,4 @@
-// Message widget (provisional; config/tu_split.csv tu 97, 0x50790-0x509B0, .CRT$XCU seg 91).
-// 0x508B0 really ends at 0x509B0 (the next TU starts there).
+// CMessageWidget: one big text, probably the result of the event, half a second after a value in the racer's progress is set.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,20 +25,13 @@
 #include <float.h>
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 104 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krMessageTextHeight = 64.0f;
 const float krMessageDelay      = 0.5f;
 
-// f38o, Update 0x50790 (22 holds, 29 variants; docs/research/batches/f38o.md): SetPromptText's parameter order is
-// not the cause: eight orders of font / text / pos / pivot / colour (scratch hudwidget.h + stand-in + call) give the
-// identical code. Also 22: anchor / style / flag / text / font locals, a HudAnchor accessor (by value, named result
-// or reference), pos assigned after its declaration or with Set(); 50-52: field-wise pivot copies in either order
-// (movss, not the game's two integer registers); `(m_sprite = Alloc())->SetPromptText` 53-82 (no reload, the store
-// sinks to the end), temporaries in the argument list 47-66. Left: the game evicts EDX (pivot.y) for the m_style
-// load and stores pivot.x only when ECX is needed for the text; ours the reverse.
-// FUNCTION: 0x00050790  (MATCH; k1p: without its volatile read of m_sprite, which `slot` replaces. Older: h5h: 0 in a scratch build once SetPromptText 0x5AA60 is declared (font, pos, pivot, colour, a, b, c,
-// height, text, d, maxWidth): the position of the register parameters schedules this store; shared header, so a merge item,
-// docs/research/batches/h5h. Without it: slots are = game; only the pivot store schedule differs, game stores pivot.y early and pivot.x after lea of pivot, with x/y in ECX/EDX swapped vs ours; tried: pivot/pos declaration order, local sprite pointer, volatile reload of m_sprite (47 -> 22), pivot assigned after decl, y-then-x field copies, anchor pointer, pos assigned later; suspect: SetPromptText stand-in shape or a CVec2 helper in the original; best score 22; f7b: AssignRef(m_sprite, ..) gives the game's m_sprite reload without volatile but keeps the store ahead of `push FLT_MAX` (30), a `CHudSprite **slot` (35), `(m_sprite = Alloc())->SetPromptText` (82), AssignRef / a CVec2 pointer for the pivot copy, pivot declared first, temporaries in the argument list (all 22); CVec2 cannot be passed by value (C2719), so no by-value wrapper)
+// FUNCTION: 0x00050790
+// Waits krMessageDelay once the racer's value at +0x10D8 is set, then makes the text once. While there is no message yet it tries again
+// in every frame.
 void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -52,7 +44,7 @@ void CMessageWidget::Update(float dt)
             if (m_timer <= 0.0f) {
                 if (ChooseMessage()) {
                     m_timer = 0.0f;
-                    CHudSprite **slot = &m_sprite;          // read back through it for the call: the game's reload
+                    CHudSprite **slot = &m_sprite;          // must stay: the sprite is read back through it for the call
                     m_sprite = view->AllocSprite(pool, m_root);
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
@@ -65,7 +57,9 @@ void CMessageWidget::Update(float dt)
     }
 }
 
-// FUNCTION: 0x000508b0  (ends in a backward jmp; harness.py now ends a function there by default)
+// FUNCTION: 0x000508b0
+// Picks the text and its style by the mode m_174 of the HUD: the text of m_info's kind (2), or, once both players have
+// their value at +0x10D8, one of three texts by which of the two has mode 5 (8). false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;

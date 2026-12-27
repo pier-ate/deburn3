@@ -1,6 +1,5 @@
-// render_r091: the game's source file of row 91 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x263A20 on). Its function 0x458C0 still stands in render_022.cpp, its own constant is not here yet (q25x; config/xcu/row_functions.csv,
-// evidence medium).
+// Constants only, with the start-up functions of those from the headers (0x263A20 on). In the game this is probably one file
+// with 0x458C0, which stands in render_022.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -11,7 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
-extern const float g_k387EF8 = 0.0254f;                  // 0x00387EF8 (q37x: an inch in metres; the copy all code reads, sparks.cpp too)
+extern const float g_k387EF8 = 0.0254f;                  // 0x00387EF8 an inch in metres (sparks.cpp reads it too)
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"

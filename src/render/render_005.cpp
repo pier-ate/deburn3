@@ -1,6 +1,5 @@
-// render_005 (config/tu_split.csv tu 63, 0x328B0-0x32930, .CRT$XCU segment 57).
-// Two out-of-line copies of CVec4 header inlines (include/core/vec4.h); their callers are all in
-// other TUs.
+// The vertices of the sun's lens flare (used by render_006.cpp), and two inline functions of core/vec4.h that the game has as
+// ordinary functions at this place.
 #include "core/defs.h"
 #include "core/vec4.h"
 
@@ -13,8 +12,8 @@ HEADER_INLINE(CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b))
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2.h"
 #include "render/flare.h"
-CFlareQuadVertex g_flareQuad[4];                         // 0x004D9198 (dp1: this and the two arrays below from render_006.cpp: they stand between these)
-CVec2 g_flareScreen;                                     // 0x004D9200 (q34x: two pairs, not four floats: their constructor puts them between the vectors)
+CFlareQuadVertex g_flareQuad[4];                         // 0x004D9198
+CVec2 g_flareScreen;                                     // 0x004D9200 (must stay a CVec2, like g_flareProj: that decides its place in memory)
 CVec4 g_flareSunA;                                       // 0x004D9220
 CFlareVertex g_flareVerts[4];                            // 0x004D9240
 CVec4 g_flareSunB;                                       // 0x004D9300

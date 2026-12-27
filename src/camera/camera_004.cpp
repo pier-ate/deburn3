@@ -1,5 +1,4 @@
-// Region availability (provisional; config/tu_split.csv tu 433, 0x158920-0x158A60, .CRT$XCU
-// segment 414; header blocks H1 H2).
+// Whether a region of the world tour is open yet; and the tables of the twenty goals.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +24,7 @@
 #include "camera/tracktables.h"
 #include "assets/trackregion.h"         // TrackVariantRegion
 
-// The file's own constants, in the game's order (row 423 of config/xcu/header_profiles.csv; q7x): the twenty goals of the front end.
+// The file's own constants, in the game's order: the twenty goals of the front end.
 extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/C_vt_003ABFEC.cpp)
 extern const int g_modeTextIds3[20] = {                  // 0x0039FB60
@@ -36,11 +35,9 @@ extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 
 extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
 
 // FUNCTION: 0x00158920
-// FindTrackIndex and GetTrackRegion (0x158640/0x1586A0) are expanded here: they were header inlines that
-// the game calls out of line elsewhere (inlining budget, esc9). The expanded copies are
-// TrackVariantRegion (assets/trackregion.h, esc167); GetEventTrack stays a call.
 // Whether any unlocked career event, or any unlocked bonus item, belongs to the region (by the
-// first letter of the track name, or the 7th letter of the item name).
+// first letter of the track name, or the 7th letter of the item name). TrackVariantRegion is the inline form of
+// FindTrackIndex and GetTrackRegion (0x158640 / 0x1586A0).
 bool IsRegionAvailable(int region)
 {
     for (int i = 0; i < kNumEvents; i++) {
@@ -53,7 +50,7 @@ bool IsRegionAvailable(int region)
     }
     for (int i = 0; i < kNumUnlockables; i++) {
         char buf[16];
-        char *name = buf;               // h5f: a pointer local makes the call opaque to its callers (0x74C60 reloads after it)
+        char *name = buf;               // must stay a pointer: it changes what the caller 0x74C60 reads again after the call
         CgsIDToString(g_vehicleIds[i], name);
         switch (region) {
         case REGION_U:

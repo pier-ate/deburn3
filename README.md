@@ -48,8 +48,8 @@ tool, not the linker, puts much of the data at its address.
 | No functions, classes or globals named by address | 679 of 1,261 (53.8%) |
 | No fields named by offset | 740 of 1,261 (58.6%) |
 | No memory read through a cast and a number | 1,036 of 1,261 (82.1%) |
-| No matching diary in the comments | 438 of 1,261 (34.7%) |
-| **All five** | **257 of 1,261 (20.3%)** |
+| No matching diary in the comments | 509 of 1,261 (40.3%) |
+| **All five** | **258 of 1,261 (20.4%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

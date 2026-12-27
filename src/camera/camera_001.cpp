@@ -1,5 +1,4 @@
-// Event and track tables, part 1 (provisional; config/tu_split.csv tu 430, 0x1585A0-0x1586F0,
-// .CRT$XCU segment 411; header blocks H1 H2).
+// Look-up functions for the tracks (their tables are in camera_002.cpp), and tables of the twenty crash events.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -10,7 +9,7 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-// The file's own constants, in the game's order (row 420 of config/xcu/header_profiles.csv; q7x): twenty of each, for the crash events (two
+// The file's own constants, in the game's order: twenty of each, for the crash events (two
 // per place) and what they give. No function of this file reads them; the readers are in the front end.
 extern const signed char g_unread39E960[20] = {         // 0x0039E960 track of each event, as g_milestoneTrack; no reader found
     4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
@@ -43,7 +42,7 @@ int FindTrackIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158680
-// The result is written through a pointer: LTCG then does not treat the call as pure (h17d: 0x81BB0 11 -> 0 in the link).
+// Must stay written through a pointer: it changes what the compiler does with the call in 0x81BB0.
 int GetTrackNameId(int index)
 {
     int id;

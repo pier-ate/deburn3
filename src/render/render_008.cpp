@@ -1,10 +1,5 @@
-// render_008 (config/tu_split.csv tu 66, 0x38200-0x38C60, .CRT$XCU segment 60).
-// Not yet attempted: 0x38200 (0x7C0 bytes, called from 0x17F9C9 with a byte flag on the stack and
-// an index in ECX): shifts a per-car history of 0x50-byte matrix records (0x5492B0 + i*0x5A0)
-// every 1/96 s and draws it; mostly unrolled struct copies.
-// 0x38BC0 and 0x38C00 are small shared helpers called from vehicle/world code (0x10A110,
-// 0x10AF09, 0x156DAD); they may start a separate TU (an out-of-line header copy normally sits
-// before the module's own code, not after it).
+// The end of drawing the boost flame's trail particles (it begins with 0x38200 in render_006.cpp), and two small vector
+// functions for the vehicle and world code.
 #include <xtl.h>
 #include "core/defs.h"
 #include "core/vec4.h"
@@ -36,11 +31,8 @@ void ResetEffectStates()
 HEADER_INLINE(float LengthSq(const CVec4 &v))
 
 // FUNCTION: 0x00038c00
-// dst[i] = src[i].xyz * m (with translation), four lanes, in SSE asm. cdecl: everything on the
-// stack, since the asm names the parameters.
-// HAND-ASM: 0x38C00 has an EBP frame with no locals, the matrix pinned in XMM4-XMM7 and a
-// `dec ecx; jnz` loop over ESI/EDI (VC 7.1 counts up and compares).
-// MATCHING: a COMDAT (`extern inline`): CollideHulls 0x10AC20 reloads its spilled values after the call (i7v).
+// dst[i] = src[i].xyz * m (with translation), four lanes. The game's function was written in assembler too.
+// Must stay `extern inline`: its caller CollideHulls 0x10AC20 then assumes that it changes every register.
 extern inline __declspec(noinline) void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
 #if defined(_M_IX86)

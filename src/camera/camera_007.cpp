@@ -1,5 +1,4 @@
-// Positional-sound emitter placement (config/tu_split.csv tu 436, 0x159060-0x159240). Audio code
-// under a "camera" split label. Not decompiled: 0x159240 (small helper after the jump table).
+// Places an engine sound in the world (nothing to do with cameras): position and speed of the car, volumes and balance.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -9,13 +8,11 @@
 #include "vehicle/carentity.h"
 
 extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
-// PlaceVoice 0x1CA9A0 (__stdcall, camera/emitterspec.h)
+// PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
-// (esc508 132 -> MATCH: the busy query is RwSoundHandleBusy(voice->m_handle) (0x159083 pushes [voice+0x14]: behaviour
-// fix, it was called with the voice), case 2 sets `active` or returns from inside the arm (the game's own `pop ebx;
-// ret` after the flag test), volScale copied right after volL, and `ratio` as if/else (`float ratio = 1.0f;` before
-// the test hoisted the 1.0 load above it and swapped the 0.0/1.0 XMM registers for the whole function).)
+// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of a and b is bigger.
+// Must stay: the return inside case 2, volScale right after volL, and ratio set by if / else.
 void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const
 {
     CONV_STACK(voice);

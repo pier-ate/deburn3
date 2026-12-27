@@ -1,7 +1,4 @@
-// render_016 (config/tu_split.csv tu 77, 0x42B00-0x42EC0, .CRT$XCU segment 71).
-// Glow sprites (include/render/glowpool.h). Not attempted: 0x42BC0 (DrawGlowPool, 0x460 bytes,
-// builds camera-facing quads and draws them through RW's 0x1D7D50); render_017 (0x42EC0) is a
-// loop inside it, not a TU.
+// Glow sprites (include/render/glowpool.h): camera-facing quads that fade with the distance.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -31,13 +28,13 @@
 #include "render/water.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 80 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krGlowShare = 0.53125f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants80(float r) { return r * krGlowShare; }
 
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl, outside LTCG)
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (RenderWare)
 
 // The RenderWare camera-like block the glow pass reads its near plane from (0x7592A0 holds a pointer to it).
 struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
@@ -71,14 +68,15 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
     }
 }
 
-// FUNCTION: 0x00042bc0 DrawGlowPool (esc668 MATCH: 98 -> 4 by esc667 rule 1 (the sprite position p in its own block closed after TransformPoint, t declared before the block: all 70 stack-slot rows gone), 4 -> 0 by the view target read into a pointer local before ToMatrix (ECX/EDX swap); not it: `CVec4 p = ..` 173, p.v = 98, t assigned without the block 98, p at function scope 98, eye declared last 162, corners through a const-ref helper or block-scoped 98; a camera local 63, a CQuatPos pointer/reference local 6. Before: esc421 199 -> 98: the four vertex colours stored first, then each corner computed and stored into its vertex, then the uvs (game order: c0 -> q[0].pos right after the colour stores; 106), `g_k384208 >= Abs(range)` (the game's `comiss k,abs; jae`), g_2dBoundTexture escaped in the driver (the game re-reads pool->max after storing it; 98); left: 70 stack-slot rows only (game low->high: t copy, d, t, eye, q, c0, c2, c3, c1, p, right, up, m; ours p lowest and c1/c0 swapped): declaration orders of c0..c3 (c1032, c3210), p hoisted to function scope: all 106 unchanged, so the slot order does not follow declarations; the 12-byte longer code (disp32 slots) adds a loop-head pad; tried per-corner q blocks (151), positions then the rest (152); earlier: frame 0x1a4 vs 0x1e4: game keeps the ToMatrix return temp at esp+0x1b0 separate from m (0x140); ours returns straight into m (0x80); q[4] and c0..c3 hoisted to function scope (199, was 204); tried: ctor-init m (248), temp CMatrix then copy (283, 236 hoisted), eye before m (260), right/up first (204), q hoisted before view, d hoisted; suspect: the separate return temporary the game has; best score 199)
+// FUNCTION: 0x00042bc0 DrawGlowPool
+// Draws the pool's glows: each a quad that faces the camera, moved m_14 towards it, fading out towards its range.
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
 {
     SGlowViewBlock *view = g_glowViewBlock;
     if (pool->count == 0)
         return;
     CMatrix m;
-    CViewTarget *tg = g_graphicsManager.m_currentView->m_target;     // esc668: a pointer local (game: view in ECX, the result slot's lea in EDX)
+    CViewTarget *tg = g_graphicsManager.m_currentView->m_target;     // must stay a local
     m = tg->m_placement.ToMatrix();
     CVec4 eye = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
     CVec4 right;
@@ -95,11 +93,11 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         CGlowSprite *s = &pool->sprites[i];
         CVec4 t;
         {
-            CVec4 p;        // esc668: its own block, closed after TransformPoint takes its address (esc667 rule 1)
+            CVec4 p;        // must stay in a block of its own
             p = *(CVec4 *)s;
             t = TransformPoint(m, p);
         }
-        if (g_k384208 >= Abs(s->range))     // esc391: the game reads the 2^-16 const at 0x384208 (was 1.52590219e-05f); esc421: k first (`comiss k,abs; jae`)
+        if (g_k384208 >= Abs(s->range))     // the constant (2^-16) must come first
             continue;
         if (view->nearPlane >= t.z)
             continue;

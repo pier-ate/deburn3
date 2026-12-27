@@ -1,6 +1,7 @@
-// In-game effects, first half (config/tu_split.csv tu 479, 0x17A8B0-0x17C0F0). Only the small
-// helpers are decompiled so far. Placeholder names.
-#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+// The crash recorder: from the start of a crash it watches the car (turns, slides, time in the air, cars hit), keeps the
+// last 16 things that happened for the HUD, and at the end names the whole crash with one score event. In front of it the
+// texts of the score messages.
+#define OWN_g_textBank
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,10 +35,8 @@
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
 
-// ---- The crash-summary ("CRASHED!" reason line) recorder (mvp_loop72 drafts; Func_17A8B0 and FxBeginResult
-// matched in round M8): the effect object at racer+0x2480 (CModelFx in vehiclemodel.cpp). FxBeginResult starts
-// it at a crash, 0x17AF50 runs each frame while +0x11A is set and appends 0x10-byte records to the 16-entry ring
-// at +0x00 (read by HudDrawPopupBar 0x4E450 via NextEntry). ----
+// The recorder is the object at racer+0x2480. FxBeginResult starts it at a crash; 0x17AF50 runs each frame while +0x11A is
+// set and appends 0x10-byte records to the 16-entry ring at +0x00, which HudDrawPopupBar 0x4E450 reads through NextEntry.
 #include "core/matrix.h"
 #include <string.h>
 #include "score/combo.h"
@@ -48,7 +47,7 @@
 #include "core/textbank.h"
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 476 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krCrashFxValueA    = 0.2f;
 const float krCrashFxNearAngle = 40.0f;
 const float krCrashFxValue10   = 10.0f;
@@ -68,19 +67,17 @@ extern const CScoreMessageType g_scoreMessageTypes[30] = { // 0x003A2F70
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants476(float r) { return r * krCrashFxValueA + r * krCrashFxValue10 + r * krCrashFxValueB + r * krCrashFxValue15 + r * krCrashFxValue35; }
 
-// ---- score_003.cpp before the merge (tools/filemerge.py) ----
-// Takedown/score messages (config/tu_split.csv tu 478, 0x17A6B0-0x17A8B0). Placeholder names.
-// CarNameText and CScoreMessage::GetText (score/scoremessage.h).
+// ---- The texts of the score messages (score/scoremessage.h) ----
 extern int g_language;                 // 0x0045B9BC
 
-// Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
+// Traffic vehicles' ids, by traffic index (CCarEntity +0x242A).
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 extern const int g_trafficNameText[];   // 0x003A08D0 text ids of the traffic models
 
 enum { TEXT_RACER_CAR = 0x8C5, TEXT_UNKNOWN_CAR = 0x797 };
 
 // FUNCTION: 0x0017a6b0
-// Caller 0x17A738. The text id naming a car: racers' cars share one, traffic by model.
+// The text id naming a car: racers' cars share one, traffic by model.
 int CarNameText(const CCarEntity *car)
 {
     if (car) {
@@ -109,7 +106,8 @@ enum
 };
 
 // FUNCTION: 0x0017a720
-// Caller 0x4ED79 (dst pushed, msg in ESI).
+// The text of a message with its amount: a distance (in feet for languages 0 and 1, else in metres), a number with one
+// decimal, a count, or degrees (counts of 180).
 void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 {
     const UTF16 *text;
@@ -153,7 +151,6 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // ==== end of data ====
-// ---- end of it ----
 
 template <class T> static inline T &FxRawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
@@ -161,13 +158,13 @@ struct CModelFx;
 struct CCarView;
 struct CRaceResult;
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void Func_17BBC0(char *fx);                                         // 0x17BBC0 (end-of-crash score event; not drafted)
+void Func_17BBC0(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
 
 #define FXF(T, off) FxRawAt<T>(fx, off)
 
 static inline CFxRecord *FxNewRecord(char *fx) { return ((CFxSlot *)fx)->NewRecord(); }
 
-// One crash-summary record (0x17B0A0: the arguments are read before the NewRecord call, the stores follow it).
+// Adds one record. Must stay a helper: the arguments are read before the NewRecord call.
 static inline void FxAddRecord(char *fx, int a, int b, int c, float d)
 {
     CFxRecord *r = FxNewRecord(fx);
@@ -178,9 +175,7 @@ static inline void FxAddRecord(char *fx, int a, int b, int c, float d)
 }
 
 // copysign(1, x) as the original computes it: (bits & 0xBF800000) | 0x3F800000.
-// MATCH_VOLATILE: the game runs each sign through one stack slot in program order (0x17B0A0 reuses [esp+8]
-// for both signs of a comparison: the esc345 shared-slot form); a plain union/pointer pun schedules the two
-// signs interleaved in two slots (esc460: 577 with the pun).
+// ONLY-MATCHING: volatile, here and in FxSignsDiffer: all signs go through one stack slot, one after the other.
 static inline float FxSignOne(float x)
 {
     MATCH_VOLATILE union { float f; unsigned int u; } s;
@@ -189,8 +184,6 @@ static inline float FxSignOne(float x)
     return s.f;
 }
 
-// Both signs of one comparison through ONE slot (0x17B0A0: sign(a) is read back into XMM0 before b is stored
-// to the same [esp+8]); the slot is reused per comparison.
 static inline bool FxSignsDiffer(float a, float b)
 {
     MATCH_VOLATILE union { float f; unsigned int u; } s;
@@ -202,13 +195,13 @@ static inline bool FxSignsDiffer(float a, float b)
     return sa != s.f;
 }
 
-// ---- the crash-summary step and its airborne tracker (promoted from the mvploop72 drafts, round M5) ----
+// ---- the recorder ----
 struct CCarView;
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
-void Func_17BBC0(char *fx);             // 0x17BBC0 (fx=ECX; end-of-crash score event)
+void Func_17BBC0(char *fx);             // 0x17BBC0 (end-of-crash score event)
 
 // FUNCTION: 0x0017a8b0
-// Resets the crash-summary recorder (fx=EAX): the 16-record ring (type 0x1F = empty), the counters, the
+// Resets the crash-summary recorder: the 16-record ring (type 0x1F = empty), the counters, the
 // timers (-1 = not started) and the per-axis/landing statistics.
 void Func_17A8B0(CModelFx *obj)
 {
@@ -287,6 +280,7 @@ void Func_17A8B0(CModelFx *obj)
 }
 
 // FUNCTION: 0x0017aac0
+// Goes through this frame's contacts and enters each car that touched a racer's car (type 2) in that racer's list.
 void FxContactsAddAll()
 {
     if (g_fxContactCount > 0) {
@@ -333,7 +327,7 @@ void FxListAdd(CFxList *l, int v)
 }
 
 // FUNCTION: 0x0017abb0
-// Starts the crash summary (effect=ESI, result=EDI): reset, the car and its start position, the crash time;
+// Starts the crash summary: reset, the car and its start position, the crash time;
 // a first record (type 2, re-armed 0.1 s later) for a car already flagged at +0x1540, else a type-0 record for
 // a takedown result and the other car's id at +0x12C.
 void FxBeginResult(const CRaceResult *result, void *effect)
@@ -342,7 +336,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     SFxObj *o = (SFxObj *)fx;
     Func_17A8B0((CModelFx *)fx);
     char *owner = FXF(char *, 0x224);
-    // Stored, then re-read through the field: a `car` local swaps the ECX/EDX homes (round M8).
+    // m_car must stay read through the field, not through a local.
     o->m_car = (SFxCar *)g_slotCars[FxRawAt<signed char>(owner, 0x19BC)].car;
     o->m_119 = false;
     FXF(bool, 0x11A) = true;
@@ -360,7 +354,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
         r->a = 0;
         r->b = 2;
         r->c = 0;
-        o->m_128 = g_worldTime + 0.1f;   // game loads 0x3A69C4; referencing it made the final link differ (p576)
+        o->m_128 = g_worldTime + 0.1f;   // 0x003A69C4; must stay a number
         return;
     }
     if (result) {
@@ -396,6 +390,7 @@ struct SFxTally
 };
 
 // FUNCTION: 0x0017ace0
+// Counts the cars that share the owner's slot: all of them, the traffic by its kinds 1, 4 and 5, and the racers' cars.
 void Func_17ACE0(void *effect)
 {
     SFxTally *fx = (SFxTally *)effect;
@@ -436,6 +431,7 @@ void Func_17ACE0(void *effect)
 }
 
 // FUNCTION: 0x0017add0 ?NewRecord@CFxSlot@@QAEPAUCFxRecord@@XZ
+// The next record of the ring. A full ring loses its oldest record.
 CFxRecord *CFxSlot::NewRecord()
 {
     SFxObj *o = (SFxObj *)this;
@@ -454,6 +450,7 @@ CFxRecord *CFxSlot::NewRecord()
 }
 
 // FUNCTION: 0x0017ae50
+// Reads the ring one record at a time, backwards when m_22e is set; 0 at the end.
 void *CFxSlot::NextEntry()
 {
     if (!m_100)
@@ -475,6 +472,8 @@ void *CFxSlot::NextEntry()
 }
 
 // FUNCTION: 0x0017aec0
+// How a car lies, from the matrix it is called on: 1 on its wheels, 2 on its roof, 3 / 4 with its nose up / down,
+// 5 / 6 on one side or the other, 0 between these.
 int SFxObj::ClassifyAxes()
 {
     float a = AngleBetween(&g_vecUp, &m_axes[1]);
@@ -494,15 +493,13 @@ int SFxObj::ClassifyAxes()
         return 5;
     return 0;
 }
-void Fx17B0A0(char *fx);                // 0x17B0A0 (fx=ESI; rolls/spins/flips counters)
-void Fx17B690(char *fx);                // 0x17B690 (fx=ECX; slide distance)
+void Fx17B0A0(char *fx);                // 0x17B0A0 (rolls/spins/flips counters)
+void Fx17B690(char *fx);                // 0x17B690 (slide distance)
 void Fx17B0A0(char *fx);
 void FxTrackAir(char *fx);
 
 // FUNCTION: 0x0017af50
-// sv71_06: matched with the game inliner thresholds in the driver (TransformDirection out of line in
-// Fx17B0A0, so fx stays in ESI) and a CVec4 operator= tail (`.v = .v` moved the `pop esi` up).
-// Per-frame step while the crash summary is active (+0x11A; fx=EDI): classifies the car's orientation
+// Per-frame step while the crash summary is active (+0x11A): classifies the car's orientation
 // from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
 // record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's
 // position at +0x140.
@@ -535,6 +532,7 @@ void Func_17AF50(char *fx)
 }
 
 // FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ
+// Adds a record (type 1) for each car hit since the last call, and one more (type 0x18) if the car's value at +0x1024 is set.
 void SFxObj::FlushItems()
 {
     for (; m_itemsLeft != 0;) {
@@ -554,9 +552,7 @@ void SFxObj::FlushItems()
     }
 }
 
-// ---- drafts from mvp_loop72 (written from the disassembly), unified out of B3_MVP in round M12 ----
-
-// The sum of two floats with the first operand in a local of the inline: decides which operand VC loads first (h10c).
+// ONLY-MATCHING: a sum whose first operand is loaded first.
 static __forceinline float FxSum(const float &a, const float &b)
 {
     float sum = a;
@@ -564,17 +560,15 @@ static __forceinline float FxSum(const float &a, const float &b)
 }
 
 // FUNCTION: 0x0017b0a0 ?Fx17B0A0@@YAXPAD@Z
-// h10c 14 -> 0: the two counters indexed through fx in all four accesses (no pointer locals: ECX / EBX, 14 -> 8), the
-// second turn sum through FxSum (8 -> 2), the +0x184 time add as the documented M5 read (2 -> 0; ~180 forms without it).
-// Older history (esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); esc597 64 -> 18: the two counters loaded into locals before either store (`int c = cnt[i]; int t = tot[i]; cnt[i] = c + 1; tot[i] = t + 1;` 64 -> 30) and case 0's 6/7 select as an if/else (30 -> 18); left: c/t in EBX/ECX (game ECX/EBX; declaration order changes nothing), and the commutative order of the +0x180/+0x184/+0x188 frame-time adds (game global first, global first, field first; ours the reverse) and of acc[1] += w.y: every source order of each add (27-variant grid), a dt copy, a float pointer, acc[-3..-1] all leave 18; a neutral split `flag[0] = forced; flag[0] = flag[0] || ..` gives 16 (fixes +0x188/acc[2], flips acc[1]: VC's temporary numbering) and the permuter reached 8 only with dead new_var temporaries (not kept); w15a 18 -> 14 (cnt/tot declared after the time adds); f4b, 20 more forms, 14 unless noted (left: the +0x184 add loads the field first where the game loads g_frameTime, acc[2] += w.z the reverse, c/t in EBX/ECX): i declared at the top, a second counter for the second loop, flag[] declared before forced, tot before cnt, c/t at function scope or loaded t first or stored t first, `cnt[i] = ++c`, a Bump(int *, int *) helper with the two loads inside, `w = w * g_frameTime`, the +0x150 store as a CVec4 assignment; worse: cnt/tot declared first 18, `c = cnt[i] + 1` / `c++` before the stores 35, a Bump(int &, int &) `a++; b++` helper 54, an AddVec(acc, w) helper 30, an AddTime(float &) helper 158, forced through an if 130, a dt local 151; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
-// f38h (14, f38f's 7 forms re-run): acc as a `for` loop 14 (either operand order), the three timers through a
-// `float *tm` 16, the timers as a loop 206, the flags as a loop 398.
+// Counts half turns about the car's own axes: the turn rate is added up per axis until it reaches pi. When the rate changes
+// its sign, or the crash ends, the axis' count becomes a record: 0 end over end (types 6 / 7 by direction), 1 spins on the
+// roof or on the ground (9, 8, 0xD), 2 rolls (5 with the number of full ones, 3 / 4 for a half one).
 void Fx17B0A0(char *fx)
 {
     const float kPi = 3.1415927f;
     CVec4 w;
     {
-        // the angular velocity copy dies at the call: the game packs w into its slot (frame 0x28)
+        // the turn rate in the car's own axes; must stay a block of its own
         char *car = FXF(char *, 0x228);
         CVec4 av = FxRawAt<CVec4>(car, 0xD0);
         w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
@@ -588,18 +582,16 @@ void Fx17B0A0(char *fx)
     if (FxSignOne(w.x) > 0.01f)
         FXF(float, 0x180) += g_frameTime;
     if (FxSignOne(w.y) > 0.01f)
-        FXF(float, 0x184) = *(MATCH_VOLATILE float *)&g_frameTime + FXF(float, 0x184);   // MATCH_VOLATILE: global first (M5)
+        FXF(float, 0x184) = *(MATCH_VOLATILE float *)&g_frameTime + FXF(float, 0x184);   // ONLY-MATCHING: volatile, so that the global is loaded first
     if (FxSignOne(w.z) > 0.01f)
         FXF(float, 0x188) += g_frameTime;
-    // declared here, not with acc: the declaration position alone moved 18 -> 14 (w15a); acc moved down 16
-    int *cnt = &FXF(int, 0x164);
+    int *cnt = &FXF(int, 0x164);        // must be declared here
     int i = 3;
-    while (i--) {                       // the game tests the counter at the bottom, then decrements (not i >= 0)
+    while (i--) {
         if (flag[i]) {
-            // function-local static 0x754B64 (guard 0x754B68): a dynamic initialiser (kPi is not a constant
-            // expression), so the game guards it and keeps it in XMM1 across the loop.
+            // 0x00754B64, set at the first call (guard 0x00754B68)
             static float quarter = kPi * 0.25f;
-            if (!(Abs(acc[i]) >= kPi - quarter))    // core/maths.h Abs: fld/fabs/fstp through memory, SSE compare
+            if (!(Abs(acc[i]) >= kPi - quarter))
                 continue;
         } else if (acc[i] >= kPi) {
             acc[i] -= kPi;
@@ -608,7 +600,7 @@ void Fx17B0A0(char *fx)
         } else {
             continue;
         }
-        {   // both counters loaded before either store (the game: load/load/inc/inc/store/store, esc597)
+        {   // both counters must be loaded before either store
             int c = FXF(int, 0x164 + i * 4);
             int t = FXF(int, 0x170 + i * 4);
             FXF(int, 0x164 + i * 4) = c + 1;
@@ -629,14 +621,14 @@ void Fx17B0A0(char *fx)
         if (cnt[i] > 0) {
             switch (i) {
             case 0: {
-                // prev and the count are read before NewRecord, the 6/7 select after it (game 0x17B646)
+                // prev and the count must be read before NewRecord
                 float prev = FXF(float, 0x150);
                 int c = cnt[0];
                 CFxRecord *r = FxNewRecord(fx);
                 r->d = 0.0f;
                 r->c = c;
                 r->a = 0;
-                if (prev > 0.0f)            // an if/else, not ?: (the game branches, esc597)
+                if (prev > 0.0f)            // must stay an if/else, not ?:
                     r->b = 6;
                 else
                     r->b = 7;
@@ -680,16 +672,12 @@ void Fx17B0A0(char *fx)
 }
 
 // FUNCTION: 0x0017b690
-// Slide distance per orientation ("42ft Skid"), fx=ECX.
-// Shape notes: the car position is re-read at each use (no pos local), the distance is CVec4::Length of
-// (fx+0x140 - pos), the idle arm (+0x1F2 clear) is placed last and shares the `+0x220 = +0x198` tail with
-// the switch default and the run < 10 exit. match_m20 (permuter): the frame time through a `dt` copy local
-// declared after `diff`, `+0x200 = +0x200 + d` (not `+=`) and the new-record arm first give the game's
-// field-first adds.
+// Slide distance per orientation ("42ft Skid"): from 10 units on a slide is a record (type by orientation), which grows
+// while the slide goes on. Must stay: the car's position read again at each use, dt behind diff, and `x = x + d` at +0x200.
 void Fx17B690(char *fx)
 {
 #define FX_CARPOS (*(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30))
-    if (FXF(char, 0x1F2)) {             // the game places the idle arm last
+    if (FXF(char, 0x1F2)) {
     if (FXF(char, 0x119) || FXF(char, 0x1F1) || FXF(int, 0x198) != FXF(int, 0x220) || FXF(int, 0x334) != 0) {
         FXF(CVec4, 0x1E0) = FX_CARPOS;
         FXF(char, 0x1F1) = 0;
@@ -697,7 +685,7 @@ void Fx17B690(char *fx)
         FXF(float, 0x1F8) = 0.0f;
     }
     CVec4 diff;
-    float dt = g_frameTime;             // copy local: without it (or with `+= d` below) the adds load d first
+    float dt = g_frameTime;
     FXF(float, 0x1FC) = dt + FXF(float, 0x1FC);
     diff.v = _mm_sub_ps(FXF(CVec4, 0x140).v, FX_CARPOS.v);
     float d = diff.Length();
@@ -740,6 +728,7 @@ done:
 }
 
 // FUNCTION: 0x0017b8b0
+// A jump: once the car has been in the air longer than g_k3A69B4 it gets a record (type 0x19) that follows the time in the air.
 void SFxObj::UpdateBoost()
 {
     if (m_1be && m_1c0 > g_k3A69B4) {
@@ -762,7 +751,7 @@ void SFxObj::UpdateBoost()
 #undef FXF
 
 // FUNCTION: 0x0017b980
-// Airborne/landing tracker (fx=ESI): +0x1BE airborne, +0x1C0 time in the air, +0x1C4 time on the
+// Airborne/landing tracker: +0x1BE airborne, +0x1C0 time in the air, +0x1C4 time on the
 // ground, +0x1C8 total air time; on landing, the fall speed (-velocity.y) updates the best drop
 // (+0x1D4, with the orientation class at +0x1D0) and +0x1D8, and +0x1BD flags the landing frame.
 void FxTrackAir(char *fx)
@@ -771,9 +760,7 @@ void FxTrackAir(char *fx)
     bool air = !Func_125D70((CCarView *)o->m_car, true, 30.0f);
     o->m_1be = air;
     if (air) {
-        // The game loads the frame time first here (movss dt; addss [+0x1C8]) and the field first on
-        // the next line; only a volatile read of g_frameTime reproduces that (M5: `+=`, `dt + x`, copy
-        // locals, pointer/array forms all load the field first).
+        // ONLY-MATCHING: volatile, so that the frame time is loaded before the field
         FxRawAt<float>(fx, 0x1C8) = *(MATCH_VOLATILE float *)&g_frameTime +FxRawAt<float>(fx, 0x1C8);
         o->m_1c0 += g_frameTime;
         FxRawAt<float>(fx, 0x1C4) = 0.0f;
@@ -804,6 +791,8 @@ void FxTrackAir(char *fx)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0017baa0
+// Decides whether the car slides (m_1f2: on the ground and at least 5 fast) or its slide has ended (m_1f1). A landing
+// begins a new slide.
 void SFxObj::UpdateTilt()
 {
     if (m_1bd) {
@@ -831,9 +820,10 @@ void SFxObj::UpdateTilt()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // FUNCTION: 0x0017bb60
+// Called at a landing: a fall speed of krCrashFxHoldTime or more gives a record named after the way the car came down.
 void CFxSlot::Expire()
 {
-    static const int s_messages[7] = { 31, 23, 19, 21, 20, 22, 22 };    // 0x003B03C0 (q37x: the function's own, it stands among the strings)
+    static const int s_messages[7] = { 31, 23, 19, 21, 20, 22, 22 };    // 0x003B03C0
     if (m_198 && m_1d8 >= krCrashFxHoldTime) {
         int msg = s_messages[m_198];
         CFxRecord *r = NewRecord();
@@ -847,16 +837,13 @@ void CFxSlot::Expire()
 }
 // ==== end of data ====
 
-// ---- fxcrashend.cpp before the merge (tools/filemerge.py) ----
 template <class T> static inline T &FxEndAt(void *base, int off) { return *(T *)((char *)base + off); }
 
 // FUNCTION: 0x0017bbc0
-// FxCrashSummaryEnd (fx=ECX; called once by the summary step 0x17AF50 when +0x119 ends it). Picks the
+// The end of the crash (called once by the summary step 0x17AF50 when +0x119 ends it). Picks the
 // one score event that names the whole crash and posts it to the owner's combo (racer+0x11F4); only for
 // human racers (CRaceProgress::kind == 0). The summary's per-orientation tallies: +0x19C int[7]
 // half-turn counts, +0x204 float[7] slide distances; +0x170 int[3] the per-axis turn counts.
-// Keeps fx_001's placeholder name Func_17BBC0 (its caller 0x17AF50 declares it so); MERGE ITEM: rename
-// to FxCrashSummaryEnd together with that declaration.
 void Func_17BBC0(char *fx)
 {
     CRacer *owner = FxEndAt<CRacer *>(fx, 0x224);
@@ -898,8 +885,7 @@ void Func_17BBC0(char *fx)
     bool close = false;
     if (second != -1 && axis[second] >= 2 && axis[first] - axis[second] <= axis[first] / 3)
         close = true;
-    // Read through fx, not `axis`: the game reloads +0x170 here (through `axis[0]` the compiler keeps the
-    // loop's load in EDI and the slide index loses EBP; mvploop77 variants).
+    // Must be read through fx, not through `axis`.
     bool half = FxEndAt<int>(fx, 0x1B8) >= FxEndAt<int>(fx, 0x170) / 2;
 
     int ev = SCOREEVENT_NONE;

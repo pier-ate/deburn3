@@ -1,4 +1,4 @@
-// render_012 (config/tu_split.csv tu 71, 0x3BFB0-0x3C0D0, .CRT$XCU segment 65).
+// The four small shapes that fly about as debris (include/render/shapeparticles.h), and their vertex buffers.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -9,7 +9,7 @@
 #include "core/consts/smallranges.h"
 #include "render/shapeparticles.h"
 
-// (q8x, from core/gamedata.cpp) The four built-in shapes: corners, triangle strip, and the table that lists them. Shapes 1 and 3 are the same.
+// The four built-in shapes: corners, triangle strip, and the table that lists them. Shapes 1 and 3 are the same.
 extern const RwV3d g_shapeVerts0[9] = {                  // 0x003871B8
     { -0.00975f, -0.384084f, 0.072838f }, { -0.00975f, -0.391321f, 0.0213441f }, { 0.06825f, -0.361955f, 0.0434726f },
     { -0.06825f, 0.0240707f, -0.014338f }, { -0.06825f, 0.00457066f, -0.072838f },
@@ -40,8 +40,7 @@ extern const CShapeDef g_shapeDefs[4] = {                // 0x00387358
 
 // FUNCTION: 0x0003bfb0 ?CreateShape@CShapeParticlePool@@
 // Builds the pool's vertex buffer by expanding the shape's index list, and the shape's bounding
-// radius from its vertices. The lock (D3DVertexBuffer_Lock2 with no flags, which waits for the GPU)
-// is inlined from d3d8ltcg.lib.
+// radius from its vertices. The lock has no flags, so it waits for the GPU.
 void CShapeParticlePool::CreateShape(int shape)
 {
     const CShapeDef &def = g_shapeDefs[shape];
@@ -67,7 +66,7 @@ void CShapeParticlePool::CreateShape(int shape)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_fxListNext = 0;                                    // 0x004A1D14 (q34x: from physics/corona.cpp; it stands behind render_009.cpp's in the block of explicit zeros)
-// (q34x) The four pools' 40 + 60 + 40 + 60 particles (g_fxPoolSizes, render_014.cpp). Until now 170 (16 KB): the last pool wrote over what follows.
+int g_fxListNext = 0;                                    // 0x004A1D14
+// The four pools' 40 + 60 + 40 + 60 particles (g_fxPoolSizes, render_014.cpp).
 CShapeParticle g_fxShapeParticles[200];                  // 0x00549FE0
 // ==== end of data ====

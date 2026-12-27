@@ -1,6 +1,5 @@
-// camera_r439. Part of cameratuning.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// (q37x) All code reads this file's copy of the header's pi/180 (0x003A1248): its name for the other files.
+// The end of a shot of the car view camera (C_vt_003A975C.cpp): releases what it has loaded.
+// The name by which other files read this file's pi/180 (0x003A1248).
 #define krDegToRad g_k3A1248
 extern const float g_k3A1248;
 #include "core/consts/barrier.h"
@@ -53,14 +52,13 @@ extern const float g_k3A1248;
 #include "input/options.h"
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 439 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant.
 const float krShotStep = 1.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants439(float r) { return r * krShotStep; }
 void ReleaseSlot(unsigned __int64 id);
 
-// ---- the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
 // FUNCTION: 0x0015e040
 // Releases the shot's replay camera slot (the 64-bit id at +0x20).
 void C_vt_003A975C::V01()

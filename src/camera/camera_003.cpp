@@ -1,7 +1,5 @@
-// Out-of-line copies of the split-screen layout helpers (config/tu_split.csv tu 432,
-// 0x1587E0-0x158920). The helpers are header inlines (include/camera/screenlayout.h): the caller
-// at 0xE1323 inlines GetLayoutBoxPos. So this "TU" is the head of the module whose own code
-// starts at 0x158920.
+// The places of the points and boxes on the map of the navigation screen (frontend/widgets/C_vt_003AB4D0.cpp draws it). The
+// three functions also exist as inline functions in include/camera/screenlayout.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,8 +25,7 @@
 #include "core/defs.h"
 #include "camera/screenlayout.h"
 
-// The file's own constants, in the game's order (row 422 of config/xcu/header_profiles.csv; q7x): the navigation screen's boxes. The 28 rows
-// of each table are the places of the three regions, 9 + 12 + 7 (frontend/widgets/C_vt_003AB4D0.cpp).
+// The file's own constants, in the game's order. The 28 rows of each table are the places of the three regions, 9 + 12 + 7.
 extern const int g_pickBgIcons[18] = {                  // 0x0039F7E8 textures of the map's background, six per region
     72, 73, 74, 75, 76, 77, 84, 85, 86, 87, 88, 89, 96, 97, 98, 99, 100, 101,
 };
@@ -60,11 +57,8 @@ extern const unsigned char g_pickReverse[28] = {        // 0x0039FA20 the box op
 };
 
 // FUNCTION: 0x001587e0 ?GetLayoutPointAt@@
-// The plain twin of the header inline GetLayoutPoint (R6e: 0xE0080 keeps XMM1/XMM7 across the
-// call, so this is not a COMDAT copy; esc41). The game computes the byte offset once (`shl ecx,2`)
-// and loads [ecx+table], [ecx+table+2]: an explicit shifted byte offset added to the x and y
-// field bases (indexing the struct array gives [ecx*4+table]). `vehicle` is not read here; 0xE0080
-// passes its m_isVehicle (the address is stored at 0xE0136 and 0xE01C0).
+// The header's GetLayoutPoint as an ordinary function, which 0xE0080 needs. The byte offset worked out once must stay.
+// `vehicle` is not read here; 0xE0080 passes its m_isVehicle.
 CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
 {
     int off = (LayoutBase(layout) + index) << 2;
@@ -75,8 +69,7 @@ CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
 }
 
 // FUNCTION: 0x00158840 ?GetLayoutBoxPosAt@@
-// The plain twin of the header inline GetLayoutBoxPos (R6e): 0xDB4E0 keeps XMM1 / XMM2 across the calls (i6w). All five
-// out-of-line call sites (0xDAED0, 0xDB4E0) use it, so the link holds one copy (i8w).
+// The header's GetLayoutBoxPos as an ordinary function, which 0xDAED0 and 0xDB4E0 need.
 CVec2 GetLayoutBoxPosAt(int layout, int index)
 {
     int i = LayoutBase(layout) + index;
@@ -87,10 +80,8 @@ CVec2 GetLayoutBoxPosAt(int layout, int index)
 }
 
 // FUNCTION: 0x001588a0 ?GetLayoutBoxEndAt@@
-// The plain twin of the header inline GetLayoutBoxEnd (R6e): 0xE12D0 calls it out of line with
-// layout=ECX, index=EDX, return slot=EAX (the driver calls it through an esc195 wrapper, R11).
-// The schedule (x loaded first, the adds kept in the size registers) needs the position built
-// first, the width read twice without a named local, and the size vector added to in place.
+// The header's GetLayoutBoxEnd as an ordinary function, for 0xE12D0. Must stay: the position first, the width read twice, and
+// the position added to the size in place.
 CVec2 GetLayoutBoxEndAt(int layout, int index)
 {
     int i = LayoutBase(layout) + index;

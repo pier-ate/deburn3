@@ -1,5 +1,4 @@
-// hud_r117. Part of awards.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CBlankWidget: a HUD component that only sets itself up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,13 +23,13 @@
 #include <float.h>
 #include <string.h>
 #include "cg1/unicode.h"
-#include "cg1/wstring.h"               // WStrCopy 0x1B2DF0 (plain copy, R6e)
+#include "cg1/wstring.h"               // WStrCopy 0x1B2DF0
 #include "core/conv.h"
 #include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 117 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constant.
 const CVec2 kBlankSize(48.0f, 24.0f);                                   // 0x003FF8A0
 
 // FUNCTION: 0x0005a390

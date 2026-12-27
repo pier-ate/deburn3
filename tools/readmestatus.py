@@ -43,7 +43,7 @@ def progress():
 
 def quality():
     import qualitymap
-    rows = [qualitymap.flags(p, qualitymap.read(os.path.join(ROOT, p))) for p in qualitymap.paths()]
+    rows = [qualitymap.flags(p, text) for p, text in qualitymap.staged()]
     out = ["| Check | Files where it finds nothing |", "|---|---|"]
     label = {"file name": "The file is named after what is in it", "names": "No functions, classes or globals named by address", "members": "No fields named by offset",
              "raw offsets": "No memory read through a cast and a number", "work notes": "No matching diary in the comments"}

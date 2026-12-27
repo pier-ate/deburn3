@@ -1,5 +1,5 @@
-// In-game effects, second half (config/tu_split.csv tu 480, 0x17C0F0-0x17E100): the Crash Breaker
-// state object at 0x739C60 and a few helpers over the net session. Placeholder names.
+// The count of a crash (g_breakerState, 0x739C60; vtable 0x3B122C): which cars are in it and what each is worth, how they are
+// shared out between two players, the bonuses taken, and how many cars the crash breaker still needs.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -17,7 +17,7 @@
 const float krBonusHalf     = 0.5f;
 const float krBonusDouble   = 2.0f;
 const float krBonusFourfold = 4.0f;
-const float krBonusStep1    = 5000.0f;                   // 0x003A3408 (q37x: the copy all code reads, like the next; internal linkage: see cg1/input/pad.cpp)
+const float krBonusStep1    = 5000.0f;                   // 0x003A3408 (must stay without external linkage, like the next)
 const float krBonusStep2    = 10000.0f;                  // 0x003A340C
 const float krBonusStep3    = 20000.0f;
 extern __declspec(selectany) const float g_k3A3408 = 5000.0f;       // names of the same numbers for other files (C_vt_003B1188.cpp reads this object)
@@ -54,7 +54,6 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "gamemodes/modes007.h"
 #include "render/graphicsmgr.h"
 
-// ---- CModelFx1::Update (0x17CBB0): the shadow-quad overlay of a model effect ----------------------------------
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
 #include "core/matrix.h"
@@ -63,7 +62,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "vehicle/vehiclemodelset.h"
 #include <xtl.h>
 
-// The file's own constants, in the game's order (row 480 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krShortestTimeA  = 0.1f;
 const float krShortestTimeB  = 0.1f;
 const float krNoTime         = 1.0f;
@@ -135,8 +134,7 @@ bool C_vt_003B122C::Init()
     m_numCars = 0;
     m_4fb = false;
     if (g_game.current->mode) {
-        // matching: the first vcall goes through a local copy of the mode pointer (three direct
-        // g_game.current->mode reads: 12, the mode loads take EAX)
+        // must stay: the first call through a local, the other two through g_game
         CB3GameMode *mode = g_game.current->mode;
         m_4f8 = mode->V42();
         m_4f9 = g_game.current->mode->V40();
@@ -210,7 +208,9 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
     }
 }
 
-// FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z (w2c MATCH 25 -> 0 (permuter, 7 s): no `k` local, the compare written `(g_k3A69C4 > times) == 0` instead of `!(k > times)`, which puts the slot==0 sete before the comiss; history: NONMATCHING structure/stack slot and loop match; differs in total/pointer register roles (ebx/ebp swapped), (slot==0) lowered via neg/sbb vs xor/cmp-mem/sete, 0.1 constant load order; tried: 2D vs flat index, pointer vs index walk, local for slot==0, volatile slot, decl order. esc331: a plain `for (i < m_numCars)` loop indexing m_cars[i] (the pointer walk is the compiler's): the game's `jbe` entry test and the EBP push after it (EBP only lives in the loop) now match, 41 -> 25. Left: the time's address lands in ECX (game EDX) and the game computes slot==0 (xor/cmp/sete) before the 0.1 comiss where ours sinks it after the ja; tried: m_times[slot][i] at every use vs a pointer (same), k inline, ternary frac, a reused flat index variable (25 each), _mm_comigt_ss (86: and-esp frame). Class: register/sink tie)
+// FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z
+// The worth of all cars for one player. With m_4f8 each car's worth is shared between the two players by their m_times.
+// `(a > b) == 0` must stay.
 int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 {
     CONV_STACK(slot);
@@ -240,19 +240,7 @@ int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 }
 
 // FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z
-// The scores are the named .rdata const objects 0x3A3408/0x3A340C/0x3A35E4 (outside the LTCG float pool), not
-// literals: with literals the hoisted loads took XMM1/XMM3 the other way round (sv63_03).
-// Whole-program link (w51p, score 3): LTCG folds g_k3A3408 into the pool literal 5000.0f that trafficmodels.obj also
-// holds while g_k3A340C / g_k3A35E4 stay objects, so the hoisted loads come out xmm1=10000 xmm2=20000 xmm3=5000 and
-// the case blocks lay out [2,1,3] (game [3,2,1]). Literals in the source give 2 in the link and the harness; opaque
-// non-/GL consts 21; case order 3,2,1 gives 2 in the harness.
-// f38ab: the cause is outside this file. LTCG keeps one symbol per float value for the whole program, chosen by the
-// first function compiled that uses it (highest address first). In our link that is CB3TrafficSystem::UpdateLoad
-// 0x1A13F0 through CVehicleSprings::SetDefaults' literal 5000.0f, so `__real@459c4000` represents 5000 and this
-// function's g_k3A3408 read is re-routed to it; in the game all 12 users of 5000 read the named object 0x3A3408.
-// f39d: SetDefaults reads g_k3A3408 now (include/physics/vehiclestats.h); relink f39d_k1: this function matches in
-// the link, 0 lost. Literals
-// 5000.0f / 10000.0f here with g_k3A35E4 kept: 2 (loads 20000, 10000, 5000). docs/research/batches/f38ab.md.
+// The sum of the player's cash bonuses. Must stay the named constants 0x3A3408 / 0x3A340C / 0x3A35E4, not numbers.
 int CBreakerState::AwardTotal(int slot)
 {
     float total = 0.0f;
@@ -398,9 +386,8 @@ int BreakerId(CBreakerState *state, int car)
 }
 
 // FUNCTION: 0x0017e030 ?CrashBreakersLeft@@
-// match_m25: the game's [esi+ebx+0x4f4] (slot as the SIB base) needs slot declared before state: in
-// [a + b + K] VC makes the earlier-declared variable the base. The parameter order is otherwise invisible
-// (slot=ESI, state is the only stack argument).
+// How many more cars have to crash before the player gets the crash breaker (g_735524+0x3AC is the event's number).
+// The order of the parameters must stay.
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
@@ -432,5 +419,4 @@ void BreakerRefresh(CBreakerState *state)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// (dp1) The vectors of the two debug models are in the files that read them, fx_r477.cpp and fx_r479.cpp: by their addresses in rows 477 and 479.
 // ==== end of data ====

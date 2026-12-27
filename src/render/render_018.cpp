@@ -1,6 +1,5 @@
-// render_018 (config/tu_split.csv tu 79, 0x43020-0x43350, .CRT$XCU segment 73).
-// Render-state set-up and restore around the mesh-particle draw (0x17F991 calls Begin, then three
-// pool draws through 0x42BC0, then End at 0x17F9BC). render_016/017 hold the draw itself.
+// The render states before and after the glow sprites are drawn (DrawGlowPool in render_016.cpp): 0x17F991 calls
+// BeginShapeParticles, draws three pools, then calls EndShapeParticles.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -9,8 +8,6 @@
 #include "rw/rwcore.h"
 
 // FUNCTION: 0x00043020
-// The real d3d8ltcg SetTransform is inlined; its dirty-flag load stays after the rep movsd only
-// because D3D__DirtyFlags is address-taken in the full program (escaped in the driver).
 // Additive blending (src alpha, one), no alpha test or z-write, colour = 2 * diffuse * texture,
 // alpha = diffuse, identity world transform, FVF xyz|diffuse|tex1, no pixel shader.
 void BeginShapeParticles()

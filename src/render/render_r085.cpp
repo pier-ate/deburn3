@@ -1,5 +1,5 @@
-// render_r085: the game's source file of row 85 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x263140 on). Its function 0x43DF0 still stands in shadow.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// Only the constants of the headers below, with their start-up functions (0x263140 on). In the game this is probably one file
+// with 0x43DF0, which stands in shadow.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -1,5 +1,4 @@
-// Track data relocation and engine-sound curve evaluation (provisional; config/tu_split.csv
-// tu 435, 0x158DE0-0x159060).
+// The curves of the engine sound (nothing to do with cameras): each gives one output, such as a volume, from one input.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -10,15 +9,14 @@
 #include "camera/trackdata.h"
 #include "audio/enginesoundcfg.h"
 
-// The file's own constants, in the game's order (row 426 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-// (q37x) At least two objects: the numbers begin at 4 mod 8, and an array of 64 bytes or more stands on 8 bytes. Where they are divided is not known.
+// The file's own constants, in the game's order. The numbers must be at least two objects, because of where they begin in
+// memory (one array would stand on a multiple of 8); where they are divided is not known.
 extern const int g_trackNumber3A0B5C = 39;               // 0x003A0B5C
 extern const int g_trackNumbers3A0B60[17] = { 26, 33, 92, 54, 56, 44, 29, 32, 29, 64, 80, 75, 49, 32, 45, 35, 96 }; // 0x003A0B5C: no reader found
 void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out);
 
 // FUNCTION: 0x00158e30
-// Each group's outputs start at 1 (the chained assignments keep 1.0f in XMM3 for the stores;
-// separate statements store it as an integer immediate).
+// Each group's outputs start at 1. The chained assignments must stay.
 void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs,
                                       float (*out)[CURVE_OUTPUTS])
 {
@@ -43,12 +41,9 @@ static inline float ClampValue(float v, float lo, float hi)
 }
 
 // FUNCTION: 0x00158f40
-// The game keeps the points in ESI and n-1 in EDX; every variant tried (declaration order, a
-// `last` local, while/goto searches, a member function, a point reference) gets EDX/ESI. The
-// clamp, the 4x-unrolled search (VC 7.1 unrolls it by itself) and the interpolation otherwise agree.
-// curve in EDI, inputs in ECX, out in EBX. Piecewise-linear lookup of inputs[input] in the
+// Piecewise-linear lookup of inputs[input] in the
 // curve's points (clamped to the curve's range); output slot 0 is multiplied, others assigned.
-void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)   // not static: the final link's /ORDER needs the name, LNK4037
+void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)   // must not be static: the link orders the functions by name
 {
     float v = inputs[curve->input];
     int i;

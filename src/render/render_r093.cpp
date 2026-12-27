@@ -1,5 +1,5 @@
-// render_r093: the game's source file of row 93 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x263F30 on). Its function 0x45EE0 still stands in render_023.cpp (q25x; config/xcu/row_functions.csv, evidence medium).
+// Constants only, with the start-up functions of those from the headers (0x263F30 on). In the game this is probably one file
+// with 0x45EE0, which stands in render_023.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -21,4 +21,4 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 
-extern const float k38811C = 0.53125f;                   // 0x0038811C the file's own constant, 17/32 (q27x: nothing reads it)
+extern const float k38811C = 0.53125f;                   // 0x0038811C the file's own constant, 17/32 (nothing reads it)

@@ -1,5 +1,5 @@
-// A camera behaviour that follows a placement (config/tu_split.csv, 0x15DA10-0x15DC60, vtable
-// 0x3A9384). Placeholder names.
+// A camera whose pose comes from a placement in the data (vtable 0x3A9384): fixed in the world, moved with a player's car, or
+// moved and turned with it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,14 +24,10 @@
 #include "core/conv.h"
 
 
-// The pose matrix the placement selects: the placement's own, offset by the car's translation (kind 1),
-// or composed with the car's pose (kind 2). CMatrix::operator* and GetQuat are called out of line
-// (the program ran out of inlining budget; harness: HARNESS-LINK /d2:-inlT).
-
+// a * b. Must stay a wrapper round the operator, defined behind Fill.
 static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b);
 
 // FUNCTION: 0x0015da10
-// (formerly not matching: : frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: fov split into two statements (48->46), pm local copy before operator* (46->43), depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add, kind-1 copy local t as in FillPose 0x15DB50 MATCH (kept, ->38), esc118 out->Pose().FromMatrix(m) (game keeps out+0x20 in ESI across GetQuat, ->23), GetMatrix() * *cm with cm loaded first (50); hk5_01: MulMatrix(GetMatrix(), *cm) with cm first (build fails: MulMatrix defined later), car->m_204 read before GetMatrix via pm copy (45), cm + pm copy + pm*cm (45), cm + pm then m = pm*cm (76), GetMatrix result read as x.v after call (retslot esc179 hint, no change: game's edi=m_204 load before the call is the remaining diff); best score 23)
 // Fills the camera output from a placement: its matrix is used as-is (mode 0), offset by the
 // car's position (mode 1) or composed with the car's matrix (mode 2); FOV is scaled from a byte
 // to 0..120 degrees.
@@ -70,10 +66,8 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// The kind-1 row is copied to a local before the add (a direct Vec4Add on m.row[3] keeps the sum in
-// XMM1 and the row-3 store is not shared with kind 2).
 // FUNCTION: 0x0015db50
-// Fill the camera output (orientation quaternion, position, field of view) from the placed camera, relative to the player's car.
+// The update: the same as Fill, but only for the placements that move with the car. In kind 1 the copy `pos` must stay.
 void C_vt_003A9384::FillPose(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;

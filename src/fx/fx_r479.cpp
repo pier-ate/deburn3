@@ -1,5 +1,5 @@
-// fx_r479. Part of C_vt_003B122C.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// CEnvChannel: a box of six corner points round an object on the road, by the kind of the object; it finds the nearest one to
+// each racer's car. CModelFx2 draws the box with a texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,7 +41,7 @@
 #include "gamemodes/modes007.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 479 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krSmallHeight  = 4.0f;
 const float krSmallUp      = 1.2f;
 const float krSmallWidth   = 3.0f;
@@ -50,7 +50,7 @@ const float krLargeUp      = 3.0f;
 const float krLargeWidth   = 4.0f;
 const float krTiltedHeight = 7.0f;
 const float krTiltedUpNear = 1.0f;
-extern const float g_k3A3360 = 3.2f;                     // 0x003A3360 (q37x: the copy all code reads, like the next)
+extern const float g_k3A3360 = 3.2f;                     // 0x003A3360
 #define krTiltedUpFar g_k3A3360
 extern const float g_k3A3364 = 2.55f;                    // 0x003A3364
 #define krTiltedWidth g_k3A3364
@@ -72,7 +72,7 @@ struct CEnvTarget
 #include "vehicle/vehiclemodelset.h"
 #include <xtl.h>
 
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
@@ -90,7 +90,7 @@ struct SModelFxVert                     // 0x20 bytes
 // Lays out the channel's 6 corner points (this+0x00..+0x50) around the target's frame: the front/back
 // pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
 // target's mode (+0x40). Modes outside 0..3 leave them unset (the game reads uninitialised floats).
-// this=EAX, rec=ECX; always returns true.
+// Always returns true.
 bool CEnvChannel::Setup(const char *rec)
 {
     float h, up5, up4, w;
@@ -158,12 +158,8 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
 }
 
 // FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z
-// f4b: 18 -> MATCH with the fourth quad written as six Fx2Vert calls in EACH arm (v[0]..v[5] in order); the
-// set-up the game runs before the `cmp mode, 2` branch is VC hoisting the arms' common v[0]/v[2] code, and the
-// hoisted p[3] temporary takes XMM3 because XMM2 belongs to the arms' 0.5f. CONV_ALIGN16_OBJ is needed for
-// `and esp, -16`.
-// Debug draw of the six corner points as three groups of triangles with the shadow texture (the pushed
-// argument is the texture; this=EDI). The game interleaves the vertex stores with the xmm reloads.
+// Draws the box over the six corner points: two side triangles, the front and the sloping top (which of its diagonals is
+// used depends on the mode), with the given texture.
 void CModelFx2::Update(int texture)
 {
     CONV_STACK(texture);
@@ -196,8 +192,7 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
-    // Each arm sets all six vertices; the compiler hoists the two that are the same (v[0], v[2]) above the
-    // branch, which is what keeps XMM2 free for the arms' 0.5f.
+    // Must stay: each arm sets all six vertices, though some are the same.
     if (fx->m_target->m_mode == 2) {
         Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
         Fx2Vert(v[1], fx->m_p[2], 0.0f, 0.5f);
@@ -217,4 +212,4 @@ void CModelFx2::Update(int texture)
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }
-SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010 (dp1: from C_vt_003B122C.cpp; behind this file's header vectors)
+SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010

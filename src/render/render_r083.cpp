@@ -1,5 +1,5 @@
-// render_r083: the game's source file of row 83 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x262EA0 on). Its function 0x43BF0 still stands in shadow.cpp, its 2 own constants are here since q37x (q25x; config/xcu/row_functions.csv, evidence low).
+// Constants only, with the start-up functions of those from the headers (0x262EA0 on). In the game this is probably one file
+// with 0x43BF0, which stands in shadow.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 
-// (q37x) The file's own constants, in the game's order (0x387A5C). No reader is known; the names only number them.
+// The file's own constants, in the game's order (0x387A5C). No reader is known; the names only number them.
 const float krShadowFileValue1 = 3.0f;
 const float krShadowFileValue2 = 24.0f;
 

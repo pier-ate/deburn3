@@ -1,6 +1,4 @@
-// HUD sign textures and the widget base class CB3HUDComponent (provisional; config/tu_split.csv tu 91,
-// 0x4DA90-0x4E3B0, .CRT$XCU seg 85). The base methods (Init, UpdateTransition, Slot2, SetVisible,
-// AdjustScalingForSplitScreen) are shared by every widget in vtables 0x3AB2FC-0x3AB3C8.
+// CB3HUDComponent, the base class of the HUD's widgets (vtables 0x3AB2FC-0x3AB3C8), and the textures of the HUD.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +29,7 @@ const float krSignShadowAlpha = 0.25f;
 #include <string.h>
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 98 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const char *const kHudTextureName = "hud";
 const char *const kBoostFlareTextureName = "boostflare";
 const char *const kHealthBarTextureName = "health_bar";
@@ -51,11 +49,9 @@ const int knSlideDistance = 80;
 const float krSlideRange = (float)knSlideDistance;                      // 0x0054F4E4 80
 
 
-// The sign style table (TU-local bss at 0x0054F510, three 0x20-byte entries) and the sign
-// textures the reset below clears (.data 0x00460770-0x00460944, defined at the end of this file).
-// q17x: they are the boost bar's textures (render/C_vt_003AB368.cpp draws with them). They had names of their own here
-// (g_signA, g_signTex, g_signMem, ..), so in our link the loader filled other objects than the ones the bar reads.
-SHudSignStyle g_signStyle[3];                   // 0x0054F510 (b4x: hud/signstyle.h, the countdown points into it too)
+// The sign style table and the textures the reset below clears (0x00460770-0x00460944, defined at the end of this file). Most
+// of them belong to the boost bar (render/C_vt_003AB368.cpp).
+SHudSignStyle g_signStyle[3];                   // 0x0054F510 (hud/signstyle.h; the countdown points into it too)
 extern C2DTexture *g_boostGlowTex[20];          // 0x00460770 "boostfireover%02d"
 extern C2DTexture *g_boostSpriteTex;            // 0x004607C4 "boostearnflame"
 extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d"
@@ -69,12 +65,7 @@ extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"
 extern C2DTexture *g_boostPipTex;               // 0x00460940 "hud_boost_stars"
 
 // FUNCTION: 0x0004da90
-// f11b 69 -> MATCH: the sign textures are ONE array of 30 (0x4607C8-0x46083C) cleared by one loop: the game's
-// lone late EAX store to 0x46083C is that loop's last element, which the scheduler delays (a loop of 29 delays
-// [28] the same way: 25). The loop's zero register (EAX) then also serves memset and the five scalar stores; with
-// separate tex/tail loops the scalars took B's EDX zero. g_signBits / g_signCore sit before the g_strikePipLayers
-// loop and g_signHud / g_signFlare / g_signHealth after it (6 -> 0: the game stores B[16] between core and hud).
-// History (esc421 200 -> 69: the pad is a CVec2 local struct-copied (the game's movss [esp+8] / mov eax,[esp+8] dword copies), the style colour+pad in one 3-iteration loop, A as ONE loop of 20 (ECX zero web) and B as one loop of 17 (EDX web): each fully unrolled loop gets its own zero register; left: the five scalar texture stores share B's EDX zero in ours (game: the EAX zero of tex/tail/memset); tried scalars after the tail loop (106), after memset (112), last (98), before the tex loop (229), tail as 7 (106), pad copies after the tex loop (152), separate colour/pad loops (96); the store schedule of the zeroing of the parallel arrays is interleaved in the original; the array split is a guess from the store addresses; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
+// Sets the three sign styles and forgets all textures. The order of the loops and stores must stay.
 void HudResetSigns()
 {
     CVec4 colour;
@@ -120,8 +111,7 @@ static __forceinline CTexture *FindInline(CTexDict *dict, const char *name)
     return 0;
 }
 
-// The same lookup through an entry pointer (the 'boostfireover' loop's form: its address operands
-// come out entries-index, not index-entries, only this way).
+// The same lookup through an entry pointer. ONLY-MATCHING: the 'boostfireover' loop needs this form.
 static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
 {
     for (int i = 0; i < dict->count; i++) {
@@ -141,7 +131,7 @@ bool HudLoadSignTextures()
     char name[16];
     C2DTexture **tex = g_boostTileTex;          // 0x004607C8: 30 core frames
     for (int i = 0; i < 30; i++) {
-        sprintf(name, "boostfirecore%02d", i + 1);      // q9x: the texture names stand here as literals: through the constants above, one address operand of the Finds turns round
+        sprintf(name, "boostfirecore%02d", i + 1);      // the texture names must stay literals here
         tex[i] = (C2DTexture *)g_hudTextures->Find(name);
     }
     C2DTexture **edge = g_boostFlameTexTable;   // 0x00460848
@@ -194,7 +184,7 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
 }
 
 // FUNCTION: 0x0004e1b0
-// (history: was NONMATCHING slide-vector temp slots: game offset at esp+0x18 and copy at +0x20, anchor at +0x10, ours swapped; tried: off local + anchor = anchor + off; suspect: operator form, e.g. += or an inline Place-like helper; best score 19)
+// Moves the widget in from its side of the screen (or out) and fades it; with flag 0x10 it only fades. t runs from 0 to 1.
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
@@ -253,8 +243,6 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 }
 
 #ifdef B3_MVP
-// (esc230) The MVP forwarders that were here (CSpriteLayer::CreateNode, CHudSprite::SetImage/SetText,
-// HudFlush) are __forceinline views in hud/hudwidget.h now: the final link called traps for them.
 #endif
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

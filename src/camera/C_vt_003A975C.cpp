@@ -1,5 +1,5 @@
-// C_vt_003A975C. Part of cameratuning.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The camera with a fixed place on a car (vtable 0x3A975C): the views from the bumper and to the rear, and eight kinds of
+// shots at the car from outside.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,7 +48,7 @@
 #include "input/options.h"
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 438 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krShotFovWidest = 115.0f;
 const float krShotFovWide   = 90.0f;
 const float krShotFovNarrow = 60.0f;
@@ -67,15 +67,10 @@ bool C_vt_003A975C::Prepare(CShotParams *p)
     return true;
 }
 
-// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this = ESI), as 0x160080 needs (esc562): after a member call
-// VC re-leas `&a` for the next call (the game's lea eax,[esp+0x20]) where a free function's pointer argument stays CSE'd
-// in ESI. (esc564 made it the real member tree-wide, replacing esc562's TU-local CMatrixOrthoView.)
-
 // FUNCTION: 0x0015dcb0
-// GetQuatOf(q, m) (core/matrix.h): the game sets up the matrix (EAX) before the quat pointer (ECX); a member call sets `this` last (match_m35).
 // Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
 // eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
-// and position. The CVec4 operators and TransformPoint are called out of line here (inline_depth(0)).
+// and position. m_carId is really a pointer to the car's matrix.
 void C_vt_003A975C::V04(CCamOut *out, float dt)
 {
     if (m_slot == 4)
@@ -130,10 +125,10 @@ void C_vt_003A975C::V04(CCamOut *out, float dt)
 }
 extern const float g_k3A795C;
 
-// (q38x) A direction and three points in the form of the table's rows; nothing reads them.
+// A direction and three points in the form of the table's rows; nothing reads them.
 CVec4F g_unread413CC0(0.0f, 0.0f, -1.0f, 0.0f);          // 0x00413CC0
 CVec4F g_unread413CD0[3] = { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 1.0f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) }; // 0x00413CD0
-// (q33x: the two point tables, from core/vecdata.cpp)
+// Where the camera stands and where it looks, in the car's space: 12 sets (m_08) for the views 5, 6 and 7.
 CVec4F g_camEyePts[12][3] = {                            // 0x00413D00
     { CVec4F(-2.0f, 1.0f, 4.0f, 0.0f), CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 3.0f, 0.0f) },
     { CVec4F(2.0f, 1.0f, 4.0f, 0.0f), CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 2.0f, 3.0f, 0.0f) },

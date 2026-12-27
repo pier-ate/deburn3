@@ -1,5 +1,4 @@
-// C_vt_003A9AB8. Part of cameratuning.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car (mode 0), or looks along the road (mode 1).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -49,7 +48,7 @@
 #include "input/options.h"
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 442 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krShotSlide      = 1.0f;
 const float krShotRoadside   = 2.5f;
 const float krShotViewHeight = 10.0f;
@@ -64,6 +63,7 @@ CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
 // FUNCTION: 0x0015f550
+// The field of view, in degrees, that shows a height of krShotViewHeight at distance d.
 float __stdcall FovFromDist(float d)
 {
     float t = krShotViewHeight / d;
@@ -85,16 +85,15 @@ extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
 struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
 
-// The numbers of 0x15F5E0 (q37x: literals, the file has no constants with these values among its own).
+// The numbers of V02 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
 #define kShotMaxDist    50.0f                   // 0x003B16B8
 #define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
 #define kShotFovAhead   60.0f                   // 0x003B17E8 (mode 1)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
-// (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
-
-// The arguments are references: the game reads the members again in each arm (k2p).
+// The direction across the road at a node, to the right or to the left. The arguments must stay references: the game reads
+// the members again in each arm.
 static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &node, CRoadSeg *const &seg)
 {
     CVec4 v;
@@ -106,18 +105,7 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (MATCH since m16r, 22 -> 0: `m_1C == 0` in an int in front and NO `seg` local, m_08 read in the call itself, plus the volatile g_camAimLimit; history: m15r unchanged, 21 forms on top of the volatile g_camAimLimit: `m_1C == 0` in an int before `seg` gives the game's `sete al` and push order, but the seg / node reads go wrong (106); m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
-// its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
-// reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
-// the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or
-// pointers to m_08 / m_18, m_1C == 0 written otherwise, the lim product in 3 operand orders (all 103); ShotLanePoint inline in the
-// body 208, its arguments by reference 163. The callees write what the game's do. i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
-// pose in one matrix as V04 0x15DCB0 does (`look = CamLookAt(&look, ..)`), the way ahead is scaled and added in d itself; mode 0 reads both node indices
-// before the first search, takes both BlendKeys results before subtracting the racer's position, adds the lane point last; the yaw reads d.GetZ(), `rel` is a const
-// reference, the roll is named (its Rotation result then has a slot of its own: frame 0x234). Left: the game reads m_1C / m_18 / m_08 again after mode 0's
-// last BlendKeys (ours keeps them in registers; exposing w or an array changes nothing), the clamps' slots, mode 1's matrix slot. h18a 506 -> 440: RoadWalk's
-// frac and idx without pins (474), road->m_track read into a local before the first BlendKeys; h11a 515 -> 506: `rel` by Vec4Sub, the roll written
-// in the Rotation call (252 climbed forms); left: EBX / ESI for +0x18 / +8 swapped, the three clamp slots, the node index in EDI; w60d 555 -> 515 with a HARNESS repair only (harness/camera/cameratuning.drv.cpp: the RoadFind stand-in stores a global, so its callers cannot keep a memory load or the Score result across it: mode 0's XMM4 forward is gone, the game re-reads [this+0xC]; the real RoadFind is a pure leaf in the harness but the game's callers treat it as writing memory); tried and reverted (w60d): `unsigned short n = load; m_18 = n;` before the stores (533) and `m_18 = load; n = m_18;` right after it (543; the game forwards the loaded DX into n with a late zero-extension, ours reloads [esi]; that extra read gives &m_18 4 references against the game's 3, hence the ESI/EBX home swap), a file-local ClampF taking (lo, hi, x) for the slot order lo 0x10 / hi 0x18 / x 0x24 (515, no change); w53c 555 unchanged (insns 614 of 626, skeleton diff 92): the node test reads `CRoadNode *nd = m_08->Node(m_18)` / `nd->m_seg[1]` (same code as the byte offsets, readable); tried and reverted: the eye copied as four scalar `from.row[3].x = m.x ..` statements gives the game's four integer-register copy and one insn less (627 of 626) but `from` drops to the bottom of the frame (0x244, 618); `float *frac = &m_0C; *frac = Score(..)` (685); left: mode 0 keeps the Score result in XMM4 and reads it for both BlendKeys calls where the game re-reads [this+0xC] (the value is forwarded across the two RoadFind calls in ours: the game does not forward it, cause not found), ClampF slot order (game lo 0x10 / hi 0x18 / x 0x24); w49a 597 -> 555, frame now 0x234 = the game's: mode 1 copies the Lerp midpoint into the eye (`from.row[3] = m`, the game's four integer-register copy right after the Lerp) BEFORE the AILaneRight3 / Normalise / t computation, and adds the eye height with `from.row[3].y = from.row[3].y + kShotEyeHeight` after t (the game reads [eye.y] there); `CVec4 m; m = Lerp()` gives the same code as `CVec4 m = Lerp()`; `from.row[3] = Lerp(..)` with t read from `from.row[3]` gives the game's GPR copy straight from the Lerp slot but puts `from` at the top of the frame (572, 163 !s rows) -- the game keeps both a Lerp slot m (0x40, re-read for t) and an eye copy, so m is a variable, the copy is GPR; left: slot order (ClampF's x/lo/hi slots 0x24/0x10/0x18 in the game vs 0x10/0x18/0x24, `this` at [esp+0x1c] vs 0x20), ebx/esi homes of &m_08/&m_18; previously: w39c 966 -> 597 (insns 622 of 626, skeleton diff 208 -> 86), structural repair of the MVP draft: `switch (m_20) { case 1: .. case 0: .. }` with case 1 FIRST (the game tests 0 then 1 with `sub ecx,0; je; dec ecx; jne` and lays case 1 out first); the distance clamps are core/maths.h ClampF(x, 15, 50) (the game's stack-slot maxss/minss; 966 -> 828); the lane arms write ONE vector q in place (`Right0(n, &q); q.Normalise(); q = p + q * kShotSide`, so VC merges the identical tails as the game does; operator*(float) = the spill + lea + movss chain; the old per-arm `v` locals gave duplicated tails) 828 -> 614; the shot's mid point is `Lerp(p, q, 0.5f)` (the game's esi/edi pointer asm, exact); `from` has only row 3 written (CamLookAt reads the eye; the draft's identity rows were extra stores); `CMatrix look; look = CamLookAt(..)` (the game copies the four rows out of the return slot); mode 0 builds `a`/`look` rows from g_vecX/Y/Z (`.v` movaps loads, the game reads .rdata 0x3F8110..), `{ CMatrix t = a * rot; a = t; }` for the three products (as V04 0x160080), `rel.Dot(*(CVec4 *)(rc + 0x10))` without a fwd copy. Left (597): stack-slot rows (frame 0x234 vs 0x224, 183 !s rows), regalloc (ebx/esi home swap for &m_18/&m_08, edx/ecx), and mode 0 caches the Score result in XMM4 (`movaps xmm4,xmm0`) where the game stores it and re-reads `[this+0xc]` for each BlendKeys argument (not found; RoadFind/BlendKeys real bodies are linked, Score is a stand-in: mode 1's re-reads agree); the lim/step order: with lim first VC turns step into (g_camAimStep / m_74) * m_10, with step first lim's multiply operands swap (`movss xmm3,[m_10]; mulss xmm3,[g_camAimLimit]`); tried `lim = m_10 * g_camAimLimit` (same))
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z
 // Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
@@ -206,7 +194,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
-        int entry = m_1C == 0;      // m16r: the end of the segment, worked out before m_08 is read
+        int entry = m_1C == 0;      // the end of the segment; must be worked out before m_08 is read
         w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, entry, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
         w.v = _mm_add_ps(w.v, (r * krShotSlide).v);
@@ -215,7 +203,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         break;
     }
     }
-    if (m_20 == 0) {    // a block of its own: its locals share stack slots with mode 1's (k2p)
+    if (m_20 == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
         // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
         out->m_10 = kShotFovRoadside;
         CMatrix a;
@@ -236,7 +224,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         float s = d.y / len;
         float pn = 0.0f - ASinDeg(s);
         float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-        // m16r: MATCH_VOLATILE: the game loads the limit first, every plain form loads m_10 first (6)
+        // ONLY-MATCHING: volatile, so that the limit is loaded before m_10
         float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
         if (Abs(pn) > step)
             pn = pn - UnitSignF(pn) * step;
@@ -259,7 +247,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
             a = t;
         }
         float r0 = a.row[0].y;
-        float roll = 0.0f - ASinDeg(r0);    // named: its Rotation result gets a slot of its own (i5p)
+        float roll = 0.0f - ASinDeg(r0);    // must stay named
         rot = CMatrix::Rotation(a.row[2], roll);
         {
             CMatrix t = a * rot;
@@ -272,14 +260,10 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     }
     return true;
 }
-// The same racer seen from +0x10 (V04 0x160080 forms racer + 0x10 first: esc250, from decompdecomp).
+// The same racer seen from +0x10, as V04 0x160080 takes it.
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
 // FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z
-// esc562: 4 -> MATCH: Orthonormalise called as a CMatrix member (then a TU-local view, the real member since esc564): after the member call VC
-// re-leas &a for GetQuatOf (the game's lea eax,[esp+0x20]); with the free Orthonormalise(&a) it keeps &a in ESI.
-// GetQuat as a member of the quaternion (this = q, the old lead) gave the order but still mov eax,esi (4).
-// History (best score 4: esc250 ported ddc's body (racer + 0x10, look = a, CMatrix temporaries, ternary roll, quat/pos stored back) and made g_k395D78 opaque (cameratuning.rdata.nogl.cpp: a known 57.29578 lets VC fold `0.0f - x*k`), 319 -> 6; GetQuatOf(pose->rot, a) gives the game's EAX-before-ECX order (4) but passes &a in ESI kept from Orthonormalise where the game re-does lea eax,[esp+0x20] (the game's 0xFF270 never writes ESI); a.GetQuat: lea right, order wrong (6); esc271: (CMatrix*)a.row, *(CMatrix*)&a.row[0], a CMatrix* local, a const reference, forceinline pointer wrappers in either parameter order all 4 (mov eax,esi). The game re-leas &a after 0xFF270 at 0x15CDCB too, but keeps ESI across the call at 0x109A27, so ESI is known preserved; only the member call form re-leas here. Lead: 0x11B10 as a member of the quaternion (this = q in ECX, set up last; matrix in EAX); needs a header change. Before: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
@@ -302,7 +286,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     s = d.y / s;
     float pn = 0.0f - ASinDeg(s);
     float step = out->m_10 / out->m_40->m_74;
-    step *= g_camAimStep;       // q19x: a statement of its own keeps the game's operand order with the visible krRadToDeg
+    step *= g_camAimStep;       // must stay a statement of its own
     float lim = out->m_10 * g_camAimLimit;
     if (Abs(yaw) > lim)
         yaw = yaw - UnitSignF(yaw) * lim;

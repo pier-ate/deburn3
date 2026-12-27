@@ -1,5 +1,5 @@
-// The player-flow timer at CPlayerFlow+0x920 and its neighbours (config/tu_split.csv tu 445,
-// 0x15CDF0-0x15DA10, vtable 0x3AA0C4).
+// The camera that goes over from one camera to another (vtable 0x3AA0C4): it asks both for their pose and blends the two over
+// a given time. CFlowTimer (at CPlayerFlow+0x920) is that camera seen from its owner.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,7 +54,7 @@ static inline float SinSeries(float x)
     return p * (x2 * x) + x;
 }
 
-// HAND-ASM: Criterion's four-lane dot product (it names both pointers, so they live in ESI/EDI).
+// HAND-ASM: Criterion's four-lane dot product.
 static inline float Dot4(const CVec4 *x, const CVec4 *y)
 {
 #if defined(_M_IX86)
@@ -89,6 +89,7 @@ static inline float Dot4(const CVec4 *x, const CVec4 *y)
 }
 
 // FUNCTION: 0x0015cdf0 ?QuatSlerp@@YA?AUCVec4@@PBU1@0M@Z
+// The rotation at the share t between a and b, the shorter way round; nearly equal ones are blended in a straight line.
 CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
 {
     CONV_STACK(a);
@@ -120,7 +121,8 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
 }
 
 // FUNCTION: 0x0015d090 ?Start@CFlowTimer@@
-// esc663: stack parameters first, mode last (the caller's evaluation order, see include/race/playerflow.h).
+// Starts a blend: i170 / i174 = the camera left and the camera entered, f168 = seconds, i180 = the curve (see Update), mode =
+// the clock it counts. The order of the parameters must stay.
 void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
 {
     CONV_STACK_THIS();
@@ -192,8 +194,7 @@ bool CFlowTimerCamera::V02(const CCamOut *out)
     return ((CFlowTimer *)this)->Apply(out);
 }
 
-// v * s as a bare __m128, so that a sum of such products stays one expression tree. VC copies a product it still
-// needs to a second register (`mulps xmm2,xmm0; movaps xmm3,xmm2`) only inside a tree; CVec4 operators break it up.
+// v * s as a bare __m128. Must stay: a sum of such products is then one expression, which CVec4 operators break up.
 static __forceinline __m128 ScaleV(const CVec4 &v, float s)
 {
     float t = s;
@@ -211,19 +212,13 @@ static __forceinline __m128 ScaleByRef(const CVec4 &v, const float &s)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// (i1p 29 -> MATCH: the force sum as one __m128 tree (ScaleV / ScaleByRef), Length's
-// result bound to a reference and used from its own slot, operator-'s result read through a pointer to the temporary.
-// Earlier notes: h15a 29 in the harness AND in the link (was 26 / 68): the real CVec4::Length and
-// operator- instead of the Vec4LengthPlain / Vec4NegPlain stand-ins, of which the second had no definition in the link. Left: the negated
-// vector is read from its slot where the game reads it through EAX, and the order of the two products. ~85 forms: a plain `float len` 80,
-// two `acc +=` 102, `pl.v = _mm_mul_ps(pull.v, splat of len)` drops the second len slot but scores 31; h9a 37 -> 26: the sum bound to a const reference before it is assigned (as a plain local 37); left: Length's result copied to a second slot, neg*damp multiplied in place where the game copies it to XMM2 (the same copy as in 0x15D7C0); tried: 40 combinations of scale helpers (by reference, copy first, splat first, out parameter); h5a 37: TrackPose's spring form (74 -> 15 there) and a hill climb score 37-131 here. Structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args); esc541 121 -> 37: the tail's rec10->m_10 loaded once (`from`, 104); the Length stand-in writes a global (the game keeps Length before the opaque Neg call: callers treat 0x13C10 as memory-writing, 66); `out->pos += *(this+0x150) * dt` through a second access path (the game reloads vel after `*vel += acc`, 47); vel declared after len (lea at the Neg push, 39); LeaveSubState's real body in the driver (ESI/EDI order, 37); left: dt loaded early into XMM3 and an extra len slot copy before the pull*len splat (the game keeps neg*damp in XMM2); `pull * Length(d)` inline 79, a named damp local 104 (before the Length fix); f9b: `pull * Vec4LengthPlain(d)` as the argument again, after the Length fix: Neg is then called first (79); the game stores Length's result straight into the scale temporary's slot (ours copies len slot -> same slot) and loads pull and dt late; f42g (rocallee READONLY-WRITES on the Length stand-in is esc541's deliberate sink store, left): a `__m128 pl = (pull * Vec4LengthPlain(d)).v` temporary before the Neg call reproduces the game's direct store of Length's result into operator*'s scale slot before the call with the mulps sunk after it, but every sum form around it is worse than 37 because dt's load and splat then move up to the Neg return: 3-sum of __m128 / two `acc.v = add` / `acc += CVec4(pl)` 94, Vec4Add over CVec4(pl) 39, nd inline or a CVec4 nd 56, the whole `(..) * dt` as intrinsics 61, `CVec4 pl` named 116, two `acc +=` statements 130)
 // Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
 // the start record (+0x10) towards the end record (+0x60).
 __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {
-#define rec10 ((CCamOut *)((char *)this + 0x10))   // R3b: no named copy (the game addresses them at use)
+#define rec10 ((CCamOut *)((char *)this + 0x10))   // must stay macros, not locals
 #define rec60 ((CCamOut *)((char *)this + 0x60))
     if (mode == 2)
         f16C += dt;
@@ -248,9 +243,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             const float &len = LengthCall(d);
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
 #if defined(_M_IX86) && _MSC_VER < 1400
-            // The game reads operator-'s result through the returned pointer: a pointer to the temporary, whose
-            // slot VC 7.1 leaves alone until the sum below has read it. Other compilers (the PC port is x86 too) may
-            // reuse the slot, so they take the named copy.
+            // ONLY-MATCHING: a pointer to the temporary, whose place on the stack VC 7.1 leaves alone until the sum
+            // below has read it. Other compilers may use it again, so they take the named copy.
 #pragma inline_depth(0)
             const CVec4 *back = &(-*vel);
 #pragma inline_depth()
@@ -274,7 +268,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
         OwnerOf(this)->m_states[i174]->m_04 = false;
         return;
     }
-    float s;    // esc635: i180 > 3 leaves it unset; the game's default (ja 0x15D60B) reads [esp+0x18] unset too
+    float s;    // i180 > 3 leaves it unset, in the game too
     switch (i180) {
     case 0:
     case 2:
@@ -295,7 +289,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
     else
         out->pos = LerpCall(rec10->pos, rec60->pos, s);
     out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
-    float from = rec10->m_10;   // esc541: loaded once into a register (game 0x15D683)
+    float from = rec10->m_10;   // must be read only once
     out->m_10 = (rec60->m_10 - from) * s + from;
 }
 #undef rec10
@@ -310,7 +304,7 @@ void CFlowTimerCamera::V04(CCamOut *out, float dt)
 // FUNCTION: 0x0015d6c0 ?Elapsed@CFlowTimer@@
 float CFlowTimer::Elapsed()
 {
-    float t;    // mode outside 0..2 reads the stack slot (the game's uninitialised local)
+    float t;    // unset for a mode outside 0..2, in the game too
     switch (mode) {
     case 0:  t = OwnerClock(this, 0); break;
     case 1:  t = OwnerClock(this, 1); break;
@@ -331,21 +325,13 @@ float CFlowTimer::Progress()
     return (t - f164) / f168;
 }
 
-// The follow spring's velocity (+0x150), addressed anew at each use: the game reloads it after the store.
+// The follow spring's velocity (+0x150). Must stay a function: it is then read again after a store.
 static __forceinline CVec4 &FollowVel(CFlowTimer *t)
 {
     return *(CVec4 *)((char *)t + 0x150);
 }
 
-// FUNCTION: 0x0015d7c0 (i1p 15 -> MATCH: the sum as one __m128 tree with ScaleV, bound to a const reference before it is
-// assigned. Earlier notes: h9a unchanged, 15 forms of the damped sum (const references as in 0x15D340: 16+) and every
-// one-step edit; h5a 74 -> 15: the velocity through an accessor at each use (a pointer or reference
-// local 50), both force terms in one Vec4Add nest, `vel += acc * dt`. Left: the game copies the damping term to another
-// register (`movaps xmm3,xmm2` after its mulps; 0x15D340 has the same copy), ours has no copy; about 900 builds
-// (h5a: hill climb over statement order, scale and sum spellings, named / array / helper damping terms). Earlier: convention, pose copies and both vcalls match; the spring maths schedules differently: the game computes goal-pos with goal first, stores the gain/len splat temps early but multiplies d*gain*len after -vel*damp, ours multiplies d*gain first; goal is the game's uninitialised aligned local at [esp+0x30]; m27: `s = d * gain; s *= len` (scaled in place) 70 -> 47 diff lines, the multiplies now come after -vel*damp as in the game; left: dt is hoisted into XMM5 (game reads [ebp+0xc] twice, late) and the final adds pair differently; tried: sub intrinsic vs d=goal;d-=*pos, d scaled in place, -vel*damp first as a named local (57-58); f10b (score 74): the game also RELOADS *vel right after storing it (`movaps [eax],xmm1; movaps xmm1,[eax]`) and puts both dt splats in one slot [esp+0x1c]; `*vel += acc * dt` 73 (same rows, not kept), a `CVec4 step = *vel; step *= dt` copy 88 (dword copy)) ?TrackPose@CFlowTimer@@
-// f42b (74 holds): `*pos += (*vel += acc) * dt` 88, a named copy of operator+='s returned value 88, *vel read
-// through a second access path 89, the damped term as a named local before the gain term 104 (also with d scaled
-// in place), one sum expression 137. The reload after the *vel store is not the by-value return of operator+=.
+// FUNCTION: 0x0015d7c0
 // Refreshes the pose records at +0xB0 and +0x100 (copied from +0x10 / +0x60 while their flags are set,
 // otherwise asked from the flow's states 0x178 / 0x17C), then damps *pos towards `goal` as a spring
 // with the velocity at +0x150 (goal is read uninitialised in the original).
@@ -370,7 +356,7 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     float len = d.Length();
     CVec4 pull = d * g_camFollowGain;
     pull *= len;
-    // One __m128 expression: the game keeps the damping product in a temporary of the tree (see ScaleV).
+    // must stay one __m128 expression, bound to a reference (see ScaleV)
     const CVec4 &sum = CVec4(_mm_add_ps(_mm_add_ps(acc.v, pull.v), ScaleV(-FollowVel(this), g_camFollowDamp)));
     acc = sum;
     FollowVel(this) += acc * dt;
@@ -380,7 +366,7 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 float g_camFollowGain = 1.0f;                            // 0x003F7204
 float g_camFollowDamp = 15.0f;                           // 0x003F7208
-// (q38x) The basis of a Catmull-Rom curve (the camera editor's names have "Catmull" among the blends); nothing reads it.
+// The basis of a Catmull-Rom curve (the camera editor's names have "Catmull" among the blends); nothing reads it.
 #include "core/vec4init.h"
 CVec4F g_catmullRomK[4] = {                              // 0x00413B40
     CVec4F(-0.5f, 1.5f, -1.5f, 0.5f), CVec4F(1.0f, -2.5f, 2.0f, -0.5f), CVec4F(-0.5f, 0.0f, 0.5f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f),

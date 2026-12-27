@@ -1,5 +1,5 @@
-// Racer score tags (provisional; config/tu_split.csv tu 481, 0x17E100-0x17E490, .CRT$XCU seg
-// 462). AddHit (0x17E150) and Draw (0x17E2F0) are not decompiled yet.
+// The amounts of money that appear over the cars hit in a crash: the last eight cars, drawn from far to near. CRacerTags is
+// the same object as C_vt_003B122C.
 #include "core/inobject.h"
 #include "fx/racertags.h"
 #include "game/raceobj.h"
@@ -42,8 +42,8 @@ static __forceinline int BreakerFindCarIdx(const C_vt_003B122C *state, int car)
 #define BreakerPoolCap(p) (*(int *)((char *)&g_raceState.racerPool[p] + 0x1754))
 
 // FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z
-// esc150: matched by reading each cap into a local once (`g += n; int cap = ...; if (g > cap) g = cap;`);
-// the cap re-read in the condition and the store swapped the total/cap registers.
+// A car has been hit: puts it into the ring of recent cars and adds its worth to the totals (shared between the two players
+// by their m_times in the two-player crash game), up to each player's limit. The limits must stay locals.
 void BreakerAddHit(C_vt_003B122C *state, char *car)
 {
     if (!g_752D80)
@@ -96,15 +96,14 @@ int __cdecl CompareTagDistance(const void *a, const void *b)
 // The HUD car drawn by DrawTag (same view as src/vehicle/vehicle_012.cpp).
 struct CHudCar
 {
-    void DrawTag(int idx, void *tags, int money, float scale, bool flag);   // 0x0018EF10 (this=ESI, idx=EAX, ret 0x10)
+    void DrawTag(int idx, void *tags, int money, float scale, bool flag);   // 0x0018EF10
 };
 #define g_tagText IN_OBJECT(g_world, 0x126b50, char (*)[])  // 0x00735550 (text/tag block handed to DrawTag)
 struct CTagViewRaw { char pad[0x68]; SFxCarVecs *m_pos; };    // CViewCamera: +0x68 -> object with a position at +0x30
 
 // FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ
-// esc353: ents is sized 0x42 (the game's frame); the ring slot is read twice (test, then car) so the
-// strength-reduced pointer is based at m_recentCars, and distance is stored before car so the entry
-// pointer is based at +0 (LTCG bases an induction pointer on the SECOND reference in source order).
+// Draws the amounts from 100 on, the farthest car first; true if there was one. Must stay: m_recentCars[k] read twice, and
+// distance stored before car.
 bool CRacerTags::Draw()
 {
     C_vt_003B122C *s = (C_vt_003B122C *)this;
