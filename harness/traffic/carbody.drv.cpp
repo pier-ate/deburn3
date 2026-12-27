@@ -119,9 +119,9 @@ static __declspec(noinline) void CallEnvChannelApply(bool flag, CEnvChannel *ch,
 {
     CVec4 d; g_aligned = &d;
     if (flag)
-        EnvChannelApply(true, ch, sc, target);
+        ApplyCrashRamp(true, ch, sc, target);
     else
-        EnvChannelApply(false, ch, sc, target);
+        ApplyCrashRamp(false, ch, sc, target);
 }
 
 // p566: 0x126520 (car, part, dt on the stack, ret 0xC), promoted out of B3_MVP; reached from a vtable in the game.

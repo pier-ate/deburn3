@@ -15,7 +15,7 @@ struct SProfileUnlocks
     bool m_carUnlocked[67];             // +0x000 per car (g_carIds)
     bool m_targetMet[20];               // +0x043 takedown targets (g_goalTypes, g_goalTargets), "trophies" online
     char m_eventUnlocked[73];           // +0x057 race events (g_events)
-    char m_crashUnlocked[100];          // +0x0A0 crash events (g_vehicleIds)
+    char m_crashUnlocked[100];          // +0x0A0 crash events (g_crashEventIds)
     bool m_trackOpen[36];               // +0x104 track variants (g_trackVariants)
     bool m_specialUnlocked[10];         // +0x128 special events (g_specialEvents)
     bool m_specialGold[10];             // +0x132 the same, won with gold

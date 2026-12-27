@@ -21,12 +21,12 @@ static inline bool TickMuted(const CRacer &racer)
 void CSfxPlayer::PlayTimerTick(float volume)
 {
     if (!m_busy) {
-        if (!g_game.IsShowingReplay()) {
+        if (!g_game.IsCrashMode()) {
             for (int i = 0; i < g_raceState.numLocal; i++)
                 if (TickMuted(g_raceState.racerPool[i]))
                     return;
         }
-        if (g_game.current && g_game.current->mode == &g_mode4D4BD8 && g_raceState.numHumanRacers == 1)
+        if (g_game.current && g_game.current->mode == &g_mode4D4BD8 && g_raceState.numActiveRacers == 1)
             return;
         int ticks = ++m_tickCount;
         m_busy = 5;

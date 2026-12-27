@@ -1,4 +1,4 @@
-// 0xFA4E0 SetupMeter as the real body (metersprite.cpp: d=EBX direct, ret 0xC) plus the 2D-library
+// 0xFA4E0 SetupMedalPile as the real body (metersprite.cpp: d=EBX direct, ret 0xC) plus the 2D-library
 // stand-ins that file needs (copied from harness/frontend/render/metersprite.drv.cpp). g_feFade.m_white is the driver's.
 #include "net/fesprites.h"
 #include "cg1/twod.h"

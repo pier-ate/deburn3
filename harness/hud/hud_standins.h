@@ -474,10 +474,10 @@ bool IsBonusEvent(unsigned __int64 id)
     return false;
 }
 
-// ---- 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL). Shaped like the original: the mode is
+// ---- 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL). Shaped like the original: the mode is
 //      kept in ESI across its virtual calls (slots 36/37), which clobber EAX/ECX/EDX.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

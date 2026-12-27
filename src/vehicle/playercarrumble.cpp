@@ -731,7 +731,7 @@ void CVehicle::Func_11FC60(int a, int b)
     if (CarAt<char>(this, 0x210))
         return;
     CarAt<char>(this, 0x218) = (char)a;
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         BreakerAddCar(&g_breakerState, (char *)this);
         char name[13];
         CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
@@ -780,7 +780,7 @@ void CVehicle::Func_11FE90()
     char *rc;
     if ((state != 2 || (rc = (char *)m_racer, *(char **)(rc + 0x2440) && (*(char **)(rc + 0x2440))[0x1550])) && notThree)
         Func_11F890(1, 0);
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         char name[13];
         CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
         if (!strncmp(name, "HEVY", 4))
@@ -1171,7 +1171,7 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)
     return true;
 }
 
-// AddContactTriangle must stay at this place in the file: its place changes the registers of UpdatePlayerControls 0x118410.
+// AddContactTriangle must stay at this place in the file: its place changes the registers of GetCrashingDrivingControls 0x118410.
 // A contact triangle: three corners and its plane (the normal's y is at +0x34).
 struct CContactTri
 {
@@ -1180,20 +1180,20 @@ struct CContactTri
 };
 // What the contact collector fills: the matrix mapping the triangle into the car's frame, running sums of the contact
 // centroids, the clip box, the counts and the lowest non-zero surface id. The names "flat" and "wall" of the sums and
-// counts are the wrong way round: faces that point up go to sumWall / nWall / countWall, steep ones to sumFlat /
-// countFlat, with the least and greatest normal in nLo / nHi.
+// counts are the wrong way round: faces that point up go to sumFloor / nFloor / countFloor, steep ones to sumSteep /
+// countSteep, with the least and greatest normal in nLo / nHi.
 struct CContactAccum
 {
     CMatrix        m;                   // +0x00
-    CVec4          sumFlat;             // +0x40
-    CVec4          sumWall;             // +0x50
-    CVec4          nWall;               // +0x60
+    CVec4          sumSteep;             // +0x40
+    CVec4          sumFloor;             // +0x50
+    CVec4          nFloor;               // +0x60
     CVec4          nLo;                 // +0x70
     CVec4          nHi;                 // +0x80
     CVec4          pad90[2];            // +0x90 (zeroed by Func_11AEF0, unused here)
     CAabb          box;                 // +0xB0 (0x20 bytes)
-    int            countFlat;           // +0xD0
-    int            countWall;           // +0xD4
+    int            countSteep;           // +0xD0
+    int            countFloor;           // +0xD4
     CVehicle      *car;                 // +0xD8 the colliding car (set by Func_11AEF0)
     union {
         unsigned short surface;         // +0xDC
@@ -1206,7 +1206,7 @@ struct CContactAccum
 // surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
 {
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if ((char)surface == 0x26)
             return;
         for (int i = 0; i < car->m_numWheels; i++) {
@@ -1237,14 +1237,14 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
     if (flat) {
         if (c.y > g_k39B2B0)
             return;
-        acc->nWall += tri->n;
-        acc->sumWall += c;
-        acc->countWall++;
+        acc->nFloor += tri->n;
+        acc->sumFloor += c;
+        acc->countFloor++;
     } else {
         acc->nLo = Vec4Min(acc->nLo, tri->n);
         acc->nHi = Vec4Max(acc->nHi, tri->n);
-        acc->sumFlat += c;
-        acc->countFlat++;
+        acc->sumSteep += c;
+        acc->countSteep++;
     }
     if ((acc->surface & 0xFF) == 0 || (acc->surface & 0xFF) > (surface & 0xFF))
         acc->surface = surface;
@@ -1346,12 +1346,12 @@ static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 struct CCtlCarView;
-void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (above)
+void __stdcall GetCrashingDrivingControls(CCtlCarView *car);         // 0x00118410 (above)
 #define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 // CVehicle::CrashStep (0x123000) must be called directly from Func_11BE50 and PoolCarUpdate (trafficwreck.cpp), not through a
-// wrapper: that changes the registers of DetachPart 0x125A50. The CarMgrFind calls below it do need one (CrashFindWheel).
+// wrapper: that changes the registers of DetachPart 0x125A50. The AddBodyPart calls below it do need one (CrashFindWheel).
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions. Slot 9 must be called through it: called on CPlayerCar, the
@@ -1569,7 +1569,7 @@ static inline float SteerSin(float angle)
 extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
-// SpawnDebrisPiece 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
+// ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
 static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
@@ -1959,11 +1959,11 @@ struct CMvpWallCrash
 // FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@
 // Body contact of a driven car: the contact triangles (+0x200 list) and, for a player's car, its extra triangles
 // (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box (AddContactTriangle 0x11AC30).
-// Hits on steep faces (countFlat, misnamed: see CContactAccum) are a scrape along a wall: kind 1 at +0x198, point +0x160
+// Hits on steep faces (countSteep, misnamed: see CContactAccum) are a scrape along a wall: kind 1 at +0x198, point +0x160
 // at a third of the box height, normal +0x170, push-out (+0x130) by the smallest box overlap, loss of speed, friction
-// (+0x194) and the crash test. With only ground hits it is kind 2, with the impulse in +0x194. Returns countFlat.
+// (+0x194) and the crash test. With only ground hits it is kind 2, with the impulse in +0x194. Returns countSteep.
 //
-// ONLY-MATCHING: the volatile store of countFlat, the volatile last read, and the tests whose arms are equal. The mass in
+// ONLY-MATCHING: the volatile store of countSteep, the volatile last read, and the tests whose arms are equal. The mass in
 // `fr` must be read through `this`, and the vector `tg` through c, not through n.
 int CVehicle::Func_11AEF0()
 {
@@ -1978,16 +1978,16 @@ int CVehicle::Func_11AEF0()
         acc.type = 0;
         CVec4 zero;
         zero.v = _mm_setzero_ps();
-        acc.sumFlat = zero;
-        acc.sumWall = zero;
-        acc.nWall = zero;
+        acc.sumSteep = zero;
+        acc.sumFloor = zero;
+        acc.nFloor = zero;
         acc.nLo = zero;
         acc.nHi = zero;
         acc.pad90[0] = zero;
         acc.pad90[1] = zero;
         acc.box = CarAt<CAabb>(c, 0x1D0);
-        *(MATCH_VOLATILE int *)&acc.countFlat = i;      // the game loads the count again behind the loop
-        acc.countWall = i;
+        *(MATCH_VOLATILE int *)&acc.countSteep = i;      // the game loads the count again behind the loop
+        acc.countFloor = i;
         acc.car = this;
         for (; i < *CarAt<int *>(c, 0x200); i++)
             AddContactTriangle(this, (const CContactTri *)(CarAt<char **>(c, 0x200)[1] + i * 0x40),
@@ -1997,11 +1997,11 @@ int CVehicle::Func_11AEF0()
             // Must be this union, as in CContactAccum::surface: it is stored as a 16-bit value.
             union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } surf;
             surf.w = 0x20;
-            int before = acc.countFlat;
+            int before = acc.countSteep;
             CONV_EXPOSE(surf);
             for (int i = 0; i < CarAt<int>(self, 0x3A50); i++)
                 AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), surf.w, &acc);
-            if (acc.countFlat > before) {
+            if (acc.countSteep > before) {
                 CVec4 &f = CarAt<CVec4>(c, 0xF0);
                 float mass = CarAt<float>(c, 0x1F0);
                 float k = -1000.0f;
@@ -2012,7 +2012,7 @@ int CVehicle::Func_11AEF0()
             }
         }
         CarAt<int>(c, 0x198) = 0;
-        if (acc.countFlat != 0) {
+        if (acc.countSteep != 0) {
             CVec4 s;
             // Horizontal wall direction: nLo + nHi, or the one facing the car's right row when they cancel.
             CVec4 dir = MvpAdd(acc.nLo, acc.nHi);
@@ -2022,13 +2022,13 @@ int CVehicle::Func_11AEF0()
                 else
                     dir = acc.nHi;
             }
-            acc.sumFlat = acc.sumFlat * (1.0f / (float)acc.countFlat);
+            acc.sumSteep = acc.sumSteep * (1.0f / (float)acc.countSteep);
             dir.y = 0.0f;
 #pragma inline_depth(0)
             dir.Normalise();
 #pragma inline_depth()
             CVec4 &pt = CarAt<CVec4>(c, 0x160);
-            pt = acc.sumFlat;
+            pt = acc.sumSteep;
             CarAt<float>(c, 0x164) = (CarAt<float>(c, 0x1D4) - CarAt<float>(c, 0x1E4)) * 0.33f + CarAt<float>(c, 0x1E4);
 #pragma inline_depth(0)
             pt.v = TransformPoint(*m_matrix, pt).v;     // must be a call here
@@ -2040,7 +2040,7 @@ int CVehicle::Func_11AEF0()
             CarAt<int>(c, 0x198) = 1;
             CVec4 row0 = m_matrix->row[0];
             CVec4 row2 = m_matrix->row[2];
-            s = acc.sumFlat;
+            s = acc.sumSteep;
             float pen = Abs(s.x - CarAt<float>(c, 0x1D0));
             pen = MinF(pen, Abs(s.x - CarAt<float>(c, 0x1E0)));
             pen = MinF(pen, Abs(s.z - CarAt<float>(c, 0x1D8)));
@@ -2078,7 +2078,7 @@ int CVehicle::Func_11AEF0()
                 vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
                 vel4.w *= 0.99f;
             }
-            s = acc.sumFlat;
+            s = acc.sumSteep;
             CVec4 point;
             CVec4 imp;
             CVec4 pv;
@@ -2103,7 +2103,7 @@ int CVehicle::Func_11AEF0()
             }
             CMvpWallCrash rec;          // must be declared outside its if
             bool crash;
-            if (g_game.IsShowingReplay())
+            if (g_game.IsCrashMode())
                 crash = jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * krFlipGlancing;
             else
                 crash = CarAt<char>(c, 0x190) != 0x20 && !(CarAt<unsigned char>(c, 0x1353) & 8)
@@ -2121,7 +2121,7 @@ int CVehicle::Func_11AEF0()
                 else
                     CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
                 CrashStartRacer(this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
-                return acc.countFlat;
+                return acc.countSteep;
             }
             CVec4 rel;
             rel.v = _mm_sub_ps(CarAt<CVec4>(c, 0x150).v, point.v);
@@ -2132,28 +2132,28 @@ int CVehicle::Func_11AEF0()
                 char *o = other != -1 ? ((char **)g_racerSlots73A1A8)[other] : 0;
                 if (o && (o[0x162E + slot] || o[0x1628 + slot])) {
                     mode->S25(2, *(int *)(g_racerSlotObjs64B38C + CarAt<signed char>(o, 0x19BC) * 0x30), c, 1.0f);
-                    return acc.countFlat;
+                    return acc.countSteep;
                 }
             }
-            return acc.countFlat;
+            return acc.countSteep;
         }
-        if (acc.countWall != 0) {
-            acc.sumWall = acc.sumWall * (1.0f / (float)acc.countWall);
+        if (acc.countFloor != 0) {
+            acc.sumFloor = acc.sumFloor * (1.0f / (float)acc.countFloor);
             CarAt<int>(c, 0x198) = 2;
-            CarAt<CVec4>(c, 0x160) = TransformPoint(*m_matrix, acc.sumWall);
+            CarAt<CVec4>(c, 0x160) = TransformPoint(*m_matrix, acc.sumFloor);
             CarAt<CVec4>(c, 0x1A0) = CarAt<CVec4>(c, 0x160);
             CarAt<CVec4>(c, 0x1B0) = CarAt<CVec4>(c, 0x160);
             CVec4 &n = CarAt<CVec4>(c, 0x170);
-            n = acc.nWall;
+            n = acc.nFloor;
             n.Normalise();
             CarAt<unsigned short>(c, 0x190) = acc.surface;
             CVec4 vel;
             vel.v = ((CPlayerCar *)this)->VelocityAt(&CarAt<CVec4>(c, 0x160)).v;
             CVec4 imp;
             CarAt<float>(c, 0x194) = Func_106720((CImpulseBody *)this, &n, &CarAt<CVec4>(c, 0x160), &vel, 0.0f, &imp);
-            return acc.countFlat;
+            return acc.countSteep;
         }
-        return *(MATCH_VOLATILE int *)&acc.countFlat;   // always 0 here, but must be this read, not `return 0`
+        return *(MATCH_VOLATILE int *)&acc.countSteep;   // always 0 here, but must be this read, not `return 0`
     }
     CarAt<int>(c, 0x198) = 0;
     return 0;
@@ -3113,7 +3113,7 @@ void CCarSlot9Base::Func_11BE50(int arg)
         }
         ((CGearbox *)((char *)this + 0x1448))->Step(0.0f, 0.0f, 0, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
-            UpdatePlayerControls((CCtlCarView *)this);
+            GetCrashingDrivingControls((CCtlCarView *)this);
         car->CrashStep(dt);
         car->Func_11C720();
         return;
@@ -3347,11 +3347,11 @@ void __fastcall CarGatherContacts(CVehicle *car)
 // Must stay a wrapper (see the note at the declaration of CarGatherContacts above).
 static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
 {
-    return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
+    return AddBodyPart((CCarMgr *)&g_carMgr, car, wheel, 0);
 }
 
 // FUNCTION: 0x00123000 ?CrashStep@CVehicle@@QAEXM@Z
-// The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
+// The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, AddBodyPart),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
 // 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the

@@ -86,7 +86,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
         bar.Add(bar.m_size);
 }
 
-extern float g_boostEarnBase;           // 0x003F73FC (720.0)
+extern float g_takedownBoost;           // 0x003F73FC (720.0)
 
 // Steps a boost bar up one level (never past 3) and loads that level's tuning.
 static __forceinline void StepBoostLevel(CBoostBar &bar)
@@ -356,8 +356,8 @@ void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
     CModeSlotsBase::V23(racerA, racerB);
     if (racerB->progress.boostBar.m_30 < 3)
         StepBoostLevel(racerB->progress.boostBar);
-    float boostEarned = g_boostEarnBase;
-    if (g_game.IsShowingReplay()) {
+    float boostEarned = g_takedownBoost;
+    if (g_game.IsCrashMode()) {
         return;
     }
     CB3StageLogic *mode;

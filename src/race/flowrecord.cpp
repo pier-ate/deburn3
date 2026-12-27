@@ -111,7 +111,7 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
     FLOWREC_INT(this, 0x1038) = 0;
     m_1049 = true;
     FLOWREC_FLOAT(this, 0x1040) = 0.0f;
-    if (!g_game.IsShowingReplay()) {
+    if (!g_game.IsCrashMode()) {
         CFlowDriver *d = ((CFlowRecordView *)this)->Owner()->m_driver;
         if (d->m_19BC != m_slot || *(int *)((char *)d + 0x1920) != 0)
             ForCars();
@@ -265,7 +265,7 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
         case 1:
         case 2:
         case 3:
-            if (g_game.IsShowingReplay()) {
+            if (g_game.IsCrashMode()) {
                 score = 100.0f;
             } else {
                 CFlowCarS *other = rec->m_curCar;
@@ -716,14 +716,14 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 }
 
 // FUNCTION: 0x00164c80
-// How much of interest a camera at `b` would see inside `query`. With IsShowingReplay the attractors along the view
+// How much of interest a camera at `b` would see inside `query`. With IsCrashMode the attractors along the view
 // come first: if there are any, their weight is the answer.
 // `dir` must be made from a copy of query[1].
 float CB3CrashAnalyser::Func_164C80(const CVec4 *query, const void *b)
 {
     CONV_STACK(b);
     float x = 0.0f;
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         CVec4 dir = -CVec4(query[1]);
         CFlowKeyCar *o1 = *(CFlowKeyCar **)pad1000;
         x = ((CFlowRay *)b)->Reach(&dir, (char *)o1->m_live + 0x30);
@@ -736,7 +736,7 @@ float CB3CrashAnalyser::Func_164C80(const CVec4 *query, const void *b)
         ctx.m_best = 0.0f;
         ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
         ctx.m_owner = owner;
-        ctx.m_live = !g_game.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
+        ctx.m_live = !g_game.IsCrashMode() && FLOWREC_BYTE(this, 0x1048);
         FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
         return ctx.m_best + x;
     }

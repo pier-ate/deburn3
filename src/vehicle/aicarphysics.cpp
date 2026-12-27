@@ -355,7 +355,7 @@ void CAICarSlots::Controls()
     CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     s->m_1552 = false;
-    bool replay = ((CRacerLink *)car->m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
+    bool replay = ((CRacerLink *)car->m_racer)->m_16D8 == 2 && g_game.IsCrashMode();
     if (((CRacerLink *)car->m_racer)->m_19A8 && !replay) {
         if (((CRacerLink *)car->m_racer)->m_134C == 0)
             car->Func_105150();

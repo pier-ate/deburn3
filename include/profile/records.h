@@ -22,7 +22,7 @@ struct SRecordTable                     // 0x8C
 // A wider row (0x30 bytes) for event results.
 struct SResultRow
 {
-    unsigned short name[9];             // +0x00 (FeListScroll 0xEAC60 mode 2: first column)
+    unsigned short name[9];             // +0x00 (BuildPage 0xEAC60 mode 2: first column)
     char           car;                 // +0x12
     char           colour;              // +0x13
     char           player;              // +0x14 -1 = empty

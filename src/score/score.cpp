@@ -165,91 +165,91 @@ static __forceinline void RegisterScoreInt(void *var, const char *name, const ch
     }
 }
 
-extern float g_score3F73A0, g_score3F73A4, g_oncomingMinSpeed, g_oncomingMinTime, g_oncomingBoostRate;
-extern float g_driftMinSpeed, g_driftMinTime, g_driftBoostRate, g_nearTrafficMargin;
-extern float g_score3F73C4, g_score3F73C8, g_score3F73CC, g_boostMsgRange, g_score3F73D4, g_score3F73D8;
-extern float g_score3F73DC, g_score3F73E0, g_score3F73E4, g_slamBoostSeconds, g_score3F73F4, g_score3F73F0;
-extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase, g_takedownWindow, g_scoreWindow, g_score3F7408;
+extern float g_score3F73A0, g_score3F73A4, g_oncomingMinSpeed, g_oncomingMinDistance, g_oncomingBoostRate;
+extern float g_driftMinSpeed, g_driftMinDistance, g_driftBoostRate, g_nearTrafficMargin;
+extern float g_score3F73C4, g_score3F73C8, g_score3F73CC, g_nearMissChainTime, g_score3F73D4, g_score3F73D8;
+extern float g_score3F73DC, g_score3F73E0, g_score3F73E4, g_slamBoost, g_score3F73F4, g_score3F73F0;
+extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost, g_carClearWaitTime, g_maxCrashWaitTime, g_score3F7408;
 extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_score3F7418, g_score3F741C;
-extern float g_takedownBoost, g_lapAwardBoostA, g_lapAwardBoostB, g_score3F73E8;
-extern int   g_takedownPointMul, g_score3F7434, g_tradePoints, g_shuntPoints, g_score3F7440, g_tradePointsBonus;
-extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
-extern int   g_score4A1E2C, g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
-extern int   g_slamPoints[4], g_slamPointsWeak[4], g_score3F7490[], g_oncomingAwards[], g_driftAwards[];
-extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[10];
+extern float g_propHitBoost, g_lapAwardBoostA, g_lapAwardBoostB, g_score3F73E8;
+extern int   g_propHitPoints, g_score3F7434, g_tradePoints, g_boostStartPoints, g_score3F7440, g_tradePointsBonus;
+extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
+extern int   g_score4A1E2C, g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
+extern int   g_slamPoints[4], g_superSlamPoints[4], g_score3F7490[], g_oncomingAwards[], g_driftAwards[];
+extern int   g_score3F74CC[], g_grindPoints[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[10];
 extern int   g_3F7530[];
 extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
 extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
 extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
-extern float g_comboBoostRate, g_score3F75D0;
+extern float g_grindBoostRate, g_score3F75D0;
 
 // FUNCTION: 0x00190430
 // Registers the score tuning values (0x3F73A0..0x3F75D0) with the ValueDB while the game loads (CB3Game::LoadStep). The
-// strings tell what each value is; some of our names say something else (g_takedownBoost is the boost for hitting a prop).
+// strings tell what each value is; some of our names say something else (g_propHitBoost is the boost for hitting a prop).
 void RegisterScoreTuning()
 {
     RegisterScoreFloat(&g_score3F73A0, "Minimum Air Distance (Metres)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73A4, "Boost value per Air metre (Boost units)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_oncomingMinSpeed, "Minimum Oncoming Speed (MPH)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_oncomingMinTime, "Minimum Oncoming Distance (Metres)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_oncomingMinDistance, "Minimum Oncoming Distance (Metres)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_oncomingBoostRate, "Boost value per Oncoming metre (Boost units)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_driftMinSpeed, "Minimum Drift Speed (MPH)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_driftMinTime, "Minimum Drift Distance (Metres)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_driftMinDistance, "Minimum Drift Distance (Metres)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_driftBoostRate, "Boost value per Drift metre (Boost units)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_nearTrafficMargin, "Near Miss Distance (Metres)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73C4, "Minimum Near Miss Speed (MPH)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73C8, "Minimum Near Miss Chain Speed (MPH)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73CC, "Boost value per Near Miss (Boost units)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_boostMsgRange, "Near Miss Chain Time (Seconds)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_nearMissChainTime, "Near Miss Chain Time (Seconds)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73D4, "Crash Escape Radius", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73D8, "Time Between Crashing Near Misses (Seconds)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73DC, "Minimum Time Clear After Crash Escape", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73E0, "Minimum Crash Escape Speed (MPH)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73E4, "Boost value per Crash Escape (Boost units)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_slamBoostSeconds, "Boost value lost or gained per Slam (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_slamBoost, "Boost value lost or gained per Slam (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73F4, "Boost value for rubbing (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73F0, "Min Contact Time For Rubbing (Seconds)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_tradeBoost, "Trading Paint Boost value (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_shuntBoost, "Boost Start Boost value (Boost units)", "Score/Boost/Boost Start", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_boostEarnBase, "Takedown Boost value (Boost units)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_scoreWindow, "Maximum Crash Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_boostStartBoost, "Boost Start Boost value (Boost units)", "Score/Boost/Boost Start", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownBoost, "Takedown Boost value (Boost units)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_maxCrashWaitTime, "Maximum Crash Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F7408, "Maximum Crash Wait Time - No Slam (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_takedownContactMin, "Minimum Collide Time to enable Takedown - No Slam (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_takedownWindow, "Race Car Clear Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_carClearWaitTime, "Race Car Clear Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_takedownChainWindowA, "Time window for getting a double takedown(Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_takedownChainWindowB, "Time window for getting a takedown spree (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F7418, "Time window for getting a double revenge takedown (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F741C, "Prop Hit Chain time (Seconds)", "Score/Boost/Props", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_takedownBoost, "Prop Hit Boost value (Boost units)", "Score/Boost/Props", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_propHitBoost, "Prop Hit Boost value (Boost units)", "Score/Boost/Props", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_lapAwardBoostA, "Perfect Lap Boost value (Boost units)", "Score/Boost/Lap", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_lapAwardBoostB, "Burnout Lap Boost value (Boost units)", "Score/Boost/Lap", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73E8, "Ratio of Boost Lost After Crash", "Score/Boost/Crashing", 0.0f, 1.0f, 0, 2);
 
-    RegisterScoreInt(&g_takedownPointMul, "Prop Hit BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_propHitPoints, "Prop Hit BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_score3F7434, "Rubbing BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_tradePoints, "Tradin' Paint BP", "Score/Burnout Points", 0);
-    RegisterScoreInt(&g_shuntPoints, "Boost Start BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_boostStartPoints, "Boost Start BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_score3F7440, "Crash Escape BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_tradePointsBonus, "Burning Slam Extra BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_lapAwardPointsA, "Perfect Lap BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_takedownPoints, "Takedown BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_revengePoints, "Revenge Takedown Bonus BP", "Score/Burnout Points", 0);
-    RegisterScoreInt(&g_aftertouchPoints, "Psyche Out BP", "Score/Burnout Points", 0);
-    RegisterScoreInt(&g_takedownSlamPoints, "Aftertouch Takedown BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_psycheOutPoints, "Psyche Out BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_aftertouchTakedownPoints, "Aftertouch Takedown BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_score4A1E2C, "No Mercy BP", "Score/Burnout Points", 0);
-    RegisterScoreInt(&g_awardValueC, "Denied (You Were Lucky) BP", "Score/Burnout Points", 0);
-    RegisterScoreInt(&g_awardValueB, "Denied (Takedown Denied) BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_youWereLuckyPoints, "Denied (You Were Lucky) BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_takedownDeniedPoints, "Denied (Takedown Denied) BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_lapAwardPointsB, "Burnout Lap BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_score3F7480, "Near Miss BP", "Score/Burnout Points", 0);
     RegisterScoreInt(&g_lapLeadPoints, "Leading Race At End Of Lap BP", "Score/Burnout Points", 0);
     RegisterScoreInt(g_score3F7490, "Air Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_slamPoints, "Slam Type BP", "Score/Burnout Points", 4);
-    RegisterScoreInt(g_slamPointsWeak, "Super Slam Type BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_superSlamPoints, "Super Slam Type BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_oncomingAwards, "Oncoming Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_driftAwards, "Drift Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_tailgatePoints, "Tailgate Category BP", "Score/Burnout Points", 3);
     RegisterScoreInt(g_score3F74CC, "Rubbing Category BP", "Score/Burnout Points", 3);
-    RegisterScoreInt(g_comboValues, "Grinding Category BP", "Score/Burnout Points", 3);
+    RegisterScoreInt(g_grindPoints, "Grinding Category BP", "Score/Burnout Points", 3);
     RegisterScoreInt(g_score3F74E4, "Near Miss Category BP", "Score/Burnout Points", 4);
     RegisterScoreInt(g_positionPoints,"Take Race Position BP", "Score/Burnout Points", 5);
     RegisterScoreInt(g_takedownChainPoints, "Double Takedown BP", "Score/Burnout Points", 4);
@@ -270,7 +270,7 @@ void RegisterScoreTuning()
     RegisterScoreFloat(&g_score3F75C0, "Extra boost per second", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F75C4, "Minimum tailgating time to count as tailgating (Seconds)", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F75C8, "Minimum time to grind before scoring (Seconds)", "Score/Grinding", 0.0f, 0.0f, 0, 0);
-    RegisterScoreFloat(&g_comboBoostRate, "Extra boost per second", "Score/Grinding", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_grindBoostRate, "Extra boost per second", "Score/Grinding", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F75D0, "Distance Travelled Medals (Miles)", "Score/Distance Travelled", 0.0f, 0.0f, 3, 0);
 }
 
@@ -390,38 +390,38 @@ void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool flag)
 }
 
 extern float g_score3F73A0, g_score3F73A4;                  // 0x3F73A0, 0x3F73A4
-extern float g_oncomingMinSpeed, g_oncomingMinTime, g_oncomingBoostRate;    // 0x3F73A8, 0x3F73AC, 0x3F73B0
-extern float g_driftMinSpeed, g_driftMinTime, g_driftBoostRate;             // 0x3F73B4, 0x3F73B8, 0x3F73BC
+extern float g_oncomingMinSpeed, g_oncomingMinDistance, g_oncomingBoostRate;    // 0x3F73A8, 0x3F73AC, 0x3F73B0
+extern float g_driftMinSpeed, g_driftMinDistance, g_driftBoostRate;             // 0x3F73B4, 0x3F73B8, 0x3F73BC
 extern float g_nearTrafficMargin;                           // 0x3F73C0
 extern float g_score3F73C4, g_score3F73C8, g_score3F73CC;   // 0x3F73C4, 0x3F73C8, 0x3F73CC
-extern float g_boostMsgRange;                               // 0x3F73D0
+extern float g_nearMissChainTime;                               // 0x3F73D0
 extern float g_score3F73D4, g_score3F73D8, g_score3F73DC;   // 0x3F73D4, 0x3F73D8, 0x3F73DC
 extern float g_score3F73E0, g_score3F73E4;                  // 0x3F73E0, 0x3F73E4
-extern float g_slamBoostSeconds;                            // 0x3F73EC
+extern float g_slamBoost;                            // 0x3F73EC
 extern float g_score3F73F4, g_score3F73F0;                  // 0x3F73F4, 0x3F73F0
-extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase;   // 0x3F742C, 0x3F73F8, 0x3F73FC
-extern float g_takedownWindow, g_scoreWindow, g_score3F7408, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
+extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost;   // 0x3F742C, 0x3F73F8, 0x3F73FC
+extern float g_carClearWaitTime, g_maxCrashWaitTime, g_score3F7408, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
 extern float g_takedownChainWindowA, g_takedownChainWindowB;    // 0x3F7410, 0x3F7414
 extern float g_score3F7418, g_score3F741C;                  // 0x3F7418, 0x3F741C (60.0, 2.0)
-extern float g_takedownBoost, g_lapAwardBoostA, g_lapAwardBoostB;   // 0x3F7420, 0x3F7424, 0x3F7428
+extern float g_propHitBoost, g_lapAwardBoostA, g_lapAwardBoostB;   // 0x3F7420, 0x3F7424, 0x3F7428
 extern float g_score3F73E8;                                 // 0x3F73E8 (0.5)
-extern int   g_takedownPointMul, g_score3F7434;             // 0x3F7430, 0x3F7434
-extern int   g_tradePoints, g_shuntPoints, g_score3F7440, g_tradePointsBonus;   // 0x3F7438, 0x3F743C, 0x3F7440, 0x3F7444
-extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
+extern int   g_propHitPoints, g_score3F7434;             // 0x3F7430, 0x3F7434
+extern int   g_tradePoints, g_boostStartPoints, g_score3F7440, g_tradePointsBonus;   // 0x3F7438, 0x3F743C, 0x3F7440, 0x3F7444
+extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
                                                             // 0x3F7468, 0x3F746C, 0x3F7470, 0x3F7474, 0x3F7478
 extern int   g_score4A1E2C;                                 // 0x4A1E2C
-extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
+extern int   g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
                                                             // 0x3F7488, 0x3F748C, 0x3F747C, 0x3F7480, 0x3F7484
-extern int   g_slamPoints[4], g_slamPointsWeak[4];          // 0x3F7448, 0x3F7458
+extern int   g_slamPoints[4], g_superSlamPoints[4];          // 0x3F7448, 0x3F7458
 extern int   g_score3F7490[], g_oncomingAwards[], g_driftAwards[];  // 0x3F7490, 0x3F74A0, 0x3F74B0
-extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
+extern int   g_score3F74CC[], g_grindPoints[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[10];                      // 0x3F7508
 extern int   g_3F7530[];                                    // 0x3F7530
 extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
 extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
 extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
                                                             // 0x3F75B4 .. 0x3F75C8
-extern float g_comboBoostRate, g_score3F75D0;               // 0x3F75CC, 0x3F75D0
+extern float g_grindBoostRate, g_score3F75D0;               // 0x3F75CC, 0x3F75D0
 
 // FUNCTION: 0x00192320
 // Takes the score tuning values out of the ValueDB again at shutdown.
@@ -430,64 +430,64 @@ void UnregisterScoreTuning()
     UnregisterValue(&g_score3F73A0);
     UnregisterValue(&g_score3F73A4);
     UnregisterValue(&g_oncomingMinSpeed);
-    UnregisterValue(&g_oncomingMinTime);
+    UnregisterValue(&g_oncomingMinDistance);
     UnregisterValue(&g_oncomingBoostRate);
     UnregisterValue(&g_driftMinSpeed);
-    UnregisterValue(&g_driftMinTime);
+    UnregisterValue(&g_driftMinDistance);
     UnregisterValue(&g_driftBoostRate);
     UnregisterValue(&g_nearTrafficMargin);
     UnregisterValue(&g_score3F73C4);
     UnregisterValue(&g_score3F73C8);
     UnregisterValue(&g_score3F73CC);
-    UnregisterValue(&g_boostMsgRange);
+    UnregisterValue(&g_nearMissChainTime);
     UnregisterValue(&g_score3F73D4);
     UnregisterValue(&g_score3F73D8);
     UnregisterValue(&g_score3F73DC);
     UnregisterValue(&g_score3F73E0);
     UnregisterValue(&g_score3F73E4);
-    UnregisterValue(&g_slamBoostSeconds);
+    UnregisterValue(&g_slamBoost);
     UnregisterValue(&g_score3F73F4);
     UnregisterValue(&g_score3F73F0);
     UnregisterValue(&g_tradeBoost);
-    UnregisterValue(&g_shuntBoost);
-    UnregisterValue(&g_boostEarnBase);
-    UnregisterValue(&g_takedownWindow);
-    UnregisterValue(&g_scoreWindow);
+    UnregisterValue(&g_boostStartBoost);
+    UnregisterValue(&g_takedownBoost);
+    UnregisterValue(&g_carClearWaitTime);
+    UnregisterValue(&g_maxCrashWaitTime);
     UnregisterValue(&g_score3F7408);
     UnregisterValue(&g_takedownContactMin);
     UnregisterValue(&g_takedownChainWindowA);
     UnregisterValue(&g_takedownChainWindowB);
     UnregisterValue(&g_score3F7418);
     UnregisterValue(&g_score3F741C);
-    UnregisterValue(&g_takedownBoost);
+    UnregisterValue(&g_propHitBoost);
     UnregisterValue(&g_lapAwardBoostA);
     UnregisterValue(&g_lapAwardBoostB);
     UnregisterValue(&g_score3F73E8);
-    UnregisterValue(&g_takedownPointMul);
+    UnregisterValue(&g_propHitPoints);
     UnregisterValue(&g_score3F7434);
     UnregisterValue(&g_tradePoints);
-    UnregisterValue(&g_shuntPoints);
+    UnregisterValue(&g_boostStartPoints);
     UnregisterValue(&g_score3F7440);
     UnregisterValue(&g_tradePointsBonus);
     UnregisterValue(&g_lapAwardPointsA);
     UnregisterValue(&g_takedownPoints);
     UnregisterValue(&g_revengePoints);
-    UnregisterValue(&g_aftertouchPoints);
-    UnregisterValue(&g_takedownSlamPoints);
+    UnregisterValue(&g_psycheOutPoints);
+    UnregisterValue(&g_aftertouchTakedownPoints);
     UnregisterValue(&g_score4A1E2C);
-    UnregisterValue(&g_awardValueC);
-    UnregisterValue(&g_awardValueB);
+    UnregisterValue(&g_youWereLuckyPoints);
+    UnregisterValue(&g_takedownDeniedPoints);
     UnregisterValue(&g_lapAwardPointsB);
     UnregisterValue(&g_score3F7480);
     UnregisterValue(&g_lapLeadPoints);
     UnregisterValue(g_slamPoints);
-    UnregisterValue(g_slamPointsWeak);
+    UnregisterValue(g_superSlamPoints);
     UnregisterValue(g_score3F7490);
     UnregisterValue(g_oncomingAwards);
     UnregisterValue(g_driftAwards);
     UnregisterValue(g_tailgatePoints);
     UnregisterValue(g_score3F74CC);
-    UnregisterValue(g_comboValues);
+    UnregisterValue(g_grindPoints);
     UnregisterValue(g_score3F74E4);
     UnregisterValue(g_positionPoints);
     UnregisterValue(g_takedownChainPoints);
@@ -507,7 +507,7 @@ void UnregisterScoreTuning()
     UnregisterValue(&g_score3F75C0);
     UnregisterValue(&g_score3F75C4);
     UnregisterValue(&g_score3F75C8);
-    UnregisterValue(&g_comboBoostRate);
+    UnregisterValue(&g_grindBoostRate);
     UnregisterValue(&g_score3F75D0);
 }
 
@@ -726,11 +726,11 @@ bool ScoreAwardIsPlain(int msg)
 }
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker);
 
-extern float g_scoreWindow;             // 0x003F7404 (1.0)
-extern float g_takedownBoost;           // 0x003F7420 (3.0)
-extern int   g_takedownPointMul;        // 0x003F7430 (10)
-extern int   g_awardValueC;             // 0x003F7488 (15)
-extern int   g_awardValueB;             // 0x003F748C (10)
+extern float g_maxCrashWaitTime;             // 0x003F7404 (1.0)
+extern float g_propHitBoost;           // 0x003F7420 (3.0)
+extern int   g_propHitPoints;        // 0x003F7430 (10)
+extern int   g_youWereLuckyPoints;             // 0x003F7488 (15)
+extern int   g_takedownDeniedPoints;             // 0x003F748C (10)
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 // FUNCTION: 0x001942f0
 // True if this racer is ahead of racer y. Splits are compared with wrap-around over half the split count on a circuit; at
@@ -765,9 +765,9 @@ bool CRaceProgress::RacerAhead(CRaceProgress *y)
 
 // FUNCTION: 0x00197a20
 // The racer hit a prop: bumps the counters (+0x588 all, +0x590 the current chain, +0x594 the longest), adds boost and, when
-// the mode scores, points times the chain. g_takedownBoost and g_takedownPointMul are the prop values. The time must be
+// the mode scores, points times the chain. g_propHitBoost and g_propHitPoints are the prop values. The time must be
 // copied as an int, and the chain computed into a local before the stores.
-void ScoreTakedownEvent(CRaceProgress *p)
+void HandlePropHit(CRaceProgress *p)
 {
     if (p->state != 3) {
         if (RacerNoAwards((CRacer *)RacerOf(p)))
@@ -778,8 +778,8 @@ void ScoreTakedownEvent(CRaceProgress *p)
         RawAt<int>(p, 0x590) = streak;
         if (RawAt<int>(p, 0x590) > RawAt<int>(p, 0x594))
             RawAt<int>(p, 0x594) = RawAt<int>(p, 0x590);
-        p->boostBar.Add(g_takedownBoost);
-        int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
+        p->boostBar.Add(g_propHitBoost);
+        int n = RawAt<int>(p, 0x590) * g_propHitPoints;
         if (g_game.current->mode->ScoreFlags() & 1) {
             int pts = (int)(float)n;
             ProgressPointsA(p) += pts;
@@ -800,7 +800,7 @@ void __fastcall Func_197920(CRaceProgress *p, int arg)
     if (RacerNoAwards((CRacer *)RacerOf(p)))
         return;
     if (RawAt<float>(p, 0x5F0) != -1.0f) {
-        if (!(p->time > RawAt<float>(p, 0x5F0) + g_scoreWindow) && RawAt<int>(p, 0x5EC) != 0) {
+        if (!(p->time > RawAt<float>(p, 0x5F0) + g_maxCrashWaitTime) && RawAt<int>(p, 0x5EC) != 0) {
             RawAt<bool>(p, 0x5E5) = true;
             RawAt<bool>(p, 0x5E6) = true;
             RawAt<float>(p, 0x5E8) = p->time;
@@ -950,15 +950,15 @@ void Func_197840(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00195ce0
-// Pays out the two "Denied" awards ("You Were Lucky" g_awardValueC, "Takedown Denied" g_awardValueB) while the crash wait
-// time (g_scoreWindow) since the other racer's hit is still running.
+// Pays out the two "Denied" awards ("You Were Lucky" g_youWereLuckyPoints, "Takedown Denied" g_takedownDeniedPoints) while the crash wait
+// time (g_maxCrashWaitTime) since the other racer's hit is still running.
 void ScoreWindowAwards(CRaceProgress *p)
 {
     if (!RawAt<bool>(p, 0x5E5))
         return;
     if (RawAt<float>(p, 0x5F0) == -1.0f)
         return;
-    float lim = g_scoreWindow + RawAt<float>(p, 0x5F0);
+    float lim = g_maxCrashWaitTime + RawAt<float>(p, 0x5F0);
     if (p->time > lim)
         return;
     char *victim = RawAt<char *>(p, 0x5EC);
@@ -966,7 +966,7 @@ void ScoreWindowAwards(CRaceProgress *p)
         return;
     if (RawAt<bool>(p, 0x5E6)) {
         ScoreComboPostC((CScoreCombo *)((char *)p + 0x124));
-        int value = g_awardValueC;
+        int value = g_youWereLuckyPoints;
         if (SessionScoring()->CountsScore() & 1) {
             int pts = (int)(float)value;
             ProgressPointsA(p) += pts;
@@ -974,7 +974,7 @@ void ScoreWindowAwards(CRaceProgress *p)
         }
     }
     ScoreComboPostB((CScoreCombo *)(victim + 0x11F4));
-    int value = g_awardValueB;
+    int value = g_takedownDeniedPoints;
     if (SessionScoring()->CountsScore() & 1) {
         int pts = (int)(float)value;
         ProgressPointsA(p) += pts;
@@ -1047,12 +1047,12 @@ bool Func_197EA0(CRacer *a, CRacer *b)
 
 // FUNCTION: 0x001986a0 ?Func_1986A0@CRaceProgress@@QAEXH@Z
 // Ends the racer's race for `reason` (1 = finished, 2/3 = out: the time becomes "none"). In a crash event
-// (probably what IsShowingReplay tests) it also chooses the medal (+0x78: 2 the best, 4 none) for the total at +0x98.
+// (probably what IsCrashMode tests) it also chooses the medal (+0x78: 2 the best, 4 none) for the total at +0x98.
 void CRaceProgress::Func_1986A0(int reason)
 {
     RawAt < int > (this, 8) = reason;
     state = 3;
-    if (g_game.IsShowingReplay() && !g_64B30C)
+    if (g_game.IsCrashMode() && !g_64B30C)
         if (!g_64B30C) {
             ProgressReplayHook(this);
         }
@@ -1063,7 +1063,7 @@ void CRaceProgress::Func_1986A0(int reason)
             }
         }
     }
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if (!g_64B30C) {
             int v = (int) RawAt < int > (this, 0x98);
             int bronze = (int) RawAt < float > (g_735524, 0x3A8);
@@ -1086,8 +1086,8 @@ void CRaceProgress::Func_1986A0(int reason)
 }
 
 #include "debug/entitymgr.h"
-extern float g_shuntBoost;                      // 0x003F73F8 (50.0)
-extern int   g_shuntPoints;                     // 0x003F743C (50)
+extern float g_boostStartBoost;                      // 0x003F73F8 (50.0)
+extern int   g_boostStartPoints;                     // 0x003F743C (50)
 void ScoreComboExpire(CScoreCombo *combo);      // 0x1991B0
 
 struct SComboSlot { float a; int b; unsigned c[6]; };   // one 0x20-byte history entry
@@ -1134,12 +1134,12 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 #pragma inline_depth(0)
 // FUNCTION: 0x00197ad0
 // Awards a Boost Start: boost, points (when the mode scores) and the pending message 0x79. ("Shunt" in our names is wrong:
-// g_shuntBoost and g_shuntPoints are registered as the Boost Start values.)
+// g_boostStartBoost and g_boostStartPoints are registered as the Boost Start values.)
 void ScoreShuntAward(CRaceProgress *p)
 {
     if (p->state != 3) {
-        p->boostBar.Add(g_shuntBoost);
-        int pts = g_shuntPoints;
+        p->boostBar.Add(g_boostStartBoost);
+        int pts = g_boostStartPoints;
         if ((*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore() & 1) {
             int n = (int)(float) pts;
             int *pb = (int *)(0xB8 + (char *)p);
@@ -1147,8 +1147,8 @@ void ScoreShuntAward(CRaceProgress *p)
             *pa += n;
             *pb += n;
         }
-        pts = g_shuntPoints;
-        if (!g_game.IsShowingReplay()) {
+        pts = g_boostStartPoints;
+        if (!g_game.IsCrashMode()) {
             if ((*(int *)(0x254 + (char *)p)) > 0x79) {
                 if (1 & (*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore()) {
                     (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
@@ -1361,9 +1361,9 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 #include "audio/sfxplayer.h"
 #include "gamemodes/offlinemodes.h"
 
-extern float g_takedownWindow;                  // 0x003F7400 (1.0)
-extern float g_comboBoostRate;                  // 0x003F75CC (15.0)
-extern int   g_comboValues[];                   // 0x003F74D8
+extern float g_carClearWaitTime;                  // 0x003F7400 (1.0)
+extern float g_grindBoostRate;                  // 0x003F75CC (15.0)
+extern int   g_grindPoints[];                   // 0x003F74D8
 // 0x0019A050
 void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);
 
@@ -1428,7 +1428,7 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
     for (int i = 0; i < g_raceState.numRacers; i++) {
         float *t = &RawAt<float>(p, 0x4D8 + i * 4);
         if (*t >= 0.0f) {
-            if (p->time >= *t + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
+            if (p->time >= *t + g_carClearWaitTime || RawAt<bool>(p, 0x4F0 + i)) {
                 if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
                     CRacer *victim = ((CWorldRaceView4D8 *)&g_world)->race.racers[i];
                     if (Func_198E60(victim, p)) {
@@ -1449,7 +1449,7 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00197260 Func_197260
-// Per-frame step of grinding against another car (g_comboBoostRate and g_comboValues are the Grinding values): feeds the
+// Per-frame step of grinding against another car (g_grindBoostRate and g_grindPoints are the Grinding values): feeds the
 // threshold tracker and the boost bar, and pays the points out when it is over. An AI racer that is ground long enough is
 // pushed away and starts to crash. The volatile read of g_frameTime must stay (ONLY-MATCHING).
 void Func_197260(CRaceProgress *p)
@@ -1458,7 +1458,7 @@ void Func_197260(CRaceProgress *p)
         float t = g_frameTime + RawAt<float>(p, 0x5C4);
         CThresholdTracker *streak = (CThresholdTracker *)((char *)p + 0x5C4);
         ThresholdUpdate(streak, t);
-        p->boostBar.Add(*(MATCH_VOLATILE float *)&g_frameTime * g_comboBoostRate);
+        p->boostBar.Add(*(MATCH_VOLATILE float *)&g_frameTime * g_grindBoostRate);
         RawAt<bool>(p, 0x5E4) = false;
         RawAt<bool>(p, 0x5D4) = true;
         CRacer *v = RawAt<CRacer *>(p, 0x5E0);
@@ -1478,7 +1478,7 @@ void Func_197260(CRaceProgress *p)
     } else if (RawAt<bool>(p, 0x5D4)) {
         int s = RawAt<signed char>(p, 0x5D5);
         if (s != -1)
-            ScoreComboStep((CScoreCombo *)((char *)p + 0x124), 1, RawAt<CRacer *>(p, 0x5E0), g_comboValues[s], s);
+            ScoreComboStep((CScoreCombo *)((char *)p + 0x124), 1, RawAt<CRacer *>(p, 0x5E0), g_grindPoints[s], s);
         RawAt<int>(p, 0x5CC) = RawAt<int>(p, 0x5C4);
         RawAt<char>(p, 0x5D6) = RawAt<char>(p, 0x5D5);
         RawAt<int>(p, 0x5C8) = RawAt<int>(RawAt<void *>(p, 0x5DC), 0xC);
@@ -1738,10 +1738,10 @@ done:
 }
 
 extern float g_oncomingMinSpeed;               // 0x003F73A8 (30.0)
-extern float g_oncomingMinTime;                // 0x003F73AC (10.0)
+extern float g_oncomingMinDistance;                // 0x003F73AC (10.0)
 extern float g_oncomingBoostRate;              // 0x003F73B0 (0.3)
 extern float g_driftMinSpeed;                  // 0x003F73B4 (30.0)
-extern float g_driftMinTime;                   // 0x003F73B8 (10.0)
+extern float g_driftMinDistance;                   // 0x003F73B8 (10.0)
 extern float g_driftBoostRate;                 // 0x003F73BC (1.0)
 extern int   g_oncomingAwards[];               // 0x003F74A0 (indexed by level; 100...)
 extern int   g_driftAwards[];                  // 0x003F74B0
@@ -1761,7 +1761,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
     if (RAWF(bool, p, 0x384)) {
         float *tr = &RAWF(float, p, 0x374);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
-        if (t->value > g_oncomingMinTime) {
+        if (t->value > g_oncomingMinDistance) {
             if (RAWF(bool, p, 0x3c9))
                 p->boostBar.Add(g_oncomingBoostRate * dt);
             else
@@ -1781,7 +1781,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_oncomingAwards[RAWF(signed char, p, 0x385)];
-            if (!g_game.IsShowingReplay()) {
+            if (!g_game.IsCrashMode()) {
                 if (RAWF(int, p, 0x254) > 0x73) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1825,7 +1825,7 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
     if (RAWF(bool, p, 0x3a0)) {
         float *tr = &RAWF(float, p, 0x390);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
-        if (t->value > g_driftMinTime) {
+        if (t->value > g_driftMinDistance) {
             if (RAWF(bool, p, 0x3ca))
                 p->boostBar.Add(g_driftBoostRate * dt);
             else
@@ -1845,7 +1845,7 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_driftAwards[RAWF(signed char, p, 0x3a1)];
-            if (!g_game.IsShowingReplay()) {
+            if (!g_game.IsCrashMode()) {
                 if (RAWF(int, p, 0x254) > 0x71) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1918,7 +1918,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_score3F7490[RAWF(signed char, p, 0x369)];
-            if (!g_game.IsShowingReplay()) {
+            if (!g_game.IsCrashMode()) {
                 if (RAWF(int, p, 0x254) > 0x72) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1987,7 +1987,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
         ? *(MATCH_VOLATILE int *)&points + g_tradePointsBonus : points;
     ScoreComboStep((CScoreCombo *)combo, kind, rb, total, 0);
     float boost = g_tradeBoost;
-    if (!g_game.IsShowingReplay()) {
+    if (!g_game.IsCrashMode()) {
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
         if (g_session && RawAt<ISessionScoring *>(g_session, 0x1B8))
             v *= RawAt<ISessionScoring *>(g_session, 0x1B8)->ScoreScale();
@@ -2378,7 +2378,7 @@ extern float g_score3F73A4;        // 0x003F73A4 (2.0) air: boost per unit
 extern float g_score3F73C4;        // 0x003F73C4 (30.0) near miss: minimum speed (mph)
 extern float g_score3F73C8;        // 0x003F73C8 (30.0) near miss: streak ends below this speed (mph)
 extern float g_score3F73CC;        // 0x003F73CC (60.0) near miss: boost per near miss
-// g_boostMsgRange (0x003F73D0, 5.0, declared above): near miss: streak ends this long after the last one (s)
+// g_nearMissChainTime (0x003F73D0, 5.0, declared above): near miss: streak ends this long after the last one (s)
 extern int   g_score3F7480;        // 0x003F7480 (20) near miss: points per streak count
 extern int   g_score3F7490[];      // 0x003F7490 (100, 250, 500, 1000) air award points by level
 extern int   g_score3F74E4[];      // 0x003F74E4 (5, 10, 15, 25) near-miss streak award points by level
@@ -2399,7 +2399,7 @@ static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
 #define MVP_SCORE_MODE() (*(CMvpScoreMode **)((char *)g_session + 0x1B8))
 static __forceinline void MvpScoreStreakMessage(char *p, int pts, int msg)
 {
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     if (P_(int, 0x254) > msg) {
         if (MVP_SCORE_MODE()->CountsScore() & 1)
@@ -2658,7 +2658,7 @@ void DetectAndScoreNearMiss(char *p)
         p[0x410 + i] = 1;
     next:;
     }
-    if (P_(int, 0x3D0) != 0 && (P_(float, 0x3E0) + g_boostMsgRange < P_(float, 0xC) || mph < g_score3F73C8)) {
+    if (P_(int, 0x3D0) != 0 && (P_(float, 0x3E0) + g_nearMissChainTime < P_(float, 0xC) || mph < g_score3F73C8)) {
         P_(float, 0x3E4) = P_(float, 0xC);
         P_(int, 0x3D0) = 0;
         signed char lvl = p[0x429];
@@ -3040,7 +3040,7 @@ static __forceinline void ScoreCarCue(CVehicle *car)
 // the award's level stored behind it.
 static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool force, const signed char &level)
 {
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     if (combo->m_award > msg) {
         if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->ScoreFlags() & 1)      // must be g_session here, not g_game.current (the same variable)
@@ -3075,7 +3075,7 @@ void ScoreUpdate(CRaceProgress *progress)
         canRetire = false;
     if (*(int *)(P_(char *, 0xC8) + 0x1920) == 2)
         canRetire = false;
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (obj[0x210])
             canRetire = false;
@@ -3388,7 +3388,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
 
     int n = ++p->lap;
     if (p->numLaps > 0 && n >= p->numLaps) {
-        if (!(g_game.IsShowingReplay() && ((char *)RacerOf(p))[0x18FA])
+        if (!(g_game.IsCrashMode() && ((char *)RacerOf(p))[0x18FA])
             && !(g_game.current && g_game.current->mode == &g_mode4D4BD8)
             && RawAt<int>(RacerOf(p), 0x1920) != 2) {
             CRacer *racer = (CRacer *)RacerOf(p);
@@ -3432,9 +3432,9 @@ struct CSlamFlowView
     virtual void ShowSlam(int kind, const void *sideByte); // slot 3: 1/2 = slammed / got slammed (network flag),
                                                          // 4/3 = the same with the hit-side byte (car+0x153C)
 };
-extern float g_slamBoostSeconds;        // 0x003F73EC (.data, 360): added to the slam counters' totals
+extern float g_slamBoost;        // 0x003F73EC (.data, 360): added to the slam counters' totals
 extern int   g_slamPoints[4];           // 0x003F7448 (.data, 20 x4): combo points by meeting kind (Func_197F90)
-extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same for a "weak" victim
+extern int   g_superSlamPoints[4];       // 0x003F7458 (.data, 30 x4): the same for a "weak" victim
 // g_tradePointsBonus 0x3F7444 (added when the attacker's flag +0x11EE is set) and the AI headlight-flash
 // patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
@@ -3475,7 +3475,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     char *pM = SlotRacer(mine) + 0x10D0;
     SlamAnnounce(other, 1, 4, pos, mine, other, flag);
     SlamAnnounce(mine, 2, 3, pos, mine, other, flag);
-    float pts = g_slamBoostSeconds;
+    float pts = g_slamBoost;
     bool weak = false;
     if (RawAt<char>(SlotRacer(mine), 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
         || 70.0f > RawAt<float>(mine, 0xBC) * g_k38994C)
@@ -3487,7 +3487,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     RawAt<int>(combo, 0) = kind;
     char bonus = RawAt<char>(RawAt<char *>(combo, 0x148), 0x11EE);
     RawAt<char>(combo, 5) = bonus;
-    int points = weak ? g_slamPointsWeak[kind] : g_slamPoints[kind];
+    int points = weak ? g_superSlamPoints[kind] : g_slamPoints[kind];
     if (bonus)
         points += g_tradePointsBonus;
     ScoreComboStep((CScoreCombo *)combo, 5, (CRacer *)rMine, points, -1);
@@ -3500,7 +3500,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     RawAt<float>(rO, 0x158C) = when;
     RawAt<bool>(rO, 0x159C) = flag;
     float fill = g_boostBarSizes[0] / (float)(RawAt<int>(rO, 0x11CC) + 1);
-    if (!g_game.IsShowingReplay()) {
+    if (!g_game.IsCrashMode()) {
         fill = (RawAt<float>(rO, 0x11E8) + RawAt<float>(rO, 0x11E4)) * fill;
         if (g_session) {
             CB3StageLogic *mode = RawAt<CB3StageLogic *>(g_session, 0x1B8);
@@ -3628,7 +3628,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         contact++;
       } while (i < g_scoreRacerCount73A19C);
     }
-    if (RawAt<float>(p, 0x5F0) != -1.0f && !(RawAt<float>(p, 0xC) > RawAt<float>(p, 0x5F0) + g_scoreWindow)
+    if (RawAt<float>(p, 0x5F0) != -1.0f && !(RawAt<float>(p, 0xC) > RawAt<float>(p, 0x5F0) + g_maxCrashWaitTime)
         && RawAt<char *>(p, 0x5EC)) {
         char *o = RawAt<char *>(p, 0x5EC);
         char *me = RawAt<char *>(p, 0xC8);
@@ -3665,8 +3665,8 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
 
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
-extern int   g_aftertouchPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
-extern int   g_takedownSlamPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
+extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
+extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
 extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
 extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
@@ -3700,63 +3700,63 @@ float g_boundsStartMax[3] = { -10000.0f, -10000.0f, -10000.0f }; // 0x003F7394
 float g_score3F73A0 = 5.0f;                              // 0x003F73A0
 float g_score3F73A4 = 2.0f;                              // 0x003F73A4
 float g_oncomingMinSpeed = 30.0f;                        // 0x003F73A8
-float g_oncomingMinTime = 10.0f;                         // 0x003F73AC
+float g_oncomingMinDistance = 10.0f;                         // 0x003F73AC
 float g_oncomingBoostRate = 0.3f;                        // 0x003F73B0
 float g_driftMinSpeed = 30.0f;                           // 0x003F73B4
-float g_driftMinTime = 10.0f;                            // 0x003F73B8
+float g_driftMinDistance = 10.0f;                            // 0x003F73B8
 float g_driftBoostRate = 1.0f;                           // 0x003F73BC
 float g_nearTrafficMargin = 2.0f;                        // 0x003F73C0
 float g_score3F73C4 = 30.0f;                             // 0x003F73C4
 float g_score3F73C8 = 30.0f;                             // 0x003F73C8
 float g_score3F73CC = 60.0f;                             // 0x003F73CC
-float g_boostMsgRange = 5.0f;                            // 0x003F73D0
+float g_nearMissChainTime = 5.0f;                            // 0x003F73D0
 float g_score3F73D4 = 8.0f;                              // 0x003F73D4
 float g_score3F73D8 = 1.0f;                              // 0x003F73D8
 float g_score3F73DC = 3.0f;                              // 0x003F73DC
 float g_score3F73E0 = 70.0f;                             // 0x003F73E0
 float g_score3F73E4 = 120.0f;                            // 0x003F73E4
 float g_score3F73E8 = 0.5f;                              // 0x003F73E8
-float g_slamBoostSeconds = 360.0f;                       // 0x003F73EC
+float g_slamBoost = 360.0f;                       // 0x003F73EC
 float g_score3F73F0 = 0.3f;                              // 0x003F73F0
 float g_score3F73F4 = 15.0f;                             // 0x003F73F4
-float g_shuntBoost = 50.0f;                              // 0x003F73F8
-float g_boostEarnBase = 720.0f;                          // 0x003F73FC
-float g_takedownWindow = 1.0f;                           // 0x003F7400
-float g_scoreWindow = 1.0f;                              // 0x003F7404
+float g_boostStartBoost = 50.0f;                              // 0x003F73F8
+float g_takedownBoost = 720.0f;                          // 0x003F73FC
+float g_carClearWaitTime = 1.0f;                           // 0x003F7400
+float g_maxCrashWaitTime = 1.0f;                              // 0x003F7404
 float g_score3F7408 = 0.5f;                              // 0x003F7408
 float g_takedownContactMin = 0.5f;                       // 0x003F740C
 float g_takedownChainWindowA = 1.0f;                     // 0x003F7410
 float g_takedownChainWindowB = 30.0f;                    // 0x003F7414
 float g_score3F7418 = 60.0f;                             // 0x003F7418
 float g_score3F741C = 2.0f;                              // 0x003F741C
-float g_takedownBoost = 3.0f;                            // 0x003F7420
+float g_propHitBoost = 3.0f;                            // 0x003F7420
 float g_lapAwardBoostA = 120.0f;                         // 0x003F7424
 float g_lapAwardBoostB = 240.0f;                         // 0x003F7428
 float g_tradeBoost = 3.0f;                               // 0x003F742C
-int g_takedownPointMul = 10;                             // 0x003F7430
+int g_propHitPoints = 10;                             // 0x003F7430
 int g_score3F7434 = 5;                                   // 0x003F7434
 int g_tradePoints = 25;                                  // 0x003F7438
-int g_shuntPoints = 50;                                  // 0x003F743C
+int g_boostStartPoints = 50;                                  // 0x003F743C
 int g_score3F7440 = 100;                                 // 0x003F7440
 int g_tradePointsBonus = 15;                             // 0x003F7444
 int g_slamPoints[4] = { 20, 20, 20, 20 };                // 0x003F7448
-int g_slamPointsWeak[4] = { 30, 30, 30, 30 };            // 0x003F7458
+int g_superSlamPoints[4] = { 30, 30, 30, 30 };            // 0x003F7458
 int g_lapAwardPointsA = 500;                             // 0x003F7468
 int g_takedownPoints = 1000;                             // 0x003F746C
 int g_revengePoints = 350;                               // 0x003F7470
-int g_aftertouchPoints = 150;                            // 0x003F7474
-int g_takedownSlamPoints = 250;                          // 0x003F7478
+int g_psycheOutPoints = 150;                            // 0x003F7474
+int g_aftertouchTakedownPoints = 250;                          // 0x003F7478
 int g_lapAwardPointsB = 1000;                            // 0x003F747C
 int g_score3F7480 = 20;                                  // 0x003F7480
 int g_lapLeadPoints = 250;                               // 0x003F7484
-int g_awardValueC = 15;                                  // 0x003F7488
-int g_awardValueB = 10;                                  // 0x003F748C
+int g_youWereLuckyPoints = 15;                                  // 0x003F7488
+int g_takedownDeniedPoints = 10;                                  // 0x003F748C
 int g_score3F7490[4] = { 100, 250, 500, 1000 };          // 0x003F7490
 int g_oncomingAwards[4] = { 100, 250, 500, 1000 };       // 0x003F74A0
 int g_driftAwards[4] = { 100, 250, 500, 1000 };          // 0x003F74B0
 int g_tailgatePoints[3] = { 5, 10, 15 };                 // 0x003F74C0
 int g_score3F74CC[3] = { 5, 10, 15 };                    // 0x003F74CC
-int g_comboValues[3] = { 5, 10, 15 };                    // 0x003F74D8
+int g_grindPoints[3] = { 5, 10, 15 };                    // 0x003F74D8
 int g_score3F74E4[4] = { 5, 10, 15, 25 };                // 0x003F74E4
 int g_positionPoints[5] = { 500, 400, 300, 200, 100 };   // 0x003F74F4 (entry 0 is position 1)
 int g_takedownChainPoints[10] = { 300, 500, 750, 1000, 300, 500, 750, 1000, 300, 500 }; // 0x003F7508 (double takedown 4, takedown spree 4, double revenge 2)
@@ -3774,7 +3774,7 @@ float g_score3F75BC = 15.0f;                             // 0x003F75BC
 float g_score3F75C0 = 15.0f;                             // 0x003F75C0
 float g_score3F75C4 = 0.5f;                              // 0x003F75C4
 float g_score3F75C8 = 3.0f;                              // 0x003F75C8
-float g_comboBoostRate = 15.0f;                          // 0x003F75CC
+float g_grindBoostRate = 15.0f;                          // 0x003F75CC
 float g_score3F75D0 = 4.0f;                              // 0x003F75D0
 float g_score3F75D4 = 7.0f;                              // 0x003F75D4 (this and the next: entries 1 and 2 of the three registered at 0x3F75D0)
 float g_score3F75D8 = 12.0f;                             // 0x003F75D8

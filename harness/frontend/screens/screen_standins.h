@@ -18,7 +18,7 @@
 //   SS_CD350      0xCD350 CB3MultiplayerWinsComponent::Setup (this=ESI, a=EAX, b=ECX)
 //   SS_C4AC0      0xC4AC0 CB3EventSummaryComponent::Show (this=EAX, mode on the stack, ret 4)
 //   SS_CA090      0xCA090 CB3HelpBarComponent::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
-//   SS_FINDVEHICLE 0x157720 FindVehicleIndex (cdecl)
+//   SS_FINDVEHICLE 0x157720 FindCrashEventIndex (cdecl)
 //   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0 (this=ECX, show=AL, arg on the stack, ret 4)
 //   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
 //   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
@@ -57,7 +57,7 @@ extern float g_feFadeDuration;
 #endif
 #if defined(SS_GLOBALS) && !defined(HARNESS_SECOND)
 extern "C" char g_screenMgrStorage[0xDD70];
-#ifndef SS_OWN_WIDGETMGR_STORAGE        // esc527: a driver that lays g_feLobby at +0x61C0 defines its own
+#ifndef SS_OWN_WIDGETMGR_STORAGE        // esc527: a driver that lays g_carousel at +0x61C0 defines its own
 extern "C" char g_widgetMgrStorage[0x7640];
 #endif
 char g_screenMgrStorage[0xDD70];
@@ -379,16 +379,16 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 #endif // SS_CA090
 
 #ifdef SS_FINDVEHICLE
-// 0x157720 FindVehicleIndex: cdecl (CgsID on the stack), caller-pop.
+// 0x157720 FindCrashEventIndex: cdecl (CgsID on the stack), caller-pop.
 // esc189: the game's search is a leaf that writes nothing: LEAF_CLOBBER, no opaque call.
 #include "common/leafclob.h"
-int FindVehicleIndex(CgsID id)
+int FindCrashEventIndex(CgsID id)
 {
     int r = (int)id ^ (int)(id >> 32);
     LEAF_CLOBBER();
     return r;
 }
-PIN_FUNC(FindVehicleIndex);
+PIN_FUNC(FindCrashEventIndex);
 #endif
 
 #ifdef SS_ALLOC

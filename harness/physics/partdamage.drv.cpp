@@ -192,13 +192,13 @@ static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 {
     fx->Func_12A210(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
 }
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
 // 0x12de9 (in 0x12ac0): ecx = 0xc (type), eax = damage, then the stack tail
 static __declspec(noinline) void CallSpawn(CPartFx *fx, CVec4 *pa, CVec4 *pb, float t, int n)
 {
-    SpawnDebrisPiece((CCarDamageView *)fx, 12, fx, (CCarView *)pa, (CCarDef *)pb, g_sinkP, n, 1, pa, pb, t, 1);
+    ImpactVehicleDeform((CCarDamageView *)fx, 12, fx, (CCarView *)pa, (CCarDef *)pb, g_sinkP, n, 1, pa, pb, t, 1);
 }
 // 0x12eb75 (in 0x12e4d0): esi = hull, push 0x5a8120 (source vertices), push edi (probe)
 static __declspec(noinline) void CallRefit(SPartRefitHull *hull, CPartBoxProbe *pr)

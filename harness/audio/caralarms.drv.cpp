@@ -7,9 +7,9 @@ CB3Game g_game;
 extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;     // q18x: audio/trackaudio.cpp has it
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_game};
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL), as in harness/hud/hud_standins.h.
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL), as in harness/hud/hud_standins.h.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

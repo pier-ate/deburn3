@@ -106,7 +106,7 @@ public:
 // Race start-up globals.
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
-#define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
+#define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 
 // Per-race view state at 0x4CFAD0 (g_game+0x28930).
 struct CPad;

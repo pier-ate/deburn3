@@ -63,8 +63,8 @@ void ResetAIDriver(CB3AICar *self, int) { g_wdFp(); g_wdA = (int)self; g_wdFp();
 // 0x18D020: self=EAX.
 void ResetModelState(CB3AICar *self) { g_wdA = (int)self; g_wdFp(); }
 // 0x32020 (cdecl).
-void BuildEffectDome(int pass) { g_wdA = pass; g_wdFp(); }
-PIN_FUNC(BuildEffectDome);
+void BuildSkyDome(int pass) { g_wdA = pass; g_wdFp(); }
+PIN_FUNC(BuildSkyDome);
 // 0x32CA0.
 void InitFlareQuad() { g_wdFp(); g_wdB = 1; }
 // 0x17E8A0: this=EBX.

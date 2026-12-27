@@ -2,7 +2,7 @@ address,name,evidence
 0x00387470,g_fxPoolSizes,q19x: 0x17e8a0
 0x00387480,g_fxPoolStarts,q19x: 0x17e8a0
 0x00389B30,g_awardNames,q19x: 0x5a010
-0x0039D870,g_vehicleIds,q19x: 0xc5b20 0xd80e0 0xd8530
+0x0039D870,g_crashEventIds,q19x: 0xc5b20 0xd80e0 0xd8530
 0x003A7B88,g_hudFontTextDraw,q19x: 0x5a010 0xc5b20 0xd3060
 0x003C838C,g_slotData,q19x: 0x21c20
 0x003EADE8,g_fxSparkDefs,q19x: 0x17e8a0
@@ -21,7 +21,7 @@ address,name,evidence
 0x003EC21C,g_slipLimitHi,q19x: 0x13b480
 0x003EC220,g_slipLimitLo,q19x: 0x13b480
 0x003EC934,g_sfxScaleD,q19x: 0x13ea20
-0x003F9BA0,g_saveFlow,q19x: 0x68d00
+0x003F9BA0,g_memCardMaster,q19x: 0x68d00
 0x003F9CC0,g_statusTable,q19x: 0xc5b20
 0x00406780,g_fe_406780,q19x: 0xbab00
 0x00406788,g_fe_406788,q19x: 0xbab00

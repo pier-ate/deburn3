@@ -51,7 +51,7 @@ PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
 void *volatile g_selEscape[] = { &g_feFade.m_white, &g_feFade.m_colour30, &g_feFade.m_selected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
-// 0xEAC60 FeListScroll is now real source (src/frontend/widgets/recordlist.cpp); its callees and data follow.
+// 0xEAC60 BuildPage is now real source (src/frontend/widgets/recordlist.cpp); its callees and data follow.
 #include "assets/vehicledb.h"
 #include "assets/events.h"
 #include "frontend/fetext.h"
@@ -69,12 +69,12 @@ UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571BE4
 void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_feFade.m_panelA, &g_feFade.m_panelB };
 // 0x157720 / 0x158640 (cdecl, CgsID by value on the stack).
-int FindVehicleIndex(CgsID id) { g_lsSink[0] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[1]; }   // w49t: both halves (game stack[+4,+8])
+int FindCrashEventIndex(CgsID id) { g_lsSink[0] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[1]; }   // w49t: both halves (game stack[+4,+8])
 int FindTrackIndex(CgsID id) { g_lsSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_lsSink[3]; }
 // 0x63FD0 (seconds=XMM0, out on the stack), 0x640B0 (out=EAX, metres on the stack).
 void FormatTime(UTF16 *out, float seconds) { CONV_STACK(out); g_lsSink[4] = (int)out; g_lsF = seconds; g_ssClob(); }
 void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] = (int)out; g_lsF = metres; g_ssClob(); }
-// 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of FeListUpdate 0xEC2E0): w52b
+// 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of DrawListConnectorLines 0xEC2E0): w52b
 // the real matched body (recordlist.febar.cpp) replaces the stand-in, which left ESI/EDI untouched, so the caller kept
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
 void *volatile g_flEscape[] = { &g_feFade.m_panelWide };

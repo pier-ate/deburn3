@@ -29,7 +29,7 @@ struct CFeLobbyRow
     signed char     index;              // +0x14
 };
 
-struct CFeLobby
+struct CCarouselView
 {
     char            m_00[0x0C];
     CFeLobbyEntry   m_entries[40];      // +0x0C (two groups of 20; flag of entry i+20 at +0x103)
@@ -44,13 +44,13 @@ struct CFeLobby
     // 0xBEA70 (this=ECX, slot=EAX): the car id of a slot (0 when out of range).
     unsigned __int64 SlotCar(int slot);
     // 0xBE140 (this=ECX): the selected slot's variant + 1 modulo its player's count (max 6).
-    void NextVariant();
+    void NextColour();
     // 0xBE1B0 (this=ECX, ret 4): stores the selected slot's variant.
-    void SetVariant(int variant);
+    void SetColour(int variant);
 };
 
 #include "core/inobject.h"
-#define g_feLobby IN_OBJECT(g_widgetMgr, 0x61c0, CFeLobby *)  // 0x005560F0
+#define g_carousel IN_OBJECT(g_widgetMgr, 0x61c0, CCarouselView *)  // 0x005560F0
 
 // The lobby's cursor 0x55609E, busy flag 0x556094 and per-slot pairs 0x556000 are fields of
 // g_widgetMgr.m_w60C0 (CB3CarViewComponent at 0x555FF0: m_slotB +0xAE, m_a4 +0xA4, m_phys +0x10).

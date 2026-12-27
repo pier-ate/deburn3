@@ -43,31 +43,31 @@ struct CVehicleDb
 
 enum
 {
-    kNumVehicleIds = 100,
+    kNumCrashEventIds = 100,
 };
 
 #define g_vehicleDb IN_OBJECT(g_game, 0x2ae48, CVehicleDb **)  // 0x004D1FE8
-extern const CgsID g_vehicleIds[kNumVehicleIds];    // 0x0039D870 (index = save/unlock slot)
+extern const CgsID g_crashEventIds[kNumCrashEventIds];    // 0x0039D870 (index = save/unlock slot)
 
-// The id search: the index of id in g_vehicleIds, -1 = unknown. FindVehicle 0x157760 and
-// FindVehicleClass 0x157850 expand it; everything else calls FindVehicleIndex.
-inline int VehicleIdIndex(CgsID id)
+// The id search: the index of id in g_crashEventIds, -1 = unknown. FindVehicle 0x157760 and
+// FindVehicleClass 0x157850 expand it; everything else calls FindCrashEventIndex.
+inline int CrashEventIndexOf(CgsID id)
 {
-    for (int i = 0; i < kNumVehicleIds; i++)
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++)
+        if (g_crashEventIds[i] == id)
             return i;
     return -1;
 }
 
-// 0x00157720 (cdecl; src/assets/assets_008.cpp). Must stay a plain function next to VehicleIdIndex, which
+// 0x00157720 (cdecl; src/assets/assets_008.cpp). Must stay a plain function next to CrashEventIndexOf, which
 // does the same: its callers rely on the registers it leaves alone.
-int FindVehicleIndex(CgsID id);
+int FindCrashEventIndex(CgsID id);
 
-// 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_vehicleIds[entry] belongs
+// 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_crashEventIds[entry] belongs
 // to a region (entry=EAX, region on the stack, char result).
 char IsInRegion(int entry, int region);
 
-// The text id of a vehicle's name (index into g_vehicleIds; -1 = unknown). Written out inline
+// The text id of a vehicle's name (index into g_crashEventIds; -1 = unknown). Written out inline
 // by its users (0xCB257, 0x73AE0, online/crashrankings).
 inline int VehicleNameText(int index)
 {

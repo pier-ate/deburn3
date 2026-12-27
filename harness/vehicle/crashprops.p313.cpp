@@ -1,4 +1,4 @@
-// Stand-ins for 0x10D490 / 0x10E690 (p313_vehi): CVehicle::SetVelocity (0xFFC80), CB3Game::IsShowingReplay (0x17310)
+// Stand-ins for 0x10D490 / 0x10E690 (p313_vehi): CVehicle::SetVelocity (0xFFC80), CB3Game::IsCrashMode (0x17310)
 // is in crashprops.standins.cpp already.
 #include "common/pin.h"
 #include "core/conv.h"

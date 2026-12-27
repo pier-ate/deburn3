@@ -66,7 +66,7 @@ va,name,from,to,row,confidence,kind
 0x03C810,CGraphicsManager::PushRenderTarget,src/render/pushrendertarget.cpp,src/render/graphicsmgr.cpp,77,low,merge
 0x03D9E0,CGraphicsManager::RenderWater,src/render/water.cpp,src/render/viewpasses.cpp,78,low,split
 0x03DA90,CGraphicsManager::CompositeView,src/render/water.cpp,src/render/viewpasses.cpp,78,low,split
-0x043BF0,BindShadowTexture,src/render/shadow.cpp,src/render/shadowtexture.cpp,83,low,split
+0x043BF0,BindDrawTexture,src/render/shadow.cpp,src/render/shadowtexture.cpp,83,low,split
 0x043D40,SetBlendMode,src/render/shadow.cpp,src/render/blendmode.cpp,84,low,split
 0x043DF0,DrawDebugTriStrip,src/render/shadow.cpp,src/render/debugtristrip.cpp,85,low,split
 0x043EC0,DrawShadowConst5,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
@@ -199,7 +199,7 @@ va,name,from,to,row,confidence,kind
 0x18E040,CB3NetworkCar::Slot4,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E050,CRacer::Retire,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E0E0,UpdateRacerGaps,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
-0x18E2A0,IsRacerIdFree,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
+0x18E2A0,IsRoadPlaceFree,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E2F0,?,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E3E0,Func_18E3E0,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E6B0,CB3NetworkCar::Slot8,src/vehicle/vehiclemodel.cpp,src/vehicle/networkcar.cpp,490,low,split

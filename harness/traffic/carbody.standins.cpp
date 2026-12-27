@@ -31,7 +31,7 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 }
 
 // 0x111340: stdcall, four stack arguments; returns a car.
-CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b)
+CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b)
 {
     CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);
     g_clob(1);

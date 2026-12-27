@@ -22,7 +22,7 @@ address,name,count,owner,reason
 0x00420BE0,g_idBlock,31,,"b6x: g_420C18 is its [14]; g_420C5C follows"
 0x004608F0,g_strikePipLayers,17,,"b6x: g_fe_4608F4 is its [1]"
 0x005A7F90,g_debugColour,4,,"b6x: 0x5A7F9C is its [3]"
-0x00384F68,g_saveMasterStates,7,,"b6x: the file constants follow (0.0333667 first)"
+0x00384F68,g_memCardSlaveStates,7,,"b6x: the file constants follow (0.0333667 first)"
 0x0039DD38,g_courseIds,10,,"b6x: 10 courses; ten ints 9 10 11 11 9 .. of another table follow at 0x39DD88"
 0x003EAF58,g_goalNameIds,30,,"b6x: 0x828F0 reads the two ints behind it as a table of their own (0x3EAFD0)"
 0x003F7304,g_boostRate,4,,"b6x: 36.0 four times, then the int 0x1AC00"

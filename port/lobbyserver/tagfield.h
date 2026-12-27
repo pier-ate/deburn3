@@ -2,7 +2,7 @@
 //
 // Written from the decompiled client (src/eaonline/tagfield.cpp), so the server reads a record exactly as the
 // game's TagFieldFind / TagFieldGetString / GetNumber / GetFlags / GetAddress do, and writes values the way
-// TagFieldSetString / SetNumber / SetFlags / SetAddress do. Port code, portable C++17, no dependencies.
+// TagFieldSetString / SetNumber / StartSlide / SetAddress do. Port code, portable C++17, no dependencies.
 //
 // A record is text: fields "NAME=value" (or "NAME:value") separated by any character <= ' ' (the client writes '\n',
 // the game's 'sele' request uses spaces). Names compare case-insensitively. A value with a space is quoted ("..."),

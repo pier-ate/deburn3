@@ -18,7 +18,7 @@ int FindTrackIndex(CgsID id)
             return i;
     return -1;
 }
-int FindVehicleIndex(CgsID id)
+int FindCrashEventIndex(CgsID id)
 {
     for (int i = 0; i < 8; i++)
         if (g_rkIds[i] == id + 1)

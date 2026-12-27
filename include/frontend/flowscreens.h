@@ -102,8 +102,8 @@ struct CExtrasList
 };
 inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; }
 // 0x813B0 opens the list: the name "Close" is wrong.
-bool __stdcall ExtrasListOpen(CExtrasList *list);
-inline void CExtrasList::Close() { ExtrasListOpen(this); }
+bool __stdcall PrepareExtrasPage(CExtrasList *list);
+inline void CExtrasList::Close() { PrepareExtrasPage(this); }
 
 // CB3MyBurnoutRewardsTrophiesPage (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
 struct CExtrasSlide
@@ -117,13 +117,13 @@ struct CExtrasSlide
 inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }
 
 // CB3MyBurnoutRewardsCarPage (+0x1078, 0x55A408).
-struct CExtrasCredits
+struct CRewardsCarView
 {
     void *vptr;
     char  pad04[0x14];
     bool __stdcall Show();              // 0x00080BD0 (this on the stack, ret 4; returns true)
 };
-inline CExtrasCredits &ExtrasCredits() { return *(CExtrasCredits *)&g_screenMgr.m_s1078; }
+inline CRewardsCarView &RewardsCarPage() { return *(CRewardsCarView *)&g_screenMgr.m_s1078; }
 
 // CB3MyBurnoutRewardsHeadlinesPage (+0x1090, 0x55A420).
 struct CExtrasMode

@@ -27,6 +27,6 @@ struct SSimpleScreenView
 };
 
 // 0x7E0D0 (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): the save-delete screen's start.
-bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen);
+bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen);
 
 #endif

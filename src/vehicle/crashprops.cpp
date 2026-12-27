@@ -733,7 +733,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
     char *c = (char *)this;
     if (CrashAt<char>(c, 0x210) || slot == -1)
         return;
-    bool replay = g_game.IsShowingReplay();
+    bool replay = g_game.IsCrashMode();
     char *racer = CrashAt<char *>(c, 0x13F4);
     (*(IMvpCrashMode **)((char *)g_session + 0x1B8))->S18(c, (void *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
@@ -963,7 +963,7 @@ void CCrashState::CopyTo(CCrashState *out) const
 }
 
 // FUNCTION: 0x0010e550
-void ClearRecordSpeed(int index, CCrashRecords *records)
+void StopRaceCarCrashing(int index, CCrashRecords *records)
 {
     records->rec[index].f[0] = -1.0f;
     Func_114D10(&g_carMgr, index);
@@ -1137,11 +1137,11 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
             float f1 = MinF(f, 1.0f);
             float f2 = MinF(f, 1.0f);
             float score = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
-            if (g_game.IsShowingReplay())
+            if (g_game.IsCrashMode())
                 score *= krHitScoreScale;
             if (rng->Float() < score) {
                 CrashStartPart(dyn, &box.hi, rng, rel.z);
-                if (!g_game.IsShowingReplay())
+                if (!g_game.IsCrashMode())
                     return;
                 if (g_fe_5A3759)
                     return;
@@ -1164,9 +1164,9 @@ void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool 
 {
     CONV_STACK(unused);
     SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         CVec4 buf;
-        CarMgrCall((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
+        DoCrashBreakerBlast((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
         if (!noNet)
             g_netSession.Func_10C5B0(m_2429);
         if (g_fe_5A3759) {

@@ -84,7 +84,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 return;
             case 2:
                 if (g_fe_463AFC == 2 || g_fe_463AFC == 3) {
-                    CgsID event = GetPickedVehicle((const SVehiclePick *)&g_screenMgr.m_s3304);
+                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_s3304);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_fe_463B08 = 0;

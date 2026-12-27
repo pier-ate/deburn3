@@ -5,7 +5,7 @@
 
 #include "core/defs.h"
 
-struct SVehiclePick
+struct SCrashEventPick
 {
     void *vtbl;                         // +0x00
     int   m_index;                      // +0x04 0 = random, else 1 + vehicle index (or the vehicle when !m_random)
@@ -13,6 +13,6 @@ struct SVehiclePick
 };
 
 // 0x74640 (picker=EAX, CgsID in EDX:EAX).
-CgsID GetPickedVehicle(const SVehiclePick *picker);
+CgsID GetPickedCrashEvent(const SCrashEventPick *picker);
 
 #endif

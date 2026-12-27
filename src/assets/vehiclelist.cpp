@@ -201,7 +201,7 @@ int CIdList::GetRegion(CgsID id)
 void CheckVehicleDb()
 {
     CVehicleGroup *groups = g_vehicleDb->groups;
-    for (int i = 0; i < kNumVehicleIds; i++) {
+    for (int i = 0; i < kNumCrashEventIds; i++) {
         int n = i;
         for (int c = 0; c < groups[1].numClasses; c++) {
             if (n < groups[1].classes[c].numVehicles)
@@ -214,7 +214,7 @@ void CheckVehicleDb()
         CVehicleClass *cls = &g1->classes[c];
         for (int v = 0; v < cls->numVehicles; v++) {
             CgsID id = cls->vehicles[v].info->id;
-            for (const CgsID *p = g_vehicleIds; (int)p < (int)(g_vehicleIds + kNumVehicleIds); p++)
+            for (const CgsID *p = g_crashEventIds; (int)p < (int)(g_crashEventIds + kNumCrashEventIds); p++)
                 if (*p == id)
                     break;
         }
@@ -222,11 +222,11 @@ void CheckVehicleDb()
 }
 
 // FUNCTION: 0x00157720
-// The same search as VehicleIdIndex (assets/vehicledb.h). ONLY-MATCHING: must stay written out, not call it.
-int FindVehicleIndex(CgsID id)
+// The same search as CrashEventIndexOf (assets/vehicledb.h). ONLY-MATCHING: must stay written out, not call it.
+int FindCrashEventIndex(CgsID id)
 {
-    for (int i = 0; i < kNumVehicleIds; i++)
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++)
+        if (g_crashEventIds[i] == id)
             return i;
     return -1;
 }
@@ -241,7 +241,7 @@ CVehicle *FindVehicle(int index)
             for (int v = 0; v < cls->numVehicles; v++) {
                 CVehicle *veh = &cls->vehicles[v];
                 CgsID id = veh->info->id;
-                if (VehicleIdIndex(id) == index)
+                if (CrashEventIndexOf(id) == index)
                     return veh;
             }
         }
@@ -258,7 +258,7 @@ CVehicleClass *FindVehicleClass(int index)
             CVehicleClass *cls = &group->classes[c];
             for (int v = 0; v < cls->numVehicles; v++) {
                 CgsID id = cls->vehicles[v].info->id;
-                if (VehicleIdIndex(id) == index)
+                if (CrashEventIndexOf(id) == index)
                     return cls;
             }
         }
@@ -267,11 +267,11 @@ CVehicleClass *FindVehicleClass(int index)
 }
 
 // 0x0039D870: the vehicle ids by save/unlock slot. tools/gentables.py writes the .inc from the game's executable.
-extern const CgsID g_vehicleIds[kNumVehicleIds] = {
+extern const CgsID g_crashEventIds[kNumCrashEventIds] = {
 #include "vehicleids.inc"
 };
 // The rest of the file's own constants, in the game's order.
-extern const int g_vehicleRegion[kNumVehicleIds] = {     // 0x0039DB90 region of each vehicle, 1 US, 2 EU, 3 AS; no reader found
+extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 region of each vehicle, 1 US, 2 EU, 3 AS; no reader found
 #include "vehicleregion.inc"
 };
 extern const signed char g_rankTable[20] = {             // 0x0039DD20
@@ -291,8 +291,8 @@ extern SPickList2 g_uiPaths419A20[46];
 SPickList2 g_uiPaths419A20[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
-extern SPickList5 g_fe_419B90[kNumVehicleIds];
-SPickList5 g_fe_419B90[kNumVehicleIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
+extern SPickList5 g_fe_419B90[kNumCrashEventIds];
+SPickList5 g_fe_419B90[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif
@@ -312,7 +312,7 @@ static __forceinline CgsID CourseOf(int entry)
     char buf[16];
     char *name = buf;
     char course[12];
-    CgsIDToString(g_vehicleIds[entry], name);
+    CgsIDToString(g_crashEventIds[entry], name);
     course[0] = name[6];
     course[1] = name[7];
     course[2] = '_';
@@ -328,7 +328,7 @@ char IsInRegion(int entry, int region)
 {
     char buf[16];
     char *name = buf;
-    CgsIDToString(g_vehicleIds[entry], name);
+    CgsIDToString(g_crashEventIds[entry], name);
     switch (region) {
     case REGION_US:
         return name[6] == 'U';
@@ -403,7 +403,7 @@ static __forceinline bool IsInRegionB(int entry, int region)
 {
     char buf[16];
     char *name = buf;
-    CgsIDToString(g_vehicleIds[entry], name);
+    CgsIDToString(g_crashEventIds[entry], name);
     switch (region) {
     case REGION_AS:
         if (name[6] == 'A')

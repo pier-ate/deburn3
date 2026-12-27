@@ -604,7 +604,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 16:
-        g_feWidget550C38.UpdateBounds();
+        g_feWidget550C38.SwapAmounts();
         g_sfx.Func_141F90(1.0f, 1.0f);
         g_sfx.PlaySteal();
         return;

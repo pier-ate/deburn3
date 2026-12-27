@@ -11,7 +11,7 @@ extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (trackaudio.c
 void CTrackAudio::AddCarAlarm(CCarEntity *car)
 {
     CONV_STACK_THIS();
-    if (!g_game.IsShowingReplay() || m_numAlarms >= kMaxCarAlarms)
+    if (!g_game.IsCrashMode() || m_numAlarms >= kMaxCarAlarms)
         return;
     for (int i = 0; i < kMaxCarAlarms; i++)
         if (car == m_alarmCars[i])

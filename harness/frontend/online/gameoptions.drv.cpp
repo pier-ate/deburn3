@@ -81,7 +81,7 @@ extern const int g_fe_393758[4];
 extern const int g_fe_393758[];
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
-CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }
+CgsID PickRandomCrashEvent() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }
 typedef void (CEccPinned::*PFN_EccTouch)();

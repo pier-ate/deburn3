@@ -98,11 +98,11 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigne
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 
 // 0x001A4420: copy a driver's orientation into a batch (cdecl, three stack arguments).
-void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch);
+void AddStreamUnitToCache(CB3TrafficVehicle *driver, int id, CDriverBatch *batch);
 
 // 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for
 // pos (x, z), else -1.
-int FindDriverInBatch(const float *pos, CDriverBatch *batch);
+int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
 
 // 0x001A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues a glow streak for the i-th light
 // point of a driver model (point + up vector, 0x20 bytes each at +0xAC of the model data).

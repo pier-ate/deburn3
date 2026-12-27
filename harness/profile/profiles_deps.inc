@@ -45,7 +45,7 @@ void CSaveJob::Init()
 // so Notify is a real call) and the device poll (this=ECX, mode=EAX, outSize on the stack, ret 4).
 #include "../../src/cg1/fs/statemachine.cpp"
 #include "common/conv.h"
-CStateMachine g_saveFlow;
+CStateMachine g_memCardMaster;
 void CStateMachine::Update() {}
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {

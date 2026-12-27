@@ -28,7 +28,7 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 
 // Render-module callees (src/render/shadow.cpp), stand-ins with the original conventions.
 void BeginDebugDraw() { g_opaque(); }
-void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
+void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 // h11c: 0x43EC0 DrawShadowConst5 is an inline copy in the source (called for the picked link, expanded in the loop); what it
 // calls is escaped here as in the game.

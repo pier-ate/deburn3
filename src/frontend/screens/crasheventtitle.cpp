@@ -44,7 +44,7 @@ bool CB3CrashIntroPage::Activate()
     link->mode->Slot13();
     SetCurrentScreen(this);
 
-    int index = FindVehicleIndex(link->VehicleId());
+    int index = FindCrashEventIndex(link->VehicleId());
     int text;
     if (index >= 0)
         text = index + 0x549;

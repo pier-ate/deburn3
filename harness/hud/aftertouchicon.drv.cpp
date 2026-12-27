@@ -14,7 +14,7 @@ unsigned int   g_2dBatchCount;
 CHudSprite g_icon;
 
 // 0x4FCA0 is only ever stored into CHudSprite::draw (hud/lap, 0x51583) and called through it.
-HudDrawFn g_draw = HudDrawBoostIcon;
+HudDrawFn g_draw = HudDrawAftertouchDPad;
 
 extern "C" __declspec(dllexport) void HarnessEntry(void *ctx)
 {

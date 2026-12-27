@@ -123,7 +123,7 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 static volatile float g_fa, g_fb, g_fc;
 // 0x5A3964
 
-// 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsShowingReplay (0x17310), globals.
+// 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsCrashMode (0x17310), globals.
 #include <math.h>
 #include "game/raceobj.h"
 #include "race/flowrecord.h"
@@ -134,7 +134,7 @@ void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
 int *volatile g_drvEscCarCount = &g_hudCarCount;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
-bool CB3Game::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
+bool CB3Game::IsCrashMode() { g_escape = this; g_fp(); return g_sink != 0; }
 
 // 0xFBE60 SeqDiff (ipaddress.cpp, matching): the real body.
 unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window)

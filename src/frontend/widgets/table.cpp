@@ -53,10 +53,10 @@ const float krRowIconHeight = 12.0f;
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
 #include "frontend/fetext.h"            // FormatTime, FormatDistance
-#include "assets/vehicledb.h"           // FindVehicleIndex
+#include "assets/vehicledb.h"           // FindCrashEventIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
-#include "profile/records.h"            // SRecords (FeListScroll's record tables)
+#include "profile/records.h"            // SRecords (BuildPage's record tables)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "render/graphicsmgr.h"
 #include "core/vec2init.h"

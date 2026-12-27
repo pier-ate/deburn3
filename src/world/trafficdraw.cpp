@@ -116,7 +116,7 @@ template <class T, int N> struct SDrawList
     T              e[N];
     int            n;
 };
-// The batch the stream's blocks fill (AddDriverToBatch: which stream block a point lies in) and whether each block shows.
+// The batch the stream's blocks fill (AddStreamUnitToCache: which stream block a point lies in) and whether each block shows.
 // It is the part of a CDriverBatch from +0x7D0 on.
 struct SViewBatch
 {
@@ -208,7 +208,7 @@ extern SVec4Init g_glowVecsData[5];
 // FUNCTION: 0x001a4420
 // Adds a stream block's outline (four edges, in rows) and its id to the batch; ForEachB calls it for each block.
 // ONLY-MATCHING: tmp2 and tmp0 are second names for dst.
-void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
+void AddStreamUnitToCache(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 {
     CVec4 t;
     t.v = driver->m_matrix.row[0].v;
@@ -226,7 +226,7 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 
 // FUNCTION: 0x001a4490
 // The id of the batch entry whose four edges all have the point on their inner side, or -1.
-int FindDriverInBatch(const float *pos, CDriverBatch *batch)
+int FindStreamUnitAt(const float *pos, CDriverBatch *batch)
 {
     int i = 0;
     if (batch->count > 0) {
@@ -333,7 +333,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     sb.count = 0;
     list.n = 0; vip.n = 0; flow.n = 0;
     CWorldStream *stream = &g_worldStreams[view];
-    g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddDriverToBatch, &frame);
+    g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddStreamUnitToCache, &frame);
     for (int i = 0; i < sb.count; i++) {
         unsigned char v;
         int id = sb.ids[i];
@@ -359,9 +359,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
         const float *at = &TF(float, d + 0x70, 0x30);
         if (fl & 4) {
-            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(at, batch);
+            TF(signed char, d, 0xCA) = (signed char)FindStreamUnitAt(at, batch);
         } else {
-            signed char s = (signed char)FindDriverInBatch(at, batch);
+            signed char s = (signed char)FindStreamUnitAt(at, batch);
             TF(signed char, d, 0xCA) = s;
             if (!BatchShows(sb, s))
                 continue;
@@ -420,7 +420,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         if (d2 > krCarRangeSq)
             continue;
         int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
-        signed char s = (signed char)FindDriverInBatch(&TF(float, car, 0x1390), batch);
+        signed char s = (signed char)FindStreamUnitAt(&TF(float, car, 0x1390), batch);
         TF(signed char, car, 0x13BA) = s;
         if (!BatchShows(sb, s))
             continue;

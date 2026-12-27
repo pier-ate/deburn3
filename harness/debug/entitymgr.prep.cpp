@@ -94,10 +94,10 @@ void CVehicleModelSet::UpdateLights(int player)
 {
     ALIGN_NEED();
     CONV_STACK(player);
-    // esc358: the game body opens with IsShowingReplay (esc355) and only READS this (ESI is never written, so it
+    // esc358: the game body opens with IsCrashMode (esc355) and only READS this (ESI is never written, so it
     // is not saved). h13v: the player stored after the calls gives the game's this=ESI.
     static volatile int s_this, s_player;
-    g_game.IsShowingReplay();
+    g_game.IsCrashMode();
     s_this = (int)this;
     g_pFp();
     s_this = (int)this;

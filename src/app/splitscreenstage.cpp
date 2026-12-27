@@ -38,7 +38,7 @@ const float krTextBankValue1 = 0.01f;                                   // 0.01;
 inline float UnplacedConstants23(float r) { return r * krTextBankValue1; }
 
 // The front-end state during which the split-screen HUD keeps drawing (the pause menu).
-const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
+const CgsID kEventFinishedStateId = 0x94413EA3518C496Cui64;
 
 // FUNCTION: 0x00020930
 // Turns the offsets in a loaded file of texts into pointers. The two pointer copies in the loop must stay.
@@ -95,14 +95,14 @@ bool CB3TwoPlayerSplitScreenStage::Start()
     g_game.slot0Time = now;
     g_game.slot1Active = true;
     g_game.slot1Time = now;
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         g_graphicsManager.SetView(0);
     else
         g_graphicsManager.SetSplitViews();
     g_hudManager.m_174 = mode->HudLayout();
     g_hudManager.SetViews(2);
     g_40E128 = 2;
-    g_raceMusicId = 0x94413FC035B0F871ui64;
+    g_initialMenuState = 0x94413FC035B0F871ui64;
     g_race2E1ED = true;
     g_race2E1F0 = 0;
     return true;
@@ -136,12 +136,12 @@ void CB3TwoPlayerSplitScreenStage::Render()
     g_invViewWidth2 = 1.0f / g_viewCamera2.m_viewWindow.x;
     UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
     UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
-    if (g_game.IsShowingReplay() && reinterpret_cast<CTaskMode *>(g_game.current->mode)->ShowsReplayWorld())
+    if (g_game.IsCrashMode() && reinterpret_cast<CTaskMode *>(g_game.current->mode)->ShowsReplayWorld())
         g_world.BeginFrame();
     else
         g_world.BeginReplayFrame();
     g_graphicsManager.RenderWater(0);
-    if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kStateRacePause) {
+    if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kEventFinishedStateId) {
         g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);

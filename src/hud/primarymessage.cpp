@@ -127,7 +127,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
-    bool replay = g_game.IsShowingReplay();
+    bool replay = g_game.IsCrashMode();
     bool flagA = false;
     CStrikeProgress *pr = m_progress;
     if (0.01f > ProgressTimer(pr))
@@ -264,7 +264,7 @@ void CB3HUDPrimaryMessage::Tick(float dt)
                 msg = 0x81;
             else
                 msg = (p->m_506 ? 1 : 0) + 0x7F;
-            if (msg > m_award && !g_game.IsShowingReplay()) {
+            if (msg > m_award && !g_game.IsCrashMode()) {
                 m_award = msg;
                 ((CScoreCombo *)m_progress->combo)->Post(msg, 0, -1, false);
             }

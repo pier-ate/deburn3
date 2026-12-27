@@ -7,7 +7,7 @@
 #include "cg1/savedevice.h"
 
 // The static save-flow owner (0x3F9BA0, vtable 0x3AAE28).
-extern CStateMachine g_saveFlow;        // 0x003F9BA0
+extern CStateMachine g_memCardMaster;        // 0x003F9BA0
 // The save device lives in the game object g_game (+0x2A220). Its m_error (+0xC00) is at 0x4D1FC0.
 #define g_saveDevice IN_OBJECT(g_game, 0x2a220, CSaveDevice *)  // 0x004D13C0 (g_game+0x2A220)
 

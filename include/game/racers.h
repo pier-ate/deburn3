@@ -141,7 +141,7 @@ struct CRaceState
     char     pad15[0x18 - 0x15];
     int      numRacers;                 // 0x18 (0x73A19C)
     char     pad1C[0x20 - 0x1C];
-    int      numHumanRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
+    int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) local racers
     int      numRemote;                 // 0x40 (0x73A1C4) remote (network) racers

@@ -1,5 +1,5 @@
 // The render states before and after the glow sprites are drawn (DrawGlowPool in glowsprites.cpp): 0x17F991 calls
-// BeginShapeParticles, draws three pools, then calls EndShapeParticles.
+// BeginGlowSprites, draws three pools, then calls EndGlowSprites.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -10,7 +10,7 @@
 // FUNCTION: 0x00043020
 // Additive blending (src alpha, one), no alpha test or z-write, colour = 2 * diffuse * texture,
 // alpha = diffuse, identity world transform, FVF xyz|diffuse|tex1, no pixel shader.
-void BeginShapeParticles()
+void BeginGlowSprites()
 {
     RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
     RwXbSetStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
@@ -32,7 +32,7 @@ void BeginShapeParticles()
 
 // FUNCTION: 0x00043280
 // Unbinds the texture, disables stage 0 and goes back to normal alpha blending.
-void EndShapeParticles()
+void EndGlowSprites()
 {
     g_rwXbStageTexture[0] = NULL;
     RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);

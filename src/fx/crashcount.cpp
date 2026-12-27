@@ -164,7 +164,7 @@ void BreakerAddCar(CBreakerState *state, char *car)
     int lo = *(int *)(prog + 0x1970);
     int hi = *(int *)(prog + 0x1974);
     for (int i = 0; i < 128; i++) {
-        if (lo == g_laneKeys[i].lo && hi == g_laneKeys[i].hi) {
+        if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
             state->m_ids[state->m_numCars] = g_laneValues[i];
             state->m_times[0][side * 0x42 + state->m_numCars] = g_k3A2928;
@@ -391,7 +391,7 @@ int BreakerId(CBreakerState *state, int car)
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
-    if (g_game.IsShowingReplay() && !BreakerFlags(state)[slot]) {
+    if (g_game.IsCrashMode() && !BreakerFlags(state)[slot]) {
         int left;
         if (state->m_4fa) {
             left = *(int *)((char *)g_735524 + 0x3ac) - state->m_numCars;

@@ -709,7 +709,7 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
 
 // FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@
 // Slot 0, the per-frame update. While the screen opens or closes (phase 2-4) the bar slides in and out. In phase 5 an
-// amount pulses for 0.8 s after it was set, the two amounts slide to each other's label (UpdateBounds), and the help
+// amount pulses for 0.8 s after it was set, the two amounts slide to each other's label (SwapAmounts), and the help
 // text scrolls or changes. `p` must be one variable for the whole function.
 void CB3HelpBarComponent::Slot0(int arg)
 {
@@ -840,7 +840,7 @@ void CB3HelpBarComponent::Release()
 // FUNCTION: 0x000cae20
 // Starts the slide in which the two amounts change places: from the present positions (+0x5C, +0x60) to the place before
 // the right label (+0x64) and behind the left one (+0x68).
-void CB3HelpBarComponent::UpdateBounds()
+void CB3HelpBarComponent::SwapAmounts()
 {
     Raw<float>(0x5c) = m_sprites[1]->pos.x;
     Raw<float>(0x60) = m_sprites[2]->pos.x;

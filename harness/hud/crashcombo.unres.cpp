@@ -1,4 +1,4 @@
-// esc350: callees of 0x4E450 HudDrawPopupBar that were unresolved in this TU's link (tools/unresaudit.py MISSING).
+// esc350: callees of 0x4E450 HudDrawCrashComboLine that were unresolved in this TU's link (tools/unresaudit.py MISSING).
 // Both are leaves in the game, so the stand-ins are their real bodies (src/fx/crashrecorder.cpp 0x17AE50,
 // src/cg1/render2d/sprites.cpp 0x1C0FE0), not opaque calls.
 #include "fx/fxtypes.h"

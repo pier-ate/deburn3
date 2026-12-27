@@ -114,7 +114,7 @@ void DrawTrafficDebug2C640()
     CVec4 dir;
 
     BeginDebugDraw();
-    BindShadowTexture(0);
+    BindDrawTexture(0);
     RwXbSetRenderState(0x40, 0);
 
     int index = g_trafficSystem.m_363A4;

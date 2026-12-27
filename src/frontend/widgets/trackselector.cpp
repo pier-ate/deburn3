@@ -146,16 +146,16 @@ static __forceinline int IdRegionInline(CgsID id)
 
 // FUNCTION: 0x000cb1f0
 // Collects the ids and names of the entries: in mode 0 the tracks of the region, in modes 1 and 2 its crash junctions
-// (g_vehicleIds). Returns how many there are.
+// (g_crashEventIds). Returns how many there are.
 int CB3HSelectComponent::BuildList()
 {
     int n = 0;
     if (m_mode != 0) {
         if (m_mode > 0) {
             if (m_mode > 0 && m_mode <= 2) {
-                for (int i = 0; i < kNumVehicleIds; i++) {
+                for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsInRegion(i, m_region)) {
-                        m_vehicles[n] = g_vehicleIds[i];
+                        m_vehicles[n] = g_crashEventIds[i];
                         m_vehicleText[n] = VehicleNameText(i);
                         n++;
                     }

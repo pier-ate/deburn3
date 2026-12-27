@@ -159,7 +159,7 @@ void SaveMenuKey(SScreenState *s, int key)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             s->state = 1;
-            StartDelete();
+            StartLoad();
             return;
         case 0x32:
             if (g_widgetMgr.m_w68F0.m_active)
@@ -168,7 +168,7 @@ void SaveMenuKey(SScreenState *s, int key)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             s->state = 1;
-            StartDelete();
+            StartLoad();
             return;
         }
         return;

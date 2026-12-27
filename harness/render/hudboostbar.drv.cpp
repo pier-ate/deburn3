@@ -37,10 +37,10 @@ unsigned char g_boostShade;
 float g_boostAlpha;
 
 // 0x4D130 reads these tuning floats.
-float g_boostMsgRange = 5.0f;  float g_boostMsgSlide; float g_boostMsgRise; 
+float g_nearMissChainTime = 5.0f;  float g_boostMsgSlide; float g_boostMsgRise; 
 // &g_boostMsgX stays unescaped: the game loads it ahead of the m->next/m_msgList stores (address never taken).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostMsgDrop
-void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgRange };
+void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_nearMissChainTime };
 SBoostMsgSrc g_msgSrc;
 // 0x4D310 (MessagesUpdate) is the game's caller of 0x4D130: it needs a provider frame (calls with this=EDI).
 // 0x4D130 call sites: `this` in EDI, idx in EAX, src in EDX, `now` pushed, dt in XMM3.

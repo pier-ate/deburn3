@@ -108,7 +108,7 @@ bool CB3MyBurnoutSettingsAudioPage::Func_828F0(bool x)
     body->m_04 = 0;
     v->m_rows[0] = 0;
     int count = 1;
-    if (!g_game.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
+    if (!g_game.IsCrashMode() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
         int *row = &v->m_rows[1];
         v->m_mode = 1;
         v->m_body1.title = g_textBank->strings[0x186];

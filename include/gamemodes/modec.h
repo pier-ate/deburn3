@@ -264,6 +264,6 @@ struct CNetMsgCarEvent : CNetMsgHeader
 
 struct CB3HUDManager;
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hudmanager.cpp)
-void UpdateCarParts();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
+void UpdateCarDamage();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
 
 #endif

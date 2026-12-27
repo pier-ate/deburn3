@@ -263,7 +263,7 @@ bool CAudioGame::Func_13EA20()
             return false;
         }
         ((CTrackAudio *)&m_1150)->Func_14CDF0();
-        if (g_game.IsShowingReplay() && !g_752D80)
+        if (g_game.IsCrashMode() && !g_752D80)
             m_music.Func_155330();
         m_04 = 3;
     case 3:
@@ -323,7 +323,7 @@ bool CAudioGame::Func_13EA20()
         *(float *)&m_3d30 = 0.0f;   // a float: the take loop's timer
         g_audio3EBFD0 = 1.0f;
         if (run)
-            g_game.IsShowingReplay();
+            g_game.IsCrashMode();
         m_04 = 23;
         return true;
     }

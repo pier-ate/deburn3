@@ -4,7 +4,7 @@
  "recorded": "2026-10-11T12:44:16",
  "traps": [
   "?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z",
-  "?BoostFlameEdge@@YAXPAUCHudSprite@@M_NM@Z",
+  "?DrawBoostBarShatter@@YAXPAUCHudSprite@@M_NM@Z",
   "?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z",
   "?DrawTagSprite@@YGXPAUCVec4@@PAXPAGHHHMHHM@Z",
   "?EntityMgrSetLobbyCursor@@YGXPAVCB3World@@H@Z",

@@ -81,7 +81,7 @@ struct CSlotCar;
 extern int g_envSlotValue[];  // 0x007353E8
 #endif
 // 0x00125790 (src/traffic/carbody.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
-void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
+void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
 
 // The event's data.
 class CB3GameData

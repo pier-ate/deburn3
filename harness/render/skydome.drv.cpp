@@ -1,6 +1,6 @@
 // Harness driver for src/render/skydome.cpp (run with rw.standins.cpp).
 // n3x: the real xgraphicsltcg.lib and d3d8ltcg.lib, in this order: d3d8ltcg's globals.obj is then the last CIL module and
-// D3D::MakeRequestedSpace keeps stdcall, as in the game (f41d). BuildEffectDome 0x32020 needs the library's inlined Lock.
+// D3D::MakeRequestedSpace keeps stdcall, as in the game (f41d). BuildSkyDome 0x32020 needs the library's inlined Lock.
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "common/pin.h"
@@ -15,7 +15,7 @@ static void (*volatile g_fpDraw)();
 static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)
 PIN_FUNC(LightDraw);
-void DrawEffectStrip(int mode);
+void DrawSkyDome(int mode);
 // n3x: native code (RenderWare) calls this library function in the game, which keeps it stdcall (config/ltcgfull_native_refs.txt)
 void *volatile g_d3dNativeRefs[] = { (void *)&D3DDevice_SetStreamSource };
 
@@ -26,7 +26,7 @@ void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
 extern SDomeVert g_domeVerts[33 * 8 - 1];       // q33x: skydome.cpp's
 extern int g_effectDrawArg2;
-void BuildEffectDome(int pass);
+void BuildSkyDome(int pass);
 void *volatile g_domeEscape[] = { g_domeVerts, &g_effectDrawArg2 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int pass)
@@ -37,7 +37,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int pass)
     g_drawHook(pass);
     g_drawHook(pass + 1);
     EndEffectPass();
-    DrawEffectStrip(pass);      // 0x3FD12: mode in EBX
-    BuildEffectDome(1);         // 0x1A9FEF: push 1
-    BuildEffectDome(pass);      // 0x1A9FF5: push ebx (two sites: one site lets LTCG register the param)
+    DrawSkyDome(pass);      // 0x3FD12: mode in EBX
+    BuildSkyDome(1);         // 0x1A9FEF: push 1
+    BuildSkyDome(pass);      // 0x1A9FF5: push ebx (two sites: one site lets LTCG register the param)
 }

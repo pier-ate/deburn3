@@ -28,9 +28,9 @@ void CB3HUDManager::SetViews(int count)
     g_splitSink = g_viewsOne << count;     // a shift count homes count in ECX
     g_op();
 }
-// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
+// 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

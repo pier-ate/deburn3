@@ -62,7 +62,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230
-// The prompt shows the A button, or in its place the icon of HudDrawBoostIcon while the stick (Button16) is moved, for 0.9 s
+// The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (Button16) is moved, for 0.9 s
 // after lastBoostTime, or in a replay with g_hudShowIcon. In a replay all goes away while the player has more boost than 2.
 // The bonus line is there only for two players.
 void CB3HUDLap::Update(float dt)
@@ -73,7 +73,7 @@ void CB3HUDLap::Update(float dt)
     bool recent = false;
     CPad *pad = *g_playerInputs;
 
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         CPlayerCar *car = GetPlayerCar(0);
         float since = g_worldTime - car->lastBoostTime;
         if (since >= 0.0f && since <= krBoostRecentTime)
@@ -100,7 +100,7 @@ void CB3HUDLap::Update(float dt)
 
     float stick = pad->Button16();
 
-    if (stick == 0.0f && !recent && !(g_hudShowIcon && g_game.IsShowingReplay())) {
+    if (stick == 0.0f && !recent && !(g_hudShowIcon && g_game.IsCrashMode())) {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
         pos.x = m_sprites[LABEL]->pos.x - krLapIconGap - 15.0f;
@@ -119,10 +119,10 @@ void CB3HUDLap::Update(float dt)
         white.z = 1.0f;
         white.w = 1.0f;
         m_sprites[ICON]->Place(CVec2(m_sprites[LABEL]->pos.x - krLapIconGap, krLapIconRowY), CVec2(1.0f, 0.5f), kLapIconSize,
-                               white, HudDrawBoostIcon);
+                               white, HudDrawAftertouchDPad);
     }
 
-    if (m_bonusEvent && g_raceState.numHumanRacers > 1) {
+    if (m_bonusEvent && g_raceState.numActiveRacers > 1) {
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             const unsigned short *text = g_textBank->strings[TEXT_BONUS_EVENT];

@@ -12,7 +12,7 @@ class CB3OnlineOpenLobbyPage : public CScreen
 public:
     void Slot0();                       // 0xA7130 (this ECX, a vtable slot): the state dispatcher
     void Slot1();                       // 0x20CD0 (the shared empty function)
-    enum EState { STATE_MENU = 0, STATE_1 = 1, STATE_GAMELIST = 2, STATE_3 = 3, STATE_4 = 4,
+    enum EState { STATE_MENU = 0, STATE_1 = 1, STATE_PLAYERLIST = 2, STATE_3 = 3, STATE_4 = 4,
                   STATE_5 = 5, STATE_6 = 6, STATE_7 = 7, STATE_LEAVEPROMPT = 8, STATE_WAITING = 9 };
 
     void ResetMenu();                   // 0xA7FF0 (this EDI)

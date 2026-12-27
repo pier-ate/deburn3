@@ -1,5 +1,5 @@
 // CB3SatNavComponent (g_widgetMgr+0x70): the World Tour map of one region, with its locations, the list of a location's
-// events, and the flash sprites that mark them. The code calls the crash junctions "vehicles" (m_isVehicle, g_vehicleIds).
+// events, and the flash sprites that mark them. The code calls the crash junctions "vehicles" (m_isCrashJunction, g_crashEventIds).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -720,12 +720,12 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     if (g_menuFlow.m_current) {
         CgsID page = *(CgsID *)((char *)g_menuFlow.m_current + 8);
         if (page == 0x94413FC15F5A6380ui64 || page == 0x9441407F0FDC9797ui64) {
-            if (!w.m_isVehicle)
+            if (!w.m_isCrashJunction)
                 return;
         }
     }
     if (!PickerRaw<char>(0x8E7)) {
-        if (!w.m_isVehicle) {
+        if (!w.m_isCrashJunction) {
             if (!NextEvent(w, n))
                 goto end;
             show = true;
@@ -743,14 +743,14 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         } else {
             // Next vehicle that is in the picker's region and on its course.
             int v = w.ScrollFocus();
-            if (v < kNumVehicleIds) {
+            if (v < kNumCrashEventIds) {
                 int id = w.m_id;
                 int region = w.m_region;
                 do {
                     if (IsInRegion(v, region) && IsOnCourse(region, v, id))
                         goto foundVehicle;
                     v++;
-                } while (v < kNumVehicleIds);
+                } while (v < kNumCrashEventIds);
             }
             goto end;
         foundVehicle:
@@ -768,7 +768,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             w.Field700() = v;
             w.ScrollFocus() = v;
         }
-    } else if (!w.m_isVehicle) {
+    } else if (!w.m_isCrashJunction) {
         // Must be set first and then cleared: `if (textId != 0) show = true` turns the branches round.
         GetEventType(e[3]);
         textId = PickerRaw<int>(0x6CC + idx * 4);
@@ -786,7 +786,7 @@ end:
         int status;
         if (index == -1)
             status = 3;
-        else if (!w.m_isVehicle)
+        else if (!w.m_isCrashJunction)
             status = *((signed char *)profile + 0x386 + index);
         else
             status = *((signed char *)profile + 0x3CF + index);
@@ -796,7 +796,7 @@ end:
         case 2: icon = 0x3A; break;
         case 3: icon = 0x3B; break;
         default:
-            if (IsEntryLocked(index, w.m_isVehicle))
+            if (IsEntryLocked(index, w.m_isCrashJunction))
                 icon = 0x3E;
             else
                 icon = 0x38;
@@ -824,7 +824,7 @@ end:
         ShowWhole(label);
 
         int *ev = (int *)FindEventVehicle(e[3]);
-        if (!w.m_isVehicle && ev && icon != 0x3E &&
+        if (!w.m_isCrashJunction && ev && icon != 0x3E &&
             (*(CgsID *)&ev[0x10 / 4] != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
             CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
@@ -1184,9 +1184,9 @@ int CB3SatNavComponent::Func_D80E0(int region, int slot)
                 Raw<int>(0x86C + s * 4)++;
         }
     } else {
-        for (; i < kNumVehicleIds; i++) {
+        for (; i < kNumCrashEventIds; i++) {
             char name[16];
-            CgsIDToString(g_vehicleIds[i], name);
+            CgsIDToString(g_crashEventIds[i], name);
             switch (region) {
             case 0:
                 if (name[6] != 'U')
@@ -1424,7 +1424,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     Scroll() = 0;
     ScrollMax() = 0;
     if (b != 2)
-        m_isVehicle = false;
+        m_isCrashJunction = false;
     memset((char *)this + 0x544, 0, 0x38);
     int count = RegionEntryCount(m_region);     // two calls, with evNext set between them: must stay so
     int evNext = 0;
@@ -1464,7 +1464,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                     int region = m_region;
                     m_id = GetEventCourse(e, region ? region : region);     // ONLY-MATCHING: the arms are equal, the test
                     int pos = IndexOfId(m_id);                              // gives no code but changes the registers
-                    m_isVehicle = false;
+                    m_isCrashJunction = false;
                     m_pos = pos;
                     m_index = e;
                     break;
@@ -1477,9 +1477,9 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         }
         if (tryVeh) {
             int best = Func_1E050();
-            for (int v = 0; v < kNumVehicleIds; v++) {
+            for (int v = 0; v < kNumCrashEventIds; v++) {
                 char name[16];
-                CgsIDToString(g_vehicleIds[v], name);
+                CgsIDToString(g_crashEventIds[v], name);
                 switch (m_region) {
                 case 0:
                     if (name[6] != 'U')
@@ -1500,7 +1500,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                     continue;
                 m_id = GetCourse(m_region, v);
                 int pos = IndexOfId(m_id);
-                m_isVehicle = true;
+                m_isCrashJunction = true;
                 m_pos = pos;
                 m_index = v;
                 break;
@@ -1520,7 +1520,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                     if (Status(m_pos)) {
                         m_id = m_ids[m_region][m_pos];
                         int pos = m_pos;
-                        m_isVehicle = g_pickKindMode[g_pickKindIdx[PickRegionBase(m_region) + pos]] != 0x2F;
+                        m_isCrashJunction = g_pickKindMode[g_pickKindIdx[PickRegionBase(m_region) + pos]] != 0x2F;
                         break;
                     }
                     m_pos++;
@@ -1528,12 +1528,12 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             picked:;
             } else {
                 m_pos = IndexOfId(id);
-                m_isVehicle = m_regionIsVehicle[region];
+                m_isCrashJunction = m_regionIsVehicle[region];
             }
             int cur = m_id;
             m_index = -1;
-            if (m_isVehicle) {
-                for (int i = 0; i < kNumVehicleIds; i++) {
+            if (m_isCrashJunction) {
+                for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsOnCourse(m_region, i, cur)) {
                         m_index = i;
                         break;
@@ -1549,7 +1549,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             }
         }
         m_regionId[m_region] = m_id;
-        m_regionIsVehicle[m_region] = m_isVehicle;
+        m_regionIsVehicle[m_region] = m_isCrashJunction;
     } else {
         m_id = m_ids[m_region][m_pos];
     }
@@ -2280,9 +2280,9 @@ void CB3SatNavComponent::Func_DAED0()
     int id = m_ids[region][pos];
     // Must be one point for both arms. The event arm reads it without having set it, as the game does.
     CVec2 pt;
-    if (m_isVehicle) {
+    if (m_isCrashJunction) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[entry])];
         {
             pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
@@ -2474,9 +2474,9 @@ void CB3SatNavComponent::Func_DB4E0()
     int l8 = m_layer + 8;
     int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
     CVec2 sc;
-    if (m_isVehicle) {
+    if (m_isCrashJunction) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[entry])];
         CVec2 place;                // the entry's place on the map
         place = pl->Position();
         place += GetLayoutBoxPosAt(region, pos);
@@ -2747,7 +2747,7 @@ void CB3SatNavComponent::Func_DC3E0()
     int found = -1;
     int sel;
     int n;
-    if (!m_isVehicle) {
+    if (!m_isCrashJunction) {
         n = Raw<int>(0x78C + m_pos * 4);
         int i;
         for (i = 0; i < n; i++) {
@@ -3729,12 +3729,12 @@ void CB3SatNavComponent::Func_E0080(float dt)
     if (!a->spr0)
         BuildSlotsWrapped(this);
     if (!a->reverse) {
-        FeSlotSlideTo(a, &GetLayoutPointAt(m_region, m_pos, m_isVehicle), u);
-        FeSlotSlideFrom(&(GetLayoutPointAt(m_region, m_pos, m_isVehicle)
+        FeSlotSlideTo(a, &GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), u);
+        FeSlotSlideFrom(&(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
                           + CVec2(a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x, 0.0f)), b, u, 0);
     } else {
-        FeSlotSlideFrom(&GetLayoutPointAt(m_region, m_pos, m_isVehicle), b, u, 0);
-        FeSlotSlideTo(a, &(GetLayoutPointAt(m_region, m_pos, m_isVehicle)
+        FeSlotSlideFrom(&GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), b, u, 0);
+        FeSlotSlideTo(a, &(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
                            - CVec2(b->spr1->size.x / Raw<CFeSpriteDef *>(0x228)->size.x, 0.0f)), u);
     }
 }
@@ -3847,7 +3847,7 @@ void CB3SatNavComponent::Func_E0740()
     int sel = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     CVehicle *veh = FindEventVehicle(entry);
     profile = (signed char *)g_profile;
-    bool isVehicle = g_widgetMgr.m_w0070.m_isVehicle;
+    bool isVehicle = g_widgetMgr.m_w0070.m_isCrashJunction;
     int status;
     if (entry == -1)
         status = 3;
@@ -4034,7 +4034,7 @@ void CB3SatNavComponent::Func_E0E80()
 // `c` must be declared in each branch.
 bool CB3SatNavComponent::MovePrev()
 {
-    if (m_isVehicle) {
+    if (m_isCrashJunction) {
         CVec4 on;
         on = kFullColour;
         if (m_sel == 0) {
@@ -4076,7 +4076,7 @@ bool CB3SatNavComponent::MovePrev()
 // Moves the selection down one row, as MovePrev. False at the last row.
 bool CB3SatNavComponent::MoveNext()
 {
-    if (m_isVehicle) {
+    if (m_isCrashJunction) {
         CVec4 c;
         c = kFullColour;
         int max = ScrollMax();
@@ -4259,7 +4259,7 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
 void CB3SatNavComponent::Func_E1AF0(float t)
 {
     float x, y;
-    if (m_isVehicle) {              // ONLY-MATCHING: equal arms
+    if (m_isCrashJunction) {              // ONLY-MATCHING: equal arms
         CVec2 p = LayoutPointOff(m_region, m_pos);
         x = p.x;
         y = p.y;
@@ -4316,8 +4316,8 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
         return;
     SUiItemList *list;
     // each arm must store the count itself, through `this`
-    if (m_isVehicle && m_8e4 == 3) {
-        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[m_entries[g_widgetMgr.m_w0070.m_sel].index])];
+    if (m_isCrashJunction && m_8e4 == 3) {
+        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[m_entries[g_widgetMgr.m_w0070.m_sel].index])];
         list = (SUiItemList *)((char *)this + 0x294);
         list->m_items = pl->items;
         ((SUiItemList *)((char *)this + 0x294))->m_count = pl->count;
@@ -4330,7 +4330,7 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
     // these must go through `this` too, not through `list`
     ((SUiItemList *)((char *)this + 0x294))->m_0c = 1.0f;
     *(float *)&((SUiItemList *)((char *)this + 0x294))->m_08 = 10.0f;
-    if (!m_isVehicle && m_8e4 == 3) {
+    if (!m_isCrashJunction && m_8e4 == 3) {
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
         (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint,
@@ -4404,7 +4404,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
             Raw<float>(0x708) = 0.0f;
             Raw<signed char>(0x8E4) = 2;
             Raw<bool>(0x290) = true;
-            Raw<CVec2>(0x28) = GetLayoutPointAt(m_region, m_pos, m_isVehicle);
+            Raw<CVec2>(0x28) = GetLayoutPointAt(m_region, m_pos, m_isCrashJunction);
         }
         Func_E1AF0(dt);
         break;
@@ -4420,7 +4420,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
         Raw<float>(0x704) = Raw<float>(0x704) + dt;
         g_fe4A1D64 = g_fe4A1D64 + dt;
         Func_DB4E0();
-        if (!m_isVehicle)
+        if (!m_isCrashJunction)
             PickE0250(this, dt);
         Func_DD850(dt);
         break;
@@ -4433,10 +4433,10 @@ void CB3SatNavComponent::Func_E1F10(float dt)
 static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
 {
     w->m_pos = pos;
-    w->m_isVehicle = isVehicle;
+    w->m_isCrashJunction = isVehicle;
     w->m_index = index;
     w->m_regionId[region] = course;
-    w->m_regionIsVehicle[w->m_region] = w->m_isVehicle;
+    w->m_regionIsVehicle[w->m_region] = w->m_isCrashJunction;
     if (w->m_pos != w->m_last) {
         w->m_710 = 0.0f;
         w->m_8e4 = true;
@@ -4465,9 +4465,9 @@ bool CB3SatNavComponent::PrevEntry()
                     return true;
                 }
             }
-            for (i = 0; i < kNumVehicleIds; i++) {
+            for (i = 0; i < kNumCrashEventIds; i++) {
                 char name[13];
-                CgsIDToString(g_vehicleIds[i], name);
+                CgsIDToString(g_crashEventIds[i], name);
                 switch (region) {
                 case 0:
                     if (name[6] == 'U')
@@ -4498,10 +4498,10 @@ bool CB3SatNavComponent::PrevEntry()
 static __forceinline void SelectEntry5(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
 {
     w->m_pos = pos;
-    w->m_isVehicle = isVehicle;
+    w->m_isCrashJunction = isVehicle;
     w->m_index = index;
     w->m_regionId[region] = course;
-    w->m_regionIsVehicle[w->m_region] = w->m_isVehicle;
+    w->m_regionIsVehicle[w->m_region] = w->m_isCrashJunction;
     if (w->m_pos != w->m_last) {
         w->m_710 = 0.0f;
         w->m_8e4 = true;
@@ -4540,9 +4540,9 @@ bool CB3SatNavComponent::NextEntry()
                 return true;
             }
         }
-        for (int i = 0; i < kNumVehicleIds; i++) {
+        for (int i = 0; i < kNumCrashEventIds; i++) {
             char name[13];
-            CgsIDToString(g_vehicleIds[i], name);
+            CgsIDToString(g_crashEventIds[i], name);
             switch (region) {
             case 0:
                 if (name[6] == 'U')
@@ -4572,18 +4572,18 @@ bool CB3SatNavComponent::NextEntry()
 // The track of the current event or crash junction. The group test must stay inside the call.
 CgsID CB3SatNavComponent::CurrentTrack()
 {
-    if (!m_isVehicle) {
+    if (!m_isCrashJunction) {
         CgsID id = g_events[m_index];
         return GetEventTrack(id < kNumEventGroups ? g_eventGroups[id][0] : id);
     }
-    return GetEventTrack(g_vehicleIds[m_index]);
+    return GetEventTrack(g_crashEventIds[m_index]);
 }
 
 // FUNCTION: 0x000e27e0
 CgsID CB3SatNavComponent::SelectedId()
 {
     unsigned long index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
-    return m_isVehicle ? g_vehicleIds[index] : EventFirstId(index);
+    return m_isCrashJunction ? g_crashEventIds[index] : EventFirstId(index);
 }
 
 // FUNCTION: 0x000e2840
@@ -4593,7 +4593,7 @@ bool CB3SatNavComponent::IsSelectedLocked()
     if (index == -1) {
         return false;
     }
-    if (!m_isVehicle) {
+    if (!m_isCrashJunction) {
         if (g_calculatedData.m_eventUnlocked[index] == 0) {
             return true;
         } else {

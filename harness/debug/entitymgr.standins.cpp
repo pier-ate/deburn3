@@ -42,7 +42,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
     return true;
 }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink = (int)this; g_sink = reason; g_fp(); }
-bool CB3Game::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 0; }
+bool CB3Game::IsCrashMode() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 // CgsIDToString, CIdList::IsEnabled/Find: the real bodies
 #include "../../src/cg1/valuedb/cgsid.cpp"
 #include "../../src/assets/vehiclelist.cpp"
@@ -129,7 +129,7 @@ static void *volatile g_p3Sink;
 DWORD         g_debugVertexShader;      // 0x00460764 (DWORD as shadow.cpp/radialblur.cpp declare it: esc350; esc355)
 CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
-// 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.
+// 0x43BF0 BindDrawTexture (texture in EAX): the real one, from shadow.cpp above.
 
 // 0x43DF0 DrawDebugTriStrip / 0x43EF0 DrawDebugLines (matrix in EAX, vertices and count on the
 // stack, caller-pop): the real ones, from shadow.cpp above (g1: they had other names there).

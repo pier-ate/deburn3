@@ -61,10 +61,10 @@ inline float UnplacedConstants224(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z
+// FUNCTION: 0x000813b0 ?PrepareExtrasPage@@YG_NPAUCExtrasList@@@Z
 // Opens the screen with the cursor on its current entry: five text rows, the title, the fader and the help line.
 // The locals firstItem, thirdItem, lastItem and helpText must stay.
-bool __stdcall ExtrasListOpen(CExtrasList *list)
+bool __stdcall PrepareExtrasPage(CExtrasList *list)
 {
     CONV_STACK(list);       // ONLY-MATCHING
     CExtrasListView *view = (CExtrasListView *) list;

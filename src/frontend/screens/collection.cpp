@@ -1,5 +1,5 @@
 // A screen of the driver details that shows one of three collections as a row of pictures with a text
-// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_mode (+4) says which. g_feLobby is that row, not a lobby.
+// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_mode (+4) says which. g_carousel is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -89,18 +89,18 @@ void CB3MyBurnoutRewardsHeadlinesPage::Slot0()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        if (g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
+        if (g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
             g_sfx.Func_141400();
-            int index = g_feLobby.m_selected - 1;
-            ((CB3CarouselComponent *)&g_feLobby)->BeginStepBack();
+            int index = g_carousel.m_selected - 1;
+            ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
             g_widgetMgr.m_w5D20.Release();
             Func_81320(index);
         }
     } else if (g_game.input.MenuDown(0)) {
-        if (((CB3CarouselComponent *)&g_feLobby)->CanStepForward()) {
+        if (((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
             g_sfx.Func_141400();
-            int index = g_feLobby.m_selected + 1;
-            ((CB3CarouselComponent *)&g_feLobby)->BeginStepForward();
+            int index = g_carousel.m_selected + 1;
+            ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
             g_widgetMgr.m_w5D20.Release();
             Func_81320(index);
         }
@@ -137,10 +137,10 @@ void CB3MyBurnoutRewardsHeadlinesPage::Func_812A0(int mode)
 void CB3MyBurnoutRewardsHeadlinesPage::Func_81320(int index)
 {
     unsigned char flag;
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        flag = g_feLobby.m_entries[index + 20].flag;
+    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+        flag = g_carousel.m_entries[index + 20].flag;
     else
-        flag = g_feLobby.m_entries[index].flag;
+        flag = g_carousel.m_entries[index].flag;
     const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_w5D20.Func_D6320(0, index, 0, Mode(this));

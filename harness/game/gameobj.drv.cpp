@@ -192,7 +192,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
         r++;
     if (g_game.Is390())                 // 0x261f6: call; test al,al; je
         r++;
-    if (g_game.IsShowingReplay())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
+    if (g_game.IsCrashMode())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
         r++;
 
     r += rng->Next();                   // mov eax,esi; call 0x15510

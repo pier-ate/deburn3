@@ -66,7 +66,7 @@ inline bool RacerNoAwards(const CRacer *r) { return *((const char *)r + 0x18FA) 
 inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
 {
     CONV_STACK(force);
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if (msg < 0xC8 || msg > 0xD0)
             return false;
     } else if (msg < m_award) {

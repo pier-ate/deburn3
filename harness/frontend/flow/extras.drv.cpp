@@ -16,11 +16,11 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x813B0: this on the stack, ret 4.
-bool __stdcall ExtrasListOpen(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = list->m_cursor; return true; }
+bool __stdcall PrepareExtrasPage(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = list->m_cursor; return true; }
 // 0x82350: this=EAX, no stack arguments.
 bool CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); return true; }
 // 0x80BD0: this on the stack, ret 4.
-bool CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
+bool CRewardsCarView::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
 // 0x81090: this and mode on the stack, ret 8.
 bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.

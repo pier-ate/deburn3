@@ -41,7 +41,7 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 }
 #endif
 // 0x10E550 (index=EAX, records=EDX)
-void ClearRecordSpeed(int index, CCrashRecords *records)
+void StopRaceCarCrashing(int index, CCrashRecords *records)
 {
     records->rec[index].f[0] = -1.0f;   // esc77: the game's shape (crashprops.cpp, MATCH): records=EDX via the imul copy
     g_sP = index;

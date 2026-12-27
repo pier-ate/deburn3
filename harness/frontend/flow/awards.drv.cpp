@@ -44,8 +44,8 @@ extern "C" char g_saveFlowStorage[0x40];
 extern "C" char g_saveFlowMasterStorage[0x40];
 char g_saveFlowStorage[0x40];
 char g_saveFlowMasterStorage[0x40];
-#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
-#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
+#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc312: re-escaped g_gameMode, g_fe_4D423D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

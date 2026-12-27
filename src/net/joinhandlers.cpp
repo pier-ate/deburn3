@@ -244,7 +244,7 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
             g_feFade.Reset();
         *((char *)&g_menuFlow + 0x6B1) = 0;
         g_menuFlow.m_state630.m_82 = false;
-        g_raceMusicId = 0x94414018F8506BD2ui64;
+        g_initialMenuState = 0x94414018F8506BD2ui64;
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;

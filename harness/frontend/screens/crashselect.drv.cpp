@@ -76,19 +76,19 @@ UTF16        *g_texts[2];
 #include "common/inttowstr_comdat.h"
 #include "frontend/fescreen.h"
 
-UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);
+UTF16 *__fastcall FormatCrashEventText(int unused, int index);
 
-const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };    // 0x0039D870
+const CgsID g_crashEventIds[kNumCrashEventIds] = { 1, 2, 3 };    // 0x0039D870
 
-// 0x8D630 PickRandomUnlocked: no arguments, u64 in EDX:EAX (tail-jumped from 0x74640).
+// 0x8D630 PickRandomCrashEvent: no arguments, u64 in EDX:EAX (tail-jumped from 0x74640).
 static unsigned volatile g_pickSeed;
-CgsID PickRandomUnlocked()
+CgsID PickRandomCrashEvent()
 {
     CgsID id = g_pickSeed;
     return id;
 }
 
-SVehiclePick g_picker;                  // 0x0055C694
+SCrashEventPick g_picker;                  // 0x0055C694
 CgsID g_out[2];
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX.
@@ -139,8 +139,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
     // 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5: the screen at 0x55C694 in ECX, flag in AL.
     g_screen.Start(which == 0, g_ssSink[4], g_ssSink[5], g_ssSink[6]);
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.
-    g_out[which] = GetPickedVehicle(&g_picker);
-    g_texts[which] = FormatVehicleSlotText(0, which - 1);   // 0x73D82 (index=EDX)
+    g_out[which] = GetPickedCrashEvent(&g_picker);
+    g_texts[which] = FormatCrashEventText(0, which - 1);   // 0x73D82 (index=EDX)
 }
 // esc483: the game's other Start sites (0x6A11C: flag 1 with -1, 0, 0; 0x6B3EC / 0x6B469: flag 0) from
 // plain exports.

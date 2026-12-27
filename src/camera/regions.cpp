@@ -51,7 +51,7 @@ bool IsRegionAvailable(int region)
     for (int i = 0; i < kNumUnlockables; i++) {
         char buf[16];
         char *name = buf;               // must stay a pointer: it changes what the caller 0x74C60 reads again after the call
-        CgsIDToString(g_vehicleIds[i], name);
+        CgsIDToString(g_crashEventIds[i], name);
         switch (region) {
         case REGION_U:
             if (name[6] != 'U')

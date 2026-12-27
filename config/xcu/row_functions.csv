@@ -220,7 +220,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 218,0x07EB60,0x07EF80,4,medium,0.85,0.67,,another vtable class (0x3AC09C),0x3AC09C,frontend/screens/profilename.cpp:4,,,src/frontend/screens/profilename.cpp
 219,0x07F040,0x080270,10,medium,0.87,0.78,,another vtable class (0x3ABF54),0x3ABF54,frontend/screens/saveprofile.cpp:10,,,src/frontend/screens/saveprofile.cpp
 220,0x080290,0x0806D0,3,medium,0.89,0.97,B1,another vtable class (0x3ABF44),0x3ABF44,frontend/screens/progress.cpp:3,,,src/frontend/screens/progress.cpp
-221,0x080730,0x080BD0,4,high,0.94,0.89,,another vtable class (0x3ABFB4),0x3ABFB4 CExtrasCredits,frontend/screens/records.cpp:4,,,src/frontend/screens/records.cpp
+221,0x080730,0x080BD0,4,high,0.94,0.89,,another vtable class (0x3ABFB4),0x3ABFB4 CRewardsCarView,frontend/screens/records.cpp:4,,,src/frontend/screens/records.cpp
 222,0x080DE0,0x080FF0,2,high,0.94,0.88,,another vtable class (0x3ABF5C),0x3ABF5C,frontend/screens/carviewer.cpp:2,,,src/frontend/screens/carviewer.cpp
 223,0x081090,0x081320,5,high,0.95,0.93,,another vtable class (0x3AC03C),0x3AC03C,frontend/screens/collection.cpp:5,,,src/frontend/screens/collection.cpp
 224,0x0813B0,0x0816D0,3,high,0.94,1.00,B1 W5,another vtable class (0x3ABE9C),0x3ABE9C,frontend/screens/extrasmenu.cpp:3,,,src/frontend/screens/extrasmenu.cpp
@@ -286,8 +286,8 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 284,0x0B9620,0x0BA990,8,high,1.00,1.00,B33 W2,another vtable class (0x3AB4F0),0x3AB4F0,frontend/widgets/background.cpp:8,B3BackgroundComponent.cpp,high,src/frontend/widgets/background.cpp
 285,0x0BAB00,0x0BC490,7,high,0.99,0.99,W7,another vtable class (0x3AB560),0x3AB560,frontend/widgets/buddydisplay.cpp:7,B3BuddyDisplayComponent.cpp,high,src/frontend/widgets/buddydisplay.cpp
 286,0x0BC4F0,0x0BC9C0,2,high,0.99,1.00,B2 W2,another vtable class (0x3AB508),0x3AB508,frontend/widgets/buddyreadmail.cpp:2,B3BuddyReadMailComponent.cpp,medium,src/frontend/widgets/buddyreadmail.cpp
-287,0x0BCA70,0x0BEAE0,29,high,0.97,0.99,B7 T1 W18,another vtable class (0x3AB4E0),0x3AB4E0 CFeLobby,frontend/widgets/carousel.cpp:29,B3CarouselComponent.cpp,high,src/frontend/widgets/carousel.cpp
-288,0x0BEB10,0x0BF860,7,high,0.93,0.99,B1 W32,another vtable class (0x3AB578),CFeLobby 0x3AB578,frontend/widgets/carstatbars.cpp:7,,,src/frontend/widgets/carstatbars.cpp
+287,0x0BCA70,0x0BEAE0,29,high,0.97,0.99,B7 T1 W18,another vtable class (0x3AB4E0),0x3AB4E0 CCarouselView,frontend/widgets/carousel.cpp:29,B3CarouselComponent.cpp,high,src/frontend/widgets/carousel.cpp
+288,0x0BEB10,0x0BF860,7,high,0.93,0.99,B1 W32,another vtable class (0x3AB578),CCarouselView 0x3AB578,frontend/widgets/carstatbars.cpp:7,,,src/frontend/widgets/carstatbars.cpp
 289,0x0BFAE0,0x0C1530,18,high,0.96,0.99,W9,another vtable class (0x3AB4E8); header-inline copies start,0x3AB4E8,frontend/widgets/carstats.cpp:18,B3CarViewComponent.cpp,high,src/frontend/widgets/carstats.cpp
 290,0x0C1630,0x0C21F0,6,high,1.00,1.00,B6 W12,another vtable class (0x3AB540); another PS2 file,0x3AB540,frontend/widgets/chatdisplay.cpp:6,B3ChatDisplayComponent.cpp,high,src/frontend/widgets/chatdisplay.cpp
 291,0x0C2360,0x0C28B0,3,high,0.99,0.99,,another vtable class (0x3AB5B8); another PS2 file,0x3AB5B8,frontend/widgets/connectionanimation.cpp:3,B3ConnectionAnimationComponent.cpp,high,src/frontend/widgets/connectionanimation.cpp

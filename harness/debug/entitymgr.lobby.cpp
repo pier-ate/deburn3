@@ -1,7 +1,7 @@
 // Callee stand-ins shared by EntityMgrSetLobbyCursor (0x1AE6F0) and EntityMgr_Prepare (0x1AE340), batch p592_stand. Each is
 // shaped to the registers the original's call sites load (convprobe per callee; the ctxpack lists them). Callees defined in the
 // real src/debug/entitymgr.cpp or stood in by the other entitymgr.*.cpp files (SetupModelBlur, DrawModel, ResetBlurDeviceState,
-// ReflectView, SetViewTransforms, D3DDevice_SetRenderTarget, D3DResource_Release, IsShowingReplay) are not repeated here.
+// ReflectView, SetViewTransforms, D3DDevice_SetRenderTarget, D3DResource_Release, IsCrashMode) are not repeated here.
 #include <xtl.h>
 #include "debug/entitymgr.h"
 #include "app/appstate.h"
@@ -21,7 +21,7 @@ static volatile int g_lA, g_lB;
 // 0x1891F0 / 0x189150 / 0x188EE0 / 0x188E10: this=EAX. 0x189040: this=ESI.
 // esc330: the `+ k`s keep identical bodies apart (PrepareView/SpawnSunFlare/DrawEffect/ClearLists and
 // RestoreBackBuffer/D3DDevice_SetViewport were each folded to one address: tools/foldaudit.py FOLD/CALL/icf).
-void CEnvironment::PrepareView() { ALIGN_NEED(); g_lA = (int)this + 1; g_lFp(); }
+void CEnvironment::RenderBackdropTexture() { ALIGN_NEED(); g_lA = (int)this + 1; g_lFp(); }
 void CEnvironment::SpawnSunFlare() { ALIGN_NEED(); g_lA = (int)this + 2; g_lFp(); }
 void CEnvironment::SpawnFlareA() { ALIGN_NEED(); g_lB = (int)this; g_lFp(); }
 void CEnvironment::DrawEffect() { g_lA = (int)this + 3; g_lFp(); }

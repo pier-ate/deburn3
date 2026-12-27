@@ -786,7 +786,7 @@ void CB3AIDriver::GenerateProfile()
                 }
             }
         } else {
-            g_game.IsShowingReplay();
+            g_game.IsCrashMode();
             m_9e8 = 0.0f;
             m_9f0 = 0.1f;
             m_9ec = 0.0f;

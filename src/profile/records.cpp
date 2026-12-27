@@ -20,7 +20,7 @@
 #include "core/conv.h"
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
-#include "assets/vehicledb.h"           // FindVehicleIndex (0x157720, cdecl): indexes the event records too
+#include "assets/vehicledb.h"           // FindCrashEventIndex (0x157720, cdecl): indexes the event records too
 
 // `mode` in this file says which comparison puts a new entry in front of an old one: 3 greater, 0 less, 1 equal.
 void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src);    // 0x1E9E0
@@ -413,7 +413,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
         CgsID id = *(CgsID *)(session + 0x70);
         g_44D678 = (int)id;
         g_44D67C = (int)(id >> 32);
-        SEventRecords *ev = &records->events[FindVehicleIndex(id)];
+        SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
         if (flags & 0x10) {
             g_44D670 = 1;
             ranked = SubmitEventResult(0, 0, ev);
@@ -443,7 +443,7 @@ STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track)
 // FUNCTION: 0x0001efb0
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
 {
-    return &records->events[FindVehicleIndex(event)];
+    return &records->events[FindCrashEventIndex(event)];
 }
 
 // An event result row (0x30 bytes): the best row's name/car/colour/player, a value, and a second name.

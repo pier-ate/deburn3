@@ -304,7 +304,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 }
 // 0x8D630 / 0x1582D0 / 0x9AC40 / 0x9ADB0 / 0x158640 / 0x1586A0: ids in EDX:EAX.
 static volatile CgsID g_pick6;
-CgsID PickRandomUnlocked() { g_clob(); return g_pick6; }
+CgsID PickRandomCrashEvent() { g_clob(); return g_pick6; }
 CgsID GetEventTrack(CgsID event) { g_pick6 = event; g_clob(); return g_pick6; }
 CgsID PickRandomTrackB() { g_pick6 = g_s6[16]; g_clob(); return g_pick6; }
 CgsID __stdcall PickRandomTrackInRegion(int region) { CONV_STACK(region); g_pick6 = region; g_clob(); return g_pick6; }

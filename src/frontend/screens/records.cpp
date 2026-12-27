@@ -1,6 +1,6 @@
 // The detail screen (g_screenMgr+0xFF8): a < name > selector (the CB3HSelectComponent widget at g_widgetMgr+0x6EF0) that steps
 // through tracks or crash events, and a list widget (+0x5B58) that is rebuilt for the shown entry. Also the opening of
-// the extras menu's car viewer (CExtrasCredits).
+// the extras menu's car viewer (CRewardsCarView).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,8 +31,8 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/flowscreens.h"       // CExtrasCredits
-#include "frontend/felobby.h"           // g_feLobby
+#include "frontend/flowscreens.h"       // CRewardsCarView
+#include "frontend/felobby.h"           // g_carousel
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/boardinput.h"                 // RawAt
@@ -117,8 +117,8 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     return true;
 }
 
-// g_feLobby (0x5560F0) is g_widgetMgr.m_w61C0, the row of cars. Must not be a second extern name here.
-#define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
+// g_carousel (0x5560F0) is g_widgetMgr.m_w61C0, the row of cars. Must not be a second extern name here.
+#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_w61C0)
 
 // FUNCTION: 0x000809d0 ?Slot0@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
@@ -201,9 +201,9 @@ struct CExtrasCreditsState
 // The first entry of the lobby list's shown page: +0x24C in the in-race states, +0x248 (the count) otherwise.
 static __forceinline int CreditsPageBase()
 {
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        return RawAt<int>(&g_feLobby, 0x24C);
-    return RawAt<int>(&g_feLobby, 0x248);
+    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+        return RawAt<int>(&g_carousel, 0x24C);
+    return RawAt<int>(&g_carousel, 0x248);
 }
 
 // ONLY-MATCHING: CVec4::operator= (0x116A0) must stay a call here.
@@ -219,10 +219,10 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
     g_widgetMgr.m_w60C0.m_e8 = 0;
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@
+// FUNCTION: 0x00080BD0 ?Show@CRewardsCarView@@
 // Opens the extras menu's car viewer (g_screenMgr+0x1078, 0x55A408; not the credits, as the name says):
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
-bool CExtrasCredits::Show()
+bool CRewardsCarView::Show()
 {
     CExtrasCreditsState *s = (CExtrasCreditsState *)this;
     // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
@@ -260,10 +260,10 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0D08.Func_C9F50();
     s->m_10 = true;
     s->m_pageBase = CreditsPageBase();
-    int sel = g_feLobby.m_selected;
-    CgsID car = g_feLobby.SlotCar(sel);
+    int sel = g_carousel.m_selected;
+    CgsID car = g_carousel.SlotCar(sel);
     if (car != 0)
-        CreditsSetCar(car, g_feLobby.SlotIndex(sel));
+        CreditsSetCar(car, g_carousel.SlotIndex(sel));
     else
         CreditsSetCar(0, 0);
     g_widgetMgr.m_w60C0.m_ec = 0.0f;

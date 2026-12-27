@@ -375,7 +375,7 @@ queue:
         g_debugVertCount += 3;
         if (g_debugVertCount > 0x3D) {
             BeginDebugDraw();
-            BindShadowTexture(0);
+            BindDrawTexture(0);
             D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
             RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
             ResetAlphaBlend();
@@ -467,7 +467,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     g_debugVertCount = n;
     if (n > 0x3D) {
         BeginDebugDraw();
-        BindShadowTexture(0);
+        BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();
@@ -480,7 +480,7 @@ static __forceinline void DrawQueuedDebugVerts()
 {
     if (g_debugVertCount > 0) {
         BeginDebugDraw();
-        BindShadowTexture(0);
+        BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();

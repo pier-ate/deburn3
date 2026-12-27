@@ -60,7 +60,7 @@ const float krHornTimes[25] = { 0.0f, 0.5f, 1.5f, 2.25f, StartValue(3.0f), 0.0f,
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants517(float r) { return r * krDodgeRange + r * krFullLateral + r * krMinWheelRadius + r * krBrakeSlope + r * krLeanLimit + r * krLeanStep + r * krFullBrake; }
 
-// Both calls of ReleaseCar must go through this helper, or ReleaseCar (0x1A3970) and RestartDriver (0x111680) change.
+// Both calls of ReleaseCar must go through this helper, or ReleaseCar (0x1A3970) and RemoveTrafficVehicle (0x111680) change.
 static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSystem.ReleaseCar(v, true); }
 
 #include "world/trafficaxle.h"

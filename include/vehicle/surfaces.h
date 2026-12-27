@@ -71,7 +71,7 @@ typedef char CheckSize_CSlotContactHit[((char *)&((CSlotContact *)0)->hit - (cha
 // 0x001121F0 (contact on the stack, ret 4): the plain car-vs-car response with no part locks.
 void __stdcall Func_1121F0(CSlotContact *pair);
 // 0x00113890 (stack arguments, ret 8): box-box test of the pair, then takedown scoring and the crash response.
-void __stdcall HandleCrashedPair(void *world, CSlotContact *pair);
+void __stdcall CarPropResponse(void *world, CSlotContact *pair);
 // 0x00114730 (world=EAX, slot=ESI).
 bool Func_114730(void *world, CEntitySlot *slot);
 // 0x00113960 (ret 8). The body never reads the world; it must be passed as a one-member struct, because the linker
@@ -85,7 +85,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair);
 //   0x10C590 returns x[+0xC] && x[+0x14] (dwords). Callers: 0x111CD0, 0x113960, 0x10DD20.
 struct CRaceProgress;
 // 0x00197A20 (progress=EDI): src/score/score.cpp.
-void ScoreTakedownEvent(CRaceProgress *p);
+void HandlePropHit(CRaceProgress *p);
 
 // The entity table seen by the proximity scan (0x00114E60): the 0x70 bytes before the slots hold, per racer,
 // a list of up to 16 nearby objects, and a count; the tracked objects are an array at +0xE6B80.

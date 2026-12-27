@@ -40,7 +40,7 @@ public:
     void Slot0(int arg);
     void Release();
 
-    void SetCameraTarget();                     // 0xE7E40 (this on the stack, ret 4)
+    void FadeTable();                     // 0xE7E40 (this on the stack, ret 4)
     void CentreItemY(int index, float y);       // 0xE83C0 (this=ECX, index=EAX, y=XMM0)
     void SetItemsOfType(int type, float value, int flag);   // 0xE8B70 (this=EDI, ret 0xC)
     void Func_E47B0(const CFeUVRect *uv, int index, int slot);  // 0xE47B0 (this=EDX, index=ECX, uv=EAX, slot on the stack, ret 4)

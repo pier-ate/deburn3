@@ -95,7 +95,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
         g_menuFlow.m_state630.m_82 = false;
         g_frontEndRequest.Func_61E40();
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
-        g_raceMusicId = 0x94413E09C8514CA1ui64;
+        g_initialMenuState = 0x94413E09C8514CA1ui64;
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
             g_game.state = 6;

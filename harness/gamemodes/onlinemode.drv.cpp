@@ -83,7 +83,7 @@ void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
 // Stand-ins
 #define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
 extern float g_minBoostTime;
-float g_boostEarnBase = 720.0f;
+float g_takedownBoost = 720.0f;
 extern float g_boostBarSizes[4];
 extern float g_boostEarningMult[4];
 extern float g_boostRate[4];
@@ -273,9 +273,9 @@ bool CSnapshotBuffer::Prepare()
     return true;
 }
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): mode kept in ESI across its virtual calls.
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): mode kept in ESI across its virtual calls.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)
@@ -602,7 +602,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink
 
 // p45_hot (0x289D0): callees and globals of CB3OnlineRoadRageRaceLogic::V02.
 CB3HUDManager g_hudManager;
-void UpdateCarParts() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
+void UpdateCarDamage() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
 void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_fe_463C65 };
 
@@ -630,7 +630,7 @@ void *volatile harness_escape[] = { &g_game, &g_race2E1F0, &g_752D30, &g_752D31,
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_statusTable.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
+                                     &g_statusTable.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_takedownBoost, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
@@ -645,7 +645,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     g_modeAA240.V10();
     g_modeAA240.Slot11();
     g_modeAA240.V30(racer);
-    g_modeAA240.DrainBoost(racer, a, b);
+    g_modeAA240.DamageRaceCar(racer, a, b);
     mode->OnQuit();
     g_mode9528.ResetState();
     r += g_mode9528.Func_2A140();

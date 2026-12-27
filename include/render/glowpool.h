@@ -1,6 +1,6 @@
 // Glow sprites (the glow of a car's boost flames): camera-facing quads queued by the car code
 // (0x1871E0) into three pools and drawn by 0x42BC0 (called three times from 0x17F9AB between
-// BeginShapeParticles and EndShapeParticles).
+// BeginGlowSprites and EndGlowSprites).
 #ifndef RENDER_GLOWPOOL_H
 #define RENDER_GLOWPOOL_H
 

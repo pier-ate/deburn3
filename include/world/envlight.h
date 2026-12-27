@@ -35,12 +35,12 @@ extern const float g_envSunKeys[9][3];
 void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
 // 0x000486E0 (src/render/hudboostbar.cpp): (sin a, cos a, sin b, cos b); hidden return slot in EAX, caller-pop.
 CVec4 SinCosVec2(float a, float b);
-// 0x00189A90: pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
-void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
+// 0x00189A90: pos=EAX, entry=ESI; the EU-region version of SunByPlaceUS.
+void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).
-void EnvTintUS(const CVec4 *pos, CEnvEntry *entry);
+void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry);
 // 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
-void UpdateRacerTint(CEnvironment *env, int racer);
+void UpdateSunByPlace(CEnvironment *env, int racer);
 
 // 0x00032DC0 SetupFlareA (render/flare.h) and its two flush variants (no arguments).
 void FlushFlareA();                                             // 0x00033130
@@ -50,6 +50,6 @@ extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const voi
 void BeginEffectPass();                                         // 0x000323D0 (render/skydome)
 void EndEffectPass();                                           // 0x000324A0 (render/skydome)
 // 0x00032580 (mode in EBX): draws the effect quad strip.
-void DrawEffectStrip(int mode);
+void DrawSkyDome(int mode);
 
 #endif

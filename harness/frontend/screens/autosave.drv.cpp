@@ -100,7 +100,7 @@ int CB3ProfileMessageBoxComponent::Func_D1660(int a, bool b)
     g_ssSink[23] = w + 2;
     return g_ssSink[18] + b;
 }
-void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
+void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob2(); }
 
 void CB3AutoSavePage::Slot1() {}
 CB3AutoSavePage g_screen;
@@ -129,10 +129,10 @@ extern "C" __declspec(dllexport) void HarnessEntry3()
 CSaveJob g_saveJob;
 extern "C" char g_saveFlowStorage[0x100];
 char g_saveFlowStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=_g_saveFlowStorage")
 extern "C" char g_saveFlowMasterStorage[0x100];
 char g_saveFlowMasterStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
 void *volatile g_p70400Escape[] = { &g_saveJob, &g_saveDevice, g_saveFlowStorage, g_saveFlowMasterStorage };
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
 static void __fastcall SsSinkEdx70(int dummy, int b) { g_ssSink[16] = b + dummy; g_ssClob2(); }

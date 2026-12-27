@@ -188,7 +188,7 @@ extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cp
 
 struct CVehicleBank;
 void __stdcall Func_110280(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
-void BuildEffectDome(int pass);                         // 0x00032020 (src/render/skydome.cpp)
+void BuildSkyDome(int pass);                         // 0x00032020 (src/render/skydome.cpp)
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_effectDrawArg;                           // 0x004A1CFC
@@ -310,8 +310,8 @@ void CB3World::Construct()
     g_effectVB = D3DDevice_CreateVertexBuffer2(0x41C0);
     g_effectDrawArg = (int)g_45BC18;
     g_effectDrawArg2 = (int)g_45C698;
-    BuildEffectDome(1);
-    BuildEffectDome(0);
+    BuildSkyDome(1);
+    BuildSkyDome(0);
     g_effectTarget = D3DDevice_CreateSurface2(0x40, 0x20, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8);
     InitFlareQuad();
     CVec4 &dir = Field<CVec4>(&g_environment, 0x80);    // the sun direction, normalised in place

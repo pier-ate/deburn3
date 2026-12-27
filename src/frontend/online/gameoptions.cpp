@@ -224,7 +224,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         case 2:
         case 3:
         case 4:
-            *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+            *(CgsID *)((char *)screen + 0x218) = PickRandomCrashEvent();
             return true;
         }
     } else {
@@ -261,7 +261,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         case 3:
         case 4:
             if (screen->m_702)
-                *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+                *(CgsID *)((char *)screen + 0x218) = PickRandomCrashEvent();
             else
                 Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
             break;
@@ -812,7 +812,7 @@ void CB3OnlineGameOptionsPage::Func_9A8D0()
             break;
         }
     } else if (m_list.pos == 1 && *sel == 0) {
-        CgsID pick = PickRandomUnlocked();
+        CgsID pick = PickRandomCrashEvent();
         ((COptionPair *)((char *)this + 0x218))->a = (int)pick;
         ((COptionPair *)((char *)this + 0x218))->b = (int)(pick >> 32);
     }
@@ -1201,7 +1201,7 @@ void CB3OnlineGameOptionsPage::Func_9BBA0()
     if (m_mode == 2)
         mode2 = true;
     *(int *)(p + 0x548) = 0x2cb;
-    CgsID first = PickRandomUnlocked();
+    CgsID first = PickRandomCrashEvent();
     ((COptionPair *)(p + 0x218))->a = (int)first;
     ((COptionPair *)(p + 0x218))->b = (int)(first >> 32);
     *(int *)(p + 0x6e0) = 1;
@@ -1209,7 +1209,7 @@ void CB3OnlineGameOptionsPage::Func_9BBA0()
     do {
         if (IsLocked(i))
             continue;
-        ((CgsID *)(p + 0x218))[*(int *)(p + 0x6e0)] = g_vehicleIds[i];
+        ((CgsID *)(p + 0x218))[*(int *)(p + 0x6e0)] = g_crashEventIds[i];
         *(int *)(p + 0x548 + *(int *)(p + 0x6e0) * 4) = i >= 0 ? 0x5ad + i : 0x47b;
         (*(int *)(p + 0x6e0))++;
     } while (++i < 100);

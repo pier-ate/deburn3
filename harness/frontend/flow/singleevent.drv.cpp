@@ -87,7 +87,7 @@ bool CB3GenericVSelectPage::Activate()
 
 // 0x74640 (picker=EAX, CgsID in EDX:EAX) and 0x1582D0 (CgsID on the stack, cdecl).
 static volatile CgsID g_sinkId;
-CgsID GetPickedVehicle(const SVehiclePick *picker)
+CgsID GetPickedCrashEvent(const SCrashEventPick *picker)
 {
     ALIGN_NEED();
     g_sinkId = picker->m_index;

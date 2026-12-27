@@ -285,7 +285,7 @@ struct SMenuSelectTail
 // FUNCTION: 0x00062b40
 // Resets the state of the slots. The parameter's type is wrong: it is the car slots block (g_carSlots; +0x6B4 is the step
 // of Func_62BD0, +0x6B8 that of Func_62EE0).
-void ResetMenuSelection(CFrontEndRequest *req)
+void ResetCarSlots(CFrontEndRequest *req)
 {
     SMenuSelectTail *t = (SMenuSelectTail *)req;
     for (int i = 0; i < 8; i++) {

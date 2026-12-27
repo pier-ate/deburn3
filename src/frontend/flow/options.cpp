@@ -1,7 +1,7 @@
 // Menu-flow state of the option screens (CB3MyBurnoutSettingsDetailState, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
 // the screens change g_options directly. Results 3 and 0x4A put the copy back and apply it, 0x4B only applies the
 // options as they are, 1 keeps the change. +0x58: opened from the pause menu (state +0x90), not from the driver
-// details; the name m_fromMain is wrong.
+// details; the name m_fromPause is wrong.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,7 @@
 struct SFlowState174 : CState
 {
     SGameOptions m_options;             // +0x18
-    bool         m_fromMain;            // +0x58
+    bool         m_fromPause;            // +0x58
 };
 
 static inline SFlowState174 *View(CB3MyBurnoutSettingsDetailState *s)
@@ -49,7 +49,7 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            if (s->m_fromMain)
+            if (s->m_fromPause)
                 g_menuFlow.SetState(kState_090, 0);
             else
                 g_menuFlow.SetState(kState_3C8, 0);
@@ -60,7 +60,7 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
                 g_game.fe2E1E4 = g_game.feLocalPlayer;
             break;
         case 3:
-            if (s->m_fromMain)
+            if (s->m_fromPause)
                 g_menuFlow.SetState(kState_090, 0);
             else
                 g_menuFlow.SetState(kState_3C8, 0);
@@ -69,7 +69,7 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
             g_options = s->m_options;
             // fall through
         case 0x4B:
-            if (s->m_fromMain)
+            if (s->m_fromPause)
                 ((CGameOptions *)&g_options)->ApplySound();
             else
                 ((CGameOptions *)&g_options)->Apply();
@@ -79,16 +79,16 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_ENTER: {
         bool fromMain = (b == (int)&g_menuFlow + 0x90);
-        s->m_fromMain = fromMain;
+        s->m_fromPause = fromMain;
         if (fromMain)
             g_feFade.m_19fe = true;
         s->m_options = g_options;
         switch (c) {
         case 3:
-            g_screenMgr.m_s22C0.Func_82FC0(s->m_fromMain);
+            g_screenMgr.m_s22C0.Func_82FC0(s->m_fromPause);
             break;
         case 1:
-            g_screenMgr.m_s185C.Func_828F0(s->m_fromMain);
+            g_screenMgr.m_s185C.Func_828F0(s->m_fromPause);
             break;
         case 0:
             g_screenMgr.m_s18B4.Func_84E20();

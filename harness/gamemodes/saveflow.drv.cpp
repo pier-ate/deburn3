@@ -13,14 +13,14 @@
 STATE(CB3MCMasterIdleState); STATE(CB3MCMasterPreSaveCheckState); STATE(CB3MCMasterSavingState); STATE(CB3MCMasterLoadingState); STATE(CB3MCMasterBootCheckState);
 
 CB3MemCardSlaveFSM g_saveFlowMasterObj;      // 0x003F9A30
-CStateMachine g_saveFlowMaster;         // stands in for the same object (0x3F9A30)
-CStateMachine g_saveFlow;               // 0x003F9BA0
+CStateMachine g_memCardSlave;         // stands in for the same object (0x3F9A30)
+CStateMachine g_memCardMaster;               // 0x003F9BA0
 // g_menuFlow (0x567170): plain storage under the CB3MenuFlowFSM symbol (only its CStateMachine part is used).
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 CSaveJob      g_saveJob;                // 0x0044CAA8
 CB3MCMasterIdleState g_s44;CB3MCMasterPreSaveCheckState g_s40; CB3MCMasterSavingState g_s24; CB3MCMasterLoadingState g_s20; CB3MCMasterBootCheckState g_s1c;
-void *volatile harness_escape[] = { &g_saveDevice, &g_saveFlow, &g_saveFlowMaster, &g_saveFlowMasterObj, g_menuFlowStorage };
+void *volatile harness_escape[] = { &g_saveDevice, &g_memCardMaster, &g_memCardSlave, &g_saveFlowMasterObj, g_menuFlowStorage };
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -63,7 +63,7 @@ void NotifyMenuFlow(int a, int b)
 extern "C" __declspec(dllexport) void HarnessEntry(CState *s, int msg, int a)
 {
     if (!s) {
-        g_saveFlowMasterObj.Init((int)&g_saveFlow, 0, 0);
+        g_saveFlowMasterObj.Init((int)&g_memCardMaster, 0, 0);
         return;
     }
     s->OnMessage(msg, 0, a, 0);

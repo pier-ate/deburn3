@@ -34,8 +34,8 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual sl
 CB3Game g_game;                        // 0x004A71A0
 void *volatile harness_escape_p140[] = { &g_game, &g_raceState };
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
-bool CB3Game::IsShowingReplay()
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
+bool CB3Game::IsCrashMode()
 {
     g_s += (int)this;
     g_clob(0);

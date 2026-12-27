@@ -88,7 +88,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 SProfileRecord *g_profile;                  // 0x44CFBC
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
-void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
+void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
 
 
 CB3CarouselComponent g_w4E0;
@@ -110,7 +110,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     if (x->CanPageBack()) r += 4;
     if (x->CanPageForward()) r += 8;
     x->BeginStepForward();
-    g_feLobby.SetVariant((char)dt);
+    g_carousel.SetColour((char)dt);
     x->Init();
     x->Func_BD730();
     // 0xBDD90 is reached through Func_BCBA0 (BeginPageForward below), its only caller in the game: a direct
@@ -127,8 +127,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->Func_BD5E0(dt, r, dt + 1, dt + 2, dt != 0, r != 0, dt * 3);   // 0x7192a: this=ESI
     x->BeginPageForward();              // 0x71E40: eax = 0x5560F0
     x->BeginPageBack();
-    if (FeLobbyCursorHasVariants()) r += 32;
-    g_feLobby.NextVariant();
-    r += (int)g_feLobby.SlotCar(dt);
+    if (CarouselCarHasColours()) r += 32;
+    g_carousel.NextColour();
+    r += (int)g_carousel.SlotCar(dt);
     return r + x->EntryFlag(dt);
 }

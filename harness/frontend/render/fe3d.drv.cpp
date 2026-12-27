@@ -83,7 +83,7 @@ static void (*volatile g_fp)();
 static volatile int g_sink;
 char g_viewStorage[0x100];
 CGraphicsManager g_graphicsManager;
-// 0x43BF0 BindShadowTexture: texture=EAX. In the game it is a leaf that writes RW stage-state globals and
+// 0x43BF0 BindDrawTexture: texture=EAX. In the game it is a leaf that writes RW stage-state globals and
 // touches no XMM register, so its callers keep floats in XMM across the call (0xF5D50 keeps 500/z in XMM0).
 // n2x: the real body (src/render/shadow.cpp), with RenderWare's stage caches left undefined (opaque): behind the short
 // stand-in that wrote two globals of its own, DrawGlobe kept the 1 of its next render states in EAX (0xF3665): 100 -> 0.
@@ -92,7 +92,7 @@ void *g_bstTexture;                     // n2x: unused; without these two symbol
 unsigned char g_bstTextured;            // The whole-program link needs no such pad: DrawGlobe is 0 there.
 extern unsigned char g_texturedFlag;
 extern void *g_rwBoundTexture;
-__declspec(noinline) void BindShadowTexture(void *texture)
+__declspec(noinline) void BindDrawTexture(void *texture)
 {
     if (texture) {
         g_rwBoundTexture = texture;

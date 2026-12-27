@@ -121,7 +121,7 @@ struct SSaveBlock
     int      m_10;                      // +0x10
 };
 
-// The memory-unit job the save flow runs (this=ESI of 0x18650; the context of g_saveFlow).
+// The memory-unit job the save flow runs (this=ESI of 0x18650; the context of g_memCardMaster).
 class CSaveJob
 {
 public:
@@ -147,7 +147,7 @@ typedef char CheckSize_CSaveJob[sizeof(CSaveJob) == 0x78 ? 1 : -1];      // the 
 
 // Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
 // The Inits are the classes' own (gamemodes/saveflow.h), called directly.
-class CSaveFlow : public CB3MemCardMasterFSM           // 0x3F9BA0, vtable 0x3AAE28
+class CMemCardMasterView : public CB3MemCardMasterFSM           // 0x3F9BA0, vtable 0x3AAE28
 {
 public:
     void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22EF0
@@ -155,7 +155,7 @@ public:
         CB3MemCardMasterFSM::Init(context, table, clock);
     }
 };
-class CSaveFlowMaster : public CB3MemCardSlaveFSM     // 0x3F9A30, vtable 0x3AAE00
+class CMemCardSlaveView : public CB3MemCardSlaveFSM     // 0x3F9A30, vtable 0x3AAE00
 {
 public:
     void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22660
@@ -166,8 +166,8 @@ public:
 
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
 void ResetSaveFlows();
-void StartDelete();                       // 0x18790 (no arguments; starts the slave delete flow)
-void StartLoad();                          // 0x18700 (no arguments)
+void StartLoad();                       // 0x18790 (no arguments; starts the slave delete flow)
+void StartPreSaveCheck();                          // 0x18700 (no arguments)
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680

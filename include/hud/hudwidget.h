@@ -223,7 +223,7 @@ public:
 };
 
 void DrawSplitBar(CHudSprite *spr, void *ctx);                    // 0x00048430
-void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud/aftertouchicon)
+void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud/aftertouchicon)
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
 // inline is in 0x4FCA0 and 0x1C1A60).
@@ -256,7 +256,7 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
 // ---- globals that belong to other files ----
 
 // The current mode (g_game.current, a CLink), g_game.series (event at +0xC) and
-// CB3Game::IsShowingReplay are in include/game/raceobj.h.
+// CB3Game::IsCrashMode are in include/game/raceobj.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
 // The player's input device: the CPad (include/game/input.h) of each local player.

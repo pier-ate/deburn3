@@ -27,13 +27,13 @@ public:
     virtual void V00() {} virtual bool V01() { return true; } virtual void V02() {} virtual void V03() {} virtual void V04() {} virtual void OnQuit() {}
     virtual int V10() { return 10; } virtual int Slot13() { return 13; } virtual void V20(CCarEntity *) {} virtual void V23(CRacer *, CRacer *) {}
     virtual bool V25(int, CCarEntity *, CCarEntity *, int) { return false; }
-    virtual void DrainBoost(CRacer *racer, int unused, int reason);
+    virtual void DamageRaceCar(CRacer *racer, int unused, int reason);
 };
 
-void CModeStub::DrainBoost(CRacer *racer, int unused, int reason)
+void CModeStub::DamageRaceCar(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
-        CB3StageLogic::DrainBoost(racer, unused, reason);
+        CB3StageLogic::DamageRaceCar(racer, unused, reason);
 }
 
 CModeStub g_mode;
@@ -43,7 +43,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_002(CB3StageLogic *
 {
     if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
         ReturnToFrontEnd();
-    mode->DrainBoost(&g_racer, 0, reason);
+    mode->DamageRaceCar(&g_racer, 0, reason);
     if (mode->Slot63())
         g_sink++;
 }

@@ -1,6 +1,6 @@
 // Stand-ins for CBootTask::Update (0x12AC0, src/app/boottask.cpp): the out-of-line header-inline copies
 // (Min, Max, QuatRight, QuatUp, Rotation, operator*, operator*=, GetQuat, Normalise: the game calls them out of
-// line from Update), SpawnDebrisPiece, CPartDyn::Func_12F820 and the globals Update touches.
+// line from Update), ImpactVehicleDeform, CPartDyn::Func_12F820 and the globals Update touches.
 #pragma inline_depth(0)
 #include "../../src/core/vec4.cpp"
 #pragma inline_depth()
@@ -26,7 +26,7 @@ static volatile int g_buSink;
 static volatile int g_buShift, g_buK;
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {

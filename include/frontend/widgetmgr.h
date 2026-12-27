@@ -42,7 +42,7 @@ class CB3HeadingComponent : public CFeWidget       // size <= 0x2c
     DECLARE_WIDGET_METHODS
 public:
     bool SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX; returns true)
-    void SetArrow(int dir, int value);                     // 0xC8BF0 (this=EBX, ret 8)
+    void ShowMedal(int dir, int value);                     // 0xC8BF0 (this=EBX, ret 8)
 
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10
@@ -225,7 +225,7 @@ public:
     void Select(int index);             // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
     void SelectPrev();                  // 0xEA950 (this=EAX): one up, with the VERTICAL cue
     void SelectNext();                  // 0xEA9B0 (this=EAX): one down, with the VERTICAL cue
-    void FeListScroll(int cur);         // 0xEAC60 (this=ESI, cur on the stack, ret 4)
+    void BuildPage(int cur);         // 0xEAC60 (this=ESI, cur on the stack, ret 4)
 private:
     char m_data[0x1bc];
 };
@@ -334,7 +334,7 @@ public:
     // 0xF1F90 (this=EAX, index=EDX, disabled=CL): enables/disables an item and redraws it.
     void SetItemDisabled(int index, bool disabled);
     // 0xF1FC0 (this=ESI, a=AL, b=CL): stores two flags; with a clear, redraws every item.
-    void SetFlags(bool a, bool b);
+    void StartSlide(bool a, bool b);
     // 0xF1320 (this=EAX, t on the stack, ret 4): positions the highlight bar t of the way
     // (0..1) to the selected item.
     void MoveBar(float t);

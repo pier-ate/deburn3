@@ -83,7 +83,7 @@ bool CB3SoundListener::Reset(int player)
         m_slot = g_raceState.racerPool[player].progress.slot;
     }
     m_0c = false;
-    if (!g_game.IsShowingReplay())
+    if (!g_game.IsCrashMode())
         SetListenerLevel(krListenerLevel);
     else
         SetListenerLevel(0.0f);
@@ -141,7 +141,7 @@ void CB3SoundListener::Update()
         if (id == kFlowIdA || id == kFlowIdB || id == kFlowIdC)
             pose = true;
         else if (id == kFlowIdD) {
-            if (g_game.IsShowingReplay())
+            if (g_game.IsCrashMode())
                 pose = true;
         } else if (id == kFlowIdE)
             pose = true;

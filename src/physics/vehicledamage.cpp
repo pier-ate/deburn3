@@ -25,7 +25,7 @@ inline float UnplacedConstants379(float r) { return r * krDebrisValueA; }
 // FUNCTION: 0x00127080
 // The id of the vehicle's model: the racer's for player, AI and network cars (control 1-3), the traffic slot's for
 // traffic (4, 5), 0 otherwise.
-CgsID CarOwnerId(const CCarEntity *car)
+CgsID VehicleIdOf(const CCarEntity *car)
 {
     char control = car->m_control;
     if (control == 4 || control == 5)
@@ -36,7 +36,7 @@ CgsID CarOwnerId(const CCarEntity *car)
 }
 
 // 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, probably.
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
 
@@ -57,9 +57,9 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
     CMatrix *mat = m_matrix;
     pos = TransformPoint(*mat, local);
     d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
-    CgsID owner = CarOwnerId((const CCarEntity *)this);
+    CgsID owner = VehicleIdOf((const CCarEntity *)this);
     if (owner != 0)
-        SpawnDebrisPiece(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
+        ImpactVehicleDeform(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }
 
 // FUNCTION: 0x00127180

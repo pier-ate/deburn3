@@ -92,7 +92,7 @@ template <class T> static __forceinline T BarCopy(const T &v) { return v; }
 
 static __forceinline void BarTopUp(CBoostBar &bar, float amount)
 {
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     float scaled = (bar.m_bonus + bar.m_multiplier) * amount;
     CB3StageLogic *mode;
@@ -151,7 +151,7 @@ void CModeCOnline::V00()
     m_05 = false;
 }
 
-extern float g_boostEarnBase;           // 0x003F73FC (720.0)
+extern float g_takedownBoost;           // 0x003F73FC (720.0)
 static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760 (the lobby clock base)
 
@@ -240,8 +240,8 @@ void CModeCOnline::V23(CRacer *a, CRacer *b)
         bar->m_full = true;
         bar->Add(bar->m_size);
     }
-    float earn = g_boostEarnBase;
-    if (!g_game.IsShowingReplay()) {
+    float earn = g_takedownBoost;
+    if (!g_game.IsCrashMode()) {
         earn = (b->progress.boostBar.m_bonus + b->progress.boostBar.m_multiplier) * earn;
         CB3StageLogic *mode;
         if (g_game.current && (mode = g_game.current->mode) != 0)

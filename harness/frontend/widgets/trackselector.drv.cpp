@@ -35,7 +35,7 @@ CB3HSelectComponent g_w568;
 
 CVec2 g_carArrowLeftUV1;  // g_carArrowLeftUV0: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowRightUV0: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowRightUV1: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)  // g_carArrowSize: defined in src/frontend/widgets/trackselector.cpp (tools/datadefs.py)
 CB3Game g_game;
-const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };
+const CgsID g_crashEventIds[kNumCrashEventIds] = { 1 };
 const CgsID g_trackVariants[kNumTrackVariants] = { 2 };
 const int g_trackVariantNameIds[kNumTrackVariants] = { 3 };
 

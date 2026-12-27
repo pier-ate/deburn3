@@ -1,5 +1,5 @@
 // The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...), used by multiplayer crash modes.
-// The code calls the junctions "vehicles" (g_vehicleIds, GetPickedVehicle).
+// The code calls the junctions "vehicles" (g_crashEventIds, GetPickedCrashEvent).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +55,7 @@ void FeExitScreen()
 }
 
 
-UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680
+UTF16 *__fastcall FormatCrashEventText(int unused, int index);   // 0x00074680
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // Start contains the whole set-up of the scrolling menu (CB3ScrollVSelectComponent::Setup 0xE2D80, with the sprite
@@ -231,10 +231,10 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         m_items[0].text = any;
     }
     for (int i = 0; i < 100; i++) {
-        UTF16 *text = FormatVehicleSlotText(0, i);
+        UTF16 *text = FormatCrashEventText(0, i);
         m_texts[index] = text;
         SetItem(&m_items[index], text, IsLocked(i));
-        const int *idw = (const int *)&g_vehicleIds[i];
+        const int *idw = (const int *)&g_crashEventIds[i];
         if (b == idw[0] && c == idw[1])
             m_04 = index;
         index++;
@@ -327,14 +327,14 @@ void CB3CrashJunctionSelectPage::Slot0()
 
 // FUNCTION: 0x00074640
 // The junction the screen has picked; entry 0 of a list with a "random" row is any unlocked one.
-CgsID GetPickedVehicle(const SVehiclePick *picker)
+CgsID GetPickedCrashEvent(const SCrashEventPick *picker)
 {
     if (picker->m_random) {
         if (picker->m_index == 0)
-            return PickRandomUnlocked();
-        return g_vehicleIds[picker->m_index - 1];
+            return PickRandomCrashEvent();
+        return g_crashEventIds[picker->m_index - 1];
     }
-    return g_vehicleIds[picker->m_index];
+    return g_crashEventIds[picker->m_index];
 }
 
 // Takes `count` characters from the front-end text heap.
@@ -348,7 +348,7 @@ static __forceinline UTF16 *AllocFeText(int count)
 // FUNCTION: 0x00074680
 // Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
 // index (0x47B for a negative index). The unused parameter must stay.
-UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
+UTF16 *__fastcall FormatCrashEventText(int unused, int index)
 {
     const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];
     UTF16 *buf = AllocFeText(WStrLen(name) + 6);

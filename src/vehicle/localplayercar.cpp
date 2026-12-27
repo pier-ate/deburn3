@@ -341,7 +341,7 @@ float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *poin
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 struct CCtlCarView;
-void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (above)
+void __stdcall GetCrashingDrivingControls(CCtlCarView *car);         // 0x00118410 (above)
 
 // The car's virtual functions. Must be called through this interface: called on CPlayerCar, Slot9 would be bound to that
 // class's own body (0x10F670) although this car's is 0x117F90 (the pad reader).
@@ -470,7 +470,7 @@ static inline float SteerSin(float angle)
 extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 struct CWheelBlock { char b[0xC0]; };       // one wheel record (this + 0x820 + w * 0xC0)
-// SpawnDebrisPiece 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
+// ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
 static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
@@ -1196,7 +1196,7 @@ void CVehicle::Func_117F90()
 // The per-frame control update of a crashed player car: pad -> CCarControls (or the recorded packet of a replay), slow
 // motion with its music, the explosion when it is allowed, then aftertouch: the flying wreck's velocity is turned
 // towards the direction the player holds (as seen by the camera), and the car rolls with it, up to 17 degrees.
-void __stdcall UpdatePlayerControls(CCtlCarView *car)
+void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
 {
     CVec4 up;
     CQuat q;                            // q and rot must be declared here
@@ -1204,7 +1204,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    bool replay = g_game.IsShowingReplay();
+    bool replay = g_game.IsCrashMode();
     char hold = false;                // must be a char
     bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
     bool showIcon;
@@ -1537,7 +1537,7 @@ void CVehicle::Func_119C90()
 {
     CReplayTimers *t = (CReplayTimers *)((char *)m_racer + 0x11F4);
     *((char *)this + 0x4AC6) = 1;
-    if (!g_game.IsShowingReplay() && t->m_130 > 0xCF) {
+    if (!g_game.IsCrashMode() && t->m_130 > 0xCF) {
         if (((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16())
             t->m_134 = Max(0, t->m_134);
     } else {
@@ -1600,7 +1600,7 @@ void CVehicle::Func_119D60(int arg)
     ((CCarView *)this)->Func_120800(arg);
     {
         CRacerRumbleBlock *blk = (CRacerRumbleBlock *)((char *)c->m_racer + 0x11F4);
-        if (!g_game.IsShowingReplay()) {
+        if (!g_game.IsCrashMode()) {
             if (blk->m_130 > 0) {
                 if ((*(CB3StageLogic * *)(0x1B8 + (char *)g_session))->ScoreFlags()) {
                     blk->m_134 = Max(0, blk->m_134);

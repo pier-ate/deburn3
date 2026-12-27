@@ -33,9 +33,9 @@ static CFxRecord g_esRec;
 // 0x17A530 CBoostBar::Add: this=ESI, amount on the stack, ret 4.
 void CBoostBar::Add(float amount)
 {
-    // esc355: the game body's shape (IsShowingReplay with EAX busy at entry, then the fields through ESI)
+    // esc355: the game body's shape (IsCrashMode with EAX busy at entry, then the fields through ESI)
     // without its optional virtual scale; the opaque form came out this=EAX (standinaudit DIFF:regs).
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     float a = (m_bonus + m_multiplier) * amount;
     m_earned += a;

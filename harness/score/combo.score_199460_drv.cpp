@@ -76,16 +76,16 @@ bool ScoreAwardIsPlain(int msg);
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker);
 float TruncateTimeToHundredths(float t);
 // 0x1942F0 CRaceProgress::RacerAhead (this = x in EDI; src/score/score.cpp; declared in game/racers.h)
-void ScoreTakedownEvent(CRaceProgress *p);
+void HandlePropHit(CRaceProgress *p);
 void ScoreComboPostB(CScoreCombo *combo);
 void ScoreComboPostC(CScoreCombo *combo);
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 void ProgressStartLap(CRaceProgress *p);
-extern float g_scoreWindow;
-extern float g_takedownBoost;
-extern int g_takedownPointMul;
-extern int g_awardValueC;
-extern int g_awardValueB;
+extern float g_maxCrashWaitTime;
+extern float g_propHitBoost;
+extern int g_propHitPoints;
+extern int g_youWereLuckyPoints;
+extern int g_takedownDeniedPoints;
 PIN_FUNC(Func_197920);
 
 // ---- p107_score ----
@@ -101,9 +101,9 @@ bool Func_197EA0(CRacer *a, CRacer *b);
 void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
 
 // ---- p113_score ----
-extern float g_comboBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
-extern float g_shuntBoost;
-extern int g_shuntPoints;
+extern float g_grindBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
+extern float g_boostStartBoost;
+extern int g_boostStartPoints;
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
 // callees and data are in score.credit.cpp.
 // esc583: the game keeps Credit's declared thiscall (ecx + 4 stack args, ret 0x10) at its one call site
@@ -118,7 +118,7 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
 struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)// Score-event vtables read by CB3Score::Prepare (addresses are masked).
 float g_scoreEvtVt3A4A0C_[4];
-void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_shuntPoints, &g_frameTime };
+void *volatile harness_escape_p113[] = { &g_grindBoostRate, &g_boostStartBoost, &g_boostStartPoints, &g_frameTime };
 
 // ---- p131_score ----
 #include "score/scoreprogress.h"
@@ -178,14 +178,14 @@ void *volatile harness_escape_p226b[] = { &g_tradeBoost, &g_tradePoints, &g_trad
 void CalculateScoreForOncoming(CRaceProgress *p, float dt);
 void CalculateScoreForDrift(CRaceProgress *p, float dt);
 extern float g_oncomingMinSpeed;       // 0x3F73A8
-extern float g_oncomingMinTime;
+extern float g_oncomingMinDistance;
 extern float g_oncomingBoostRate;
 extern float g_driftMinSpeed;          // 0x3F73B4
-extern float g_driftMinTime;
+extern float g_driftMinDistance;
 extern float g_driftBoostRate;
 extern int g_oncomingAwards[];   // 0x3F74A0
 extern int g_driftAwards[];      // 0x3F74B0
-void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinTime, &g_oncomingBoostRate, &g_driftMinSpeed, &g_driftMinTime, &g_driftBoostRate, g_oncomingAwards, g_driftAwards };
+void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinDistance, &g_oncomingBoostRate, &g_driftMinSpeed, &g_driftMinDistance, &g_driftBoostRate, g_oncomingAwards, g_driftAwards };
 
 // ---- m19: DetectAndScoreTailgating 0x1959A0 ----
 #include "ai/aituning.h"
@@ -216,13 +216,13 @@ struct CMatrix;
 // 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
 void DetectNonSlamTakedowns(char *p);
 // p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).
-extern float g_boostMsgRange;           // 0x3F73D0, defined in score.p510.cpp
+extern float g_nearMissChainTime;           // 0x3F73D0, defined in score.p510.cpp
 extern float g_nearTrafficMargin;       // defined in score.p510.cpp
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[6][8])  // 0x00649A8E
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[6])  // 0x00649B3C
 #define g_mvpProx64B310 IN_OBJECT(g_world, 0x3c910, unsigned char (*)[0x70])  // 0x0064B310
 #define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
-void *volatile harness_escape_nm[] = { &g_boostMsgRange, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
+void *volatile harness_escape_nm[] = { &g_nearMissChainTime, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
                                        g_mvpFlowCars731E90, &g_nearTrafficMargin };
 bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
 void DetectAndScoreNearMiss(char *p);       // 0x194EE0 (progress=ESI)
@@ -297,7 +297,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 43 && ScoreAwardIsPlain(slot)) r += 1;
     if (k == 44) ScoreTailgateAward((CScoreCombo *)((char *)a + 0x124), (char *)a + 0x598);
     if (k == 50 && a->progress.RacerAhead(&b->progress)) r += 5;
-    if (k == 51) ScoreTakedownEvent(&a->progress);
+    if (k == 51) HandlePropHit(&a->progress);
     if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
     if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
     if (k == 54) Func_197920(&a->progress.opponent->progress, (int)b);

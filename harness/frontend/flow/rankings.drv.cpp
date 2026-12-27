@@ -107,7 +107,7 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
 }
 
 // 0xB0460: all on the stack (ret 0x10).
-bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);
@@ -157,14 +157,14 @@ static __declspec(noinline) void ExtraCallerA(int b)
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v);
     reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 1);
-    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b, v + 2);
+    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, b, v + 2);
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
 }
 static __declspec(noinline) void ExtraCallerB(int b)
 {
     CgsID v = g_sink[b + 2];
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
-    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b + 1, v);
+    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, b + 1, v);
     reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_s6E20)->Open(v + 3);
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_s9500)->Activate(v + 4);
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_s6DBC)->Activate();

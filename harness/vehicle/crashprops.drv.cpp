@@ -66,7 +66,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     VecCalls(p, recs, idx);
     Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);
-    ClearRecordSpeed(idx, recs);
+    StopRaceCarCrashing(idx, recs);
     SetPartTarget(g_target, g_vehicle);
     Func_10ED30((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
 }

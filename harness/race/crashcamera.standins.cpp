@@ -21,8 +21,8 @@ volatile int g_sink2;
 volatile float g_fsink, g_fsinkA;
 int (*volatile g_replayModeSlot)(void *mode);
 
-// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
-bool CB3Game::IsShowingReplay()
+// 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL.
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

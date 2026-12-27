@@ -23,5 +23,5 @@ const CgsID g_events[kNumEvents] = { 1 };
 extern const CgsID g_trackVariants[kNumTrackVariants];
 const CgsID g_trackVariants[kNumTrackVariants] = { 2 };
 const CgsID *g_eventGroups[kNumEventGroups] = { g_events, g_events, g_events, g_events, g_events, g_events, g_events };
-extern const CgsID g_vehicleIds[kNumVehicleIds];
-const CgsID g_vehicleIds[kNumVehicleIds] = { 3 };
+extern const CgsID g_crashEventIds[kNumCrashEventIds];
+const CgsID g_crashEventIds[kNumCrashEventIds] = { 3 };

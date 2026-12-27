@@ -24,7 +24,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
     *dst = (UTF16)msg->type;
 }
 
-// 0x4E450 HudDrawPopupBar is real source now (p555).
+// 0x4E450 HudDrawCrashComboLine is real source now (p555).
 
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
 

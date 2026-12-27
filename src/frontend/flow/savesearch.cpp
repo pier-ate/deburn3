@@ -25,7 +25,7 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 #include "game/savegame.h"              // ResetSaveFlows
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00066310
 // Shows the screen at g_screenMgr+0x3184 while the save system runs and hands it the save system's events (0x2E on).
@@ -38,7 +38,7 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        UpdateStateMachine(&g_saveFlow);
+        UpdateStateMachine(&g_memCardMaster);
         break;
 
     case FLOW_MSG_RESULT:

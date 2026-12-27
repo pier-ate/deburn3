@@ -1217,7 +1217,7 @@ void CB3RaceCar::Slot1()
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
             if (m->m_1920 != 2) {
                 if (m->m_18fa) {
-                    ClearRecordSpeed(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
+                    StopRaceCarCrashing(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
                 } else {
                     bool b = true;          // must stay an `if`, not `!= 0`
                     if (!m->m_19bd)
@@ -1627,7 +1627,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
 
 // FUNCTION: 0x0018e2a0
 // Whether no other racer is at this place of the road (segment `id`, node `stamp`).
-bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp)
+bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp)
 {
     bool free = true;
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -1662,7 +1662,7 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
         unsigned short n = nextNode;
         unsigned char f = s->Node(n)->m_flags;
         int kind = f & 7;
-        if (kind != 7 && kind != 5 && (f & 0xC0) && IsRacerIdFree(self, (int)s, n)) {
+        if (kind != 7 && kind != 5 && (f & 0xC0) && IsRoadPlaceFree(self, (int)s, n)) {
             found = true;
             break;
         }

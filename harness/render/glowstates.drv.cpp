@@ -3,16 +3,16 @@
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "rw/rwcore.h"
 
-void BeginShapeParticles();
-void EndShapeParticles();
+void BeginGlowSprites();
+void EndGlowSprites();
 void (*g_drawHook)(int);
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    BeginShapeParticles();
+    BeginGlowSprites();
     for (int i = 0; i < 3; i++)
         g_drawHook(i);
-    EndShapeParticles();
+    EndGlowSprites();
 }
 
 

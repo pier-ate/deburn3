@@ -336,7 +336,7 @@ void CB3CrashNavPage::Slot0()
             Func_74750(false, true);
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
-                !g_widgetMgr.m_w0070.m_isVehicle) {
+                !g_widgetMgr.m_w0070.m_isCrashJunction) {
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
@@ -348,7 +348,7 @@ void CB3CrashNavPage::Slot0()
             }
             g_widgetMgr.m_w0070.Func_E0CA0();
             g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
-            if (g_widgetMgr.m_w0070.m_isVehicle) {
+            if (g_widgetMgr.m_w0070.m_isCrashJunction) {
                 m_04 = 2;
                 Func_74750(true, true);
                 return;
@@ -366,7 +366,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
                 m_11 = true;
             } else {
-                g_widgetMgr.m_w0AC4.SetFlags(false, true);
+                g_widgetMgr.m_w0AC4.StartSlide(false, true);
             }
             m_10 = false;
             g_widgetMgr.m_w5D60.Func_C5B20(m_08);
@@ -580,7 +580,7 @@ void CB3CrashNavPage::Slot0()
             Func_74750(true, true);
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
-                !g_widgetMgr.m_w0070.m_isVehicle) {
+                !g_widgetMgr.m_w0070.m_isCrashJunction) {
                 g_feFade.m_pad = g_game.input.m_b38;
                 *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
                 g_feFade.m_result = 0;
@@ -604,7 +604,7 @@ void CB3CrashNavPage::Slot0()
             }
             g_widgetMgr.m_w0070.Func_E0CA0();
             g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
-            if (g_widgetMgr.m_w0070.m_isVehicle) {
+            if (g_widgetMgr.m_w0070.m_isCrashJunction) {
                 m_04 = 2;
                 Func_74750(false, true);
                 return;
@@ -622,7 +622,7 @@ void CB3CrashNavPage::Slot0()
                 g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, &m_14, (CMenuItem *)m_items, false, 136.0f);
                 m_11 = true;
             } else {
-                g_widgetMgr.m_w0AC4.SetFlags(false, true);
+                g_widgetMgr.m_w0AC4.StartSlide(false, true);
             }
             m_10 = false;
             g_widgetMgr.m_w5D60.Func_C5B20(m_08);

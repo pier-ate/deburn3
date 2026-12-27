@@ -215,7 +215,7 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
     else
         QueuePending(car);
     if ((!(car->m_174 & 4) || car->m_type == 8) && !(car->m_174 & 2) && restart)
-        RestartDriver(&g_driverMgr, car);
+        RemoveTrafficVehicle(&g_driverMgr, car);
     car->m_10c = 0;
     car->m_trailer = 0;
     ClearSlotBit(m_freeDrivers, car->m_index);
@@ -448,7 +448,7 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
         m_removedRingPos = 0;
 }
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
-#define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
+#define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 
@@ -458,7 +458,7 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
     CONV_STACK_THIS();
     CONV_STACK(slot);
     for (int i = 0; i < 128; i++) {
-        if (key.lo == g_laneKeys[i][0] && key.hi == g_laneKeys[i][1]) {
+        if (key.lo == g_trafficVehicleIds[i][0] && key.hi == g_trafficVehicleIds[i][1]) {
             ((int *)this)[0x34420 / 4 + slot] = g_laneValues[i];
             return;
         }
@@ -1154,7 +1154,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
         } else {
             int laneIndex = g_vehicleList.IndexOf(load->vehicleIds[load->cur]);
             char path[0x28];
-            g_vehicleList.GetVehiclePath(path, *(CgsID *)g_laneKeys[laneIndex]);
+            g_vehicleList.GetVehiclePath(path, *(CgsID *)g_trafficVehicleIds[laneIndex]);
             strcat(path, ".btv");
             load->done = false;
             int bufferSize = (g_statusTable.mode == 2) ? g_statusTable.m_rec824[0].size : g_statusTable.m_rec364[0].size;

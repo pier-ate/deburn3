@@ -23,8 +23,8 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
 extern CgsID g_45B9B0, g_44D678; extern int g_44D670;
 int FindTrackIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }   // w49r: both halves (cdecl, id on the stack)
 PIN_FUNC(FindTrackIndex);
-int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32) + 1; }
-PIN_FUNC(FindVehicleIndex);
+int FindCrashEventIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32) + 1; }
+PIN_FUNC(FindCrashEventIndex);
 
 
 // Externals of the row fillers.

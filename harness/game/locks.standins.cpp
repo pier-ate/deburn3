@@ -28,8 +28,8 @@ void CStateMachine::Update() { g_fp(); }        // 0x15570
 
 #include "../../src/cg1/fs/statemachine.cpp"
 
-CStateMachine g_saveFlow;               // 0x3F9BA0
-CStateMachine g_saveFlowMaster;         // 0x3F9A30
+CStateMachine g_memCardMaster;               // 0x3F9BA0
+CStateMachine g_memCardSlave;         // 0x3F9A30
 
 // g_menuFlow: plain storage under the CB3MenuFlowFSM symbol (only its CStateMachine part is used).
 __declspec(align(16)) char g_menuFlowStorage[0x4000];

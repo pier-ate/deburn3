@@ -80,7 +80,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
         case 0:
         case 1: {
             if (m_picking) {
-                g_tourSetup.tracks[m_index] = GetPickedVehicle((SVehiclePick *)&g_screenMgr.m_s3304);
+                g_tourSetup.tracks[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_s3304);
                 m_index++;
                 if (m_index < g_tourSetup.rounds) {
                     ShowTourRound(m_index);
@@ -97,7 +97,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 g_tourSetup.cls[i] = 9;
             if (setup->m_random) {
                 for (int i = 0; i < g_tourSetup.rounds; i++)
-                    g_tourSetup.tracks[i] = PickRandomUnlocked();
+                    g_tourSetup.tracks[i] = PickRandomCrashEvent();
                 g_menuFlow.SetState(kState_120, 0);
                 return;
             }

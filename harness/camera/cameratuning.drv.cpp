@@ -152,9 +152,9 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
-// 0x161DE0 callees: the file device, the tour event, the race state's ids, FindVehicleIndex (cdecl),
+// 0x161DE0 callees: the file device, the tour event, the race state's ids, FindCrashEventIndex (cdecl),
 // CFileDevice::OpenFile (this=ESI, path/flags on the stack, ret 8).
-int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
+int FindCrashEventIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
 CFile *g_openResult;
 // esc362: the src/cg1/fs/filedevice.cpp body (score 10 there); the g_fp() + store form had this on the stack.
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
@@ -219,10 +219,10 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 #endif
 
 // 0x162A90 PlaceAt: the real body in src/camera/cameratuning.cpp since esc481 (stand-in removed).
-// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
+// 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL.
 CB3Game g_game;                        // 0x004A71A0
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)
@@ -404,8 +404,8 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 
 #include "core/vec4init.h"
 extern CVec4F g_hermiteK[4];            // 0x00414B00
-PIN_FUNC(ShotAllowed);
-PIN_FUNC(ShotAllowed2);
+PIN_FUNC(GroundRayFilter);
+PIN_FUNC(CameraRayFilter);
 
 // The CVec4-returning targets need an aligned frame; keep it out of HarnessEntry so the other
 // targets' call chains are not put in stack-alignment mode (see esc1 report).

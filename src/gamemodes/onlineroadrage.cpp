@@ -71,7 +71,7 @@ template <class T> static __forceinline T BarCopy(const T &v) { return v; }
 
 static __forceinline void BarTopUp(CBoostBar &bar, float amount)
 {
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     float scaled = (bar.m_bonus + bar.m_multiplier) * amount;
     CB3StageLogic *mode;
@@ -179,7 +179,7 @@ void CB3OnlineRoadRageRaceLogic::V02()
         return;
     case 6: {
         g_musicPlayer.SetModeOol(5);
-        UpdateCarParts();
+        UpdateCarDamage();
         if (Func_2A5D0()) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(0x12, 0);
@@ -292,23 +292,23 @@ bool CB3OnlineRoadRageRaceLogic::V25(int kind, CCarEntity *a, CCarEntity *b, int
     if (ok) {
         switch (kind) {
         case 1:
-            DrainBoost(b->m_racer, (int)a->m_racer, 5);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 5);
             break;
         case 2:
-            DrainBoost(b->m_racer, (int)a->m_racer, 4);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 4);
             break;
         case 3:
-            DrainBoost(b->m_racer, (int)a->m_racer, 2);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 2);
             break;
         case 4:
-            DrainBoost(b->m_racer, (int)a->m_racer, 3);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 3);
             break;
         case 5:
-            DrainBoost(b->m_racer, (int)a->m_racer, 0);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 0);
             DetachNextPart(b->m_racer);
             break;
         case 6:
-            DrainBoost(b->m_racer, (int)a->m_racer, 1);
+            DamageRaceCar(b->m_racer, (int)a->m_racer, 1);
             DetachNextPart(b->m_racer);
             break;
         }
@@ -325,7 +325,7 @@ void CB3OnlineRoadRageRaceLogic::V29(CRacer *racer)
     char *r = (char *)racer;
     if (!racer->progress.retired) {
         racer->progress.retired = true;
-        if (!g_game.IsShowingReplay()) {
+        if (!g_game.IsCrashMode()) {
             if (*(int *)(r + 0x1324) > 0x86) {
                 if (g_game.current->mode->ScoreFlags())
                     *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
@@ -355,9 +355,9 @@ void CB3OnlineRoadRageRaceLogic::V19(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (RacerHasTarget(racer) && RacerTarget(racer))
-        DrainBoost(racer, RacerTarget(racer), 7);
+        DamageRaceCar(racer, RacerTarget(racer), 7);
     else
-        DrainBoost(racer, 0, 8);
+        DamageRaceCar(racer, 0, 8);
     racer = car->m_racer;
     if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.boost == 0.0f)
         ModeIface(this).OnSlot29(racer);
@@ -480,7 +480,7 @@ void CB3OnlineRoadRageRaceLogic::V23(CRacer *a, CRacer *b)
             a->progress.boost -= 1.0f;
             if (a->progress.boost < 0.0f)
                 a->progress.boost = 0.0f;
-            DrainBoost(a, (int)b, 7);
+            DamageRaceCar(a, (int)b, 7);
             ModeIface(this).OnSlot29(&g_raceState.racerPool[0]);
         }
     }
@@ -527,10 +527,10 @@ bool ModeReturnTrue()
 
 // FUNCTION: 0x00029810
 // Only the cars of the racing team take damage.
-void CB3OnlineRoadRageRaceLogic::DrainBoost(CRacer *racer, int unused, int reason)
+void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
-        CB3StageLogic::DrainBoost(racer, unused, reason);
+        CB3StageLogic::DamageRaceCar(racer, unused, reason);
 }
 
 // FUNCTION: 0x00029830

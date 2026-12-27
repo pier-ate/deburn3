@@ -14,7 +14,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" char g_saveFlowStorage[0x18];
 char g_saveFlowStorage[0x18];
-#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=_g_saveFlowStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
 static void (*volatile g_clob)();

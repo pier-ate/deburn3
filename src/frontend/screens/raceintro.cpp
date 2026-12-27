@@ -78,7 +78,7 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     case 0x12:
     case 0x13:
     case 0x14: {
-        int index = FindVehicleIndex(link->VehicleId());
+        int index = FindCrashEventIndex(link->VehicleId());
         if (index >= 0)
             text = index + 0x549;
         else

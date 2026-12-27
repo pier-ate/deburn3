@@ -27,7 +27,7 @@
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/nameentryflow.h"
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
@@ -99,7 +99,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
         }
         return;
     case STATEMSG_UPDATE:
-        UpdateStateMachine(&g_saveFlow);
+        UpdateStateMachine(&g_memCardMaster);
         return;
     case FLOW_MSG_ENTER:
         flow->m_04 = c != 0;

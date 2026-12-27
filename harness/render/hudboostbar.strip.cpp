@@ -1,4 +1,4 @@
-// Stand-ins for BoostFlameSide2 (0x49FD0): the tuning floats, the texture table, the 2D library batch flush
+// Stand-ins for DrawBoostFlameTongues (0x49FD0): the tuning floats, the texture table, the 2D library batch flush
 // (inlined in the game) and the textured strip draw.
 #include <xtl.h>
 #include "render/boostwidget.h"

@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/flow/loadprofile.cpp (0x68980 CB3MyBurnoutProfileLoadState::OnMessage).
-// Shaped like CB3BootMemoryCardState's driver (same g_saveFlow update and SetState calls).
+// Shaped like CB3BootMemoryCardState's driver (same g_memCardMaster update and SetState calls).
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -18,7 +18,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" char g_saveFlowStorage[0x18];
 char g_saveFlowStorage[0x18];
-#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=_g_saveFlowStorage")
 extern "C" char g_widgetMgrStorage[0x8000];
 char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -41,8 +41,8 @@ void SaveMenuKey(SScreenState *s, int key)
     g_clob();
     g_sink[2] = (int)s;
 }
-// 0x7E0D0 FeDeleteScreenStart: screen=ESI (kept).
-bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
+// 0x7E0D0 PrepareProfileLoadPage: screen=ESI (kept).
+bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -51,7 +51,7 @@ bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
     return g_sink[4] != (int)screen;
 }
 // 0x18790: no arguments.
-void StartDelete() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
+void StartLoad() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
 
 // 0xD1440 / 0xD5AD0 Release (slot 1, called directly: this=ECX).
 void CB3ProfileMessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }

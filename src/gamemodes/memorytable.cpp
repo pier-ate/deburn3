@@ -45,7 +45,7 @@ static inline int TryAcquireInline(CLock &lock, int id)
 }
 
 // FUNCTION: 0x00022ef0
-// Caller 0x18660: g_saveFlow.Init(...). Enters the idle state (SetState written out).
+// Caller 0x18660: g_memCardMaster.Init(...). Enters the idle state (SetState written out).
 void CB3MemCardMasterFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);

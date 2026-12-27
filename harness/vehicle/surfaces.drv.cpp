@@ -65,7 +65,7 @@ void CBoostBar::Add(float amount)
     m_earned = amount;
 }
 // The real body's statements (score.cpp), the mode's ScoreFlags virtual call as g_clob.
-void ScoreTakedownEvent(CRaceProgress *p)
+void HandlePropHit(CRaceProgress *p)
 {
     char *q = (char *)p;
     if (*(int *)(q + 0x27C) != 3) {
@@ -92,7 +92,7 @@ static CVec4 *volatile g_v4Sink;
 void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }
 // 0x113960: the real body (src/vehicle/surfaces.cpp, p567; was an aligned-frame stand-in).
-PIN_FUNC(HandleCrashedPair);
+PIN_FUNC(CarPropResponse);
 PIN_FUNC(Func_113960);
 static void __fastcall FSink(int a, int b) { g_s = a + b; }
 static void (__fastcall *volatile g_fsink)(int, int) = FSink;
@@ -193,7 +193,7 @@ extern "C" __declspec(dllexport) void HarnessEntry8(CEntityTable *p, CEntityTabl
 }
 extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CSlotContact *pair)
 {
-    HandleCrashedPair(world, pair);
+    CarPropResponse(world, pair);
 }
 extern "C" __declspec(dllexport) void HarnessEntry5(CPoolTableView *t)
 {
@@ -214,7 +214,7 @@ extern "C" __declspec(dllexport) void HarnessEntry50(char *base, float dt)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3TrafficVehicle *drv)
 {
-    RestartDriver(&g_entityTable, drv);
+    RemoveTrafficVehicle(&g_entityTable, drv);
 }
 
 // 0x10FCE0 caller 0x11319B (in the aligned 0x112E70): R=ECX, S=EDX, outA=EDI, outB=ESI, P/Q/tA/tB pushed.
@@ -299,7 +299,7 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
     HandleCarContact(world, pair);
 }
 
-// ---- p236_veh: 0x111340 CarMgrFind (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
+// ---- p236_veh: 0x111340 AddBodyPart (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
 // esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned Func_109270 stand-in called first with the
@@ -310,13 +310,13 @@ CMgrStore g_mgrStore;
 CCarView *volatile g_cmfOut;
 extern "C" __declspec(dllexport) void HarnessEntry15(CCarView *car, int a, int b)
 {
-    g_cmfOut = CarMgrFind((CCarMgr *)&g_mgrStore, car, a, b);
+    g_cmfOut = AddBodyPart((CCarMgr *)&g_mgrStore, car, a, b);
 }
 
-// ---- p525_mix: 0x115130 CarMgrCall (callers 0x10EC49, 0x120871: push b; push a; push car; push g_carMgr) ----
+// ---- p525_mix: 0x115130 DoCrashBreakerBlast (callers 0x10EC49, 0x120871: push b; push a; push car; push g_carMgr) ----
 extern "C" __declspec(dllexport) void HarnessEntry525(CCarView *car, bool a, bool b)
 {
-    CarMgrCall((CCarMgr *)&g_mgrStore, car, a, b);
+    DoCrashBreakerBlast((CCarMgr *)&g_mgrStore, car, a, b);
 }
 
 // 0x114270: slot=EAX (callers 0x110A46 ..., 0x111659).

@@ -113,7 +113,7 @@ typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_363BC) == 0x
 #define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0
 
 // 0x00111680: eax = 0x0064B310, ebx = the car.
-void RestartDriver(void *mgr, CB3TrafficVehicle *car);
+void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car);
 #define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 (selects which queue ReleaseCar uses)
 #define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310
 

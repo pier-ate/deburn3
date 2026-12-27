@@ -68,11 +68,11 @@ PIN_FUNC(RwSoundSetCallback);
 
 extern "C" int __cdecl _purecall() { return 0; }
 // Callees of Func_C0230 (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
-// PlayStart 0x142020 (this on the stack, ret 4), CFeLobby::SlotIndex 0xBEB10 (this=ECX, slot=EAX).
+// PlayStart 0x142020 (this on the stack, ret 4), CCarouselView::SlotIndex 0xBEB10 (this=ECX, slot=EAX).
 #include "vehicle/vehiclemodel.h"
 #include "audio/ambientaudio.h"
 #include "frontend/felobby.h"
-void *volatile g_escapeLobby = &g_feLobby;
+void *volatile g_escapeLobby = &g_carousel;
 int FindCarIndex(CgsID id);
 extern const int g_vehicleCategory[8];
 void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclemodel.cpp)
@@ -87,7 +87,7 @@ void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclem
 }
 void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
 // Game: a leaf (MMX select + idiv), this=ECX, slot=EAX, caller-pop; `this` as a shift count keeps ECX.
-int CFeLobby::SlotIndex(int slot)
+int CCarouselView::SlotIndex(int slot)
 {
     g_feSink[14] = slot;
     g_feSink[16] = g_feSink[16] << (int)this;

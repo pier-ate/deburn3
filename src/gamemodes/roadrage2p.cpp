@@ -92,9 +92,9 @@ static __forceinline void FinishLocalRacer(CRacer *r, int kind)
     CRaceProgress *p = &r->progress;
     RawField<int>(p, 8) = kind;
     RawField<int>(p, 0x27C) = 3;
-    if (g_game.IsShowingReplay() && !g_64B30C)
+    if (g_game.IsCrashMode() && !g_64B30C)
         ProgressReplayHook(p);
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if (g_64B30C)
             return;
         int v = RawField<int>(p, 0x98);

@@ -38,7 +38,7 @@ const float krTimerBStart      = 10.0f;
 const float krTimerCStart      = 4.0f;
 const float krTimerCRestart    = 4.0f;
 
-const float krCrashCost[9] = { StartValue(0.04f), StartValue(0.04f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.025f), StartValue(0.15f), StartValue(0.15f) }; // 0x004D58D0 damage per reason (EBoostDrain)
+const float krCrashCost[9] = { StartValue(0.04f), StartValue(0.04f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.0f), StartValue(0.025f), StartValue(0.15f), StartValue(0.15f) }; // 0x004D58D0 damage per reason (EDamageType)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // ResetForRace has 10.0f and 4.0f as numbers, which must stay: a name would change the order of its instructions.
@@ -95,7 +95,7 @@ bool CB3StageLogic::Slot63()
 // FUNCTION: 0x00023c20
 // Damages a racer's car by the amount for `reason` (4 to 6 are per second). A crash (7, 8) leaves a last bit unless the car was
 // nearly wrecked before.
-void CB3StageLogic::DrainBoost(CRacer *racer, int unused, int reason)
+void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
 {
     bool nearlyEmpty = racer->progress.boost < g_k3A69C4;
     float amount;
@@ -174,7 +174,7 @@ void DetachNextPart(CRacer *racer)
 // Makes the damage visible: a car keeps only as many parts as its state allows (`kept`). First its structural parts break off
 // until few enough are left, then the others are knocked loose, both in the order of kiPartPriority. Each part comes with its
 // effect and sound.
-void UpdateCarParts()
+void UpdateCarDamage()
 {
     for (int slot = 0; slot < g_raceState.numRacers; slot++) {
         int count = 0;
@@ -273,7 +273,7 @@ void UpdateCarParts()
 
 // FUNCTION: 0x000241a0
 // Makes a racer's car whole again.
-void RefillBoost(CRacer *racer)
+void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
     racer->progress.boost = 1.0f;

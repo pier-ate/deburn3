@@ -159,12 +159,12 @@ bool CScreenView2A08::Func_78DD0(int value)
     if (F(int, 0x6C0) > 4)
         F(int, 0x6C0) = 4;
     F(int, 0x518) = 0x2CB;
-    F(CgsID, 0x1E8) = PickRandomUnlocked();
+    F(CgsID, 0x1E8) = PickRandomCrashEvent();
     F(int, 0x6B0) = 1;
     int i = 0;
     do {        // must stay a do-while
         if (!IsLocked(i)) {
-            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
+            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_crashEventIds[i];
             int text = i + 0x5AD;
             if (i < 0)
                 text = 0x47B;

@@ -1,4 +1,4 @@
-// CB3CarouselComponent (g_widgetMgr+0x61C0, also g_feLobby): the scrolling list of the car select screens. Up and down
+// CB3CarouselComponent (g_widgetMgr+0x61C0, also g_carousel): the scrolling list of the car select screens. Up and down
 // move through the cars of a class, left and right change the class, and a car can have several colours. The same list
 // shows the pictures of the EXTRAS screens. Locked entries are dark, a locked car has a "?".
 #include "core/consts/barrier.h"
@@ -183,7 +183,7 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
 void CB3CarouselComponent::Func_BD0D0()
 {
     if (Raw<int>(0x230) == 0) {
-        unsigned __int64 car = ((CFeLobby *)this)->SlotCar(m_pos);
+        unsigned __int64 car = ((CCarouselView *)this)->SlotCar(m_pos);
         int idx = FindCarIndex(car);
         int textId;
         if (idx > -1)
@@ -296,7 +296,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     Func_BCBA0(this);
     if (sel == 0) {
         if (Raw<int>(0x250) != 0)
-            ((CFeLobby *)this)->SetVariant(Raw<int>(0x250));
+            ((CCarouselView *)this)->SetColour(Raw<int>(0x250));
         CTexture *tex = g_feTextures->Find("CarArrow");
         if (Raw<int>(0x260) == -1) {
             Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
@@ -726,7 +726,7 @@ static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
 
 // FUNCTION: 0x000bdf90
 // True when a car is shown and it has more than one colour (at most 6 count).
-bool FeLobbyCursorHasVariants()
+bool CarouselCarHasColours()
 {
     int cursor = g_widgetMgr.m_w60C0.m_slotB;
     if (cursor == -1)
@@ -773,15 +773,15 @@ void CB3CarouselComponent::BeginPageBack()
 
 // FUNCTION: 0x000be140
 // Gives the selected car its next colour, after the last one the first again.
-void CFeLobby::NextVariant()
+void CCarouselView::NextColour()
 {
     int count = FeCursorPlayer(g_widgetMgr.m_w60C0.m_slotB)->count;
-    SetVariant((m_entries[m_selected].index + 1) % Min(count, 6));
+    SetColour((m_entries[m_selected].index + 1) % Min(count, 6));
 }
 
 // FUNCTION: 0x000bea70
 // The car id of an entry (0 when out of range). While the class changes the new class is in the second list.
-unsigned __int64 CFeLobby::SlotCar(int slot)
+unsigned __int64 CCarouselView::SlotCar(int slot)
 {
     if (m_234 == 4 && (m_state == 3 || m_state == 4)) {
         if (slot >= *(int *)((char *)this + 0x24C))
@@ -797,7 +797,7 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 
 // FUNCTION: 0x000be1b0
 // Sets the colour of the selected car, also on its picture in the list.
-void CFeLobby::SetVariant(int variant)
+void CCarouselView::SetColour(int variant)
 {
     CONV_STACK(variant);
     m_entries[m_selected].index = (char)variant;

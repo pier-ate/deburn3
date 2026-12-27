@@ -200,7 +200,7 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_w500.Func_E5390();
     g_w500.Func_E81C0(flag);
     ProviderE5B10(type, flag);
-    g_w500.SetCameraTarget();
+    g_w500.FadeTable();
     g_w500.Func_E7DB0(f, f * 2.0f);
     g_w500.CentreItemY(type, f);
     g_w500.Init();

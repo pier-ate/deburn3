@@ -255,7 +255,7 @@ void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
 
 // FUNCTION: 0x000f1fc0
 // Slides the menu out (`a`; with `b` the selected line stays and fades) or in again, while the screen stays open.
-void CB3VSelectComponent::SetFlags(bool a, bool b)
+void CB3VSelectComponent::StartSlide(bool a, bool b)
 {
     C558Data &d = *(C558Data *)m_data;
     if (d.m_C4 < 0.0f)

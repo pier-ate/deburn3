@@ -48,7 +48,7 @@ extern const float g_k395D78;
 #include "frontend/fesprite.h"
 #include "vehicle/vehiclemodel.h"       // C_vt_003B11A0::SetCar (the show cars)
 #include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
-#include "frontend/felobby.h"           // g_feLobby
+#include "frontend/felobby.h"           // g_carousel
 #include <stdio.h>
 
 // The file's own constants, in the game's order.
@@ -448,7 +448,7 @@ void CB3CarViewComponent::Func_C0230()
         if (m_84 > 8.0f && 12.0f > m_84)
             m_84 = 8.0f;
         if (!m_e4)
-            SetSlotFlag(g_feLobby.SlotIndex(g_feLobby.m_selected));
+            SetSlotFlag(g_carousel.SlotIndex(g_carousel.m_selected));
         m_a4 = 0;
     }
     }

@@ -108,7 +108,7 @@ bool CModeSlotsBase::BothKindZero(const CRacer *, const CRacer *) { return false
 #endif
 #ifndef HAVE_DRAINBOOST
 static int s_drainSink;
-void CB3StageLogic::DrainBoost(CRacer *, int, int reason) { s_drainSink = reason; }
+void CB3StageLogic::DamageRaceCar(CRacer *, int, int reason) { s_drainSink = reason; }
 #endif
 #ifdef NEED_BOTHKINDZERO_B
 bool CB3Offline2PRoadRageLogic::BothKindZero(const CRacer *, const CRacer *) { return false; }

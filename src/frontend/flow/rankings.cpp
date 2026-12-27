@@ -82,23 +82,23 @@ bool FlowState108_6F350(int result, CB3OnlineRankingsState *state)
     default:
         switch (MenuScreen()->m_list.pos) {
         case 0:
-            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+            PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 0, 0);
             View(state)->m_mode = 4;
             return true;
         case 1:
-            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+            PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 1, 0);
             View(state)->m_mode = 4;
             return true;
         case 2:
-            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+            PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 2, 0);
             View(state)->m_mode = 4;
             return true;
         case 3:
-            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+            PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 3, 0);
             View(state)->m_mode = 4;
             return true;
         case 4:
-            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+            PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 4, 0);
             View(state)->m_mode = 4;
             return true;
         case 5:
@@ -156,9 +156,9 @@ bool FlowState108_6F500(int result, CB3OnlineRankingsState *state)
     int p = VehicleScreenA()->m_list.pos - 1;
     CgsID v = SelectionScreen()->m_08;
     if (p != 0)
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+        PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 5, v);
     else
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+        PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 6, v);
     View(state)->m_mode = 5;
     return true;
 }
@@ -179,9 +179,9 @@ bool FlowState108_6F590(int result, CB3OnlineRankingsState *state)
     int p = VehicleScreenB()->m_list.pos - 1;
     CgsID v = SelectionScreen()->m_10;
     if (p != 0)
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+        PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 7, v);
     else
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+        PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 8, v);
     View(state)->m_mode = 6;
     return true;
 }
@@ -271,10 +271,10 @@ bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
             CgsID v = SelectionScreen()->m_10;
             switch (VehicleScreenB()->m_list.pos) {
             case 1:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 8, v);
                 return true;
             case 0:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 7, v);
                 return true;
             }
             break;
@@ -283,10 +283,10 @@ bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
             CgsID v = SelectionScreen()->m_08;
             switch (VehicleScreenA()->m_list.pos) {
             case 1:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 6, v);
                 return true;
             case 0:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 5, v);
                 return true;
             }
             break;
@@ -294,19 +294,19 @@ bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
         case 4:
             switch (MenuScreen()->m_list.pos) {
             case 0:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 0, 0);
                 return true;
             case 1:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 1, 0);
                 return true;
             case 2:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 2, 0);
                 return true;
             case 3:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 3, 0);
                 return true;
             case 4:
-                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+                PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 4, 0);
                 return true;
             }
             break;
@@ -344,29 +344,29 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
             case 4:
                 switch (MenuScreen()->m_list.pos) {
                 case 1:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 1, 0);
                     return;
                 case 2:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 2, 0);
                     return;
                 case 3:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 3, 0);
                     return;
                 case 4:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 4, 0);
                     return;
                 default:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 0, 0);
                     return;
                 }
             case 5: {
                 CgsID v = SelectionScreen()->m_08;
                 switch (VehicleScreenA()->m_list.pos) {
                 case 1:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 6, v);
                     break;
                 default:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 5, v);
                     break;
                 }
                 return;
@@ -375,10 +375,10 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 CgsID v = SelectionScreen()->m_10;
                 switch (VehicleScreenB()->m_list.pos) {
                 case 1:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 8, v);
                     break;
                 default:
-                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_s6E40, 7, v);
                     break;
                 }
                 return;

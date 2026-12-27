@@ -24,8 +24,8 @@ struct SNameEntryFlow;
 void ShowSaveMessage(SNameEntryFlow *s, int kind);
 CSaveGame g_saveGame;           // 0x420C88
 void *volatile g_escapeS19[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice };
-// 0x18790 StartDelete: no arguments, calls out.
-void StartDelete() { g_ssSink[18]++; g_ssClob(); }
+// 0x18790 StartLoad: no arguments, calls out.
+void StartLoad() { g_ssSink[18]++; g_ssClob(); }
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 {
@@ -43,7 +43,7 @@ void ShowHintForKind(int kind);
 void HideHintWidget();
 struct SNameEntryFlow;
 bool OpenNameEntry(SNameEntryFlow *s);
-void StartLoad();
+void StartPreSaveCheck();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
 
@@ -86,8 +86,8 @@ void CB3ProfileMessageBoxComponent::Slot0(int arg) { g_ssClob(); }
 // The real body clobbers EAX/EDX (a divide here), so callers keep their values in ESI (0x801D0).
 void CB3PromptsComponent::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
 void CB3PromptsComponent::Slot0(int arg) { g_ssClob(); }
-// 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
-void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
+// 0x18700 StartPreSaveCheck is the real one from src/game/savegame.cpp; stood in here: no arguments.
+void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob2(); }
 // 0x18B30 SwitchSaveFlow: no arguments, calls out.
 void SwitchSaveFlow() { g_ssSink[17]++; g_ssClob(); }
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).

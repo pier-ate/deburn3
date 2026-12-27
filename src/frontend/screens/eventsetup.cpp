@@ -47,7 +47,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "profile/calculateddata.h"
 
-#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_vehicleIds
+#include "frontend/randomunlock.h"      // PickRandomCrashEvent, g_crashEventIds
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
 static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
@@ -132,14 +132,14 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     *(unsigned short *)(p + 0xCA) = 5;
 
     *(int *)(p + 0x518) = 0x2CB;
-    *(CgsID *)(p + 0x1E8) = PickRandomUnlocked();
+    *(CgsID *)(p + 0x1E8) = PickRandomCrashEvent();
     *(int *)(p + 0x6B0) = 1;
     int &countA = *(int *)(p + 0x6B0);
     int i = 0;
     do {
         if (IsLocked(i))
             continue;
-        *(CgsID *)(p + 0x1E8 + countA * 8) = g_vehicleIds[i];
+        *(CgsID *)(p + 0x1E8 + countA * 8) = g_crashEventIds[i];
         *(int *)(p + 0x518 + countA * 4) = i >= 0 ? i + 0x5AD : 0x47B;
         countA++;
     } while (++i < 100);
@@ -552,7 +552,7 @@ void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
 
 // FUNCTION: 0x0008d630
 // A random one of the unlocked crash events, or 0. The loops must stay do-while.
-CgsID PickRandomUnlocked()
+CgsID PickRandomCrashEvent()
 {
     int count = 0;
     int i = 0;
@@ -569,7 +569,7 @@ CgsID PickRandomUnlocked()
         CgsID id;
         i = 0;
         do {
-            id = g_vehicleIds[i];
+            id = g_crashEventIds[i];
             if (!IsLocked(i)) {
                 if (pick == n)
                     return id;

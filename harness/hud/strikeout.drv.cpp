@@ -23,8 +23,8 @@ static volatile int g_sink;
 CB3Game g_game;
 void *volatile harness_escape_strike[] = { &g_game, &g_raceState };
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
-bool CB3Game::IsShowingReplay()
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
+bool CB3Game::IsCrashMode()
 {
     g_sink = (int)this;
     g_fp();

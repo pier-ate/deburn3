@@ -867,8 +867,8 @@ void __stdcall DrawLightTrails(CTrail *trail)
 }
 void BeginSparks();                     // 0x00044470 (sparkpool.cpp)
 void EndSparks();                       // 0x00044A20 (sparkpool.cpp)
-void BeginShapeParticles();             // 0x00043020 (glowstates.cpp)
-void EndShapeParticles();               // 0x00043280 (glowstates.cpp)
+void BeginGlowSprites();             // 0x00043020 (glowstates.cpp)
+void EndGlowSprites();               // 0x00043280 (glowstates.cpp)
 void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
 // FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@
 // Updates the camera history, then the trail pass's states:
@@ -924,10 +924,10 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         }
     }
     EndTrails();
-    BeginShapeParticles();
+    BeginGlowSprites();
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)(f + 0xC + i * 0xC), *(C2DTexture **)(f + 0x64560 + i * 4));
-    EndShapeParticles();
+    EndGlowSprites();
     Mvp_TrailHistory_38200(view, sparksOn);
     for (int i = 0; i < 6; i++)
         DrawLightTrails((CTrail *)(f + 0x39DD0 + i * 0xF0));

@@ -397,10 +397,10 @@ static __forceinline void CopyViewBlock(const void *src, void *dst)
 }
 void BeginEffectPass();                                                 // 0x323D0 (skydome.cpp)
 void EndEffectPass();                                                   // 0x324A0
-void DrawEffectStrip(int mode);                                         // 0x32580
-// Must stay a wrapper: the cube renderers below align the stack, and a direct call from them changes how DrawEffectStrip gets
+void DrawSkyDome(int mode);                                         // 0x32580
+// Must stay a wrapper: the cube renderers below align the stack, and a direct call from them changes how DrawSkyDome gets
 // `mode` in the whole program.
-static __forceinline void CubeDrawEffectStrip(int mode) { DrawEffectStrip(mode); }
+static __forceinline void CubeDrawEffectStrip(int mode) { DrawSkyDome(mode); }
 
 // The part of CGraphicsManager the cube renderers use (the view block, its saved copy and the cube probe).
 struct SCubeView

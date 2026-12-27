@@ -25,7 +25,7 @@ void SetAlphaBlendStages();
 void SetBlendMode(int mode);
 static CMoveSegment g_seg2, g_seg1;
 static CMatrix g_segM;
-void BindShadowTexture(void *texture);
+void BindDrawTexture(void *texture);
 struct CDebugVertex;
 void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);
 void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);
@@ -53,8 +53,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     ShadowDrawSegments(&g_seg1, &g_seg2, &g_segM, 1.0f, 1.0f, 0.0f);   // 0x19A565
     SetAlphaBlendStages();     // 0x19A56D
     SetBlendMode(a);           // 0x1ACD4D: eax = mode
-    BindShadowTexture((void *)a);
-    BindShadowTexture(0);
+    BindDrawTexture((void *)a);
+    BindDrawTexture(0);
     DrawDebugTriStrip((const CMatrix *)g_graphicsManager.m_shadowMatrix, (CDebugVertex *)a, b);
     DrawDebugLines((const CMatrix *)(g_graphicsManager.m_shadowConst ? g_graphicsManager.m_shadowMatrix : g_graphicsManager.m_shadowMatrix + 1), (CDebugVertex *)b, a);
 }

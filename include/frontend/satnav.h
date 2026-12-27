@@ -1,5 +1,5 @@
 // CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the World Tour map of one region (0 = US, 1 = EU, 2 = AS), on
-// which the player picks an event (g_events) or a vehicle (g_vehicleIds).
+// which the player picks an event (g_events) or a vehicle (g_crashEventIds).
 #ifndef FRONTEND_SATNAV_H
 #define FRONTEND_SATNAV_H
 
@@ -112,7 +112,7 @@ public:
     char   m_714[0x8E4 - 0x714];
     signed char m_8e4;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
     bool   m_8e5;
-    bool   m_isVehicle;                 // +0x8E6
+    bool   m_isCrashJunction;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];
 };
 // A slide slot of the picker (this+0x40 and this+0x80, 0x10 bytes each): two sprite pointers, the

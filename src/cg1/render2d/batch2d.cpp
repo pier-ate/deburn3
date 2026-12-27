@@ -875,7 +875,7 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 // the batch is flushed when its 255-vertex buffer fills. The order of the three increments must stay.
 void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
 {
-    CONV_STACK(pts);                    // none for origin: it would change BoostFlameEdge 0x48C00
+    CONV_STACK(pts);                    // none for origin: it would change DrawBoostBarShatter 0x48C00
     CONV_STACK(uvs);
     int remaining = tris * 3;
     if (g_2dModeB == 2)

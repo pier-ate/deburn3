@@ -282,7 +282,7 @@ void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &t
     *slot = flames;
 }
 
-// point - centre. ONLY-MATCHING: the compare with two equal arms (see BoostFlameFrame).
+// point - centre. ONLY-MATCHING: the compare with two equal arms (see DrawBoostBarTrack).
 static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre)
 {
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -295,12 +295,12 @@ static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre
 #endif
 }
 
-// FUNCTION: 0x000488a0 BoostFlameFrame
+// FUNCTION: 0x000488a0 DrawBoostBarTrack
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
 // notch is drawn again from the next row, scaled by 5 - 4 * glow about its 60% point.
-void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x);                 // 0x48C00 (x=XMM2)
-void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0
+void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x);                 // 0x48C00 (x=XMM2)
+void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0
 
 
 static __forceinline float MixF(float a, float b, float t)
@@ -314,7 +314,7 @@ static __forceinline void SetPoint(CVec2 &p, float x, float y)
     p.x = x;
     p.y = y;
 }
-void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
+void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x)
 {
     CVec2 corners[6], uvs[6];
     float w = spr->size.x;
@@ -395,7 +395,7 @@ static __forceinline float RandReal(CRandom *r)
     return (float)r->Int() * krRandomIntToUnit;
 }
 
-// One row of BoostFlameEdge: two triangles, each turned and shifted at random. Must stay a function of its own: written out in
+// One row of DrawBoostBarShatter: two triangles, each turned and shifted at random. Must stay a function of its own: written out in
 // the loop, the values are read back in another order at the loop's end (0x4967B).
 static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *q, CVec2 *t, const CVec2 &org, const CVec2 &size, float level, float range,
                                             float w40, float h3, float c, float b, float v, float vPrev, float &uv)
@@ -441,7 +441,7 @@ static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *q, CVec2 *t, co
 // triangles each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a fixed seed, so the pattern is the same
 // every time; only `level` (0..2, rising with time) scales it. x: where the bar ends, in bar widths.
 // PS2 prototype: C2dObjectBoostBar::_RenderShatter.
-void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
+void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
 {
     float one = 1.0f;                   // ONLY-MATCHING: for `x * one` below; must be declared first
     CRandom rng;
@@ -509,7 +509,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
 }
 
 extern C2DTexture *g_boostFlameTex;     // 0x00460938
-void BoostFlameSide0(CHudSprite *spr, float y, float v);                                // 0x496E0
+void DrawBoostFlameBody(CHudSprite *spr, float y, float v);                                // 0x496E0
 
 // Triangle wave of period 1: 0 at whole numbers, 1 at halves.
 static inline float BoostTriWave(float a)
@@ -520,11 +520,11 @@ static inline float BoostTriWave(float a)
     return f;
 }
 
-// FUNCTION: 0x000496e0 BoostFlameSide0
+// FUNCTION: 0x000496e0 DrawBoostFlameBody
 // The flame's body behind the bar: two coloured strips (top to middle and middle to bottom of kRows) along x, one row of the
 // table per ninth of the bar, until the fill's end `y` is reached. The colour is mixed from kBodyColourA to kBodyColourB by the
 // row's mix plus a triangle wave of height 0.4 that moves with the time `v`. The order of the set-up statements matters.
-void BoostFlameSide0(CHudSprite *spr, float y, float v)
+void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
 {
     // 0x003AB038 rows: y top/mid/bottom, colour mix top/mid/bottom. Must be the function's own table: the game has it among the strings.
     static const float kRows[10][6] = {
@@ -575,16 +575,16 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
     Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
     Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
 }
-void BoostFlameSide1(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
+void DrawBoostFlameTiles(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
 
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 
-// FUNCTION: 0x00049ad0 BoostFlameSide1
+// FUNCTION: 0x00049ad0 DrawBoostFlameTiles
 // Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
 // (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
 // The parentheses and the order of the set-up statements must stay as they are.
-void BoostFlameSide1(float y, float v, CHudSprite *spr)
+void DrawBoostFlameTiles(float y, float v, CHudSprite *spr)
 {
     float x = (krFlameOffset + krBarTilesOffset + y) * spr->size.x;
     float xmin = (spr->size.x * krFlickerLimit);
@@ -676,7 +676,7 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     Set2DTexture(g_boostSpriteTex);
     Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
-void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);               // 0x49FD0 (y=XMM5)
+void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y);               // 0x49FD0 (y=XMM5)
 
 extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 animated textures of the flame tongues
 
@@ -715,7 +715,7 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 // The tongues of flame along the bar: two triangle strips of up to five segments from the fill's end `y` back to the left,
 // repeated with a shorter length and the next texture of g_boostFlameTexTable until the length is used up.
 // v4: how far the flame has burnt in (0..1), v0: the time.
-void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
+void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y)
 {
     CONV_STACK(v4);
     CONV_STACK(v0);
@@ -804,16 +804,16 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
         l10 = l10 * krTongueRateStep;
     } while (x > 0.001f);
 }
-void BoostFlameSide3(CHudSprite *spr, float y, float v);                                // 0x4A470
+void DrawBoostFlameGlow(CHudSprite *spr, float y, float v);                                // 0x4A470
 
 extern C2DTexture *g_boostGlowTex[20];  // 0x00460770 animated glow textures
 
 static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
-// FUNCTION: 0x0004a470 BoostFlameSide3
+// FUNCTION: 0x0004a470 DrawBoostFlameGlow
 // One coloured strip over the bar, from a little left of it to a little past the fill's end `y`, fading in and out over
 // krGlowFade at both ends (6 points when the strip is shorter than two fades, else 8), with the animated glow texture for the
 // time `v`.
-void BoostFlameSide3(CHudSprite *spr, float y, float v)
+void DrawBoostFlameGlow(CHudSprite *spr, float y, float v)
 {
     // The order of the set-up statements must stay, and so must u in both arms (the compiler joins the two).
     CVec2 uvs[8], pts[8];
@@ -869,7 +869,7 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
     Set2DTexture(g_boostGlowTex[(int)(v * krGlowFrameRate) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }
-void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small);   // 0x4A740
+void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small);   // 0x4A740
 
 // The font's layout, a copy of CFont / CFontGlyph in include/render/eatrax.h: hud/hudwidget.h, included here, has a second,
 // partial CFont.
@@ -910,7 +910,7 @@ static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
     return r;
 }
 
-// Lerp in assembly with its operands named directly, for BoostFlameDrawA: the game reads the first one straight from the
+// Lerp in assembly with its operands named directly, for DrawBoostFlameParticles: the game reads the first one straight from the
 // parameter.
 static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 {
@@ -942,7 +942,7 @@ static __forceinline void ScaleBy(CVec2 &v, const CVec2 &s)
 }
 
 // The sine and cosine that SinCosVecInl returns in x and y. Must be read through functions: read directly, the products in
-// BoostFlameDrawA get their operands in another order (0x4AC44).
+// DrawBoostFlameParticles get their operands in another order (0x4AC44).
 static __forceinline float SinOf(const CVec4 &sc)
 {
     return sc.x;
@@ -957,14 +957,14 @@ static __forceinline void ScaleBy(CVec2 &v, float s)
     v.y *= s;
 }
 
-// FUNCTION: 0x0004a740 BoostFlameDrawA
+// FUNCTION: 0x0004a740 DrawBoostFlameParticles
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
 // params[13] of the life and b -> c over the rest. params: colours a/b/c at +0/+0x10/+0x20, life +0x30,
 // the peak fraction +0x34, sizes a/b/c +0x38/+0x3C/+0x40, gravity +0x44. Particle: spin +0x14, scale +0x18,
 // alpha +0x1C.
-void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
+void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
 {
     float life = params[12];
     float peak = params[13] * life;
@@ -1039,7 +1039,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     float unit = 0.25f;
     const unsigned char *flags = f->m_518;
     bool small = f->m_small;
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if (f->m_500[2] == 0.0f) {
             return;
         }
@@ -1088,17 +1088,17 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
                         frame = 0;
                     }
                 } else {
-                    BoostFlameEdge(spr, level, small, x);
-                    BoostFlameDrawA(&kBurstSmoke.first.x, spr, f->back, 20, f->m_500[5], small);
+                    DrawBoostBarShatter(spr, level, small, x);
+                    DrawBoostFlameParticles(&kBurstSmoke.first.x, spr, f->back, 20, f->m_500[5], small);
                 }
             }
             break;
         }
     }
-    BoostFlameFrame(glow, frame, spr, x);
+    DrawBoostBarTrack(glow, frame, spr, x);
     Set2DStateA(0);
     Set2DMode(1);
-    BoostFlameDrawA(&kFlameSparks.first.x, spr, f->front, 20, f->m_500[0], small);
+    DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_500[0], small);
     if (0.0f < f->m_500[3]) {
         DrawBoostSprite(spr, flags[1], f->m_500[3]);
     }
@@ -1106,10 +1106,10 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         if (y < unit) {
             y = y * 0.875f + unit * 0.125f;
         }
-        BoostFlameSide0(spr, y, f->m_500[0]);
-        BoostFlameSide1(y, f->m_500[0], spr);
-        BoostFlameSide2(spr, f->m_500[4], f->m_500[0], y);
-        BoostFlameSide3(spr, y, f->m_500[0]);
+        DrawBoostFlameBody(spr, y, f->m_500[0]);
+        DrawBoostFlameTiles(y, f->m_500[0], spr);
+        DrawBoostFlameTongues(spr, f->m_500[4], f->m_500[0], y);
+        DrawBoostFlameGlow(spr, y, f->m_500[0]);
     }
     Set2DMode(0);
 }
@@ -1566,7 +1566,7 @@ void CB3HUDBoostBar::Animate(float dt)
             break;
         }
     }
-    flags[0] = g_game.IsShowingReplay() ? 0 : level;
+    flags[0] = g_game.IsCrashMode() ? 0 : level;
     const CRaceProgress *prog = m_ref;
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
         float target = m_flames.m_500[1] * (prog->boostBar.m_fill * invMax);
@@ -1629,7 +1629,7 @@ void CB3HUDBoostBar::Animate(float dt)
     m_flame->pos = m_flamePos + CVec2(shake.x, 0.0f);
 }
 
-extern float g_boostMsgRange;           // 0x003F73D0 (5.0)
+extern float g_nearMissChainTime;           // 0x003F73D0 (5.0)
 
 // InitGlow must be called through this wrapper: called directly from a function with vector locals it gets fewer of its
 // parameters in registers.
@@ -1677,7 +1677,7 @@ update:
         m->m_24 = 0.0f;
     } else if (active) {
         if (idx == 2) {
-            m->m_20 = (1.0f - (m_ref->time - src->y) / g_boostMsgRange) * krLastStarSpinRate * dt + m->m_20;
+            m->m_20 = (1.0f - (m_ref->time - src->y) / g_nearMissChainTime) * krLastStarSpinRate * dt + m->m_20;
             m->m_24 = 1.0f;
         } else {
             m->m_20 = krStarRollRate * dt + m->m_20;
@@ -1845,7 +1845,7 @@ void CB3HUDBoostBar::AttachToSelf()
 }
 
 // The game has one object here: this is a second copy of this file's krRandomIntToUnit (2^-32), for the other files whose inlined
-// random functions read it. It must stay apart: a constant that other files can see costs BoostFlameEdge and Animate their code.
+// random functions read it. It must stay apart: a constant that other files can see costs DrawBoostBarShatter and Animate their code.
 float g_breakerRandScale = 2.32830644e-10f;              // 0x0054f46c
 
 // FUNCTION: 0x0004d990

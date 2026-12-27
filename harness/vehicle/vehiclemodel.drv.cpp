@@ -191,7 +191,7 @@ static CVec4 g_out;
 static int g_ints[4];
 
 // esc10: the CVec4 results are taken in their own helper so HarnessEntry stays unaligned; an aligned HarnessEntry
-// re-homes IsRacerIdFree's EBX id on the stack (R7a/R7d).
+// re-homes IsRoadPlaceFree's EBX id on the stack (R7a/R7d).
 // Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
 void __stdcall Func_18E3E0(CB3PlayerCar *self);   // 0x18E3E0 (ret 4)
 static __declspec(noinline) void Slot5Calls(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id)
@@ -218,7 +218,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
     a->Slot3(0);
     Slot5Calls(a, b, r, id);
     b->Slot3(0);
-    g_sink = IsRacerIdFree(r, id, stamp);
+    g_sink = IsRoadPlaceFree(r, id, stamp);
     a->SetCar(cid);
     a->Slot0();
     SetAIControlled(b, flag);

@@ -1,4 +1,4 @@
-// The extras screen with all cars in a row (CB3MyBurnoutRewardsCarPage). g_feLobby is that row, not a lobby.
+// The extras screen with all cars in a row (CB3MyBurnoutRewardsCarPage). g_carousel is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,31 +67,31 @@ void CB3MyBurnoutRewardsCarPage::Slot0()
         return;
     Func_80FF0();
     int sel = -1;
-    if (g_game.input.MenuUp(0) && g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
-        ((CB3CarouselComponent *)&g_feLobby)->BeginStepBack();
-        sel = g_feLobby.m_selected;
+    if (g_game.input.MenuUp(0) && g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
+        ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
+        sel = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_game.input.MenuDown(0) && ((CB3CarouselComponent *)&g_feLobby)->CanStepForward()) {
-        ((CB3CarouselComponent *)&g_feLobby)->BeginStepForward();
-        sel = g_feLobby.m_selected;
+    if (g_game.input.MenuDown(0) && ((CB3CarouselComponent *)&g_carousel)->CanStepForward()) {
+        ((CB3CarouselComponent *)&g_carousel)->BeginStepForward();
+        sel = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_game.input.MenuLeft(0) && ((CB3CarouselComponent *)&g_feLobby)->CanPageBack()) {
-        ((CB3CarouselComponent *)&g_feLobby)->BeginPageBack();
-        sel = g_feLobby.m_selected;
+    if (g_game.input.MenuLeft(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageBack()) {
+        ((CB3CarouselComponent *)&g_carousel)->BeginPageBack();
+        sel = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_game.input.MenuRight(0) && ((CB3CarouselComponent *)&g_feLobby)->CanPageForward()) {
-        ((CB3CarouselComponent *)&g_feLobby)->BeginPageForward();
-        sel = g_feLobby.m_selected;
+    if (g_game.input.MenuRight(0) && ((CB3CarouselComponent *)&g_carousel)->CanPageForward()) {
+        ((CB3CarouselComponent *)&g_carousel)->BeginPageForward();
+        sel = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
     if (sel < 0)
         return;
-    unsigned __int64 car = g_feLobby.SlotCar(sel);
-    if (car != 0 && ((CB3CarouselComponent *)&g_feLobby)->EntryFlag(sel))
-        g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(sel));
+    unsigned __int64 car = g_carousel.SlotCar(sel);
+    if (car != 0 && ((CB3CarouselComponent *)&g_carousel)->EntryFlag(sel))
+        g_widgetMgr.m_w60C0.SetSelection(car, g_carousel.SlotIndex(sel));
     else
         g_widgetMgr.m_w60C0.SetSelection(0, 0);
 }
@@ -100,13 +100,13 @@ void CB3MyBurnoutRewardsCarPage::Slot0()
 // While the row stands still, shows the selected car's name as the help text (once per change).
 void CB3MyBurnoutRewardsCarPage::Func_80FF0()
 {
-    if (g_feLobby.m_state != 0) {
+    if (g_carousel.m_state != 0) {
         Shown(this) = true;
         return;
     }
     if (Shown(this)) {
         g_widgetMgr.m_w0D08.Release();
-        int car = FindCarIndex(g_feLobby.SlotCar(g_feLobby.m_selected));
+        int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
         int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
         g_fe_46889C.text = g_textBank->strings[textId];
         g_fe_46889C.list.pos = 0;

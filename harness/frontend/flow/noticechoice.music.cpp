@@ -13,7 +13,7 @@ bool         g_music_4AE1DA;
 bool         g_music_4AE1D7;
 int          g_raceCheckFlag;
 static void (*volatile g_raceCheckFp)();
-// 0x17310 stand-in. esc189: the game's IsShowingReplay makes virtual calls, so it ends in an opaque call.
+// 0x17310 stand-in. esc189: the game's IsCrashMode makes virtual calls, so it ends in an opaque call.
 bool         RaceCheck() { if (g_raceCheckFlag) g_raceCheckFp(); return g_raceCheckFlag == 3; }
 
 // 0x153A20 (this in EAX)

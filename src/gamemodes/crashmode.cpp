@@ -80,7 +80,7 @@ static inline T &RawField(void *base, int off)
     return *(T *)((char *)base + off);
 }
 
-static const unsigned __int64 kStateRacePause = 0x94413EA3518C496Cui64;   // app/splitscreenstage.cpp's name
+static const unsigned __int64 kEventFinishedStateId = 0x94413EA3518C496Cui64;   // app/splitscreenstage.cpp's name
 
 // FUNCTION: 0x00025fd0 ?V01@CB3OfflineSingleCrashLogic@@UAE_NXZ
 bool CB3OfflineSingleCrashLogic::V01()
@@ -461,7 +461,7 @@ void CB3OfflineSingleCrashLogic::Func_26C20()
         mode->OnQuit();
 #endif
         Func_61FC0(&g_463C78);
-        g_menuFlow.SetState(kStateRacePause, 0);
+        g_menuFlow.SetState(kEventFinishedStateId, 0);
     }
     if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
         g_graphicsManager.SetSplitViews();

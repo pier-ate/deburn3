@@ -29,7 +29,7 @@
 #include <xtl.h>
 
 // The states of the save flow: the hash of each one's name and its offset in CSaveFlowMasterObject below.
-extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
+extern const CStateEntry g_memCardSlaveStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
 extern const char *g_slotDefaultName;                    // 0x004A1C7C (records.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80
@@ -137,26 +137,26 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
             if (result == SAVESTATE_ERROR) {
                 switch (g_saveDevice.m_error) {
                 case 1:
-                    g_saveFlow.Notify(1, 0);
+                    g_memCardMaster.Notify(1, 0);
                     break;
                 case 2:
-                    g_saveFlow.Notify(3, 0);
+                    g_memCardMaster.Notify(3, 0);
                     break;
                 case 3:
-                    g_saveFlow.Notify(2, 0);
+                    g_memCardMaster.Notify(2, 0);
                     break;
                 case 9:
-                    g_saveFlow.Notify(0, 0);
+                    g_memCardMaster.Notify(0, 0);
                     break;
                 default:
-                    if (g_saveFlow.m_current)
-                        g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 4, 0);
+                    if (g_memCardMaster.m_current)
+                        g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 4, 0);
                     break;
                 }
             }
         } else {
-            if (g_saveFlow.m_current)
-                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0, 0);
+            if (g_memCardMaster.m_current)
+                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 0, 0);
         }
         break;
     }
@@ -197,7 +197,7 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
                 return;
             }
             m_step = 4;
-            g_saveFlow.Notify(5, 0);
+            g_memCardMaster.Notify(5, 0);
             return;
         case 2: {
             int result = g_saveDevice.Poll(0, (DWORD *)&msg);
@@ -205,7 +205,7 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
             case SAVESTATE_ERROR:
                 if (g_saveDevice.m_error == SAVEERR_NOT_FOUND)
                     goto notFound;
-                g_saveFlow.Notify(6, 0);
+                g_memCardMaster.Notify(6, 0);
                 m_step = 0;
                 return;
             case SAVESTATE_IDLE:
@@ -239,14 +239,14 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
                 return;
             if (result == SAVESTATE_ERROR) {
                 if (g_saveDevice.m_error != 9) {
-                    g_saveFlow.Notify(0xA, 0);
+                    g_memCardMaster.Notify(0xA, 0);
                     m_step = 5;
                     return;
                 }
             } else if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 4)) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
@@ -257,14 +257,14 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             if (result == 4)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Write(((SSaveBlock *)g_saveJob.m_60)->data, ((SSaveBlock *)g_saveJob.m_60)->size, 0)) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
@@ -275,14 +275,14 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             if (result == 8)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Close()) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
@@ -293,7 +293,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             if (result == 5)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xA, 0);
+                g_memCardMaster.Notify(0xA, 0);
                 m_step = 5;
                 return;
             }
@@ -304,7 +304,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
                 return;
             g_saveGame.Load(g_saveJob.m_slot);
             g_saveJob.m_00 = g_saveJob.m_slot;
-            g_saveFlow.Notify(0xC, 0);
+            g_memCardMaster.Notify(0xC, 0);
             m_step = 6;
             return;
         }
@@ -321,8 +321,8 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             return;
         }
         if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 2)) {
-            if (g_saveFlow.m_current)
-                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0xA, 0);
+            if (g_memCardMaster.m_current)
+                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 0xA, 0);
             m_step = 5;
             return;
         }
@@ -366,21 +366,21 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
                 return;
             }
             m_step = 6;
-            g_saveFlow.Notify(0x10, 0);
+            g_memCardMaster.Notify(0x10, 0);
             return;
         case 2:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
             if (result == 4)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
+                g_memCardMaster.Notify(0xF, 0);
                 m_step = 5;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Read(((SSaveBlock *)g_saveJob.m_60)->data, ((SSaveBlock *)g_saveJob.m_60)->size, 0)) {
-                g_saveFlow.Notify(0xF, 0);
+                g_memCardMaster.Notify(0xF, 0);
                 m_step = 5;
                 return;
             }
@@ -391,14 +391,14 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             if (result == 7)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
+                g_memCardMaster.Notify(0xF, 0);
                 m_step = 5;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Close()) {
-                g_saveFlow.Notify(0xF, 0);
+                g_memCardMaster.Notify(0xF, 0);
                 m_step = 5;
                 return;
             }
@@ -409,7 +409,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             if (result == 5)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_saveFlow.Notify(0xF, 0);
+                g_memCardMaster.Notify(0xF, 0);
                 m_step = 5;
                 return;
             }
@@ -435,9 +435,9 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// The save flow's master with its six states (g_saveMasterStates above holds their offsets). The other files declare it
+// The save flow's master with its six states (g_memCardSlaveStates above holds their offsets). The other files declare it
 // with a base class, so the names they use are aliases of this object.
-class CSaveFlowMasterObject : public CSaveFlowMaster
+class CSaveFlowMasterObject : public CMemCardSlaveView
 {
 public:
     CNullState m_idle;               // +0x18
@@ -449,5 +449,5 @@ public:
 };
 typedef char CheckSize_CSaveFlowMasterObject[sizeof(CSaveFlowMasterObject) == 0xD0 ? 1 : -1];
 CSaveFlowMasterObject g_saveFlowMasterObject;            // 0x003F9A30
-#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
-#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCSaveFlowMaster@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCMemCardSlaveView@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")

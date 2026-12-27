@@ -114,7 +114,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
 void CB3HUDPos::Update(float dt)
 {
     bool countChanged = false;
-    if (m_shownCount != g_raceState.numHumanRacers)
+    if (m_shownCount != g_raceState.numActiveRacers)
         countChanged = true;
     if (m_useSlot) {
         if (m_shownPos != *(int *)((char *)m_progress + 4))
@@ -159,8 +159,8 @@ void CB3HUDPos::Refresh()
     else
         m_shownPos = m_progress->rank;
     CRaceProgress *progress = m_progress;
-    m_shownCount = g_raceState.numHumanRacers;
-    if (m_flashLead && progress->rank == g_raceState.numHumanRacers) {
+    m_shownCount = g_raceState.numActiveRacers;
+    if (m_flashLead && progress->rank == g_raceState.numActiveRacers) {
         float f = 0.0f;
         float t;
         if (m_leadFlash <= 0.0f) {

@@ -62,7 +62,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
         case 0: {
             if (m_data[0]) {
                 if (g_gameSubMode == 3) {
-                    CgsID event = GetPickedVehicle((const SVehiclePick *)&g_screenMgr.m_s3304);
+                    CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_s3304);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
                     g_fe_463B08 = 0;

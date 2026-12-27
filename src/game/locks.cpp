@@ -32,19 +32,19 @@ const float krLockSecondsPerFrame = 0.033366702f;                       // 1 / 2
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants11(float r) { return r * krLockSecondsPerFrame; }
 
-extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
+extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
-static const CgsID kStateMasterSaving = 0x93D12267C53B0B63ui64;   // "MCMASTSAVING"
-static const CgsID kStateSlaveSaving  = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateSlaveSaving = 0x93D12267C53B0B63ui64;   // "MCMASTSAVING"
+static const CgsID kStateMasterSaving  = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
 
 // FUNCTION: 0x00018b30
 // Hands an in-progress save from the slave flow to the master flow, or starts the slave flow.
 void SwitchSaveFlow()
 {
-    if (CurrentStateId(&g_saveFlow) == kStateSlaveSaving)
-        g_saveFlowMaster.SetState(kStateMasterSaving, 1);
+    if (CurrentStateId(&g_memCardMaster) == kStateMasterSaving)
+        g_memCardSlave.SetState(kStateSlaveSaving, 1);
     else
-        g_saveFlow.SetState(kStateSlaveSaving, 1);
+        g_memCardMaster.SetState(kStateMasterSaving, 1);
 }
 
 // FUNCTION: 0x00018b90

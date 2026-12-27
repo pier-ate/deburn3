@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/screens/carselect.cpp.
 #define SS_R7B
 #define SS_GLOBALS
-#define SS_OWN_WIDGETMGR_STORAGE        // esc527: g_feLobby 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
+#define SS_OWN_WIDGETMGR_STORAGE        // esc527: g_carousel 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
 #define SS_SETTEXT
 #define SS_D4700
 #define SS_PLAY
@@ -52,17 +52,17 @@ int FeLobbyPageTextId(int page)
     return id;
 }
 
-// esc527: the game's g_feLobby (0x5560F0) is the same object as g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0):
+// esc527: the game's g_carousel (0x5560F0) is the same object as g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0):
 // Slot0 0x71AF0 passes 0x5560F0 both as SlotCar's this and as the carousel's. Lay the storage out so
 // the harness sees one address too (grouped sections concatenate in $-suffix order).
-// (b6x) g_feLobby is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
+// (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-typedef char esc527_lobby_fits[sizeof(CFeLobby) <= 0x7640 - 0x61C0 ? 1 : -1];
+typedef char esc527_lobby_fits[sizeof(CCarouselView) <= 0x7640 - 0x61C0 ? 1 : -1];
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };
-void *volatile g_720B0Escape[] = { &g_feLobby, &g_textBank, &g_widgetMgr };
+void *volatile g_720B0Escape[] = { &g_carousel, &g_textBank, &g_widgetMgr };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CFeLobby::SlotCar(int slot)
+unsigned __int64 CCarouselView::SlotCar(int slot)
 {
     g_ssSink[0] = slot;
     g_ssSink[5] <<= (int)this;
@@ -93,7 +93,7 @@ bool CB3CarouselComponent::CanPageForward()
     return ((char *)this)[0x265] != 0 || p[0x244 / 4] > 0;
 }
 // 0xBDF90.
-bool FeLobbyCursorHasVariants() { ASM_OPAQUE(); return g_ssSink[30] > 1; }
+bool CarouselCarHasColours() { ASM_OPAQUE(); return g_ssSink[30] > 1; }
 // 0xCAD90 Release (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
 // esc357: game this=ECX (virtual, called directly); a live instance emits the vtable (ours was EAX).
@@ -144,9 +144,9 @@ void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
 // esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
 // 0x717B0 459->469, 0x71AF0 90->111.
-int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
-// 0xBE140 NextVariant: this=ECX.
-void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
+int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
+// 0xBE140 NextColour: this=ECX.
+void CCarouselView::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
 // esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
 // EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted

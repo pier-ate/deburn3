@@ -873,13 +873,13 @@ static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
 struct SResultTable;
 bool HasResultFor(const SResultTable *table, int player);          // 0x1EB00
 int FindTrackIndex(CgsID id);                                       // 0x158640
-int FindVehicleIndex(CgsID id);                                     // 0x157720
+int FindCrashEventIndex(CgsID id);                                     // 0x157720
 bool NetAllPlayersFinished();                                       // 0xFEEE0
 void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
 extern UTF16 g_minusSign;               // 0x003F7B0C
 extern UTF16 g_3EBDA0[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
-extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
+extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
 #define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
 #define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
 #define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
@@ -1004,7 +1004,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         }
         *found = RecordHeldBy(&track->tables[kind], mode);
     } else {
-        SEventRecords *car = ((SRecords *)&g_progress)->events + FindVehicleIndex(g_44D678);
+        SEventRecords *car = ((SRecords *)&g_progress)->events + FindCrashEventIndex(g_44D678);
         switch (flag) {
         default:                        // must be the first case
             return 0;
@@ -2385,7 +2385,7 @@ void CB3PostEventComponent::Func_E7DB0(float alpha, float scale)
 
 // FUNCTION: 0x000e7e40
 // Fades the whole table with the front end: white, with the fade's progress as alpha.
-void CB3PostEventComponent::SetCameraTarget()
+void CB3PostEventComponent::FadeTable()
 {
     CVec4 c = g_feFade.m_white;
     c.w = g_feFade.m_progress;
@@ -2443,7 +2443,7 @@ void CB3PostEventComponent::Func_E7EA0(float dt)
         break;
     case 3 :
     case 4 :
-        SetCameraTarget();
+        FadeTable();
         break;
     }
 }
@@ -2625,7 +2625,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         if (g_feFade.m_phase != 5)
             return;
     } else {
-        SetCameraTarget();
+        FadeTable();
         return;
     }
     float c;
@@ -2839,7 +2839,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         if (g_feFade.m_phase != 5)
             return;
     } else {
-        SetCameraTarget();
+        FadeTable();
         return;
     }
 
@@ -3074,7 +3074,7 @@ void CB3PostEventComponent::Slot0(int arg)
             if (g_feFade.m_phase == 5)
                 Raw<char>(0x204) = 1;
         } else
-            SetCameraTarget();
+            FadeTable();
     }
 }
 

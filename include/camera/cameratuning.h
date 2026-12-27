@@ -197,7 +197,7 @@ struct CShotPick
     char        pad18[0x60 - 0x18];
     CShotFlags *m_60;           // +0x60
 };
-bool ShotAllowed(CShotPick *p, float *range);                       // 0x163040
+bool GroundRayFilter(CShotPick *p, float *range);                       // 0x163040
 // 0x1AFC90 (this=EDI, segment/callback/range on the stack, ret 0xC): casts the segment
 // through a block's collision tree, calling cb on each candidate to narrow range.
 struct CShotTree
@@ -218,7 +218,7 @@ struct CShotPick2
     char        pad54[0x60 - 0x54];
     CShotFlags *m_60;           // +0x60
 };
-bool ShotAllowed2(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
+bool CameraRayFilter(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
 // 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
 CVec4 TransformVec4(const CMatrix *m, const float *v);
 // 0x162070: a 4x4 matrix product with the constant block at 0x414B00 (2.0); g in EDX,

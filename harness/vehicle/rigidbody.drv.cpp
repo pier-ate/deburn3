@@ -109,7 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
     g_sepSink += Func_109270(g_slot109270);
 }
 
-// 0x1069C0 (callers 0x11148F, 0x1115B0 in CarMgrFind): part=EAX, car=ECX, kind pushed, obj=ESI.
+// 0x1069C0 (callers 0x11148F, 0x1115B0 in AddBodyPart): part=EAX, car=ECX, kind pushed, obj=ESI.
 struct CCarObject;
 struct CMgrObj;
 bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);

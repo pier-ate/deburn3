@@ -100,12 +100,12 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
     return ClampF(d, -1.0f, 1.0f);
 }
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL), as in harness/audio/caralarms.drv.cpp.
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL), as in harness/audio/caralarms.drv.cpp.
 #include "game/raceobj.h"
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game};
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

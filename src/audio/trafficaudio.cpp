@@ -1664,7 +1664,7 @@ void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *
     params.m_volume = volume;
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         params.m_maxDistance = g_k3A2808;
     voice->SetParams(&params);
 }
@@ -1689,7 +1689,7 @@ void CAmbientSlot::UpdateParamsB(float level)
     if (params.m_frequency < 0.5f)
         params.m_frequency = 0.5f;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * params.m_frequency;
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         params.m_maxDistance = g_k3A2808;
     r->voice->SetParams(&params);
 }

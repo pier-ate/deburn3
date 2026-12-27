@@ -36,7 +36,7 @@
 #include "race/flowrecord.h"
 
 // The recorder is the object at racer+0x2480. FxBeginResult starts it at a crash; 0x17AF50 runs each frame while +0x11A is
-// set and appends 0x10-byte records to the 16-entry ring at +0x00, which HudDrawPopupBar 0x4E450 reads through NextEntry.
+// set and appends 0x10-byte records to the 16-entry ring at +0x00, which HudDrawCrashComboLine 0x4E450 reads through NextEntry.
 #include "core/matrix.h"
 #include <string.h>
 #include "score/combo.h"

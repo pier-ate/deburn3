@@ -15,7 +15,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x17310: this in EAX, ret AL.
-bool CB3Game::IsShowingReplay() { g_sink = state; g_fp(); return g_sink != 0; }
+bool CB3Game::IsCrashMode() { g_sink = state; g_fp(); return g_sink != 0; }
 
 // 0x1797F0 (score/boostfx): this in ECX, racer in EAX.
 void CBoostBar::UpdateEffects(CRacer *racer)
@@ -77,7 +77,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_score_002(CCarEntity *car, CR
 }
 
 // ---- the driver of score_001.cpp until q2x (tools/filemerge.py) ----
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the real body's shape (virtual calls).
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): the real body's shape (virtual calls).
 class CReplayRules
 {
 public:

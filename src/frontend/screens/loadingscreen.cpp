@@ -99,7 +99,7 @@ bool CB3LoadingScreenPage::Activate()
     CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     switch (mode) {
     case 0:
-        g_raceMusicId = 0x94413FA75E03E9D1ui64;
+        g_initialMenuState = 0x94413FA75E03E9D1ui64;
         break;
     case 1:
     case 3:

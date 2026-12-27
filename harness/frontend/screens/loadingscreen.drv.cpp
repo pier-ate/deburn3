@@ -77,10 +77,10 @@ void CB3ControllerRemovedComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 void CB3ControllerRemovedComponent::Release() { g_ssClob(); }
 
 // ---- 0x778D0 callees ----
-#define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
+#define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
-// esc312: re-escaped g_raceMusicId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_raceMusicId };
+// esc312: re-escaped g_initialMenuState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape3[] = { &g_feFade.m_black, &g_initialMenuState };
 // 0xCB5F0: the real body, loadingscreen.cb5f0.cpp.
 
 void CB3LoadingScreenPage::Slot1() {}

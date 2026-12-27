@@ -74,7 +74,7 @@ void CB3MyBurnoutRewardsState::ResultMenu(int b)
         ExtrasSlide().Show();
         break;
     case 1:
-        ExtrasCredits().Show();
+        RewardsCarPage().Show();
         break;
     case 2:
         ExtrasMode().Show(2);

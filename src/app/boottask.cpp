@@ -412,7 +412,7 @@ extern SVec4Init g_bootAxisXData;  // 0x003F7F70
 #define g_bootAxisX ((CVec4 &)g_bootAxisXData)
 
 // 0x12FA40 (partdamage.cpp): starts one debris piece at `pos` in the direction `dir`.
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
 
@@ -486,7 +486,7 @@ void CBootTask::Update()
         dir = right * -1.5f;
         dir.y = -0.5f;
         dir.Normalise();
-        SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
+        ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
                          d->m_240 * 30000.0f, 0);
         d->m_230 = true;
@@ -499,7 +499,7 @@ void CBootTask::Update()
         CVec4 dir;
         pos = up * 2.0f;
         dir = up * -1.0f;
-        SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
+        ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
                          d->m_240 * 10000.0f, 0);
         d->m_231 = true;

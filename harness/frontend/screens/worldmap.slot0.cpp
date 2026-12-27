@@ -113,11 +113,11 @@ void __fastcall CB3GlobeComponent::Func_C7C20(int target) { g_s0Sink[42] = targe
 typedef void (__fastcall CB3GlobeComponent::*PFN_S0C7C20)(int);
 PIN_METHOD(CB3GlobeComponent, Func_C7C20, PFN_S0C7C20);  // other units call it too: keeps ECX/EDX
 
-// 0xF1FC0 CB3VSelectComponent::SetFlags: this=ESI (kept), a=AL, b=CL; with a clear, redraws
+// 0xF1FC0 CB3VSelectComponent::StartSlide: this=ESI (kept), a=AL, b=CL; with a clear, redraws
 // every item (calls out in a loop).
 // `this` is used more than the counter after the call, so it takes ESI and the counter EDI (the
 // game saves only EDI).
-void CB3VSelectComponent::SetFlags(bool a, bool b)
+void CB3VSelectComponent::StartSlide(bool a, bool b)
 {
     char *p = (char *)this;
     p[0xD2] = a;

@@ -25,7 +25,7 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 #include "frontend/frontendrequest.h"
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00067d10
 // Screen CB3MyBurnoutAutoSavePage (g_screenMgr+0x2320) while the save system runs; result 1 goes to +0x338.
@@ -37,7 +37,7 @@ void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        UpdateStateMachine(&g_saveFlow);
+        UpdateStateMachine(&g_memCardMaster);
         break;
 
     case FLOW_MSG_RESULT:

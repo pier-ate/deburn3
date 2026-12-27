@@ -1,6 +1,6 @@
 // The two bars under the car on SELECT CAR, TOP SPEED and WEIGHT (g_widgetMgr+0x6428): each has a label, a dark "CarArrow"
 // picture of ten arrows and a white one over it that grows or shrinks to the value of the shown car.
-// CFeLobby::SlotIndex at the top belongs to the list of cars (0x5560F0).
+// CCarouselView::SlotIndex at the top belongs to the list of cars (0x5560F0).
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -75,7 +75,7 @@ inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * k
 
 // FUNCTION: 0x000beb10
 // The colour chosen for entry `slot` of the list of cars.
-int CFeLobby::SlotIndex(int slot)
+int CCarouselView::SlotIndex(int slot)
 {
     if (m_state != 3 && m_state != 4) {
         CFeLobbyRow *e = (CFeLobbyRow *)((char *)this + slot * 12);
@@ -305,10 +305,10 @@ void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_w60C0.m_slotB;
     unsigned char flag;
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        flag = g_feLobby.m_entries[g_feLobby.m_selected + 20].flag;
+    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+        flag = g_carousel.m_entries[g_carousel.m_selected + 20].flag;
     else
-        flag = g_feLobby.m_entries[g_feLobby.m_selected].flag;
+        flag = g_carousel.m_entries[g_carousel.m_selected].flag;
     m_want = (flag == 0);
     if (cur > -1 && g_widgetMgr.m_w60C0.m_a4 != 1) {
         m_target[0] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
@@ -353,7 +353,7 @@ void CB3CarStatsComponent::Update(float dt)
         p[0] = kCursorArrowUV0;
         p[1] = uv;
     }
-    if (g_feLobby.m_state == 0 && m_want != m_shown) {
+    if (g_carousel.m_state == 0 && m_want != m_shown) {
         bool hide;
         if (!m_want || m_3e)
             hide = true;

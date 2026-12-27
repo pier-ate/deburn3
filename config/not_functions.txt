@@ -99,7 +99,7 @@
 0x00041500  after `mulss xmm1, xmm4` (f30f59cc) at 0x414fc, inside 0x41480 (water.cpp)
 0x00042EC0  after `subps xmm1, xmm4` (0f5ccc) at 0x42ebd, inside DrawGlowPool 0x42BC0 (tu_split render_017 is not a TU)
 0x000484A0  after `mov [ebp - 0x34], edx` (8955cc) at 0x4849d, inside 0x48430 (MATCH through 0x485E2)
-0x0004E840  after `mulss xmm1, xmm4` (f30f59cc) at 0x4e83c, inside HudDrawPopupBar 0x4E450
+0x0004E840  after `mulss xmm1, xmm4` (f30f59cc) at 0x4e83c, inside HudDrawCrashComboLine 0x4E450
 0x0006B9C9  case label after `ret 0x10` inside OnMessage 0x6B920: jump table 0x6BBFC + jmp at 0x6bad6
 0x0006BA19  case label after `ret 0x10` inside OnMessage 0x6B920: jump table entries 0x6BBFC/0x6BC00
 0x0006D41E  case label after `ret 0x10` inside OnMessage 0x6D360 (MATCH): jump table entry 0x6D488

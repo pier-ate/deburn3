@@ -6,7 +6,7 @@
 const CgsID  g_events[kNumEvents] = { 9, 10 };
 static const CgsID s_group0[] = { 11 };
 const CgsID *g_eventGroups[kNumEventGroups] = { s_group0 };
-const CgsID  g_vehicleIds[kNumVehicleIds] = { 12 };
+const CgsID  g_crashEventIds[kNumCrashEventIds] = { 12 };
 
 // 0x1582D0: cdecl, id on the stack.
 static void (*volatile g_fp)();

@@ -95,11 +95,11 @@ extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
 
 #define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
-// DetachPart must call CarMgrFind through this wrapper, or BindMgrObj (0x1069C0) changes. 0x123000 has one of its own
+// DetachPart must call AddBodyPart through this wrapper, or BindMgrObj (0x1069C0) changes. 0x123000 has one of its own
 // (CrashFindWheel in playercarrumble.cpp).
 static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
 {
-    return CarMgrFind(&g_carMgr, car, part, 1);
+    return AddBodyPart(&g_carMgr, car, part, 1);
 }
 
 // The sound of the part coming off. DetachPart must call it through this wrapper, or 0x14FE60 changes.
@@ -346,7 +346,7 @@ void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 // FUNCTION: 0x00125790
 // Gives the car six collision planes from the six corner points in ch and the axes in target; `flag` chooses along
 // which diagonal the first quad is split.
-void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
+void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
 {
     CVec4 *v = (CVec4 *)ch;
     CVec4 *t = (CVec4 *)target;
@@ -419,7 +419,7 @@ void CCarView::Func_125AC0()
     if (!m_damage->m_1023 && m_damage->m_1024) {
         m_damage->m_1023 = 1;
         for (int i = 0; i < *m_damage->m_1024; i++) {
-            CCarView *c = CarMgrFind(&g_carMgr, this, i, 2);
+            CCarView *c = AddBodyPart(&g_carMgr, this, i, 2);
             if (!c)
                 break;
             c->Func_106F20();

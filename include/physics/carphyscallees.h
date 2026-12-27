@@ -16,7 +16,7 @@ bool CrashPairPtrsSet(const int *x);
 // ---- src/vehicle/surfaces.cpp ----
 // 0x00114F30: this=EAX, two stack pointers (two stack CVec4 outputs in 0x113960), ret 8.
 // 0x00111CD0: x=EAX, one stack dword, ret 4.          0x00110AF0: two stack dwords, ret 8.
-// 0x001121F0 / 0x00112E70: stack only, ret 4 / ret 8.  0x00115130 CarMgrCall: four stack dwords, ret 0x10.
+// 0x001121F0 / 0x00112E70: stack only, ret 4 / ret 8.  0x00115130 DoCrashBreakerBlast: four stack dwords, ret 0x10.
 // 0x00113960: (world, CSlotContact *) on the stack, ret 8 (vehicle/surfaces.h).
 
 // ---- src/vehicle/playercarrumble.cpp (car = SCarBody / CPlayerCar) ----

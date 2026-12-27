@@ -212,7 +212,7 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
             FLD(int, 0x8c)++;
             // The region letter in the junction's ID: U (US), E (EU) or A (AS). The gotos must stay.
             char name[13];
-            CgsIDToString(g_vehicleIds[j], name);
+            CgsIDToString(g_crashEventIds[j], name);
             switch (i) {
             case 0: if (name[6] == 'U') goto inRegion; break;
             case 1: if (name[6] == 'E') goto inRegion; break;

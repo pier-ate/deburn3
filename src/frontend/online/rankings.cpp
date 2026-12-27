@@ -29,7 +29,7 @@
 #include "net/netsession_min.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
-#include "assets/vehicledb.h"          // FindVehicleIndex
+#include "assets/vehicledb.h"          // FindCrashEventIndex
 #include "camera/tracktables.h"         // FindTrackIndex
 #include "frontend/fetext.h"            // FormatMoney, FormatTime
 #include "cg1/wstring.h"
@@ -411,11 +411,11 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
 extern int g_settingsCaptionIds[5];     // 0x003EB094
 #define g_fe_3EB098 g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
-// FUNCTION: 0x000b0460 OnlineSettingsOpen
+// FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
 // Makes the leaderboard screen the current screen: the 7x5 text slots and the name buffer come from the
 // text heap, the title text and the value column's caption are picked by the board `mode` (0..8), then the first
 // menu is built. `vehicle` is the board's track or crash junction, where it has one.
-bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);
@@ -620,7 +620,7 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B0AC0()
         if (board == 5 || board == 6)
             index = FindTrackIndex(m_key);
         else if (board == 7 || board == 8)
-            index = FindVehicleIndex(m_key);
+            index = FindCrashEventIndex(m_key);
         if (m_page == 0) {
             if (g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1) != 1)
                 m_phase = 3;
@@ -681,7 +681,7 @@ void CB3OnlineRecordsDisplayMenuPage::Func_B0D20()
         if (boardType == 5 || boardType == 6)
             entryIndex = FindTrackIndex(*(CgsID *)((char *)this + 0xEE8));
         else if (boardType == 7 || boardType == 8)
-            entryIndex = FindVehicleIndex(*(CgsID *)((char *)this + 0xEE8));
+            entryIndex = FindCrashEventIndex(*(CgsID *)((char *)this + 0xEE8));
         if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], entryIndex) != 1)
             m_phase = 2;
         else

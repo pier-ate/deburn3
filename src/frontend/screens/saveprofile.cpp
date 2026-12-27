@@ -124,7 +124,7 @@ bool OpenNameEntry(SNameEntryFlow *s)
     g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    StartLoad();
+    StartPreSaveCheck();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
 }
@@ -224,7 +224,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
                 g_widgetMgr.m_w68F0.Release();
             g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
             HideHintWidget();
-            StartLoad();
+            StartPreSaveCheck();
             g_sfx.Func_141480();
             break;
         case 2:
@@ -297,7 +297,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
         close:
             s->sub = 0;
             ShowSaveMessage(s, 0);
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 16:
             goto unit;
@@ -337,7 +337,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
         unit:
             ShowSaveMessage(s, 0);
             s->sub = 0;
-            StartLoad();
+            StartPreSaveCheck();
             g_sfx.Func_141440();
             break;
         case 11:
@@ -351,7 +351,7 @@ void CB3MyBurnoutProfileSavePage::Slot0()
         if (s->sub == 0xD) {
             s->sub = 0;
             ShowSaveMessage(s, 0);
-            StartLoad();
+            StartPreSaveCheck();
         }
         break;
     case 9:
@@ -572,7 +572,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         case 0x32:
             s->sub = 0;
             ShowSaveMessage(s, 0);
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 0x30:
             s->sub = 0;
@@ -581,7 +581,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
             }
             g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
             HideHintWidget();
-            StartLoad();
+            StartPreSaveCheck();
             break;
         }
         break;
@@ -701,7 +701,7 @@ void ScreenFinishLoadStep(SScreenState *s)
         g_widgetMgr.m_w68F0.Release();
     g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     HideHintWidget();
-    StartLoad();
+    StartPreSaveCheck();
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)

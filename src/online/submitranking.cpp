@@ -115,7 +115,7 @@ void CB3OnlineUploadResultsPage::Func_B4B10()
         }
         TagFieldSetNumber(results, 0x428, "RACEEXTRA", 0);
     } else if (g_fe_463B00 != 3) {
-        TagFieldSetNumber(results, 0x428, "CTRACK", FindVehicleIndex(g_tourEvent));
+        TagFieldSetNumber(results, 0x428, "CTRACK", FindCrashEventIndex(g_tourEvent));
         if (g_fe_463B00 == 2) {
             TagFieldSetNumber(results, 0x428, "CD", *(int *)((char *)this + 0x50));
             TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));

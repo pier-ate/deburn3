@@ -542,7 +542,7 @@ void Func_C8A60(int newState, CB3HeadingComponent *heading)
     }
 }
 
-// The sound of a medal. Must stay a wrapper: direct calls from SetArrow and FeTitleSetStyle change the registers of
+// The sound of a medal. Must stay a wrapper: direct calls from ShowMedal and FeTitleSetStyle change the registers of
 // FindSound (0x1C9E50).
 static __forceinline void HeadingMedalCue(int medal)
 {
@@ -551,7 +551,7 @@ static __forceinline void HeadingMedalCue(int medal)
 
 // FUNCTION: 0x000c8bf0
 // Shows the medal `dir` (0-2; 3 = none) in a heading opened with style 3, and changes the title to the text `value`.
-void CB3HeadingComponent::SetArrow(int dir, int value)
+void CB3HeadingComponent::ShowMedal(int dir, int value)
 {
     if (m_active && Raw<signed char>(0x26) == 3) {
         if (dir < 0)

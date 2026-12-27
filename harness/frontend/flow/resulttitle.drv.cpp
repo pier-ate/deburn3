@@ -22,7 +22,7 @@ CFrontEndRequest g_frontEndRequest;
 void *volatile g_escape[] = { &g_game, &g_frontEndRequest };
 
 // 0x17310: this=EAX, returns al.
-bool CB3Game::IsShowingReplay() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
+bool CB3Game::IsCrashMode() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
 // 0x76010: this=ESI.
 bool CB3EventFinishedPage::Activate()
 {

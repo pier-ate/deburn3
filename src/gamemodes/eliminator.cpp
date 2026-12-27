@@ -77,7 +77,7 @@ struct CRacerVtView
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?V02@CB3OfflineLapEliminatorLogic@@UAEXXZ
-// Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numHumanRacers counts all that still
+// Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
 // race), that racer has won (state 3, result 5), and the result is copied to +0x16D0. Then the shared 0x26D30.
 void CB3OfflineLapEliminatorLogic::V02()
 {
@@ -89,7 +89,7 @@ void CB3OfflineLapEliminatorLogic::V02()
             ((CRacerVtView *)racer)->Slot8(false);
         }
     }
-    if (g_raceState.numHumanRacers == 1) {
+    if (g_raceState.numActiveRacers == 1) {
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
             if (RawField<int>(racer, 0x134C) != 2)
@@ -191,9 +191,9 @@ void CB3OfflineLapEliminatorLogic::Func_24F10(CRacer *finisher)
     *(int *)((char *)finisher + 0x16C8) = 0;
     if (wasZero != true) {
         if (wasZero)
-            g_raceState.numHumanRacers++;
+            g_raceState.numActiveRacers++;
         else
-            g_raceState.numHumanRacers--;
+            g_raceState.numActiveRacers--;
     }
     int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
@@ -207,7 +207,7 @@ void CB3OfflineLapEliminatorLogic::Func_24F10(CRacer *finisher)
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
         if (other && *((char *)other + 0x19A8) && other != finisher) {
-            int place = 5 - g_raceState.numHumanRacers;
+            int place = 5 - g_raceState.numActiveRacers;
             if (place >= 0 && place < 4)
                 ((CScoreCombo *)((char *)other + 0x11F4))->Post(0x89 + place, 0, -1, false);
         }

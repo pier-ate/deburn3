@@ -87,8 +87,8 @@ typedef char CheckSize_CStateMachine[sizeof(CStateMachine) == 0x18 ? 1 : -1];
 
 // Inline functions used by the game modules.
 
-// The id of a flow's current state (0x6D6123044330FCCF when there is none). Must stay inline: StartLoad and
-// StartDelete expand it, others call its copy at 0x182E0 (savegame.cpp).
+// The id of a flow's current state (0x6D6123044330FCCF when there is none). Must stay inline: StartPreSaveCheck and
+// StartLoad expand it, others call its copy at 0x182E0 (savegame.cpp).
 inline CgsID CurrentStateId(const CStateMachine *sm)
 {
     if (sm->m_current == 0)

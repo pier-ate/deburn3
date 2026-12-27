@@ -7,10 +7,10 @@
 #include "profile/calculateddata.h"
 
 #include "core/defs.h"                // CgsID
-#include "assets/vehicledb.h"           // g_vehicleIds: the id of each entry (0x0039D870)
+#include "assets/vehicledb.h"           // g_crashEventIds: the id of each entry (0x0039D870)
 
-// The unlockables are the vehicle slots: one id per entry in g_vehicleIds.
-enum { kNumUnlockables = kNumVehicleIds };
+// The unlockables are the vehicle slots: one id per entry in g_crashEventIds.
+enum { kNumUnlockables = kNumCrashEventIds };
 
 // Which entries are open: g_calculatedData.m_crashUnlocked (profile/calculateddata.h).
 // 0x004D1FD8: the front end's random generator.
@@ -24,6 +24,6 @@ inline bool IsLocked(int index)
     return g_calculatedData.m_crashUnlocked[index] == 0;
 }
 
-CgsID PickRandomUnlocked();             // 0x0008D630 (8 callers, no arguments, u64 in EDX:EAX)
+CgsID PickRandomCrashEvent();             // 0x0008D630 (8 callers, no arguments, u64 in EDX:EAX)
 
 #endif

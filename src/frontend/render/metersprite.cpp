@@ -40,11 +40,11 @@ struct SFeMeterCtx
     signed char rows;           // +0x0C (sprite +0x2C)
 };
 
-// FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@
+// FUNCTION: 0x000fa4e0 ?SetupMedalPile@CFeSpriteSetup@@
 // Sets up a meter sprite 66 wide and 11 high per segment; the segment count is the average of
 // the four values (+5) / 6, stored with the four values in the bytes at +0x28..+0x2C.
 // They must be written through the meter's own structure.
-void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
+void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
 {
     SFeMeterCtx *ctx = (SFeMeterCtx *)&invSize;
     int n = (a + b + c + d + 5) / 6;

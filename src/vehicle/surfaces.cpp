@@ -854,10 +854,10 @@ struct CMgrView
 typedef char CheckSize_CMgrObj[sizeof(CMgrObj) == 0x4E0 ? 1 : -1];
 typedef char CheckOff_CMgrView[offsetof(CMgrView, used) == 0xE9C98 && offsetof(CMgrView, objs) == 0xD3380 ? 1 : -1];
 
-// FUNCTION: 0x00111340 CarMgrFind
+// FUNCTION: 0x00111340 AddBodyPart
 // Binds a free object of the table to 'car' (the first clear bit of the in-use mask), or when all 64 are taken
 // takes over the one with the highest score; returns the object (0 if none), with its entity slot (kind 7) set up.
-CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
+CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
 {
     CMgrView *m = (CMgrView *) mgr;
     CMgrObj *obj;
@@ -1078,7 +1078,7 @@ void CCarView::Func_112170(bool hit, CCarDamageView *damage, char *player)
 
 // FUNCTION: 0x00111680
 // Frees the entity slot of a traffic car: the last slot is moved into the hole and its owner re-pointed.
-void RestartDriver(void *mgr, CB3TrafficVehicle *car)
+void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
 {
     CEntityTable *table = (CEntityTable *)mgr;
     int index = ((char *)car->m_16c - (char *)table - 0x70) / (int)sizeof(CEntitySlot);
@@ -1303,7 +1303,7 @@ static __forceinline bool SlotIsRacer(const CEntitySlot *s)
 // FUNCTION: 0x00113890
 // A car touches a crash prop (slot b): when their boxes meet, a racer gets it scored, and if 0x114730 takes the hit the
 // contact response 0x113960 runs.
-void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
+void __stdcall CarPropResponse(void *world, CSlotContact *pair)
 {
     CONV_STACK(pair);
     CCarObject *objA = pair->a->obj;
@@ -1312,7 +1312,7 @@ void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
     void *hullB = *(void **)((char *)slots[1] + 8);
     if (CrashedPairHulls(slots[1], objA, hullB, hullA)) {
         if (SlotIsRacer(pair->a))
-            ScoreTakedownEvent(&objA->racer->progress);
+            HandlePropHit(&objA->racer->progress);
         if (Func_114730(world, pair->b)) {
             if (pair->a->type < 8) {
                 SContactWorld w = { world };
@@ -1448,7 +1448,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
             float mph = Abs(rel.Dot(res->normal) * 2.2369363f);
             float speed = mph, limit;
             res->depth = (((TrafAt<float>(car, 0x1F0) * 2.0f) * mph) * g_carTrafficDepthScale) * 0.5f;
-            if (g_game.IsShowingReplay()) {
+            if (g_game.IsCrashMode()) {
                 speed = rel.Length() * 2.2369363f;
                 limit = TrafAt<float>(car, 0x1534) * g_carTrafficCrashMphRep;
             } else {
@@ -2274,7 +2274,7 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 #undef CAR
 }
 
-// Func_114910 must call ReleaseCar (0x1A3970) through this helper, or that function and RestartDriver (0x111680) change.
+// Func_114910 must call ReleaseCar (0x1A3970) through this helper, or that function and RemoveTrafficVehicle (0x111680) change.
 static __forceinline void SlotReleaseCar(COldCarView *old) { g_trafficSystem.ReleaseCar((CB3TrafficVehicle *)old, true); }
 
 // FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z
@@ -2492,7 +2492,7 @@ void CSlotContact::Func_114F30(CVec4 *vecA, CVec4 *vecB)
 }
 #pragma inline_depth()
 
-// ---- 0x00115130 CarMgrCall: the shock wave of a crashing car --------------------------------------------------
+// ---- 0x00115130 DoCrashBreakerBlast: the shock wave of a crashing car --------------------------------------------------
 #include "core/random.h"
 #include "audio/sound3d.h"
 #include "camera/cartables.h"
@@ -2564,7 +2564,7 @@ extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
 
 // One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
-// d (the push direction) and rv (the random offset) must be CarMgrCall's own locals.
+// d (the push direction) and rv (the random offset) must be DoCrashBreakerBlast's own locals.
 static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
 {
     CVec4 pos = o->m_matrix->row[3];
@@ -2601,7 +2601,7 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
     }
 }
 
-// CarMgrCall must call 0x111750 through this helper.
+// DoCrashBreakerBlast must call 0x111750 through this helper.
 inline void BlastHitCar(SBlastCar *car, CCarMgr *mgr, CB3TrafficVehicle *drv)
 {
     Func_111750(mgr, (CRacer *)drv, (CRacer *)car, 1);
@@ -2623,11 +2623,11 @@ static __forceinline float BlastForceOf(CgsID id)
     return g_blastTable[i].force;
 }
 
-// FUNCTION: 0x00115130 CarMgrCall
+// FUNCTION: 0x00115130 DoCrashBreakerBlast
 // The shock wave of a crash: crashes nearby traffic and pushes the crashed cars, manager objects and crash-pool objects
 // around the car; the four nearest racers' wrecks also get a part target. Every local here must stay as it is (also
 // `dist` in the traffic loop): any edit above the two pool loops can change their code.
-void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, bool wide, bool narrow)
+void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, bool narrow)
 {
     SMgrBlast *mgr = (SMgrBlast *)mgrIn;
     CVec4 myPos = ((SBlastCar *)carIn)->Matrix().row[3];
@@ -2808,7 +2808,7 @@ static __forceinline void SwapSlots(CSlotContact *c)
 }
 
 // 0x0012FA40 (partdamage.cpp): applies one hit to a car's parts.
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
@@ -2840,7 +2840,7 @@ static __forceinline void CarHit112170(CCarView *car, bool replay, CCarDamageVie
 
 static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
 {
-    HandleCrashedPair(world, pair);
+    CarPropResponse(world, pair);
 }
 
 #pragma inline_depth(1)
@@ -2892,7 +2892,7 @@ void CSlotContact::Func_111CD0(void *world)
         return;
     if (!*((char *)a->obj + 0x210) || !*((char *)b->obj + 0x210))
         return;
-    bool replay = g_game.IsShowingReplay();
+    bool replay = g_game.IsCrashMode();
     bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
@@ -2916,7 +2916,7 @@ void CSlotContact::Func_111CD0(void *world)
     }
     if (scoreHeat)
         heat = *(float *)((char *)dmgA + 0x370);
-    SpawnDebrisPiece(dmgA, cval, (char *)dmgA + 0x300, carA, def, owner, a->type, 0, &point, &dir, depth, 0);
+    ImpactVehicleDeform(dmgA, cval, (char *)dmgA + 0x300, carA, def, owner, a->type, 0, &point, &dir, depth, 0);
     if (scoreHeat) {
         fA = *(float *)((char *)dmgA + 0x370) - heat;
         if (fA < 0.0f)
@@ -2938,7 +2938,7 @@ void CSlotContact::Func_111CD0(void *world)
     }
     if (scoreHeat)
         heat = *(float *)((char *)dmgB + 0x370);
-    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, def, owner, b->type, 0, &point, &-dir, depth, 0);
+    ImpactVehicleDeform(dmgB, cval, (char *)dmgB + 0x300, carB, def, owner, b->type, 0, &point, &-dir, depth, 0);
     if (scoreHeat) {
         fB = *(float *)((char *)dmgB + 0x370) - heat;
         if (fB < 0.0f)
@@ -2959,7 +2959,7 @@ void CSlotContact::Func_111CD0(void *world)
 struct CCarDamageView;
 struct CCarView;
 struct CCarDef;
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);     // 0x12FA40
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
@@ -3092,7 +3092,7 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
             float spin = *(float *)(car + 0x194);
             int kind = DebrisKind(*(int *)(racer + 0x1920));
             char *fx = *(char **)(car + 0xCC4);
-            SpawnDebrisPiece((CCarDamageView *)fx, 0xC, fx + 0x300, (CCarView *)car, *(CCarDef **)(car + 0xCC0),
+            ImpactVehicleDeform((CCarDamageView *)fx, 0xC, fx + 0x300, (CCarView *)car, *(CCarDef **)(car + 0xCC0),
                              *(CgsID *)(racer + 0x1970), kind, 1,
                              (const CVec4 *)(car + 0x160), (const CVec4 *)(car + 0x170), spin, 0);
             (*(char **)(car + 0xCC4))[0x344] = 1;

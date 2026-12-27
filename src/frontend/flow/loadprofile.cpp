@@ -28,7 +28,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/newprofile.h"
 #include "game/savegame.h"
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/textbank.h"
 #include "core/conv.h"
 
@@ -40,7 +40,7 @@ void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/choicebox.cp
 // FUNCTION: 0x00068980 ?OnMessage@CB3MyBurnoutProfileLoadState@@UAEXHHHH@Z
 // Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
 // profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
-// of the save system (SaveMenuKey); 0x30 in the screen's state 2 changes the message and calls StartDelete (0x18790).
+// of the save system (SaveMenuKey); 0x30 in the screen's state 2 changes the message and calls StartLoad (0x18790).
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {
@@ -72,7 +72,7 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
                 if (*((char *)&g_widgetMgr.m_w0D80 + 0xA))
                     g_widgetMgr.m_w0D80.Release();
                 *(int *)((char *)&g_screenMgr.m_s17D8 + 4) = 1;
-                StartDelete();
+                StartLoad();
                 break;
             }
             case 3: case 6: case 7:
@@ -91,10 +91,10 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
         }
         break;
     case STATEMSG_UPDATE:
-        UpdateStateMachine(&g_saveFlow);
+        UpdateStateMachine(&g_memCardMaster);
         break;
     case FLOW_MSG_ENTER:
-        FeDeleteScreenStart(&g_screenMgr.m_s17D8);
+        PrepareProfileLoadPage(&g_screenMgr.m_s17D8);
         break;
     }
 }

@@ -118,7 +118,7 @@ bool CBoostBar::Reset()
     m_10 = 0.0f;
     m_flame = 0.0f;
     m_20 = 0.0f;
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         m_30 = 2;
     return true;
 }
@@ -161,7 +161,7 @@ void CBoostBar::Update(CRacer *racer)
 // replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
 void CBoostBar::Add(float amount)
 {
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     amount = (m_bonus + m_multiplier) * amount;
     CB3StageLogic *mode;

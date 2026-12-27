@@ -30,10 +30,10 @@
 const float krBoostIconTexels      = 64.0f;
 const float krBoostIconLines       = 64.0f;
 const float krBoostMiddle          = 0.45f;
-const unsigned char kBoostPolys[4][5] = { { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 } };
+const unsigned char kDPadPolys[4][5] = { { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 } };
 const float krBoostPulsesPerSecond = 2.0f;
 
-const CVec2 kBoostIconSize(krBoostIconTexels, krBoostIconLines);        // 0x003FCF30
+const CVec2 kDPadIconSize(krBoostIconTexels, krBoostIconLines);        // 0x003FCF30
 const float krIconU0 = (krBoostIconTexels + 1.0f) / (krBoostIconTexels * 2.0f); // 0x0054F6D4 0.507812
 const float krBoostIconU1 = (krBoostIconTexels * 2.0f - 1.0f) / (krBoostIconTexels * 2.0f); // 0x0054F678 0.992188
 const float krBoostIconV0 = 1.0f / (krBoostIconLines * 2.0f);           // 0x0054F664 0.0078125
@@ -44,7 +44,7 @@ const CVec2 kBoostUV[7] = {                                             // 0x005
     CVec2(krBoostIconU1, krBoostIconV1), CVec2(krIconU0, krBoostIconV1), CVec2(krBoostIconU1, krBoostIconV1),
 };
 
-// The icon's vertices as fractions of the sprite size (the polygons, kBoostPolys: vertex count, then up to four vertex indices).
+// The icon's vertices as fractions of the sprite size (the polygons, kDPadPolys: vertex count, then up to four vertex indices).
 static CVec2 s_boostVerts[7] =          // 0x003FCF38
 {
     CVec2(0.0f, 0.0f), CVec2(0.5f, 0.0f), CVec2(1.0f, 0.0f), CVec2(0.5f, 0.45f),     // 0.45f must stay a number: krBoostMiddle would make this start-up code
@@ -57,7 +57,7 @@ static CVec4F s_boostGlow(0.8f, 0.7f, 0.6f, 1.0f);                  // 0x003FCF8
 // FUNCTION: 0x0004fca0
 // First the four arrows, brighter the further the player steers that way, then once more mirrored in the texture for the glow
 // of the lit ones. One `colour` and one `k` for both loops must stay.
-void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
+void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 {
     CVec2 pos[4][4];
     CVec2 uv[4][4];
@@ -86,14 +86,14 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     int k;
     for (k = 0; k < 4; k++) {
         // The last uses of [k] in this body must stay in this order (rows, polygon, fade): it decides the code at the end.
-        int n = kBoostPolys[k][0];
+        int n = kDPadPolys[k][0];
         CVec2 *corners = pos[k];
         CVec2 *p = corners;
         CVec2 *uvs = uv[k];
         CVec2 *q = uvs;
         int j = n;
         do {
-            unsigned at = kBoostPolys[k][j] * sizeof(CVec2);   // must stay a byte offset into both tables
+            unsigned at = kDPadPolys[k][j] * sizeof(CVec2);   // must stay a byte offset into both tables
             *p++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(verts) + at);
             *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(kBoostUV) + at);
         } while (--j);
@@ -108,7 +108,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     for (k = 0; k < 4; k++) {
         if (fade[k] > 0.01f) {
             const CVec2 *corners = pos[k];
-            int n = kBoostPolys[k][0];
+            int n = kDPadPolys[k][0];
             CVec2 *uvs = uv[k];             // must stay a local, for the order of the last uses as above
             CVec2 *q = uvs;
             int j = n;

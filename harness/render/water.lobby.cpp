@@ -17,7 +17,7 @@ static volatile float g_lbF;
 __declspec(noinline) void BeginEffectPass() { g_lbFp(); }
 __declspec(noinline) void EndEffectPass() { g_lbFp(); g_lbSink = 1; }
 // 0x32580: mode in EBX.
-void DrawEffectStrip(int mode)
+void DrawSkyDome(int mode)
 {
     __asm { xor esi, esi }
     __asm { xor edi, edi }

@@ -533,7 +533,7 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
         *(pOut)++ = '=';                            \
     }
 
-// ONLY-MATCHING: the same copying of the name as a function, for SetNumber and SetFlags; SetToken, SetHex and SetCrypt must
+// ONLY-MATCHING: the same copying of the name as a function, for SetNumber and StartSlide; SetToken, SetHex and SetCrypt must
 // use the macro.
 static __inline char *TagFieldPutName(char *pOut, char *pRecord, const char *pName)
 {

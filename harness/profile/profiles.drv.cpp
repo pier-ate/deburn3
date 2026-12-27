@@ -48,9 +48,9 @@ void CSaveJob::Init()
     m_64 = 0;
 }
 
-// The real state-machine base (0x1B4170-0x1B42E0): Notify is a real call, g_saveFlow its object.
+// The real state-machine base (0x1B4170-0x1B42E0): Notify is a real call, g_memCardMaster its object.
 #include "../../src/cg1/fs/statemachine.cpp"
-CStateMachine g_saveFlow;
+CStateMachine g_memCardMaster;
 void CStateMachine::Update() {}
 // 0x1B45E0 stand-in: this and name on the stack, ret 8.
 BOOL CSaveDevice::FindSave(const char *name)
@@ -85,7 +85,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     *outSize = r;                   // compiled only, never run (Poll(1, 0) would write through null)
     return r;
 }
-void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };
+void *volatile g_flowEscape[] = { &g_memCardMaster, &g_saveDevice };
 
 #include "profiles_save.inc"
 CB3MCSlaveSavingState g_vt_3AADF4;         // keeps the vtable (slot 0 = 0x22040) alive

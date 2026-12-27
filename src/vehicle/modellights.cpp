@@ -66,7 +66,7 @@ static __forceinline void UpdateFx1(CModelFx1 *fx, int player)
 // updates the model's effects.
 void CVehicleModelSet::UpdateLights(int player)
 {
-    bool replay = g_game.IsShowingReplay();
+    bool replay = g_game.IsCrashMode();
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
     if (g_game.current->mode) {
@@ -84,7 +84,7 @@ void CVehicleModelSet::UpdateLights(int player)
     if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
         lastLap = true;
     if (kLightBrake & flags) {
-        if (p.lap < 0 || (g_game.IsShowingReplay() && !RacerNoAwards(racer))) {
+        if (p.lap < 0 || (g_game.IsCrashMode() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumBrakeLights(); i++) {
                 CVec4 colour;
                 colour.x = 0.5f;

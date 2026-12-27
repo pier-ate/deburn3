@@ -213,7 +213,7 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         CDebugArrow *lines = &arrow;
         lines->Set(red, p, d, h1, h2);
         BeginDebugDraw();
-        BindShadowTexture(0);
+        BindDrawTexture(0);
         DrawDebugLines(dbg->m_matrix, lines->v, 6);
         ResetAlphaBlend();
     }

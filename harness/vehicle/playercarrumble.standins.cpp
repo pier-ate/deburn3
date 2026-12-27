@@ -146,8 +146,8 @@ bool CVehicle::Func_1049A0(void *racer)
 typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
-bool CB3Game::IsShowingReplay()
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
+bool CB3Game::IsCrashMode()
 {
     g_s += (int)this;
     g_clob(0);

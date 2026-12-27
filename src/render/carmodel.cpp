@@ -152,7 +152,7 @@ static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsM
 }
 
 // The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =
-// 0x734FA8), as CarMgrCall (vehicle/surfaces.cpp) walks it.
+// 0x734FA8), as DoCrashBreakerBlast (vehicle/surfaces.cpp) walks it.
 struct SPartOwner { char pad000[0xCC4]; void *m_damage; };      // +0xCC4: the block the part came from
 struct SPartPoolEntry
 {

@@ -95,7 +95,7 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 // FUNCTION: 0x0007e0d0
 // Opens the LOAD PROFILE screen (called with g_screenMgr.m_s17D8 from 0x68980): makes it current and
 // opens its widgets, in state 0 (asks first) or 1 (g_game+0x2D09C set: looks for the profiles at once).
-bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
+bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -128,7 +128,7 @@ bool FeDeleteScreenStart(CB3MyBurnoutProfileLoadPage *screen)
     g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    StartDelete();
+    StartLoad();
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
@@ -147,7 +147,7 @@ static __forceinline void FeLoadProfileBusy(int &state)
     g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    StartDelete();
+    StartLoad();
 }
 
 // Leaves the LOAD PROFILE screen forward (result r) with the start sound.

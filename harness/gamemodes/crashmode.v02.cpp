@@ -26,7 +26,7 @@ void CMusicPlayer::SetModeOol(int mode)
     g_fpV();
 }
 // 0x23DE0: no arguments.
-void UpdateCarParts() { ALIGN_NEED(); g_fpV(); g_sinkV = 3; }
+void UpdateCarDamage() { ALIGN_NEED(); g_fpV(); g_sinkV = 3; }
 // 0x1935F0: progress=EAX (an aligned frame in the original).
 void ScoreUpdate(CRaceProgress *progress)
 {

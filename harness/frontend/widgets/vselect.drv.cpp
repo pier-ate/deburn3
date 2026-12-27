@@ -126,7 +126,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *
     CB3VSelectComponent *m = &g_w558;
     m->SetupDefault(list, items, w);
     m->SetItemDisabled(idx, b);
-    m->SetFlags(b, !b);
+    m->StartSlide(b, !b);
     m->Release();
     BarCallerA(t);
     BarCallerB(t);

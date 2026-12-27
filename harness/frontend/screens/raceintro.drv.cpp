@@ -13,18 +13,18 @@
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
 #include "frontend/fescreen.h"
-// 0x157720 FindVehicleIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
+// 0x157720 FindCrashEventIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
 // out-of-line copy). esc674: screen_standins.h's SS_FINDVEHICLE model (xor of the id halves + LEAF_CLOBBER) kept
 // 0x722C0 at 13 (EAX/ECX/EDX roles around the call) while it matched in the whole-program link.
-extern const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };
-int FindVehicleIndex(CgsID id)
+extern const CgsID g_crashEventIds[kNumCrashEventIds] = { 1 };
+int FindCrashEventIndex(CgsID id)
 {
-    for (int i = 0; i < kNumVehicleIds; i++)
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++)
+        if (g_crashEventIds[i] == id)
             return i;
     return -1;
 }
-PIN_FUNC(FindVehicleIndex);
+PIN_FUNC(FindCrashEventIndex);
 
 volatile int g_drvSink;
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes

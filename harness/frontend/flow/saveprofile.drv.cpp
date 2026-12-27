@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/flow/saveprofile.cpp (0x68D00 CB3MyBurnoutProfileSaveState::OnMessage).
-// Shaped like CB3MyBurnoutProfileLoadState's driver (same g_saveFlow update, SetState and Release callees).
+// Shaped like CB3MyBurnoutProfileLoadState's driver (same g_memCardMaster update, SetState and Release callees).
 #include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
@@ -16,7 +16,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" char g_saveFlowStorage[0x18];
 char g_saveFlowStorage[0x18];
-#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=_g_saveFlowStorage")
 extern "C" char g_widgetMgrStorage[0x8000];
 char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

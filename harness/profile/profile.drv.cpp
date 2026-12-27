@@ -24,7 +24,7 @@ float FloorF(float x);
 CgsID __stdcall FindVehicleIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SelectEventOrVehicle(int level, SProfileRecord *record);
-// esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
+// esc103: FindEvent 0x157E60 and FindCrashEventIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
 CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
 void *volatile harness_escape_esc103[] = { g_esc103EventIds, g_esc103VehicleIds };
@@ -44,14 +44,14 @@ int FindEvent(CgsID id)
     return -1;
 }
 void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
-int FindVehicleIndex(CgsID id)
+int FindCrashEventIndex(CgsID id)
 {
-    for (int i = 0; i < kNumVehicleIds; i++)
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++)
+        if (g_crashEventIds[i] == id)
             return i;
     return -1;
 }
-PIN_FUNC(FindVehicleIndex);
+PIN_FUNC(FindCrashEventIndex);
 int Func_1E050();
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trackOpenCount
@@ -171,7 +171,7 @@ int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
 extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 10, 7, 9, 14, 6, 7, 14 }; // 0x0039FBB0
 extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
-extern const CgsID g_vehicleIds[kNumVehicleIds] = { 3 };
+extern const CgsID g_crashEventIds[kNumCrashEventIds] = { 3 };
 extern const signed char g_eventRank[73] = {     // 0x0039E2F8
     0, 1, 1, 1, 2, 3, 2, 3, 2, 3, 5, 5, 6, 7, 6, 7, 7, 8, 8, 8, 7, 8, 9, 11, 11, 12, 13, 13, 14, 12, 13, 14, 15, 14, 15,
     15, 16, 18, 18, 20, 21, 21, 22, 19, 19, 20, 22, 21, 22, 23, 22, 23, 23, 24, 26, 26, 27, 27, 28, 28, 29, 29, 31, 30,

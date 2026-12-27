@@ -29,7 +29,7 @@ void *volatile harness_escape_pcrCallees[] = { &g_trackAudio };
 CVec4F g_debrisScaleA(1.0f, 4.0f, 1.0f, 0.0f);
 CVec4F g_debrisScaleB(1.0f, 0.0f, 1.0f, 0.0f);
 
-// esc493: a second caller of CVec4::operator*=(const CVec4 &) 0x328B0, shaped as SpawnDebrisPiece's site
+// esc493: a second caller of CVec4::operator*=(const CVec4 &) 0x328B0, shaped as ImpactVehicleDeform's site
 // (0x12FD6D: push 0x40AF40, result unused). With Func_123FD0 as the only caller in this harness the COMDAT
 // copy took its operand in EDX (caller-pop, no realign); the game's copy (7 sites) has it on the stack, ret 4.
 #pragma inline_depth(0)

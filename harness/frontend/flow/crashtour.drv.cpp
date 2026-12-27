@@ -31,7 +31,7 @@ static volatile int g_sink[16];
 CB3Game g_game;
 CFrontEndRequest g_frontEndRequest;
 CGraphicsManager g_graphicsManager;
-void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_raceMusicId, &g_graphicsManager, &g_raceOver, &g_session };
+void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_initialMenuState, &g_graphicsManager, &g_raceOver, &g_session };
 
 int *g_lsBase;
 // 0x2D5B0: this=EDX, stage=EAX.
@@ -54,7 +54,7 @@ void CB3Game::Set2f0(CB3FrontEnd *t)
     }
 }
 // 0x17310: this=EAX, returns al.
-bool CB3Game::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
+bool CB3Game::IsCrashMode() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
 // 0x61E40: this=ESI.
 void CFrontEndRequest::Func_61E40()
 {
@@ -125,7 +125,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 }
 // 0x74640 (picker=EAX, CgsID in EDX:EAX). Ours takes the picker in ECX (tried: real body, noinline real body).
 static volatile CgsID g_sinkId;
-CgsID GetPickedVehicle(const SVehiclePick *picker)
+CgsID GetPickedCrashEvent(const SCrashEventPick *picker)
 {
     int index = picker->m_index;
     W4A_NEEDS_ALIGNED();
@@ -134,7 +134,7 @@ CgsID GetPickedVehicle(const SVehiclePick *picker)
     return g_sinkId;
 }
 // 0x8D630: no arguments, u64 in EDX:EAX.
-CgsID PickRandomUnlocked()
+CgsID PickRandomCrashEvent()
 {
     g_clob();
     return g_sinkId;

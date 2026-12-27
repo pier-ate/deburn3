@@ -52,12 +52,12 @@ __declspec(noinline) void FlowPickNext()
 
 // The load-confirm flow state's check byte and the screen state at g_screenMgr+0x3174+4.
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
-extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
+extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short kFeBlankText[];             // 0x0038E8A8 (screens/autosave.cpp)
-static const CgsID kFlowSaveIdle   = 0x93CB4D00AA95607Fui64;    // g_saveFlow
-static const CgsID kFlowMasterIdle = 0x93D12267889D607Fui64;    // g_saveFlowMaster
+static const CgsID kFlowMasterIdle   = 0x93CB4D00AA95607Fui64;    // g_memCardMaster
+static const CgsID kFlowSlaveIdle = 0x93D12267889D607Fui64;    // g_memCardSlave
 #define g_flowSaveScr g_screenMgr.m_s3174
 #define g_flowSaveScrState (*(int *)((char *)&g_flowSaveScr + 4))   // 0x0055C508
 
@@ -82,8 +82,8 @@ static __forceinline void OpenSaveFlows()
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
-    g_saveFlow.SetState(kFlowSaveIdle, 0);
-    g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
+    g_memCardMaster.SetState(kFlowMasterIdle, 0);
+    g_memCardSlave.SetState(kFlowSlaveIdle, 0);
 }
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
@@ -188,7 +188,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         return;
 
     case STATEMSG_UPDATE:
-        UpdateStateMachine(&g_saveFlow);
+        UpdateStateMachine(&g_memCardMaster);
         return;
 
     case STATEMSG_ENTER:

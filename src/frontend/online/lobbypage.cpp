@@ -2616,7 +2616,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
                 id = 0x4E9;
             p = WStrNCat(p, 0x100, g_textBank->strings[id]);
         } else {
-            int id = FindVehicleIndex(InfoId(info.m_eventLo, info.m_eventHi));
+            int id = FindCrashEventIndex(InfoId(info.m_eventLo, info.m_eventHi));
             if (id >= 0)
                 id += 0x5AD;
             else

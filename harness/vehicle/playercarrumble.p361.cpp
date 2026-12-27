@@ -1,4 +1,4 @@
-// p361_vehi stand-ins for 0x118410 (UpdatePlayerControls): callees living in other TUs.
+// p361_vehi stand-ins for 0x118410 (GetCrashingDrivingControls): callees living in other TUs.
 #define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon

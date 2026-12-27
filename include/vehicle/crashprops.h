@@ -38,7 +38,7 @@ struct CEntityTable;
 // 0x10E550 (index=EAX, table base=EDX): sets the 0x3C-byte record's float at +0x130 to -1, then calls 0x114D10.
 struct CCrashRecord { float f[0x3C / 4]; };
 struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
-void ClearRecordSpeed(int index, CCrashRecords *records);
+void StopRaceCarCrashing(int index, CCrashRecords *records);
 
 
 // The part-state block a vehicle points to at +0xCC4 (CVehicle::m_partState): a target position, its

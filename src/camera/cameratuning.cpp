@@ -52,7 +52,7 @@
 
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
 
-int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
+int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
 extern int g_replayCameraBase;          // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
@@ -366,7 +366,7 @@ static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
         int count = ((const int *)rec)[-2];     // the record count stands in the 8 bytes in front of the records
         CgsID id;
         if (mode == 3) {
-            sprintf(name, "%012d", FindVehicleIndex(g_tourEvent) + 1);
+            sprintf(name, "%012d", FindCrashEventIndex(g_tourEvent) + 1);
             id = CgsIDFromString(name);
         } else if (mode == 1) {
             id = g_tourEvent;
@@ -571,7 +571,7 @@ bool Func_162440(const CVec4 &pos, int slot)
 // FUNCTION: 0x001629a0
 // Hit filter of PlaceAt's rays: takes the hit's distance unless the surface is of a kind that cameras see through, and allows
 // some depth to surfaces with the flags 0x800 and 0x400. Always goes on to the next surface.
-bool ShotAllowed2(CShotPick2 *p, float *range)
+bool CameraRayFilter(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_60->m_flags;
     unsigned type = flags & 0xFF;
@@ -700,7 +700,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
         seg[0] = Vec4Add(seg[1], m.row[2] * depth);
         SStreamBlock *block = ws->ReadyB(slot);
         if (block)
-            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))ShotAllowed2, &range);
+            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))CameraRayFilter, &range);
     }
     if (range != 1.0f) {
         float t = (1.0f - range) * depth;
@@ -718,7 +718,7 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
 {
     CShotSubjectEye *e = (CShotSubjectEye *)s;
     CShotLiveEye *live = e->m_live;
-    if (!g_game.IsShowingReplay() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
+    if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
         CKeyObj *o = e->m_key;
         unsigned short idx = o->m_18C8;
         CKeyHandle *h = (CKeyHandle *)o->m_18C4;
@@ -769,7 +769,7 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
 // FUNCTION: 0x00163040
 // Hit filter of SnapToGround: keeps the height difference (range[1]) of the nearest surface that a camera can stand on and
 // that is flat enough. range[0] is the camera's height.
-bool ShotAllowed(CShotPick *p, float *range)
+bool GroundRayFilter(CShotPick *p, float *range)
 {
     unsigned short flags = p->m_60->m_flags;
     unsigned type = flags & 0xFF;
@@ -790,7 +790,7 @@ bool ShotAllowed(CShotPick *p, float *range)
 
 // FUNCTION: 0x001630d0
 // Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
-// block holding it, taking the nearest hit ShotAllowed accepts; y moves by that distance.
+// block holding it, taking the nearest hit GroundRayFilter accepts; y moves by that distance.
 // Must stay: FLT_MAX as g_k3B172C (0x3B172C), not a literal, and the stream indexed in each call.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
 {
@@ -808,7 +808,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        ((CShotTree *)block->m_A0)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
     if (best != g_k3B172C)
@@ -834,7 +834,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
-        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        ((CShotTree *)block->m_A0)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
     if (best != g_k3B172C)

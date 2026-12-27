@@ -46,7 +46,7 @@
 #include "audio/sfxplayer.h"
 #include "assets/events.h"                  // GetEventTrack, FindTrackIndex
 #include "camera/tracktables.h"             // GetTrackRegion
-#include "frontend/randomunlock.h"          // PickRandomUnlocked
+#include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
 static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&g_screenMgr.m_s3810; }
 
@@ -194,7 +194,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 } else {
                     CgsID track;
                     if (info.m_mode >= 2 && info.m_mode <= 4) {
-                        CgsID ev = PickRandomUnlocked();
+                        CgsID ev = PickRandomCrashEvent();
                         info.m_eventLo = (unsigned)ev;
                         info.m_eventHi = (unsigned)(ev >> 32);
                         track = GetEventTrack(ev);

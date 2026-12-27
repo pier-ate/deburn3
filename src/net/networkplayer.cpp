@@ -1630,7 +1630,7 @@ bool __stdcall Func_101E10(CNetPlayer *p)
     int hits = 0;
     if (g_hudCarCount == 0)
         return true;
-    int cap = g_game.IsShowingReplay() ? 0x18 : 8;
+    int cap = g_game.IsCrashMode() ? 0x18 : 8;
     int players = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
@@ -1805,7 +1805,7 @@ void CNetPlayer::Func_1020A0()
         int count = 0;
         ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)(b + 0x6f8), &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
         CNetRecQueue *msg = (CNetRecQueue *)(b + 0x6f8);
-        int cap = g_game.IsShowingReplay() ? 0x18 : 8;
+        int cap = g_game.IsCrashMode() ? 0x18 : 8;
         int n = g_hudCarCount;
         for (int i = 0; i < n; i++) {
             CFlowCar *fc = g_flowCars[i];
@@ -2124,7 +2124,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         if (tail->m_19) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_13f4 + 0x11f4);
-            if (!g_game.IsShowingReplay() && r->m_130 > 0xd0) {
+            if (!g_game.IsCrashMode() && r->m_130 > 0xd0) {
                 CSnapSession *session = g_session;
                 if ((*(CNetVMode **)((char *)session + 0x1b8))->S16())
                     r->m_134 = Max(0, r->m_134);

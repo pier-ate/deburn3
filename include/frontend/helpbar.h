@@ -26,7 +26,7 @@ public:
     // 0xC9F10: a one-entry help (text=EAX, b=CL, width=XMM0, this on the stack, ret 4).
     void SetHelpOne(const unsigned short *text, bool b, float width);
     // 0xCAE20: this=EAX; takes the edges of the four sprites as the hit rectangle.
-    void UpdateBounds();
+    void SwapAmounts();
     // 0xCA200 (this=ESI, text on the stack, ret 4): the one-line prompt box.
     bool Func_CA200(const unsigned short *text);
     // 0xCA3A0 (this=EBX, two texts on the stack, ret 8): the two-line prompt box (second text optional).

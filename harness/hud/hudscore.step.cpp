@@ -29,7 +29,7 @@ RULES_STORAGE(g_teamRules1)
 #pragma inline_depth()
 
 // 0x17310 (this=EAX, ret AL): CScoreCombo::Post's out-of-line copy asks it.
-bool CB3Game::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
+bool CB3Game::IsCrashMode() { g_stepFp(); return g_stepSink != 0; }
 
 // 0x194380 / 0x194430 (this=ECX, ret XMM0): leaves.
 // esc356 tried: this=ECX via a shift count (SAME) as a sink write (0x57040 1948 -> 1963) or an index read

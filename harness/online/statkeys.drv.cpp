@@ -38,10 +38,10 @@ int FindCarIndex(CgsID id) { int r = (int)id; LEAF_CLOBBER(); return r; }
 // esc372: a read-only FindTrackIndex (the real loop over a track table) was neutral for 0xB4B10 (3: EBX vs EAX
 // for a count read after an unrelated call); kept the old form.
 int FindTrackIndex(CgsID id) { g_statClob(21); return (int)id + 1; }
-int FindVehicleIndex(CgsID id) { int r = (int)id + 2; LEAF_CLOBBER(); return r; }
+int FindCrashEventIndex(CgsID id) { int r = (int)id + 2; LEAF_CLOBBER(); return r; }
 PIN_FUNC(FindCarIndex);
 PIN_FUNC(FindTrackIndex);
-PIN_FUNC(FindVehicleIndex);
+PIN_FUNC(FindCrashEventIndex);
 #include "../frontend/online/messagereply.unicode.cpp"
 // 0x1BD420 CLobbyClient::SubmitRanking: the real body (this=EBX, record=EDI).
 #include "../../src/cg1/online/rankresults.cpp"

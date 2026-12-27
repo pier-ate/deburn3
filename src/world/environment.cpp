@@ -296,11 +296,11 @@ void CEnvironment::ResetLighting()
     *(int *)((char *)this + 0x140) = 0x18;
 }
 #pragma inline_depth()
-void UpdateRacerTint(CEnvironment *env, int racer);
+void UpdateSunByPlace(CEnvironment *env, int racer);
 
 // FUNCTION: 0x00188d70
-// Moves the sky's animation on, and on tracks from A to B turns the sun with the player's place (UpdateRacerTint). The order
-// of UpdateRacerTint's parameters must stay.
+// Moves the sky's animation on, and on tracks from A to B turns the sun with the player's place (UpdateSunByPlace). The order
+// of UpdateSunByPlace's parameters must stay.
 void CEnvironment::Update(float dt)
 {
     float t = EnvField<float>(this, 0x138) * dt + EnvField<float>(this, 0x134) + 1.0f;
@@ -308,7 +308,7 @@ void CEnvironment::Update(float dt)
     bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
-            UpdateRacerTint(this, i);
+            UpdateSunByPlace(this, i);
         *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = EnvField<int>(this, 0xD0 + i * 0x40);
     }
 }
@@ -333,8 +333,8 @@ void CEnvironment::DrawEffect()
         c[3] = t * 2.0f;
         D3DDevice_SetVertexShaderConstant1(0x60, c);
         BeginEffectPass();
-        DrawEffectStrip(0);
-        DrawEffectStrip(1);
+        DrawSkyDome(0);
+        DrawSkyDome(1);
         EndEffectPass();
     }
 }
@@ -375,7 +375,7 @@ void CEnvironment::SpawnFlareB()
 static __forceinline void DrawEffectStripPass(int mode)
 {
     BeginEffectPass();
-    DrawEffectStrip(mode);
+    DrawSkyDome(mode);
     EndEffectPass();
 }
 
@@ -434,9 +434,9 @@ extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0
 // When the sky is on, renders into the effect target a 64x32 2D picture from the
 // sky texture: a time-of-day column, 13 bands whose v follows the sun's radial value (EnvDirToAngle of the
 // current entry's sun direction) and a second column; then restores the saved render target.
-// FUNCTION: 0x001891f0 ?PrepareView@CEnvironment@@QAEXXZ
+// FUNCTION: 0x001891f0 ?RenderBackdropTexture@CEnvironment@@QAEXXZ
 // Must stay: the element pointers cp, up, cl and ul, and `k` declared before u1 and v.
-void CEnvironment::PrepareView()
+void CEnvironment::RenderBackdropTexture()
 {
     C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
     CVec2 origin;
@@ -575,13 +575,13 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
     *radial = r;
     *angle = a;
 }
-void EnvTintUS(const CVec4 *pos, CEnvEntry *entry);
-void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
+void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry);
+void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry);
 void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
 
 // FUNCTION: 0x00189940
 // Sets the direction of the sun for a racer from its place on the track, with the sun keys of the track's region.
-void UpdateRacerTint(CEnvironment *env, int racer)
+void UpdateSunByPlace(CEnvironment *env, int racer)
 {
     CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
     CVec4 pos;
@@ -594,17 +594,17 @@ void UpdateRacerTint(CEnvironment *env, int racer)
         break;
     }
     case REGION_EU:
-        EnvTintEU(&pos, entry);
+        SunByPlaceEU(&pos, entry);
         break;
     case REGION_US:
-        EnvTintUS(&pos, entry);
+        SunByPlaceUS(&pos, entry);
         break;
     }
 }
 
 // FUNCTION: 0x001899d0
 // The sun on the tracks in the USA: areas of the map, and in each one a blend between two sun keys.
-void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
+void SunByPlaceUS(const CVec4 *pos, CEnvEntry *entry)
 {
     float x = pos->x;
     float z = pos->z;
@@ -638,7 +638,7 @@ static inline float EnvIdentity(float v) { return v; }
 
 // FUNCTION: 0x00189a90
 // The same for the tracks in Europe.
-void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
+void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry)
 {
     float x = pos->x;
     float z = pos->z;

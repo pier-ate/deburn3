@@ -30,7 +30,7 @@ public:
     virtual void V05();
     virtual int  GetLapCount();         // slot 6 (+0x18)
 
-    // +0x70: the vehicle's CgsID (passed to FindVehicleIndex by 0x73AE0). Not a CgsID member: an
+    // +0x70: the vehicle's CgsID (passed to FindCrashEventIndex by 0x73AE0). Not a CgsID member: an
     // __int64 would make the class 8-aligned and pad the vptr to 8 bytes, moving every field.
     CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
 
@@ -156,7 +156,7 @@ struct CB3Game
 
     int  Check2d0();
     void Set2f0(CB3FrontEnd *t);
-    bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL)
+    bool IsCrashMode();             // 0x00017310 (this=EAX, ret AL)
     bool Is370();
     bool Is390();
 

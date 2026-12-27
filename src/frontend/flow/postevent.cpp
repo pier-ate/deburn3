@@ -101,7 +101,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     g_menuFlow.SetState(kState_018, 0);
-    g_raceMusicId = 0x94413E09C8514CA1ui64;
+    g_initialMenuState = 0x94413E09C8514CA1ui64;
     if (g_game.mode == 5) {
         g_game.thing = &g_frontEnd;
         g_game.state = 6;
@@ -137,7 +137,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             switch (b) {
             case 11:
                 g_menuFlow.SetState(kState_018, 0);
-                g_raceMusicId = 0x94413E09C8514CA1ui64;
+                g_initialMenuState = 0x94413E09C8514CA1ui64;
                 g_game.Set2f0(&g_frontEnd);
                 break;
             case 8:
@@ -171,7 +171,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 FlowStepA(self, b);
                 break;
             case 8:
-                if (g_game.IsShowingReplay() && !g_fe_5A3759) {
+                if (g_game.IsCrashMode() && !g_fe_5A3759) {
                     m_1c = true;
                     FlowEndSequence();
                     return;

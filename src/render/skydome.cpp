@@ -66,7 +66,7 @@ extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buff
 // into the locked vertex buffer, and 1344 indices into the index memory. The angle round the dome gives u, the height v.
 // Must stay: the vertices as one flat array with one running index, the order of the stores, and the sine, the cosine
 // and u written out at each use (the compiler computes them once).
-void BuildEffectDome(int pass)
+void BuildSkyDome(int pass)
 {
     float vRange, k, vLo;                           // vRange: first the high end of v, then the length of v's range (must stay one variable)
     int vbOffset;
@@ -204,7 +204,7 @@ void EndEffectPass()
 // FUNCTION: 0x00032580
 // Draws the sky dome for one pass (mode 1, 4 or 6; 2 and the rest draw nothing), centred on the camera and scaled to
 // 1000 less than the value at +0x670 (probably the far plane).
-void DrawEffectStrip(int mode)
+void DrawSkyDome(int mode)
 {
     if (mode == 2)
         return;

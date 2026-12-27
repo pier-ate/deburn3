@@ -34,8 +34,8 @@ void CScreenFade::Update()
 void ResetEffectStates();
 void ResetEffectStates()       { g_cfSink[2] = 12; g_cfClob(); }
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex) { CONV_STACK(pool); CONV_STACK(tex); g_cfSink[3] = (int)pool + (int)tex; g_cfClob(); }
-void BeginShapeParticles()     { g_cfSink[4] = 14; g_cfClob(); }
-void EndShapeParticles()       { g_cfSink[5] = 15; g_cfClob(); }
+void BeginGlowSprites()     { g_cfSink[4] = 14; g_cfClob(); }
+void EndGlowSprites()       { g_cfSink[5] = 15; g_cfClob(); }
 void BeginSparks()             { g_cfSink[6] = 16; g_cfClob(); }
 void DrawSparks(CSparkPool *pool) { CONV_STACK(pool); g_cfSink[7] = (int)pool; g_cfClob(); }
 void EndSparks()               { g_cfSink[0] = 18; g_cfClob(); }

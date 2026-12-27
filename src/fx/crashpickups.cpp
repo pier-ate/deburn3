@@ -115,7 +115,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 #define ENV_AWARD(racerExpr, level)                                                                 \
     {                                                                                               \
         char *r2 = (racerExpr) + 0x11f4;                                                            \
-        if (!g_game.IsShowingReplay() && *(int *)(r2 + 0x130) > (level)) {                          \
+        if (!g_game.IsCrashMode() && *(int *)(r2 + 0x130) > (level)) {                          \
             SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
             if (mode->V16())                                                                        \
                 *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                \
@@ -357,7 +357,7 @@ void CModelFx1::Update(int player)
     BeginDebugDraw();
     g_debugQuadAlpha = krModelFxAlpha;
     RwXbSetRenderState(0x3D, 0x13);
-    BindShadowTexture(fx->m_texture);
+    BindDrawTexture(fx->m_texture);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();

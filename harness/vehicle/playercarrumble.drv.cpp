@@ -277,10 +277,10 @@ PIN_METHOD(CVehicle, Func_119D60, PFN_v429);
 
 // 0x118410 (caller 0x11BEEC in 0x11BE50: push ebx; call): the car on the stack, ret 4.
 class CCtlCarView;
-void __stdcall UpdatePlayerControls(CCtlCarView *car);
+void __stdcall GetCrashingDrivingControls(CCtlCarView *car);
 extern "C" __declspec(dllexport) void HarnessEntry61(CCtlCarView *car)
 {
-    UpdatePlayerControls(car);
+    GetCrashingDrivingControls(car);
 }
 
 // 0x11BE40: virtual slot 4 of C_vt_003B1160 (no direct callers): pinned.

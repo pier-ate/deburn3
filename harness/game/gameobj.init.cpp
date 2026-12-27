@@ -83,7 +83,7 @@ void FillInvalidIds(int *p)
 
 // 0x62B40: req=EAX.
 #include "common/leafclob.h"
-void ResetMenuSelection(CFrontEndRequest *req) { g_escI = req; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
+void ResetCarSlots(CFrontEndRequest *req) { g_escI = req; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 
 // 0x22F60 (slot 0 of the status table): this=ECX.
 void CB3MemoryManagerXBox::V00() { g_fp(); g_sinkI = *(int *)this; }

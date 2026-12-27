@@ -15,7 +15,7 @@ static void *volatile g_p3Sink;
 DWORD         g_debugVertexShader;      // 0x00460764 (DWORD as shadow.cpp/radialblur.cpp declare it: esc350; esc355)
 CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
-// 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.
+// 0x43BF0 BindDrawTexture (texture in EAX): the real one, from shadow.cpp above.
 
 // 0x43DF0 DrawDebugTriStrip / 0x43EF0 DrawDebugLines (matrix in EAX, vertices and count on the
 // stack, caller-pop): the real ones, from shadow.cpp above (g1: they had other names there).

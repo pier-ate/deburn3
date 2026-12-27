@@ -27,7 +27,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/openprofile.h"
 #include "frontend/newprofile.h"
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 
 #define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
@@ -95,8 +95,8 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
         }
         break;
     case STATEMSG_UPDATE:
-        if (g_saveFlow.m_current)
-            g_saveFlow.m_current->OnMessage(STATEMSG_UPDATE, g_saveFlow.m_context, 0, 0);
+        if (g_memCardMaster.m_current)
+            g_memCardMaster.m_current->OnMessage(STATEMSG_UPDATE, g_memCardMaster.m_context, 0, 0);
         break;
     case FLOW_MSG_ENTER:
         FeProfileScreenStart(screen);

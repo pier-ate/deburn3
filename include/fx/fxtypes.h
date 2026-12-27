@@ -156,7 +156,7 @@ void FxContactsAddAll();
 
 // ---- the Crash Breaker (src/fx/crashcount.cpp) ----
 struct SLaneKey { int lo, hi; };
-#define g_laneKeys IN_OBJECT(g_game, 0x2b268, SLaneKey (*)[128])  // 0x004D2408 (inside g_game)
+#define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, SLaneKey (*)[128])  // 0x004D2408 (inside g_game)
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)
 #define g_breakerIdBase IN_OBJECT(g_world, 0x39200, int (*)[])  // 0x00647C00 (indexed by byte at car+0x176)
 extern float    g_breakerRandScale;     // 0x0054F46C

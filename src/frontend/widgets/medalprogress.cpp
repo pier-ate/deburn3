@@ -179,11 +179,11 @@ void CB3ProgressComponent::BuildPanel()
     }
 }
 
-// Must stay a wrapper: a direct call from LayoutMeters changes the registers of SetupMeter (0xFA4E0).
+// Must stay a wrapper: a direct call from LayoutMeters changes the registers of SetupMedalPile (0xFA4E0).
 static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, const CVec2 *pivot, int a, int b,
                                      int c, int d)
 {
-    s->SetupMeter(anchor, pivot, a, b, c, d);
+    s->SetupMedalPile(anchor, pivot, a, b, c, d);
 }
 
 // FUNCTION: 0x000d2d50

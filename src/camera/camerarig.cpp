@@ -369,7 +369,7 @@ void CCamRig::Refresh()
         }
         m_mat.row[3].y = m_a0.y + r.y;
     } else if (m_mode == 1) {
-        int idx = FindVehicleIndex(g_tourEvent) + 1;
+        int idx = FindCrashEventIndex(g_tourEvent) + 1;
         CVec4 r;
         r.v = KeyPoint(((CRefreshSubj *)v->m_owner)->m_40->m_key, p);
         float d = m_mat.row[3].y - r.y;

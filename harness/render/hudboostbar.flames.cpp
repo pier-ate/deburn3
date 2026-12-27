@@ -1,5 +1,5 @@
 // Stand-ins for the callees of DrawBoostFlames (0x4AE40): its sub-draws 0x48C00..0x4A740, the 2D state
-// setters, IsShowingReplay and the data it reads.
+// setters, IsCrashMode and the data it reads.
 #include "render/boostwidget.h"
 #include "game/raceobj.h"
 #include "cg1/twod.h"
@@ -15,7 +15,7 @@ static float g_fl_fa, g_fl_fb;
 CB3Game g_game;
 void *volatile harness_escape_flames[] = {&g_game};
 int (*volatile g_flReplaySlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)
@@ -42,26 +42,26 @@ C2DTexture *g_boostFlameTex;
 // 0x1C82E0 Set2DMode (mode=ESI)
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 
-// 0x48C00 BoostFlameEdge is real source now (src/render/hudboostbar.cpp); its data and callee follow.
+// 0x48C00 DrawBoostBarShatter is real source now (src/render/hudboostbar.cpp); its data and callee follow.
 // 0x3FCAB0
 
 // 0x1C81C0: tris=EAX, colour=ECX, origin/pts/uvs on the stack (caller-pop)
 // esc676: Draw2DTriangles = the real batch2d.cpp body (r2d6 case file).
-// 0x4A740 BoostFlameDrawA: the real body now (src, p564; all on the stack via CONV_STACK).
-// 0x488A0 BoostFlameFrame is real source now (p554); its data:
+// 0x4A740 DrawBoostFlameParticles: the real body now (src, p564; all on the stack via CONV_STACK).
+// 0x488A0 DrawBoostBarTrack is real source now (p554); its data:
 // 0x54F47C
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf47C
 void *volatile harness_escape_frame[] = { 0  };
-// 0x496E0 BoostFlameSide0 is real source now (p555); its data (0x54F3B0/424/460, rows 0x3AB038, colours 0x3FCAC0/D0):
+// 0x496E0 DrawBoostFlameBody is real source now (p555); its data (0x54F3B0/424/460, rows 0x3AB038, colours 0x3FCAC0/D0):
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf460, g_bf3B0, g_bf424
 void *volatile harness_escape_side0[] = { 0  };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
-// 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
+// 0x49AD0 DrawBoostFlameTiles is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 
 C2DTexture *g_boostTileTex[30];         // 0x004607C8
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf44C, g_bf418, g_bf4B4, g_bf3E4, g_bf450, g_bf3F0
 void *volatile harness_escape_side1[] = { g_boostTileTex };
-// BoostFlameSide3 (0x4A470) is real now (src); its data and its draw call:
+// DrawBoostFlameGlow (0x4A470) is real now (src); its data and its draw call:
 // 0x54F430..0x54F4B8
 C2DTexture *g_boostGlowTex[20];         // 0x00460770
 // 0x003FCB00

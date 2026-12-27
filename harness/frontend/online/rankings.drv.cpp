@@ -81,7 +81,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 static __declspec(noinline) void OpenHelper(int mode, CgsID v)
 {
     ALIGN_PROVIDER();
-    OnlineSettingsOpen(&g_screen, mode, v);
+    PrepareRecordsDisplayPage(&g_screen, mode, v);
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

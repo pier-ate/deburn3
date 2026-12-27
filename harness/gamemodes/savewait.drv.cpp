@@ -5,8 +5,8 @@
 // The real state-machine base (0x1B4170-0x1B42E0) so that Notify can be inlined like in the game.
 #include "../../src/cg1/fs/statemachine.cpp"
 
-CStateMachine g_saveFlow;
-void *volatile harness_escape[] = { &g_saveDevice, &g_saveFlow };
+CStateMachine g_memCardMaster;
+void *volatile harness_escape[] = { &g_saveDevice, &g_memCardMaster };
 
 void CStateMachine::Update() {}
 

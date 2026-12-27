@@ -24,7 +24,7 @@ void *volatile g_l3Escape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_
 // The buffer-full path of CLine3D::Draw (render/shadow.cpp 0x43920 / 0x43BF0 / 0x43B80 and RW's draw 0x1D7D50):
 // D3D state code, opaque here as in harness/app/appstate.drv.cpp (where 0x14090 is a MATCH).
 void BeginDebugDraw() { g_l3Fp(); }
-void BindShadowTexture(void *texture) { g_l3Sink = (int)texture + 7; g_l3Fp(); }
+void BindDrawTexture(void *texture) { g_l3Sink = (int)texture + 7; g_l3Fp(); }
 void ResetAlphaBlend() { g_l3Sink = 6; g_l3Fp(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_l3Sink = mode + b + a + size; g_l3Fp(); }
 PIN_FUNC(RwXbDrawWithState);

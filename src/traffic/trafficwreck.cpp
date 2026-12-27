@@ -39,7 +39,7 @@ const float krTowBreakSq = krTowBreakDistance * krTowBreakDistance;     // 0x005
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants376(float r) { return r * krTowRestLength + r * krFlippedCos + r * krTowSpring + r * krTowDamping; }
 
-// Defined elsewhere: Func_1270D0 0x1270D0 (vehicledamage.cpp), CarMgrCall 0x115130 (surfaces.cpp).
+// Defined elsewhere: Func_1270D0 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (surfaces.cpp).
 
 // The tow hitch record a car points to at +0x13A0 (read by PoolCarUpdate's tow link).
 struct STowHitch
@@ -65,13 +65,13 @@ void CCarView::Func_120800(int arg)
     CVec3A a(0.5f, 1.0f, 0.5f);
     Func_1270D0(a, &dir, 100000.0f);
     Func_1253C0(0);
-    CarMgrCall(&g_carMgr, this, 0, *(bool *)&arg);
+    DoCrashBreakerBlast(&g_carMgr, this, 0, *(bool *)&arg);
 }
 
 // This and the next two change the spin (m_E0, angular momentum) of a truck and its trailer. This one turns the part
 // about the up axis round; the next two turn the parts about the forward and side axes round at half strength.
 // FUNCTION: 0x00120880
-void DampRowVelocity1(CCarView *a, CCarView *b)
+void DampYaw(CCarView *a, CCarView *b)
 {
     float d = a->m_matrix->row[1].Dot(a->m_E0);
     CVec4 t = a->m_matrix->row[1] * d;
@@ -84,7 +84,7 @@ void DampRowVelocity1(CCarView *a, CCarView *b)
 }
 
 // FUNCTION: 0x00120990
-void DampRowVelocity2(CCarView *a, CCarView *b)
+void DampRoll(CCarView *a, CCarView *b)
 {
     float d = a->m_matrix->row[2].Dot(a->m_E0);
     CVec4 t = a->m_matrix->row[2] * d;
@@ -97,7 +97,7 @@ void DampRowVelocity2(CCarView *a, CCarView *b)
 }
 
 // FUNCTION: 0x00120aa0
-void FixSideVelocity(CCarView *a, CCarView *b)
+void DampPitch(CCarView *a, CCarView *b)
 {
     float d = a->m_matrix->row[0].Dot(a->m_E0);
     CVec4 t = a->m_matrix->row[0] * d;
@@ -231,12 +231,12 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         }
         float up = self->m_matrix->row[2].Dot(other->m_matrix->row[2]);
         if (krFlippedCos > up)      // must be read by name (0x0039B3E8)
-            DampRowVelocity1(self, other);
+            DampYaw(self, other);
         if (!towing && -0.5f > up)
             self->ReleaseTowed();
         if (krAlignedCos > self->m_matrix->row[1].Dot(other->m_matrix->row[1])) {
-            FixSideVelocity(self, other);
-            DampRowVelocity2(self, other);
+            DampPitch(self, other);
+            DampRoll(self, other);
         }
         if (LengthSq(diff) > krTowBreakSq)
             self->ReleaseTowed();

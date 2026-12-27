@@ -266,7 +266,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
                 g_widgetMgr.m_w68F0.Release();
             g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
             HideHintWidget();
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 11:                        // "autosave will be disabled" YES: leave without saving
             g_options.autosave = false;
@@ -314,12 +314,12 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
         case 12:
             state = 0;                      // here and in case 13 the state must be set first
             FeProfileMenuSetup(0, this);
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 13:
             state = 0;
             FeProfileMenuSetup(0, this);
-            StartLoad();
+            StartPreSaveCheck();
             break;
         }
         break;
@@ -334,12 +334,12 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
         case 9:
             FeProfileMenuSetup(0, this);
             state = 0;
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 15:
             FeProfileMenuSetup(0, this);
             state = 0;
-            StartLoad();
+            StartPreSaveCheck();
             break;
         case 16:
             FeStartScreenBack(&g_feFade, 3, false);
@@ -350,7 +350,7 @@ void CB3MyBurnoutProfileCreateNewPage::Slot0()
         if (state == 0x10) {
             state = 0;
             FeProfileMenuSetup(0, this);
-            StartLoad();
+            StartPreSaveCheck();
         }
         break;
     case 9:                             // save slots 0..2, written out per slot (constant slot numbers)
@@ -581,7 +581,7 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
             mode = 0;
             state = mode;
             FeProfileMenuSetup(mode, screen);
-            StartLoad();
+            StartPreSaveCheck();
         }
         break;
     case 6:

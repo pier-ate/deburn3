@@ -9,7 +9,7 @@ extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69C0 = 0.9f;
 extern const float g_k3A69C4 = 0.1f;
 
-CgsID CarOwnerId(const CCarEntity *car);
+CgsID VehicleIdOf(const CCarEntity *car);
 volatile CgsID g_sink;
 
 static void (*volatile g_fp)();
@@ -18,7 +18,7 @@ static CCarDamageView *volatile g_sinkP;
 static CVec4 g_pieceVec[2];
 const CVec4 *g_piecePos;
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {
@@ -49,7 +49,7 @@ static __declspec(noinline) void CallPiece(CCarView *car, const CVec3 *a, const 
 extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, const CVec3 *a, const CVec3 *dir, float dist)
 {
     CallPiece((CCarView *)car, a, dir, dist);
-    CgsID id = CarOwnerId(car);
+    CgsID id = VehicleIdOf(car);
     if (id != 0)
         g_sink = id;
 }

@@ -886,7 +886,7 @@ void EntityMgr_DrawDebugBuffer(CB3World *mgr)
 {
     if (Field<bool>(mgr, 0x24D8) && Field<int>(mgr, 0x24C4) > 0) {
         BeginDebugDraw();
-        BindShadowTexture(0);
+        BindDrawTexture(0);
         SetBlendMode(0);
         g_fe_4A1D2B = 0;
         RwXbSetRenderState(0x93, 0);
@@ -1434,7 +1434,7 @@ void EntityMgr_RenderStream(void *task)
     if (Field<char>(&g_graphicsManager, 0x56)
         && !(&g_hudHidden)[Field<int>(task, 0x1C) * 0x27E0]
         && !g_noFrontEndReturn
-        && (!g_game.IsShowingReplay()
+        && (!g_game.IsCrashMode()
             || !Field<ISessionObj *>(g_session, 0x1B8)->Slot41())) {
         Render_Begin();
         CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
@@ -1485,7 +1485,7 @@ static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
     EntityMgr_RenderStreamLit(stream);
 }
 
-// The environment strips drawn after the scene (DrawEffectStrip 0x32580).
+// The environment strips drawn after the scene (DrawSkyDome 0x32580).
 static __forceinline void EnvDrawEffect()
 {
     g_environment.DrawEffect();
@@ -1536,7 +1536,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 
     stream->Link();
     g_environment.m_130 = flag;
-    g_environment.PrepareView();
+    g_environment.RenderBackdropTexture();
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
     // are set, and always ends by restoring the back buffer.
     RenderEnvCube(&g_graphicsManager, &world->racers[flag].pos, flag);
@@ -1584,7 +1584,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
         }
     }
     if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {
-        if (g_game.IsShowingReplay())
+        if (g_game.IsCrashMode())
             ((CRacerTags *)(base + 0x12B260))->Render();
         else
             DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
@@ -1611,7 +1611,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_graphicsManager.m_currentView2 + 0x60))) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        if (!(IsCrashSetup2P(g_session) && g_game.IsShowingReplay() && !Field<CB3StageLogic *>(g_session, 0x1B8)->V41() &&
+        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !Field<CB3StageLogic *>(g_session, 0x1B8)->V41() &&
               (void *)g_session == (void *)&g_tracker)) {
             const float *blur = (const float *)((char *)g_graphicsManager.m_currentView2 + 0x60);
             if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
@@ -1694,7 +1694,7 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
     char *gm = (char *)&g_graphicsManager;
 
     g_environment.m_130 = 0;
-    g_environment.PrepareView();
+    g_environment.RenderBackdropTexture();
     if (cursor >= 0)
         RenderLobbyCube(&g_graphicsManager, &Field<CVec4>(Field<char *>(base, 0x12B7A8 + cursor * 4), 0x40));
     else {

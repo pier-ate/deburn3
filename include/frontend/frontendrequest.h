@@ -16,7 +16,7 @@ struct CFrontEndRequest
     int  m_headingStyle;                // +0x0C 1..3 = the medal, 4 = none
     int  m_resultTextId;                // +0x10 title of the series event screen (0x87AD0)
     int  m_statsTextId;                 // +0x14 title of the prompt screens (0x87B40, 0x87C30)
-    int  m_placeTextId;                 // +0x18 arrow text 0x87DE0 passes to SetArrow
+    int  m_placeTextId;                 // +0x18 arrow text 0x87DE0 passes to ShowMedal
     unsigned m_recordRows;              // +0x1C bits of the record rows shown and submitted (0xE5270 walks 1..0x20)
     unsigned m_statRows;                // +0x20 bits of the rows of this race (0xE6200 walks 1..0x200)
     unsigned m_promptRows;              // +0x24 rows of the prompt list (0x87600 tests 1/2/4/8)

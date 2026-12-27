@@ -199,9 +199,9 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
-// 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8. esc538: two longer-lived locals take
+// 0xC8BF0 ShowMedal: this=EBX, dir/value on the stack, ret 8. esc538: two longer-lived locals take
 // ESI/EDI (as the SetHelp stand-in) so `this` gets EBX as in the real body (was ESI: conv DIFF).
-void CB3HeadingComponent::SetArrow(int dir, int value)
+void CB3HeadingComponent::ShowMedal(int dir, int value)
 {
     ALIGN_NEED();
     CONV_STACK(dir);

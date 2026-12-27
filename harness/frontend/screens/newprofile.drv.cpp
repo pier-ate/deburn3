@@ -49,7 +49,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssSink[7] = (int)dst + (int)fmt;
 }
 void ShowPrompt6Off() { g_ssSink[27]++; g_ssClob(); }
-void StartLoad() { g_ssSink[21]++; g_ssClob(); }
+void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob(); }
 void SwitchSaveFlow() { g_ssSink[28]++; g_ssClob(); }
 void HideHintWidget() { g_ssSink[24]++; g_ssClob(); }
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
@@ -109,8 +109,8 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0x18790 StartDelete: no arguments, calls out.
-void StartDelete() { g_ssSink[26]++; g_ssClob(); }
+// 0x18790 StartLoad: no arguments, calls out.
+void StartLoad() { g_ssSink[26]++; g_ssClob(); }
 
 // ---- m19: CB3MyBurnoutProfileLoadPage::Slot0 0x7E230 ----
 CSaveJob g_saveJob;
@@ -151,7 +151,7 @@ PIN_METHOD(CB3MyBurnoutProfileLoadPage, Slot0, TSlot0_0B0);
 static __declspec(noinline) bool DeleteStart()
 {
     ALIGN_PROVIDER();
-    return FeDeleteScreenStart(&g_screenMgr.m_s17D8);       // mov esi,0x55AB68
+    return PrepareProfileLoadPage(&g_screenMgr.m_s17D8);       // mov esi,0x55AB68
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

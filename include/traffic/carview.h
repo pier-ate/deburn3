@@ -107,10 +107,10 @@ struct CCarView
 // 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);
 // 0x00120AA0 (a=ECX, b=EAX): removes from each car's m_E0 the part along its matrix's first row (x1.5).
-void FixSideVelocity(CCarView *a, CCarView *b);
-// 0x00120880 / 0x00120990 (a=ECX, b=EAX): same as FixSideVelocity for matrix rows 1 (x2.0) and 2 (x1.5).
-void DampRowVelocity1(CCarView *a, CCarView *b);
-void DampRowVelocity2(CCarView *a, CCarView *b);
+void DampPitch(CCarView *a, CCarView *b);
+// 0x00120880 / 0x00120990 (a=ECX, b=EAX): same as DampPitch for matrix rows 1 (x2.0) and 2 (x1.5).
+void DampYaw(CCarView *a, CCarView *b);
+void DampRoll(CCarView *a, CCarView *b);
 
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 // A rigid body with a torque accumulator (+0x80) and a matrix pointer (+0xB8).
@@ -137,9 +137,9 @@ void __fastcall Func_104840(int unused, CPlayerCar *car);
 // 0x001213C0 (car=EDX).
 void ResetForces(CCarView *car);
 // 0x00111340 (surfaces.cpp; same shape, returns the car).
-CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b);
+CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b);
 // 0x00115130 (surfaces.cpp; the manager, then three stack arguments, ret 0x10).
-void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
+void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
 
 // 0x00120EC0 (dst=EAX, src=ECX).
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst);

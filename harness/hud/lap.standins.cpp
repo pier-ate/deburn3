@@ -26,7 +26,7 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVe
 #endif
 
 // 0x4FCA0 lives in src/hud/aftertouchicon.cpp; only its address is used here.
-void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
+void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 { ASM_OPAQUE();
     spr->v = 4.0f;
 }

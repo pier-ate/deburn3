@@ -94,7 +94,7 @@ bool CB3OnlineStage::Start()
     case 24: {
         g_menuFlow.m_state630.m_81 = true;
         g_menuFlow.m_state630.m_82 = true;
-        g_raceMusicId = 0x94413E09C8514CA1ui64;
+        g_initialMenuState = 0x94413E09C8514CA1ui64;
         g_fe_5A3759 = true;
         g_fe_5A375A = false;
         bool noHost = false;

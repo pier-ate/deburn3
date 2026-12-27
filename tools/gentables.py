@@ -34,7 +34,7 @@ XBE = repo_paths.orig("default.xbe")
 # (symbol, va, element count, element kind, output file relative to the repo)
 TABLES = [
     ("g_carIds", 0x39FC90, 67, "u64", "src/camera/carids.inc"),
-    ("g_vehicleIds", 0x39D870, 100, "u64", "src/assets/vehicleids.inc"),
+    ("g_crashEventIds", 0x39D870, 100, "u64", "src/assets/vehicleids.inc"),
     ("g_bonusEvents", 0x39E828, 3, "u64", "src/assets/bonusevents.inc"),   # g2: 0x1585A0 folds [0]
     # g7: int tables that were `extern` only (read through an unresolved zero stand-in in ltcgfull:
     # 0xBFCB0 / 0x71000 `[eax*4 + 0x10000000]`)

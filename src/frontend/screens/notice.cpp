@@ -130,7 +130,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 
 // Slot0 must call StreamReady (0x151D0) through this helper: called directly, CMovieFrame::Create (0x1C9200) below it
 // takes its parameters in other registers.
-static __forceinline bool SaveStreamReady()
+static __forceinline bool VideoStreamReady()
 {
     return g_frontEnd.StreamReady();
 }
@@ -158,7 +158,7 @@ void CB3PlayVideoPage::Slot0()
         if (!s->loaded)
             s->loaded = g_frontEnd.LoadMovie();
         else if (!s->streaming)
-            s->streaming = SaveStreamReady();
+            s->streaming = VideoStreamReady();
         if (s->streaming && s->loaded)
             s->step = 1;
         return;

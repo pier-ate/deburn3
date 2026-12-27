@@ -230,14 +230,14 @@ int FindTrackIndex(CgsID id)            // 0x158640
     return -1;
 }
 PIN_FUNC(FindTrackIndex);
-int FindVehicleIndex(CgsID id)          // 0x157720
+int FindCrashEventIndex(CgsID id)          // 0x157720
 {
     for (int i = 0; i < 100; i++)
         if (g_stubCars[i] == id)
             return i;
     return -1;
 }
-PIN_FUNC(FindVehicleIndex);
+PIN_FUNC(FindCrashEventIndex);
 bool NetAllPlayersFinished()            // 0xFEEE0
 {
     for (int i = 0; i < g_stubNumPlayers; i++)

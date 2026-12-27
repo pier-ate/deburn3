@@ -13,7 +13,7 @@
 
 #include "game/racers.h"
 
-enum EBoostDrain
+enum EDamageType
 {
     BOOSTDRAIN_0, BOOSTDRAIN_1, BOOSTDRAIN_2, BOOSTDRAIN_3,
     BOOSTDRAIN_4, BOOSTDRAIN_5, BOOSTDRAIN_6,                    // scaled by the frame time
@@ -102,7 +102,7 @@ public:
     virtual bool V61();                                             // slot 61 (0x23C10 false; 0x3A98A0: 0x15740)
     virtual int  V62();                                             // slot 62 (+0xF8; group C 0x28310 compares it with the lap count)
     virtual bool Slot63();                                          // 0x23C10 (base: return false)
-    virtual void DrainBoost(CRacer *racer, int unused, int reason); // slot 64, 0x23C20 (base)
+    virtual void DamageRaceCar(CRacer *racer, int unused, int reason); // slot 64, 0x23C20 (base)
     // The online modes' tables end here; the offline modes have two more (CModeSlotsBase, offlinemodes.h).
 
     bool  m_04;                         // +0x04
@@ -253,7 +253,7 @@ public:
     virtual int  Slot13();                              // 0x000156A0: 17 (gameobj)
     virtual void V30(CRacer *racer);                    // 0x28FD0
     virtual void V31(CRacer *racer, int event);         // 0x29780 (ret 8)
-    virtual void DrainBoost(CRacer *racer, int unused, int reason);    // 0x29810
+    virtual void DamageRaceCar(CRacer *racer, int unused, int reason);    // 0x29810
     virtual void V19(CCarEntity *car);                  // 0x28FF0
     virtual int  Slot60(int value);                     // 0x29830
     virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x28E50 (ret 0x10)
@@ -353,7 +353,7 @@ public:
 };
 
 // 0x241A0: refill a racer's boost bar and tell its car (used by the road rage, 0x25623, 0x256DD).
-void RefillBoost(CRacer *racer);
+void ResetCarDamage(CRacer *racer);
 
 // A racer's car, seen through g_racerSlots. It is the CCarEntity: g_racerSlots is the g_playerSlots of
 // vehicle/carentity.h (0x0064B380) under another name.

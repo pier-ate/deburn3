@@ -462,7 +462,7 @@ void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 // The camera's step for this frame. Its caller is 0x167F50.
 void CB3CrashCameraDirector::Update(float dt)
 {
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         if (m_31)
             UpdateReplay(dt);
         else
@@ -945,7 +945,7 @@ int CB3CrashCameraDirector::Func_1666A0(CB3ClusterRig *snap, void *ctl, CB3Child
         f3 = 45.0f;
     } else {
         bool wide = true;
-        if (state < 3 && (g_game.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
+        if (state < 3 && (g_game.IsCrashMode() || !FLOWREC_BYTE(m_record, 0x1048)))
             wide = false;
         if (wide) {
             f1 = 2.5f;

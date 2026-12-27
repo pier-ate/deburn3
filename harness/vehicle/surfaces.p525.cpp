@@ -1,4 +1,4 @@
-// p525_mix: stand-ins and data for the callees of 0x115130 CarMgrCall that no other file in the surfaces harness provides.
+// p525_mix: stand-ins and data for the callees of 0x115130 DoCrashBreakerBlast that no other file in the surfaces harness provides.
 #include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"

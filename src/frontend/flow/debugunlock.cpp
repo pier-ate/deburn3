@@ -25,7 +25,7 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 #include "frontend/frontendrequest.h"
-#include "gamemodes/savestate.h"        // g_saveFlow
+#include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00067d80
 // The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Choices 2 and 3 open the race-award

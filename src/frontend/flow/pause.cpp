@@ -70,9 +70,9 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
         case 11:
             g_frontEndRequest.Func_61E40();
             g_menuFlow.SetState(kState_018, 0);
-            g_raceMusicId = 0x94413E09C8514CA1ui64;
+            g_initialMenuState = 0x94413E09C8514CA1ui64;
             g_game.Set2f0(&g_frontEnd);
-            if (g_game.IsShowingReplay())
+            if (g_game.IsCrashMode())
                 *((char *)&g_graphicsManager + 0x63) = 1;
             break;
         case 0x4C:

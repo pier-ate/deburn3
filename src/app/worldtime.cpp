@@ -119,7 +119,7 @@ bool CB3OnePlayerStage::Start()
     g_hudManager.players[1].rectMin.y = 0.0f;
     g_hudManager.players[1].rectMax.x = 0.0f;
     g_hudManager.players[1].rectMax.y = 0.0f;
-    g_raceMusicId = 0x94413FC035B0F871ui64;
+    g_initialMenuState = 0x94413FC035B0F871ui64;
     g_race2E1F0 = 0;
     return true;
 }

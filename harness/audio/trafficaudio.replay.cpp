@@ -1,10 +1,10 @@
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): stand-in for src/audio/trafficaudio.cpp (0x148820), as in
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): stand-in for src/audio/trafficaudio.cpp (0x148820), as in
 // harness/audio/trackaudio.callees.cpp.
 #include "game/raceobj.h"
 CB3Game g_game;
 void *volatile harness_escape_race14[] = {&g_game};
 int (*volatile g_replayModeSlot14)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

@@ -15,10 +15,10 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
     32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
     61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77 };
-void *volatile g_p19Escape[] = { &g_feLobby, &g_fe_46889C, &g_textBank };
+void *volatile g_p19Escape[] = { &g_carousel, &g_fe_46889C, &g_textBank };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CFeLobby::SlotCar(int slot)
+unsigned __int64 CCarouselView::SlotCar(int slot)
 {
     ALIGN_NEED();
     g_ssSink[0] = slot;
@@ -70,7 +70,7 @@ static void __fastcall EfSink(int a, int b) { g_ssSink[29] = a + b; g_ssClob(); 
 PIN_FUNC(EfSink);
 unsigned char CB3CarouselComponent::EntryFlag(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
-int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
+int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
 // 0x141400 (this=EAX).

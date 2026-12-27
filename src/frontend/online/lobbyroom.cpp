@@ -145,7 +145,7 @@ void CB3OnlineOpenLobbyPage::Slot0()
     case STATE_1:
         Func_A7410();
         return;
-    case STATE_GAMELIST:
+    case STATE_PLAYERLIST:
         Func_A76D0();
         return;
     case STATE_3:
@@ -567,7 +567,7 @@ void CB3OnlineOpenLobbyPage::RestoreState()
         ::Func_A8BA0();
         if (m_state == STATE_MENU)
             ResetMenu();
-        else if (m_state == STATE_GAMELIST)
+        else if (m_state == STATE_PLAYERLIST)
             Func_A8330();
         else if (m_state == STATE_3)
             Func_A84A0();
@@ -582,7 +582,7 @@ void CB3OnlineOpenLobbyPage::LeaveState()
     if (s == STATE_1)
         return;
     if (s != STATE_MENU) {
-        if (s == STATE_GAMELIST) {
+        if (s == STATE_PLAYERLIST) {
             CloseEntryWidgets();
             Func_A80F0();
             return;
@@ -671,7 +671,7 @@ void CB3OnlineOpenLobbyPage::Func_A80F0()
 void CB3OnlineOpenLobbyPage::Func_A8330()
 {
     CVec2 zero(0.0f, 0.0f);
-    m_state = STATE_GAMELIST;
+    m_state = STATE_PLAYERLIST;
     m_scroll = 0;
     CB3TableComponent &box = g_widgetMgr.m_w49D0;
     int root = g_feFade.m_texDict.m_textureId;

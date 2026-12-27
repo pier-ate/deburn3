@@ -1,6 +1,6 @@
-// Shared stand-in: 0x17310 CB3Game::IsShowingReplay with the real body's shape (from score_001's driver).
+// Shared stand-in: 0x17310 CB3Game::IsCrashMode with the real body's shape (from score_001's driver).
 #include "game/raceobj.h"
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the real body's shape (virtual calls).
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): the real body's shape (virtual calls).
 class CReplayRulesSI
 {
 public:
@@ -16,7 +16,7 @@ public:
     virtual int  S36();
     virtual int  S37();
 };
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     if (!current)
         return false;

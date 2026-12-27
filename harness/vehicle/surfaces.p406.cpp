@@ -22,7 +22,7 @@ CB3Game g_game;                            // 0x004A71A0
 void *volatile harness_escape_p406[] = { &g_game, g_trafficCarIds };
 
 // 0x17310 (this=EAX, ret AL).
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)
@@ -47,7 +47,7 @@ inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C; aligned frame.
 static CgsID g_p406id;
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {

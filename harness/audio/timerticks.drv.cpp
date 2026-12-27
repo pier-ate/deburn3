@@ -11,10 +11,10 @@ class CB3StageLogic { public: int pad[4]; };
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_mode4D4BD8};
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the mode is kept in ESI across its
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): the mode is kept in ESI across its
 // virtual calls (as in harness/hud/hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)

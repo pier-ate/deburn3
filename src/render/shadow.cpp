@@ -161,7 +161,7 @@ void ResetAlphaBlend()
 
 // FUNCTION: 0x00043bf0
 // Texture bind: stage 0 samples it, or is switched to the neutral state.
-void BindShadowTexture(void *texture)
+void BindDrawTexture(void *texture)
 {
     if (texture) {
         g_rwBoundTexture = texture;

@@ -48,9 +48,9 @@ struct SWStrArg
     const UTF16 *text;
 };
 
-// g_feLobby 0x5560F0 is g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0), the carousel, under another type. It must be reached
+// g_carousel 0x5560F0 is g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0), the carousel, under another type. It must be reached
 // through the widget manager here.
-#define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
+#define g_carousel (*(CCarouselView *)&g_widgetMgr.m_w61C0)
 
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
 #define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
@@ -67,7 +67,7 @@ static __forceinline int CarShowIndexInClass(const CgsID &id)
 // The same for the car of a carousel slot; the SlotCar call must stand in here.
 static __forceinline int CarShowSlotIndexInClass(int slot)
 {
-    return FeVehicleIndexInClass(g_feLobby.SlotCar(slot), false);
+    return FeVehicleIndexInClass(g_carousel.SlotCar(slot), false);
 }
 static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
@@ -119,7 +119,7 @@ struct CCarShowState
 // The first entry of the list's shown page.
 static __forceinline int CarShowPageBase()
 {
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+    if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
     return g_widgetMgr.m_w61C0.m_count;                         // 0x556338
 }
@@ -190,10 +190,10 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     }
     g_widgetMgr.m_w6428.Open(s->m_owner != 0);
     s->m_pageBase = CarShowPageBase();
-    int sel = g_feLobby.m_selected;
-    CgsID slotCar = g_feLobby.SlotCar(sel);
+    int sel = g_carousel.m_selected;
+    CgsID slotCar = g_carousel.SlotCar(sel);
     if (slotCar != 0) {
-        CarShowSetCar(slotCar, g_feLobby.SlotIndex(sel));
+        CarShowSetCar(slotCar, g_carousel.SlotIndex(sel));
     } else {
         CarShowSetCar(0, 0);
     }
@@ -218,7 +218,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
 }
 
 // Layout of the screen (CB3CarSelectPage) as 0x71AF0 uses it.
-struct SLobbyScreenView
+struct SCarouselScreenView
 {
     char             m_00[8];
     unsigned __int64 slotCar;           // +0x08 the car at the cursor
@@ -239,7 +239,7 @@ struct SLobbyScreenView
 void CB3CarSelectPage::Slot0()
 {
     CONV_ALIGN_NEED();
-    SLobbyScreenView *s = (SLobbyScreenView *)this;
+    SCarouselScreenView *s = (SCarouselScreenView *)this;
     int player = 0;
     if (g_feFade.m_phase != 5)
         return;
@@ -248,9 +248,9 @@ void CB3CarSelectPage::Slot0()
     if (s->player != 0)
         player = -1;
     if (s->canBack && g_game.input.MenuBack((char)player)) {
-        if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
+        if (g_widgetMgr.m_w61C0.EntryFlag(g_carousel.m_selected)) {
             s->page = g_widgetMgr.m_w61C0.m_page;
-            s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
+            s->vehicleIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
         }
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
@@ -271,14 +271,14 @@ void CB3CarSelectPage::Slot0()
     {
         Func_720B0();
         if (g_game.input.MenuAccept((char)s->player)) {
-            s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
-            s->slotIndex = g_feLobby.SlotIndex(g_feLobby.m_selected);
+            s->slotCar = g_carousel.SlotCar(g_carousel.m_selected);
+            s->slotIndex = g_carousel.SlotIndex(g_carousel.m_selected);
             if (s->slotCar != 0) {
-                int sel = g_feLobby.m_selected;
+                int sel = g_carousel.m_selected;
                 if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                     if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                         s->page = g_widgetMgr.m_w61C0.m_page;
-                        s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
+                        s->vehicleIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
                     }
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
@@ -301,34 +301,34 @@ void CB3CarSelectPage::Slot0()
     int moved = -1;
     if (g_game.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
         g_widgetMgr.m_w61C0.BeginStepBack();
-        moved = g_feLobby.m_selected;
+        moved = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
     if (g_game.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
         g_widgetMgr.m_w61C0.BeginStepForward();
-        moved = g_feLobby.m_selected;
+        moved = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
     if (g_game.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
         CarShowPageBack();
-        moved = g_feLobby.m_selected;
+        moved = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
     if (g_game.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
         CarShowPageForward();
-        moved = g_feLobby.m_selected;
+        moved = g_carousel.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_game.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
-        int sel = g_feLobby.m_selected;
-        g_feLobby.NextVariant();
-        g_widgetMgr.m_w60C0.SetSlotFlag(g_feLobby.SlotIndex(sel));
+    if (g_game.input.MenuPressed19((char)s->player) && CarouselCarHasColours()) {
+        int sel = g_carousel.m_selected;
+        g_carousel.NextColour();
+        g_widgetMgr.m_w60C0.SetSlotFlag(g_carousel.SlotIndex(sel));
         g_sfx.Func_142450();
     }
     if (moved >= 0) {
-        unsigned __int64 car = g_feLobby.SlotCar(moved);
+        unsigned __int64 car = g_carousel.SlotCar(moved);
         if (car != 0 && g_widgetMgr.m_w61C0.EntryFlag(moved))
-            g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(moved));
+            g_widgetMgr.m_w60C0.SetSelection(car, g_carousel.SlotIndex(moved));
         else
             g_widgetMgr.m_w60C0.SetSelection(0, 0);
     }
@@ -411,7 +411,7 @@ void CB3CarSelectPage::Func_720B0()
             g_widgetMgr.m_w0D08.Release();
             int sel = g_widgetMgr.m_w61C0.m_pos;
             if (!g_widgetMgr.m_w61C0.EntryFlag(sel)) {
-                int car = FindCarIndex(((CFeLobby *)&g_widgetMgr.m_w61C0)->SlotCar(sel));
+                int car = FindCarIndex(((CCarouselView *)&g_widgetMgr.m_w61C0)->SlotCar(sel));
                 int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
                 g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[textId], 0, krPopupTop);
             } else {
@@ -435,7 +435,7 @@ void CB3CarSelectPage::Func_720B0()
     if (g_widgetMgr.m_w61C0.m_mode == 9 && g_widgetMgr.m_w61C0.m_state == 0 && g_widgetMgr.m_w61C0.m_page > 0)
         flags |= 4;
     unsigned __int64 next = mask;
-    if (FeLobbyCursorHasVariants())
+    if (CarouselCarHasColours())
         next |= 0x4000000;
     else
         next &= ~0x4000000ui64;

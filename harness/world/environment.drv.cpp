@@ -129,7 +129,7 @@ extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const voi
 __declspec(noinline) void BeginEffectPass() { g_fp(); }
 __declspec(noinline) void EndEffectPass() { g_fp(); g_sink = 1; }
 // 0x32580: mode in EBX.
-void DrawEffectStrip(int mode)
+void DrawSkyDome(int mode)
 {
     __asm { xor esi, esi }
     __asm { xor edi, edi }
@@ -176,7 +176,7 @@ static void CallNormalise() { g_normVec.Normalise(); }
 #pragma inline_depth()
 
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
-// ---- 0x1891F0 PrepareView callees and globals ----
+// ---- 0x1891F0 RenderBackdropTexture callees and globals ----
 #include "cg1/twod.h"
 #include "world/worldenv.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
@@ -315,6 +315,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
     *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx
     g_environment.FixupPointers();
     g_environment.SpawnSunFlare();
-    g_environment.PrepareView();            // 0x1AE385: mov eax, 0x60e040
+    g_environment.RenderBackdropTexture();            // 0x1AE385: mov eax, 0x60e040
     EnvDirToAngle(&g_angOut, g_dirIn, &g_radOut);
 }

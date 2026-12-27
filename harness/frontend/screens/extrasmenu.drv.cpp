@@ -47,7 +47,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    ExtrasListOpen((CExtrasList *)&g_screenMgr.m_s1030);    // 0x6930D / 0x69403 (push 0x55A3C0)
+    PrepareExtrasPage((CExtrasList *)&g_screenMgr.m_s1030);    // 0x6930D / 0x69403 (push 0x55A3C0)
     CScreen *s = &g_screen;
     s->Slot0();
 }

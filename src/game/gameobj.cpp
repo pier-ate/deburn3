@@ -550,7 +550,7 @@ void CB3Game::Init()
     g_idBlock[7] = 0;
     g_idBlock[8] = 0;
     g_idBlock[10] = 0;
-    ResetMenuSelection(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
+    ResetCarSlots(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
     textBank = 0;
     headBank = 0;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();
@@ -1308,7 +1308,7 @@ struct CModeSlot36
 
 // FUNCTION: 0x00017310
 // True while the current task shows a replay (game-mode slot 36 = 6, or slot 37 in 3..5).
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     if (!current)
         return false;

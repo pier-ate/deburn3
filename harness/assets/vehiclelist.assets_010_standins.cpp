@@ -3,7 +3,7 @@
 #include "frontend/randomunlock.h"
 #include "common/pin.h"
 
-// g_vehicleIds 0x0039D870: the real table, defined in assets_010.cpp (esc682).
+// g_crashEventIds 0x0039D870: the real table, defined in assets_010.cpp (esc682).
 extern const CgsID g_courseIds[];                // 0x0039DD38
 
 static void (*volatile g_fp)();

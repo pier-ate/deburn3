@@ -50,7 +50,7 @@ static volatile int g_rdN;
 int g_callOut[3];
 void *volatile harness_escape_callout[] = { g_callOut };
 __declspec(noinline) void HarnessCallOut() { g_callOut[0] = g_callOut[1] / g_callOut[2] << (g_callOut[0] & 31); }
-void RestartDriver(void *mgr, CB3TrafficVehicle *car)
+void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
 {
     g_sink = *(int *)mgr;
     HarnessCallOut();
@@ -60,9 +60,9 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     g_sink = ((int *)car)[2];
     g_sink = ((int *)car)[3];
 }
-#define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
+#define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
-void (*volatile g_addfn)(CB3TrafficVehicle *, int, CDriverBatch *) = AddDriverToBatch;
+void (*volatile g_addfn)(CB3TrafficVehicle *, int, CDriverBatch *) = AddStreamUnitToCache;
 int (*volatile g_cmp)(const void *, const void *);
 
 // A CMatrix temporary: its own noinline helper, so HarnessEntry keeps an unaligned frame.
@@ -131,8 +131,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     }
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
     UpdateLaneLink((CPathLanes *)node, side, c);
-    AddDriverToBatch(d, side, (CDriverBatch *)c);
-    g_sink += FindDriverInBatch((const float *)c, (CDriverBatch *)d);
+    AddStreamUnitToCache(d, side, (CDriverBatch *)c);
+    g_sink += FindStreamUnitAt((const float *)c, (CDriverBatch *)d);
     ((CGlowModelRef *)c)->Streak(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_trafficSystem.SetLanesFromData();
     g_sink += node->Init((const CNodeLinks *)d);
     node->AssignLinkCars(side);
-    BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_laneKeys, (const CVec4 *)g_laneValues);
+    BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_trafficVehicleIds, (const CVec4 *)g_laneValues);
     AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);
     AdvanceLink(node, side, (float)idx);

@@ -38,11 +38,11 @@ const float krSaveValue2    = 2.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants10(float r) { return r * krSaveAlmostOne + r * krSaveValue2; }
 
-extern CSaveFlowMaster g_saveFlowMaster;        // 0x003F9A30 (vtable 0x3AAE00)
+extern CMemCardSlaveView g_memCardSlave;        // 0x003F9A30 (vtable 0x3AAE00)
 
 // The state tables of the two owners and the shared clock.
-extern const CStateEntry g_saveFlowStates[];    // 0x003850A8
-extern const CStateEntry g_saveMasterStates[];  // 0x00384F68 (profile/profiles.cpp)
+extern const CStateEntry g_memCardMasterStates[];    // 0x003850A8
+extern const CStateEntry g_memCardSlaveStates[];  // 0x00384F68 (profile/profiles.cpp)
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 
 // The copy of the unlocked tables the loader refreshes (profile/profile).
@@ -54,19 +54,19 @@ extern const CStateEntry g_saveMasterStates[];  // 0x00384F68 (profile/profiles.
 // SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
 // with MergeRecords (0x1F6F0, profile/records.h).
 
-static const CgsID kStateSlaveIdle     = 0x93CB4D008244256Fui64;
-static const CgsID kStateSlaveSaving   = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
-static const CgsID kStateSlaveLoad     = 0x93CB4D00D778FCEFui64;
-static const CgsID kStateSlaveDelete   = 0x93CB4D00BE87CA23ui64;
-static const CgsID kStateSlaveReset    = 0x93CB4D00AA95607Fui64;
-static const CgsID kStateMasterIdle    = 0x93D12267889D607Fui64;
-static const CgsID kStateMasterCancel  = 0x93D12267661960F7ui64;
-static const CgsID kStateMasterCheck   = 0x93D1226778721623ui64;
+static const CgsID kStateMasterBootCheck     = 0x93CB4D008244256Fui64;
+static const CgsID kStateMasterSaving   = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateMasterPreSaveCheck     = 0x93CB4D00D778FCEFui64;
+static const CgsID kStateMasterLoading   = 0x93CB4D00BE87CA23ui64;
+static const CgsID kStateMasterIdle    = 0x93CB4D00AA95607Fui64;
+static const CgsID kStateSlaveIdle    = 0x93D12267889D607Fui64;
+static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
+static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
 // Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
-#define g_saveLoadPending IN_OBJECT(g_saveFlow, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
-#define g_saveLoadResult IN_OBJECT(g_saveFlow, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
-#define g_saveDeleteResult IN_OBJECT(g_saveFlow, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)
+#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
+#define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
+#define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
 // The compiler's own copy of the header inline (include/cg1/statemachine.h).
@@ -202,8 +202,8 @@ bool CSaveGame::VerifySignature(int slot)
 // FUNCTION: 0x00018650 ?Init@CSaveJob@@
 void CSaveJob::Init()
 {
-    static_cast<CSaveFlow &>(g_saveFlow).InitFlow((int)this, g_saveFlowStates, &g_stateClock);
-    g_saveFlowMaster.InitFlow((int)&g_saveFlow, g_saveMasterStates, &g_stateClock);
+    static_cast<CMemCardMasterView &>(g_memCardMaster).InitFlow((int)this, g_memCardMasterStates, &g_stateClock);
+    g_memCardSlave.InitFlow((int)&g_memCardMaster, g_memCardSlaveStates, &g_stateClock);
     m_bytes = 0;
     m_5C = 0;
     m_60 = 0;
@@ -228,34 +228,34 @@ static inline void MarkSlotsEmpty()
 
 // FUNCTION: 0x00018700
 // Start loading: hand over to the master flow if a load is already running.
-void StartLoad()
+void StartPreSaveCheck()
 {
     MarkSlotsEmpty();
-    if (CurrentStateId(&g_saveFlow) == kStateSlaveLoad) {
+    if (CurrentStateId(&g_memCardMaster) == kStateMasterPreSaveCheck) {
         g_saveLoadResult = 0;
         g_saveLoadPending = 1;
-        g_saveFlowMaster.SetState(kStateMasterCancel, 0);
+        g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
-    g_saveFlow.SetState(kStateSlaveLoad, 0);
+    g_memCardMaster.SetState(kStateMasterPreSaveCheck, 0);
 }
 
 // FUNCTION: 0x00018790
-void StartDelete()
+void StartLoad()
 {
     MarkSlotsEmpty();
-    if (CurrentStateId(&g_saveFlow) == kStateSlaveDelete) {
-        g_saveDeleteResult = 0;
-        g_saveFlowMaster.SetState(kStateMasterCancel, 0);
+    if (CurrentStateId(&g_memCardMaster) == kStateMasterLoading) {
+        g_loadRetry = 0;
+        g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
-    g_saveFlow.SetState(kStateSlaveDelete, 0);
+    g_memCardMaster.SetState(kStateMasterLoading, 0);
 }
 
 // FUNCTION: 0x00018810
 void StopSaveFlow()
 {
-    ChangeState(&g_saveFlow, kStateSlaveIdle, 0);
+    ChangeState(&g_memCardMaster, kStateMasterBootCheck, 0);
 }
 
 // FUNCTION: 0x00018880 ?Start@CSaveJob@@
@@ -265,7 +265,7 @@ void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
     m_5C = &m_5C;
     m_60 = &m_current;
     m_slot = slot;
-    ChangeState(&g_saveFlow, kStateSlaveSaving, 1);
+    ChangeState(&g_memCardMaster, kStateMasterSaving, 1);
 }
 
 // FUNCTION: 0x00018910
@@ -287,8 +287,8 @@ void __stdcall LoadGame(int slot, int *loaded)
 // FUNCTION: 0x000189c0
 void ResetSaveFlows()
 {
-    ChangeState(&g_saveFlow, kStateSlaveReset, 0);
-    ChangeState(&g_saveFlowMaster, kStateMasterIdle, 0);
+    ChangeState(&g_memCardMaster, kStateMasterIdle, 0);
+    ChangeState(&g_memCardSlave, kStateSlaveIdle, 0);
     if (g_saveDevice.m_state != 0 && g_saveDevice.m_state != 0xD)
         g_saveDevice.Poll(1, 0);
 }
@@ -296,6 +296,6 @@ void ResetSaveFlows()
 // FUNCTION: 0x00018ac0
 void CheckSaveFlow()
 {
-    ChangeState(&g_saveFlowMaster, kStateMasterCheck, 0);
+    ChangeState(&g_memCardSlave, kStateSlaveFormatting, 0);
 }
 

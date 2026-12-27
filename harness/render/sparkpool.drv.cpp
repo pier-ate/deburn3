@@ -21,7 +21,7 @@ CSparkSet g_set;
 void BeginSparks();
 
 // D3D__DirtyFlags is address-taken in the full program: escaped here, or LTCG hoists the inlined
-// SetTransform's flag load above the rep movsd (same fix as BeginShapeParticles 0x43020).
+// SetTransform's flag load above the rep movsd (same fix as BeginGlowSprites 0x43020).
 extern "C" DWORD D3D__DirtyFlags;
 void *volatile harness_escape_d3d[] = { (void *)&D3D__DirtyFlags };
 

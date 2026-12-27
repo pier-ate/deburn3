@@ -63,26 +63,26 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     pos = p;
     size = *extent;
     colour = g_hudManager.barColour;
-    draw = HudDrawPopupBar;
+    draw = HudDrawCrashComboLine;
 }
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs);   // 0x001C7710
 
-// Must stay a wrapper: a direct call from HudDrawPopupBar changes how WStrFormat takes its arguments.
+// Must stay a wrapper: a direct call from HudDrawCrashComboLine changes how WStrFormat takes its arguments.
 static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CScoreMessage *msg)
 {
     FormatScoreLine(buf, size, index, msg);
 }
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr);
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar
+// FUNCTION: 0x0004e450 HudDrawCrashComboLine
 // Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
 // the colour (white over the bar colour, faded in by the timer). The timer (ctx +0) first scales the newest line
 // in from 1.5x about its centre (t <= 0.5 s), then slides it in from the right (0.5..0.6 s).
-void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
+void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
 {
     CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;
     CVec2 scale;

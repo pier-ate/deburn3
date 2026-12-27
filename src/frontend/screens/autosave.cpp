@@ -137,7 +137,7 @@ struct CAutosaveView
     float m_timer;                      // +8
 };
 
-extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
+extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
 // FUNCTION: 0x00070400 ?Func_70400@CB3AutoSavePage@@QAEXH@Z
 // Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
@@ -208,8 +208,8 @@ void CB3AutoSavePage::Func_70400(int key)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
-            g_saveFlow.SetState(0x93CB4D00AA95607Fui64, 0);
-            g_saveFlowMaster.SetState(0x93D12267889D607Fui64, 0);
+            g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
+            g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
             return;
         }
         case 0x38:
@@ -317,7 +317,7 @@ void CB3AutoSavePage::Func_709E0()
         g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        StartLoad();
+        StartPreSaveCheck();
     } else {
         *(int *)((char *)this + 4) = kStateAsk;
         if (g_widgetMgr.m_w68F0.m_active)
@@ -357,8 +357,8 @@ void CB3AutoSavePage::Slot0()
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
-        g_saveFlow.SetState(0x93CB4D00AA95607Fui64, 0);
-        g_saveFlowMaster.SetState(0x93D12267889D607Fui64, 0);
+        g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
+        g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
         return;
     }
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
@@ -375,7 +375,7 @@ void CB3AutoSavePage::Slot0()
         case 3:
             *step = 2;
             Screen_EnterState707E0(0);
-            StartLoad();
+            StartPreSaveCheck();
             break;
         }
         break;

@@ -32,7 +32,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (msg) {
     case FLOW_MSG_ENTER:
-        if (g_game.IsShowingReplay()) {
+        if (g_game.IsCrashMode()) {
             g_fe_463AF0 = 3;
             g_menuFlow.SetState(kState_018, 0);
         } else {

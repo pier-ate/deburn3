@@ -33,7 +33,7 @@ public:
 void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg);
 
 // 0x0004E450: the pop-up bar's draw callback (address taken by SetPopupBar).
-void HudDrawPopupBar(CHudSprite *spr, void *ctx);
+void HudDrawCrashComboLine(CHudSprite *spr, void *ctx);
 
 // 0x0004E960 (scale=EAX, offset=ECX, text and spr on the stack, caller-pop): lays the glyph quads of `text` (slanted
 // to the sprite's bottom edge) into g_2dCorners/g_2dUVs, five vertices plus a connector per glyph; returns the count.

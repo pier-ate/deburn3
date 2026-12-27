@@ -134,9 +134,9 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
         float dist = d.Length();
         if (*dst > dist) {
             if (t->m_40 == 2)
-                EnvChannelApply(true, this, car, t);
+                ApplyCrashRamp(true, this, car, t);
             else
-                EnvChannelApply(false, this, car, t);
+                ApplyCrashRamp(false, this, car, t);
             g_envSlotValue[i] = ((CEnvTarget *)m_60)->m_40;
             *dst = dist;
         }
@@ -173,7 +173,7 @@ void CModelFx2::Update(int texture)
     BeginDebugDraw();
     g_debugQuadAlpha = krHalfFrame;
     RwXbSetRenderState(0x3D, 0x7F);
-    BindShadowTexture((void *)texture);
+    BindDrawTexture((void *)texture);
     Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);

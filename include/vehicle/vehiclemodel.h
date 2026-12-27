@@ -86,7 +86,7 @@ void ResetModelState(CB3AICar *self);
 
 // 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer carries this id/stamp pair.
 struct CRacer;
-bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp);
+bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp);
 
 // 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): follows the road links from
 // `node` of `seg` (link 1 when `flag` is false, link 0 when set) to the first node that is not blocked and not

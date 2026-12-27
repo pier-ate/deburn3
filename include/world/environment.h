@@ -45,7 +45,7 @@ public:
     void SpawnFlareB();                 // 0x00188F80 (this=EAX)
     void DrawEffect();                  // 0x00188E10 (this=EAX)
     void DrawEffectsAndFlare();         // 0x00189040 (this=ESI)
-    void PrepareView();                 // 0x001891F0 (this=EAX): draws the sky-gradient picture for the view
+    void RenderBackdropTexture();                 // 0x001891F0 (this=EAX): draws the sky-gradient picture for the view
     // 0x001888F0 (this=EBX): per-frame state machine that streams and installs "enviro.dat".
     bool LoadStep();
 };

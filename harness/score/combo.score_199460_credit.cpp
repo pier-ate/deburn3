@@ -15,8 +15,8 @@ void (*volatile g_fpCredit)();
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 extern int g_takedownPoints;
 extern int g_revengePoints;
-extern int g_aftertouchPoints;
-extern int g_takedownSlamPoints;
+extern int g_psycheOutPoints;
+extern int g_aftertouchTakedownPoints;
 extern float g_takedownChainWindowA;
 extern float g_takedownChainWindowB;
 extern int g_takedownChainPoints[10];
@@ -57,5 +57,5 @@ int GetTrackRegion(int index)
     return g_sinkCredit;
 }
 
-void *volatile harness_escape_credit[] = { &g_takedownPoints, &g_revengePoints, &g_aftertouchPoints, &g_takedownSlamPoints,
+void *volatile harness_escape_credit[] = { &g_takedownPoints, &g_revengePoints, &g_psycheOutPoints, &g_aftertouchTakedownPoints,
                                            g_takedownChainPoints, g_worldStreams, &g_trafficSystem, g_trafficDrivers };

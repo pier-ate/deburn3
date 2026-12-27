@@ -218,7 +218,7 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
     if (session->m_isHost) {
         buddy->Destroy();
         AbortLobbyRequest(session);
-        g_raceMusicId = 0x94413E70BF8E74AFui64;
+        g_initialMenuState = 0x94413E70BF8E74AFui64;
         return true;
     }
     if (session->m_30DDA) {

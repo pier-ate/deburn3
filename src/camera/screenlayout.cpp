@@ -58,7 +58,7 @@ extern const unsigned char g_pickReverse[28] = {        // 0x0039FA20 the box op
 
 // FUNCTION: 0x001587e0 ?GetLayoutPointAt@@
 // The header's GetLayoutPoint as an ordinary function, which 0xE0080 needs. The byte offset worked out once must stay.
-// `vehicle` is not read here; 0xE0080 passes its m_isVehicle.
+// `vehicle` is not read here; 0xE0080 passes its m_isCrashJunction.
 CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
 {
     int off = (LayoutBase(layout) + index) << 2;

@@ -1,4 +1,4 @@
-// Stand-ins for the callees of OnlineSettingsOpen (0xB0460), p371_fron. Conventions from convprobe on
+// Stand-ins for the callees of PrepareRecordsDisplayPage (0xB0460), p371_fron. Conventions from convprobe on
 // the original (copies of the shapes in friendslist.act.cpp).
 #include "frontend/online/rankings.h"
 #include "frontend/widgetmgr.h"

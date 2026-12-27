@@ -45,7 +45,7 @@
 #include "audio/sfxplayer.h"
 #include "assets/events.h"                  // GetEventTrack, FindTrackIndex
 #include "camera/tracktables.h"             // GetTrackRegion
-#include "frontend/randomunlock.h"          // PickRandomUnlocked
+#include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 

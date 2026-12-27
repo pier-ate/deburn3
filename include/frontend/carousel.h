@@ -11,7 +11,7 @@ public:
     void Slot0(int arg);                // 0xBD9A0
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
-    // 0xBD5E0 (this=ESI=&g_feLobby, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
+    // 0xBD5E0 (this=ESI=&g_carousel, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
     void Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
     bool Func_BD180(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
@@ -52,7 +52,7 @@ public:
 void __stdcall Func_BE250(CB3CarouselComponent *w);        // 0xBE250 (ret 4)
 void __stdcall Func_BCF50(CB3CarouselComponent *w);        // 0xBCF50 (ret 4)
 void __stdcall Func_BCBA0(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
-bool FeLobbyCursorHasVariants();                    // 0xBDF90
+bool CarouselCarHasColours();                    // 0xBDF90
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked

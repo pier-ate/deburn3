@@ -43,7 +43,7 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
 {
     SetCurrentScreen(this);
 
-    int index = FindVehicleIndex(vehicle);
+    int index = FindCrashEventIndex(vehicle);
     int text;
     if (index >= 0)
         text = index + 0x549;

@@ -124,7 +124,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 }
 
 void DetachNextPart(CRacer *racer);
-void UpdateCarParts();
+void UpdateCarDamage();
 
 // The game's sites (OnV25+0x89, V25+0x89) load the racer from a mode block: mov eax,[edi+0x13f4].
 struct SDetachOwner { char pad[0x13F4]; CRacer *racer; };
@@ -144,7 +144,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_003(SDetachOwner *o
 {
     DetachFromOwner(owner);
     DetachFromOwner2(owner);
-    UpdateCarParts();
+    UpdateCarDamage();
 }
 
 // ---- the driver of gamemodes_004.cpp before the merge (tools/filemerge.py) ----
@@ -160,8 +160,8 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *
     mode->GetQueryValue(0, q, &v);
     g_sink += v;
     // 0x25623 / 0x256DD: racer in EDX.
-    RefillBoost(racer);
-    RefillBoost(racer + 1);
+    ResetCarDamage(racer);
+    ResetCarDamage(racer + 1);
 }
 
 // ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----

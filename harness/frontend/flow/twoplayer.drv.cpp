@@ -36,7 +36,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_fe_467730[];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_frontEndRequest };
+void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_fe_463AFC, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow/noticechoice's: the original has a 16-byte-aligned EBP frame.
@@ -182,7 +182,7 @@ CB3TwoPlayerModeSelectState g_state100;
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
                                 &g_onlineActivePlayer, &g_netComms };
 static volatile CgsID g_sinkId;
-CgsID GetPickedVehicle(const SVehiclePick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
+CgsID GetPickedCrashEvent(const SCrashEventPick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
 CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }
 void CNetComms::SetVoicePort(int port) { g_sink[1] = (int)this; g_sink[5] = port; g_clob(); }
 bool __stdcall NameEntryActivate(void *screen) { CONV_STACK(screen); g_clob(); g_sink[2] = (int)screen; return true; }
@@ -252,7 +252,7 @@ void CB3Game::Set2f0(CB3FrontEnd *t)
     }
 }
 // 0x17310: this=EAX, returns al.
-bool CB3Game::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
+bool CB3Game::IsCrashMode() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
 // 0xCBDC0 CFeListPos::Next: this=EAX (the real body, a leaf).
 bool CFeListPos::Next()
 {

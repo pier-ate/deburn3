@@ -84,7 +84,7 @@ struct CExtrasListView
 };
 // 0x813B0 (this on the stack, ret 4; returns true): CExtrasList::Close in flowscreens.h, which declares
 // it void.
-bool __stdcall ExtrasListOpen(CExtrasList *list);
+bool __stdcall PrepareExtrasPage(CExtrasList *list);
 // 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
 void Func_816D0(int page);
 

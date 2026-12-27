@@ -195,7 +195,7 @@ bool Profile_1B2B0(SProfileUnlocks *dst)
         dst->m_targetMet[i] = false;
     for (int i = 0; i < kNumEvents; i++)
         dst->m_eventUnlocked[i] = 0;
-    for (int i = 0; i < kNumVehicleIds; i++)
+    for (int i = 0; i < kNumCrashEventIds; i++)
         dst->m_crashUnlocked[i] = 0;
     for (int i = 0; i < kNumTrackVariants; i++)
         dst->m_trackOpen[i] = false;
@@ -834,7 +834,7 @@ void Profile_1C1D0(SProfileRecord *record)
 // ---- what ApplyProfile unlocks ----
 
 // An entry of a vehicle-db class (0x40 bytes) as the unlock passes see it. Its info names either an
-// event (FindEvent) or a vehicle (g_vehicleIds); info's own first id is the track variant.
+// event (FindEvent) or a vehicle (g_crashEventIds); info's own first id is the track variant.
 struct SUnlockEntry
 {
     char          pad00[0x1C];
@@ -851,8 +851,8 @@ struct SUnlockInfo { CgsID track; CgsID id; };  // CVehicleInfo with its first i
 
 static inline int VehicleSlot(CgsID id)
 {
-    for (int i = 0; i < kNumVehicleIds; i++)
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++)
+        if (g_crashEventIds[i] == id)
             return i;
     return -1;
 }
@@ -1307,10 +1307,10 @@ void UpdateCupFlags()
     }
 }
 
-static inline int FindVehicleSlot(CgsID id)     // inlined copy of the g_vehicleIds search
+static inline int FindVehicleSlot(CgsID id)     // inlined copy of the g_crashEventIds search
 {
-    for (int i = 0; i < kNumVehicleIds; i++) {
-        if (g_vehicleIds[i] == id)
+    for (int i = 0; i < kNumCrashEventIds; i++) {
+        if (g_crashEventIds[i] == id)
             return i;
     }
     return -1;
@@ -1703,7 +1703,7 @@ void SelectEventOrVehicle(int level, SProfileRecord *record)
     char isEvent;
     int current;
     if (event == -1) {
-        int vehicle = FindVehicleIndex(id);
+        int vehicle = FindCrashEventIndex(id);
         if (vehicle == -1)
             return;
         isEvent = 0;
@@ -1739,7 +1739,7 @@ int Func_1E050()
     int bestRank = -1;
     {
         int vehicle = 0;
-        while (vehicle < kNumVehicleIds) {
+        while (vehicle < kNumCrashEventIds) {
             if (g_calculatedData.m_crashUnlocked[vehicle]) {
                 if ((g_rankTable[vehicle % 20] + vehicle / 20 * 13) > bestRank) {
                     bestRank = g_rankTable[vehicle % 20] + vehicle / 20 * 13;
@@ -1857,7 +1857,7 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int vehicle, int bestRank)
             if (veh->keys[k] != 0xFF) {
                 CgsID id = FindVehicleIdByKey(veh->keys[k]);
                 if (id != 0) {
-                    int index = FindVehicleIndex(id);
+                    int index = FindCrashEventIndex(id);
                     if (index != -1 && index == view->vehicleIndex)
                         goto linked;
                 }
@@ -1878,7 +1878,7 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
 {
     if (flag) {
         int rank = Func_1E050();
-        for (int i = 0; i < kNumVehicleIds; i++) {
+        for (int i = 0; i < kNumCrashEventIds; i++) {
             if (Func_1E2B0(record, i, rank) && IsInRegion(i, region))
                 return true;
         }
@@ -1907,7 +1907,7 @@ bool __stdcall Func_1E4C0(bool carMode, SProfileRecord *record, int region)
 {
     if (carMode) {
         int rank = Func_1E050();
-        for (int vehicle = 0; vehicle < kNumVehicleIds; vehicle++) {
+        for (int vehicle = 0; vehicle < kNumCrashEventIds; vehicle++) {
             if (Func_1E2B0(record, vehicle, rank) && IsInRegion(vehicle, region) && !g_profileCopyB.m_crashUnlocked[vehicle])
                 return true;
         }

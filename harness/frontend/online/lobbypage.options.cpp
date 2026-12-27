@@ -23,7 +23,7 @@ UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 }
 // 0x157720 / 0x158640: the id (two stack dwords) is all they read; caller pops.
 // esc359: the game's leaf shape (both id halves vs a table, no call) was neutral (TU 2810 = 2810): not kept.
-int FindVehicleIndex(CgsID id) { g_optSink[2] = (int)id; g_optClob(); return g_optSink[3]; }
+int FindCrashEventIndex(CgsID id) { g_optSink[2] = (int)id; g_optClob(); return g_optSink[3]; }
 int FindTrackIndex(CgsID id) { g_optSink[4] = (int)id; g_optClob(); return g_optSink[5]; }
 
 extern const int g_fe_modeTextIds[];

@@ -102,11 +102,11 @@ bool COnlineScreenSelection::Func_B2520()
     s->vehicleCount = 0;
     int v = 0;
     do {
-        s->vehicleIds[s->vehicleCount] = g_vehicleIds[v];
+        s->vehicleIds[s->vehicleCount] = g_crashEventIds[v];
         s->vehicleText[s->vehicleCount] = (v >= 0) ? 0x5ad + v : 0x47b;
         s->vehicleCount++;
         v++;
-    } while (v < kNumVehicleIds);
+    } while (v < kNumCrashEventIds);
     if (s->vehiclePick >= s->vehicleCount)
         s->vehiclePick = 0;
     s->regionCount = 0;

@@ -51,10 +51,10 @@ const float krLineWidth      = 1.9f;
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
 #include "frontend/fetext.h"            // FormatTime, FormatDistance
-#include "assets/vehicledb.h"           // FindVehicleIndex
+#include "assets/vehicledb.h"           // FindCrashEventIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
-#include "profile/records.h"            // SRecords (FeListScroll's record tables)
+#include "profile/records.h"            // SRecords (BuildPage's record tables)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "render/graphicsmgr.h"
 #include "core/vec2init.h"
@@ -568,10 +568,10 @@ void CB3TabbedDisplayComponent::SelectNext()
 }
 
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
-void __stdcall FeListUpdate(CB3TabbedDisplayComponent *w, int index);   // 0x000EC2E0
+void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index);   // 0x000EC2E0
 
-// Must stay a wrapper: a direct call from Select changes the registers of FeListScroll (0xEAC60).
-static __forceinline void CallFeListScroll(CB3TabbedDisplayComponent *w, int cur) { w->FeListScroll(cur); }
+// Must stay a wrapper: a direct call from Select changes the registers of BuildPage (0xEAC60).
+static __forceinline void CallFeListScroll(CB3TabbedDisplayComponent *w, int cur) { w->BuildPage(cur); }
 
 // One bar sprite of the list: its selection flag (kept in invSize.x), box, colour and draw callback.
 static __forceinline void SetListBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
@@ -619,7 +619,7 @@ void CB3TabbedDisplayComponent::Select(int index)
     Raw<int>(0x64) = index;
     Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feFade.m_selected;
     CallFeListScroll(this, Raw<int>(0x64));
-    FeListUpdate(this, index);
+    DrawListConnectorLines(this, index);
 }
 void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA, const unsigned short *const *cellB, const int *carIdx, const int *frames, const unsigned short *const *texts, const unsigned short *const *titles);
 void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, const unsigned short *const *texts);
@@ -666,7 +666,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
-// ONLY-MATCHING: WStrCpy with the source read through a reference; FeListScroll uses it once.
+// ONLY-MATCHING: WStrCpy with the source read through a reference; BuildPage uses it once.
 static __forceinline void WStrCpyRef(UTF16 *dst, const UTF16 *src)
 {
     const UTF16 *const &s = src;
@@ -697,11 +697,11 @@ static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *ow
     SetupGradientRect(&g_feFade.m_panelB, spr, &anchor, &pivot, &size, &g_feFade.m_panelA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@CB3TabbedDisplayComponent@@QAEXH@Z
+// FUNCTION: 0x000eac60 ?BuildPage@CB3TabbedDisplayComponent@@QAEXH@Z
 // Builds the page on the right for row `cur`: frees the old sprites, then fills a table with the five best of the car's
 // Crash records (mode 1), Team Crush records (2) or the track's records (0), or lists the five targets of the trophy (3, 4).
 // The declaration order and sizes of the arrays must stay.
-void CB3TabbedDisplayComponent::FeListScroll(int cur)
+void CB3TabbedDisplayComponent::BuildPage(int cur)
 {
     CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4) ? Raw<CGt2dFrame *>(0xD4) : Raw<CGt2dFrame *>(0xD0);
     void **row = &Raw<void *>(0x80);
@@ -728,7 +728,7 @@ void CB3TabbedDisplayComponent::FeListScroll(int cur)
     const UTF16 *texts[6];
     switch (Raw<int>(0xC8)) {
     case 1: {
-        int idx = FindVehicleIndex(Raw<CgsID>(0x10));
+        int idx = FindCrashEventIndex(Raw<CgsID>(0x10));
         ListPanel(this, owner);
         titles[0] = g_textBank->strings[0x284];
         titles[2] = g_textBank->strings[0x286];
@@ -753,7 +753,7 @@ void CB3TabbedDisplayComponent::FeListScroll(int cur)
         break;
     }
     case 2: {
-        int idx = FindVehicleIndex(Raw<CgsID>(0x10));
+        int idx = FindCrashEventIndex(Raw<CgsID>(0x10));
         ListPanel(this, owner);
         titles[0] = g_textBank->strings[0x1A4];
         titles[1] = g_textBank->strings[0x1A5];
@@ -978,7 +978,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 }
 
 // FUNCTION: 0x000eb5e0
-// Builds the rows of the 3-column list page `w` (the caller is FeListScroll 0xEAC60): `count` header
+// Builds the rows of the 3-column list page `w` (the caller is BuildPage 0xEAC60): `count` header
 // texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
 // car icon (car ids in carIdx, frame numbers in frames, -999 = the plain icon).
 void __stdcall Func_EB5E0(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
@@ -1152,10 +1152,10 @@ void __stdcall Func_EBE20(int page, CB3TabbedDisplayComponent *w, int count, con
                 CVec2((a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f), 1.9f));               \
     }
 
-// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVCB3TabbedDisplayComponent@@H@Z
+// FUNCTION: 0x000ec2e0 ?DrawListConnectorLines@@YGXPAVCB3TabbedDisplayComponent@@H@Z
 // Draws the thin lines again that join the selected row `index` to the panel on the right: along the panel's left edge
 // above and below the row, and across to the panel's right edge.
-void __stdcall FeListUpdate(CB3TabbedDisplayComponent *w, int index)
+void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
 {
     int root2 = w->Raw<int>(0xD4);
     int root = root2 ? root2 : w->Raw<int>(0xD0);

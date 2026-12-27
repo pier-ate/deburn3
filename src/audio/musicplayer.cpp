@@ -427,7 +427,7 @@ int CMusicPlayer::NextSong()
     if ((g_raceState.f10 | g_raceState.f0c) == 0)
         mask = 4;
     else
-        mask = (g_game.IsShowingReplay() ? 2 : 1);
+        mask = (g_game.IsCrashMode() ? 2 : 1);
     m_d0 = false;
     switch (p->m_548) {
     case 1:
@@ -595,7 +595,7 @@ bool CMusicPlayer::IsReady()
     if ((g_raceState.f10 | g_raceState.f0c) == 0)
         mask = 4;
     else
-        mask = (g_game.IsShowingReplay() ? 2 : 1);
+        mask = (g_game.IsCrashMode() ? 2 : 1);
     return (*(unsigned char *)&((CMusicEntry *)m_530)[m_554].flags & mask) ? true : false;
 }
 
@@ -691,7 +691,7 @@ void CMusicPlayer::Update()
         p->Func_1543B0();
     if (p->m_flags618 & 0x20)
         p->Func_154460();
-    if (g_game.IsShowingReplay())
+    if (g_game.IsCrashMode())
         return;
     p->Func_152F30();
 }
@@ -1121,11 +1121,11 @@ void CMusicPlayerImpl::Func_154A70()
     CONV_STACK_THIS();
     bool all = true;
     bool stopped = false;
-    if (g_numLocalRacers > 1 || g_game.IsShowingReplay()) {
+    if (g_numLocalRacers > 1 || g_game.IsCrashMode()) {
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_game.IsShowingReplay() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
+    if (g_game.IsCrashMode() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
         if (m_useStream)
             MP_RAW(unsigned char, 0x564) |= 2;
         else
@@ -1499,7 +1499,7 @@ void CMusicPlayerImpl::Func_155590(char *MATCH_VOLATILE path, int *b, int *a)  /
 {
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.f0c;
-    if (g_game.IsShowingReplay()) {
+    if (g_game.IsCrashMode()) {
         LoadTrackBank(b, a, track, path, 1, 0);
         return;
     }
@@ -1517,7 +1517,7 @@ void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
 {
     CONV_STACK_THIS();
     CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
-    if (!g_widgetMgr.m_w0070.m_isVehicle) {
+    if (!g_widgetMgr.m_w0070.m_isCrashJunction) {
         if ((g_rand4A1BE0.Int() & 7) == 0) {
             BuildTrackBankPath(track, path);
             *b = 0;

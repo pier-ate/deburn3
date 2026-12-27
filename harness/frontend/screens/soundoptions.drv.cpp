@@ -27,9 +27,9 @@ void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, (
                                  &g_game.crashSetup2P, &g_fe_5A3759, &g_feFade.m_startFlag,
                                  &g_feFade.m_timer, &g_feFade.m_phase, &g_textBank, &g_feFade.m_screen, &g_feFade.m_19fd };
 
-// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
+// 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL).
 // esc390: reads through `this` like the game (+0x2E1D0), or LTCG drops the EAX `this` (conv DIFF).
-bool CB3Game::IsShowingReplay() { if (!*(int *)((char *)this + 0x2E1D0)) return false; g_ssClob(); return g_ssSink[0] != 0; }
+bool CB3Game::IsCrashMode() { if (!*(int *)((char *)this + 0x2E1D0)) return false; g_ssClob(); return g_ssSink[0] != 0; }
 // 0x141B00 / 0x141D20 CSfxPlayer::StartSpeakerTest / StartEffectsTest (this on the stack, ret 4).
 void CSfxPlayer::StartSpeakerTest() { CONV_STACK_THIS(); g_ssClob(); }
 void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }

@@ -439,7 +439,7 @@ void CB3PostEventPage::Slot0()
             dir = g_frontEndRequest.m_titleStyle;
             break;
         }
-        g_widgetMgr.m_w0A98.SetArrow(dir, g_frontEndRequest.m_placeTextId);
+        g_widgetMgr.m_w0A98.ShowMedal(dir, g_frontEndRequest.m_placeTextId);
         view->m_4d = false;
     }
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);

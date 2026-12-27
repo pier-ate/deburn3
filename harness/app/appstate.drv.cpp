@@ -37,7 +37,7 @@ void DrawStreamDebug(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 void DrawTrafficDebug2C640() { g_sink = 4; g_opaque(); }
 void DrawNearTrafficBounds() { g_sink = 5; g_opaque(); }
 void BeginDebugDraw() { g_opaque(); }
-void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
+void BindDrawTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);

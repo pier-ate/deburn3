@@ -5,7 +5,7 @@
 #define SS_E9DA0
 #define SS_SETTEXT
 #define SS_D4700
-#define SS_OWN_WIDGETMGR_STORAGE        // g_feLobby 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
+#define SS_OWN_WIDGETMGR_STORAGE        // g_carousel 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
 #define SS_FADE
 #define SS_OPEN
 #define SS_REFRESH
@@ -20,15 +20,15 @@
 #include "core/inobject.h"
 #include "frontend/trackselector.h"
 
-// ---- CExtrasCredits::Show 0x80BD0 (i1d) ----
+// ---- CRewardsCarView::Show 0x80BD0 (i1d) ----
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in carselect.drv.cpp (esc527).
-// (b6x) g_feLobby is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
+// (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
-void *volatile g_showEscape[] = { &g_feLobby, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_19fd,
+void *volatile g_showEscape[] = { &g_carousel, &g_textBank, &g_widgetMgr, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_19fd,
                                   &g_feFade.m_timer, &g_feFade.m_phase, &g_feFade.m_white };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.
-unsigned __int64 CFeLobby::SlotCar(int slot)
+unsigned __int64 CCarouselView::SlotCar(int slot)
 {
     g_ssSink[32] = slot;
     g_ssSink[33] <<= (int)this;
@@ -36,7 +36,7 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
     return ((unsigned __int64)g_ssSink[34] << 32) | (unsigned)g_ssSink[35];
 }
 // 0xBEB10: this=ECX, slot=EAX.
-int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
+int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
 // 0xC9F50: this=ECX.
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }
@@ -126,7 +126,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // The callers (0x69340 and the flow code) pass `this` on the stack.
 extern "C" __declspec(dllexport) bool HarnessEntryShow()
 {
-    return ExtrasCredits().Show();
+    return RewardsCarPage().Show();
 }
 
 // ---- the driver of screens_020.cpp until q2x (tools/filemerge.py) ----

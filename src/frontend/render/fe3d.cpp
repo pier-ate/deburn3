@@ -31,7 +31,7 @@
 #include "core/colour.h"
 #include "render/graphicsmgr.h"
 #include "app/racetask.h"      // g_graphicsManager.m_currentView
-#include "physics/physicsdebug.h"       // BindShadowTexture
+#include "physics/physicsdebug.h"       // BindDrawTexture
 #include "cg1/twod.h"                   // g_2dState8F, g_2dBatchCount, Flush2D
 #include "rw/rwcore.h"                  // RwXbSetRenderState
 #include "cg1/viewcamera.h"
@@ -279,7 +279,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
     CVec2 size;
     scale = g_k3A2808 / where->z;
     size = g_graphicsManager.m_currentView->m_viewWindow;
-    BindShadowTexture(g_fe_4645C4);
+    BindDrawTexture(g_fe_4645C4);
     unsigned colour = colourArg;
     SUvCorners uv;
     uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
@@ -493,7 +493,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     CVec4 lat = g_unitY * latScale;
     CVec4 lon = g_unitX * (lon0 * (1.0f / 180.0f));
 
-    BindShadowTexture(0);
+    BindDrawTexture(0);
     RwXbSetRenderState(0x40, 0);
     g_fe_4A1D2C = 1;
     RwXbSetRenderState(0x97, 1);        // on for the globe's lines
@@ -561,7 +561,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     RwXbSetRenderState(0x40, 1);
     g_fe_4A1D2C = 0;
     RwXbSetRenderState(0x97, 0);
-    BindShadowTexture(g_fe_4645B0);
+    BindDrawTexture(g_fe_4645B0);
     count = 0;
     if (ctx->phase >= 0x80) {
         g_fe_4A1D2B = 1;
@@ -603,7 +603,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         // Three billboard strips (the sky, the ring, the clouds) of the up vectors, picked by `mode`: 16 columns each.
         switch (ctx->mode) {
         case 2:
-            BindShadowTexture(g_fe_4645BC);
+            BindDrawTexture(g_fe_4645BC);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 17; i++) {
                     float v = (float)(16 - i) * 0.0625f;
@@ -619,7 +619,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
             break;
         case 1:
-            BindShadowTexture(g_fe_4645C0);
+            BindDrawTexture(g_fe_4645C0);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
                     float v = (float)(8 - i) * 0.125f;
@@ -635,7 +635,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
             break;
         case 0:
-            BindShadowTexture(g_fe_4645B4);
+            BindDrawTexture(g_fe_4645B4);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
                     float v = (float)(8 - i) * 0.125f;
@@ -721,7 +721,7 @@ void DrawGlobeQuads(const CVec4 *where)
     black.b = 0;
     black.g = 0;
     black.a = 0;
-    BindShadowTexture(0);
+    BindDrawTexture(0);
     // The top band.
     float left = -size.x;
     CGlobeMesh *mesh = g_globeMesh;
@@ -749,7 +749,7 @@ void DrawGlobeQuads(const CVec4 *where)
 
 // FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z
 // (its body stands further up)
-#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
+#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindDrawTexture)
 // The unit axes (core/vec4init.h).
 SVec4Init g_unitXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x00408F10
 SVec4Init g_unitYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00408F20

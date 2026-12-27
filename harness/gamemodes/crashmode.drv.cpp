@@ -254,11 +254,11 @@ float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 float g_minBoostTime = 1.0f;
-float g_boostEarnBase = 720.0f;
+float g_takedownBoost = 720.0f;
 #define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E
-// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
+// 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CB3Game::IsShowingReplay()
+bool CB3Game::IsCrashMode()
 {
     CLink *cur = current;
     if (!cur)
@@ -281,7 +281,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
                                      g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_752D30, &g_40FC80, &g_649B9E };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
@@ -439,7 +439,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a,
 #define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 void *volatile g_esc463C60[] = { &g_463C60 };   // the game sets the lap limit elsewhere
 // 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
-void RefillBoost(CRacer *racer)
+void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
     racer->progress.boost = 1.0f;

@@ -12,8 +12,8 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 
+void StartPreSaveCheck();
 void StartLoad();
-void StartDelete();
 void StopSaveFlow();
 void __stdcall LoadGame(int slot, int *loaded);
 void ResetSaveFlows();
@@ -35,20 +35,20 @@ DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
 extern CSaveGame g_saveGame;
 extern SGameProgress g_progress;
 SProfileRecord *g_profile;             // 0x44CFBC
-CSaveFlowMaster g_saveFlowMaster;
-CStateMachine  g_saveFlow;
-extern const CStateEntry g_saveFlowStates[6] = {         // q15x: src/gamemodes/saveflow.cpp defines it (0x3850A8)
+CMemCardSlaveView g_memCardSlave;
+CStateMachine  g_memCardMaster;
+extern const CStateEntry g_memCardMasterStates[6] = {         // q15x: src/gamemodes/saveflow.cpp defines it (0x3850A8)
     { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
     { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },
 };
-extern const CStateEntry g_saveMasterStates[7] = {       // q13x: src/profile/profiles.cpp defines it (0x384F68)
+extern const CStateEntry g_memCardSlaveStates[7] = {       // q13x: src/profile/profiles.cpp defines it (0x384F68)
     { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 },
     { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 },
     { 0x0000000000000000ui64, 0 },
 };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-extern int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
+extern int g_loadRetry;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 #include "common/soundmgrstorage.h"     // g_soundMgr 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::Slot0() {}
@@ -126,10 +126,10 @@ void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *table, CStateClock
     g_fp();
     m_context = context + 1; m_table = table; m_clock = clock;
 }
-typedef void (CSaveFlow::*PFN_SF)(int, const CStateEntry *, CStateClock *);
-PIN_METHOD(CSaveFlow, InitFlow, PFN_SF);
-typedef void (CSaveFlowMaster::*PFN_SFM)(int, const CStateEntry *, CStateClock *);
-PIN_METHOD(CSaveFlowMaster, InitFlow, PFN_SFM);
+typedef void (CMemCardMasterView::*PFN_SF)(int, const CStateEntry *, CStateClock *);
+PIN_METHOD(CMemCardMasterView, InitFlow, PFN_SF);
+typedef void (CMemCardSlaveView::*PFN_SFM)(int, const CStateEntry *, CStateClock *);
+PIN_METHOD(CMemCardSlaveView, InitFlow, PFN_SFM);
 
 // 0x1B4CF0 (this=ECX, mode=EAX; ret 4): `this` goes straight to a pinned thiscall.
 volatile int g_pollMode;
@@ -156,8 +156,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int slot, const unsigned shor
     g_saveGame.Load(g_sink);                    // 0x221d7
     if (g_saveGame.Validate(slot) == 2)         // 0x22480
         g_sink = 2;
+    StartPreSaveCheck();
     StartLoad();
-    StartDelete();
     StopSaveFlow();
     g_job.Init();
     g_job.Start(name, x, slot);

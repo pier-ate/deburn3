@@ -2162,7 +2162,7 @@ static __forceinline float PartTimeScale(CPartDyn *dyn)
         if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64)
             return 0.0f;
     }
-    if (!g_game.IsShowingReplay() || !PART_CAR)
+    if (!g_game.IsCrashMode() || !PART_CAR)
         return 1.0f;
     char c = PART_CAR->kind;
 #undef PART_CAR
@@ -2990,14 +2990,14 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
 extern CVec4F g_debrisScaleA;           // 0x0040AF40
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z
+// FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
 // special car ids), scales the speed by the class, takes the part matrix and the world position and
 // direction, copies the per-part values, then fast-tracks it (airborne) or finds the nearest parts and
 // splits part of the speed off as a hit (AddHit) before updating (0x12E4D0).
-void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
 {
