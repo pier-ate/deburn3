@@ -241,6 +241,47 @@ order, so a match of the callee does not prove its parameter order: try the orde
 **An error of the original.** The function that fills the engine's table (`0x1DE190`) tests `standards->nStandard < numFunctions`, the first
 entry's number, where the loop's own entry was meant. The source keeps it.
 
+## Rules from the core files (rw2a)
+
+`badevice baimage bavector bamatrix batextur baresamp palquant`. The status of each is in the notes above its functions.
+
+**Brackets count in float code.** CL 13.10 keeps the brackets around a product or a difference, and orders bracketed terms of a sum
+otherwise than bare ones. This decided what thousands of orders of factors and sums did not:
+- `0x1DFF10` (matrix product): the plain order x, y, z matches with `((a * b) + (c * d) + (e * f))` for nine elements and
+  `(a * b) + (c * d) + (e * f) + p` for the last three. Without brackets 50 to 65 rows differ, depending on the order.
+- `0x1E0740` (inverse of an orthonormal matrix): found by a search over the brackets alone.
+- `0x1E03C0`: `rightX = (right->x - 1.0f)` matches, `rightX = right->x - 1.0f` has one instruction in another place.
+- `0x1E2D30`: `(x & m) | ((a << 8) | (a << 12))` matches, `(x & m) | (a << 8) | (a << 12)` does not. Here the brackets change the tree.
+
+So try brackets first, all terms alike, then the order. The SDK's own macros have many of them.
+
+**Sums and products**
+- `z*z + (x*x + y*y)` and `x*x + y*y + z*z` take different registers (`0x1DBB70`, `0x1DBA70`, `0x1E0360`, `0x1E04E0`).
+- `_mm_cmpgt_ss(r, zero)` and `_mm_cmplt_ss(zero, r)` are different code. With the root stored first and the rest in one named variable
+  after another, `rwSqrtInvSqrt` matches (`0x1DBA70`).
+- One local reused for x, y and z in turn is loaded where it is used; three locals are all loaded at the start (`0x1DB620`).
+- A sum used once, before the first store, is moved to its use.
+- A function that returns a float is x87 code here (`0x1E0360`, `0x1E03C0`).
+- `(RwUInt32)real` calls `_ftol2`, `(RwInt32)real` is `cvttss2si` (`0x1E8000`).
+
+**Shape**
+- A function called with stack arguments inside its own file is not static (`0x1DF1A0`, `0x1DF570`).
+- The order of the pointer increments at a loop's end decides their registers (`0x1DF1A0`, `0x1DFCD0`).
+- `0x1DF410` needs `if (a || b || c) { short } else { loop }`: which arm is written first decides the layout.
+- A block opened behind some statements is not the same as its variable at the top of the outer block: `0x1E0740` matches only with
+  `RwV3d *posOut` declared behind the nine other elements (8 rows otherwise).
+- `if (x) { ..; return x; } return NULL;` and an early return lay the ends out differently (`0x1DFE90`).
+- `c = 255; if (v < 255) c = v;` and `c = v < 255 ? v : 255` are different code (`0x1E8EF0`).
+- An `if` in a loop in front of `cur = next(cur)` or behind it: `0x1E3760` needs it in front.
+- `sar` for `shr` and `jl` for `jb` in a counted loop: the counter is signed (`0x1E9B40`).
+
+**An inlined call the game does not inline.** `RwTextureCreate` is called in `0x1E3140` but CL inlines our version. `#pragma auto_inline(off)`
+around the callee alone makes the caller match. That proves the caller's code; it does not prove the original had the pragma, and
+`tools/gate.py` does not allow it in `src/`, so it is a test only. Around the whole file it breaks five functions: test one callee at a time.
+
+`tools/rwbatch.py` tries thousands of spellings of one function in one object file, some milliseconds each. It needs stand-ins for the
+callees, so check every find with `rwmatch.py`.
+
 ## 3.6 for Xbox against 3.7 for GameCube
 
 | | 3.6 Xbox | 3.7 GameCube |
