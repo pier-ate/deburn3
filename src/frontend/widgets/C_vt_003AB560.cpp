@@ -817,4 +817,6 @@ bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 CVec2 g_fe_406780(544.0f, 272.0f);                       // 0x00406780 (q31x: these three from core/vecdata.cpp)
 CVec2 g_fe_406788(536.0f, 272.0f);                       // 0x00406788
 CVec2 g_fe_406790(48.0f, 112.0f);                        // 0x00406790
+#include "core/vec4init.h"
+CVec4F g_unread4067A0(0.0f, 0.0f, 0.0f, 0.25f);          // 0x004067A0 (q38x: a quarter black; nothing reads it)
 // ==== end of data ====

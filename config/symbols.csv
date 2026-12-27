@@ -4228,7 +4228,7 @@ address,name,kind,convention,confidence,source,notes
 0x0009AC40,PickRandomTrackB,func,none returns CgsID edx:eax,likely,p220_fe,random track from g_trackList open in profile; MATCH
 0x000EED30,?Slot0@C_vt_003AB510@@UAEXH@Z,func,thiscall ret 4,likely,p220_fe,camera-target colour fade by g_feScreenPhase; MATCH
 0x000C9B00,FeHelpLayoutLine,func,cdecl 5 stack args caller-pop returns rect count,guess,p220_fe,lays out one help text line (not decompiled)
-0x00407300,s_helpScale,data,CVec2 (0,1/28),likely,p220_fe,DrawHelpBox scale
+0x00407300,kInvBarExtent,data,CVec2 (0,1/28),likely,q38x,DrawHelpBox scale: 1 / the help bar's size; x comes from the start-up code (was s_helpScale)
 0x000E6780,Func_E6780,func,custom_eax,medium,p221_fe,CB3PostEventComponent results-row layout; this=EAX; returns true
 0x000E59A0,Func_E59A0,func,custom_eax,medium,p221_fe,CB3PostEventComponent racer row from lobby order; this=EAX; returns true
 0x000E5570,Func_E5570,func,stdcall,low,p221_fe,CB3PostEventComponent row item setup (w,row,index,slot); ret 0x10

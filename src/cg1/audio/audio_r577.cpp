@@ -78,6 +78,11 @@ int CMemStream::Read(void *data, int size)
 // (q33x: from core/vecdata.cpp) The two halves of a cubic Bezier curve as matrices (de Casteljau at 1/2); UiItemSplit in render2d_004.cpp
 // reads them, but their address is among this file's data (row 577).
 #include "core/vec4init.h"
+// (q38x) In front of them and behind them the game has the unit axes twice more and a unit matrix; nothing reads them.
+CVec4F g_unread417F70[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00417F70
+CVec4F g_uiUnitRows[4] = {                               // 0x00417FA0
+    CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 0.0f, 1.0f),
+};
 extern CVec4F g_uiSplitLeftRows[4], g_uiSplitRightRows[4];
 CVec4F g_uiSplitLeftRows[4] = {                          // 0x00417FE0
     CVec4F(1.0f, 0.5f, 0.25f, 0.125f), CVec4F(0.0f, 0.5f, 0.5f, 0.375f), CVec4F(0.0f, 0.0f, 0.25f, 0.375f), CVec4F(0.0f, 0.0f, 0.0f, 0.125f),
@@ -85,3 +90,4 @@ CVec4F g_uiSplitLeftRows[4] = {                          // 0x00417FE0
 CVec4F g_uiSplitRightRows[4] = {                         // 0x00418020
     CVec4F(0.125f, 0.0f, 0.0f, 0.0f), CVec4F(0.375f, 0.25f, 0.0f, 0.0f), CVec4F(0.375f, 0.5f, 0.5f, 0.0f), CVec4F(0.125f, 0.25f, 0.5f, 1.0f),
 };
+CVec4F g_unread418060[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00418060

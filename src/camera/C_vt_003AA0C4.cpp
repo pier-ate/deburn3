@@ -380,4 +380,9 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 float g_camFollowGain = 1.0f;                            // 0x003F7204
 float g_camFollowDamp = 15.0f;                           // 0x003F7208
+// (q38x) The basis of a Catmull-Rom curve (the camera editor's names have "Catmull" among the blends); nothing reads it.
+#include "core/vec4init.h"
+CVec4F g_catmullRomK[4] = {                              // 0x00413B40
+    CVec4F(-0.5f, 1.5f, -1.5f, 0.5f), CVec4F(1.0f, -2.5f, 2.0f, -0.5f), CVec4F(-0.5f, 0.0f, 0.5f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f),
+};
 // ==== end of data ====

@@ -87,3 +87,8 @@ void C_vt_003AC05C::Slot0()
         break;
     }
 }
+
+// (q38x) As in C_vt_003AC0E8.cpp: nothing reads them.
+#include "core/vec2.h"
+CVec2 g_unread4033C0(250.0f, 100.0f);                    // 0x004033C0
+CVec2 g_unread4033C8(350.0f, 280.0f);                    // 0x004033C8

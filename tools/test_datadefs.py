@@ -91,6 +91,20 @@ class OwnDefines(unittest.TestCase):
         self.assertEqual(datadefs.own_defines(["int g_c;"], p), [])
         self.assertEqual(datadefs.own_defines(["int g_a;"], os.path.join(d, "none.txt")), [])
 
+    def test_context_leaves_tables_out(self):
+        """(q38x) a table in an .inc file (render/shaderdata.inc) stays the source file's: a stand-in with it would define every row a second time"""
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "a.cpp")
+        for n in ("t.inc", "h.h", "b.cpp"):
+            with open(os.path.join(d, n), "w") as f:
+                f.write("int x;\n")
+        with open(p, "w") as f:
+            f.write('#include "h.h"\n#include "t.inc"\n#include "b.cpp"\nextern int g_a;\n')
+        text = "\n".join(str(l) for l in datadefs._cpp_context(p))
+        self.assertIn("h.h", text)
+        self.assertNotIn(".inc", text)
+        self.assertNotIn("b.cpp", text)
+
     def test_real_list(self):
         self.assertEqual(datadefs.own_defines(["CTextBank *g_textBank;"]), ["#define OWN_g_textBank"])
 

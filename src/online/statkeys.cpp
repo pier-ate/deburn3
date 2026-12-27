@@ -50,3 +50,8 @@ void __stdcall ShowLobbyError(int code)
     FeSetPrompt(2, text, 0, false);
 }
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
+
+// (q38x) Two places on the screen; nothing reads them.
+#include "core/vec2.h"
+CVec2 g_unread406250(200.0f, 120.0f);                    // 0x00406250
+CVec2 g_unread406258(220.0f, 120.0f);                    // 0x00406258

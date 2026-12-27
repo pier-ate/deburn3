@@ -31,4 +31,10 @@ inline float UnplacedConstants273(float r) { return r * krListWidth + r * krPopu
 
 const float krPanelSpan = StartValue(384.0f);                           // 0x0056F6C4
 const CVec2 kUpperPanelCentre(krMenuTotalWidth * 0.5f, 168.0f);         // 0x00405F70
+extern const CVec2 kUpperPanelPivot(0.5f, 0.5f);                        // 0x00405F78 (q38x: these six; nothing reads them)
+extern const CVec2 kUpperPanelAnchor(64.0f, 112.0f);                    // 0x00405F80
+extern const CVec2 kUpperPanelSize(513.0f, 113.0f);                     // 0x00405F88
 const CVec2 kLowerPanelCentre(krMenuTotalWidth * 0.5f, 368.0f);         // 0x00405F90
+extern const CVec2 kLowerPanelPivot(0.5f, 0.5f);                        // 0x00405F98
+extern const CVec2 kLowerPanelAnchor(64.0f, 336.0f);                    // 0x00405FA0
+extern const CVec2 kLowerPanelSize(513.0f, 65.0f);                      // 0x00405FA8

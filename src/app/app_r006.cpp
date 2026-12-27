@@ -83,6 +83,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 // (q33x) The unit axes of core/vec4.h, from core/vecdata.cpp: the first constant vectors of the program lie among this file's data (row 6).
 // A CVec4 with four numbers is start-up code for our compiler, a CVec4F is not (core/vec4init.h); the header's names are aliases.
 #include "core/vec4init.h"
+CVec4F g_unread3F8200(0.5f, 0.5f, 0.5f, 1.0f);           // 0x003F8200 (q38x: a middle grey; nothing reads it)
 extern const CVec4F g_vecXData, g_vecYData, g_vecZData;
 const CVec4F g_vecXData(1.0f, 0.0f, 0.0f, 0.0f);         // 0x003F8110
 const CVec4F g_vecYData(0.0f, 1.0f, 0.0f, 0.0f);         // 0x003F8120

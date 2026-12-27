@@ -82,4 +82,9 @@ bool CAIBehaviour::Start(CAIOwner *owner)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 CRandom g_aiRandom;                                      // 0x0047A138
+// (q38x) The basis of a Hermite curve, as g_hermiteK (0x00414B00); nothing reads this one.
+#include "core/vec4init.h"
+CVec4F g_aiHermiteK[4] = {                               // 0x004155C0
+    CVec4F(2.0f, -2.0f, 1.0f, 1.0f), CVec4F(-3.0f, 3.0f, -2.0f, -1.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 0.0f, 0.0f, 0.0f),
+};
 // ==== end of data ====

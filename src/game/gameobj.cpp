@@ -1550,4 +1550,6 @@ CAppState g_app;                                        // 0x004A4B90
 #define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
+#include "core/vec2.h"
+CVec2 g_unread3F84C0(0.35f, 0.23333333f);                // 0x003F84C0 (q38x: as in app/feloadtask.cpp; nothing reads it)
 // ==== end of data ====

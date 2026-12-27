@@ -237,6 +237,7 @@ class Step:
         self.d, self.x, self.regions = d, x, regions
         self.ea = args.pop("ea_home", {})
         self.lib_names = args.pop("lib_names", None) or {}
+        self.own_sections = args.pop("own_sections", [])            # (rwl) the data of src/renderware's objects, which are members of b3rw.lib
         self.found, self.kept, self.exe, self.syms = finaldata.redirect(d, x, regions, inside=own_data, **args)
         self.sec = {}
         for s in self.exe.secs:
@@ -302,11 +303,13 @@ class Step:
                 votes[self.val[a]][g] += 1
         self.votes = votes
         seeds = {v: min(c, key=lambda g: (-c[g], g)) for v, c in votes.items()}
-        at, self.doubt = sorted(seeds), []
+        at, self.doubt, self.standin = sorted(seeds), [], {}
         for a, b, g, name, *_ in self.kept:         # the game's objects by name and code (finaldata); runs of nameless statics find their ends below
             if not name.startswith("behind "):
                 e = self.extent(a, b, g, [v for v in at[bisect.bisect_left(at, a):bisect.bisect_left(at, b)] if seeds[v] - v == g - a])
                 self.cover.set(a, e - a, g - a)
+                if e == a and self.symbol(a)[2].startswith("extra__standin"):
+                    self.standin[a] = g             # (q38x) the fonts: no byte of them is ours, but the pointers to them are
                 if e < b:
                     self.doubt.append((e, b, g - a))
         self.overruled = self.overrule([k[:4] for k in self.kept if not k[3].startswith("behind ")], seeds)
@@ -321,7 +324,7 @@ class Step:
         for n, (a, _b) in self.areas.items():
             seeds.setdefault(a, AREAS[n][0])
         self.conflicts = spread(self.cover, seeds, self.our_byte, self.game_byte, {a: t for a, t in self.val.items() if self.in_areas(a)}, self.limit, self.match)
-        for obj, names, body, fields, size, g in library_sections(x):       # the libraries' whole data sections, also the tables without a public name
+        for obj, names, body, fields, size, g in library_sections(x) + self.own_sections:       # the libraries' whole data sections, also the tables without a public name
             a = next((v - off for n, off in names for v, _s, o in self.by_name(n) if o == obj), None)
             if a is None:
                 a = self.find_body(body, fields)
@@ -365,6 +368,11 @@ class Step:
             if n is None:
                 continue
             lo = AREAS[n][0]
+            while q in self.val and all(self.in_areas(q + k) and self.cover.at(q + k) == FREE and lo <= q + d + k < STORED[n] and not back[n][q + d + k - lo]
+                                        for k in range(4)) and self.to_game(self.val[q]) == U32.unpack_from(self.orig(n), q + d - lo)[0]:
+                self.cover.set(q, 4, d)     # (q38x) the last pointer of a table whose end was drawn too early (g_vtAICar's tenth slot, 0x3B1264)
+                back[n][q + d - lo:q + d - lo + 4] = b"\1" * 4
+                done, q = done + 4, q + 4
             for v, step in ((q, 1), (p - 1, -1)):
                 while self.in_areas(v) and lo <= v + d < STORED[n] and self.cover.at(v) == FREE and not back[n][v + d - lo] and not any(
                         v - k in self.val for k in range(4)) and self.our_byte(v) == self.game_byte(v + d):
@@ -475,9 +483,21 @@ class Step:
                 d = seeds[v] - v
                 if any(self.our_byte(k) != self.game_byte(k + d) for k in range(v0, e) if not any(k - q in self.val for q in range(4))):
                     continue
+                other = [v0 + d - q for p, z, q in self.cover.runs() if p + q <= v0 + d and e + d <= z + q]
+                if other and other[0] not in seeds and self.same_number(v0, e, v0 + g - a):
+                    self.cover.set(other[0], e - v0, v0 + g - a - other[0])
                 self.cover.set(v0, e - v0, d)
                 out.append((v0, e, v0 + g - a, v0 + d, name))
         return out
+
+    def same_number(self, a, b, g):
+        """(q38x) Does the game have the number of our constant a..b (.rdata, 4 or 8 bytes) at g, too? Two files have a constant of one value; the compiler lets
+        all code read one of them, and ours took the other file's than the game's (27 of C_vt_003AB510 at 429 places, the game hud_012's). The one the
+        code reads goes where the game's is, and the other takes its place: until q38x that was left empty and counted as copied (330 at 0x3865D4, 11
+        more). Which file it came from is then not what the place says; build/reports/namedconsts.tsv lists them."""
+        lo, hi = self.areas.get(".rdata", (0, 0))
+        return b - a in (4, 8) and lo <= a and b <= hi and RDATA[0] <= g and g + b - a <= RDATA[1] and not any(
+            k in self.val for k in range(a - 3, b)) and all(self.our_byte(a + k) == self.game_byte(g + k) for k in range(b - a))
 
     def by_name(self, n):
         if not hasattr(self, "_by_name"):
@@ -553,7 +573,7 @@ class Step:
             if a <= v < b:
                 return g + v - a
         d = self.cover.at(v)
-        return v + d if d != FREE else None
+        return v + d if d != FREE else self.standin.get(v)
 
     def edge(self, v, g):
         """Does an address at the edge of an object fit the game's g: behind its end, or a table's start less a few elements? (q29x) A loop over a table
@@ -638,7 +658,8 @@ class Step:
                     # the start-up table (.CRT$XCU) has no names: its entries are the files' own, behind the C runtime's first ones
                     own_table = STARTUP_TABLE[0] <= p < STARTUP_TABLE[1]
                     e = min([e] + [c for c in STARTUP_TABLE if p < c])
-                    if ":" in o and not o.startswith(("b3ea:", "d3d8ltcg:", "xgraphicsltcg:")) and not own_table or p < RDATA[0] + 0x250:
+                    # (rwl) what is in b3rw.lib and not one of its copies (code_, libd_, taken care of below) is compiled from src/renderware
+                    if ":" in o and not o.startswith(("b3ea:", "b3rw:", "b3rw2:", "d3d8ltcg:", "xgraphicsltcg:")) and not own_table or p < RDATA[0] + 0x250:
                         for z in range(p - lo, e - lo):
                             if state[z] in (3, 4):
                                 self.counts["library, in place" if state[z] == 3 else "library, moved"] += 1

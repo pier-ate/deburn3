@@ -586,7 +586,7 @@ afterRank:
             CRacer *const *racer = &g_raceState.racers[i];
             const float *gap = (const float *)((char *)racer + (0x18F0 - 0x24));     // each racer's distance to the local player
             CRacer *r = *racer;
-            if (!r->progress.finished && -300.0f < *gap)
+            if (!r->progress.finished && krGapBehindLimit < *gap)       // (q38x) 0x00389854 by name: final-link.md "q37x"
                 front = false;
             if (!r->progress.finished && *gap < krGapAheadLimit)
                 rear = false;

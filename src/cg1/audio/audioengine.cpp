@@ -2673,6 +2673,7 @@ void CVoiceSlotPool::SetPaused(bool paused)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_unread3F7B7C = -1;                                 // 0x003F7B7C (q38x: one more of them, which nothing reads)
 int g_3F7B80 = -1;                                       // 0x003F7B80
 int g_audio3F7B84 = -1;                                  // 0x003F7B84
 int g_audio3F7B88 = -1;                                  // 0x003F7B88

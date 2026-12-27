@@ -523,7 +523,17 @@ SWallSection g_wallSections[2] = {      // 0x003F7660
     { 0x50534190691D4000ui64, 0x1C, 0x27, 0x4B0, 0, 0x50, 0x5C, 0x2BB, 1 },
     { 0x5053419069445000ui64, 0x48, 0x55, 0x46A, 1, 0x7D, 0x88, 0x274, 0 },
 };
-// (q27x) Behind it stand 18 function pointers (0x3F76B0, all to empty functions or `return 0`; nothing reads them, not defined here) and:
+// (q38x) 18 functions that nothing calls: 16 empty ones and two that return 0. The linker folded each kind into one function (0x20CD0, 0x24B90), so
+// neither their names nor their parameters are known. BuildWalls names 0x3F76B8 only as the end of its loop.
+typedef void (*DebugHook)();
+extern void NullFunction();
+static int HookReturnsZero() { return 0; }
+#define HOOK_ZERO ((DebugHook)HookReturnsZero)
+DebugHook g_debugHooks[18] = {          // 0x003F76B0
+    NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction,
+    NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, HOOK_ZERO, NullFunction, HOOK_ZERO,
+};
+#undef HOOK_ZERO
 const char *g_nameCharacters = " -/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567890_"; // 0x003F76F8 nothing reads it
 
 // The game calls these small helpers out of line at some sites of the wall code and expands them at others.

@@ -67,6 +67,11 @@ assert c["Game data"] == {"done": 110, "copied": 72, "other": 8, "wrong": 18}, c
 assert c["Library data"] == {"libdone": 31, "copied": 16, "wrong": 1}, c
 assert moved == 79
 
+# (rwl) a stretch of a file of src/renderware is done as RenderWare's; the copied bytes stay copies
+k, moved = imagestatus.placed(o, Image(".rdata", VA, game), places, ".rdata", [[".rdata", VA + 48, VA + 64, "src/x.c"], [".rdata", VA + 160, VA + 200, "src/y.c"]])
+c = counts(k)
+assert c["RenderWare"] == {"done": 16} and c["Game data"]["done"] == 32 + 64 and c["Game data"]["copied"] == 40 + 32 and moved == 16 + 64, c
+
 # no word about a stretch: it is a copy
 k, moved = imagestatus.placed(o, Image(".rdata", VA, game), [], ".rdata")
 assert counts(k) == {"Library data": {"copied": 64}, "Game data": {"copied": 192}} and moved == 0
@@ -91,4 +96,30 @@ for state in ("libdone", "done"):
     k = imagestatus.Marks(0x1000, 64)
     imagestatus.compare(k, x, Image(".text", 0x1000, m), 0x1000, 0x1040, "EA online SDK", state)
     assert counts(k) == {"EA online SDK": {state: 62, "todo": 2}}, counts(k)
+
+# (q38x) --covered: every byte of the original is listed with its part, whether it was said to be a copy or nothing was said about it
+import coverstatus  # noqa: E402
+del imagestatus.Marks.originals[:]
+k = imagestatus.Marks(0x100, 32)
+k.set(0x100, 0x108, "A", "done")
+k.set(0x108, 0x110, "B", "copied")
+k.set(0x110, 0x114, "B", "wrong")
+k.set(0x118, 0x120, "C", "other")
+counts(k, "D")
+assert imagestatus.Marks.originals == [[0x108, 0x114, "B"], [0x114, 0x118, "D"]], imagestatus.Marks.originals
+assert coverstatus.merged([(4, 8, "x"), (0, 4, "x"), (8, 9, "y")]) == [(0, 8, "x"), (8, 9, "y")]
+q = {"qfe_blobs": {"x.lib:a.obj": ["XON_RD 0x773408-0x773480"]}}
+assert coverstatus.data_kind(0x3E0000, q) == "game: fonts (artwork)" and coverstatus.data_kind(0x3F7B7C, q) == "game: data without an object of ours"
+assert coverstatus.data_kind(0x3C0810, q) == "RenderWare's data" and coverstatus.data_kind(0x773410, q) == "data of x.lib:a.obj"
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "doc.md")
+    coverstatus.write(p, ["one"])                           # a file of its own ..
+    with open(p, encoding="utf-8") as f:
+        first = f.read()
+    with open(p, "w", encoding="utf-8") as f:
+        f.write("# head\n" + first + "tail\n")
+    coverstatus.write(p, ["two"])                           # .. or only what stands between the marks
+    with open(p, encoding="utf-8") as f:
+        t = f.read()
+    assert t.startswith("# head\n") and t.endswith("tail\n") and "two" in t and "one" not in t
 print("test_imagestatus: ok")

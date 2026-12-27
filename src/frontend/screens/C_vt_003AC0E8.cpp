@@ -188,3 +188,8 @@ void CPopupView::Start()
         break;
     }
 }
+
+// (q38x) A place and a size that three more screens of the game have too; nothing reads them.
+#include "core/vec2.h"
+CVec2 g_unread4025F0(250.0f, 100.0f);                    // 0x004025F0
+CVec2 g_unread4025F8(350.0f, 280.0f);                    // 0x004025F8

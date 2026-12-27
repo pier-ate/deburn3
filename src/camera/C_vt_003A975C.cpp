@@ -130,6 +130,9 @@ void C_vt_003A975C::V04(CCamOut *out, float dt)
 }
 extern const float g_k3A795C;
 
+// (q38x) A direction and three points in the form of the table's rows; nothing reads them.
+CVec4F g_unread413CC0(0.0f, 0.0f, -1.0f, 0.0f);          // 0x00413CC0
+CVec4F g_unread413CD0[3] = { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 1.0f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) }; // 0x00413CD0
 // (q33x: the two point tables, from core/vecdata.cpp)
 CVec4F g_camEyePts[12][3] = {                            // 0x00413D00
     { CVec4F(-2.0f, 1.0f, 4.0f, 0.0f), CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 3.0f, 0.0f) },

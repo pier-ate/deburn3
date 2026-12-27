@@ -10,6 +10,7 @@ const float krMetresPerSecToMph = 2.2369363f;                           // the f
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
+#include "core/consts/objectaxes.h"     // (q38x: the file has a third set of axes, 0x00413090)
 #include "assets/hull.h"
 
 // The file's own constants, in the game's order (row 415 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).

@@ -91,9 +91,7 @@ struct CFontView
     int         m_00;
     C2DTexture *texture;                // +0x04
 };
-// 0x407300. x is 0.0 in the image and 1/608 (1 / the help box width g_fe_57087C) after the .CRT$XCU initialisers
-// (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
-static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
+// (q38x) DrawHelpBox reads kInvBarExtent (0x407300): x is 0.0 in the image and 1/608 after the start-up functions. Until q38x it had a copy of its own.
 
 // FUNCTION: 0x000c9870
 // (esc245: matches once the driver stops escaping g_fe_570868: the game loads it after the box stores, so its
@@ -127,7 +125,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
 {
     CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
     float boxW = krHelpBarSizeX;
-    CVec2 scale = spr->size * s_helpScale;
+    CVec2 scale = spr->size * kInvBarExtent;
     CVec2 box = spr->pos + spr->size;
     const unsigned short *text = ctx->text;
     float off = ctx->offset * g_k3A2928 - boxW;

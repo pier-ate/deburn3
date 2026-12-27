@@ -7,6 +7,7 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"     // (q38x: the file has a third set of axes, 0x00417D60)
 #include "core/startvalue.h"
 
 // (q27x) The place values of an id's twelve characters (CgsIDFromString 0x1AEAA0, base 40) and the kinds of a tuning file's entries; nothing reads them.

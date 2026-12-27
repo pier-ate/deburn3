@@ -4050,6 +4050,10 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (q27x: nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
+// (q38x) Nothing reads these three; the first two are in world/pickups.cpp too.
+CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160
+CVec4F g_unread416170(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416170
+CVec4F g_unread416180(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
 CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190 (q33x: from core/vecdata.cpp)
 CRandom g_trailRng;                                      // 0x0045D1A0
 SFxParticle g_fxListParticles[270];                      // 0x0045D4C0

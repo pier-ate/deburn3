@@ -12,6 +12,7 @@ the known choices are the game's (finallink.py calls it)."""
 import collections
 import ctypes as C
 import os
+import random
 import struct
 import subprocess
 import sys
@@ -308,6 +309,7 @@ CHOICES = [(".text", "_f_001e8760 0x1E8760", _in("code_1e8760.obj", "*"), EQUAL)
            ("XNET", "_htons@4 0x33A271", _in("sock.obj", 331), _in("sock.obj", 55, 337)),
            ("XNET", "_ntohl@4 0x33A280", _in("sock.obj", 334), _in("sock.obj", 49, 328))]
 FILLERS = (0x400, 0x1A)                     # sizes of the second kind of unreferenced COMDAT
+SIZES = (0x400, 0x1A, 0x10, 0x18, 0x30, 0x60, 0xC0, 0x200, 0x1000, 8, 7, 3, 0x28)      # (q38x) .. when a third kind is needed
 
 
 def pads(res, sections, limit=40, seconds=300):
@@ -345,6 +347,17 @@ def pads(res, sections, limit=40, seconds=300):
                 best = [q for q in ((k, 1), (m, size)) if q[0]], wrong
             if not wrong or not want:
                 break
+        # (q38x) two kinds are not always enough (11 choices in .text; none of 48 x 48 in ten sizes): three kinds at random, always the same numbers
+        rnd, t1 = random.Random(38), time.time()
+        while best[1] and time.time() - t1 < seconds:
+            f = [q for q in ((rnd.randrange(1, 60), 1), (rnd.randrange(60), rnd.choice(SIZES)), (rnd.randrange(60), rnd.choice(SIZES))) if q[0]]
+            n = sum(q[0] for q in f)
+            place = [0] * (n + len(t))
+            for p, i in enumerate(order([("", 0, 0, size, 0) for m, size in f for _ in range(m)] + t)):
+                place[i] = p
+            wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
+            if len(wrong) < len(best[1]):
+                best = f, wrong
         out[group] = best[0]
         bad += best[1]
     return out, bad

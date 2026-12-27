@@ -189,7 +189,7 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False, plan=None, own_data=False):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0, libs=None, qfe=False, plan=None, own_data=False, own_rw=None):
         super().__init__(x, hits)
         if libs:
             # (q4x) the EA SDK's code comes from src/eaonline; data pointers inside data the libraries and the EA objects
@@ -205,7 +205,11 @@ class FinalBlobs(mvplink.Blobs):
             # (q26x) .. but for the data of the files of another version, which are cut out of the original: g_PresenceURLs 0x3C44C0 is two pointers
             cut_out = [(p[1], p[2]) for q in libs.qfe if qfe for p in q.get("data", ())]
             self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0])) or any(a <= r[0] < b for a, b in cut_out)]
-            for lo, hi, nxt in folded_functions(self.relocs):
+            folds = folded_functions(self.relocs)
+            if own_rw:                          # (rwl) those of our objects are repeated in the object, and ours fold into some of the copy
+                own_rw.repeat_folds([f[0] for f in folds])
+                folds += own_rw.folded_into()
+            for lo, hi, nxt in folds:
                 r = next((r for r in self.regions if r["start"] <= lo and nxt < r["end"] and r["sec"] == ".text"), None)
                 if r is None:                   # not in a part cut out of the original: the library itself brings it
                     continue
@@ -272,6 +276,9 @@ class FinalBlobs(mvplink.Blobs):
                     r.update(sec=".rdata", chars=Coff.RDATA, align=16)
                 elif r["name"] == "bss":
                     r.update(sec=".rdata", chars=Coff.RDATA, align=16, bss=False)   # raw zeros: contiguous run
+        if own_rw:              # (rwl) RenderWare's copy without the parts our own objects bring
+            self.regions = own_rw.cut(self.regions)
+            self.relocs = [r for r in self.relocs if not own_rw.no_address(r[2])]
         self._sorted = sorted(self.regions, key=lambda r: r["start"])
         self._starts = [r["start"] for r in self._sorted]
         self._reach = list(itertools.accumulate((r["end"] for r in self._sorted), max))
@@ -506,6 +513,8 @@ def blob_libraries(objs, libs_=None):
     left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
     if libs_:
         members["b3ea.lib"] = list(libs_.ea_objs) + [vecdtor_object(OUT)]
+        for name, own in getattr(libs_, "rw_members", {}).items():          # (rwl) --own-rw
+            members[name] += own
         qfe = {os.path.basename(o)[:-4]: o for o in objs if os.path.basename(o).startswith("qfe_")}
         objs = [o for o in objs if o not in qfe.values()]
     for o in objs:
@@ -699,9 +708,9 @@ def fold_object(path, names, data):
 
 # (q26x, q29x, steers only) How many unreferenced COMDATs more than ours the linker saw, so that its sort keeps the copies of equal functions the game
 # has (tools/linkicf.py CHOICES): {section: [(number, size), ..]}. The lists of XONLINE and XNET hold library objects only, so their numbers stay; the
-# list of .text has all our functions in it, and its numbers are for the last link of q29x: a link checks the places of the choices in its own map
+# list of .text has all our functions in it, and its numbers are for the last link of q38x: a link checks the places of the choices in its own map
 # and works the numbers out again when one is wrong (icf_wrong, icf_number)
-LIBRARY_PADS = {".text": [(1, 1), (14, 0x400)], "XONLINE": [(14, 1), (14, 0x400)], "XNET": [(6, 1)]}
+LIBRARY_PADS = {".text": [(36, 1), (26, 0x1000), (51, 0x30)], "XONLINE": [(14, 1), (14, 0x400)], "XNET": [(6, 1)]}
 
 
 def native_behind(path, out):
@@ -1019,6 +1028,8 @@ def main():
     ap.add_argument("--no-qfe", dest="qfe", action="store_false",
                     help="(q4x) our XDK's files also where the XBE has another version (QFE 7 of xonlines, 4 of xvoice)")
     ap.add_argument("--no-ea", dest="ea", action="store_false", help="(q4x) the EA SDK as its blob, not from src/eaonline")
+    ap.add_argument("--own-rw", action="store_true", help="(rwl) RenderWare's complete files from src/renderware in the place of their part of its copy "
+                    "(tools/rwlink.py; --list there names them); needs --own-data and --blob-libs")
     ap.add_argument("--blob-game", action="store_true",
                     help="(q4x) test bed for the libraries: no src/ object, every game function is a blob (about 1 min)")
     ap.add_argument("--verbose-lib", action="store_true", help="(q4x) /VERBOSE: link_*.log says what loads each file")
@@ -1112,6 +1123,16 @@ def main():
             libs.compile_ea(OUT)
         print(f"libraries: {len(libs.names)} names placed, {len(libs.qfe)} object files of another version (blobs), "
               f"{len(libs.ea_objs)} EA objects", flush=True)
+    own_rw = None
+    if a.own_rw:                        # (rwl)
+        if not (libs and a.own_data):
+            ap.error("--own-rw needs --own-data and --blob-libs")
+        import rwlink
+        own_rw = rwlink.FinalPart(x, os.path.join(OUT, "rw"))
+        hits.update({va: n for va, n in own_rw.at.items()})
+        libs.ea_uses = dict(own_rw.uses, **getattr(libs, "ea_uses", {}))
+        mvplink.LIB_DATA = mvplink.LIB_DATA + own_rw.data_names()
+        print(f"RenderWare: {len(own_rw.files)} files of our own, {own_rw.summary()['code']} bytes of code and {own_rw.summary()['data']} of data", flush=True)
     fnames, dnames = mvplink.load_name_maps()
     fnames.setdefault("func_00011000", 0x11000)      # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
     gfuncs = game_functions()
@@ -1167,8 +1188,8 @@ def main():
 
     # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
     blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob,
-                       a.data_at_orig, a.init_cut, libs, own_data=a.own_data)
-    blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated}) + (libs.ea_objs if libs else [])
+                       a.data_at_orig, a.init_cut, libs, own_data=a.own_data, own_rw=own_rw)
+    blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated}) + (libs.ea_objs if libs else []) + (own_rw.paths if own_rw else [])
     # ltcgfull links with /FORCE:MULTIPLE (one stand-in object defines g_fe_56C850 twice for LTCG); LNK4006 counts them
     multi = ["/FORCE:MULTIPLE"] if a.snapshot else []
     rc, log, unres, dups, ok = mvplink.link(src_objs + natrefs + blob_objs, {}, True, "pass1", multi)
@@ -1227,7 +1248,10 @@ def main():
 
     plan = hdrlink.init_plan(os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map"), src_objs, a.init_cut) \
         if a.own_inits else None        # (q1x)
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan, a.own_data)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut, libs, True, plan, a.own_data, own_rw)
+    if own_rw:                              # (rwl) which of several equal functions has to stay
+        import linkicf
+        linkicf.CHOICES += own_rw.choices()
     if a.own_data and libs:                 # (q26x)
         mvplink.LIB_DATA = mvplink.LIB_DATA + libs.inner_names(blobs)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
@@ -1271,7 +1295,12 @@ def main():
             second_rw = [(lo, hi) for n, _s, lo, hi in LIB_BLOB_DATA if n == "b3rw2.lib"]
             libd = [r["start"] for r in blobs.regions if r["name"].startswith("libd_") and not any(a <= r["start"] < b for a, b in second_rw)]
             qfe_starts |= set(libd)
-            print(f"library order: {libs.order_object(first[-1], [blobs.sym(v) for v in sorted(rw)], [blobs.sym(v) for v in libd])} names", flush=True)
+            more, front = [blobs.sym(v) for v in sorted(rw)], [blobs.sym(v) for v in libd]
+            if own_rw:                  # (rwl) copies and our objects in turn
+                front = own_rw.order(blobs.regions, blobs.sym) + [n for n in front if n not in own_rw.names(blobs.regions, blobs.sym, False)]
+                more, libs.rw_members = [], own_rw.members(blobs.regions, blobs.sym)
+                qfe_starts |= {r["start"] for r in blobs.regions if own_rw.mine(r["start"])}
+            print(f"library order: {libs.order_object(first[-1], more, front)} names", flush=True)
         seen = {}
         for q in libs.qfe:
             qfe_starts |= {p[1] for p in q["parts"] + q["shared"] + q.get("data", [])}
@@ -1522,6 +1551,8 @@ def main():
         shutil.copyfile(os.path.join(OUT, "default.exe"), os.path.join(OUT, finaldata.UNPLACED))
         args = dict(src_obj_names={os.path.basename(o) for o in src_objs}, datas=dict(dnames), src_va=src_va,
                     unnamed=list(hdrlink.data_pairs(OUT, plan)) if plan else [], ea_home=libs.ea_home if libs else {}, lib_names=libs.names if libs else None)
+        if own_rw:                              # (rwl)
+            args["own_sections"] = own_rw.sections()
         with open(os.path.join(OUT, finaldata.ARGS), "wb") as f:
             pickle.dump(dict(args, regions=blobs.regions), f)
         redir = placerun.place(OUT, x, args, finaldata.Regions(blobs.regions))
@@ -1555,6 +1586,8 @@ def main():
                    qfe_blobs={f"{q['lib']}:{q['member']}": [f"{p[0]} {p[1]:#x}-{p[2]:#x}" for p in q["parts"] + q.get("data", [])]
                               for q in (libs.qfe if libs else [])}, ea_objects=len(libs.ea_objs) if libs else 0,
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
+    if own_rw:                                  # (rwl) imagestatus.py and xbe_finalize.py count by it
+        summary["own_rw"] = own_rw.summary()
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     if not (ok and rc == 0):
         print("\n".join(errs[:40]))

@@ -3574,4 +3574,152 @@ right before, 591 of 641 after.
 5. xvoice is another QFE in the game: com_wmsrom.obj, wmsdecrom.obj and com_wmsapf.obj have single sections with the tables in reverse order, 9,536 bytes of other content (0x374CDC, 0x374ECF, 0x376068, 0x37E058). `libplace.qfe_parts()` takes only objects whose
    code differs; it would have to take these. 21,534 bytes are copied from the original there today.
 
+## q38x: what the equal SHA-1 covers up (2026-12-27)
+
+The final file has the original's SHA-1, but tools/finallink.py and tools/placerun.py take some bytes from the original and choose addresses with its help. The tables below are the whole list; the tool writes them, nobody edits them by hand:
+
+    python -X utf8 tools/finaldiff.py --dir LINKDIR; python -X utf8 tools/imagestatus.py --dir LINKDIR --covered docs/research/final-link.md
+
+**What was found and repaired**
+
+1. *Wrong values* (18 bytes in i46own, 12 in q37t): none was an error of ours. 12 are the three pointers to the fonts' pictures (0x3E7B98, 0x3E7BA4, 0x3E7BB0): the pictures are artwork that no source defines, and placerun.py had no place for their zero-filled stand-in,
+   so the pointer had nothing to be compared with. The stand-in now gets the address of config/symbols.csv. The other six bytes were pairings of i46own (one of two copies of the text "None", 0x3EC098; a stretch that began two bytes late, 0x3F817E).
+2. *Shaders* (0x3E7D58-0x3EAD54, 12,284 bytes) counted as copies although render/graphicsmgr.cpp has them: tools/datadefs.py copied the file's `#include "shaderdata.inc"` into a stand-in file, so every shader had a second definition and the map named that one.
+   Tables in `.inc` files are left out of the stand-ins now.
+3. *Nine names of literals* (g_k3B1684 .. g_k3B1B68) that several files read and nobody defined: core/gamedata.cpp.
+4. *Data that nothing reads* (2,064 bytes, 27 files): vectors and one table of 18 function pointers. Unread data is dropped neither by the original's linker nor by ours, as long as it has external linkage, so its place says which file it belongs to: behind that file's
+   header constants, in front of the next file's (config/xcu/header_profiles.csv). Four files showed that a header or an own constant was missing: assets_002 and string_r527 (a third set of axes), world_r515 (0x4175F0-0x417670 stood in trafficmodels.cpp), timer_r542 (2^32 in front of the maths constants).
+5. *A second object for one of the game's*: DrawHelpBox read a copy of the help bar's 1 / size (0x407300) of its own; it reads the file's constant now. What is left of this kind is table 4.
+6. *Eleven constants of 4 bytes* (330 in render/eatrax at 0x3865D4, ..): two files have a constant of one value, and our code reads the other one of the two than the game's (27 of C_vt_003AB510 instead of hud_012's, at 429 places; "q37x", rule 8). placerun.py put the
+   one that is read at the place the game reads, and left its own place empty. The two change places now, so that both are there; the owner that the place names is then the wrong one of two equal numbers. build/reports/namedconsts.tsv has the list and what is left to do in the source.
+7. *The last slot of g_vtAICar* (0x3B1264) was right in ours and not recognised: placerun.py ended the table one slot early.
+
+**Still copied though ours has it.** Three stretches of the maths header's axis vectors, 266 bytes (0x3F8210, 0x3FB412, 0x40A912): our files have such vectors (2,037 sets in the whole-program link, the game 2,034), but placerun.py finds no pairing for these.
+
+**The choice among equal functions moved.** With these sources the numbers of q37t no longer made the linker keep the game's copy of xvoice's CallEncoderWithStack (0x251036): 470 bytes of .text differed in the first link of q38x. No numbers of two kinds of unreferenced COMDATs do it
+(48 x 48, ten sizes), three kinds do: 36 of 1 byte, 26 of 0x1000, 51 of 0x30 (LIBRARY_PADS in tools/finallink.py; tools/linkicf.py `pads()` searches three kinds by itself now). This only steers the linker's sort and says nothing about the original's files.
+
+**What the tables say in short.** What can still become ours is table 2's rows in the game's own code (rule 8), RenderWare's graphics part (in work, src/renderware/) and the library files of other versions, if their files turn up. The fonts and pictures stay in the original.
+The 39 traps of table 3 are methods of two library classes whose files exist only in other versions; the linker needs a name for them while it reads those libraries, and no instruction of the program refers to one.
+
+<!-- covered: begin (written by tools/imagestatus.py --covered) -->
+
+Link: `finallink_q38x`. Every number is read from that folder.
+
+**1. Bytes of the original in the file: 528,733 of 4,308,992.**
+
+| where | bytes | what | kind |
+|---|---|---|---|
+| header 0x004 | 256 | signature: Microsoft's RSA signature of the header: needs their private key | cannot be made |
+| header 0x114 | 4 | time stamp of the image: the second imagebld ran at Criterion | cannot be made |
+| header 0x13c | 4 | PE base address: 0x11000 less the size of the PE file's headers (the original's 0x4E0): depends on the sections and on the list of compiler versions in a PE file nobody has; RenderWare's objects are among them | cannot be made |
+| header 0x140 | 4 | PE image size: counts the parts of that PE file which imagebld throws away (relocations, start-up code, import names) | cannot be made |
+| header 0x148 | 4 | time stamp of the PE file: the second the linker ran at Criterion | cannot be made |
+| header 0x188 | 4 | certificate: time stamp: when Microsoft made the certificate | cannot be made |
+| header 0x254 | 256 | certificate: 16 other signature keys: written when Microsoft signed the title | cannot be made |
+| header 0x35c | 4 | certificate: security flags: written when Microsoft signed the title | cannot be made |
+| header 0x360 | 16 | certificate: code encryption key: written when Microsoft signed the title | cannot be made |
+| header 0x898 | 70 | debug path: folder: where the PE file lay on Criterion's machine | cannot be made |
+| 0x1D7040-0x1E08A8, 0x1E08AC-0x1F0B13, 0x1F0B17-0x20F9AE and 1 more | 233,112 | RenderWare | code |
+| 0x31BB1D-0x3201E1, 0x320D21-0x32501F, 0x32D0A7-0x331CF8 and 6 more | 103,768 | Network libraries | code |
+| 0x7740E0-0x7778E0 | 14,336 | Title pictures | artwork |
+| 0x241FE0-0x243215, 0x24F200-0x24FAAF | 6,884 | Voice library | code |
+| 0x3C84D8-0x3E7B98 | 128,704 | game: fonts (artwork) | data |
+| 0x36C38C-0x36EDD8, 0x374CDC-0x374DD8, 0x3C0810-0x3C441C | 26,452 | RenderWare's data | data |
+| 0x374ECF-0x375EF8, 0x376068-0x376548, 0x37E058-0x37EF94 and 9 more | 13,169 | data of library files of another version | data |
+| 0x773BA8-0x773BAC, 0x773C30-0x773EFA | 718 | data of xonlines.lib:storul.obj | data |
+| 0x3C5C58-0x3C5CD8, 0x773408-0x7734E6 | 350 | data of xonlines.lib:kerberos.obj | data |
+| 0x3F8210-0x3F823C, 0x3FB412-0x3FB4B2, 0x40A912-0x40A950 | 266 | game: data without an object of ours | data |
+| 0x3C4488-0x3C44C8, 0x772C58-0x772CE0 | 200 | data of xonlines.lib:logon.obj | data |
+| 0x373FF8-0x374010, 0x3C60C0-0x3C60F8 | 80 | data of the XHV voice wrapper | data |
+| 0x36C2B0-0x36C2B8, 0x36C2C8-0x36C2CC, 0x36C2F0-0x36C2F4 and 8 more | 60 | literals of libraries | data |
+| 0x3C5D88-0x3C5D90, 0x773EFA-0x773EFC | 10 | data of xonlines.lib:msasn1.obj | data |
+| 0x7734E6-0x7734E8 | 2 | data of xonlines.lib:messaging.obj | data |
+
+The game's data without an object of ours, piece by piece:
+
+| where | bytes | names in config/symbols.csv |
+|---|---|---|
+| 0x3F8210-0x3F823C | 44 | - |
+| 0x3FB412-0x3FB4B2 | 160 | - |
+| 0x40A912-0x40A950 | 62 | - |
+
+**2. Operands: 46 read another object of equal value in our link** (their 4 bytes are the game's address all the same; `todo` in imagestatus.py). 446 more are at the edge of an object, where the address alone does not say which of the two neighbours is meant; there the game's distance decides.
+
+| in | operands | which |
+|---|---|---|
+| game | 1 | 0x12260E (0x372B20 for 0x3A69B4) |
+| xvoice.lib | 35 | 0x2282F0 (0x39CC00 for 0x371120), 0x2282F6 (0x3A2D54 for 0x36C2F0), 0x2282FC (0x3A2D54 for 0x36C2F0) .. |
+| Xbox libraries (section DSOUND) | 4 | 0x2FC9EA (0x3A2D50 for 0x36C2B4), 0x2FC9FA (0x3A5600 for 0x36C2B0), 0x2FD0E6 (0x3A7ED8 for 0x36C2C8) .. |
+| Xbox libraries (section WMADEC) | 4 | 0x30AA32 (0x3A5600 for 0x36C2B0), 0x30AA48 (0x3A55F8 for 0x36C2F8), 0x30AACF (0x3A55F8 for 0x36C2F8) .. |
+| RenderWare | 2 | 0x1E08A8 (0x3A7ED8 for 0x36C2C8), 0x1F0B13 (0x39A25C for 0x36D6B8) |
+
+**3. Symbols our link lacks: 39, used at 0 places of the finished program.** /OPT:REF drops the functions that name them.
+
+| class | named by | symbols | uses |
+|---|---|---|---|
+| - | b3ea.lib(vecdtor.obj) | 1SVecDtor | 0 |
+| CLocalTalker@XHVNamespace | xvoice.lib(xhvengine.obj) | AssignUSRInfoToLocalTalkers, ClearUSRInfo, GetLocalTalkerStatus, GetProcessingMode, SelectVocabulary | 0 |
+| CXnIp | xonlines.lib(xnet.obj) | IpCreateKey, IpGetBroadcastVersionStatus, IpInAddrToServer, IpInAddrToXnAddr, IpTsAddrToInAddr, IpXnAddrToMachineId | 0 |
+| CXo | xonlines.lib(accounts.obj) | ClearAllTicketCache | 0 |
+| CXo | xonlines.lib(contenum.obj), xonlines.lib(xonline.obj) | _XOnlineIsLoggedOn | 0 |
+| CXo | xonlines.lib(match.obj) | XOnlineGetNatType | 0 |
+| CXo | xonlines.lib(presmsg.obj) | MessagingGetMessageContext, MessagingGetUnusedProperties, XOnlineMessageDetailsGetResultsProperty, XOnlineMessageSetProperty, _XOnlineMessageGetProperty | 0 |
+| CXo | xonlines.lib(presmsg.obj), xonlines.lib(teams.obj) | MessagingEnumerateInternal | 0 |
+| CXo | xonlines.lib(stats.obj) | IsUserLoggedOn, StatsContinueUpload | 0 |
+| CXo | xonlines.lib(xonline.obj) | XOnlineChangeLogonUsers, XOnlineChangeLogonUsersTaskGetResults, XOnlineFriendsGetLatestByFocus, XOnlineFriendsRequest, XOnlineGetNotification, XOnlineGetNotificationEx, XOnlineMutelistRemove, XOnlineMutelistStartup, XOnlineRetrieveLogonState, XOnlineSilentLogon, XOnlineTitleIdIsSamePublisher, _XOnlineClearServiceTicketCache, _XOnlineDontUseTicketCacheOnNextLogon, _XOnlineGetLogonUserPrivateFlags, _XOnlineLogonTaskGetStatus, _XOnlineReadAcceptedGameInvite | 0 |
+
+**4. Names that no source file defines: 30, 28 of them used.** tools/ltcgfull.py defines them in stand-in files, so our link has a second object where the game has a part of another one (or RenderWare's variable); in the file they coincide only because tools/placerun.py writes the game's address.
+
+| name | game address | operands |
+|---|---|---|
+| g_globalFontData | 0x3C84D8 | 1 |
+| g_fontTexDictGlobal | 0x3C9BB8 | 1 |
+| g_headFontData | 0x3D9CB8 | 1 |
+| g_fontTexDict2 | 0x3DA2B8 | 1 |
+| g_smallFontData | 0x3E23B8 | 1 |
+| g_fontTexDict1 | 0x3E3A98 | 1 |
+| g_feArrowTexture | 0x464654 | 5 |
+| g_feFlagBoxTexture | 0x464688 | 1 |
+| g_textBank | 0x4D532C | 15 |
+| g_snapshot | 0x64B288 | 22 |
+| g_slotCars | 0x64B380 | 3 |
+| g_localSlotA | 0x667E90 | 3 |
+| g_fxContactCount | 0x734FA0 | 3 |
+| g_pickupState | 0x73A164 | 74 |
+| standin_end_g_pickupState_0073a164_57db4cf8 | 0x73A164 | 9 |
+| g_rasterExtOffset | 0x759288 | 1 |
+| g_glowViewBlock | 0x7592A0 | 1 |
+| g_blurSlotList | 0x75D2A0 | 22 |
+| g_rsValueTab | 0x75D4A0 | 35 |
+| g_blurSlotValue | 0x75D740 | 22 |
+| g_blurSlotCount | 0x75D940 | 31 |
+| g_blurSlotQueued | 0x75D960 | 43 |
+| g_rsCount | 0x75DB60 | 45 |
+| g_2dBoundTexture | 0x75DB70 | 76 |
+| g_rwBoundTexture | 0x75DB70 | 3 |
+| g_rwXbStageTexture1 | 0x75DB74 | 4 |
+| g_rsQueuedTab | 0x75DB80 | 69 |
+| g_rsList | 0x75DE20 | 35 |
+
+**5. What only steers.** No byte of it is in the file; none of it is a fact about the original.
+
+| what | how much | where |
+|---|---|---|
+| our data put at the game's address after the link | 409,474 bytes (56,276 stand there by the linker alone) | tools/placerun.py |
+| library data put at the game's address after the link | 108,166 bytes (5,714 by the linker) | tools/placerun.py |
+| address of the TLS directory | 24 bytes set anew | tools/placerun.py |
+| order of the functions | 4,257 functions by /ORDER, 270 second names of folded ones | tools/finallink.py order.txt |
+| order of the library files | 466 names in a first object | config/library_order.txt |
+| which copy of equal functions is kept | dummy COMDATs: .text 36 + 26 + 51, XONLINE 14 + 14, XNET 6 | finallink.LIBRARY_PADS, tools/linkicf.py CHOICES |
+| load-order ties | 2 pads of dummy symbols | config/ltcgfull_pad.txt (made for each link by tools/tiepads.py auto), config/ties.csv |
+| first visitors of the call graph | 2 functions called from the first object | config/ltcgfull_root_order.txt |
+| addresses taken by native code | 64 names | config/ltcgfull_native_refs.txt |
+| globals defined where LTCG cannot see their values | 0 in a stand-in file, and one source file compiled without /GL | config/data_native.csv; core/pooldata.cpp |
+| names tied to another name | blob-func 116, src 750, blob-data 16, ea 32, library-use 1, src-other-name 12, libhits 377 | aliases.csv of the link |
+| title data of the certificate (id, name, region, ratings, media, version, two keys) and the stack size | given to imagebld as options, the values read from the original's header | tools/blobrelink.py imagebld_args |
+| names for functions of equal code in a library | 2 + 2 | finallink.BYTE_ORDER, EA_NAMES, MAP_TIES |
+
+<!-- covered: end -->
+
 

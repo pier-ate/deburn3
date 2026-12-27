@@ -914,3 +914,6 @@ void CFlowRecord::Clear()
     m_numEntries = 0;
 }
 #include "core/startvalue.h"
+#include "core/vec4init.h"
+extern CVec4F g_414BE0;
+CVec4F g_414BE0(1.0f, 1.0f, 1.0f, 0.0f);                 // 0x00414BE0 (q38x: nothing reads it)

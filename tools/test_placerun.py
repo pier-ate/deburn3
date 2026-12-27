@@ -74,7 +74,8 @@ assert c.runs() == [(100, 104, 900), (108, 112, 892)], c.runs()
 # ---- the code against the names
 class Fake:
     val = {}
-    overrule, edge, same_constant = p.Step.overrule, p.Step.edge, p.Step.same_constant
+    overrule, edge, same_constant, same_number = p.Step.overrule, p.Step.edge, p.Step.same_constant, p.Step.same_number
+    to_game, whole, standin = p.Step.to_game, (), {150: 5000}
     areas = {".rdata": (100, 200)}
 
     def __init__(self, ours=None, game=None):
@@ -100,6 +101,14 @@ assert f.overrule([(100, 108, 1000, "a"), (108, 116, 1108, "b")], {108: 1008}) =
 f = Fake({100: 1}, {1000: 1, 1050: 2})  # nor does an object go where the game has another value
 f.cover.set(100, 4, 900)
 assert f.overrule([(100, 104, 1000, "a")], {100: 1050}) == [] and f.cover.at(100) == 900
+R = p.RDATA[0]                          # (q38x) two constants of one value, and the code reads the other one of them: they change places
+for there, read, swapped in ((7, {}, True), (7, {160: R + 50}, False), (0, {}, False)):         # not when code reads that one too, or the values differ
+    f = Fake({k: 7 for k in range(100, 164)}, {R + k: 7 if k >= 50 else there for k in range(60)})
+    f.cover.set(100, 4, R - 100)
+    f.cover.set(160, 4, R + 50 - 160)
+    assert len(f.overrule([(100, 104, R, "a")], dict(read, **{}) | {100: R + 50})) == 1 and f.cover.at(100) == R + 50 - 100
+    assert (f.cover.at(160) == R - 160) is swapped
+assert f.to_game(100) == R + 50 and f.to_game(150) == 5000 and f.to_game(151) is None      # a stand-in (the fonts): only its address is known
 f = Fake()                              # (q29x) a loop's end one field behind the table, though the neighbour begins there; a table's base less an offset
 f.cover.set(100, 8, 900)
 f.cover.set(108, 8, 1000)

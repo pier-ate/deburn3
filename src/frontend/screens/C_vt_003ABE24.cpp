@@ -110,3 +110,8 @@ void ShowPromptBar()     // not static: the final link's /ORDER needs the name, 
         g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }
+
+// (q38x) As in C_vt_003AC0E8.cpp: nothing reads them.
+#include "core/vec2.h"
+CVec2 g_unread403510(250.0f, 100.0f);                    // 0x00403510
+CVec2 g_unread403518(350.0f, 280.0f);                    // 0x00403518

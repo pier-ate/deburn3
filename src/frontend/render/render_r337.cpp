@@ -38,3 +38,6 @@ const CTexRect kIconWindowFlipped(0.03125f, 0.65625f, 0.3125f, 0.5f);       // 0
 const float krIconCycleFrames = StartValue(10.0f);              // 0x0057265C
 const float krIconCycleRate   = krIconCycleFrames / 15.0f;      // 0x00572648
 float g_iconCycleRate = krIconCycleRate;                        // 0x004A3624
+
+#include "core/vec2.h"
+CVec2 g_unread4093F0(9.0f, 5.0f);                               // 0x004093F0 (q38x: nothing reads it)

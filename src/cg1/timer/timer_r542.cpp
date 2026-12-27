@@ -1,9 +1,15 @@
 // timer_r542: the game's source file of row 542 of config/xcu/header_profiles.csv. Part of timer_001.cpp until q2x (tools/filesplit.py; the evidence is in
 // config/xcu/row_functions.csv).
 #include "core/consts/barrier.h"
+
+const float krTickRange = 4294967300.0f;                                // 2^32, in front of the maths constants as in rows 541 and 543-545 (q38x)
+
 #include "core/consts/mathconsts.h"
 #include <xtl.h>
 #include "cg1/raceclock.h"
+
+// Where the file reads it is not known. Like the headers' inline functions this one only keeps it in the file.
+inline float UnplacedConstants542(float r) { return r * krTickRange; }
 
 // (q27x) The texts of the UPnP code this file also held: it asks the router for a UDP port mapping, so that other players can reach the console. The
 // code is not in the game, only these named texts are; nothing reads them. "User-Agent: PS2": they came from the PlayStation 2 build.

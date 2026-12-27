@@ -50,11 +50,11 @@ const float krErrorTextHeight   = 32.0f;
 const float krMessageTextHeight = 32.0f;
 
 const CVec2 kErrorPosition(krMenuTotalWidth * 0.5f, 168.0f);            // 0x00405E90 320
-const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405EB0 320
-const float krMessageBoxPixelWidth = 512.0f - krTilePixels;             // 0x0056F598 496
-const CVec2 kErrorPivot(0.5f, 0.5f);                                    // 0x00405E98
+const CVec2 kErrorPivot(0.5f, 0.5f);                                    // 0x00405E98 (q38x: in the order of the addresses)
 const CVec2 kErrorPanelAnchor(64.0f, 112.0f);                           // 0x00405EA0
 const CVec2 kErrorPanelSize(513.0f, 225.0f);                            // 0x00405EA8
+const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405EB0 320
+const float krMessageBoxPixelWidth = 512.0f - krTilePixels;             // 0x0056F598 496
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405EB8
 const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405EC0
 const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405EC8

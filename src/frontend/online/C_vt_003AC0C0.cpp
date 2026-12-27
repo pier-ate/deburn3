@@ -37,14 +37,14 @@ const float krMessageTextHeight = 32.0f;
 
 const float krTermsButtonFullWidth = krListWidth;                       // 0x0056ED5C 384
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405630 320
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405638 (q38x: in the order of the addresses)
+const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405640
+const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405648
 extern const float krBoxPixelWidth = 512.0f - krTilePixels;             // 0x0056ECCC 496
 const CVec2 kTermsAnchor(48.0f, 96.0f);                                 // 0x00405650
 const CVec2 kTermsSize(544.0f, 224.0f);                                 // 0x00405658
 extern const CVec2 kScrollStart(kTermsAnchor.x + kTermsSize.x + 8.0f, kTermsAnchor.y); // 0x0056ECD8 600 96
 extern const float krPageScrollHeightInPixels = kTermsSize.y;           // 0x0056ED58 224
-const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405638
-const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405640
-const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405648
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405660
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

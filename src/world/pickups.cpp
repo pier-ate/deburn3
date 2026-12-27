@@ -512,3 +512,9 @@ bool CB3GameData::IsIdle()
         return false;
     }
 }
+
+// (q38x) The same two vectors as in physics/corona.cpp, so of a header both files include: factors of a pseudo-random function by the look of them
+// (8388608 is 2^23, the first float without a fraction). Nothing reads them.
+#include "core/vec4init.h"
+CVec4F g_unread416340(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416340
+CVec4F g_unread416350(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416350

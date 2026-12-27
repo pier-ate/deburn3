@@ -1,6 +1,7 @@
 """What every byte of the original default.xbe is in our final link: made by us and in place, made by us but not in place, or still a copy.
 
   python tools/imagestatus.py --dir build/finallink_NAME [--full build/ltcgfull_NAME/ltcgfull.json] [--out docs/images/imagestatus.json]
+                              [--covered docs/research/final-link.md]
 
 tools/progressmap.py draws the "whole file" panel and cards from the JSON (tracked, so that the map can be made in a tree without a link).
 Every byte of the file belongs to exactly one part and one state; the states add up to the file size.
@@ -65,10 +66,19 @@ class Marks:
         if part:
             self.spans.append((a, b, part))
 
+    originals = []                      # (q38x) (first, end, part) of every byte `copied` or `wrong`, for --covered
+
     def count(self, default_part, default_state, into):
         part = [default_part] * len(self.state)
         for a, b, p in self.spans:
             part[a:b] = [p] * (b - a)
+        for i, s in enumerate(self.state):
+            if (STATES[s - 1] if s else default_state) in ("copied", "wrong"):
+                last = self.originals[-1] if self.originals else None
+                if last and last[1] == self.va + i and last[2] == part[i]:
+                    last[1] += 1
+                else:
+                    self.originals.append([self.va + i, self.va + i + 1, part[i]])
         for p, s in zip(part, self.state):
             d = into.setdefault(p, {})
             k = STATES[s - 1] if s else default_state
@@ -128,8 +138,9 @@ def redirected(d):
     return [int(l.split("\t")[0], 16) for l in open(p) if l.startswith("0x")] if os.path.exists(p) else []
 
 
-def text(o, m, d, qfe, own_ea=False):
-    """own_ea (q26x): the EA SDK's code comes from src/eaonline and its operands point at our own data, so equal bytes are done"""
+def text(o, m, d, qfe, own_ea=False, rw=()):
+    """own_ea (q26x): the EA SDK's code comes from src/eaonline and its operands point at our own data, so equal bytes are done; rw (rwl): the same for
+    the files of src/renderware in a link with --own-rw, [section, first, end, file] of summary.json"""
     import hdrlink
     s = o.section(".text")
     k = Marks(s["va"], s["rsize"])
@@ -152,6 +163,9 @@ def text(o, m, d, qfe, own_ea=False):
         compare(k, o, m, EA[0], EA[1], "EA online SDK", "done")
     else:
         k.set(EA[0], EA[1], "EA online SDK", "todo")
+    for section, a, b, _file in rw:
+        if section == ".text":
+            compare(k, o, m, a, b, "RenderWare", "done")
     for a, b in qfe:
         k.set(a, b, "Other Xbox libraries" if not (0x227700 <= a < 0x257580) else "Voice library", "copied")
     # start-up functions: an entry of the game's table with an equal function of ours, and the bytes at its place equal, is done
@@ -264,8 +278,9 @@ def read_places(d):
     return [(int(r["first"], 16), int(r["end"], 16), r["state"]) for r in csv.DictReader(open(p))]
 
 
-def placed(o, m, places, name):
-    """(q26x) .rdata / .data / XON_RD of a link with our own data -> (marks, bytes moved by the tool). A byte placerun.py says nothing about is a copy."""
+def placed(o, m, places, name, rw=()):
+    """(q26x) .rdata / .data / XON_RD of a link with our own data -> (marks, bytes moved by the tool). A byte placerun.py says nothing about is a copy.
+    rw (rwl): as in text()"""
     s, moved = o.section(name), 0
     k = Marks(s["va"], s["rsize"])
     end = s["va"] + s["rsize"]
@@ -278,7 +293,7 @@ def placed(o, m, places, name):
         if a >= b:
             continue
         if state in ("linker", "tool"):         # also where it stands among the libraries' (the EA SDK's texts)
-            k.set(a, b, "Game data", "done")
+            k.set(a, b, "RenderWare" if any(q[1] <= a < q[2] for q in rw) else "Game data", "done")
             moved += b - a if state == "tool" else 0
         else:
             k.set(a, b, "Library data" if state == "library" else None, {"library": "libdone", "zero": "other", "wrong": "wrong"}.get(state, "copied"))
@@ -371,6 +386,8 @@ def main():
     ap.add_argument("--dir", required=True, help="finished finallink.py output (after finaldiff.py)")
     ap.add_argument("--full", help="ltcgfull.json of the whole-program link the final link was made from")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--covered", metavar="FILE", help="(q38x) also write what in the file is not made from our source by the linker, as tables between the two "
+                                                      "marks of FILE (docs/research/final-link.md); a link made with --own-data only (tools/coverstatus.py)")
     a = ap.parse_args()
     d = os.path.abspath(a.dir)
     o, m = Xbe(repo_paths.orig("default.xbe")), Xbe(os.path.join(d, "default.xbe"))
@@ -378,12 +395,13 @@ def main():
     diff = json.load(open(os.path.join(d, "finaldiff.json")))
     qfe = qfe_ranges(summary)
     parts, places, moved = {}, read_places(d), 0
-    text(o, m, d, qfe, places is not None and summary.get("ea_objects", 0) > 0).count("Padding and headers", "other", parts)
+    rw = summary.get("own_rw", {}).get("ranges", [])            # (rwl) finallink.py --own-rw
+    text(o, m, d, qfe, places is not None and summary.get("ea_objects", 0) > 0, rw).count("Padding and headers", "other", parts)
     for n in (".rdata", ".data"):
         if places is None:
             data(o, d, n).count("Data", "copied", parts)
         else:                           # (q26x)
-            k, by_tool = placed(o, m, places, n)
+            k, by_tool = placed(o, m, places, n, rw)
             k.count("Library data", "copied", parts)
             moved += by_tool
     sections(o, m, qfe, parts, places)
@@ -412,6 +430,12 @@ def main():
         print("of the done data %d bytes were put in place by tools/placerun.py, not by the linker; %d operands sent to another address of the same constant "
               "(todo)" % (moved, res["redirected_operands"]))
     print("wrote", os.path.relpath(a.out, ROOT))
+    if a.covered:
+        import coverstatus
+        import placerun
+        spans = [r for r in Marks.originals if not any(p <= r[0] < q for p, q in placerun.AREAS.values())]
+        coverstatus.write(a.covered, coverstatus.report(d, o, spans, total["copied"] + total["wrong"]))
+        print("wrote the table of what the SHA-1 covers into", a.covered)
 
 
 if __name__ == "__main__":

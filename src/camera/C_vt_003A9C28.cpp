@@ -277,3 +277,30 @@ float g_camMountFovHigh = 110.0f;                        // 0x003F7210
 float g_camMountFov = 90.0f;                             // 0x003F7214
 float g_camMountPull = 2.3f;                             // 0x003F7218
 float g_camMountSpeedMax = 50.0f;                        // 0x003F721C
+
+// (q38x) Two tables in the form of C_vt_003A975C.cpp's g_camEyePts / g_camAimPts with other values: where a camera stands beside the car and what it looks
+// at, three points for each of twelve shots. Nothing reads them, nor the direction and the three points in front.
+#include "core/vec4init.h"
+CVec4F g_unread4142C0(0.0f, 0.0f, -1.0f, 0.0f);          // 0x004142C0
+CVec4F g_unread4142D0[3] = { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 1.0f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) }; // 0x004142D0
+CVec4F g_camMountEyePts[12][3] = {                       // 0x00414300
+    { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 1.0f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 2.0f, 0.0f) },
+    { CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 1.0f, 2.0f, 0.0f), CVec4F(2.0f, 2.0f, 2.0f, 0.0f) },
+    { CVec4F(0.5f, 1.0f, 3.0f, 0.0f), CVec4F(1.0f, 1.5f, 2.0f, 0.0f), CVec4F(2.0f, 2.0f, 0.0f, 0.0f) },
+    { CVec4F(-0.5f, 1.0f, 3.0f, 0.0f), CVec4F(-1.0f, 1.5f, 2.0f, 0.0f), CVec4F(-2.0f, 2.0f, 0.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 5.0f, 0.0f), CVec4F(0.0f, 0.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 5.0f, 0.0f), CVec4F(0.0f, 0.0f, 3.0f, 0.0f), CVec4F(2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 3.0f, 0.0f), CVec4F(0.0f, 0.0f, 5.0f, 0.0f), CVec4F(-2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(0.0f, 0.0f, 3.0f, 0.0f), CVec4F(0.0f, 0.0f, 5.0f, 0.0f), CVec4F(2.0f, 2.0f, 1.0f, 0.0f) },
+    { CVec4F(2.0f, 1.0f, 3.0f, 0.0f), CVec4F(2.0f, 2.0f, 1.0f, 0.0f), CVec4F(-2.0f, 3.0f, -2.0f, 0.0f) },
+    { CVec4F(-2.0f, 1.0f, 3.0f, 0.0f), CVec4F(-2.0f, 2.0f, 1.0f, 0.0f), CVec4F(2.0f, 3.0f, -2.0f, 0.0f) },
+    { CVec4F(1.8f, 0.0f, 0.5f, 0.0f), CVec4F(1.8f, 0.0f, 0.5f, 0.0f), CVec4F(1.8f, 0.0f, -1.0f, 0.0f) },
+    { CVec4F(-1.8f, 0.0f, 0.5f, 0.0f), CVec4F(-1.8f, 0.0f, 0.5f, 0.0f), CVec4F(-1.8f, 0.0f, -1.0f, 0.0f) },
+};
+#define AIM_BACK { CVec4F(0.0f, 0.0f, -1.0f, 0.0f), CVec4F(0.0f, 0.0f, -1.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }
+CVec4F g_camMountAimPts[12][3] = {                       // 0x00414540
+    AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK, AIM_BACK,
+    { CVec4F(1.8f, 0.0f, 1.0f, 0.0f), CVec4F(1.8f, 0.0f, 1.0f, 0.0f), CVec4F(1.8f, 0.0f, 1.0f, 0.0f) },
+    { CVec4F(-1.8f, 0.0f, 1.0f, 0.0f), CVec4F(-1.8f, 0.0f, 1.0f, 0.0f), CVec4F(-1.8f, 0.0f, 1.0f, 0.0f) },
+};
+#undef AIM_BACK

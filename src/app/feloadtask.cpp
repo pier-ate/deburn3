@@ -675,3 +675,7 @@ void CB3FrontEnd::Slot7()
 {
     *(int *)((char *)this + 0x238) = 0x19;
 }
+
+// (q38x) A size, 7 / 20 by 7 / 30, that game/gameobj.cpp has too; nothing reads it.
+#include "core/vec2.h"
+CVec2 g_unread3F8360(0.35f, 0.23333333f);                // 0x003F8360

@@ -641,3 +641,12 @@ void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const C
     float size = diff.NormaliseLength() * 0.004f + krMinStreakSize;
     FxGlowStreak(&diff, &up, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, vel, size);
 }
+
+// (q38x) From trafficmodels.cpp: only this file reads them, and they stand behind its header's axes (row 515).
+SVec4Init g_axisXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x004175F0
+SVec4Init g_axisYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00417600
+SVec4Init g_unread417610(0.0f, 0.0f, 1.0f, 0.0f);        // 0x00417610 nothing reads it
+SVec4Init g_glowVecsData[5] = {                          // 0x00417620
+    SVec4Init(1.8f, 0.0f, 0.0f, 0.0f), SVec4Init(2.0f, 1.4f, 0.2f, 0.0f), SVec4Init(0.8f, 2.0f, 0.8f, 0.0f),
+    SVec4Init(0.0f, 0.5f, 0.0f, 0.0f), SVec4Init(0.0f, -0.5f, 0.0f, 0.0f),
+};

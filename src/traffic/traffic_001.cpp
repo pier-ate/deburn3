@@ -251,7 +251,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             }
         }
         float up = self->m_matrix->row[2].Dot(other->m_matrix->row[2]);
-        if (-0.1736f > up)
+        if (krFlippedCos > up)      // (q38x) 0x0039B3E8 by name: final-link.md "q37x"
             DampRowVelocity1(self, other);
         if (!towing && -0.5f > up)
             self->ReleaseTowed();

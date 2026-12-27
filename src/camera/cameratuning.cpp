@@ -1225,8 +1225,4 @@ const char *g_camFreezeNames[3] = { "Normal", "World Freeze", "World Unfreeze" }
 const char *g_camRecordNames[3] = { "Normal", "Recording Start", "Recording End" }; // 0x003F7258
 const char *g_camSequenceNames[4] = { "Replay", "Intro", "Video", "Aftermath" }; // 0x003F7264
 const char *g_camKeyFrameFile = "KeyFrames.dat";         // 0x003F7274
-// (q27x) All 16 numbers: only the first was here, so HermiteBasis read 15 numbers of the neighbours and a camera between two key frames stood anywhere.
-CVec4F g_hermiteK[4] = {                                 // 0x00414B00 (q34x: vectors with a constructor, as its block says)
-    CVec4F(2.0f, -2.0f, 1.0f, 1.0f), CVec4F(-3.0f, 3.0f, -2.0f, -1.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(1.0f, 0.0f, 0.0f, 0.0f),
-};
 // ==== end of data ====

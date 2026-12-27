@@ -83,8 +83,8 @@ const float krScrollBoxHeight = kListSize.y;                            // 0x005
 const float krMenuY = krTilePixels * 17.5f;                             // 0x0056EB20 280
 const float krSmallPopupMiddleY = krTilePixels * 17.0f;                 // 0x0056EB48 272
 const float krHostPixelWidthPixels = krTilePixels + 2.0f;               // 0x0056EBDC 18
+const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405490 (q38x: in the order of the addresses)
 const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x00405498 320
-const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405490
 const CVec2 kHintPivot(0.5f, 0.5f);                                     // 0x004054A0
 const CVec2 kPopupAnchor(48.0f, 192.0f);                                // 0x004054E0
 const CVec2 kPopupSize(544.0f, 176.0f);                                 // 0x004054E8
