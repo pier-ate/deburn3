@@ -46,10 +46,10 @@ tool, not the linker, puts much of the data at its address.
 |---|---|
 | The file is named after what is in it | 1,256 of 1,269 (98.9%) |
 | No functions, classes or globals named by address | 1,142 of 1,269 (89.9%) |
-| No fields named by offset | 886 of 1,269 (69.8%) |
-| No memory read through a cast and a number | 1,075 of 1,269 (84.7%) |
+| No fields named by offset | 893 of 1,269 (70.3%) |
+| No memory read through a cast and a number | 1,157 of 1,269 (91.1%) |
 | No matching diary in the comments | 1,174 of 1,269 (92.5%) |
-| **All five** | **752 of 1,269 (59.2%)** |
+| **All five** | **776 of 1,269 (61.1%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)
