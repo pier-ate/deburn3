@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harness  # noqa: E402
 import srctext  # noqa: E402
 
 ADDRESS = re.compile(r"\b0x00[0-9A-Fa-f]{6}\b")
@@ -49,6 +50,10 @@ def main():
         x, y = srctext.annotations(a), srctext.annotations(b)
         if x != y:
             print(f"ANNOTATION {f}: lost {[q for q in x if q not in y][:4]}, new {[q for q in y if q not in x][:4]}, or another order")
+            bad += 1
+        x, y = ({m.group(1).lower() for m in harness.FUNC_RE.finditer(t)} for t in (a, b))
+        if x != y:                          # an annotation in front of a struct is read only if a comment in between has a "(" (0x15B170)
+            print(f"TARGET    {f}: harness.py no longer reads {sorted(x - y)}, new {sorted(y - x)}; does the annotation stand at its function?")
             bad += 1
         gone = set(ADDRESS.findall(a)) - set(ADDRESS.findall(b))
         if gone:

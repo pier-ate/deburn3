@@ -554,9 +554,7 @@ void CCameraBase::V00()
     ((char *)this)[4] = 0;
 }
 
-// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
-// Copies a 0xD1-byte flow snapshot and returns dst. The body stands at the file's end. Must stay `extern inline` with the source
-// last: the caller Func_166790 0x166790 depends on it.
+// The 0xD1 bytes of a CFlowSnapshot as FlowSnapCopy (0x0015B170, at the end of the file) copies them.
 struct SSnapView
 {
     CVec4 v[8];                 // +0x00
@@ -660,6 +658,9 @@ void C_vt_003A93D0::V04(CCamOut *out, float dt)
 
 #pragma inline_depth()
 
+// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
+// Copies a flow snapshot and returns dst. Must stay `extern inline` with the source last: the caller Func_166790 0x166790
+// depends on it.
 extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
 {
     const SSnapView *s = (const SSnapView *)src;

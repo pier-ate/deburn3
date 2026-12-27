@@ -1,0 +1,626 @@
+old,new,evidence,confidence
+include/cg1/math_001,include/cg1/intersection,PS2 GtIntersection.cpp: boxes and spheres against meshes,likely
+src/cg1/math/math_001,src/cg1/math/intersection,PS2 GtIntersection.cpp: boxes and spheres against meshes,likely
+include/audio/audio014,include/audio/trafficaudio,declarations of audio_014,sure
+include/gamemodes/modes007,include/gamemodes/offlinemodes,the eleven offline modes,sure
+include/gamemodes/statustable_aae48,include/gamemodes/memorytable,class of gamemodes_r034,sure
+include/hud/hud013widget,include/hud/scorelist,CB3HUDScoreList,sure
+include/hud/hud3ab32cwidget,include/hud/crashcombo,CB3HUDCrashCombo,sure
+include/frontend/p17_fe,include/frontend/flowviews,member views of flow states and screens,likely
+include/frontend/p23_fe,include/frontend/screenviews,member views of screens,likely
+include/frontend/p417_fe,include/frontend/gamebrowserview,partial view of the game browser screen,likely
+include/frontend/flow_p15,include/frontend/onlineflowscreens,the online screens the flow states open,likely
+include/frontend/C_vt_003AB478,include/frontend/rewardtext,text over the reward movies,sure
+include/frontend/C_vt_003AB480,include/frontend/eventsummary,PS2 B3EventSummaryComponent.cpp,sure
+include/frontend/C_vt_003AB488,include/frontend/crashtally,tally at the end of a crash event,sure
+include/frontend/C_vt_003AB498,include/frontend/scrolltext,box with a long text that scrolls,sure
+include/frontend/C_vt_003AB4B0,include/frontend/resultheading,large heading after the finish line,sure
+include/frontend/C_vt_003AB4B8,include/frontend/controllerremoved,PS2 B3ControllerRemovedComponent.cpp; message for a pulled-out pad,sure
+include/frontend/C_vt_003AB4C0,include/frontend/helpbar,PS2 B3HelpBarComponent.cpp,sure
+include/frontend/C_vt_003AB4C8,include/frontend/voptionsselect,PS2 B3VOptionsSelectComponent.cpp,sure
+include/frontend/C_vt_003AB4D0,include/frontend/satnav,PS2 B3SatNavComponent.cpp,sure
+include/frontend/C_vt_003AB4E0,include/frontend/carousel,PS2 B3CarouselComponent.cpp,sure
+include/frontend/C_vt_003AB4E8,include/frontend/carview,PS2 B3CarViewComponent.cpp,sure
+include/frontend/C_vt_003AB500,include/frontend/postevent,PS2 B3PostEventComponent.cpp,sure
+include/frontend/C_vt_003AB528,include/frontend/vlist,PS2 B3VListComponent.cpp,likely
+include/frontend/C_vt_003AB540,include/frontend/chatdisplay,PS2 B3ChatDisplayComponent.cpp,sure
+include/frontend/C_vt_003AB548,include/frontend/tip,PS2 B3TipComponent.cpp; hint on the loading screen,sure
+include/frontend/C_vt_003AB560,include/frontend/buddydisplay,PS2 B3BuddyDisplayComponent.cpp,sure
+include/frontend/C_vt_003AB568,include/frontend/trackselector,"""< name >"" choice of a track or junction",sure
+include/frontend/C_vt_003AB578,include/frontend/carstatbars,TOP SPEED and WEIGHT bars,sure
+include/frontend/C_vt_003AB580,include/frontend/totalwins,bar with the text TOTAL WINS,sure
+include/frontend/C_vt_003AB598,include/frontend/replaysymbol,PS2 B3ReplaySymbolComponent.cpp,likely
+include/frontend/C_vt_003AB5A8,include/frontend/onscreenkeyboard,PS2 B3OnScreenKeyboardComponent.cpp,sure
+include/frontend/C_vt_003AB5B0,include/frontend/pictures,up to four pictures on the screen,sure
+include/frontend/C_vt_003AB5C8,include/frontend/medalprogress,panel MEDALS AWARDED of the progress screen,sure
+include/frontend/C_vt_003AB5D8,include/frontend/scrollbar,PS2 B3ScrollBarComponent.cpp,sure
+include/frontend/C_vt_003ABEE4,include/frontend/drivermenu,driver details menu,sure
+include/frontend/C_vt_003AC150,include/frontend/afterrace,flow state of the time after a race,sure
+include/frontend/screens_016,include/frontend/openprofile,opens the new profile screen (0x7CD40),likely
+include/frontend/screens_017,include/frontend/newprofile,new profile screen,sure
+include/frontend/screens_026,include/frontend/posteventpage,PS2 B3PostEventPage.cpp; screen after an event,sure
+include/frontend/online/screens_C_vt_003ABE04,include/frontend/online/reportplayer,feedback on a player,sure
+include/frontend/online/screens_C_vt_003ABE14,include/frontend/online/messagereply,message from a player and its answer,sure
+include/frontend/online/screens_C_vt_003ABE34,include/frontend/online/signin,Xbox Live sign-in,sure
+include/frontend/online/screens_C_vt_003ABE54,include/frontend/online/creategame,PS2 B3OnlineGameCreatePage.cpp; makes a game,sure
+include/frontend/online/screens_C_vt_003ABE74,include/frontend/online/gamebrowser,table of games found,sure
+include/frontend/online/screens_C_vt_003ABE7C,include/frontend/online/joingame,PS2 B3OnlineJoinGamePage.cpp,sure
+include/frontend/online/screens_C_vt_003ABE84,include/frontend/online/rankingchoice,track or crash event for the rankings,sure
+include/frontend/online/screens_C_vt_003ABECC,include/frontend/online/gameoptions,PS2 B3OnlineGameOptionsPage.cpp,sure
+include/frontend/online/screens_C_vt_003ABF04,include/frontend/online/boardinput,shared input of the result boards,sure
+include/frontend/online/screens_C_vt_003ABF34,include/frontend/online/lobbypage,PS2 B3OnlineLobbyPage.cpp,sure
+include/frontend/online/screens_C_vt_003ABF84,include/frontend/online/crashboard,score table of an online crash game,likely
+include/frontend/online/screens_C_vt_003ABF94,include/frontend/online/friendslist,online friends list,sure
+include/frontend/online/screens_C_vt_003ABF9C,include/frontend/online/rankings,leaderboards,sure
+include/frontend/online/screens_C_vt_003ABFA4,include/frontend/online/newsandterms,news and terms of service,likely
+include/frontend/online/screens_C_vt_003ABFAC,include/frontend/online/nameentry,asks for a player name,sure
+include/frontend/online/screens_C_vt_003AC08C,include/frontend/online/lobbylist,list of lobbies,sure
+include/frontend/online/screens_C_vt_003AC094,include/frontend/online/playerstats,statistics of a player,sure
+include/frontend/online/screens_C_vt_003AC0C0,include/frontend/online/terms,login with the terms of service,sure
+include/frontend/online/screens_C_vt_003AC0F0,include/frontend/online/playerlist,list of other players,sure
+include/frontend/online/screens_online_004,include/frontend/online/lobbyroom,room of a lobby: chat and players,sure
+include/ai/C_vt_003A9398,include/race/incamerastate,camera state while racing,sure
+include/ai/C_vt_003A94F4,include/race/crashcamerastate,camera state in a crash,sure
+include/camera/C_vt_003A9384,include/camera/placedcamera,pose from a placement in the data,sure
+include/camera/C_vt_003A93BC,include/camera/pathcamera,flies along a path,sure
+include/camera/C_vt_003A93D0,include/camera/camerarig,CCamRig,sure
+include/camera/C_vt_003A94FC,include/camera/orbitcamera,circles round a car,sure
+include/camera/C_vt_003A9AB8,include/camera/roadsidecamera,stands at the roadside,sure
+include/camera/C_vt_003A9C28,include/camera/mountcamera,mounted on the car,sure
+include/traffic/c_vt_003b1188,include/traffic/carbody,physics body of every car,sure
+include/eaonline/eaonline_221e80,include/eaonline/hashtable,EaTable: string and int keys,sure
+include/eaonline/eaonline_2262e0,include/eaonline/packetsecurity,EaSec: ciphers and MD5 of a connection,sure
+include/eaonline/eaonline_226500,include/eaonline/hostlookup,EaDns: list of pending lookups,sure
+src/eaonline/eaonline_221e80,src/eaonline/hashtable,EaTable: string and int keys,sure
+src/eaonline/eaonline_222e60,src/eaonline/cryptstrcmp,CryptStrCmpI is its only function,sure
+src/eaonline/eaonline_2262e0,src/eaonline/packetsecurity,EaSec: ciphers and MD5 of a connection,sure
+src/eaonline/eaonline_226500,src/eaonline/hostlookup,EaDns: list of pending lookups,sure
+src/ai/C_vt_003A9044,src/race/requestcamerastate,camera state that plays one request; moved from ai,sure
+src/ai/C_vt_003A9398,src/race/incamerastate,camera state while racing; moved from ai,sure
+src/ai/C_vt_003A94F4,src/race/crashcamerastate,camera state in a crash; moved from ai,sure
+src/ai/C_vt_003A964C,src/race/watchotherstate,camera state that watches another racer; moved from ai,sure
+src/ai/C_vt_003A9D4C,src/race/waitcamerastate,waits then goes to the next state; moved from ai,sure
+src/ai/C_vt_003AA0DC,src/race/watchownstate,camera state that watches the own racer; moved from ai,sure
+src/ai/ai_001,src/race/replaycamerastate,keeps the replay camera moving (flowstates.h); moved from ai,likely
+src/ai/C_vt_003B1204,src/ai/b3aicar,PS2 B3AICar.cpp; ai/aicar.h is another view,sure
+src/ai/ai_002,src/ai/aibehaviourstart,CAIBehaviour::Start,sure
+src/ai/ai_003,src/ai/aibehaviour,CAIBehaviour; ai/aibehaviour.h,sure
+src/ai/ai_005,src/ai/aiarbitrator,PS2 B3AIArbitrator.cpp; CB3AIArbitrator::Update,sure
+src/ai/ai_014,src/ai/aiavoidance,PS2 B3AIAvoidance.cpp,sure
+src/ai/ai_015,src/ai/aigaps,CarGapAhead; ai/aigaps.h,likely
+src/ai/ai_016,src/ai/aiplanner,CAIPlanner; ai/aiplanner.h,sure
+src/ai/ai_017,src/ai/aiplannerreset,CAIPlanner::Reset,sure
+src/ai/ai_018,src/score/boostfx,flame and blur of the boost bar; score/boostfx.h; moved from ai,sure
+src/ai/ai_r466,src/ai/aireset,file of AIResetShared (row 466),likely
+src/ai/ai_r471,src/ai/b3aidriver,PS2 B3AIDriver.cpp; ai/b3aidriver.h,sure
+src/ai/ai_r472,src/ai/ailane,places on the lane quads (CAILaneView); PS2 B3AILane.cpp,likely
+src/app/C_vt_003A939C,src/app/splitscreenstage,PS2 B3TwoPlayerSplitScreenStage.cpp,sure
+src/app/C_vt_003A9E5C,src/app/onlinestage,PS2 B3OnlineStage.cpp,sure
+src/app/app_001,src/app/mathcopies,called copies of maths inlines,sure
+src/app/app_002,src/app/appstate,CAppState; app/appstate.h,sure
+src/app/app_003,src/app/paddriving,CPad: accelerate brake steer,likely
+src/app/app_004,src/app/padaxis,CPad::Axis0,sure
+src/app/app_005,src/app/padbuttons,CPad: four buttons,sure
+src/app/app_006,src/app/padcombo,CPad::IsComboHeld,sure
+src/app/app_r003,src/app/invalidids,file of FillInvalidIds (row 3; high),sure
+src/app/app_r006,src/app/setstate,CStateMachine::SetState,sure
+src/app/app_r022,src/app/loadtextbank,file of LoadTextBank (row 22),likely
+src/app/app_r024,src/app/nullfunction,NullFunction,sure
+src/app/app_r025,src/app/padanybutton,file of CPad::AnyButton (row 25),likely
+src/assets/assets_001,src/assets/main,the game's main(),sure
+src/assets/assets_002,src/assets/hull,CHull::MakeBox; assets/hull.h,sure
+src/assets/assets_003,src/assets/skin,skinning of points; assets/skin.h,sure
+src/assets/assets_004,src/assets/skeldebug,draws a skeleton; assets/skeldebug.h,sure
+src/assets/assets_005,src/assets/meshdebug,draws the normals of a mesh,sure
+src/assets/assets_011,src/assets/events,World Tour events; assets/events.h,sure
+src/assets/assets_r417,src/assets/milestones,ten milestones of the profile,sure
+src/audio/C_vt_003AD130,src/audio/playerengine,engine sound of a player's car,sure
+src/audio/C_vt_003AD148,src/audio/vehiclesoundset,CVehicleSoundSet,sure
+src/audio/C_vt_003AD174,src/audio/soundmgrpause,sound manager's pause and resume,sure
+src/audio/C_vt_003AD188,src/audio/sfxplayer,CSfxPlayer; audio/sfxplayer.h,sure
+src/audio/C_vt_003AD190,src/audio/vehiclesoundslots,five CVehicleSoundSlot,sure
+src/audio/audio_001,src/audio/soundmgrservice,CSoundMgr::Service,sure
+src/audio/audio_002,src/audio/soundmgrshutdown,CSoundMgr::Shutdown,sure
+src/audio/audio_003,src/audio/enginedecel,CEngineDecel; audio/enginedecel.h,sure
+src/audio/audio_004,src/audio/timerticks,ticking of the race timer,sure
+src/audio/audio_010,src/audio/pointsounds,"sounds ""COUNT"" and ""P_TOTAL""",sure
+src/audio/audio_013,src/audio/countsounds,"tones ""TAKE1"" to ""TAKE4""",sure
+src/audio/audio_014,src/audio/trafficaudio,sounds of the traffic,sure
+src/audio/audio_015,src/audio/trackaudio,CTrackAudio; audio/trackaudio.h,sure
+src/audio/audio_016,src/audio/caralarms,car alarms in replays,sure
+src/audio/audio_017,src/audio/ambientreset,CAmbientAudio::Reset,sure
+src/audio/audio_018,src/audio/layeredloop,CLayeredLoop; audio/layeredloop.h,sure
+src/audio/audio_019,src/audio/dspfilter,CDspFilter; audio/dspfilter.h,sure
+src/audio/audio_020,src/audio/musicplayer,CMusicPlayer; audio/musicplayer.h,sure
+src/audio/audio_021,src/audio/musicstream,CMusicStream; audio/musicstream.h,sure
+src/audio/audio_022,src/audio/proximityaudio,CProximityAudio; audio/proximityaudio.h,sure
+src/audio/audio_r390,src/audio/tyresounds,file of CEngineLayers (row 390): Skids.cfg,likely
+src/audio/audio_r391,src/audio/tyresoundstop,file of CEngineLayers::Stop (row 391),likely
+src/audio/audio_r393,src/audio/audiogame,CAudioGame; audio/audiogame.h,sure
+src/audio/audio_r394,src/audio/listener,listener of the 3D audio; audio/listener.h,sure
+src/audio/audio_r397,src/audio/ambientloop,file of CAmbientLoop (row 397; high),sure
+src/audio/audio_r398,src/audio/soundcurve,CSoundCurve,sure
+src/audio/audio_r399,src/audio/ambientslots,file of CAmbientSlots::Reset (row 399),likely
+src/audio/audio_r408,src/audio/enginedsp,CEngineDsp,sure
+src/audio/audio_r411,src/audio/shuffle,ShuffleBytes,sure
+src/camera/C_vt_003A9384,src/camera/placedcamera,pose from a placement in the data,sure
+src/camera/C_vt_003A93BC,src/camera/pathcamera,flies along a path,sure
+src/camera/C_vt_003A93D0,src/camera/camerarig,CCamRig,sure
+src/camera/C_vt_003A94FC,src/camera/orbitcamera,circles round a car,sure
+src/camera/C_vt_003A975C,src/camera/carviewcamera,fixed place on a car,sure
+src/camera/C_vt_003A9AB8,src/camera/roadsidecamera,stands at the roadside,sure
+src/camera/C_vt_003A9C28,src/camera/mountcamera,mounted on the car,sure
+src/camera/C_vt_003AA0C4,src/camera/blendcamera,blends two cameras,sure
+src/camera/C_vt_003AA118,src/camera/camerashake,shakes the camera,sure
+src/camera/camera_001,src/camera/tracklookup,FindTrackIndex and two more look-ups,sure
+src/camera/camera_002,src/camera/tracktables,tables of the tracks; camera/tracktables.h,sure
+src/camera/camera_003,src/camera/screenlayout,places on the map screen; camera/screenlayout.h,sure
+src/camera/camera_004,src/camera/regions,is a region open; goal tables,likely
+src/camera/camera_005,src/camera/cartables,tables of the cars; camera/cartables.h,sure
+src/camera/camera_006,src/audio/enginecurves,CEngineSoundEval::EvaluateCurves; moved from camera,sure
+src/camera/camera_007,src/audio/engineemitter,SBalance::PlaceEmitter; moved from camera,sure
+src/camera/camera_008,src/audio/enginedspupdate,UpdateEngineDsp; moved from camera,sure
+src/camera/camera_009,src/audio/enginevoicemove,moves an engine's voice; moved from camera,sure
+src/camera/camera_010,src/audio/enginesoundcfg,CEngineSoundCfg; audio/enginesoundcfg.h; moved from camera,sure
+src/camera/camera_011,src/audio/engineslew,limits how fast an engine parameter changes; moved from camera,likely
+src/camera/camera_r419,src/camera/specialevents,IsSpecialEvent,sure
+src/camera/camera_r425,src/camera/trackdata,CTrackData::Relocate; camera/trackdata.h,sure
+src/camera/camera_r439,src/camera/carviewcamerastop,end of a shot of the car view camera,sure
+src/camera/camera_r444,src/camera/campath,file of CCamPathObj (row 444),likely
+src/camera/camera_r445,src/camera/camerakey,file of CKey::Tangent (row 445),likely
+src/cg1/audio/audio_r577,src/cg1/audio/memstream,CMemStream,sure
+src/cg1/audio/audio_r578,src/cg1/audio/streambuffer,file of CFeStreamBuffer::Release (row 578),likely
+src/cg1/audio/audio_r579,src/cg1/audio/soundbank,file of CSoundBank (row 579); PS2 GtSoundBank.cpp,likely
+src/cg1/audio/audio_r580,src/cg1/audio/soundbanklist,CSoundBankList,sure
+src/cg1/audio/audio_r581,src/cg1/audio/soundlistener,CListenerRef; PS2 GtSoundListener.cpp,sure
+src/cg1/audio/audio_r583,src/cg1/audio/slottable,CSlotTable::Layout,sure
+src/cg1/audio/audio_r584,src/cg1/audio/voicepool,CFeVoicePool::Acquire,sure
+src/cg1/audio/audio_r585,src/cg1/audio/soundvoice,file of CVoice (row 585); PS2 GtSoundVoice.cpp,likely
+src/cg1/audio/audio_r586,src/cg1/audio/streamfade,fades of the stream groups,sure
+src/cg1/audio/audio_r587,src/cg1/audio/soundformat,CSoundFormatHolder,sure
+src/cg1/fs/C_vt_003AAD78,src/cg1/fs/dvddevice,CDvdDevice,sure
+src/cg1/fs/fs_001,src/cg1/fs/hddfile,CHddFile; cg1/hddfile.h,sure
+src/cg1/movie/movie_001,src/cg1/movie/rendertarget,CRenderTarget; cg1/rendertarget.h,sure
+src/cg1/movie/movie_004,src/cg1/movie/packedtexture,CPackedTexture; cg1/packedtexture.h,sure
+src/cg1/movie/movie_005,src/cg1/movie/lightrig,CLightRig,sure
+src/cg1/movie/movie_006,src/cg1/movie/xmvmovie,CXmvMovie::Close; cg1/xmvmovie.h,sure
+src/cg1/movie/movie_r575,src/cg1/movie/movieframe,CMovieFrame::Create,sure
+src/cg1/online/C_vt_003AC6F8,src/cg1/online/lobbyclient,CLobbyClient; cg1/lobbyclient.h,sure
+src/cg1/online/C_vt_003AC7CC,src/cg1/online/xnetlink,CXNetLink; cg1/xnetlink.h,sure
+src/cg1/online/online_001,src/cg1/online/netpeers,SPeerLink; cg1/netpeers.h,sure
+src/cg1/online/online_002,src/cg1/online/netclock,CNetClockSync; cg1/netclock.h,sure
+src/cg1/online/online_003,src/cg1/online/openrankquery,CLobbyClient::OpenRankQuery,sure
+src/cg1/online/online_004,src/cg1/online/rankrequests,CLobbyClient: rank requests,sure
+src/cg1/online/online_005,src/cg1/online/rankresults,CLobbyClient: rank results,sure
+src/cg1/online/online_006,src/cg1/online/lobbyservices,CLobbyClient: feedback web text game lock,likely
+src/cg1/online/online_008,src/cg1/online/buddyclient,CBuddyClient; cg1/buddyclient.h,sure
+src/cg1/online/online_009,src/cg1/online/peerjoin,CPeerJoin; cg1/peerjoin.h,sure
+src/cg1/online/online_010,src/cg1/math/spheretree,PS2 GtSphereTree.cpp; cg1/spheretree.h; moved from online,sure
+src/cg1/online/online_r545,src/cg1/online/buddycompare,BuddyCompareEntries,sure
+src/cg1/online/online_r546,src/cg1/online/buddypresence,CBuddyList::GetPresence,sure
+src/cg1/online/online_r547,src/cg1/online/pendingsends,ClearPendingSends,sure
+src/cg1/online/online_r549,src/cg1/online/packedtable,CPackedTable::Fixup,sure
+src/cg1/online/online_r550,src/cg1/online/pool,CPool,sure
+src/cg1/render2d/refcounted_3a9aec,src/cg1/render2d/childgroup,CChildGroup; cg1/childgroup.h,sure
+src/cg1/render2d/render2d_001,src/cg1/math/spherequery,CSphereQueryTree; moved from render2d,sure
+src/cg1/render2d/render2d_004,src/cg1/render2d/uilist,draw-list update; cg1/uilist.h,sure
+src/cg1/render2d/render2d_005,src/cg1/render2d/sprites,texts frames and sprites of the 2D library,sure
+src/cg1/render2d/render2d_006,src/cg1/render2d/batch2d,2D batch draws and texture dictionary,sure
+src/cg1/render2d/render2d_007,src/cg1/render2d/state2d,Set2DState8F: a cached render state,sure
+src/cg1/render2d/render2d_r553,src/cg1/render2d/reset2dstate,Reset2DRenderState,sure
+src/cg1/render2d/render2d_r555,src/cg1/render2d/fonttextwidth,file of HudFontTextWidth (row 555),likely
+src/cg1/render2d/render2d_r556,src/cg1/render2d/fontadvance,file of MeasureFontAdvance (row 556),likely
+src/cg1/render2d/render2d_r557,src/cg1/render2d/wrapline,file of FeWrapLine (row 557),likely
+src/cg1/render2d/render2d_r558,src/cg1/render2d/framehierarchy,PS2 Gt2dFrameHierarchy.cpp (row 558),sure
+src/cg1/render2d/render2d_r559,src/cg1/render2d/basicsprites,file of the rectangle image and text sprites (row 559),likely
+src/cg1/render2d/render2d_r561,src/cg1/render2d/anchoredrect,file of SetupAnchoredRect (row 561),likely
+src/cg1/render2d/render2d_r562,src/cg1/render2d/celldraw,file of the DrawFeCell callbacks (row 562),likely
+src/cg1/render2d/render2d_r563,src/cg1/render2d/celltext,file of FeDrawCellText (row 563),likely
+src/cg1/render2d/render2d_r564,src/cg1/render2d/captiontext,file of DrawFeCaptionTextB (row 564),likely
+src/cg1/render2d/render2d_r565,src/cg1/render2d/fecamera,CFeCamera and scaled rectangles,likely
+src/cg1/render2d/render2d_r566,src/cg1/render2d/spriteview,CSpriteView; cg1/spriteview.h,sure
+src/cg1/render2d/render2d_r568,src/cg1/render2d/texelbias,Set2DTexelBias,sure
+src/cg1/string/string_001,src/cg1/string/wstring,wide-string functions; cg1/wstring.h,sure
+src/cg1/string/string_r526,src/cg1/string/utf8tounicode,file of Utf8ToUnicode (row 526),likely
+src/cg1/string/string_r527,src/cg1/string/utf8checked,file of Utf8ToUnicodeChecked (row 527),likely
+src/cg1/string/string_r528,src/cg1/string/wstrcopy,file of WStrCopy (row 528; high),sure
+src/cg1/string/string_r529,src/cg1/string/wstrncopy,file of WStrNCpy (row 529),likely
+src/cg1/string/string_r530,src/cg1/string/wstrappend,file of WStrCat (row 530),likely
+src/cg1/string/string_r531,src/cg1/string/wstrnappend,file of WStrNCat (row 531),likely
+src/cg1/string/string_r533,src/cg1/string/wstrcompare,file of WStrCmp (row 533),likely
+src/cg1/timer/timer_001,src/cg1/timer/raceclock,CRaceClock; cg1/raceclock.h,sure
+src/cg1/timer/timer_r542,src/cg1/timer/datetime,CDateTime,sure
+src/cg1/valuedb/valuedb_001,src/cg1/valuedb/cgsid,CgsIDFromString; cg1/cgsid.h,sure
+src/core/core_r000,src/core/vectorconstructor,compiler's vector constructor iterator (0x11000),sure
+src/debug/debug_r518,src/debug/vehicleflags,SVehicleFlags: two state tests,sure
+src/debug/debug_r519,src/debug/b3world,PS2 B3World.cpp,sure
+src/frontend/frontend_001,src/frontend/eventcars,CEventCars; frontend/eventcars.h,sure
+src/frontend/flow/C_vt_003AC108,src/frontend/flow/rankings,online rankings,sure
+src/frontend/flow/C_vt_003AC10C,src/frontend/flow/autosave,saves after an event; PS2 B3AutoSaveState.cpp,sure
+src/frontend/flow/C_vt_003AC114,src/frontend/flow/profilemenu,load save autosave new,sure
+src/frontend/flow/C_vt_003AC118,src/frontend/flow/pause,PS2 B3PauseState.cpp,sure
+src/frontend/flow/C_vt_003AC11C,src/frontend/flow/films,menu of films,sure
+src/frontend/flow/C_vt_003AC120,src/frontend/flow/eventhint,hint before the first event of a kind,sure
+src/frontend/flow/C_vt_003AC124,src/frontend/flow/raceintro,title at the start of an event,sure
+src/frontend/flow/C_vt_003AC128,src/frontend/flow/newsandterms,screen with the downloaded texts,likely
+src/frontend/flow/C_vt_003AC12C,src/frontend/flow/mainmenu,PS2 B3MainMenuState.cpp,sure
+src/frontend/flow/C_vt_003AC130,src/frontend/flow/lobbyroom,in a room of an online lobby,sure
+src/frontend/flow/C_vt_003AC134,src/frontend/flow/debugunlock,debug unlock menu,sure
+src/frontend/flow/C_vt_003AC138,src/frontend/flow/extras,extras menu,sure
+src/frontend/flow/C_vt_003AC13C,src/frontend/flow/worldmap,World Tour map,sure
+src/frontend/flow/C_vt_003AC140,src/frontend/flow/message,shows one message and goes back,sure
+src/frontend/flow/C_vt_003AC144,src/frontend/flow/joingame,PS2 B3OnlineJoinGameState.cpp,sure
+src/frontend/flow/C_vt_003AC148,src/frontend/flow/inevent,while an event is played,sure
+src/frontend/flow/C_vt_003AC150,src/frontend/flow/afterrace,time after a race,sure
+src/frontend/flow/C_vt_003AC154,src/frontend/flow/newaccount,makes an EA account,sure
+src/frontend/flow/C_vt_003AC160,src/frontend/flow/loading,PS2 B3LoadingState.cpp,sure
+src/frontend/flow/C_vt_003AC164,src/frontend/flow/onlinemenu,PS2 B3OnlineMenuState.cpp,sure
+src/frontend/flow/C_vt_003AC170,src/frontend/flow/signin,Xbox Live sign-in,sure
+src/frontend/flow/C_vt_003AC174,src/frontend/flow/options,the option screens,sure
+src/frontend/flow/C_vt_003AC178,src/frontend/flow/drivermenu,driver details menu,sure
+src/frontend/flow/C_vt_003AC17C,src/frontend/flow/connect,connects to Xbox Live and the lobby,sure
+src/frontend/flow/C_vt_003AC180,src/frontend/flow/findgame,looks for an online game,sure
+src/frontend/flow/C_vt_003AC184,src/frontend/flow/soundtrack,choice of the songs,sure
+src/frontend/flow/C_vt_003AC1A4,src/frontend/flow/titlemessage,message after the title screen,sure
+src/frontend/flow/C_vt_003AC1A8,src/frontend/flow/creategame,PS2 B3OnlineGameCreateState.cpp,sure
+src/frontend/flow/C_vt_003AC1AC,src/frontend/flow/optionsmenu,menu of display sound vibration songs,sure
+src/frontend/flow/C_vt_003AC1B4,src/frontend/flow/language,language screen,sure
+src/frontend/flow/C_vt_003AC1B8,src/frontend/flow/carselect,PS2 B3CarSelectState.cpp,sure
+src/frontend/flow/C_vt_003AC1BC,src/frontend/flow/driverdetails,list of a driver's figures,sure
+src/frontend/flow/C_vt_003AC1C0,src/frontend/flow/newprofile,makes a new profile,sure
+src/frontend/flow/C_vt_003AC1C4,src/frontend/flow/postevent,PS2 B3PostEventState.cpp,sure
+src/frontend/flow/C_vt_003AC1C8,src/frontend/flow/title,title screen,sure
+src/frontend/flow/C_vt_003AC1CC,src/frontend/flow/friends,friends list,sure
+src/frontend/flow/C_vt_003AC1D0,src/frontend/flow/progress,PS2 B3MyBurnoutProgressState.cpp; PROGRESS screen,sure
+src/frontend/flow/C_vt_003AC1D8,src/frontend/flow/modetext,shows the screen with the mode's text line,likely
+src/frontend/flow/C_vt_003AC1DC,src/frontend/flow/renameprofile,changes the profile's name,sure
+src/frontend/flow/C_vt_003AC1E0,src/frontend/flow/legal,legal notice,sure
+src/frontend/flow/C_vt_003AC1E8,src/frontend/flow/resulttitle,title of the result,sure
+src/frontend/flow/C_vt_003AC1EC,src/frontend/flow/saveprofile,saves a profile under a name,sure
+src/frontend/flow/C_vt_003AC1F0,src/frontend/flow/singleevent,single event for one player,sure
+src/frontend/flow/C_vt_003AC1F4,src/frontend/flow/records,PS2 B3MyBurnoutRecordsState.cpp; records of a track or junction,likely
+src/frontend/flow/C_vt_003AC1F8,src/frontend/flow/savesearch,looks for saved games,sure
+src/frontend/flow/C_vt_003AC1FC,src/frontend/flow/pausewait,waits for the pause menu,sure
+src/frontend/flow/C_vt_003AC200,src/frontend/flow/loadprofile,loads a profile,sure
+src/frontend/flow/flow_001,src/frontend/flow/formattext,FormatMoney FormatTime FormatDistance,sure
+src/frontend/flow/flow_002,src/frontend/flow/enterfromgame,CMenuFlow::EnterFromGame,sure
+src/frontend/flow/flow_003,src/frontend/flow/awards,PS2 B3AwardPresentationState.cpp; what was won,sure
+src/frontend/flow/flow_004,src/frontend/flow/crasheventtitle,crash event's name before it starts,sure
+src/frontend/flow/flow_005,src/frontend/flow/cheatmenu,debug menu CHEATS,sure
+src/frontend/flow/flow_006,src/frontend/flow/autosaveoff,asks to switch autosave off,sure
+src/frontend/flow/flow_007,src/frontend/flow/yesno,a yes/no question,sure
+src/frontend/flow/flow_013,src/frontend/flow/noticechoice,choice between two notices,sure
+src/frontend/flow/flow_014,src/frontend/flow/crashtour,crash tour on one console,sure
+src/frontend/flow/flow_018,src/frontend/flow/twoplayer,two players on one console,sure
+src/frontend/flow/flow_019,src/frontend/flow/gamelobby,lobby of an online game,sure
+src/frontend/flow/flow_020,src/frontend/flow/makecurrent,CScreen::MakeCurrent,sure
+src/frontend/online/C_vt_003ABDEC,src/frontend/online/rankingsmenu,PS2 B3OnlineRankingsMenuPage.cpp,sure
+src/frontend/online/C_vt_003ABDFC,src/frontend/online/onlinemenu,PS2 B3OnlineMenuPage.cpp,sure
+src/frontend/online/C_vt_003ABE04,src/frontend/online/reportplayer,feedback on a player,sure
+src/frontend/online/C_vt_003ABE14,src/frontend/online/messagereply,message from a player and its answer,sure
+src/frontend/online/C_vt_003ABE34,src/frontend/online/signin,Xbox Live sign-in,sure
+src/frontend/online/C_vt_003ABE54,src/frontend/online/creategame,PS2 B3OnlineGameCreatePage.cpp; makes a game,sure
+src/frontend/online/C_vt_003ABE74,src/frontend/online/gamebrowser,table of games found,sure
+src/frontend/online/C_vt_003ABE7C,src/frontend/online/joingame,PS2 B3OnlineJoinGamePage.cpp,sure
+src/frontend/online/C_vt_003ABE84,src/frontend/online/rankingchoice,track or crash event for the rankings,sure
+src/frontend/online/C_vt_003ABECC,src/frontend/online/gameoptions,PS2 B3OnlineGameOptionsPage.cpp,sure
+src/frontend/online/C_vt_003ABF34,src/frontend/online/lobbypage,PS2 B3OnlineLobbyPage.cpp,sure
+src/frontend/online/C_vt_003ABF84,src/frontend/online/crashboard,score table of an online crash game,likely
+src/frontend/online/C_vt_003ABF94,src/frontend/online/friendslist,online friends list,sure
+src/frontend/online/C_vt_003ABF9C,src/frontend/online/rankings,leaderboards,sure
+src/frontend/online/C_vt_003ABFA4,src/frontend/online/newsandterms,news and terms of service,likely
+src/frontend/online/C_vt_003ABFAC,src/frontend/online/nameentry,asks for a player name,sure
+src/frontend/online/C_vt_003AC02C,src/frontend/online/accountform,form of an EA account,sure
+src/frontend/online/C_vt_003AC08C,src/frontend/online/lobbylist,list of lobbies,sure
+src/frontend/online/C_vt_003AC094,src/frontend/online/playerstats,statistics of a player,sure
+src/frontend/online/C_vt_003AC0B8,src/frontend/online/gamefilter,what kind of game to look for,sure
+src/frontend/online/C_vt_003AC0C0,src/frontend/online/terms,login with the terms of service,sure
+src/frontend/online/C_vt_003AC0F0,src/frontend/online/playerlist,list of other players,sure
+src/frontend/online/online_001,src/frontend/online/crashrankings,rankings' menu for a crash event,sure
+src/frontend/online/online_004,src/frontend/online/lobbyroom,room of a lobby: chat and players,sure
+src/frontend/render/render_001,src/frontend/render/buttonsprite,controller button pictures; PS2 B3Button2dObject.cpp,sure
+src/frontend/render/render_003,src/frontend/render/menutext,DrawFeMenuText,sure
+src/frontend/render/render_004,src/frontend/render/textsprites,text drawn as a sprite,sure
+src/frontend/render/render_007,src/frontend/render/iconsprite,icon sprite,sure
+src/frontend/render/render_008,src/frontend/render/listbar,row bar of a list,sure
+src/frontend/render/render_010,src/frontend/render/boxsprite,rectangle with bevelled edges,sure
+src/frontend/render/render_r329,src/frontend/render/arrowbox,four small arrows,sure
+src/frontend/render/render_r332,src/frontend/render/textwidth,MeasureFeText,sure
+src/frontend/render/render_r334,src/frontend/render/vehicleicon,file of GetVehicleIcon (row 334),likely
+src/frontend/screens/C_vt_003ABDE4,src/frontend/screens/question,message or question with buttons,sure
+src/frontend/screens/C_vt_003ABE24,src/frontend/screens/yesno,one yes/no question,sure
+src/frontend/screens/C_vt_003ABE4C,src/frontend/screens/autosave,PS2 B3AutoSavePage.cpp,sure
+src/frontend/screens/C_vt_003ABE5C,src/frontend/screens/choicebox,only a choice in the message box,sure
+src/frontend/screens/C_vt_003ABE6C,src/frontend/screens/resulttitle,title of the result with the medal,sure
+src/frontend/screens/C_vt_003ABE9C,src/frontend/screens/extrasmenu,five kinds of extras,sure
+src/frontend/screens/C_vt_003ABEA4,src/frontend/screens/lapboard,online results with lap times,sure
+src/frontend/screens/C_vt_003ABEBC,src/frontend/screens/crashselect,picks a crash junction,sure
+src/frontend/screens/C_vt_003ABED4,src/frontend/screens/soundtrack,soundtrack screen,sure
+src/frontend/screens/C_vt_003ABEE4,src/frontend/screens/drivermenu,driver details menu,sure
+src/frontend/screens/C_vt_003ABEEC,src/frontend/screens/pausemenu,PS2 B3PausePage.cpp,sure
+src/frontend/screens/C_vt_003ABEFC,src/frontend/screens/movieupdate,update of the movie screen,sure
+src/frontend/screens/C_vt_003ABF04,src/frontend/screens/boardinput,shared input of the result boards,sure
+src/frontend/screens/C_vt_003ABF14,src/frontend/screens/titlescreen,title screen,sure
+src/frontend/screens/C_vt_003ABF1C,src/frontend/screens/eventsetup,event set-up,sure
+src/frontend/screens/C_vt_003ABF44,src/frontend/screens/progress,PS2 B3MyBurnoutProgressPage.cpp; PROGRESS screen,sure
+src/frontend/screens/C_vt_003ABF4C,src/frontend/screens/pointsbreakdown,BURNOUT POINTS and TAKEDOWN BREAKDOWN,sure
+src/frontend/screens/C_vt_003ABF5C,src/frontend/screens/carviewer,all cars in a row,sure
+src/frontend/screens/C_vt_003ABF84,src/frontend/screens/boardbase,base of the online result boards,sure
+src/frontend/screens/C_vt_003ABFB4,src/frontend/screens/records,PS2 B3MyBurnoutRecordsPage.cpp; records of a track or junction,likely
+src/frontend/screens/C_vt_003ABFD4,src/frontend/screens/soundoptions,sound options,sure
+src/frontend/screens/C_vt_003ABFEC,src/frontend/screens/moviescreen,CMovieScreen::Play; main menu's prompt,likely
+src/frontend/screens/C_vt_003AC004,src/frontend/screens/goalgroups,four groups of goals,sure
+src/frontend/screens/C_vt_003AC014,src/frontend/screens/loadingscreen,PS2 B3LoadingScreenPage.cpp,sure
+src/frontend/screens/C_vt_003AC03C,src/frontend/screens/collection,three collections as rows of pictures,sure
+src/frontend/screens/C_vt_003AC044,src/frontend/screens/carselect,PS2 B3CarSelectPage.cpp,sure
+src/frontend/screens/C_vt_003AC04C,src/frontend/screens/displayoptions,two on/off rows,sure
+src/frontend/screens/C_vt_003AC05C,src/frontend/screens/autosaveoff,asks to switch autosave off,sure
+src/frontend/screens/C_vt_003AC06C,src/frontend/screens/notice,notice or intro movie,sure
+src/frontend/screens/C_vt_003AC09C,src/frontend/screens/profilename,changes the profile's name,sure
+src/frontend/screens/C_vt_003AC0A4,src/frontend/screens/resulttally,counts up what an event earned,sure
+src/frontend/screens/C_vt_003AC0B0,src/frontend/screens/loadprofile,LOAD PROFILE screen,sure
+src/frontend/screens/C_vt_003AC0C8,src/frontend/screens/optionsmenu,menu of display sound vibration songs,sure
+src/frontend/screens/C_vt_003AC0D0,src/frontend/screens/vibration,controller vibration,sure
+src/frontend/screens/C_vt_003AC0D8,src/frontend/screens/worldmap,World Tour map,sure
+src/frontend/screens/C_vt_003AC0E8,src/frontend/screens/savesearch,looks for saved games,sure
+src/frontend/screens/C_vt_003AC0F8,src/frontend/screens/tracksetup,event set-up with a track and a number,likely
+src/frontend/screens/screens_001,src/frontend/screens/titledpage,one page with one of four titles,sure
+src/frontend/screens/screens_002,src/frontend/screens/raceintro,kind of event before the start,likely
+src/frontend/screens/screens_004,src/frontend/screens/messagescreen,one question with two answers,sure
+src/frontend/screens/screens_006,src/frontend/screens/crasheventtitle,name of a crash event,sure
+src/frontend/screens/screens_008,src/frontend/screens/scoreboard,score board of an online event,sure
+src/frontend/screens/screens_009,src/frontend/screens/modeselect,SELECT MODE; filled by its flow state,sure
+src/frontend/screens/screens_010,src/frontend/screens/cheatmenu,debug menu CHEATS,sure
+src/frontend/screens/screens_011,src/frontend/screens/mainmenu,opens the main menu,sure
+src/frontend/screens/screens_012,src/frontend/screens/twoplayermodeselect,PS2 B3TwoPlayerModeSelectState.cpp; menu that may need two pads,likely
+src/frontend/screens/screens_014,src/frontend/screens/twoplayernames,names of two players,sure
+src/frontend/screens/screens_015,src/frontend/screens/filmmenu,menu of the films state,likely
+src/frontend/screens/screens_017,src/frontend/screens/newprofile,new profile screen,sure
+src/frontend/screens/screens_019,src/frontend/screens/saveprofile,saves the profile,sure
+src/frontend/screens/screens_021,src/frontend/screens/driverdetails,30 figures from the profile,sure
+src/frontend/screens/screens_023,src/frontend/screens/noticechoice,menu of two notices,sure
+src/frontend/screens/screens_024,src/frontend/screens/multiplayeroptions,settings of a game on one console,sure
+src/frontend/screens/screens_026,src/frontend/screens/posteventpage,PS2 B3PostEventPage.cpp; screen after an event,sure
+src/frontend/screens/screens_027,src/frontend/screens/choicescreen,two-page choice of three entries,sure
+src/frontend/screens/screens_030,src/frontend/screens/groupboard,online results in two groups,sure
+src/frontend/screens/screens_032,src/frontend/screens/waitforbutton,screens that only wait for a button,sure
+src/frontend/screens/screens_r240,src/frontend/screens/boardreplacerow,replaces the row of a player,sure
+src/frontend/widgets/C_vt_003AB478,src/frontend/widgets/rewardtext,text over the reward movies,sure
+src/frontend/widgets/C_vt_003AB480,src/frontend/widgets/eventsummary,PS2 B3EventSummaryComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB488,src/frontend/widgets/crashtally,tally at the end of a crash event,sure
+src/frontend/widgets/C_vt_003AB490,src/frontend/widgets/heading,PS2 B3HeadingComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB498,src/frontend/widgets/scrolltext,box with a long text that scrolls,sure
+src/frontend/widgets/C_vt_003AB4A0,src/frontend/widgets/bottompanel,panel along the bottom,sure
+src/frontend/widgets/C_vt_003AB4B0,src/frontend/widgets/resultheading,large heading after the finish line,sure
+src/frontend/widgets/C_vt_003AB4B8,src/frontend/widgets/controllerremoved,PS2 B3ControllerRemovedComponent.cpp; message for a pulled-out pad,sure
+src/frontend/widgets/C_vt_003AB4C0,src/frontend/widgets/helpbar,PS2 B3HelpBarComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB4C8,src/frontend/widgets/voptionsselect,PS2 B3VOptionsSelectComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB4D0,src/frontend/widgets/satnav,PS2 B3SatNavComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB4D8,src/frontend/widgets/passcode,code of four characters at the sign-in,sure
+src/frontend/widgets/C_vt_003AB4E0,src/frontend/widgets/carousel,PS2 B3CarouselComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB4F0,src/frontend/widgets/background,PS2 B3BackgroundComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB4F8,src/frontend/widgets/entryname,name of the chosen entry,sure
+src/frontend/widgets/C_vt_003AB500,src/frontend/widgets/postevent,PS2 B3PostEventComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB508,src/frontend/widgets/buddyreadmail,PS2 B3BuddyReadMailComponent.cpp; message from a player,sure
+src/frontend/widgets/C_vt_003AB510,src/frontend/widgets/titlescreen,PS2 B3TitleScreenComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB518,src/frontend/widgets/credits,credits,sure
+src/frontend/widgets/C_vt_003AB528,src/frontend/widgets/vlist,PS2 B3VListComponent.cpp,likely
+src/frontend/widgets/C_vt_003AB530,src/frontend/widgets/globe,PS2 B3GlobeComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB538,src/frontend/widgets/messagebox,PS2 B3MessageBoxComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB540,src/frontend/widgets/chatdisplay,PS2 B3ChatDisplayComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB558,src/frontend/widgets/vselect,PS2 B3VSelectComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB560,src/frontend/widgets/buddydisplay,PS2 B3BuddyDisplayComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB568,src/frontend/widgets/trackselector,"""< name >"" choice of a track or junction",sure
+src/frontend/widgets/C_vt_003AB570,src/frontend/widgets/rewardimage,PS2 B3RewardImageComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB578,src/frontend/widgets/carstatbars,TOP SPEED and WEIGHT bars,sure
+src/frontend/widgets/C_vt_003AB580,src/frontend/widgets/totalwins,bar with the text TOTAL WINS,sure
+src/frontend/widgets/C_vt_003AB588,src/frontend/widgets/scrollvselect,PS2 B3ScrollVSelectComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB590,src/frontend/widgets/tableselect,PS2 B3TableSelectComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB598,src/frontend/widgets/replaysymbol,PS2 B3ReplaySymbolComponent.cpp,likely
+src/frontend/widgets/C_vt_003AB5A0,src/frontend/widgets/promptbox,panel with a text and its answers,sure
+src/frontend/widgets/C_vt_003AB5A8,src/frontend/widgets/onscreenkeyboard,PS2 B3OnScreenKeyboardComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB5B0,src/frontend/widgets/pictures,up to four pictures on the screen,sure
+src/frontend/widgets/C_vt_003AB5B8,src/frontend/widgets/connectionanimation,PS2 B3ConnectionAnimationComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB5C0,src/frontend/widgets/loadingstrip,strip of the loading screen,sure
+src/frontend/widgets/C_vt_003AB5C8,src/frontend/widgets/medalprogress,panel MEDALS AWARDED of the progress screen,sure
+src/frontend/widgets/C_vt_003AB5D0,src/frontend/widgets/prompts,PS2 B3PromptsComponent.cpp,sure
+src/frontend/widgets/C_vt_003AB5D8,src/frontend/widgets/scrollbar,PS2 B3ScrollBarComponent.cpp,sure
+src/frontend/widgets/C_vt_003AC1B0,src/frontend/flow/connectionfailed,flow state: the online connection failed; moved from widgets,sure
+src/frontend/widgets/widgets_001,src/frontend/widgets/gradientbar,bar that fades between two colours,sure
+src/frontend/widgets/widgets_002,src/frontend/widgets/crashtallysprites,CFeTallyObj: pictures of the crash tally,sure
+src/frontend/widgets/widgets_007,src/frontend/widgets/recordlist,list of records and trophies,sure
+src/frontend/widgets/widgets_009,src/frontend/widgets/table,PS2 B3TableComponent.cpp,sure
+src/frontend/widgets/widgets_010,src/frontend/widgets/textpanel,single text with a panel; frontend/textpanel.h,sure
+src/frontend/widgets/widgets_011,src/frontend/widgets/tip,PS2 B3TipComponent.cpp; hint on the loading screen,sure
+src/frontend/widgets/widgets_r303,src/frontend/widgets/listpos,CFeListPos,sure
+src/fx/C_vt_003B122C,src/fx/crashcount,count of a crash,sure
+src/fx/fx_001,src/fx/crashrecorder,watches the car in a crash,sure
+src/fx/fx_002,src/fx/crashtags,money over the cars hit,sure
+src/fx/fx_r477,src/fx/crashpickups,pickups in crash mode; PS2 B3CrashPickup.cpp,sure
+src/fx/fx_r479,src/fx/roadboxes,CEnvChannel: box round an object on the road,sure
+src/game/game_002,src/input/menuinput,CInput: menu buttons; moved from game,sure
+src/game/game_009,src/input/menurepeat,CPadRepeat and CMenuInput; moved from game,sure
+src/game/game_010,src/hud/stylisedtext2d,PS2 B3StylisedText2dObject.cpp; moved from game,sure
+src/gamemodes/C_vt_003A9048,src/gamemodes/burninglap,PS2 B3OfflineBurningLapLogic.cpp; rule 1,sure
+src/gamemodes/C_vt_003A9528,src/gamemodes/onlinerace,PS2 B3OnlineSingleRaceLogic.cpp; online rule 0,sure
+src/gamemodes/C_vt_003A98A0,src/gamemodes/onlineturncrash,PS2 B3OnlineTurnBasedCrashLogic.cpp; online rule 4,sure
+src/gamemodes/C_vt_003A99A8,src/gamemodes/roadrage,PS2 B3OfflineRoadRageLogic.cpp; rule 2,sure
+src/gamemodes/C_vt_003A9B18,src/gamemodes/roadrage2p,PS2 B3Offline2PRoadRageLogic.cpp,sure
+src/gamemodes/C_vt_003A9D50,src/gamemodes/eliminator,PS2 B3OfflineLapEliminatorLogic.cpp,sure
+src/gamemodes/C_vt_003AA240,src/gamemodes/onlineroadrage,PS2 B3OnlineRoadRageRaceLogic.cpp; online rule 1,likely
+src/gamemodes/C_vt_003AADEC,src/gamemodes/savewait,save flow waits for the device,sure
+src/gamemodes/C_vt_003AAE48,src/gamemodes/gamemode,PS2 B3GameMode.cpp; gamemodes/gamemode.h,sure
+src/gamemodes/gamemodes_001,src/gamemodes/saveflow,save flow; gamemodes/saveflow.h,sure
+src/gamemodes/gamemodes_006,src/gamemodes/bothplayers,test for both racers are players,sure
+src/gamemodes/gamemodes_007,src/gamemodes/crashmode,crash mode for one player,sure
+src/gamemodes/gamemodes_008,src/gamemodes/crashturnsresult,result of the crash mode by turns,sure
+src/gamemodes/gamemodes_009,src/gamemodes/onlinecrashtour,online crash over several events; online rule 3,likely
+src/gamemodes/gamemodes_011,src/gamemodes/onlinecrash,online crash of a single event; online rule 2,likely
+src/gamemodes/gamemodes_013,src/gamemodes/onlinemode,CModeCOnline: shared by the online modes,sure
+src/gamemodes/gamemodes_016,src/gamemodes/normaliselength,called copy of NormaliseLength,sure
+src/gamemodes/gamemodes_r034,src/gamemodes/memorytable,table of the big memory areas,sure
+src/gamemodes/gamemodes_r043,src/gamemodes/raceslots,CModeRaceSlots,sure
+src/gamemodes/gamemodes_r044,src/gamemodes/takedownslots,CModeSlots: shows a takedown,sure
+src/hud/C_vt_003AB32C,src/hud/crashcombo,PS2 B3HUDCrashCombo.cpp,sure
+src/hud/C_vt_003AB374,src/hud/letterbox,bars above and below the picture,sure
+src/hud/C_vt_003AB38C,src/hud/primarymessage,PS2 B3HUDPrimaryMessage.cpp,sure
+src/hud/C_vt_003AB3B0,src/hud/pos,PS2 B3HUDPos.cpp,sure
+src/hud/hud_001,src/hud/crashstyle,PS2 B3HUDCrashStyle.cpp,sure
+src/hud/hud_002,src/hud/crashtimer,PS2 B3HUDCrashTimer.cpp,sure
+src/hud/hud_003,src/hud/aftertouchicon,icon of the aftertouch prompt,sure
+src/hud/hud_004,src/hud/escapedistance,PS2 B3HUDEscapeDistance.cpp,sure
+src/hud/hud_005,src/hud/messagewidget,CMessageWidget; hud/messagewidget.h,sure
+src/hud/hud_006,src/hud/lap,PS2 B3HUDLap.cpp,sure
+src/hud/hud_007,src/hud/laptimer,PS2 B3HUDLapTimer.cpp,sure
+src/hud/hud_008,src/hud/timewidget,CTimeWidget; hud/timewidget.h,sure
+src/hud/hud_009,src/hud/hudmanager,PS2 B3HUDManager.cpp,sure
+src/hud/hud_012,src/hud/hudscore,PS2 B3HUDScore.cpp,sure
+src/hud/hud_013,src/hud/scorelist,PS2 B3HUDScoreList.cpp,sure
+src/hud/hud_014,src/hud/speedo,PS2 B3HUDSpeedo.cpp,sure
+src/hud/hud_016,src/hud/timer,PS2 B3HUDTimer.cpp,sure
+src/hud/hud_r117,src/hud/blankwidget,CBlankWidget,sure
+src/hud/hud_r119,src/hud/titletext,FormatTitleText,sure
+src/input/input_001,src/input/options,CGameOptions; input/options.h,sure
+src/net/C_vt_003AC6E8,src/net/networkplayer,PS2 B3NetworkPlayer.cpp; net/networkplayer.h,sure
+src/net/C_vt_003B1160,src/net/rotationmaths,file of AngleBetween MatrixSlerp and more (row 358),likely
+src/net/net_001,src/frontend/render/metersprite,SetupMeter; moved from net,sure
+src/net/net_002,src/frontend/render/panelsprite,SetupPanel; moved from net,sure
+src/net/net_004,src/frontend/render/panelexsprite,SetupPanelEx; moved from net,sure
+src/net/net_004_panelex,src/frontend/render/panelexdraw,draw callback of SetupPanelEx; moved from net,sure
+src/net/net_005,src/frontend/render/barsprite,SetupBar; moved from net,sure
+src/net/net_006,src/net/netmsgblocks,CNetMsgBlocks,sure
+src/net/net_007,src/net/netmsgcarevent,CNetMsgCarEvent,sure
+src/net/net_008,src/net/netmsgvoicestate,CNetMsgVoiceState,sure
+src/net/net_009,src/net/ipaddress,IpFromString IpToString,sure
+src/net/net_010,src/net/resetmessages,CNetPlayer::ResetMessages,sure
+src/net/net_013,src/net/snapshothandlers,HandleSnapBlock and three more,sure
+src/net/net_014,src/net/sessionslots,slot table of the session,likely
+src/net/net_015,src/net/sortplayerids,CNetSession::SortPlayerIds,sure
+src/net/net_016,src/net/votecount,counts votes,sure
+src/net/net_017,src/net/recentplayers,CRecentPlayers; net/recentplayers.h,sure
+src/net/net_018,src/net/acosdeg,ACosDeg,sure
+src/net/net_019,src/net/normalisefast,CVec4::NormaliseFast,sure
+src/net/net_020,src/net/netmsgdata,CNetMsgData,sure
+src/net/net_021,src/net/voicepeers,CNetComms: voice peers,sure
+src/net/net_022,src/net/voicemode,CNetComms::SetVoiceMode,sure
+src/net/net_r341,src/render/radialblur2d,PS2 B3RadialBlur2dObject.cpp; moved from net,sure
+src/net/net_r348,src/net/playeraddress,CNetPlayer::SetAddress,sure
+src/net/net_r350,src/net/sessionreset,CNetSession::ResetMessages,sure
+src/net/net_r352,src/net/joinhandlers,HandleJoinInfo HandlePeerList,sure
+src/net/net_r353,src/net/snapshotheaderhandler,takes the snapshot header of a player,sure
+src/net/net_r361,src/net/voiceinit,CNetComms::VoiceInit,sure
+src/online/C_vt_003ABE64,src/online/uploadresults,PS2 B3OnlineUploadResultsPage.cpp; waits then sends the result,likely
+src/online/online_002,src/online/trackrankings,rankings' menu for a track,sure
+src/online/online_003,src/online/uploadresultsstart,FeStatsScreenStart,likely
+src/online/online_r278,src/online/submitranking,submits the race's ranking record,sure
+src/physics/physics_001,src/physics/vehicledamage,damage from outside a collision,likely
+src/physics/physics_002,src/physics/partdamage,movable parts of a damaged car,sure
+src/physics/physics_003,src/physics/partdebugdraw,draws the damage model for debugging,sure
+src/physics/physics_004,src/physics/vehicletuning,CVehicleTuning; physics/vehicletuning.h,sure
+src/physics/physics_r381,src/physics/partfit,fits the part damage to a car model,sure
+src/profile/profile_001,src/profile/profile,profile progress tables,sure
+src/profile/profile_002,src/profile/records,best times and results; profile/records.h,sure
+src/profile/profile_003,src/input/padassignment,CInput: players and pads; moved from profile,sure
+src/profile/profile_r017,src/profile/recordrow,file of FillRecordRow (row 17),likely
+src/profile/profile_r019,src/profile/mergerecords,file of MergeRecords (row 19),likely
+src/profile/profile_r031,src/input/outputrumble,CInput::OutputRumble; moved from profile,sure
+src/race/C_vt_003A94F8,src/race/keytrackstate,camera state that steps the key track,sure
+src/race/C_vt_003A9510,src/race/racingstate,racing state of the camera flow (flowstates.h),sure
+src/race/C_vt_003AA0D8,src/race/returnstate,remembers the state to go back to,sure
+src/race/race_001,src/race/crashcamera,camera of a player's crash,sure
+src/race/race_002,src/race/placement,CPlacement::GetMatrix; race/placement.h,likely
+src/race/race_003,src/race/playerflow,CPlayerFlow; race/playerflow.h,sure
+src/race/race_r446,src/race/movetreeleaf,FlowMoveLeaf,sure
+src/race/race_r447,src/race/flowrecord,CFlowRecord; race/flowrecord.h,sure
+src/race/race_r450,src/race/placementmatrix,file of CPlacement::GetMatrix (row 450),likely
+src/race/race_r451,src/race/flowcamera,CFlowCamera,sure
+src/render/C_vt_003AB368,src/render/hudboostbar,PS2 B3HUDBoostBar.cpp,sure
+src/render/render_004,src/render/skydome,PS2 B3SkyDomeRendererPS2.cpp; sky dome,sure
+src/render/render_005,src/render/flarevertices,vertices of the lens flare,sure
+src/render/render_006,src/render/lensflare,lens flare and light trails,sure
+src/render/render_007,src/render/streaks,CStreak,sure
+src/render/render_008,src/render/trailend,end of the trail drawing,sure
+src/render/render_009,src/render/trackmesh,states for a mesh of the track,likely
+src/render/render_010,src/render/meshinstances,draws one mesh many times,sure
+src/render/render_011,src/render/isnearzero,called copy of IsNearZero,sure
+src/render/render_012,src/render/createshape,CShapeParticlePool::CreateShape,sure
+src/render/render_013,src/render/addshape,adds a particle to a pool of shapes,sure
+src/render/render_014,src/render/shapeparticles,draws the shapes; render/shapeparticles.h,sure
+src/render/render_015,src/render/pushrendertarget,CGraphicsManager::PushRenderTarget,sure
+src/render/render_016,src/render/glowsprites,CGlowPool,sure
+src/render/render_018,src/render/glowstates,render states of the glow sprites,sure
+src/render/render_019,src/render/addspark,adds a spark to a pool,sure
+src/render/render_020,src/render/sparkpool,draws the spark pools; render/sparkpool.h,sure
+src/render/render_022,src/render/blursetup,works out the radial blur,sure
+src/render/render_023,src/render/zoomblur,zoom blur (PS2: B3DirectionalBlurPS2.cpp),sure
+src/render/render_024,src/render/matrix2d,points by a 2D matrix; render/matrix2d.h,sure
+src/render/render_026,src/render/hudbar,bar behind the HUD's texts; render/hudbar.h,sure
+src/render/render_r059,src/render/viewsetup,set-up of the views,sure
+src/render/render_r060,src/render/partmode,file of SetPartMode (row 60),likely
+src/render/render_r061,src/render/carmeshrelocate,file of SBlurSet::Relocate (row 61),likely
+src/render/render_r062,src/render/carmodel,draws and relocates car models,sure
+src/render/render_r065,src/render/flareghosts,table of the flare's ghost images,sure
+src/render/render_r069,src/render/trailstyles,styles of the light trails,sure
+src/render/render_r071,src/render/trails,file of CTrail and CTrailPool (row 71); render/trails.h,likely
+src/render/render_r074,src/render/drawskids,file of DrawSkids (row 74),likely
+src/render/render_r078,src/render/viewpasses,file of RenderWater and CompositeView (row 78),likely
+src/render/render_r083,src/render/shadowtexture,file of BindShadowTexture (row 83),likely
+src/render/render_r084,src/render/blendmode,file of SetBlendMode (row 84),likely
+src/render/render_r085,src/render/debugtristrip,file of DrawDebugTriStrip (row 85),likely
+src/render/render_r087,src/render/carvertexformat,vertex format of the car shaders,sure
+src/render/render_r093,src/render/screenblurstates,file of SetScreenBlurStates (row 93),likely
+src/score/score_004,src/score/combo,score combo; score/combo.h,sure
+src/score/score_007,src/score/scoreshadow,shadow under a car; score/scoreshadow.h,sure
+src/score/score_008,src/score/scoregate,CrossedGate; score/scoregate.h,sure
+src/track/C_vt_003AA0F8,src/track/tournament,CTournament,sure
+src/track/track_001,src/track/neartrafficdebug,draws the traffic near a racer,sure
+src/track/track_002,src/track/roaddebug,draws the road for debugging,sure
+src/track/track_004,src/track/vec2subtract,called copy of CVec2::operator-,sure
+src/track/track_005,src/track/vec2multiply,called copy of CVec2::operator*,sure
+src/track/track_006,src/track/texdict,CTexDict::Find; track/texdict.h,sure
+src/track/track_r056,src/track/lastlap,is the race in its last lap,sure
+src/track/track_r086,src/track/shadowconst,file of DrawShadowConst5 (row 86),likely
+src/traffic/C_vt_003B1188,src/traffic/carbody,physics body of every car,sure
+src/traffic/traffic_001,src/traffic/trafficwreck,crashed traffic car,sure
+src/traffic/traffic_003,src/traffic/trafficvehicle,PS2 B3TrafficVehicle.cpp,sure
+src/traffic/traffic_r378,src/traffic/wreckparts,parts of a wrecked car,sure
+src/vehicle/C_vt_003B1108,src/vehicle/rigidbody,rigid body of cars and parts,sure
+src/vehicle/C_vt_003B1120,src/vehicle/propphysics,PS2 B3PropPhysics.cpp; loose props,sure
+src/vehicle/C_vt_003B1160,src/vehicle/localplayercar,local player's car,sure
+src/vehicle/C_vt_003B11A0,src/vehicle/b3playercar,CB3PlayerCar; vehicle/playercar.h is another class,sure
+src/vehicle/C_vt_003B11C8,src/vehicle/networkcar,file of the network player's car (row; high),sure
+src/vehicle/C_vt_003B1204,src/vehicle/modelbase,file of CModelBase; vehicle/modelbase.h,likely
+src/vehicle/vehicle_001,src/vehicle/aicarphysics,PS2 B3AICarPhysics.cpp; AI-driven cars,sure
+src/vehicle/vehicle_002,src/vehicle/applyforce,CCarEntity: adds a force,sure
+src/vehicle/vehicle_003,src/vehicle/getposition,called copy of CCarEntity::GetPosition,sure
+src/vehicle/vehicle_004,src/vehicle/hullcollision,PS2 B3ConvexHullCollide.cpp,sure
+src/vehicle/vehicle_005,src/vehicle/networkcarphysics,PS2 B3NetworkCarPhysics.cpp; cars of the other players,sure
+src/vehicle/vehicle_006,src/vehicle/debugdisplay,CDebugDisplay; vehicle/debugdisplay.h,sure
+src/vehicle/vehicle_007,src/vehicle/trackdebugdraw,draws the track's triangles,sure
+src/vehicle/vehicle_008,src/vehicle/hulldebugdraw,draws the hulls,sure
+src/vehicle/vehicle_009,src/vehicle/modellights,CVehicleModelSet::UpdateLights,sure
+src/vehicle/vehicle_010,src/vehicle/modelstats,CVehicleModelSet::GetStats,likely
+src/vehicle/vehicle_011,src/vehicle/raceresults,CRaceResults; vehicle/raceresults.h,sure
+src/vehicle/vehicle_012,src/vehicle/cartags,tags above cars,sure
+src/vehicle/vehicle_013,src/vehicle/carcontrols,CCarControls; vehicle/carcontrols.h,sure
+src/vehicle/vehicle_014,src/vehicle/netsnapshot,CSnapshotBuffer::FillHeader; vehicle/netsnapshot.h,sure
+src/vehicle/vehicle_r366,src/vehicle/vtcar,CVtCar; vehicle/vtcar.h,sure
+src/vehicle/vehicle_r370,src/vehicle/contactimpulse,impulse at a contact,sure
+src/world/world_001,src/world/vehiclefire,fire of a burning vehicle,sure
+src/world/world_002,src/world/firesparks,sparks of a crashing vehicle,sure
+src/world/world_003,src/world/gamedatareset,CB3GameData::Reset,sure
+src/world/world_004,src/world/modellight,glow of a light on a model,sure
+src/world/world_005,src/world/meshrenderer,CMeshRenderer,sure
+src/world/world_006,src/world/texanim,animated textures; world/texanim.h,sure
+src/world/world_007,src/world/staticworld,CStaticWorld; world/staticworld.h,sure
+src/world/world_008,src/world/trafficjunction,CTrafficJunction; world/trafficjunction.h,sure
+src/world/world_009,src/world/trafficaxle,CTrafficAxle; world/trafficaxle.h,sure
+src/world/world_011,src/world/distancepath,CDistancePath,sure
+src/world/world_013,src/world/trafficcars,traffic cars on their lanes,sure
+src/world/world_r503,src/world/meshbatch,CMeshBatch::Relocate,sure
+src/world/world_r509,src/world/trafficpath,CTrafficPath::CarNear,sure
+src/world/world_r510,src/world/nearestneighbour,CTraffic::NearestNeighbour,sure
+src/world/world_r511,src/world/roadnetwork,CRoadNetwork,sure
+src/world/world_r513,src/world/laneend,way at a lane's end,sure
+src/world/world_r515,src/world/trafficdraw,draws the traffic of a view,sure
+src/world/world_r516,src/world/roadnode,CRoadNode,sure
