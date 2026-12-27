@@ -34,6 +34,13 @@ from xbe import Xbe  # noqa: E402
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 
+def exceptions():
+    """{site: value} of config/not_relocs.csv: numbers that only look like addresses (rwl). They stay out of relocs.csv; tools/rwlink.py also leaves them out
+    of a relocs.csv written before the row was added."""
+    with open(os.path.join(ROOT, "config", "not_relocs.csv"), encoding="utf-8") as f:
+        return {int(r["site"], 16): int(r["value"], 16) for r in csv.DictReader(f)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "map", "relocs.csv"))
@@ -55,10 +62,10 @@ def main():
 
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
-    rows, seen = [], set()
+    rows, seen, never = [], set(), exceptions()
 
     def add(site, typ, tgt, kind, conf):
-        if site not in seen:
+        if site not in seen and never.get(site) != tgt:
             seen.add(site)
             rows.append((site, typ, tgt, kind, conf))
 

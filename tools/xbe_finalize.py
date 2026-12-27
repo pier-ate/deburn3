@@ -165,7 +165,11 @@ def provenance(folder):
         with open(p) as f:
             s = json.load(f)
         libs = s.get("libs", [])
-        if "b3rw.lib" in libs:
+        own = s.get("own_rw")           # (rwl) finallink.py --own-rw
+        if "b3rw.lib" in libs and own:
+            out.append(f"  copied from the original: the rest of RenderWare's code ({233120 - own['code']:,} of 233,120 bytes; {len(own['files'])} files, {own['code']:,} bytes "
+                       f"of code and {own['data']:,} of data, are compiled from src/renderware)")
+        elif "b3rw.lib" in libs:
             out.append("  copied from the original: RenderWare's code (0x1D7040-0x20F9AE and 0x24D594-0x24DAD2, 233,120 bytes; no source and no library of this build)")
         if s.get("qfe_blobs"):
             q = sum(int(b, 16) - int(a, 16) for ps in s["qfe_blobs"].values() for t in ps if not t.startswith(".bss") for a, b in [t.split()[1].split("-")])

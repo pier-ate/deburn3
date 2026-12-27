@@ -100,6 +100,7 @@ RwaObjectRef *RwaObjectRefSetReal(RwaObjectRef *ref, RwUInt32 slot, RwUInt32 tab
 }
 
 /* the linker folds it with RwaObjectRefSetReal */
+// EXTERN: 0x001FBB40
 RwaObjectRef *RwaObjectRefSetUInt32(RwaObjectRef *ref, RwUInt32 slot, RwUInt32 table, RwUInt32 value)
 {
     if (!ref) {

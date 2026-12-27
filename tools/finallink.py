@@ -25,6 +25,7 @@ Blob code calls src functions with the original's custom conventions; LTCG choos
 the src callers it sees. That boundary is measured (tools/finaldiff.py), not solved.
 
   --relink    reuse build/finallink/obj        --no-order   no /ORDER file (the linker's natural order)
+  --own-rw    (rwl) the complete files of src/renderware in the place of their part of b3rw.lib (tools/rwlink.py; with --own-data --blob-libs)
   (q4x) With --blob-libs the EA SDK comes from src/eaonline (its 26 objects as b3ea.lib, in the blob's place), a first
               object names one symbol of every XDK library file in the game's load order (config/library_order.txt,
               written by tools/libplace.py --write), and ten library files whose version we do not have (QFE 7 of
@@ -206,9 +207,8 @@ class FinalBlobs(mvplink.Blobs):
             cut_out = [(p[1], p[2]) for q in libs.qfe if qfe for p in q.get("data", ())]
             self.relocs = [r for r in self.relocs if not (r[0] >= 0x36B7C0 and inside(r[0])) or any(a <= r[0] < b for a, b in cut_out)]
             folds = folded_functions(self.relocs)
-            if own_rw:                          # (rwl) those of our objects are repeated in the object, and ours fold into some of the copy
+            if own_rw:                          # (rwl) those of our objects are repeated in the object
                 own_rw.repeat_folds([f[0] for f in folds])
-                folds += own_rw.folded_into()
             for lo, hi, nxt in folds:
                 r = next((r for r in self.regions if r["start"] <= lo and nxt < r["end"] and r["sec"] == ".text"), None)
                 if r is None:                   # not in a part cut out of the original: the library itself brings it

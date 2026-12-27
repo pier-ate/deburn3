@@ -3722,4 +3722,14 @@ The game's data without an object of ours, piece by piece:
 
 <!-- covered: end -->
 
+## rwl: RenderWare's own objects in the final link (2026-12-27)
+
+`finallink.py --own-rw` puts the complete files of `src/renderware/` in the place of their part of `b3rw.lib`. The link of snapshot q37t with 84 files has
+the original's SHA-1 (`build/finallink_rwl`):
+
+    B3_HEADER_CONSTS=1 python -X utf8 tools/finallink.py --snapshot SNAP --src-va SRC_VA --out OUT --own-data --blob-libs --fill-missing --own-inits --own-rw
+
+`tools/imagestatus.py` counts them as done: 117,783 bytes of RenderWare, before 0. How the objects find their places, and what went wrong on the way, is in
+renderware-matching.md "Into the final link". The table of q38x above was made without `--own-rw`.
+
 

@@ -445,6 +445,8 @@ How an object finds its place, and what each step needs:
 10. **A number that looks like an address** in the middle of one of our functions (`0x1D8800` at `0x233A4`) is none: no object can name such a place.
 11. **Names nothing reads.** Every object with floats asks for `__fltused` (it only brings the C runtime's float code in). An object that uses the D3D
     header's `D3DDevice_SetRenderState` has an own copy of that inline function, which the linker drops, but it wants its callees defined.
+12. **Functions nothing refers to.** The game's linker dropped unused functions, yet two of RenderWare's 1,376 have no reference in the image: `0x204670`
+    and `0x1F3EC0`. What kept them is not known. `/OPT:REF` drops ours, so the link names them (`Plan.unused()`).
 
 **In the final link of the whole program:** add `--own-rw` to the `finallink.py` command (it needs `--own-data --blob-libs`). It takes the same
 complete files, keeps the rest of RenderWare as blobs, and prints how many files are its own. Two things only show up there, because only
@@ -456,6 +458,9 @@ there does our game code call RenderWare by name:
 - **One name for two addresses.** `render/graphicsmgr.cpp` calls `0x1DD490` `RwEngineOpen`; RenderWare's `RwEngineOpen` is `0x1DB150`. Two such
   names link without a message and the call goes to the wrong function: two bytes differed in the first full link. The tool compares our names with
   `config/symbols.csv`, gives ours another name for the link, and prints the pair. The repair is to correct the game's source.
+
+First equal link: 2026-12-27, `build/finallink_rwl`, 84 files (104,236 bytes of code, 13,857 of data), SHA-1 of the original. 128,884 bytes of
+RenderWare's code were still copied there.
 
 ## RenderWare Audio (rwa1)
 
@@ -527,8 +532,8 @@ unset value for a class without such a function.
 
 Traps in the tools: `rwvary.py` and copies outside `audio/` do not get the library's flags, so the copy needs the line
 `// RWMATCH-FLAGS: /O2 /Ob1 /G6`; a choice that ends in `}` must be written `} }}`; a `#define` between `// FUNCTION:` and the function hides it.
-`push 0x3C3E00` at `0x22F73` is a number that looks like an address of this library (`xboxDeviceSetTable`): `rwlink.py` refuses
-`rwaifxboxdevice.c` for it.
+`push 0x3C3E00` at `0x22F72` is a number that looks like an address of this library (`xboxDeviceSetTable`): it is the size argument of
+`XPhysicalAlloc`. Such numbers are listed in `config/not_relocs.csv`; `relocs.py` and `rwlink.py` leave them out.
 
 **DirectSound names.** The linker folded equal DirectSound functions, so one address has several names and the names in the library hits are often the wrong
 ones. The pseudo-C has the right ones. As called here:
@@ -617,6 +622,13 @@ buffer stands at an address that is a multiple of four only. Both come from one 
 compiler then takes every store for one that can change the neighbours. Single `static` variables gave other loads, merged tails and
 the wrong place (`FileStep`: 28 rows to 15).
 
+**A function that CL puts at the end of the object can show a file border.** `RwaWaveDictDestroy` (`0x1F6720`) matched but was emitted
+behind the last function of its file (`ORDER` with `--data`, `PLACE` in `rwlink.py`), although the source had it in its place. The cause was
+its call of `_rwaWaveDictFreeData` (`0x1F6E40`), which is defined further down: without that call the order was right. The game's order
+says that the callee was in another file, and the variables agree, for no `.bss` variable of the file is used from `0x1F6890` on. So
+`0x1F6890`-`0x1F7142` is `rwawavedictread.c` now, and all 17 functions of `rwawavedict.c` match in the game's order. The border is a guess all the same, and
+`rwlink.py` cannot check it before the 16 rows of `config/renderware_audio_functions.csv` name the new file.
+
 **Statement order that the code shows.** Two updates that seem to have no order do: `src += 2; dst += 2;` against the reverse is five rows
 (`0x1FA560`), and the four updates after the copy in `FileStep` are `dst`, `bytesLeft`, `position`, then the local.
 
@@ -627,11 +639,15 @@ Byte pointers do not.
 
 **Floats without SSE.** `((ax*bx) + (ay*by)) + (az*bz)`, every term in brackets, makes the x87 code start with y. Without the brackets it
 starts with x (`0x1F79B0`; macro `RwaV3dDotProduct`). A value stored, compared and stored again is
-`m = expression; m = m < 0 ? 0 : m > 1 ? 1 : m;` (`0x1F7BC0`).
+`m = expression; m = m < 0 ? 0 : m > 1 ? 1 : m;`; written with `if` it stores constants (`_rwaPhysListenerHear` `0x1F7BC0`).
 
-**Open** (10 functions of the package): registers only in `0x1F8970`, `0x1F5B10`/`0x1F6050`, `0x1FE590`, `0x1FE900`, `0x1FAE90` and
-`0x1F6CA0`; the place of a block in `0x1FD5A0`; `0x1FDE10`; and the x87 functions `0x1F7840`, `0x1FFE00`, `0x1F7BC0`, `0x1F73C0`,
-`0x1F7440`, `0x1F7AF0`, `0x1F80B0`, `0x1F8130`, which have not had a search with the right flags for long.
+**Two values in one stack slot can be one variable.** In `0x1F7BC0` (928 bytes) the scaled distance of one block and the cosine of a later
+one share a slot. As two locals they took the other free parameter's place, and every access to it was a row (17 in all). One `value`,
+declared at the top and used in both blocks, matched at once.
+
+**Open** (16 functions of the package, each with a note in the source): registers or their order in `0x1F8970`, `0x1F5B10`, `0x1F6050`,
+`0x1FE590`, `0x1FE900`, `0x1FAE90` and `0x1F6CA0`; `0x1FD5A0` (5 rows); `0x1FDE10` (47); and the x87 functions `0x1F7840`, `0x1FFE00`,
+`0x1F73C0`, `0x1F7440`, `0x1F7AF0`, `0x1F80B0` and `0x1F8130`.
 
 ## The rest, in four packages
 

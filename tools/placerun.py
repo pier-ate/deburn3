@@ -658,8 +658,13 @@ class Step:
                     # the start-up table (.CRT$XCU) has no names: its entries are the files' own, behind the C runtime's first ones
                     own_table = STARTUP_TABLE[0] <= p < STARTUP_TABLE[1]
                     e = min([e] + [c for c in STARTUP_TABLE if p < c])
-                    # (rwl) what is in b3rw.lib and not one of its copies (code_, libd_, taken care of below) is compiled from src/renderware
-                    if ":" in o and not o.startswith(("b3ea:", "b3rw:", "b3rw2:", "d3d8ltcg:", "xgraphicsltcg:")) and not own_table or p < RDATA[0] + 0x250:
+                    # (rwl) what is in b3rw.lib and not one of its copies (code_, libd_, taken care of below) is compiled from src/renderware. Its statics
+                    # are not in the map, so the name in front of them is another object's: the game's address decides
+                    own_rw = any(g <= p < g + size for *_x, size, g in self.own_sections)
+                    e = min([e] + [c for *_x, size, g in self.own_sections for c in (g, g + size) if p < c])
+                    if own_rw:
+                        pass
+                    elif ":" in o and not o.startswith(("b3ea:", "b3rw:", "b3rw2:", "d3d8ltcg:", "xgraphicsltcg:")) and not own_table or p < RDATA[0] + 0x250:
                         for z in range(p - lo, e - lo):
                             if state[z] in (3, 4):
                                 self.counts["library, in place" if state[z] == 3 else "library, moved"] += 1
