@@ -56,7 +56,7 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CONV_STACK_THIS();
     CPopupBarCtx *c = (CPopupBarCtx *)&u;
     c->timer = 0.0f;
-    c->owner = (char *)ctx;
+    c->owner = (CFxSlot *)ctx;
     c->last = -1;
     CVec2 offset = *extent * *scale;
     CVec2 p = *origin - offset;
@@ -114,18 +114,18 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     offs[2].x = offs[0].x;
     offs[2].y = offs[1].y;
     offs[3] = CVec2(0.0f, 0.0f) - offs[2];
-    Set2DTexture(*(C2DTexture **)((char *)g_graphicsManager.m_font + 4));
+    Set2DTexture((C2DTexture *)g_graphicsManager.m_font->texture);
     // ctx->owner must be read again at each use
     void *msg;
     if (((char *)ctx->owner)[0x11B]) {
         msg = 0;
     } else {
-        CFxSlot *owner = (CFxSlot *)ctx->owner;
+        CFxSlot *owner = ctx->owner;
         owner->m_readIndex = (short)((owner->m_tail + 15) % 16);
         owner->m_readBackwards = true;
         msg = owner->NextEntry();
     }
-    int idx = ((CFxSlot *)ctx->owner)->m_count - 1;
+    int idx = ctx->owner->m_count - 1;
     UTF16 buf[0x40];
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
@@ -160,7 +160,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
             return;
         col = g_hudManager.white * spr->colour;
         idx--;
-        msg = ((CFxSlot *)ctx->owner)->NextEntry();
+        msg = ctx->owner->NextEntry();
     }
 }
 
@@ -295,7 +295,7 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
     CVec2 scale(0.0f, 0.5f);
     CVec2 extent(krScreenWidth, krPopupTextHeight);
     CVec2 origin(0.0f, krLetterboxBottomBarTop - 16.0f);
-    m_bar->SetPopupBar(&origin, &extent, &scale, *(void **)((char *)m_progress + 0x278));
+    m_bar->SetPopupBar(&origin, &extent, &scale, m_progress->crashRecorder);
     return true;
 }
 
@@ -303,11 +303,11 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 // Starts the animation of the line when a message has been added, and else runs its time down.
 void CB3HUDCrashCombo::Update(float dt)
 {
-    if (*(char *)(*(char **)((char *)m_progress + 0xC8) + 0x18FA)) {
+    if (m_progress->racer->progress.crashing) {
         CPopupBarCtx *c = (CPopupBarCtx *)&m_bar->u;
-        if (c->last != *(int *)(c->owner + 0x100)) {
+        if (c->last != c->owner->m_count) {
             c->timer = krPopupTime;
-            c->last = *(int *)(c->owner + 0x100);
+            c->last = c->owner->m_count;
             return;
         }
         c->timer -= dt;

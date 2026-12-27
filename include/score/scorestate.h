@@ -31,7 +31,7 @@ struct CB3FinishedScore
 {
     short        rank;                  // +0x00 place in the race, 1 is the leader (its slot number before the start)
     short        eliminationOrder;      // +0x02 its number in the order of going out of an eliminator, -1 none
-    int          pad04;                 // +0x04 a second rank (hud/pos.cpp shows it in some modes)
+    int          takedownRank;          // +0x04 place by takedowns, then by fewest crashes (vehicle/raceresults.cpp; online)
     int          finishReason;          // +0x08 EFinishReason
     float        time;                  // +0x0C race time, FLT_MAX for a racer that was put out
     float        distanceDriven;        // +0x10 metres

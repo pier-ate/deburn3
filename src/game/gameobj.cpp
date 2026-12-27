@@ -85,6 +85,7 @@
 #include "camera/relocdata.h"
 #include "render/water.h"
 #include "render/radialblur.h"
+#include "cg1/viewcamera.h"
 #include "ai/aituning.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
@@ -1082,7 +1083,7 @@ void CB3Game::Update()
     if (g_feFade.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
     g_eaTraxDisplay.Render();
-    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
+    RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     g_graphicsManager.m_feClearedFlag = false;

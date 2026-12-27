@@ -84,11 +84,6 @@ extern const SAwardRow g_awardRowTab[206] = {            // 0x00389160
     { 206, 19, 168, 8 }, { 207, 21, 171, 8 }, { 208, 23, 135, 9 },
 };
 
-// The progress record's first two fields as the widget reads them (the CRaceProgress is not fully typed).
-static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char *)p + 0xC); }
-static inline int   ProgressBusy(CStrikeProgress *p)  { return *(int *)((char *)p + 0x8); }
-static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)p + 0x260); }
-
 // Must stay a wrapper: a direct call from Refresh changes how FindSound 0x1C9E50 takes its arguments.
 static __forceinline void AwardCue(int kind, int award, int extra)
 {
@@ -112,7 +107,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
     AdjustScalingForSplitScreen();
     m_player = player;
     m_arg = arg;
-    m_progress = (CStrikeProgress *)&g_raceState.racerPool[player].progress;
+    m_progress = &g_raceState.racerPool[player].progress;
     m_2c = 0;
     m_award = 0;
     m_30 = -1;
@@ -129,10 +124,10 @@ void CB3HUDPrimaryMessage::Refresh()
     int extra = 0;
     bool replay = g_game.IsCrashMode();
     bool flagA = false;
-    CStrikeProgress *pr = m_progress;
-    if (0.01f > ProgressTimer(pr))
+    CRaceProgress *pr = m_progress;
+    if (0.01f > pr->time)
         return;
-    if (ProgressBusy(pr) != 0)
+    if (pr->finishReason != 0)
         return;
     CB3HUDManager *own = m_owner;
     if (!(own->players[m_player].fade == -1.0f))
@@ -210,7 +205,7 @@ void CB3HUDPrimaryMessage::Refresh()
     case 22: mode = 15; break;
     case 23: mode = 16; break;
     case 13:
-        extra = ProgressExtra(m_progress);
+        extra = m_progress->combo.m_awardLevel;
         mode = 2;
         if (row->award == 0x75) {
             arg += extra;
@@ -221,7 +216,7 @@ void CB3HUDPrimaryMessage::Refresh()
         mode = 0;
         break;
     }
-    int slot = m_progress->Combo()->m_awardValue;
+    int slot = m_progress->combo.m_awardValue;
     if (m_arg && slot) {
         SetHeldPoints(1, slot, (CB3HUDScore *)m_arg);
         SetHeldPoints(1, 0, (CB3HUDScore *)m_arg);
@@ -232,7 +227,7 @@ void CB3HUDPrimaryMessage::Refresh()
     pos.y = pos.y / root->size.y;
     StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
     AwardCue(row->kind, row->award, extra);
-    CScoreCombo *cb = m_progress->Combo();
+    CScoreCombo *cb = &m_progress->combo;
     cb->m_award = 0;
     cb->m_awardValue = 0;
     cb->m_awardTime = 0.0f;
@@ -254,19 +249,19 @@ void CB3HUDPrimaryMessage::Update(float dt)
 // upwards.
 void CB3HUDPrimaryMessage::Tick(float dt)
 {
-    CStrikeProgress *p = m_progress;
-    if (p->car->m_18fa && m_owner->players[m_player].state == 2) {
+    CRaceProgress *p = m_progress;
+    if (p->racer->progress.crashing && m_owner->players[m_player].state == 2) {
         m_timer = m_timer - dt;
         if (m_timer <= 0.0f) {
             m_timer = 0.0f;
             int msg;
-            if (p->m_5bf)
+            if (p->revengeTaken)
                 msg = 0x81;
             else
-                msg = (p->m_506 ? 1 : 0) + 0x7F;
+                msg = (p->takenDown ? 1 : 0) + 0x7F;
             if (msg > m_award && !g_game.IsCrashMode()) {
                 m_award = msg;
-                ((CScoreCombo *)m_progress->combo)->Post(msg, 0, -1, false);
+                m_progress->combo.Post(msg, 0, -1, false);
             }
         }
     }
@@ -276,9 +271,9 @@ void CB3HUDPrimaryMessage::Tick(float dt)
 // FUNCTION: 0x00054bf0 ?FindAward@CB3HUDPrimaryMessage@@QAEPBUSAwardRow@@XZ
 const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 {
-    CStrikeProgress *p = m_progress;
-    if (p->Combo()->m_showAward) {
-        unsigned award = p->Combo()->m_award;
+    CRaceProgress *p = m_progress;
+    if (p->combo.m_showAward) {
+        unsigned award = p->combo.m_award;
         if (award) {
             // The +1 inside must stay: the game counts down before it compares.
             int i = NUM_AWARD_ROWS;

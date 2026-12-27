@@ -25,21 +25,15 @@ public:
     CHudSprite    *m_bottomLine;        // 0x2C (a CFeBarSprite)
     int            pad30;               // 0x30 (never written)
     CHudSprite    *m_prompt;            // 0x34
-    CRaceProgress *m_progress;          // 0x38 racer's progress record (message id at +0x250)
+    CRaceProgress *m_progress;          // 0x38 racer's progress record: the prompt names its last signature takedown
 };
-
-// CRaceProgress +0x250: message id shown in the prompt, -1 for none (not yet a member in game/racers.h).
-inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const char *)p + 0x250); }
-
-// CB3HUDManager+0xE0: a flag byte the letterbox sets and the HUD manager clears. It is hudwidget.h's CB3HUDManager::padE0.
-inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
 #include "frontend/fetextures.h"            // g_backdropTexture (0x00464658), an element of g_feArrowTexture
 // Next, a constant of frontend/widgets/background.cpp.
 #include "render/texrect.h"
 extern const CTexRect kTitleRect;           // 0x0056FD98
-// Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).
+// Text ids of the signature takedowns, indexed by CScoreCombo::m_signature (0x0039E978).
 extern const int g_messageTextIds[];
 
 #endif

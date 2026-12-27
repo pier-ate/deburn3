@@ -72,7 +72,7 @@ static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudS
         list->used = block;
     }
     CHudSprite *spr = (CHudSprite *)(block + 1);
-    *(int *)((char *)spr + 0x38) = (int)parent;
+    spr->parent = (CHudSprite *)parent;
     return spr;
 }
 

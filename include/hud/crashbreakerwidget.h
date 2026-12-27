@@ -15,13 +15,6 @@ struct CBreakerState;
 #define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)
 
-// The racer behind a progress record (CRaceProgress +0xC8, inside its pad0A2; game/racers.h).
-inline CRacer *ProgressRacer(const CRaceProgress *p) { return *(CRacer *const *)((const char *)p + 0xC8); }
-
-// Two flag bytes of a racer's car (the CRacerSlot::m_object): +0x210 and +0x4AC6.
-inline bool CarFlag210(const CRacerSlotObject *car) { return *((const char *)car + 0x210) != 0; }
-inline bool CarFlag4AC6(const CRacerSlotObject *car) { return *((const char *)car + 0x4AC6) != 0; }
-
 class CB3HUDCrashStyle : public CB3HUDComponent
 {
 public:

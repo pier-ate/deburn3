@@ -106,7 +106,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_statsPanelPivot, &s_panelSize,
                      g_textBank->strings[0x4DB], krStatsTextHeight);
     *((bool *)&g_menuFlow + 0x6B1) = false;
-    *(int *)((char *)screen + 0xCC) = 0;
+    ((CB3OnlineUploadResultsPage *)screen)->State() = 0;
     return true;
 }
 

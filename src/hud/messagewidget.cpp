@@ -1,4 +1,4 @@
-// CMessageWidget: one big text, probably the result of the event, half a second after a value in the racer's progress is set.
+// CMessageWidget: one big text, the result of the event, half a second after the racer's race is over.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,13 +30,13 @@ const float krMessageTextHeight = 64.0f;
 const float krMessageDelay      = 0.5f;
 
 // FUNCTION: 0x00050790
-// Waits krMessageDelay once the racer's value at +0x10D8 is set, then makes the text once. While there is no message yet it tries again
+// Waits krMessageDelay once the racer's race is over, then makes the text once. While there is no message yet it tries again
 // in every frame.
 void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
-    if (ProgressField08(m_racer) != 0) {
+    if (m_racer->progress.finishReason != 0) {
         if (m_timer == -1.0f)
             m_timer = krMessageDelay;
         if (m_timer > 0.0f) {
@@ -58,16 +58,16 @@ void CMessageWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000508b0
-// Picks the text and its style by the mode m_174 of the HUD: the text of m_info's kind (2), or, once both players have
-// their value at +0x10D8, one of three texts by which of the two has mode 5 (8). false = nothing to show.
+// Picks the text and its style by the mode m_174 of the HUD: the text of the racer's place (2), or, once both players have
+// finished, one of three texts by which of the two finished for reason 5 (8). false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;
     switch (m_owner->m_174) {
     case 2: {
-        text = g_textBank->strings[m_info->kind + 0x318];
+        text = g_textBank->strings[m_result->rank + 0x318];
         m_flag = 1;
-        switch (m_info->kind) {
+        switch (m_result->rank) {
         case 1:
             m_style = 1;
             break;
@@ -86,10 +86,10 @@ bool CMessageWidget::ChooseMessage()
     case 8: {
         int player = m_racer->progress.playerIndex;
         CRacer *other = &g_raceState.racerPool[1 - player];
-        if (ProgressField08(other) == 0)
+        if (other->progress.finishReason == 0)
             return false;
-        bool mine = m_info->mode == 5;
-        bool theirs = ProgressField608(other) == 5;
+        bool mine = m_result->finishReason == 5;
+        bool theirs = other->progress.finalScore.finishReason == 5;
         if (mine == theirs) {
             text = g_textBank->strings[0x259];
             m_style = 1;

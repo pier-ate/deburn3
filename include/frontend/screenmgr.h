@@ -353,6 +353,7 @@ public:
     void Update();
     void Release();
     void SubmitRanking();                  // 0xB4B10 (this=EAX; statkeys.cpp)
+    __forceinline struct CB3FinishedScore &Result() { return *(struct CB3FinishedScore *)m_data; }  // +0x04 the player's score (score/scorestate.h)
     int &State() { return *(int *)(m_data + 0xc8); }    // +0xCC
 private:
     char m_data[0xcc];

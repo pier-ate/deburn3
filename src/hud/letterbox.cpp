@@ -56,7 +56,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     m_bottomLine = view->AllocSprite(pool, parent);
     m_prompt = view->AllocSprite(promptPool, parent);
     Rebuild(2);
-    HudLetterboxFlag(m_owner) = true;
+    m_owner->letterbox = true;
     return true;
 }
 
@@ -108,7 +108,7 @@ void CLetterboxWidget::Rebuild(int mode)
             m_bottomBar->SetImage(&kBottomBarPosition, &pivot, &kBottomBarWidthAndHeight, &white, g_backdropTexture,
                                   &kTitleRect.uv0, &kTitleRect.uv1, 0);
         }
-        int id = RaceMessageId(m_progress);
+        int id = m_progress->combo.m_signature;
         if (id != -1)
             text = g_textBank->strings[g_messageTextIds[id]];
     } else {

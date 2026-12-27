@@ -117,7 +117,7 @@ void CB3HUDPos::Update(float dt)
     if (m_shownCount != g_raceState.numActiveRacers)
         countChanged = true;
     if (m_useSlot) {
-        if (m_shownPos != *(int *)((char *)m_progress + 4))
+        if (m_shownPos != m_progress->takedownRank)
             goto changed;
     } else {
         if (m_shownPos != m_progress->rank)
@@ -155,7 +155,7 @@ void CB3HUDPos::Refresh()
     colour = g_hudManager.colourLo;
     CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     if (m_useSlot)
-        m_shownPos = *(int *)((char *)m_progress + 4);
+        m_shownPos = m_progress->takedownRank;
     else
         m_shownPos = m_progress->rank;
     CRaceProgress *progress = m_progress;
