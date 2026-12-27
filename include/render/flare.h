@@ -28,7 +28,8 @@ struct CFlareCorner
 };
 
 extern CFlareVertex g_flareVerts[4];    // 0x004D9240
-extern struct CFlareQuadVertex g_flareQuad[];  // 0x004D9198
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // (q34x) the constructor: LTCG's block of start-up objects
+extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
 #define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
 extern C2DTexture  *g_flareTex;         // 0x0045D128 (texture drawn by FlushFlareA)
 extern int          g_flareArg;         // 0x0045D138

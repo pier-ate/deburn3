@@ -86,6 +86,12 @@ const float krHostPixelWidthPixels = krTilePixels + 2.0f;               // 0x005
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405490 (q38x: in the order of the addresses)
 const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x00405498 320
 const CVec2 kHintPivot(0.5f, 0.5f);                                     // 0x004054A0
+// The three row colours (dp1: here, between the hint's and the popup's place, by their address).
+extern CVec4F g_feRowColours[3];
+CVec4F g_feRowColours[3] = {                                            // 0x004054B0
+    CVec4F(0.76862746f, 0.24705882f, 0.30588236f, 1.0f), CVec4F(0.8235294f, 0.43137255f, 0.47058824f, 1.0f),
+    CVec4F(0.5019608f, 0.14509805f, 0.18039216f, 1.0f),
+};
 const CVec2 kPopupAnchor(48.0f, 192.0f);                                // 0x004054E0
 const CVec2 kPopupSize(544.0f, 176.0f);                                 // 0x004054E8
 
@@ -2920,9 +2926,4 @@ extern const int g_fe_limitTextIds[11] = { 3181, 958, 350, 351, 352, 353, 354, 3
 int g_fe_4A1D4C = 0;                                     // 0x004A1D4C
 CVec2 g_fe_4A2FD0(0.0f, 0.0f);                           // 0x004A2FD0 (q33x: zeros through the constructor: a block of their own in .bss)
 CVec2 g_fe_4A2FD8(0.0f, 0.0f);                           // 0x004A2FD8
-// (q33x: from core/vecdata.cpp.) The three row colours, block of the constant vectors.
-CVec4F g_feRowColours[3] = {                             // 0x004054B0
-    CVec4F(0.76862746f, 0.24705882f, 0.30588236f, 1.0f), CVec4F(0.8235294f, 0.43137255f, 0.47058824f, 1.0f),
-    CVec4F(0.5019608f, 0.14509805f, 0.18039216f, 1.0f),
-};
 // ==== end of data ====

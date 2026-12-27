@@ -3735,4 +3735,71 @@ the original's SHA-1 (`build/finallink_rwl`):
 `tools/imagestatus.py` counts them as done: 117,783 bytes of RenderWare, before 0. How the objects find their places, and what went wrong on the way, is in
 renderware-matching.md "Into the final link". The table of q38x above was made without `--own-rw`.
 
+## dp1: distances show which file a vector belongs to (2026-12-27)
+
+dataplan.py asks for each object "right block, right form, right file?". Most of the plain and filled data had passed that before this batch (A 602 of 605, B
+228 of 235). What it does not ask is whether an object stands at the game's DISTANCE from its neighbour. Taking the objects of a block in the game's order
+and comparing `address - address of the one in front` with our link shows every surplus and every missing byte as one step, and each step was a fact about
+the source. Block B had 21 such steps and has 1 now.
+
+Measured on `relink.py` of snapshot i51on with the 45 changed or affected files (objects at the game's distance to the one in front, and their bytes):
+
+| block | before | after |
+|---|---|---|
+| K constants | 279 of 405, 80,700 | 280, 80,704 |
+| S strings, vtables | 1,406 of 1,808, 28,813 | 1,406, 28,501 |
+| P literals | 458 of 786, 1,900 | the same |
+| A plain values | 582 of 604, 63,789 | 589, 64,105 |
+| B filled by a constructor | 208 of 234, 106,819 | 230, 114,789 |
+| C, L | 5 of 5 and 4 of 4 | the same |
+| D plain .bss | 29 of 174, 118,250 | 30, 118,266 |
+| E `= 0` | 87 of 99, 469 | 90, 478 |
+| F zero constructors | 17 of 29, 2,256 | 18, 2,960 |
+| G start-up objects | 72 of 155, 51,608 | 77, 243,652 (g_game alone is 188,960) |
+| H function statics | 2 of 2, 20 | 1, 12 (a 4-byte rounding) |
+
+A distance is not an address: one step moves everything behind it, so tools/placerun.py still has to move nearly all of these bytes in a final link.
+
+**1. The file of a constant vector is in its address.** The vectors of the shared headers come first in a file (0x30, 0x70 or 0xA0 bytes: worldaxes.h 3,
+matrixaxes.h 4, objectaxes.h 3), the file's own right behind them, and `config/xcu/header_profiles.csv` gives each file's range (`data_va`). So 0x415EC0,
+behind the 0xA0 bytes of row 477, belongs to row 477's file whoever reads it. Moved for that reason: g_gravity4 (vehicle_005), g_boxClipMin/Max
+(vehicle/C_vt_003B1108), g_feGlowOffsets (frontend/render/render_r332), the debug models' vectors (fx_r477, fx_r479), g_hudAnchors / g_hudSlideDirs
+(hud_009). g_statusTable 0x3F9CC0 is the first object behind row 34's headers: that file, until then only constants, now holds the table and its eight
+functions 0x22EF0-0x23B00.
+
+**2. Some "globals" are a header's axis in one particular file.** Rows 6 and 370 have nothing behind their header vectors, and what other files read as
+g_vecX/Y/Z (0x3F8110-0x3F8130) and g_vecUp (0x40A8C0) are kXAxis, kYAxis, kZAxis of these two files. Every reader of g_vecUp stands behind row 370 in the
+link order. An inline function of a header that returns the axis would do that (LTCG keeps the first copy, which reads the axis of its own file); that is a
+guess, so ours gives these axes external linkage in the two files and ties the names to them. The two need different names: two public `kYAxis` are
+LNK4006 under /FORCE, and all readers silently go to the first.
+
+**3. An object with a real constructor.** CNetSession had an implicit constructor, which LTCG ran itself: it filled in one vtable (m_lobby's) and put the
+200 KB object among the filled vectors. 0xFC3D0 returns `this` and is called by a start-up function that does nothing else, so it is `CNetSession::CNetSession()`;
+with CXNetLink as a member at +0x92A8 (its size, 0xD4, ends exactly where m_lobby starts) both members are constructed in front of the body in the game's
+order, and the function still matches. A constructor LTCG cannot run at link time is what puts an object into G.
+
+**4. A type that has vectors has their constructor.** g_fxFireSys (five sparks of two CVec4), the board's layout SFeGrid 0x56D810 (a CVec2 in front) and the
+2D vertices were `char` or `float` arrays and lay in the plain .bss. Their real members put them into G without an artificial constructor. g_game and the
+debug line buffer have an empty one, because their real types are not known.
+
+**5. A pair of which one half is computed at start-up** lies among the zero vectors: 0x4A3624, which start-up code writes and nothing reads, is the y of
+`CVec2(0.0f, krIconCycleRate)` at 0x4A3620.
+
+**6. An array whose address stands in an earlier file's filled table is laid out before that file's own data.** g_uiItems3ECA68 (row 418) stands in front of
+everything vehiclelist.cpp (row 416) defines, because the first row of g_uiPaths419A20 there holds its address. Seen in our links: the race types' event ids
+0x3EC978 came out behind it when defined in rows 418, 417 and 416, and in front of it from row 414. So they belong to a file of rows 411-415; which one is
+not known (ours: assets_001.cpp).
+
+Known contradictions, not solved:
+- Row 362's vectors are 0x110 bytes, 0x70 for its headers and 0xA0 more, a whole second header group with no constants and no start-up code of its own. Row 365
+  has only the three world axes, but the order of its .bss constants counts matrixaxes.h's numbers too. Together they are B's last step (-96 bytes).
+- The zero vectors in hud_012.cpp (18), C_vt_003ABE9C and four other files were written to use up compiler numbers and "leave nothing in the image". That is true for
+  .data only: in .bss they take 144 and 64 bytes the game does not have (F's first two steps). No construct tried uses two numbers and leaves no byte.
+
+**Where this stops saying anything about the original.** What is left of dataplan's list, by block: D's 57 renames (only a name whose hash fits), the order inside
+G and D (names again), S's vtable order (the front end's memory) and P's order (link line), 4-byte roundings in A, gaps in E that no code reads (0x4A1D18, 0x4A1D90,
+0x4A1E98, ..), and second copies that exist because an alias costs a match (g_hudSafeBottom/Right, g_breakerRandScale, g_fe_56FD58, g_minusSign). Of the
+objects still in a wrong form or file, those worth a look are g_snapshot, g_slotCars, g_localSlotA, g_fxContactCount and g_pickupState (parts of g_world), g_textBank
+(part of g_game), g_blurSlotTable's type, and about 20 `move` rows of D and G, which name a range of files at best.
+
 

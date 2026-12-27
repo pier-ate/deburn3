@@ -9,14 +9,8 @@
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 
-// A flying spark: leaves trails with SpawnSparksAlongLine while it is alive (stride 0x30).
-struct SSparkParticle
-{
-    CVec4 pos;                                  // +0x00
-    CVec4 vel;                                  // +0x10
-    float life;                                 // +0x20
-    char  pad24[0x30 - 0x24];
-};
+// A flying spark (SSparkParticle) leaves trails with SpawnSparksAlongLine while it is alive.
+#include "physics/corona.h"
 
 // 0x00181A80 (corona.cpp, not yet decompiled): this=EAX is the trail kind, the rest on the stack.
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,

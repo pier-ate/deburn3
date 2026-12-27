@@ -96,7 +96,6 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 
 // 0xFB810 SetupBar: this on the stack, width=XMM1, pivot=ECX, anchor=EDX, ret 0x10. esc373: the real
 // body (net_005, MATCH) as in the C_vt_003AB588/AB4C8 drivers; the old stand-in took anchor=ECX, pivot=EDX.
-extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

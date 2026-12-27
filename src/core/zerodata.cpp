@@ -29,7 +29,7 @@ struct CFeUVRect { CVec2 uv0, uv1; };                           // frontend/C_vt
 struct CFeUvRect { float u0, v0, u1, v1; };                     // frontend/feicons.h
 struct SFxFireSys { };                                          // physics/corona.h
 struct SFxGlassKind { int pool; float spread, rise; };
-struct C2DVertex { float raw[6]; };                             // cg1/render2d/render2d_006.cpp
+struct C2DVertex { float raw[6]; C2DVertex() {} };   // cg1/render2d/render2d_006.cpp (dp1: the vectors' constructors put g_2dVerts into LTCG's block of start-up objects)
 struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; unsigned char b25; };  // render/radialblur.cpp
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

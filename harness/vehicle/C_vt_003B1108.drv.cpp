@@ -148,7 +148,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
 }
 
 // ---- p337: 0x109560 CVehicle::Func_109560(float dt) (this=ECX, dt on the stack, ret 4) ----
-// g_gravity4 0x0040A8A0 is defined in src/vehicle/C_vt_003B1108.cpp (esc487).
+CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);        // 0x0040A8A0 (vehicle_005.cpp's)
 // 0x003B168C (1.0f, pool): g_k3B168C[] is defined in C_vt_003B1108.consts.nogl.cpp.
 static volatile int g_orthoSink;
 extern int (*volatile g_clob)(int);

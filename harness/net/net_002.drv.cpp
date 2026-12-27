@@ -6,7 +6,7 @@
 #include "common/align.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-float g_barHeight;
+CVec2 g_barTipSize;
 static volatile int g_sink;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr ^ (int)ctx; }

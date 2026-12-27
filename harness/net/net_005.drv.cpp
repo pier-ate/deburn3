@@ -8,7 +8,6 @@
 #include "common/pin.h"
 #include "common/align.h"
 
-extern float g_barHeight;
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }

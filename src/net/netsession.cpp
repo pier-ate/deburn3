@@ -159,32 +159,26 @@ struct SNetMsgEntry
 };
 __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 
-// FUNCTION: 0x000fc3d0 (ddc's form: an explicit ??_H call per record; esc245: the driver must define the element ctor 0x1A9C40, else it and ??_H both resolve to the same /FORCE:UNRESOLVED address)
+// FUNCTION: 0x000fc3d0 ??0CNetSession@@QAE@XZ (ddc's form: an explicit ??_H call per record; esc245: the driver must define the element ctor 0x1A9C40, else it and ??_H both resolve to the same /FORCE:UNRESOLVED address)
 // The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox
 // Live link (+0x92A8) and the lobby client (+0x937C), then each of the 8 player records (+0x9A60, 0x4DB0
 // bytes): its vtable and the constructor loop over its 24 message entries (+0x3B70).
 // (q28x: the three classes' constructors run in place, so this file holds the tables 0x3AC7CC, 0x3AC6F8 and 0x3AC6E8.)
-CNetSession *CNetSession::Func_FC3D0()
+// dp1: the class's real constructor, which returns `this` as the game's does; m_link and m_lobby are constructed in front of the body. The player
+// records are not members in our header yet, so their loop is still written out.
+CNetSession::CNetSession()
 {
-    char *self = (char *)this;
-    ((CXNetLink *)(self + 0x92A8))->CXNetLink::CXNetLink();
-    ((CLobbyClient *)(self + 0x937C))->CLobbyClient::CLobbyClient();
-    char *rec = self + 0x9A60;
+    char *rec = (char *)this + 0x9A60;
     for (int n = 8; n != 0; n--) {
         ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
         func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::Func_1A9C40);
         rec += 0x4DB0;
     }
-    return this;
 }
 
-#if !defined(B3_MVP) && defined(_M_IX86) && _MSC_VER < 1400
-// q17x: the file's start-up entry 0x2B7CD0: `mov ebx, &g_netSession; call 0xFC3D0`.
-static struct SNetSessionInit
-{
-    SNetSessionInit() { g_netSession.Func_FC3D0(); }
-} s_netSessionInit;
-#endif
+// Its start-up entry is 0x2B7CD0: `mov ebx, &g_netSession; call 0xFC3D0`. (dp1: until now a helper object made that call, and LTCG filled in m_lobby's
+// vtable itself, which put these 200 KB among the filled vectors instead of the .bss.)
+CNetSession g_netSession;                                // 0x00572980
 
 extern char g_netBufA468928[0x8000];               // 0x00468928 (the 8 player records' buffer; 0x1B7460)
 extern char g_netBufB470928[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
@@ -1112,7 +1106,6 @@ char g_netBufB470928[0x8000];                            // 0x00470928
 int g_netClock = 0;                                      // 0x004A1D84 (q33x: from game/gameobj.cpp, which counts it)
 extern unsigned g_dnasError;
 unsigned g_dnasError = 0;                                // 0x004A1D88 (q33x: from frontend/screens/awarddebug.cpp, which shows it)
-CNetSession g_netSession;                                // 0x00572980
 #define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
 #define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400
 #define g_5A3718 IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718

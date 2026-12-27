@@ -86,7 +86,7 @@ extern const void *const vtbl_3AC6E8[1] = { 0 };
 void *volatile g_netEscP425[] = { &g_activeScreen };    // the game reloads 0x4D5370 after the host-id store
 
 // 0xFC3D0 is called from the static initialiser with this=EBX.
-static void RunCtor() { g_netSession.Func_FC3D0(); }
+static void RunCtor() { g_netSession.CNetSession::CNetSession(); }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {

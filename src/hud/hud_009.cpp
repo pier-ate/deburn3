@@ -192,6 +192,15 @@ bool CB3HUDManager::Setup()
     return true;
 }
 // The widgets of both players, in the game's order (q34x): LTCG runs their constructors itself, and such objects lie in the order of their definitions.
+// (dp1) The two tables in front of the widgets: this file's header vectors (row 109) end at 0x3FD410. They were in hudsigns.cpp, ten files earlier.
+CVec2 g_hudAnchors[9] = {                                // 0x003FD410
+    CVec2(0.5f, 0.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.5f), CVec2(0.0f, 1.0f), CVec2(0.5f, 1.0f),
+    CVec2(1.0f, 1.0f), CVec2(1.0f, 0.5f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f),
+};
+CVec2 g_hudSlideDirs[9] = {                              // 0x003FD458
+    CVec2(0.0f, -1.0f), CVec2(-1.0f, -1.0f), CVec2(-1.0f, 0.0f), CVec2(-1.0f, 1.0f), CVec2(0.0f, 1.0f),
+    CVec2(1.0f, 1.0f), CVec2(1.0f, 0.0f), CVec2(1.0f, -1.0f), CVec2(0.0f, 0.0f),
+};
 CB3HUDPos g_positionWidget0;                             // 0x003FD4A0
 CB3HUDLapTimer g_lapWidget0;                             // 0x003FD4F8
 CB3HUDBoostBar g_boostWidget0;                           // 0x003FD550

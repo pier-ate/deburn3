@@ -44,7 +44,9 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 
 unsigned char g_shadowFlag = 0;                          // 0x004A1D29
 unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
-// (q34x) g_fe_4A1D2B and g_fe_4A1D2C (now frontend/render/fe3d.cpp) stand here in the game
+// (dp1) Set by DrawGlobe (frontend/render/fe3d.cpp) around its textured and its grid pass; they stand between this file's flags in the game.
+unsigned char g_fe_4A1D2B = 0;                           // 0x004A1D2B
+unsigned char g_fe_4A1D2C = 0;                           // 0x004A1D2C
 int g_blendMode = 0;                                     // 0x004A1D30
 float g_debugQuadAlpha = 0.0f;                           // 0x004A1D34 (q34x: from fx/C_vt_003B122C.cpp)
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)

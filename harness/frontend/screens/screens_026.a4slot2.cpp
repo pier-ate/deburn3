@@ -16,7 +16,7 @@ static void (*volatile g_a4Clob)();
 static volatile int g_a4Sink[16];
 static void *volatile g_a4Esc[8];
 
-char g_fe_56D810[0x20];
+SFeGrid g_feBoardGrid;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9][5];
 SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)

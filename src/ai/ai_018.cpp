@@ -62,9 +62,10 @@ const float krStrongFlameScale  = 0.72f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants474(float r) { return r * krBlurFullScale + r * krBlurFullAmount + r * krBlurFullFade + r * krBlurShare + r * krFlameGrowth + r * krFlameHeldLevel + r * krFlameHeldDrop + r * krFlameLevel + r * krFlameHalf + r * krFlameTenth + r * krFlameUnit + r * krBlurBackSign + r * krFlameMiddle; }
-static __m128 s_flameColour[2] = {
-    { 0.7f, 0.72f, 0.75f, 0.0f },
-    { 0.8f, 0.8f, 0.8f, 0.0f },
+#include "core/vec4init.h"
+static CVec4F s_flameColour[2] = {      // 0x00415CC0 (dp1: with a constructor, by their block)
+    CVec4F(0.7f, 0.72f, 0.75f, 0.0f),
+    CVec4F(0.8f, 0.8f, 0.8f, 0.0f),
 };
 
 // TODO(merge): include/audio/soundmgr.h declares this too.
@@ -230,11 +231,11 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
         CVec4 colour;
         float scale;
         if (strong) {
-            colour.v = s_flameColour[1];
+            colour.v = s_flameColour[1].v;
             scale = krStrongFlameScale;
             out->type = 2;
         } else {
-            colour.v = s_flameColour[0];
+            colour.v = s_flameColour[0].v;
             scale = krNormalFlameScale;
             out->type = 1;
         }

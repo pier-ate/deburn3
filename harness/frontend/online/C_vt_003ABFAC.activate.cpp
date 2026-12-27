@@ -200,7 +200,6 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_actEsc[0] = spr; g_actEsc
 void *volatile g_actPinDraw = (void *)&Draw2DImage;
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-extern float g_barHeight;
 // m56x: escaped, as in the whole-program link and in net_005.drv.cpp (0xFB810 needs it, esc284): 0x90FC0 was 0 here and 64 there.
 void *volatile g_actEscBar[] = { &g_barHeight };
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }

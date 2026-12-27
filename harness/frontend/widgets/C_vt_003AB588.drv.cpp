@@ -24,7 +24,6 @@ void CSfxPlayer::Func_141400() { g_sfxSink588[0] = (int)this; g_sfxClob588(); }
 extern const float krScrollBarClearance;
 extern const float krRowPitch;
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

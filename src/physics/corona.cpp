@@ -198,7 +198,6 @@ CVec4 PlacementDirection(const CQuatPos &q);
 
 // ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"
-SFxFireSys g_fxFireSys;                                  // 0x0060E200
 
 
 
@@ -646,7 +645,6 @@ void CB3EffectsManager::EndUpdate()
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
 // ---- added by p330_phys: 0x17F360 (per-frame update of the spark system and the 24 wobbling points) ----
-struct SSparkParticle;
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);          // 0x18AF90 (world_002.cpp), ret 8
 struct SFxWobbleDef { char pad00[0x48]; float scale; };                 // +0x48
 struct SFxWobbleSlot                                                    // stride 0x100, first one at fx+0xC0
@@ -698,7 +696,7 @@ static __forceinline void FxSetXYZ(CVec4 *out, float x, float y, float z)
 void CB3EffectsManager::Func_17F360()
 {
     SFxWobbleView *w = (SFxWobbleView *)this;
-    UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
+    UpdateSparks(g_fxFireSys.m_sparks, w->m_dt);
     w->m_time = g_worldTime;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
@@ -3675,13 +3673,19 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 }
 
 // Glow streak velocity/colour vectors for 0x187C70 (.data 0x4161A0-0x4161FF; 16 bytes each).
-struct __declspec(align(16)) SFxGlowVel { float x, y, z, w; };
-static SFxGlowVel s_glowVelA = { 1.5f, 1.5f, 1.5f, 0.0f };      // 0x4161A0
-static SFxGlowVel s_glowVelB = { 1.0f, 1.0f, 1.0f, 0.0f };      // 0x4161B0
-static SFxGlowVel s_glowVelC = { 1.4f, 0.0f, 0.0f, 0.0f };      // 0x4161C0
-static SFxGlowVel s_glowVelD = { 1.1f, 0.0f, 0.0f, 0.0f };      // 0x4161D0
-static SFxGlowVel s_glowVelE = { 1.0f, 0.9f, 0.0f, 0.0f };      // 0x4161E0
-static SFxGlowVel s_glowVelF = { 0.9f, 0.9f, 0.9f, 0.0f };      // 0x4161F0
+// dp1: vectors with a constructor, in the order of the addresses. The four in front of them come first: nothing reads the three of q38x.
+#include "core/vec4init.h"
+extern CVec4F g_unread416160, g_unread416170, g_unread416180;
+CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160 (this and the next are in world/pickups.cpp too)
+CVec4F g_unread416170(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416170
+CVec4F g_unread416180(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
+CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190
+static CVec4F s_glowVelA(1.5f, 1.5f, 1.5f, 0.0f);        // 0x004161A0
+static CVec4F s_glowVelB(1.0f, 1.0f, 1.0f, 0.0f);        // 0x004161B0
+static CVec4F s_glowVelC(1.4f, 0.0f, 0.0f, 0.0f);        // 0x004161C0
+static CVec4F s_glowVelD(1.1f, 0.0f, 0.0f, 0.0f);        // 0x004161D0
+static CVec4F s_glowVelE(1.0f, 0.9f, 0.0f, 0.0f);        // 0x004161E0
+static CVec4F s_glowVelF(0.9f, 0.9f, 0.9f, 0.0f);        // 0x004161F0
 
 // FUNCTION: 0x00187c70 FxSub187C70 (the bit-7 test is `& 0x80` (game: test al,al / jns), not a (signed char) < 0 (jge))
 // Glow streaks around the car (p = its matrix + glow-point definition): the streak size grows with
@@ -4050,11 +4054,6 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
 int g_trailMemorySize = 0x1AC00;                         // 0x003F7314 (q27x: nothing reads it)
 int g_trailMemoryUsed = -1;                              // 0x003F7318
 int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
-// (q38x) Nothing reads these three; the first two are in world/pickups.cpp too.
-CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160
-CVec4F g_unread416170(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416170
-CVec4F g_unread416180(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
-CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190 (q33x: from core/vecdata.cpp)
 CRandom g_trailRng;                                      // 0x0045D1A0
 SFxParticle g_fxListParticles[270];                      // 0x0045D4C0
 CB3EffectsManager g_effectsManager;                      // 0x005A9A00

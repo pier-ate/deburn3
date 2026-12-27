@@ -188,7 +188,8 @@ public:
     int           m_6b60;               // +0x6B60
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)
     bool          m_6b65;               // +0x6B65
+    char          m_pad6b66[0x6B70 - 0x6B66];   // dp1: the next object stands at 0x411E80; no code reads the last 8 bytes
 };
-extern CSoundMgr g_soundMgr;            // 0x0040B310
+extern CSoundMgr g_soundMgr;           // 0x0040B310
 
 #endif

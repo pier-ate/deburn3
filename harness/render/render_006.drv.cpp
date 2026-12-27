@@ -9,15 +9,14 @@
 #include "core/matrix.h"
 void FlushFlareB();
 void FlushFlareC();
-extern CFlareVertex g_flareVerts[4];
+CFlareVertex g_flareVerts[4];
 extern C2DTexture *g_flareTex;
 // g_flareArg: defined in src/render/render_006.cpp (tools/datadefs.py)
 // g_flareTex2: defined in src/render/render_006.cpp (tools/datadefs.py)
 extern CTexture *g_flareSunTex;
 extern int g_flareQueryIdx;
 extern int g_flareFrame;
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };
-extern CFlareQuadVertex g_flareQuad[4];
+CFlareQuadVertex g_flareQuad[4];                    // this, g_flareVerts and g_flareSunVerts: render_005.cpp's
 CGraphicsManager g_graphicsManager;
 extern bool g_flareBehind;
 CVec2 g_flareScreen, g_flareProj;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;
@@ -139,7 +138,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
 #include "render/radialblur.h"
 #include "game/gameobj.h"
 extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
-extern CFlareVertex g_flareSunVerts[4];
+CFlareVertex g_flareSunVerts[4];
 CTexture *g_rwXbStageTexture1;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };

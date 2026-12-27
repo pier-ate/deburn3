@@ -64,7 +64,6 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_rsEsc[0] = spr; g_rsEsc[1
 void *volatile g_rsPinDraw = (void *)&Draw2DImage;
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_rsEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

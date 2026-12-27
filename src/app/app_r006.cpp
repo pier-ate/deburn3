@@ -3,6 +3,8 @@
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
+#include "core/consts/constvector.h"
+extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F8120, 0x003F8130: see g_unread3F8200 below
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/matrixaxes.h"
@@ -83,15 +85,14 @@ void CStateMachine::SetState(CgsID id, int arg)
 // (q33x) The unit axes of core/vec4.h, from core/vecdata.cpp: the first constant vectors of the program lie among this file's data (row 6).
 // A CVec4 with four numbers is start-up code for our compiler, a CVec4F is not (core/vec4init.h); the header's names are aliases.
 #include "core/vec4init.h"
+// (dp1) The axes are no objects of their own: 0x3F8110-0x3F813F are the first vectors of this row, kXAxis, kYAxis and kZAxis of worldaxes.h. Other files
+// read this file's copy, as they would through an inline function of a header whose first copy LTCG keeps; such a function is not written, so the three get
+// external linkage here (in front of the include) and the names of core/vec4.h are tied to them.
 CVec4F g_unread3F8200(0.5f, 0.5f, 0.5f, 1.0f);           // 0x003F8200 (q38x: a middle grey; nothing reads it)
-extern const CVec4F g_vecXData, g_vecYData, g_vecZData;
-const CVec4F g_vecXData(1.0f, 0.0f, 0.0f, 0.0f);         // 0x003F8110
-const CVec4F g_vecYData(0.0f, 1.0f, 0.0f, 0.0f);         // 0x003F8120
-const CVec4F g_vecZData(0.0f, 0.0f, 1.0f, 0.0f);         // 0x003F8130
 CVec4F g_vecOriginData(0.0f, 0.0f, 0.0f, 0.0f);          // 0x004A1F70 (q35x: from net/C_vt_003AC6E8.cpp; row 6 like the axes, in the block of the zero vectors)
 // (q35x) CVec4 is a struct: U in the names. From q33x until now the three aliases had V (class) and tied nothing, so in the linked program every reader of
 // an axis (all identity matrices) read the first bytes of the image instead. tools/objextent.py lists such names as UNDEF.
-#pragma comment(linker, "/alternatename:?g_vecX@@3UCVec4@@B=?g_vecXData@@3UCVec4F@@B")
-#pragma comment(linker, "/alternatename:?g_vecY@@3UCVec4@@B=?g_vecYData@@3UCVec4F@@B")
-#pragma comment(linker, "/alternatename:?g_vecZ@@3UCVec4@@B=?g_vecZData@@3UCVec4F@@B")
+#pragma comment(linker, "/alternatename:?g_vecX@@3UCVec4@@B=?kXAxis@@3UCConstVector@@B")
+#pragma comment(linker, "/alternatename:?g_vecY@@3UCVec4@@B=?kYAxis@@3UCConstVector@@B")
+#pragma comment(linker, "/alternatename:?g_vecZ@@3UCVec4@@B=?kZAxis@@3UCConstVector@@B")
 #pragma comment(linker, "/alternatename:?g_vecOrigin@@3UCVec4@@A=?g_vecOriginData@@3UCVec4F@@A")

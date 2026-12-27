@@ -96,13 +96,8 @@ class CSingleRace;                      // the task of a race outside a series (
 // (q27x) The event ids of the race types outside a series, a forward and a reversed one each. The set-ups below only take the forward ones, and the
 // online games all the first of theirs.
 enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE = 6, OFFLINE_BURNING_LAP = 8 };
-char g_offlineEvents[14][9] = {         // 0x003EC978
-    "OffSgRcF", "OffSgRcR", "OffLpElF", "OffLpElR", "OffBtRcF", "OffBtRcR", "OffRRgeF", "OffRRgeR", "OffBrLpF", "OffBrLpR",
-    "OffSrvlF", "OffSrvlR", "OffCrshF", "OffCrshR",
-};
-char g_onlineEvents[12][9] = {          // 0x003EC9F8
-    "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR",
-};
+extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/assets_001.cpp)
+extern char g_onlineEvents[12][9];      // 0x003EC9F8
 
 // The lap counter's event list (g_game.lapCounter, 0x004D5270). TODO(header): fields of
 // track/lapcounter.h's CLapCounter, whose numLaps[0] counts the events and numLaps[1] takes the

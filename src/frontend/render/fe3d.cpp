@@ -776,7 +776,5 @@ SVec4Init g_unitYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00408F20
 SVec4Init g_unitZData(0.0f, 0.0f, 1.0f, 0.0f);           // 0x00408F30
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-unsigned char g_fe_4A1D2B = 0;                           // 0x004A1D2B
-unsigned char g_fe_4A1D2C = 0;                           // 0x004A1D2C
 CGlobeMesh *g_globeMesh = 0;                             // 0x004A1D80 (q33x: from C_vt_003AB530.cpp, by its place in the block)
 // ==== end of data ====

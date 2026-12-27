@@ -79,7 +79,6 @@ extern const float g_k395BE0;  // 0x00395BE0
 // shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
 // times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
 #include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
-CFlareVertex g_flareVerts[4];                            // 0x004D9240
 
 
 // FUNCTION: 0x00032930
@@ -231,8 +230,7 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
 // The 4 vertices drawn by FlushFlareB (0x4D9198, stride 0x18); g_flareCorners is a view of their u, v.
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // (q34x) the constructor: LTCG's block of start-up objects
-CFlareQuadVertex g_flareQuad[4];                         // 0x004D9198
+// The type is in render/flare.h; the vertices (0x4D9198), g_flareVerts and g_flareSunVerts are defined in render_005.cpp, by their addresses.
 
 // Flare globals written by 0x32DC0 (placeholder names; defined by the harness driver / datadefs).
 extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)
@@ -454,7 +452,7 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 #include "render/flareghost.h"           // g_flareGhostTab (render_r065.cpp)
 struct SFlareUVSet { CVec2 uv[4]; };                // the four corners' uv pairs (0x20 bytes)
-extern SFlareUVSet g_flareGhostUV[8];               // 0x003FB9E0
+extern SFlareUVSet g_flareGhostUV[4];               // 0x003FB9E0
 
 // The rectangle's corners except v[0].x, which each caller stores first (matching: m9r).
 static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1, float z, float w)
@@ -1045,17 +1043,13 @@ void *g_flareTex2;                                       // 0x0045d164
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // (q33x: from core/gamedata.cpp; vectors with their constructor, not const: they lie among the constant vectors of .data)
-SFlareUVSet g_flareGhostUV[8] = {                        // 0x003FB9E0
+// (dp1) Four sets, 0x80 bytes: the next file's axis vectors begin behind them (0x3FBA60). Until then the table had four more, read off those axes.
+SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
     { CVec2(0.0f, 0.5f), CVec2(0.5f, 0.5f), CVec2(0.5f, 0.75f), CVec2(0.0f, 0.75f) },
     { CVec2(0.5f, 0.5f), CVec2(1.0f, 0.5f), CVec2(1.0f, 0.75f), CVec2(0.5f, 0.75f) },
     { CVec2(0.0f, 0.75f), CVec2(0.5f, 0.75f), CVec2(0.5f, 1.0f), CVec2(0.0f, 1.0f) },
     { CVec2(0.5f, 0.75f), CVec2(1.0f, 0.75f), CVec2(1.0f, 1.0f), CVec2(0.5f, 1.0f) },
-    { CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 1.0f), CVec2(0.0f, 0.0f) },
-    { CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f) },
-    { CVec2(0.0f, 1.0f), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f) },
-    { CVec2(0.0f, 0.0f), CVec2(0.0f, 1.0f), CVec2(1.0f, 0.0f), CVec2(0.0f, 0.0f) },
 };
-CFlareVertex g_flareSunVerts[4];                         // 0x004D9320 (q33x: with the next two from core/zerodata.cpp)
 const CVec4 g_549280;                                    // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 C2DTexture *g_flareTex;                                  // 0x0045D128

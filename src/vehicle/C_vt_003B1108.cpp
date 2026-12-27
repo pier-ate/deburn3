@@ -46,12 +46,12 @@ extern CVec4F g_vecZero4A3830;          // 0x004A3830 (zero vector)
 
 #include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
 
-// 0x0040A8A0: the .data gravity vector (0, -20, 0, 0), read by 0x109560, 0x109EA0 (playercarrumble.cpp) and
-// 0x126520 (traffic, which names the same address kPartGravity). Owned here: 0x109560/0x109EA0 lie in this TU's
-// range (tu_split.csv row 371). A CVec4F (core/vec4init.h) stays in .data as in the game, which has no start-up function for it
-// (q25x: a CVec4 made from a static __m128, the form until then, had one in the whole-program link).
-#include "core/vec4init.h"
-CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);        // 0x0040A8A0
+extern CVec4F g_gravity4;               // 0x0040A8A0 (0, -20, 0, 0) (vehicle_005.cpp)
+// (dp1) The row's five vectors: the header's three axes and these two. (matrixaxes.h leaves no vectors in this file of the game, but the .bss order of
+// the constants behind it counts its eight numbers: open.)
+extern CVec4F g_boxClipMin, g_boxClipMax;
+CVec4F g_boxClipMin(1000.0f, 1000.0f, 1000.0f, 0.0f);    // 0x0040A5E0 read by BoxContactTriangles 0x107950 (traffic/C_vt_003B1188.cpp)
+CVec4F g_boxClipMax(-1000.0f, -1000.0f, -1000.0f, 0.0f); // 0x0040A5F0
 
 // FUNCTION: 0x00106630
 // car=EAX. match_m25: a `const CVec4 &n = car->m_matrix->row[2]` local was materialised as a pointer that
@@ -815,9 +815,7 @@ struct CSatBox
     CVec4 centre;                       // +0x50
     CVec4 extent;                       // +0x60
 };
-// 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
-// q30x: defined here, their only reader (was in a harness file only). Floats: a CVec4 array would be filled by a start-up function.
-__declspec(align(16)) float g_satUnitAxes[3][4] = { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } };
+// 0x0040A5B0: the unit axes box C takes (read with movaps at 0x1085F8..) are kXAxis, kYAxis and kZAxis of core/consts/worldaxes.h (dp1; the file has no others).
 
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 
@@ -852,9 +850,9 @@ bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *
     boxB.axis[1] = a->row[1];
     boxB.axis[2] = a->row[2];
     boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
-    boxC.axis[0] = *(const CVec4 *)g_satUnitAxes[0];
-    boxC.axis[1] = *(const CVec4 *)g_satUnitAxes[1];
-    boxC.axis[2] = *(const CVec4 *)g_satUnitAxes[2];
+    boxC.axis[0] = *(const CVec4 *)&kXAxis;
+    boxC.axis[1] = *(const CVec4 *)&kYAxis;
+    boxC.axis[2] = *(const CVec4 *)&kZAxis;
     boxC.corner[0] = cc[0];
     boxC.corner[1] = cc[1];
     boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;

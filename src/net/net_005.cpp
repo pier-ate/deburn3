@@ -15,8 +15,7 @@
 
 // The file's own constants, in the game's order (row 343 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 #include "render/texrect.h"
-float g_barTipWidth = 12.5f;            // 0x00409880, the size of the bar's arrow in pixels
-float g_barHeight   = 14.0f;            // 0x00409884
+CVec2 g_barTipSize(12.5f, 14.0f);       // 0x00409880 (dp1: one vector with a constructor, by its block; it was two floats)
 const float krBarTextureWidth = 32.0f;
 const float krBarTextureHeight = 32.0f;
 

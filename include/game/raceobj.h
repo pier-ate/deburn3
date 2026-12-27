@@ -65,6 +65,7 @@ struct CSeriesView
 
 struct CB3Game
 {
+    CB3Game() {}                        // dp1: puts g_game into LTCG's block of start-up objects, as in the game; its real constructor 0x15790 is ConstructRaceObj
     char        pad0[0x702C];
     // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
     // bytes after it (C_vt_003AC114 reads [0x13]).

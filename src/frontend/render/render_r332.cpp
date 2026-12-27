@@ -71,6 +71,13 @@ float MeasureFeText(const unsigned short *text, unsigned char flags)
 }
 #include "core/vec2init.h"
 
+// The offsets of the glow's eight passes, read by the next file (render_004.cpp). dp1: here by its address, right behind this file's header vectors.
+extern CVec2 g_feGlowOffsets[8];
+CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
+    CVec2(0.0f, -1.0f), CVec2(0.8f, -0.8f), CVec2(1.0f, 0.0f), CVec2(0.8f, 0.8f),
+    CVec2(0.0f, 1.0f), CVec2(-0.8f, 0.8f), CVec2(-1.0f, 0.0f), CVec2(-0.8f, 0.8f),
+};
+
 // The file's own constants, in the game's order (row 332 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
 const float krTextGlowAlpha    = 0.3f;                                  // the same seven numbers as in row 333's file: only the kerning is read here
 const float krTextShadowOffset = 1.2f;

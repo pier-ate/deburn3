@@ -2,6 +2,9 @@
 // Part of surfaces.cpp until q22x (row 370 of config/xcu/row_functions.csv).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
+#include "core/consts/constvector.h"
+#define kYAxis kUpAxis                                                  // a name of its own: app_r006.cpp's kYAxis is a public name too
+extern const CConstVector kYAxis;                                       // 0x0040A8C0 g_vecUp: see the end of the file
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 
@@ -79,7 +82,6 @@ float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, con
     return j;
 }
 
-// (q33x: from core/vecdata.cpp. The ai files and corona.cpp read it, this file does not; its address is among this file's data, row 370)
-#include "core/vec4init.h"
-extern CVec4F g_vecUp;
-CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x0040A8C0
+// (dp1) g_vecUp is kYAxis of worldaxes.h in this file: the row has the header's three vectors (0x40A8B0-0x40A8DF) and nothing behind them. The ai files, the
+// effects and the traffic, all of them later in the link order, read this copy; an inline function of a header would do that (see app/app_r006.cpp).
+#pragma comment(linker, "/alternatename:?g_vecUp@@3UCVec4F@@A=?kUpAxis@@3UCConstVector@@B")

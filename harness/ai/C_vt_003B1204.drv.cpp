@@ -1,6 +1,8 @@
 // Harness driver for src/ai/C_vt_003B1204.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "ai/aidriver.h"
+extern const float g_k3A2928;
+extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "ai/airoad.h"
 #include "game/racers.h"
 #include "common/conv.h"

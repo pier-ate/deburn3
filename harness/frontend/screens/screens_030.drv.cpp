@@ -17,7 +17,6 @@
 #include "frontend/fetext.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
-extern char g_fe_56D810[0x20];
 extern char g_fe_467738[16];
 // SFeCell, SFeStyle, SFeStep:frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];

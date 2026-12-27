@@ -82,30 +82,19 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
 // SFeCell, SFeStyle, SFeStep, g_fe_467980, g_fe_56D660: frontend/online/screens_C_vt_003ABF04.h
-struct SFeGrid                                          // 0x56D810 (g_fe_56D810 is its first 16 bytes)
-{
-    CVec2    size;                                      // +0x00
-    int      m_08;
-    int      count;                                     // +0x0C
-    SFeCell *cells;                                     // +0x10
-    SFeCell *extra;                                     // +0x14
-    SFeStep *steps;                                     // +0x18
-    const void *m_1c;                                   // +0x1C
-};
 // g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern char    g_fe_468678[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (C_vt_003ABF04.cpp)
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
 #define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (m15w: one object, not two)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
-extern char g_fe_56D810[0x20];
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells zeroed, the extra row off) and the two text
 // styles (selected colour and the camera target colour, font g_graphicsManager.m_font).
 void InitBoardLayout()
 {
-    SFeGrid *grid = (SFeGrid *)g_fe_56D810;
+    SFeGrid *grid = &g_feBoardGrid;
     grid->size = CVec2(-1.0f, -1.0f);
     grid->count = 5;
     grid->m_1c = g_fe_468678;

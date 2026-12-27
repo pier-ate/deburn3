@@ -412,5 +412,4 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     g_trackAudio.Func_1516C0(&m->pos);
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// ==== end of data ====
+SFxFireSys g_fxFireSys;                                  // 0x0060E200 (dp1: from corona.cpp; it stands behind the data of world/environment.cpp)

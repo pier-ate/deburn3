@@ -71,12 +71,6 @@ const CVec2 kTitleOrigin(krMenuPageRightEdge, 76.0f);                   // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants310(float r) { return r * krMeterInset + r * krSettingsWidth; }
 
-// This TU's own layout statics (0x571130-0x571174; .CRT$XCU initialisers).
-static float kPanelWidth  = 368.0f;     // 0x571154
-static float kPanelHeight = 240.0f;     // 0x571130
-static float kPanelX      = 240.0f;     // 0x57119C
-static float kPanelY      = 96.0f;      // 0x571170
-
 struct CTexture;
 #define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
 
@@ -173,11 +167,11 @@ void C_vt_003AB5C8::BuildPanel()
     CFeSprite *panel = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
     {
-    CVec2 size(kPanelWidth, kPanelHeight);
+    CVec2 size(krSettingsExtentX, krPanelRise);
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 pos(kPanelX, kPanelY);
+    CVec2 pos(krPanelX, krBoxY);
     panel->SetImage(&pos, &pivot, &size, &g_feFade.m_white, texture, &uv0, &uv1, 0);
     }
     CFeSprite *title = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);

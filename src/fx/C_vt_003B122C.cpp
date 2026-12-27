@@ -75,14 +75,6 @@ const float krBreakerHighest = 3.0f;
 inline float UnplacedConstants480(float r) { return r * krBonusStep3 + r * krBreakerLowest + r * krBreakerHighest; }
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
-extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
-extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through CRGBA::Set)
-// A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
-struct SModelFxUV { float u, v; };
-// (q34x) The same pair made from two numbers: LTCG runs the constructor itself and leaves the bytes in the game's block of such objects.
-struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };
-extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
-extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
 
 // Raw byte/field access to the parts of CBreakerState fxtypes.h leaves as padding.
 static inline char *BreakerFlags(CBreakerState *s) { return (char *)s + 0x4f4; }   // per-slot flag bytes
@@ -114,7 +106,6 @@ public:
 // The game re-reads g_session and the host pointer for each call.
 #define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
 
-extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
 
 // FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ
 // Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_10/m_14 words, clears the 66 car
@@ -441,12 +432,5 @@ void BreakerRefresh(CBreakerState *state)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-#include "core/vec4init.h"
-SVec4Init g_fxModelExtentData(0.0f, 1.4f, 0.0f, 0.0f);   // 0x00415EC0
-SModelFxUVInit g_fxModelUV[3] = {                        // 0x00415ED0
-    SModelFxUVInit(1.0f, 1.0f), SModelFxUVInit(0.0f, 1.0f), SModelFxUVInit(1.0f, 0.0f),
-};
-SVec4Init g_fxModelColourData(0.6f, 0.6f, 0.6f, 1.0f);   // 0x00415EF0
-SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010
-SModelFxUVInit g_fxModelUV2(0.0f, 0.0f);                 // 0x004A3ED0
+// (dp1) The vectors of the two debug models are in the files that read them, fx_r477.cpp and fx_r479.cpp: by their addresses in rows 477 and 479.
 // ==== end of data ====

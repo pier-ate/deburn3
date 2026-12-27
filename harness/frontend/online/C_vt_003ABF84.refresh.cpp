@@ -103,7 +103,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 // SFeCell, SFeStyle, SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];
-char g_fe_56D810[0x20];
+SFeGrid g_feBoardGrid;
 char g_fe_467738[16];
 static volatile float g_rfSeed = 3.0f;
 

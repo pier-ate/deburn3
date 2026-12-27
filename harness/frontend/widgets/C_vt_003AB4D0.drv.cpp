@@ -146,7 +146,6 @@ const void *volatile g_drvEscapeDA0B0[] = { &kEntrySize };   // the game reloads
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 static void *volatile g_psink[4];
 static volatile float g_fsink[4];
-extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

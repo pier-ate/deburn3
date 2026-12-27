@@ -63,7 +63,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
     SbClobE3140();
 }
 static volatile float s_krScrollListMenuExtentX[1]; extern const float krScrollListMenuExtentX = s_krScrollListMenuExtentX[0]; static volatile float s_krMenuLeftBarMidY[1]; extern const float krMenuLeftBarMidY = s_krMenuLeftBarMidY[0]; static volatile float s_krScrollBarClearance[1]; extern const float krScrollBarClearance = s_krScrollBarClearance[0]; static volatile float s_krLeftRowX[1]; extern const float krLeftRowX = s_krLeftRowX[0]; static volatile float s_krVSelectScrollArrowOffset[1]; extern const float krVSelectScrollArrowOffset = s_krVSelectScrollArrowOffset[0]; static volatile float s_krLeftMenuArrowPositionX[1]; extern const float krLeftMenuArrowPositionX = s_krLeftMenuArrowPositionX[0]; static volatile float s_krRowPitch[1]; extern const float krRowPitch = s_krRowPitch[0];
-float     g_barHeight;                  // 0x00409884
+CVec2     g_barTipSize;                 // 0x00409880
 CFeUVRect g_iconRects[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }

@@ -8,7 +8,7 @@ static CVec4 *volatile g_aligned4;
 CB3Game       g_game;
 float          g_hudGridBottom, g_hudGridTop;
 CB3HUDManager g_hudManager;
-extern CVec2   g_hudAnchors[], g_hudSlideDirs[];
+CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (the HUD set-up loads it)

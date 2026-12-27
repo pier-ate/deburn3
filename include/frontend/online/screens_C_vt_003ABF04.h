@@ -27,7 +27,8 @@ void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (p254_fe; and esp,-16 frame, no arguments)
 void BoardShow2();                                      // 0x8AFF0 (no arguments; placeholder name)
-extern char g_fe_56D810[0x20];                          // 0x0056D810 (placeholder: text box constants)
+extern struct SFeGrid g_feBoardGrid;                    // 0x0056D810 (below); most users read it by offset, as g_fe_56D810
+#define g_fe_56D810 ((char *)&g_feBoardGrid)
 extern char g_fe_467738[16];                            // 0x00467738
 
 // 0x00467760: the results board's cell callbacks, 9 rows x 5 columns of {draw, size, record} (InitBoardLayout's
@@ -40,6 +41,16 @@ extern SFeStep g_fe_467760[9][5];                       // 0x00467760
 // type is part of the object's decorated name, so three types were three objects in the link).
 struct SFeCell { float a; float b; bool c; };           // 12 bytes: a = gap in front, b = size
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
+struct SFeGrid                                          // 0x56D810: the board's text layout, filled by InitBoardLayout 0x8A0E0
+{
+    CVec2    size;                                      // +0x00 (its constructor puts the object into LTCG's block of start-up objects)
+    int      m_08;
+    int      count;                                     // +0x0C
+    SFeCell *cells;                                     // +0x10
+    SFeCell *extra;                                     // +0x14
+    SFeStep *steps;                                     // +0x18
+    const void *m_1c;                                   // +0x1C
+};
 struct SFeStyle                                         // also the style part of g_fe_56D850 (0x56D870)
 {
     CVec4    colour;                                    // +0x00

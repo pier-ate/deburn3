@@ -94,3 +94,15 @@ int main()
     g_game.ShutdownRace();
     return 0;
 }
+
+// The event ids of the race types outside a series, a forward and a reversed one each; game/eventrecords.cpp reads them. dp1: here by their address only,
+// which says that they belong to a file of rows 411-415: between the audio of row 410 and the first path of the navigation screen, which LTCG lays out
+// in front of everything vehiclelist.cpp (row 416, whose table holds its address) defines.
+extern char g_offlineEvents[14][9], g_onlineEvents[12][9];
+char g_offlineEvents[14][9] = {         // 0x003EC978
+    "OffSgRcF", "OffSgRcR", "OffLpElF", "OffLpElR", "OffBtRcF", "OffBtRcR", "OffRRgeF", "OffRRgeR", "OffBrLpF", "OffBrLpR",
+    "OffSrvlF", "OffSrvlR", "OffCrshF", "OffCrshR",
+};
+char g_onlineEvents[12][9] = {          // 0x003EC9F8
+    "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR", "OnSgRcF", "OnSgRcR",
+};

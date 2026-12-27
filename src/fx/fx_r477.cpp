@@ -335,7 +335,7 @@ extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through
 #define g_fxModelColour ((CVec4 &)g_fxModelColourData)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
-struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };     // as in C_vt_003B122C.cpp, which defines the two
+struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };     // (q34x) LTCG runs this constructor itself
 extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
 extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
 
@@ -401,9 +401,10 @@ void CModelFx1::Update(int player)
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }
-#include "core/vec4init.h"
-extern SVec4Init g_fxModelExtentData;
-extern SModelFxUVInit g_fxModelUV[3];
-extern SVec4Init g_fxModelColourData;
-extern float g_debugQuadAlpha;
-extern SModelFxUVInit g_fxModelUV2;
+// (dp1: from C_vt_003B122C.cpp, two files later; the addresses follow this file's header vectors, which end at 0x415EC0)
+SVec4Init g_fxModelExtentData(0.0f, 1.4f, 0.0f, 0.0f);   // 0x00415EC0
+SModelFxUVInit g_fxModelUV[3] = {                        // 0x00415ED0
+    SModelFxUVInit(1.0f, 1.0f), SModelFxUVInit(0.0f, 1.0f), SModelFxUVInit(1.0f, 0.0f),
+};
+SVec4Init g_fxModelColourData(0.6f, 0.6f, 0.6f, 1.0f);   // 0x00415EF0
+SModelFxUVInit g_fxModelUV2(0.0f, 0.0f);                 // 0x004A3ED0

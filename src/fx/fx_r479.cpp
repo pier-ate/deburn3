@@ -217,6 +217,4 @@ void CModelFx2::Update(int texture)
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }
-#include "core/vec4init.h"
-extern SVec4Init g_fxModel2ColourData;
-extern float g_debugQuadAlpha;
+SVec4Init g_fxModel2ColourData(0.5f, 0.5f, 0.5f, 1.0f);  // 0x00416010 (dp1: from C_vt_003B122C.cpp; behind this file's header vectors)

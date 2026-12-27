@@ -537,10 +537,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
-    CVec2(0.0f, -1.0f), CVec2(0.8f, -0.8f), CVec2(1.0f, 0.0f), CVec2(0.8f, 0.8f),
-    CVec2(0.0f, 1.0f), CVec2(-0.8f, 0.8f), CVec2(-1.0f, 0.0f), CVec2(-0.8f, 0.8f),
-};
+// (dp1) g_feGlowOffsets (0x408FE0) belongs to the file in front, render_r332.cpp: its header vectors end there, this file's begin at 0x409020.
 // ==== end of data ====
 
 // ---- render_005.cpp before the merge (tools/filemerge.py) ----

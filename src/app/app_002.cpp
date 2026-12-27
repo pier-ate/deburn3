@@ -26,7 +26,16 @@ void DrawEntityBoxes();                                         // 0x00116310 (v
 void DrawStreamDebug(CDebugDisplay *d);                         // 0x00116CB0 (vehicle_006; d in EAX)
 void DrawTrafficDebug2C640();                                   // 0x0002C640 (track_002)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
-char g_debugVerts4A4390[0x800];                          // 0x004A4390
+// One entry of the debug line buffer (stride 0x20; the colour is the packed RGBA at +0x18).
+struct SDebugVertex
+{
+    float          x, y, z;
+    float          pad0C[3];
+    unsigned int   colour;
+    float          pad1C;
+    SDebugVertex() {}                   // dp1: puts the buffer into LTCG's block of start-up objects
+};
+SDebugVertex g_debugVerts4A4390[64];                     // 0x004A4390
 int g_420C5C;                                            // 0x00420C5C
 int g_420C60;                                            // 0x00420C60
 
@@ -124,15 +133,6 @@ void CAppState::DrawDebug()
     }
 }
 
-// One entry of the debug line buffer g_debugVerts4A4390 (stride 0x20; the colour is the packed RGBA at +0x18).
-struct SDebugVertex
-{
-    float          x, y, z;
-    float          pad0C[3];
-    unsigned int   colour;
-    float          pad1C;
-};
-
 // FUNCTION: 0x00014090 ?Draw@CLine3D@@QAEXPBUCColourF@@@Z
 // Queues a coloured 3D line (two vertices) in the debug vertex buffer; when the buffer is full it first
 // flushes the queued lines with the same pass as CAppState::DrawDebug. Callers: CText3D::Draw 0x141D0,
@@ -153,7 +153,7 @@ void CLine3D::Draw(const CColourF *colour)
     }
     CRGBA rgba;
     rgba.Set(*(const CVec4 *)colour);
-#define DV ((SDebugVertex *)g_debugVerts4A4390)
+#define DV g_debugVerts4A4390
     DV[g_420C60].x = a.x;
     DV[g_420C60].y = a.y;
     DV[g_420C60].z = a.z;

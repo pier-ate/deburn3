@@ -46,13 +46,14 @@ const CVec2 kBoostUV[7] = {                                             // 0x005
 // Texture coordinates of the icon in its 128x128 texture (seg 89 entries 1496-1501).
 
 // The icon's vertices as fractions of the sprite size (the polygons, kBoostPolys: vertex count, then up to four vertex indices).
-static float s_boostVerts[7][2] =       // 0x003FCF38
+static CVec2 s_boostVerts[7] =          // 0x003FCF38 (dp1: with constructors, by their block)
 {
-    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.45f },     // a literal: with krBoostMiddle the rest becomes start-up code (q25x)
-    { 0.0f, 1.0f }, { 0.5f, 1.0f }, { 1.0f, 1.0f },
+    CVec2(0.0f, 0.0f), CVec2(0.5f, 0.0f), CVec2(1.0f, 0.0f), CVec2(0.5f, 0.45f),     // a literal: with krBoostMiddle the rest becomes start-up code (q25x)
+    CVec2(0.0f, 1.0f), CVec2(0.5f, 1.0f), CVec2(1.0f, 1.0f),
 };
-static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
-static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
+#include "core/vec4init.h"
+static CVec4F s_boostTint(0.2764706f, 0.3627451f, 0.5f, 1.0f);      // 0x003FCF70 (dp1: objects of a class with a constructor, by their block)
+static CVec4F s_boostGlow(0.8f, 0.7f, 0.6f, 1.0f);                  // 0x003FCF80
 
 // FUNCTION: 0x0004fca0  (MATCH m50x 7 -> 0, 8 builds, plain C++: the polygon read as s_boostPolys[k][j] behind the rows, the second loop's uv row in a local, see the loops. The rest is history. m9h 7 unchanged, 16 forms: equal-arm call arguments 7 (no effect), a float store in equal arms 128-146, uvs / w in named locals 31. k1p 12 -> 7: the fade kept in fade[k] and pos[k] in a local, both needed. Left: EDI / ESI for the
 // stepped row offset at the first loop's end, ECX / EDX for the fade pointer at the second's. h7d 122 -> 12. The harness was at fault (184 / 122 there, 52 in the whole-program link):
@@ -97,10 +98,10 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     fade[3] = MaxF(right, 0.0f);
 
     CVec4 dim, lit;
-    dim.v = _mm_mul_ps(s_boostTint, spr->colour.v);
+    dim.v = _mm_mul_ps(s_boostTint.v, spr->colour.v);
     lit.v = _mm_mul_ps(g_hudManager.colourLo.v, spr->colour.v);
     CVec2 verts[7];
-    const CVec2 *vp = (const CVec2 *)s_boostVerts;
+    const CVec2 *vp = s_boostVerts;
     for (int i = 0; i < 7; i++)
         verts[i] = vp[i] * spr->size;      // w22d: through a pointer into the table (operand order of the products)
 
@@ -128,7 +129,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     }
     HudFlush(1);
 
-    colour.v = _mm_mul_ps(s_boostGlow, spr->colour.v);
+    colour.v = _mm_mul_ps(s_boostGlow.v, spr->colour.v);
     for (k = 0; k < 4; k++) {
         if (fade[k] > 0.01f) {
             const CVec2 *corners = pos[k];

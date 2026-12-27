@@ -39,6 +39,11 @@
 const float krNearLeaveRangeSq = 19600.0f;
 const float krNearEnterRangeSq = 15625.0f;
 
+// The gravity 0x109560, 0x109EA0 and 0x126520 read (dp1: here by its address, behind this file's header vectors; this file does not read it).
+#include "core/vec4init.h"
+extern CVec4F g_gravity4;
+CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);            // 0x0040A8A0
+
 struct CEntityTable;
 struct CCarMgr;
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310 (hud/racestate.h; only its address is used here)

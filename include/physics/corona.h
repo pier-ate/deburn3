@@ -317,9 +317,17 @@ struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float 
 struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
 // 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC; not yet decompiled): spawns one flame at pos.
 // (q34x) Until now without members: one byte in the link, so UpdateSparks' five sparks and the generator lay over the neighbours.
+struct SSparkParticle                   // 0x30 bytes, stepped by UpdateSparks 0x18AF90
+{
+    CVec4 pos;                                  // +0x00
+    CVec4 vel;                                  // +0x10
+    float life;                                 // +0x20
+    char  pad24[0x30 - 0x24];
+};
 struct __declspec(align(16)) SFxFireSys
 {
-    char    m_sparks[5][0x30];          // +0x00 the car fires' sparks (SFxFireSlot, src/world/world_001.cpp; UpdateSparks 0x18AF90)
+    SSparkParticle m_sparks[5];         // +0x00 the car fires' sparks (SFxFireSlot, src/world/world_001.cpp). dp1: their vectors' constructors put g_fxFireSys
+                                        // into LTCG's block of start-up objects, where the game has it
     CRandom m_rng;                      // +0xF0 (0x0060E2F0)
 
     void Spawn(CVec4 *pos, float intensity, float dt);

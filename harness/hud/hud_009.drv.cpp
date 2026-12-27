@@ -27,7 +27,6 @@
 CB3Game       g_game;
 float          g_hudGridBottom, g_hudGridTop;
 // g_hudManager.white: defined in src/hud/hud_009.cpp (tools/datadefs.py)
-CVec2          g_hudAnchors[9];
 extern const int g_hudStateMasks[];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;

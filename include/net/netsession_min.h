@@ -158,7 +158,8 @@ struct CNetSession
     int            m_clockStart;                // +0x88 (low 16 bits of g_netClock when the game starts)
     char           pad8c[0x3a0 - 0x8c];
     CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
-    char           pad4e0[0x937c - 0x4e0];
+    char           pad4e0[0x92a8 - 0x4e0];
+    CXNetLink    m_link;                        // +0x92A8 the Xbox Live link (g_xnetLink)
     CLobbyClient m_lobby;                       // +0x937C (0x57BCFC)
     char         pad984c[0x9a50 - 0x937c - sizeof(CLobbyClient)];
     int          m_9A50;                        // +0x9A50 (1 = address parsed)
@@ -257,7 +258,7 @@ struct CNetSession
     bool Func_1B7A40(class CXNetLink *link, int a, int b, float time);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
-    CNetSession *Func_FC3D0();                  // 0x0FC3D0 (this=EBX, returns this; p425_net): constructor body (vtables of the link, lobby and 8 player records)
+    CNetSession();                              // 0x0FC3D0 (this=EBX; p425_net; dp1: until then Func_FC3D0): the link's, the lobby's and the players' (vtables of the link, lobby and 8 player records)
     CNetPlayer *FindPlayer(int id);             // 0x1B7E70 (this=EDI, id=EBX): the player with `id` (null for the local id), r1-frontend: added, placeholder name
     void Func_10C5B0(unsigned char b);          // 0x10C5B0 (this=EDI, b=DL): sets +0x4DA0 = 5 and +0x4D9C = b on every player (p7_veh: added)
 };

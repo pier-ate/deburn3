@@ -50,7 +50,7 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 #define g_fe_4645BC IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC
 #define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
 #define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
-extern unsigned char g_fe_4A1D2C;  extern unsigned char g_fe_4A1D2B;
+unsigned char g_fe_4A1D2C;  unsigned char g_fe_4A1D2B;     // render/shadow.cpp's
 float g_debugQuadAlpha;                 // 0x004A1D34
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };

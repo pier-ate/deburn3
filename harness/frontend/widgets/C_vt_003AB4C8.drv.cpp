@@ -62,7 +62,6 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 void CSfxPlayer::Func_141400() { g_sink[13] = (int)this; g_clob(); }
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

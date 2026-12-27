@@ -23,6 +23,8 @@ void DrawFeMeter(CFeSpriteDef *spr, void *ctx);         // 0xFA5F0
 void DrawFePanel(CFeSpriteDef *spr, void *ctx);         // 0xFA840
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx);       // 0xFAE00
 void DrawFeBar(CFeSpriteDef *spr, void *ctx);           // 0xFB900
-extern float g_barHeight;               // 0x00409884
+extern CVec2 g_barTipSize;              // 0x00409880: the size of the bar's arrow in pixels; the bar is as high as its arrow
+#define g_barTipWidth g_barTipSize.x
+#define g_barHeight   g_barTipSize.y
 
 #endif
