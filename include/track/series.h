@@ -24,15 +24,15 @@ struct CSeriesInfo
     int           numStages;            // +0x38
 };
 
-// The set-up of the race at CB3Game::current + 8 (CLink in game/raceobj.h does not name these bytes).
+// The set-up of the race at CB3Game::current + 8 (CLink::Setup in game/raceobj.h). game/eventrequest.h's SRaceSetupData is the
+// same record. The cars: [0] and [1] the local players', from [2] on the AI's, from [7] on those of the online opponents.
 struct CLinkSetup
 {
     CgsID track;                        // +0x00 (link +0x08)
-    CgsID raceId[2];                    // +0x08 (tournament races)
-    char  pad18[0x68 - 0x18];
-    CgsID event;                        // +0x68 (link +0x70)
-    int   raceArg[2];                   // +0x70
-    char  pad78[0xAC - 0x78];
+    CgsID cars[12];                     // +0x08
+    CgsID event;                        // +0x68 (link +0x70) the crash event
+    int   colours[12];                  // +0x70 of the cars
+    char  padA0[0xAC - 0xA0];           // the counts of the cars
     char  path[0x80];                   // +0xAC (link +0xB4) "tracks/US/C1_V1/Gamedata.bgd"
 };
 

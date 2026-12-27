@@ -15,6 +15,8 @@
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/cartables.h"
+#include "game/raceobj.h"
+#include "track/series.h"
 #include "cg1/wstring.h"
 #include <xtl.h>
 #include "core/conv.h"
@@ -55,22 +57,6 @@ struct SResultTableV
     SResultRowV rows[5];
 };
 
-// The net session as the row fillers see it: car ids at +0x10 (8 bytes per player), +0x48 (the
-// one the front end picked), colours at +0x78 (4 bytes per player) and +0x94.
-struct SSessionView
-{
-    char    pad00[0x10];
-    CgsID   car[2];                     // +0x10
-    char    pad20[0x48 - 0x20];
-    CgsID   pickedCar;                  // +0x48
-    char    pad50[0x78 - 0x50];
-    char    colour[2][4];               // +0x78
-    char    pad80[0x94 - 0x80];
-    char    pickedColour;               // +0x94
-};
-// The session from +8 on: car ids at +8, colours at +0x70 (4 bytes per player). FillRecordRow must read
-// both through one pointer to session+8.
-struct SSessionBase8 { char pad00[8]; CgsID car[2]; char pad18[0x70 - 0x18]; char colour[2][4]; };
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // Copies a name of at most 8 characters.
@@ -93,13 +79,13 @@ extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder n
 void FillRecordRow(int player, SRecordRow *row)
 {
     if (g_frontEndRequest.m_online && g_frontEndRequest.m_teams) {
-        WStrNCpy(row->name, (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984), 9);
+        WStrNCpy(row->name, g_raceState.racerPool[0].progress.name, 9);
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    SSessionBase8 *session = (SSessionBase8 *)((char *)g_session + 8);
-    row->car = (char)FindCarIndex(session->car[player]);
-    row->colour = session->colour[player][0];
+    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    row->car = (char)FindCarIndex(setup->cars[player]);
+    row->colour = (char)setup->colours[player];
     row->player = (char)player;
     SYSTEMTIME st;
     GetSystemTime(&st);
@@ -111,16 +97,16 @@ void FillRecordRow(int player, SRecordRow *row)
 void FillResultRow(SResultRowV *row, int player)
 {
     FillRecordRow(player, (SRecordRow *)row);
-    int local = ((char *)g_raceState.racerPool + 0x19bc)[player * 0x27e0] == 0;
-    CopyName(row->name, (const UTF16 *)((char *)g_raceState.racers[local] + 0x1984));
-    SSessionView *session = (SSessionView *)g_session;
+    int local = g_raceState.racerPool[player].progress.slot == 0;
+    CopyName(row->name, g_raceState.racers[local]->progress.name);
+    CLink *session = (CLink *)g_session;
     if (g_onlineStage) {
-        CgsID id = session->pickedCar;
-        row->colour = session->pickedColour;
+        CgsID id = session->Setup()->cars[7];
+        row->colour = (char)session->Setup()->colours[7];
         row->car = (char)FindCarIndex(id);
     } else {
-        CgsID id = session->car[local];
-        row->colour = session->colour[local][0];
+        CgsID id = session->Setup()->cars[local];
+        row->colour = (char)session->Setup()->colours[local];
         row->car = (char)FindCarIndex(id);
     }
 }
@@ -408,9 +394,9 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (!flags)
         return false;
     bool ranked = false;
-    char *session = (char *)g_session;
+    CLink *session = (CLink *)g_session;
     if (flags & 0x30) {
-        CgsID id = *(CgsID *)(session + 0x70);
+        CgsID id = session->Setup()->event;
         g_44D678 = (int)id;
         g_recordsCrashEventIdHi = (int)(id >> 32);
         SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
@@ -422,7 +408,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
             ranked = SubmitEventResult(1, 0, ev);
         }
     } else {
-        CgsID track = *(CgsID *)(session + 8);
+        CgsID track = session->Setup()->track;
         g_44D670 = 0;
         g_45B9B0 = (int)track;
         g_recordsTrackIdHi = (int)(track >> 32);
