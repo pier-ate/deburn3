@@ -280,6 +280,7 @@ same effect: "Rules from the open core files (rw3b)", rule 1.
 **An inlined call the game does not inline.** `RwTextureCreate` is called in `0x1E3140` but CL inlines our version. `#pragma auto_inline(off)`
 around the callee alone makes the caller match. That proves the caller's code; it does not prove the original had the pragma, and
 `tools/gate.py` does not allow it in `src/`, so it is a test only. Around the whole file it breaks five functions: test one callee at a time.
+The cause here was `for` in place of `while` in the caller: "Rules from the open core files (rw3b)", rule 6. The file matches without the pragma.
 
 `tools/rwbatch.py` tries thousands of spellings of one function in one object file, some milliseconds each. It needs stand-ins for the
 callees, so check every find with `rwmatch.py`.
@@ -456,7 +457,8 @@ measuring only and give no source.
 
 ## Rules from the open core files (rw3b)
 
-`palquant bamatrix bavector bamemory bacamera`: functions that differed in registers and in the order of float operands. Ten were solved.
+`palquant bamatrix bavector bamemory bacamera baresamp batextur`: functions that differed in registers and in the order of float operands.
+All fifteen were solved.
 
 **1. CL numbers the values, and the order of operands is that number modulo 4.** While it walks through a function, CL gives every new
 value a number. Of the two operands of a float `+` or `*` it loads the one first whose number is larger *modulo 4*. A tie is decided
@@ -468,8 +470,9 @@ order. What each construct adds to the count (measured with test functions, not 
 | Load at offset 0 of a pointer, at another offset | 2, 3 |
 | The same load again, a constant, code that is dropped | 0 |
 | Float operation, also a negation | 1 |
-| Each pair of brackets around an operation | 1 |
-| Brackets around a variable, a load or a parameter | 0 |
+| Conversion of a byte to float | 2 |
+| Each pair of brackets around a float operation or a conversion, `((RwReal)(x))` | 1 |
+| Brackets around a variable, a load, a parameter or an integer operation | 0 |
 | Store or struct copy to memory at offset 0, at another offset | 1, 2 |
 | A local that is assigned once | 0 |
 | `+=`, `*=`, the second assignment of a local | 1 more |
@@ -480,6 +483,11 @@ What follows from it:
 - One `+=` in place of an `Add` macro, or one local more, turns every pair behind it. A function that is wrong all over can be one step away.
 - In a product the operand with the longer address is counted first, else the right one. `scale = camera->viewOffset.y; .. * scale` counts the
   scalar first, `.. * camera->viewOffset.y` counts it last.
+- For `p->field * x` the number of the *address* `p + offset` counts, and an address keeps the number of its first appearance. So the first arm
+  of an `if` decides orders in the arms behind it. In `0x1E7B20` one order was wrong all over, and only the brackets in the first arm's four
+  lines, or something in front of them, repaired it; those of the other arm changed nothing.
+- A file's own macros have brackets too. `baresamp.c` matches with `((RwReal)(((RwReal)(x)) * ((RwReal)(1.0 / 65536.0))))` for a fixed point
+  number and `(((RwReal)(i)->red) * (1.0f / 255.0f))` for a component. With one pair around the first product the best was 44 rows.
 
 **2. The vector macros have these brackets.** `Scale` and `IncrementScaled`: one pair per product. `Add` and `Sub`: one around the sum.
 `CrossProduct`: one per product. `DotProduct`: two per product, two around the first two products, two around the whole. All are
@@ -499,13 +507,40 @@ its store of a field into itself. So use the header's macros and write no privat
 - Base and index of `bitmap[byte]` follow the order in which the two variables get their values (`0x1E0B40`).
 - Loops over points are `while (--num >= 0)` (`0x1DB2C0`, `0x1DB6D0`). A by-value argument copied to a local changes the order (`0x1DB6D0`).
 - A reciprocal declared at the top of the function and one in a block share different stack slots (`0x1D7D90`).
+- One value that goes to two slots or two registers at the top is two locals: `RwReal scale = v; RwReal length = scale;` (`0x1E7B20`,
+  `0x1E7DB0`). `length = v; scale = length;` is 47 rows.
+- A pointer that is moved to the middle of its struct (`add edi, 2`, then `[edi - 2]` to `[edi + 1]`) was an array index, `pixels[column]`, and
+  no running pointer (`0x1E8000`). `rwtrace.py --keys` showed it: with another key for one value only these rows were left.
 - `_mm_cmpgt_ss(x, _mm_setzero_ps())` in `rwInvSqrt`, not `_mm_cmplt_ss(0, x)`.
 
 **5. Compare the operand orders, not the rows.** `rwmatch.py` counts rows, and one pointer in another register makes a hundred of them. A
 script that writes every float operation of both versions as an expression, and says which operand the game loads first, showed 1 wrong
 order of 176 where `rwmatch.py` showed 166 rows. Then add 0 to 3 pairs of brackets in one place at a time: the place where one pair repairs
-everything behind it lacks one step, and an ordinary statement that costs one step is the answer. The brackets are only the probe; do not
-leave them in the source.
+everything behind it lacks one step, and an ordinary statement that costs one step is the answer. The brackets are only the probe.
+
+One function keeps them, `0x1D7D90`. With the header's macros everywhere 3 of its 176 orders are wrong. It matches with six statements for
+x, y and z written out: three pairs of brackets in four of them, none in two. No macro of RenderWare looks like that, so the original had
+something else there that counts the same. The function is marked `ONLY-MATCHING`; whoever finds the ordinary form should put it there.
+
+**6. How far is a call from being inlined?** `python tools/rwmatch.py batextur --flags "/O2 /G6 /arch:SSE /d2inlT64"` compiles with another
+threshold for CL's own inlining (`ltcg-matching-1.md`, "Inliner thresholds scale with whole-program size (esc27; replaces the esc9 "global budget")").
+The default lies between 71 and 75. So the lowest number with which CL expands a call says how far the call is from the limit, and whether a
+change of the source moves it the right way, long before anything matches. CL weighs a call by the size of the callee and by how often it thinks
+the call runs. `0x1E3140` calls `RwTextureCreate` behind three loops, and the game does not expand it:
+
+| Source of `0x1E3140` | `RwTextureCreate` expanded from |
+|---|---|
+| Three `for` loops in front of the call | 62 |
+| One early return less in front of the loops | 59 |
+| `RwTextureCreate` with one call more; with 24 more stores that are optimised away | 70; 62 |
+| The first or the last loop left out | 83 |
+| The first or the last loop as `i = 0; while (i < n) { ..; i++; }` | 93, matches |
+| All three as `while`; as `if (i < n) do { ..; i++; } while (i < n);` | 180; 164, both match |
+
+**A call behind a `for` loop counts as running far more often than one behind the same `while` loop.** The code of the loop itself is the same, so
+nothing else shows the difference. No flag would have done: `RwTexDictionaryFindNamedTexture` in `0x1E3670` is expanded in the game and needs 71.
+What had no effect: 3.7's order of the functions in the file, returns inside loops and branches, the form of the small functions around the call.
+This was measured without `/GL` only. Whether LTCG's inliner makes the same difference in the game's own code has not been tested.
 
 ## 3.6 for Xbox against 3.7 for GameCube
 
@@ -526,12 +561,8 @@ An empty cell means the difference was seen while writing the function but the o
 
 ## Status
 
-Of the first 34 files (rw1) 189 of 190 functions match (18,771 of 21,658 bytes), and in all 34 the functions and variables stand in the
-game's order. This one does not match:
-
-| Address | Function | What differs |
-|---|---|---|
-| `0x1D7D90` | `CameraBuildPerspClipPlanes` | order of 3 of 176 float operations, 4 bytes shorter |
+Of the first 34 files (rw1) all 190 functions match (21,658 bytes), and in all 34 the functions and variables stand in the game's order. One
+of them, `0x1D7D90`, matches only with brackets that no macro of RenderWare has (see "Rules from the open core files (rw3b)", rule 5).
 
 For the files written later, `python tools/rwmatch.py` lists what is open, and the note above each open function says why.
 

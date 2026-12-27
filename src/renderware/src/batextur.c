@@ -616,9 +616,8 @@ static RwTexture *TextureDefaultNormalRead(const RwChar *name, const RwChar *mas
 
 /* a texture with mipmaps: one image file for each level, unless the driver is to make the smaller ones */
 // FUNCTION: 0x001E3140
-// NONMATCHING: 159 rows, 1360 bytes for 1270, all because RwTextureCreate is inlined here and called in the game: with
-// `#pragma auto_inline(off)` around RwTextureCreate the whole file matches. The pragma is left out: tools/gate.py does not allow it, and
-// nothing shows that the original had it. Masks around the filter and addressing values did not stop the inlining (rw2a)
+// The loops over the levels are `while` loops: with `for` CL takes the end of the function for a place that runs often and expands
+// RwTextureCreate there, which the game calls (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)", rule 6)
 static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *maskName)
 {
     RwChar imageName[rwMAXTEXTURENAME];
@@ -671,7 +670,8 @@ static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *mas
             RwImageDestroy(mipmaps[0]);
         } else {
             numMipLevels = RwRasterGetNumLevels(raster);
-            for (i = 1; i < numMipLevels; i++) {
+            i = 1;
+            while (i < numMipLevels) {
                 NameCopy(imageName, name, sizeof(imageName));
                 imageMaskName[0] = '\0';
                 if (maskName && maskName[0]) {
@@ -696,6 +696,7 @@ static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *mas
                     RwRasterDestroy(raster);
                     return NULL;
                 }
+                i++;
             }
 
             if (rasterFormat(raster) & (rwRASTERFORMATPAL4 | rwRASTERFORMATPAL8)) {
@@ -706,12 +707,15 @@ static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *mas
                 }
                 RwImageGammaCorrect(mipmaps[0]);
             } else {
-                for (i = 0; i < numMipLevels; i++) {
+                i = 0;
+                while (i < numMipLevels) {
                     RwImageGammaCorrect(mipmaps[i]);
+                    i++;
                 }
             }
 
-            for (i = 0; i < numMipLevels; i++) {
+            i = 0;
+            while (i < numMipLevels) {
                 if (RwRasterLock(raster, (RwUInt8)i, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH)) {
                     if (!RwRasterSetFromImage(raster, mipmaps[i])) {
                         while (i < numMipLevels) {
@@ -724,6 +728,7 @@ static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *mas
                     RwRasterUnlock(raster);
                 }
                 RwImageDestroy(mipmaps[i]);
+                i++;
             }
         }
     } else {

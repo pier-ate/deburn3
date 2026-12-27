@@ -24,7 +24,7 @@ static __inline void rwSqrt(RwReal *root, RwReal in)
 static __inline void rwInvSqrt(RwReal *recip, RwReal in)
 {
     __m128 x = _mm_set_ss(in);
-    __m128 positive = _mm_cmplt_ss(_mm_setzero_ps(), x);
+    __m128 positive = _mm_cmpgt_ss(x, _mm_setzero_ps());
 
     _mm_store_ss(recip, _mm_and_ps(_mm_rsqrt_ss(x), positive));
 }

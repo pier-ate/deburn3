@@ -253,23 +253,51 @@ RwBool _rwStringOpen(void);
 typedef struct RwV2d { RwReal x, y; } RwV2d;
 typedef struct RwV3d { RwReal x, y, z; } RwV3d;
 
-/* the brackets around the products are not idle: the compiler orders bracketed terms of a sum otherwise (0x001DFF10) */
-#define RwV3dScaleMacro(o, a, s)                                                        \
-    ((o)->x = ((a)->x * (s)), (o)->y = ((a)->y * (s)), (o)->z = ((a)->z * (s)))
-#define RwV3dIncrementScaledMacro(o, a, s)                                              \
-    ((o)->x += ((a)->x * (s)), (o)->y += ((a)->y * (s)), (o)->z += ((a)->z * (s)))
-#define RwV3dAddMacro(o, a, b)                                                          \
-    ((o)->x = (a)->x + (b)->x, (o)->y = (a)->y + (b)->y, (o)->z = (a)->z + (b)->z)
-#define RwV3dSubMacro(o, a, b)                                                          \
-    ((o)->x = (a)->x - (b)->x, (o)->y = (a)->y - (b)->y, (o)->z = (a)->z - (b)->z)
-#define RwV3dNegateMacro(o, a)                                                          \
-    ((o)->x = -(a)->x, (o)->y = -(a)->y, (o)->z = -(a)->z)
-#define RwV3dDotProductMacro(a, b)                                                      \
-    ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
-#define RwV3dCrossProductMacro(o, a, b)                                                 \
-    ((o)->x = (a)->y * (b)->z - (a)->z * (b)->y,                                        \
-     (o)->y = (a)->z * (b)->x - (a)->x * (b)->z,                                        \
-     (o)->z = (a)->x * (b)->y - (a)->y * (b)->x)
+/*
+ * The brackets are not idle, not even the ones that say nothing: the compiler counts them (modulo 4), and the count so far decides the order
+ * of the factors in the products behind it, and with that the registers. With these numbers the three camera functions 0x001D88E0, 0x001D8A80
+ * and 0x001D8FA0 match, so they should be RenderWare's own (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)").
+ */
+#define RwV3dScaleMacro(o, a, s)                                    \
+    do {                                                            \
+        (o)->x = (((a)->x) * (s));                                  \
+        (o)->y = (((a)->y) * (s));                                  \
+        (o)->z = (((a)->z) * (s));                                  \
+    } while (0)
+#define RwV3dIncrementScaledMacro(o, a, s)                          \
+    do {                                                            \
+        (o)->x += (((a)->x) * (s));                                 \
+        (o)->y += (((a)->y) * (s));                                 \
+        (o)->z += (((a)->z) * (s));                                 \
+    } while (0)
+#define RwV3dAddMacro(o, a, b)                                      \
+    do {                                                            \
+        (o)->x = (((a)->x) + ((b)->x));                             \
+        (o)->y = (((a)->y) + ((b)->y));                             \
+        (o)->z = (((a)->z) + ((b)->z));                             \
+    } while (0)
+#define RwV3dSubMacro(o, a, b)                                      \
+    do {                                                            \
+        (o)->x = (((a)->x) - ((b)->x));                             \
+        (o)->y = (((a)->y) - ((b)->y));                             \
+        (o)->z = (((a)->z) - ((b)->z));                             \
+    } while (0)
+#define RwV3dNegateMacro(o, a)                                      \
+    do {                                                            \
+        (o)->x = -(a)->x;                                           \
+        (o)->y = -(a)->y;                                           \
+        (o)->z = -(a)->z;                                           \
+    } while (0)
+#define RwV3dDotProductMacro(a, b)                                  \
+    ((((((((a)->x) * ((b)->x))) +                                   \
+        ((((a)->y) * ((b)->y))))) +                                 \
+        ((((a)->z) * ((b)->z)))))
+#define RwV3dCrossProductMacro(o, a, b)                             \
+    do {                                                            \
+        (o)->x = (((a)->y) * ((b)->z)) - (((a)->z) * ((b)->y));     \
+        (o)->y = (((a)->z) * ((b)->x)) - (((a)->x) * ((b)->z));     \
+        (o)->z = (((a)->x) * ((b)->y)) - (((a)->y) * ((b)->x));     \
+    } while (0)
 
 typedef struct RWALIGN16 RwMatrix {
     RwV3d    right;

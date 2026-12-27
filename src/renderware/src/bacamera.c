@@ -56,43 +56,59 @@ static RwModuleInfo cameraModule;
     } while (0)
 
 // FUNCTION: 0x001D7D90
-// NONMATCHING: 2761 bytes for 2887; same calculation, the order of the float operations differs all over (rw1)
+// ONLY-MATCHING: the number of brackets in the statements for x, y and z that are written out below. Each pair adds one to the count that
+// decides the order of the float operands behind it (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)"). With
+// the header's macros everywhere 3 of 176 operand orders are wrong. The original had something else there that counts the same
 static void CameraBuildPerspClipPlanes(RwCamera *camera)
 {
     const RwMatrix *ltm = &((RwFrame *)rwObjectGetParent(camera))->ltm;
     RwV3d *corners = camera->frustumCorners;
     RwFrustumPlane *planes = camera->frustumPlanes;
-    RwV3d right, up, offset, dir, v, w;
+    RwV3d right, up, offset, dir, v;
+    RwReal offsetX, recip;
+    RwUInt32 i;
 
     /* the view window's corners at distance 1, relative to the shifted eye */
-    RwV3dScaleMacro(&offset, &ltm->right, -camera->viewOffset.x);
+    offsetX = -camera->viewOffset.x;
+    RwV3dScaleMacro(&offset, &ltm->right, offsetX);
     RwV3dIncrementScaledMacro(&offset, &ltm->up, camera->viewOffset.y);
     RwV3dScaleMacro(&right, &ltm->right, camera->viewWindow.x);
     RwV3dAddMacro(&dir, &ltm->at, &right);
-    RwV3dScaleMacro(&right, &right, 2.0f);
     RwV3dScaleMacro(&up, &ltm->up, camera->viewWindow.y);
     RwV3dAddMacro(&dir, &dir, &up);
+    RwV3dScaleMacro(&right, &right, 2.0f);
     RwV3dScaleMacro(&up, &up, 2.0f);
     corners[0] = dir;
     RwV3dSubMacro(&dir, &dir, &right);
     corners[1] = dir;
-    RwV3dSubMacro(&dir, &dir, &up);
+    dir.x = (((dir.x - up.x)));
+    dir.y = (((dir.y - up.y)));
+    dir.z = (((dir.z - up.z)));
     corners[2] = dir;
-    RwV3dAddMacro(&dir, &dir, &right);
+    dir.x = (((dir.x + right.x)));
+    dir.y = (((dir.y + right.y)));
+    dir.z = (((dir.z + right.z)));
     corners[3] = dir;
 
-/* from the direction in corners[i] to the corner on the near plane and the one on the far plane */
-#define CameraCorner(i)                                                         \
-    RwV3dSubMacro(&dir, &corners[i], &offset);                                  \
-    RwV3dAddMacro(&corners[i], &ltm->pos, &offset);                             \
-    RwV3dIncrementScaledMacro(&corners[i], &dir, camera->nearPlane);            \
-    RwV3dAddMacro(&corners[(i) + 4], &ltm->pos, &offset);                       \
-    RwV3dIncrementScaledMacro(&corners[(i) + 4], &dir, camera->farPlane)
+    /* from the direction in corners[i] to the corner on the near plane and the one on the far plane */
+    for (i = 0; i < 4; i++) {
+        RwV3d *nearCorner = &corners[i];
+        RwV3d *farCorner = &corners[i + 4];
 
-    CameraCorner(0);
-    CameraCorner(1);
-    CameraCorner(2);
-    CameraCorner(3);
+        dir.x = nearCorner->x - offset.x;
+        dir.y = nearCorner->y - offset.y;
+        dir.z = nearCorner->z - offset.z;
+        RwV3dAddMacro(nearCorner, &offset, &ltm->pos);
+        nearCorner->x += (((dir.x * camera->nearPlane)));
+        nearCorner->y += (((dir.y * camera->nearPlane)));
+        nearCorner->z += (((dir.z * camera->nearPlane)));
+        farCorner->x = (((offset.x + ltm->pos.x)));
+        farCorner->y = (((offset.y + ltm->pos.y)));
+        farCorner->z = (((offset.z + ltm->pos.z)));
+        farCorner->x += dir.x * camera->farPlane;
+        farCorner->y += dir.y * camera->farPlane;
+        farCorner->z += dir.z * camera->farPlane;
+    }
 
     /* far, near */
     planes[0].plane.normal = ltm->at;
@@ -106,12 +122,14 @@ static void CameraBuildPerspClipPlanes(RwCamera *camera)
     RwV3dSubMacro(&dir, &corners[1], &corners[5]);
     RwV3dSubMacro(&v, &corners[6], &corners[5]);
     RwV3dCrossProductMacro(&planes[2].plane.normal, &dir, &v);
-    RwV3dNormalizeMacro(&planes[2].plane.normal, &planes[2].plane.normal);
+    rwInvSqrt(&recip, RwV3dDotProductMacro(&planes[2].plane.normal, &planes[2].plane.normal));
+    RwV3dScaleMacro(&planes[2].plane.normal, &planes[2].plane.normal, recip);
     planes[2].plane.distance = RwV3dDotProductMacro(&corners[1], &planes[2].plane.normal);
     RwFrustumPlaneSetClosest(&planes[2]);
-    RwV3dSubMacro(&w, &corners[4], &corners[5]);
-    RwV3dCrossProductMacro(&planes[3].plane.normal, &w, &dir);
-    RwV3dNormalizeMacro(&planes[3].plane.normal, &planes[3].plane.normal);
+    RwV3dSubMacro(&v, &corners[4], &corners[5]);
+    RwV3dCrossProductMacro(&planes[3].plane.normal, &v, &dir);
+    rwInvSqrt(&recip,RwV3dDotProductMacro(&planes[3].plane.normal, &planes[3].plane.normal));
+    RwV3dScaleMacro(&planes[3].plane.normal, &planes[3].plane.normal, recip);
     planes[3].plane.distance = RwV3dDotProductMacro(&corners[1], &planes[3].plane.normal);
     RwFrustumPlaneSetClosest(&planes[3]);
 
@@ -119,19 +137,20 @@ static void CameraBuildPerspClipPlanes(RwCamera *camera)
     RwV3dSubMacro(&dir, &corners[3], &corners[7]);
     RwV3dSubMacro(&v, &corners[4], &corners[7]);
     RwV3dCrossProductMacro(&planes[4].plane.normal, &dir, &v);
-    RwV3dNormalizeMacro(&planes[4].plane.normal, &planes[4].plane.normal);
+    rwInvSqrt(&recip, RwV3dDotProductMacro(&planes[4].plane.normal, &planes[4].plane.normal));
+    RwV3dScaleMacro(&planes[4].plane.normal, &planes[4].plane.normal, recip);
     planes[4].plane.distance = RwV3dDotProductMacro(&corners[3], &planes[4].plane.normal);
     RwFrustumPlaneSetClosest(&planes[4]);
-    RwV3dSubMacro(&w, &corners[6], &corners[7]);
-    RwV3dCrossProductMacro(&planes[5].plane.normal, &w, &dir);
-    RwV3dNormalizeMacro(&planes[5].plane.normal, &planes[5].plane.normal);
+    RwV3dSubMacro(&v, &corners[6], &corners[7]);
+    RwV3dCrossProductMacro(&planes[5].plane.normal, &v, &dir);
+    rwInvSqrt(&recip,RwV3dDotProductMacro(&planes[5].plane.normal, &planes[5].plane.normal));
+    RwV3dScaleMacro(&planes[5].plane.normal, &planes[5].plane.normal, recip);
     planes[5].plane.distance = RwV3dDotProductMacro(&corners[3], &planes[5].plane.normal);
     RwFrustumPlaneSetClosest(&planes[5]);
 }
 
 /* world space to the view window: x and y from 0 to 1 after the division by z */
 // FUNCTION: 0x001D88E0
-// NONMATCHING: 414 bytes for 410; order of the products and XMM registers, as in CameraBuildParallelViewMatrix (rw1)
 static RwCamera *CameraBuildPerspViewMatrix(RwCamera *camera)
 {
     const RwMatrix *ltm = &((RwFrame *)rwObjectGetParent(camera))->ltm;
@@ -165,8 +184,8 @@ static RwCamera *CameraBuildPerspViewMatrix(RwCamera *camera)
     return camera;
 }
 
+/* (the brackets around some sums and products and not around others are the compiler's: see the vector macros in rwplcore.h) */
 // FUNCTION: 0x001D8A80
-// NONMATCHING: 1262 bytes for 1306, 202 rows; the frame is 16 bytes smaller (offsetY lives on the stack in the game) (rw1)
 static void CameraBuildParallelClipPlanes(RwCamera *camera)
 {
     const RwMatrix *ltm = &((RwFrame *)rwObjectGetParent(camera))->ltm;
@@ -174,27 +193,29 @@ static void CameraBuildParallelClipPlanes(RwCamera *camera)
     RwFrustumPlane *planes = camera->frustumPlanes;
     RwReal x = camera->viewWindow.x;
     RwReal y = camera->viewWindow.y;
-    RwReal nearZ = camera->nearPlane;
-    RwReal farZ = camera->farPlane;
     RwReal offsetX = -camera->viewOffset.x;
     RwReal offsetY = camera->viewOffset.y;
-    RwReal nearX, nearY, farX, farY;
+    RwReal nearZ = camera->nearPlane;
+    RwReal farZ = camera->farPlane;
+    RwReal nearScale, farScale, nearX, nearY, farX, farY;
     RwV3d a, b;
 
     corners[0].z = corners[1].z = corners[2].z = corners[3].z = nearZ;
     corners[4].z = corners[5].z = corners[6].z = corners[7].z = farZ;
-    nearX = (1.0f - nearZ) * offsetX;
-    nearY = (1.0f - nearZ) * offsetY;
-    farX = (1.0f - farZ) * offsetX;
-    farY = (1.0f - farZ) * offsetY;
-    corners[0].x = corners[3].x = nearX + x;
+    nearScale = 1.0f - nearZ;
+    nearX = nearScale * offsetX;
+    corners[0].x = corners[3].x = (nearX + x);
     corners[1].x = corners[2].x = nearX - x;
-    corners[4].x = corners[7].x = farX + x;
+    farScale = 1.0f - farZ;
+    farX = farScale * offsetX;
+    corners[4].x = corners[7].x = (farX + x);
     corners[5].x = corners[6].x = farX - x;
-    corners[0].y = corners[1].y = nearY + y;
+    nearY = (nearScale * offsetY);
+    corners[0].y = corners[1].y = (nearY + y);
     corners[2].y = corners[3].y = nearY - y;
+    farY = farScale * offsetY;
     corners[4].y = corners[5].y = farY + y;
-    corners[6].y = corners[7].y = farY - y;
+    corners[6].y = corners[7].y = (farY - y);
     RwV3dTransformPoints(corners, corners, 8, ltm);
 
     planes[0].plane.normal = ltm->at;
@@ -226,7 +247,6 @@ static void CameraBuildParallelClipPlanes(RwCamera *camera)
 }
 
 // FUNCTION: 0x001D8FA0
-// NONMATCHING: 59 rows; 46 when the dot product is summed in a local, term by term. About 4000 spellings tried (rw1)
 static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
 {
     const RwMatrix *ltm = &((RwFrame *)rwObjectGetParent(camera))->ltm;
@@ -234,7 +254,7 @@ static RwCamera *CameraBuildParallelViewMatrix(RwCamera *camera)
     RwV3d vector;
     RwReal scale;
 
-    scale = camera->recipViewWindow.x * -0.5f;
+    scale = (camera->recipViewWindow.x * -0.5f);
     RwV3dScaleMacro(&vector, &ltm->right, scale);
     scale = -(scale * camera->viewOffset.x);
     RwV3dIncrementScaledMacro(&vector, &ltm->at, scale);

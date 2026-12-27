@@ -103,13 +103,7 @@ static void *ClumpInitLightExt(void *object, RwInt32 offset, RwInt32 size)
     return object;
 }
 
-/*
- * The sphere of an atomic whose geometry moves between two morph targets.
- *
- * ONLY-MATCHING form: the store of center.x into itself. The compiler drops it, but it moves the centre's x and z to the game's
- * registers (XMM2, XMM3) and the last sum to XMM0. What the original had there is not known; about 8,000 spellings of the
- * three steps without such a dropped store do not match.
- */
+/* the sphere of an atomic whose geometry moves between two morph targets */
 // FUNCTION: 0x001ED410
 void _rpAtomicResyncInterpolatedSphere(RpAtomic *atomic)
 {
@@ -129,7 +123,6 @@ void _rpAtomicResyncInterpolatedSphere(RpAtomic *atomic)
             radius *= scale;
             radius += startTarget->boundingSphere.radius;
             atomic->boundingSphere.radius = radius;
-            atomic->boundingSphere.center.x = atomic->boundingSphere.center.x;
             RwV3dSubMacro(&atomic->boundingSphere.center, &endTarget->boundingSphere.center, &startTarget->boundingSphere.center);
             RwV3dScaleMacro(&atomic->boundingSphere.center, &atomic->boundingSphere.center, scale);
             RwV3dAddMacro(&atomic->boundingSphere.center, &startTarget->boundingSphere.center, &atomic->boundingSphere.center);

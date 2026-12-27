@@ -9,47 +9,47 @@
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baresamp.c#1 $";
 
 #define FIXED_ONE        65536
-#define FixedToReal(x)   ((1.0f / 65536.0f) * (RwReal)(x))
+/* The casts and brackets of these macros are not decoration: they decide the order of the float operands behind them
+ * (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)") */
+#define FixedToReal(x)   ((RwReal)(((RwReal)(x)) * ((RwReal)(1.0 / 65536.0))))
 #define FixedToInt(x)    ((x) >> 16)
 
-#define RwRGBARealFromRwRGBAMacro(o, i)                 \
-    do {                                                \
-        (o)->red = (RwReal)(i)->red * (1.0f / 255.0f);  \
-        (o)->green = (RwReal)(i)->green * (1.0f / 255.0f); \
-        (o)->blue = (RwReal)(i)->blue * (1.0f / 255.0f); \
-        (o)->alpha = (RwReal)(i)->alpha * (1.0f / 255.0f); \
+#define RwRGBARealFromRwRGBAMacro(o, i)                          \
+    do {                                                         \
+        (o)->red = (((RwReal)(i)->red) * (1.0f / 255.0f));       \
+        (o)->green = (((RwReal)(i)->green) * (1.0f / 255.0f));   \
+        (o)->blue = (((RwReal)(i)->blue) * (1.0f / 255.0f));     \
+        (o)->alpha = (((RwReal)(i)->alpha) * (1.0f / 255.0f));   \
     } while (0)
 
 #define RwRGBARealScaleMacro(o, a, scale)               \
     do {                                                \
-        (o)->red = (a)->red * (scale);                  \
-        (o)->green = (a)->green * (scale);              \
-        (o)->blue = (a)->blue * (scale);                \
-        (o)->alpha = (a)->alpha * (scale);              \
+        (o)->red = ((a)->red * (scale));                \
+        (o)->green = ((a)->green * (scale));            \
+        (o)->blue = ((a)->blue * (scale));              \
+        (o)->alpha = ((a)->alpha * (scale));            \
     } while (0)
 
 #define RwRGBARealAddMacro(o, a, b)                     \
     do {                                                \
-        (o)->red = (a)->red + (b)->red;                 \
-        (o)->green = (a)->green + (b)->green;           \
-        (o)->blue = (a)->blue + (b)->blue;              \
-        (o)->alpha = (a)->alpha + (b)->alpha;           \
+        (o)->red = ((a)->red + (b)->red);               \
+        (o)->green = ((a)->green + (b)->green);         \
+        (o)->blue = ((a)->blue + (b)->blue);            \
+        (o)->alpha = ((a)->alpha + (b)->alpha);         \
     } while (0)
 
 /* the average of row y from x0 to x1 */
 // FUNCTION: 0x001E7B20
-// NONMATCHING: 109 rows, 669 bytes for 648: the constant 1/255 is loaded in front of the branch (the game: once in each arm). Tried: 17,661
-// variants, which gave only 12 different codes, 90 rows at best (tools/rwbatch.py, rw2a)
 static void ImageResampleGetSpan(const RwImage *image, RwInt32 x0, RwInt32 x1, RwInt32 y, RwRGBAReal *average)
 {
-    RwReal         length = FixedToReal(x1 - x0);
-    const RwRGBA  *pixel = (const RwRGBA *)(image->cpPixels + FixedToInt(y) * image->stride) + FixedToInt(x0);
     RwRGBAReal     color;
-    RwReal         scale;
+    RwReal         scale = FixedToReal(x1 - x0);
+    RwReal         length = scale;
+    const RwRGBA  *pixel = (const RwRGBA *)(image->cpPixels + FixedToInt(y) * image->stride) + FixedToInt(x0);
 
     if (FixedToInt(x0) == FixedToInt(x1)) {
         RwRGBARealFromRwRGBAMacro(average, pixel);
-        RwRGBARealScaleMacro(average, average, length);
+        RwRGBARealScaleMacro(average, average, scale);
     } else {
         /* the first pixel from x0 on, whole pixels, the last one up to x1 */
         RwInt32 x = (FixedToInt(x0) + 1) << 16;
@@ -78,17 +78,15 @@ static void ImageResampleGetSpan(const RwImage *image, RwInt32 x0, RwInt32 x1, R
 
 /* the average of the area from (x0, y0) to (x1, y1): the same over the rows */
 // FUNCTION: 0x001E7DB0
-// NONMATCHING: 48 rows, 579 bytes for 578: the game keeps two copies of length on the stack. The 5,000 variants tried had a stand-in for
-// ImageResampleGetSpan and gave 3 different codes, all worse (rw2a)
 static void ImageResampleGetAvgPixel(const RwImage *image, RwInt32 x0, RwInt32 x1, RwInt32 y0, RwInt32 y1, RwRGBAReal *average)
 {
     RwRGBAReal color;
-    RwReal     length = FixedToReal(y1 - y0);
-    RwReal     scale;
+    RwReal     scale = FixedToReal(y1 - y0);
+    RwReal     length = scale;
 
     if (FixedToInt(y0) == FixedToInt(y1)) {
         ImageResampleGetSpan(image, x0, x1, y0, average);
-        RwRGBARealScaleMacro(average, average, length);
+        RwRGBARealScaleMacro(average, average, scale);
     } else {
         RwInt32 y = (FixedToInt(y0) + 1) << 16;
 
@@ -127,8 +125,6 @@ static void ImageResampleGetAvgPixel(const RwImage *image, RwInt32 x0, RwInt32 x
     } while (0)
 
 // FUNCTION: 0x001E8000
-// NONMATCHING: 46 rows, 354 bytes for 352: ECX and EDX exchanged and other stack slots. Tried: yEnd in a local and the steps at the end of
-// the loops' bodies (63 rows) (rw2a)
 RwImage *RwImageResample(RwImage *dstImage, const RwImage *srcImage)
 {
     RwInt32 dstWidth = dstImage->width;
@@ -143,17 +139,25 @@ RwImage *RwImageResample(RwImage *dstImage, const RwImage *srcImage)
     stepX = (RwInt32)(((RwReal)srcWidth / (RwReal)dstWidth) * 65536.0f);
     stepY = (RwInt32)(((RwReal)srcHeight / (RwReal)dstHeight) * 65536.0f);
 
-    for (row = 0, y = 0; row < dstHeight; row++, y += stepY) {
-        RwRGBA *pixel = (RwRGBA *)(dstImage->cpPixels + dstImage->stride * row);
+    y = 0;
+    row = 0;
+    while (row < dstHeight) {
+        RwRGBA *pixels = (RwRGBA *)(dstImage->cpPixels + dstImage->stride * row);
         RwInt32 column, x;
 
-        for (column = 0, x = 0; column < dstWidth; column++, x += stepX) {
+        x = 0;
+        column = 0;
+        while (column < dstWidth) {
             RwRGBAReal average;
 
             ImageResampleGetAvgPixel(srcImage, x, x + stepX - 1, y, y + stepY - 1, &average);
-            RwRGBAFromRwRGBARealMacro(pixel, &average);
-            pixel++;
+            RwRGBAFromRwRGBARealMacro(&pixels[column], &average);
+            x += stepX;
+            column++;
         }
+
+        y += stepY;
+        row++;
     }
 
     return dstImage;
