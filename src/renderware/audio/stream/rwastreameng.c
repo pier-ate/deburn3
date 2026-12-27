@@ -861,12 +861,12 @@ static __inline RwaClass *EngineFindNextVoiceClass(RwaList *classes, RwUInt32 co
     RwaListNode *item;
 
     for (item = classes->first; item != RwaListGetTerminator(classes); item = item->next) {
-        RwaClass *cls = (RwaClass *)item->data;
-        RwUInt32  number = ((RwaNodePins *)cls->pinTable)->pad10;
+        RwaClass    *cls = (RwaClass *)item->data;
+        RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
 
-        if (number >= cost && cost <= lowest) {
+        if (pins->pad10 >= cost && cost <= lowest) {
             found = cls;
-            lowest = number;
+            lowest = pins->pad10;
         }
     }
     return found;
@@ -884,50 +884,9 @@ static __inline RwBool GraphHasVoice(RwLinkList *list, RwUInt32 substream)
     return FALSE;
 }
 
-/* converters from the substream's format to one that the class can play */
-static __forceinline RwBool EngineConvertForClass(RwaStreamEngine *engine, RwaClass *cls, RwaWaveFormat *format, RwaWaveFormat *voiceFormat,
-                                             RwUInt32 substream, RwaInterface *converterInterface, RwaList *converters, RwLinkList *chain)
-{
-    RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
-    RwUInt32     i;
-
-    for (i = 0; i < pins->numFormats; i++) {
-        RwaWaveFormatInitialize(voiceFormat);
-        voiceFormat->sampleRate = format->sampleRate;
-        _rwaWaveFormatFromRange(pins->list.formats[i], voiceFormat, FALSE);
-        if (_rwaStreamEngineFindConverters(format, voiceFormat, substream, converterInterface, converters, chain, engine, NULL)) {
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-/* the first class with which that works, or NULL */
-static __forceinline RwaClass *EngineConvertForVoice(RwaStreamEngine *engine, RwaList *classes, RwaWaveFormat *voiceFormat, RwUInt32 substream,
-                                                RwaInterface *converterInterface, RwaList *converters, RwLinkList *chain)
-{
-    RwUInt32       cost = 0;
-    RwaWaveFormat *format = engine->header->substreams[substream].format;
-    RwaClass      *cls;
-
-    while ((cls = EngineFindNextVoiceClass(classes, cost)) != NULL) {
-        cost = ((RwaNodePins *)cls->pinTable)->pad10 + 1;
-        if (EngineConvertForClass(engine, cls, format, voiceFormat, substream, converterInterface, converters, chain)) {
-            return cls;
-        }
-    }
-    return NULL;
-}
-
 /* a wave source with converters for the substreams that have none yet. The list of the converters' classes is not freed when everything goes
    well: the game's own mistake. */
 // FUNCTION: 0x002011B0
-// NONMATCHING: 54 rows, 731 bytes for 752. The game tests the results 0 of the two inlined functions again (`xor eax,eax; cmp eax,ebx; je` at
-//   0x201336 and 0x201342), here the compiler jumps straight past both tests; the registers of the last loop follow. It keeps such a test if
-//   the same block also puts the result into a variable that is needed later: `done = Find(..); if (done) goto end; } done = FALSE; end: return
-//   done;` in the inner function with `done = FALSE; while (..) { done = Inner(..); if (done) break; } return done;` in the outer one keeps the
-//   inner test, but then FindConverters' result is compared with ebx (`test eax,eax` in the game) and the outer result lives in memory.
-//   Tried: about 33,000 forms (rwbatch.py) of result types, exits, loops and flags in both functions; no change of ranks helps.
 RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voiceInterface, RwaInterface *converterInterface,
                                      EngineGraphNode *source, RwLinkList *list, RwaList *classes)
 {
@@ -941,8 +900,12 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
     for (i = 0; i < engine->header->numSubstreams; i++) {
         if (!GraphHasVoice(list, i)) {
             RwaWaveFormat    voiceFormat;
+            RwaWaveFormat   *format;
             RwaClass        *cls;
+            EngineGraphNode *node;
             EngineGraphNode *last;
+            RwUInt32         cost;
+            RwBool           found;
 
             if (!converterInterface) {
                 return FALSE;
@@ -955,8 +918,31 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
                 haveConverters = TRUE;
             }
             rwLinkListInitialize(&chain);
-            cls = EngineConvertForVoice(engine, classes, &voiceFormat, i, converterInterface, (RwaList *)&converters, &chain);
-            if (!cls) {
+
+            /* the first class, from the cheapest on, with a format that the converters can make of the substream's */
+            found = FALSE;
+            cost = 0;
+            format = engine->header->substreams[i].format;
+            do {
+                cls = EngineFindNextVoiceClass(classes, cost);
+                if (cls) {
+                    RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
+                    RwUInt32     j;
+
+                    cost = pins->pad10 + 1;
+                    for (j = 0; j < pins->numFormats; j++) {
+                        RwaWaveFormatInitialize(&voiceFormat);
+                        voiceFormat.sampleRate = format->sampleRate;
+                        _rwaWaveFormatFromRange(pins->list.formats[j], &voiceFormat, FALSE);
+                        if (_rwaStreamEngineFindConverters(format, &voiceFormat, i, converterInterface, (RwaList *)&converters, &chain, engine,
+                                                           NULL)) {
+                            found = TRUE;
+                            break;
+                        }
+                    }
+                }
+            } while (cls && !found);
+            if (!found) {
                 RwaListDestroy((RwaList *)&converters);
                 return FALSE;
             }
@@ -968,11 +954,12 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
                 GraphEmpty(&chain);
                 return FALSE;
             }
-            for (link = rwLinkListGetFirstLLLink(&chain); link != rwLinkListGetTerminator(&chain); link = next) {
-                EngineGraphNode *node = GraphNodeFromLink(link);
-
+            link = rwLinkListGetFirstLLLink(&chain);
+            while (link != rwLinkListGetTerminator(&chain)) {
+                node = GraphNodeFromLink(link);
                 next = rwLLLinkGetNext(link);
-                rwLinkListRemoveLLLink(&node->link);
+                rwLinkListRemoveLLLink(link);
+                link = next;
                 rwLLLinkInitialize(&node->link);
                 rwLinkListAddLLLink(list, &node->link);
             }

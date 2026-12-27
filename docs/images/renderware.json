@@ -1050,7 +1050,7 @@
 [2100752, 124, "audio/stream/rwastreameng.c", "EngineSeek", "MATCH"],
 [2100880, 587, "audio/stream/rwastreameng.c", "_rwaStreamEngineFindConverters", "MATCH"],
 [2101472, 202, "audio/stream/rwastreameng.c", "_rwaStreamEngineAddVoices", "MATCH"],
-[2101680, 752, "audio/stream/rwastreameng.c", "_rwaStreamEngineAddConverters", "NONMATCHING"],
+[2101680, 752, "audio/stream/rwastreameng.c", "_rwaStreamEngineAddConverters", "MATCH"],
 [2102432, 82, "audio/stream/rwastreameng.c", "EngineCreateVoice", "MATCH"],
 [2102528, 1625, "audio/stream/rwastreameng.c", "_rwaStreamEngineBuildGraph", "MATCH"],
 [2104160, 226, "audio/stream/rwastreameng.c", "EngineOpen", "MATCH"],

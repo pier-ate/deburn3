@@ -967,7 +967,7 @@ parameter, and using that name everywhere is the plain form that matches too. `r
 or one; `0x2011B0` does not free its list of converter classes when it succeeds; `0x2043F0` puts the default allocator into the parameters after they were copied;
 `0x1F9170` copies a segment's name but leaves the pointer at the caller's.
 
-**Open** (with a note in the source): `0x2011B0`. The other seven that stood here match; see "rwaK" below.
+The eight functions that were open here match: seven since "rwaK", `0x2011B0` since "rwaN" below.
 
 ## Rules from the last open functions of audio's core (rwaH)
 
@@ -1134,7 +1134,7 @@ match).
 ## Rules from the last functions of the file stream (rwaK)
 
 `stream/rwastream.c` and `stream/rwafilestream.c` are complete. Of the eight functions seven match: `0x1F90F0`, `0x2010E0`, `0x201B60`, `0x202700`, `0x202FC0`,
-`0x203610`, `0x203910`. Open is `0x2011B0` in `stream/rwastreameng.c`.
+`0x203610`, `0x203910`. The eighth, `0x2011B0` in `stream/rwastreameng.c`, followed in "rwaN" below.
 
 **1. Same steps, same order, other registers: let the tool say which value it is.** Raise and lower the rank of every value, one at a time
 (`rwtrace.py --keys`), and count the rows. For `0x202700` that was 505 runs in 70 seconds. One of them, the widened block size with 300 more, took 153 rows to 13. All
@@ -1168,7 +1168,7 @@ address gets its number at the first test of the member. A member read into a lo
 **6. Small forms.** A parameter loaded into a callee-saved register in front of a call and used only behind it is a pointer made from it, `data = &stream->data;` (`0x1F90F0`).
 A pointer that steps with the counter belongs in the `for` header, and `x = c; return x;` with one return is not the same as two returns (`0x202FC0`).
 `*to = *from++; to++;` gives `inc eax` between the load and the store, `*to++ = *from++;` behind it (`0x202700`). A call's result tested without a name is `test eax, eax`;
-put into a variable first it is compared with the register that holds 0 (`0x2011B0`, seen in both forms, the function is still open).
+put into a variable first it is compared with the register that holds 0 (`0x2011B0`; the game has the first form there).
 
 **How the compiler joins and copies ends** (read in C2.Dll, base `0x10700000`):
 
@@ -1223,6 +1223,72 @@ So leave such a row alone until the registers behind it are right.
 
 **7. Small forms.** `place -= 1.0f; frame++;` stores with `fstp` and loads again, the other order keeps the value (`fst`; `0x2051F0`). `shr 4; shl 28; sar 28` needs the nibble in a
 variable first, `value = *data >> 4; value = value << 28 >> 28;`; as one expression it becomes `shl 24; sar 28` (`0x206E80`).
+
+## Rules from the stream engine's last function (rwaN)
+
+`stream/rwastreameng.c` is complete: `0x2011B0` (`_rwaStreamEngineAddConverters`) matches in ordinary C, and the link with this file gives the original's image.
+With it all 775 functions in `src/renderware/audio/` match. Three causes, each on its own:
+
+**1. A test of a value that is always 0 is a flag whose `= TRUE` was jumped past.** The game has `xor eax, eax; cmp eax, ebx; je` twice in a row (`0x201336`, `0x201342`; EBX
+holds 0). That had been read as the results of two inlined functions, tested again, and about 33,000 variants went that way. The source is one flag for both loops:
+
+```c
+found = FALSE;
+do {
+    cls = EngineFindNextVoiceClass(classes, cost);
+    if (cls) {
+        ..
+        for (j = 0; j < pins->numFormats; j++) {
+            ..
+            if (_rwaStreamEngineFindConverters(..)) { found = TRUE; break; }
+        }
+    }
+} while (cls && !found);
+if (!found) { .. return FALSE; }
+```
+
+What the compiler does with it, seen in the intermediate code in front of every pass: jump threading sends `found = TRUE; break;` behind both tests and deletes the assignment.
+From there on `found` can only be 0, but no later pass puts that into the two compares. It is still a variable when the registers are given out, and it gets none. A variable
+whose one value is a constant is not stored on the stack then; the constant is set again in front of each use. That is the `xor`.
+
+The form of the outer loop decides whether the tests stay:
+
+| Form | Bytes | Tests |
+|---|---|---|
+| `do { .. } while (cls && !found);` | 752 (the game) | both |
+| `while (!found && (cls = ..) != NULL)`; a loop with `if (found) break;`; two inlined functions with a result | 736 | none |
+| `!found` also in the inner loop's condition | 776 or 784 | the flag is in memory |
+
+In the second row the same threading happens, and the same pass then folds both compares. In the first row the code behind `found = TRUE` meets the test of `cls` first, so it is
+threaded past `!found` only in a second round over the blocks, and nothing is folded behind that round. (That is what a log of all edges shows; the code that folds was not read.)
+So look for a loop condition that tests something else in front of the flag.
+
+Go by the size first. The right form had the game's 752 bytes while 31 rows still differed.
+
+**2. In a loop that moves nodes to another list, the step to the next node can stand between taking out and putting in.** The game computes `node + 4Ch` again where ours used
+`link`. With `node = link - 4Ch` the compiler folds the sum back to `link`, but only while `link` has not been set again. So the order is
+`next = link->next; remove(link); link = next; add(list, &node->link);`: 54 rows to 38.
+
+**3. EAX, ECX and EDX one step off from some point on: a temporary too many or too few in front of it.** A value that is read once is a temporary and takes the next register of
+the ring. A value with a name that is read twice gets its register by rank and takes no step. In the inlined `EngineFindNextVoiceClass`, `((RwaNodePins *)cls->pinTable)->pad10`
+was read once into a local. With `pins = (RwaNodePins *)cls->pinTable;` and `pins->pad10` read twice, in the test and for `lowest`, 31 rows went to 0. The order of the two
+assignments counts too (2 rows).
+
+**Jump threading** (read in C2.Dll, base `0x10700000`; the pass is `0x10766AFB`, called at `0x1075F94B`):
+
+- It visits the blocks in layout order (`0x10761D9E`) and looks at each successor (`0x10761984`). Unless the first real instruction there is a compare, nothing happens (`0x10761AE5`).
+- The compare is worked out with the constants known at the end of the block it comes from (`0x10761F11`). If the result is known, the block jumps past the compare. In `0x2011B0`
+  only the block with `found = TRUE` has a known value; the `found = FALSE` in front of the loop is not known at the end of the blocks inside it.
+- An earlier round goes from the last block to the first and takes only blocks that end in a conditional jump on the same variable (`0x1076328B`).
+
+**Not found: a natural form for `0x2010E0`.** `GraphEndNodeCreate` keeps its two equal branches, marked `ONLY-MATCHING`. Only `0x2010E0` needs them; `0x2011B0` matches with the
+plain function too. About 3,200 more forms were tried, among them one creation function with `from` and `to` that is expanded with `to` = NULL, filling the node in a second function,
+results through a variable, and a flag in the loop. The best of them has 39 rows. A needless test of `list` in front of the insertion brings it to 4, so again only ranks are
+missing: the counter `i` has 26, `list` has 34, and both want EBP.
+
+**Method.** When a test, a load or a jump is there in the game and not in ours, look at which pass removes it before you try more spellings. A dump of the intermediate code in front of
+each of about 60 passes, compared from pass to pass, answers that in one run. Here it showed that the tests go in the pass with the jump threading, so the question became which form
+survives that pass: 224 variants, not 33,000.
 
 ## The rest, in four packages
 
