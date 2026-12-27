@@ -27,7 +27,7 @@ The game plays the way it did on the Xbox, with PC options on top.
 | RenderWare functions that match | 1,376 of 1,376 (100.0%) |
 | The game's file, built from this source | 72.4% of 4,308,992 bytes |
 | The game's file, from the real Xbox libraries | 20.3% |
-| Still copied from the original | 271,295 bytes (6.3%) |
+| Still copied from the original | 271,299 bytes (6.3%) |
 | SHA-1 of the result | `2b25b18c759f72386917b711291cf2fb79da5d5c`, the original's |
 <!-- /progress -->
 
