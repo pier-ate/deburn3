@@ -16,7 +16,7 @@ enum { kMaxCarAlarms = 4 };
 struct CCueCar
 {
     char     pad000[0x194];
-    float    m_194;                     // +0x194 time
+    float    m_hitStrength;             // +0x194
     char     pad198[0x204 - 0x198];
     CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
     char     pad208[0x220 - 0x208];

@@ -167,12 +167,12 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[4], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 0.0f, 1.0f);
     Fx2Vert(v[2], fx->m_p[2], 1.0f, 1.0f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
     Fx2Vert(v[0], fx->m_p[5], 0.0f, 0.5f);
     Fx2Vert(v[1], fx->m_p[0], 1.0f, 1.0f);
@@ -180,7 +180,7 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[3], fx->m_p[0], 1.0f, 1.0f);
     Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
     Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     // Must stay: each arm sets all six vertices, though some are the same.
     if (fx->m_target->kind == 2) {
@@ -198,7 +198,7 @@ void CModelFx2::Update(int texture)
         Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
         Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
     }
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }

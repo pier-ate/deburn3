@@ -130,7 +130,7 @@ void CVoicePool::Release(CStreamVoice *voice)
 // 0x1CB900: this=ESI (used twice after calls, never written).
 bool CStreamVoice::Close()
 {
-    g_fmSink2 = (int)pad000[0];
+    g_fmSink2 = (int)m_path[0];
     g_fmFp();
     g_fmSink2 = handle + state;
     g_fmFp();

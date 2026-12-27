@@ -60,7 +60,7 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
         M.row[3].w = 1.0f;
         CVec4 out[4];
         for (int i = 0; i < 4; i++) {
-            const CVec4 &vp = ((const CVec4 *)g_graphicsManager.m_shadowConst)[i];
+            const CVec4 &vp = ((const CVec4 *)g_graphicsManager.m_viewProjTransposed)[i];
             __m128 a[4];
             a[0] = _mm_mul_ps(M.row[0].v, vp.v);
             a[1] = _mm_mul_ps(M.row[1].v, vp.v);
@@ -186,7 +186,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         W.row[1].w = 0.0f;
         W.row[2].w = 0.0f;
         W.row[3].w = 1.0f;
-        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
         XGMatrixTranspose(&P, &P);
         D3DDevice_SetVertexShaderConstant(16, &P, 4);
         if (*lv->type == 9) {

@@ -173,8 +173,8 @@ public:
     // The view block: matrices and constants of the view being drawn (UpdateViewBlock 0x40660).
     float       m_viewMatrix[16];               // +0x500 world to view
     float       m_projMatrix[16];               // +0x540
-    float       m_shadowMatrix[16];             // +0x580 world to clip space
-    float       m_shadowConst[16];              // +0x5C0 the same transposed, for the vertex shaders
+    float       m_viewProjMatrix[16];             // +0x580 world to clip space
+    float       m_viewProjTransposed[16];              // +0x5C0 the same transposed, for the vertex shaders
     DWORD       m_viewport[4];                  // +0x600 x, y, width, height of the view (0x3E520)
     char        _pad610[0x620 - 0x610];         // the viewport's depth range
     float       m_texProjMatrix[16];            // +0x620 world to texture coordinates of the view
@@ -213,7 +213,7 @@ typedef char CheckOff_gm_carVS[(int)&((CGraphicsManager *)0)->m_carVS == 0x3D0 ?
 typedef char CheckOff_gm_blurVS[(int)&((CGraphicsManager *)0)->m_blurVS == 0x460 ? 1 : -1];
 typedef char CheckOff_gm_eye[(int)&((CGraphicsManager *)0)->m_eye == 0x660 ? 1 : -1];
 typedef char CheckOff_gm_viewWidth[(int)&((CGraphicsManager *)0)->m_viewWidth == 0x998 ? 1 : -1];
-typedef char CheckOff_gm_shadow[(int)&((CGraphicsManager *)0)->m_shadowMatrix == 0x580 ? 1 : -1];
+typedef char CheckOff_gm_shadow[(int)&((CGraphicsManager *)0)->m_viewProjMatrix == 0x580 ? 1 : -1];
 typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_blurTextures == 0x86C ? 1 : -1];
 typedef char CheckOff_gm_bloomPS[(int)&((CGraphicsManager *)0)->m_bloomBrightPS == 0x498 ? 1 : -1];
 typedef char CheckOff_gm_viewport[(int)&((CGraphicsManager *)0)->m_viewport == 0x600 ? 1 : -1];

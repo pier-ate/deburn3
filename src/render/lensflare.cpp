@@ -567,7 +567,7 @@ void FlushFlareB()
     g_rsValueTab[0x3f] = 1;
     RwXbSetVertexShader(g_graphicsManager.m_sunVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunPS);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(8, 4, (int)g_flareQuad, 0x18);
     QUEUE_RS(0x4a);
     g_rsValueTab[0x4a] = 0x8006;

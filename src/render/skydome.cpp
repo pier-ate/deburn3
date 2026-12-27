@@ -236,7 +236,7 @@ void DrawSkyDome(int mode)
     } else {
         return;
     }
-    XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };

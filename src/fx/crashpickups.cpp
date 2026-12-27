@@ -354,7 +354,7 @@ void CModelFx1::Update(int player)
     g_debugQuadAlpha = krModelFxAlpha;
     RwXbSetRenderState(0x3D, 0x13);
     BindDrawTexture(fx->m_texture);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();
 }

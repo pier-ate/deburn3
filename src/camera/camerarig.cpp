@@ -494,8 +494,8 @@ void CCamRig::Export(CCamOut *out)
     CamExportAlign16();
     if (m_mode == 0 || m_mode == 1)
         Refresh();
-    Prepare(out->m_40->m_74);
-    out->m_10 = m_fov;
+    Prepare(out->m_lens->m_aspect);
+    out->m_fov = m_fov;
     out->Pose().FromMatrix(m_mat);
 }
 #pragma inline_depth(0)
@@ -508,7 +508,7 @@ bool CB3BehaviourCluster::Prepare(CCamOut *out)
     CMatrix *m = &m_rig.m_mat;
     GetQuatOf(out->quat, *m);
     out->pos.v = m->row[3].v;
-    out->m_10 = m_rig.m_fov;
+    out->m_fov = m_rig.m_fov;
     if (m_rig.m_mode == 0) {
         m_glideVelocity.v = _mm_setzero_ps();
         CVec4 d;
@@ -521,7 +521,7 @@ bool CB3BehaviourCluster::Prepare(CCamOut *out)
         float dist;
         _mm_store_ss(&dist, len);
         m_hasGoal = false;
-        m_moved = Place((CCamPath *)out, (int)out->m_40, dist, m_rig.m_stream);
+        m_moved = Place((CCamPath *)out, (int)out->m_lens, dist, m_rig.m_stream);
     }
     return true;
 }
@@ -617,7 +617,7 @@ void CB3BehaviourCluster::Update(CCamOut *out, float dt)
     t.v = _mm_sqrt_ss(t.v);
     float dist;
     _mm_store_ss(&dist, t.v);
-    m_moved = Place((CCamPath *)out, (int)out->m_40, dist, m_rig.m_stream);
+    m_moved = Place((CCamPath *)out, (int)out->m_lens, dist, m_rig.m_stream);
     if (m_moved && m_rig.m_mode == 3) {
         CVec4 pos;
         pos.v = out->pos.v;

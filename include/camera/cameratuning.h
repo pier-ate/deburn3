@@ -140,13 +140,13 @@ bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 struct CCamLens
 {
     char  pad00[0x6C];
-    float m_6c;                 // +0x6C field of view (degrees)
+    float m_fov;                // +0x6C field of view (degrees)
     float m_70;                 // +0x70
-    float m_74;                 // +0x74
+    float m_aspect;             // +0x74 of the picture
     char  pad78[0x84 - 0x78];
-    float m_84;                 // +0x84 distance
+    float m_nearDistance;       // +0x84 of the near plane
 };
-typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_84) == 0x84 ? 1 : -1];
+typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_nearDistance) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
 // What 0x1633F0 works on: camera rails ("key lines").

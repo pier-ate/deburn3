@@ -308,7 +308,7 @@ void SetBlurConstants(const CMatrix *view)
     viewMatrix[8] = view->row[2].x;  viewMatrix[9] = view->row[2].y;  viewMatrix[10] = view->row[2].z; viewMatrix[11] = 0.0f;
     viewMatrix[12] = view->row[3].x; viewMatrix[13] = view->row[3].y; viewMatrix[14] = view->row[3].z; viewMatrix[15] = 1.0f;
     XGMATRIX viewProduct;
-    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)g_graphicsManager.m_shadowMatrix);
+    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)viewMatrix, (const XGMATRIX *)viewMatrix);
     XGMatrixTranspose(&viewProduct, &viewProduct);
     D3DDevice_SetVertexShaderConstant4(0x70, &viewProduct);

@@ -12,12 +12,12 @@ struct CCamLens;                // camera/cameratuning.h
 struct __declspec(align(16)) CCamOut
 {
     char        pad00[0x10];
-    float       m_10;            // +0x10 field of view (degrees)
+    float       m_fov;            // +0x10 field of view (degrees)
     float       m_14;           // +0x14
     char        pad18[0x20 - 0x18];
     CVec4       quat;           // +0x20
     CVec4       pos;            // +0x30
-    CCamLens   *m_40;           // +0x40 the view it is for: Place keeps its corners out of the scenery
+    CCamLens   *m_lens;           // +0x40 the view it is for: Place keeps its corners out of the scenery
     int         m_44;           // +0x44
     int         m_48;           // +0x48
     bool        m_4c;           // +0x4C

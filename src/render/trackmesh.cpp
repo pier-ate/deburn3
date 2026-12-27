@@ -105,7 +105,7 @@ void Render_Begin()
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     RwXbSetStageState(0, 5, 2);
-    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     D3DDevice_SetVertexShaderConstant1(0x61, &negCol);
     D3DDevice_SetVertexShaderConstant1(0x60, &lightB);
 }

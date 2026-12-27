@@ -136,7 +136,7 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
     if (m_startStill == 0) {
         m_moveMode = 3;
         Setup(out);
-        out->m_10 = 90.0f;
+        out->m_fov = 90.0f;
     } else {
         m_moveMode = 0;
     }
@@ -376,11 +376,11 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
         }
     }
     if (zoomB != 0.0f) {
-        out->m_10 = out->m_10 - zoomB;
-        if (out->m_10 < krDebugCamFovMin)
-            out->m_10 = krDebugCamFovMin;
-        else if (out->m_10 > krDebugCamFovMax)
-            out->m_10 = krDebugCamFovMax;
+        out->m_fov = out->m_fov - zoomB;
+        if (out->m_fov < krDebugCamFovMin)
+            out->m_fov = krDebugCamFovMin;
+        else if (out->m_fov > krDebugCamFovMax)
+            out->m_fov = krDebugCamFovMax;
     }
     cur.Orthonormalise();
     out->Pose().FromMatrix(cur);

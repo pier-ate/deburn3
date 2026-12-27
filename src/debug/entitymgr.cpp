@@ -743,7 +743,7 @@ void DrawDebugTriBuffer(CB3World *mgr)
         RwXbSetRenderState(0x93, 0);
         RwXbSetRenderState(0x40, 0);
         int n = buffer->vertCount;
-        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);   // 0x34F8F0 (reg=ECX, data=EDX)
+        D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);   // 0x34F8F0 (reg=ECX, data=EDX)
         RwXbDrawWithState(5, n, (int)buffer->vertices, 0x20);
         ResetAlphaBlend();
     }

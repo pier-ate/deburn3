@@ -701,7 +701,7 @@ void CCarViewer::Render()
             }
             BeginDebugDraw();
             SetDebugUntextured();
-            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_shadowConst);
+            D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
             RwXbDrawWithState(2, 0x78, (int)arrows, 0x20);
             ResetAlphaBlend();
         }

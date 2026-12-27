@@ -156,11 +156,11 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
 static __forceinline void CopyPose(char *rec, const CCamOut *src)
 {
     CCamOut *d = (CCamOut *)rec;
-    d->m_10 = src->m_10;
+    d->m_fov = src->m_fov;
     d->m_14 = src->m_14;
     d->quat = src->quat;
     d->pos = src->pos;
-    d->m_40 = src->m_40;
+    d->m_lens = src->m_lens;
     d->m_44 = src->m_44;
     d->m_48 = src->m_48;
     d->m_4c = src->m_4c;
@@ -261,7 +261,7 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             out->quat = rec60->quat;
             out->pos = rec60->pos;
         }
-        out->m_10 = rec60->m_10;
+        out->m_fov = rec60->m_fov;
         OwnerOf(this)->m_flags |= 1ui64 << toState;
         OwnerOf(this)->LeaveSubState(10);
         OwnerOf(this)->m_states[fromState]->m_posed = false;
@@ -289,8 +289,8 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
     else
         out->pos = LerpCall(rec10->pos, rec60->pos, s);
     out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
-    float from = rec10->m_10;   // must be read only once
-    out->m_10 = (rec60->m_10 - from) * s + from;
+    float from = rec10->m_fov;   // must be read only once
+    out->m_fov = (rec60->m_fov - from) * s + from;
 }
 #undef rec10
 #undef rec60

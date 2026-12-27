@@ -912,7 +912,7 @@ void CTrackAudio::Update()
             boostEmpty = true;
         }
         const CQuat &cameraQuat = *(const CQuat *)((char *)&g_game + 0x28BF0 + playerIdx * 0xC50);
-        m_listenerMatrix[playerIdx] =MakeListenerMatrix(cameraQuat, *(const CVec4 *)((const char *)&cameraQuat + 0x10));
+        m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)((const char *)&cameraQuat + 0x10));
     }
     m_clockNotNormal = g_clockState != 1;
     UpdateHornLoop();
@@ -1108,7 +1108,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         return;
     if (m_trafficHitCooldown)
         return;
-    float cueTime = ((CCueCar *)car)->m_194;
+    float cueTime = ((CCueCar *)car)->m_hitStrength;
     if (m_trafficWorldHit.min > cueTime)
         return;
     CVec4 carPos = car->m_matrix->row[3];
@@ -1585,9 +1585,9 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
             if (!carB->m_2BA)
-                PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_194);
+                PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_194);
+                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }
@@ -1607,9 +1607,9 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
             if (!carB->m_2BA)
-                PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_194);
+                PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_194);
+                CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }

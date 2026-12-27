@@ -54,7 +54,7 @@ bool CB3BehaviourKeyFrame::Prepare(CCamOut *out)
     }
     float fov = (float)m_place->m_fovByte * 120.0f;
     fov *= (1.0f / 255.0f);
-    out->m_10 = fov;
+    out->m_fov = fov;
     CVec4 *quatOut = &out->quat;
     GetQuatOf(*quatOut, world);
     quatOut[1] = world.row[3];
@@ -92,7 +92,7 @@ void CB3BehaviourKeyFrame::Update(CCamOut *out, int unused)
     }
     float fov = (float)m_place->m_fovByte * 120.0f;
     fov *= (1.0f / 255.0f);
-    out->m_10 = fov;
+    out->m_fov = fov;
     CVec4 *pose = &out->quat;
     GetQuatOf(*pose, m);
     pose[1] = m.row[3];

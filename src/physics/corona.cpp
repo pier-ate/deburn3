@@ -2174,13 +2174,13 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                 case 7: {
                     unsigned char state = *(unsigned char *)&car->m_2BA;
                     if (state == 0) {               // steady contact: the sound only (0x183B08)
-                        g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_194);
+                        g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_hitStrength);
                         break;
                     }
                     if (state == 2)
-                        g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_194);
+                        g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_hitStrength);
                     else
-                        g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+                        g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_hitStrength);
                     FxScrapeSparks(fx, (SCarBody *)car);
                     break;
                 }
@@ -2319,7 +2319,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
             break;
         case 7:
             FxImpactBody((SFxImpCar *)pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, 8);
-            HitCarSound(s->m_car, s->m_car->m_194);
+            HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
         default:
             break;

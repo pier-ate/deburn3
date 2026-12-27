@@ -118,7 +118,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     q[1] = b.row[3];
     GetQuatOf(*q, b);
     q[1] = b.row[3];
-    out->m_10 = g_camMountFov;
+    out->m_fov = g_camMountFov;
     return true;
 }
 
@@ -216,7 +216,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     b = r3;
     float z = racer->m_11ac - 1.0f;
     float fov = (1.0f - z * z) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
-    out->m_10 = fov;
+    out->m_fov = fov;
     float halfFov = fov * 0.5f;         // must stay a statement of its own, or the compiler joins the two factors
     float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_load1_ps(&pull)));   // ONLY-MATCHING: pull through its address
@@ -233,8 +233,8 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
         CMatrix m2 = m;
         CVec4 ahead;
         ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);
-        // `out` itself is the path (its pose is at +0x20), out->m_40 the lens.
-        PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_40, racer->m_27d0);
+        // `out` itself is the path (its pose is at +0x20), out->m_lens the lens.
+        PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_lens, racer->m_27d0);
     }
 }
 

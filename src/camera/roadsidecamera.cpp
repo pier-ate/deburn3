@@ -167,7 +167,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         look.row[3].y = look.row[3].y + krShotEye;
         look = CamLookAt(&look, &d, &g_camUp);
         out->Pose().FromMatrix(look);
-        out->m_10 = kShotFovAhead;
+        out->m_fov = kShotFovAhead;
         break;
     }
     case 0: {
@@ -215,7 +215,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     }
     if (m_20 == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
         // Mode 0: aim the roadside shot at the racer (the Update steps without the pitch fallback).
-        out->m_10 = kShotFovRoadside;
+        out->m_fov = kShotFovRoadside;
         CMatrix a;
         a.row[0].v = g_vecX.v;
         a.row[1].v = g_vecY.v;
@@ -233,9 +233,9 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
         float pn = 0.0f - ASinDeg(s);
-        float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-        // ONLY-MATCHING: volatile, so that the limit is loaded before m_10
-        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
+        float step = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
+        // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
+        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
         if (Abs(pn) > step)
             pn = pn - UnitSignF(pn) * step;
         else
@@ -266,7 +266,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         a.row[3].v = saved.v;
         a.Orthonormalise();
         out->Pose().FromMatrix(a);
-        Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
+        Place((CCamPath *)out, (int)out->m_lens, 5.0f, m_14);
     }
     return true;
 }
@@ -275,7 +275,7 @@ struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 posit
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
-// pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
+// pitch toward the racer are capped by steps scaled by out->m_fov, the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
 void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {
@@ -295,9 +295,9 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
     float pn = 0.0f - ASinDeg(s);
-    float step = out->m_10 / out->m_40->m_74;
+    float step = out->m_fov / out->m_lens->m_aspect;
     step *= g_camAimStep;       // must stay a statement of its own
-    float lim = out->m_10 * g_camAimLimit;
+    float lim = out->m_fov * g_camAimLimit;
     if (Abs(yaw) > lim)
         yaw = yaw - UnitSignF(yaw) * lim;
     else
@@ -313,12 +313,12 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     CVec4 d4;
     d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
     CVec4 q;
-    q.z = FovFromDist(d4.Length()) - out->m_10;
+    q.z = FovFromDist(d4.Length()) - out->m_fov;
     q.x = pn;
     q.y = yaw;
     CVec4 ang;
     ang.v = q.v;
-    out->m_10 = out->m_10 + ang.z;
+    out->m_fov = out->m_fov + ang.z;
     CVec4 saved;
     saved.v = a.row[3].v;
     a.row[3].v = _mm_setzero_ps();
