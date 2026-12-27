@@ -23,7 +23,7 @@ struct CEventText
 {
     int title;
     int subtitle;
-    int pad;
+    int listText;                       // in the World Tour map's list
 };
 
 // Per-track record copied out whole by GetTrackInfo (40 bytes; contents unknown).

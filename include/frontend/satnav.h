@@ -9,7 +9,12 @@
 #include "assets/vehicledb.h"
 #include "core/vec2.h"
 #include "core/vec4.h"
+#include "cg1/uilist.h"                 // SUiItemList
+struct CGt2dFrame;
 struct CFeSprite;
+struct CFeSpriteDef;
+struct CFeSpriteSetup;
+struct CFeFlashSprite;
 
 // The id of a career event; a group entry (a cup) stands for its first event.
 inline CgsID EventFirstId(int event)
@@ -19,6 +24,28 @@ inline CgsID EventFirstId(int event)
         id = g_eventGroups[id][0];
     return id;
 }
+
+struct CFeSpritePair { struct CFeSprite *a, *b; };
+
+// The two slide-out panels beside a location or an event. The direction is 0 or 1, -1 = by the side of the screen.
+struct CPickSlot                        // the name
+{
+    struct CFeSpriteDef *spr0;          // +0x00 panel
+    struct CFeSpriteDef *spr1;          // +0x04 name
+    struct CFeSpriteDef *spr2;          // +0x08 second line
+    signed char reverse;                // +0x0C 1 = to the left of its point, -1 = by the side of the screen
+};
+struct CPickCountSlot                   // "won / unlocked", or the car to win
+{
+    struct CFeSpriteDef *icon;          // +0x00
+    struct CFeSpriteDef *panel;         // +0x04
+    struct CFeSpriteDef *won;           // +0x08
+    struct CFeSpriteDef *unlocked;      // +0x0C
+    unsigned short wonText[4];          // +0x10
+    unsigned short unlockedText[4];     // +0x18
+    char  pad20[2];
+    signed char reverse;                // +0x22
+};
 
 // The map with its list of entries.
 class CB3SatNavComponent : public CFeWidget
@@ -66,35 +93,51 @@ public:
     void  UpdateTrackOutline(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
 
-    // Fields past the named ones, reached by offset.
-    struct CFeSprite *&ArrowUp()    { return *(struct CFeSprite **)((char *)this + 0x220); }
-    struct CFeSprite *&ArrowDown()  { return *(struct CFeSprite **)((char *)this + 0x224); }
-    unsigned short &Count()         { return *(unsigned short *)((char *)this + 0x252); }
-    struct CFeFlashSprite *&Spr(int i)  { return ((struct CFeFlashSprite **)((char *)this + 0x18C))[i]; }
-    struct CFeFlashSprite *&Flash()     { return *(struct CFeFlashSprite **)((char *)this + 0x1BC); }
-    int  &SprParent()               { return *(int *)((char *)this + 0x228); }
-    bool &Flag8E8()                 { return *(bool *)((char *)this + 0x8E8); }
-    float &Clock()                  { return *(float *)((char *)this + 0x9B0); }
-    int  &Status(int i)             { return ((int *)((char *)this + 0x2A4))[i]; }
-    struct CFeSpriteSetup *&Bar()   { return *(struct CFeSpriteSetup **)((char *)this + 0x248); }
-    int  &Active()                  { return *(int *)((char *)this + 0x24C); }
-    int  &Field700()                { return *(int *)((char *)this + 0x700); }
-    char *EntryRaw(int i)           { return (char *)this + 0xA4 + i * 0x10; }   // 0x10-byte entries, first dword = a pointer to the entry's rect
-    int  &Scroll()                  { return *(int *)((char *)this + 0x9B8); }
-    int  &ScrollMax()               { return *(int *)((char *)this + 0x9BC); }
-    int  &ScrollFocus()             { return *(int *)((char *)this + 0x9B4); }
-    int  &ScrollTrail(int i)        { return ((int *)((char *)this + 0x9C0))[i]; }
-
-    struct Entry                        // 0x10 bytes
+    struct Entry
     {
-        int  index;                     // event or vehicle index, -1 = none
-        char pad04[0xC];
+        struct CFeSpriteDef *label;     // +0x00
+        struct CFeSpriteDef *icon;      // +0x04
+        struct CFeSpriteDef *badge;     // +0x08
+        int  index;                     // +0x0C event or vehicle index, -1 = none
     };
 
-    char   m_0c[0xB0 - 0x0C];
-    Entry  m_entries[26];               // +0x0B0
+    char   m_0c[4];
+    CVec2  m_mapScale;                  // +0x010 scale of the whole map
+    CVec2  m_zoomScale;                 // +0x018 scale and
+    CVec2  m_zoomOffset;                // +0x020 offset of the map with the location's box filling the view
+    CVec2  m_cursor;                    // +0x028 where the cursor's lines cross
+    CFeSpritePair m_cursorLines[2];     // +0x030
+    CPickSlot  m_nameSlots[4];          // +0x040 only the first is used
+    CPickCountSlot m_countSlot;         // +0x080
+    Entry  m_entries[12];               // +0x0A4
+    struct CFeSprite *m_mapTiles[6];    // +0x164 two rows of three
+    struct CFeSpriteDef *m_barShade;    // +0x17C shade above
+    struct CFeSpriteDef *m_titleBar;    // +0x180 the bar at the bottom
+    char   m_184[4];
+    struct CFeSpriteDef *m_grid;        // +0x188
+    struct CFeFlashSprite *m_icons[12]; // +0x18C one per location
+    struct CFeFlashSprite *m_flash;     // +0x1BC copy of the selected location's icon
+    struct CFeSpriteDef *m_newLabels[12];   // +0x1C0 "NEW" beside an icon
+    struct CFeFlashSprite *m_trackSprites[5];   // +0x1F0 at m_trackPoints
+    struct CFeSprite *m_introFront[2];  // +0x204
+    struct CFeSprite *m_introBack[2];   // +0x20C
+    struct CFeSpriteDef *m_box;         // +0x214 the location's box
+    struct CFeSprite *m_introQuad;      // +0x218 ends the 3D view
+    int    m_introPhase;                // +0x21C
+    struct CFeSprite *m_upArrow;        // +0x220
+    struct CFeSprite *m_downArrow;      // +0x224
+    CGt2dFrame *m_root;                 // +0x228 node of the map
+    struct SUiPanel *m_outline;         // +0x22C the track's outline
+    struct CFeSpriteDef *m_edgeShade;   // +0x230
+    struct CFeSpriteDef *m_edgeLine;    // +0x234
+    struct CFeSpriteDef *m_listImage;   // +0x238
+    struct CFeSpriteDef *m_listGrid;    // +0x23C
+    struct CFeSpriteDef *m_titlePanel;  // +0x240
+    struct CFeSpriteDef *m_titleText;   // +0x244
+    struct CFeSpriteSetup *m_selectBar; // +0x248
+    CGt2dFrame *m_listNode;             // +0x24C node of the list, null = closed
     unsigned short m_sel;               // +0x250
-    char   m_252[2];
+    unsigned short m_count;             // +0x252 entries in the list
     int    m_region;                    // +0x254
     int    m_258;
     int    m_index;                     // +0x25C current event / vehicle
@@ -105,29 +148,50 @@ public:
     char   m_277;
     int    m_last;                      // +0x278
     int    m_pos;                       // +0x27C
-    char   m_280[0x57C - 0x280];
+    char   m_280[0x28C - 0x280];
+    float  m_blinkTime;                 // +0x28C
+    bool   m_outlineChanged;            // +0x290
+    char   m_291[3];
+    SUiItemList m_outlineList;          // +0x294
+    int    m_status[13];                // +0x2A4 per location
+    CVec2  m_trackPoints[5];            // +0x2D8 a CTrackInfo
+    int    m_shownEvent;                // +0x300 -1 = none
+    int    m_locationEntries[12][12];   // +0x304 per location
+    int    m_kindCounts[14];            // +0x544 events listed, per kind
     int    m_ids[3][0x1C];              // +0x57C per region
-    char   m_6cc[0x710 - 0x6CC];
-    float  m_moveTime;                       // +0x710
-    char   m_714[0x8E4 - 0x714];
+    int    m_entryTexts[12];            // +0x6CC text ids
+    char   m_6fc;                       // +0x6FC only cleared
+    char   m_6fd[3];
+    int    m_nextEvent;                 // +0x700 where the search for the next entry goes on
+    float  m_stateTime;                 // +0x704
+    float  m_slotTime;                  // +0x708
+    float  m_textTime;                  // +0x70C since the entry was selected
+    float  m_moveTime;                  // +0x710
+    float  m_714;                       // only cleared
+    int    m_718;                       // only cleared
+    int    m_numUnlocked[28];           // +0x71C per location
+    int    m_numEntries[28];            // +0x78C
+    int    m_numGold[28];               // +0x7FC
+    int    m_numWithCar[28];            // +0x86C with a car still to win
+    int    m_numJunctions;              // +0x8DC
+    int    m_numLocations;              // +0x8E0
     signed char m_viewState;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
-    bool   m_shownEntry;
+    signed char m_shownEntry;           // +0x8E5 -1 = none
     bool   m_isCrashJunction;                 // +0x8E6
-    char   m_8e7[0x9F0 - 0x8E7];
-};
-// A slide slot of the picker (this+0x40 and this+0x80, 0x10 bytes each): two sprite pointers, the
-// state word and the direction flag.
-struct CPickSlot
-{
-    struct CFeSpriteDef *spr0;          // +0x00
-    struct CFeSpriteDef *spr1;          // +0x04
-    int   m_08;                         // +0x08
-    bool  reverse;                      // +0x0C
+    bool   m_listBuilt;                 // +0x8E7
+    bool   m_fadeIcons;                 // +0x8E8
+    bool   m_showCount;                 // +0x8E9 m_countText is shown, not m_slotText
+    const unsigned short *m_slotText;   // +0x8EC
+    unsigned short m_newText[0x20];     // +0x8F0
+    unsigned short m_countText[0x40];   // +0x930
+    float  m_clock;                     // +0x9B0
+    int    m_nextJunction;              // +0x9B4 where the search for the next junction goes on
+    int    m_scroll;                    // +0x9B8
+    int    m_scrollMax;                 // +0x9BC
+    int    m_scrollTrail[12];           // +0x9C0 the junctions listed
 };
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.
-struct CFeSprite;
-struct CFeSpritePair { struct CFeSprite *a, *b; };
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pair EAX, alpha XMM0)
 
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
