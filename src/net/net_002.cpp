@@ -1,6 +1,4 @@
-// A front-end panel sprite (config/tu_split.csv tu 345, 0xFA780-0xFAD30). Filed under net/ by the
-// split, but it is front-end 2D code (see include/net/fesprites.h). 0xFA840 (the draw callback)
-// is decompiled below.
+// A sprite of the front end: a panel with a coloured strip and an end cap. (Not network code.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +25,7 @@
 #include "frontend/feview.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-// The file's own constants, in the game's order (row 340 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 #include "render/texrect.h"
 const float krPanelBorder      = 2.0f;                                  // no reader found
 const float krPanelTextureSize = 32.0f;
@@ -48,8 +46,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = DrawFePanel;
 }
 
-// Colour tables the panel multiplies the sprite colour by (placeholder names).
-// 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
+// 0x1C7EC0: draws a shape with one colour per corner.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
 static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a) * krPanelMiddle; }
@@ -57,10 +54,8 @@ static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a
 // The strip's vertex colours are built at the start of the same scratch memory as the corners.
 #define g_2dColours ((CVec4 *)g_2dCorners)
 
-// m64x (88 -> MATCH, plain C++; two changes, each worse alone, 118 and about 88): q[4] / q[5] through CVec2::Set (its by-value parameters are
-// the values that stay in registers up to the midpoints; y is evaluated first), and corner 18 and the colours written straight into the scratch
-// array: through a pointer or reference local fewer of its components have a symbol before q[0].y, and the first midpoint's y sum turns (opsort).
-// About 100 forms before that only moved the field stores around (i4s, k2s, m5c, m8h, m10h, m17s).
+// (Must stay: q[4] and q[5] are set with CVec2::Set; corner 18 and the colours are written straight into the scratch array,
+// not through a pointer or a reference.)
 // FUNCTION: 0x000fa840 ?DrawFePanel@@
 // Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)

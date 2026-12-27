@@ -1,5 +1,4 @@
-// app_r024. Part of app_003.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The empty function.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

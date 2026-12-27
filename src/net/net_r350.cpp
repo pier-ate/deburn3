@@ -1,5 +1,4 @@
-// net_r350: the game's source file of row 350 of config/xcu/header_profiles.csv. Part of net_010.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Clearing the messages of the online session and of its players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -20,9 +19,8 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000fbf50
-// m7c 15 -> 0: messages 0 and 1 written out with a block border after message 0's first two stores. i7s 42 -> 15: the others
-// are reset in two loops that VC unrolls (2..9 and 10..19). Without the border no form of about 1,500 did better than 2
-// (all ten stores volatile): the constant stores of one long run are sorted by the scheduler, zeros first.
+// Puts all messages of the players and the session into the state "nothing sent, nothing received".
+// ONLY-MATCHING: messages 0 and 1 written out, a block border in message 0, and two loops (2..9 and 10..19) for the rest.
 void CNetSession::ResetMessages()
 {
     m_active = false;
@@ -31,8 +29,6 @@ void CNetSession::ResetMessages()
         if (m_players[i])
             m_players[i]->ResetMessages();
     }
-    // The first two messages are written out: the game writes both `dest` and both `stamp` fields after everything else.
-    // m7c: the block border keeps the zero bytes of message 1 from moving in front of message 0's -1 stores (15 without it).
     CNetMsgHeader &m0 = m_sessionMsgs[0];
     CNetMsgHeader &m1 = m_sessionMsgs[1];
     m0.flags = 0;

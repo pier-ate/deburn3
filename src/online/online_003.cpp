@@ -1,5 +1,4 @@
-// Online stats record keys (config/tu_split.csv tu 277, 0xB4770-0xB4930): the stats screen's
-// start function. Placeholder names.
+// The start of the online statistics screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,7 +35,7 @@
 #include "core/textbank.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 275 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krStatsTextHeight = 32.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -60,7 +59,7 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
 }
 
 // The caption arm (mode and a10 false) of C_vt_003AB550::BuildText and ShowTextPanel (frontend/textpanel.h): a line of
-// text over a panel sprite. The two levels each read the texture id: that puts it in a stack slot, as in the game.
+// text over a panel sprite. Each of the two functions must read the texture id itself.
 static __forceinline void BuildCaption(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
                                        const unsigned short *text, float height)
 {
@@ -85,8 +84,6 @@ static __forceinline void ShowCaptionPanel(C_vt_003AB550 *w, int flags, const CV
 }
 
 // FUNCTION: 0x000b4770
-// (i9s 36 -> MATCH, also in the whole-program link: the text and its panel are the caption arm of the inline ShowTextPanel,
-// text sprite re-read from its member for the scale; the last 8 were the driver's Alloc stand-in, now the real body)
 // Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
@@ -113,6 +110,6 @@ bool __stdcall FeStatsScreenStart(void *screen)
     return true;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 CVec2 g_fe_4A3140(0.0f, 0.0f);                           // 0x004A3140
 // ==== end of data ====

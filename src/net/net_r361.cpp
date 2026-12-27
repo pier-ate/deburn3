@@ -1,5 +1,4 @@
-// net_r361: the game's source file of row 361 of config/xcu/header_profiles.csv. Part of net_020.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Starting the voice chat of an online game.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -1,5 +1,4 @@
-// net_r341: the game's source file of row 341 of config/xcu/header_profiles.csv. Part of net_002.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The end of a front-end view. (Not network code.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,10 +28,9 @@ CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 
 
 // FUNCTION: 0x000fac70
-// esc160: the entry push ebx needs an aligned entry: FeViewPassA/B are NEED (ALIGN_NEED in their stand-ins) and
-// the address is taken in aligned code (ALIGN_TAKE in the driver), as CB3SatNavComponent does in the game.
-// m10l (whole-program link 20 -> 0): the entry push also depends on how Func_DDCF0 takes the address: inside one
-// inline helper that calls four CVec2 inlines (FeEndViewQuad, src/frontend/widgets/C_vt_003AB4D0.cpp).
+// Closes the view that is open: draws what is still waiting, hands over the view's bounds, lets the view go and shows the
+// picture. (This function's code also depends on FeEndViewQuad in frontend/widgets/C_vt_003AB4D0.cpp, which takes its
+// address for Func_DDCF0.)
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;

@@ -1,5 +1,4 @@
-// net_r348: the game's source file of row 348 of config/xcu/header_profiles.csv. Part of net_009.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The distance between two 16-bit time stamps, and a player's network address with its text.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

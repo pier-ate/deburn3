@@ -1,6 +1,5 @@
-// audio_r580: the game's source file of row 580 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// (q37x) All code reads this file's copy of the header's 10 (0x003A7F34): its name for the other files.
+// The list of loaded sound banks (CSoundBankList) and the slots in audio memory they are loaded into (CBankSlots).
+// All code reads this file's copy of the header's 10 (0x003A7F34): its name for the other files.
 #define krTen g_k3A7F34
 extern const float g_k3A7F34;
 #include "core/consts/barrier.h"
@@ -33,7 +32,7 @@ extern const float g_k3A7F34;
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
-// The file's own constants, in the game's order (row 580 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 extern const float g_k3A7F38 = 0.375f;                   // 0x003A7F38
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -88,8 +87,6 @@ bool CBankSlots::Layout(int base)
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
 
 // FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z
-// esc78: BankRead declares name before slot; with (slot, owner, name, ..) the two zero register args
-// were set up name (EDI) first, the game sets slot (ECX) first (R9: right to left in declaration order).
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {
     SBankListRaw *list = (SBankListRaw *)this;
@@ -183,9 +180,7 @@ void CSoundBankList::Unload(void *bank)
 }
 
 // FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z
-// esc87: the bank is a typed sub-object pointer taken first and the flag is read THROUGH it (`b->loaded`):
-// that gives the game's bank=EAX (lea above the je) and flag=CL. `node->loaded` + `node->bank` (array
-// decay) put the flag in AL and the bank lea in ECX after the branch.
+// The pointer to the bank must be taken first and `loaded` read through it.
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);

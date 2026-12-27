@@ -1,7 +1,7 @@
-// Network player record (vtable 0x003AC6E8, 8 live instances at g_netSession+0x9A60, 0x4DB0 bytes)
-// and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
-// small functions are decompiled here so far. Names are placeholders.
-#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+// A player of an online game (vtable 0x003AC6E8, 8 of them at g_netSession+0x9A60, 0x4DB0 bytes each): packing the car's pose
+// into messages, unpacking those of the others and blending their cars towards the received poses, so that they
+// move smoothly although messages come seldom and late.
+#define OWN_g_localSlotA            // this file defines g_localSlotA
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,12 +56,12 @@
 #include "debug/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
-// The file's own constants, in the game's order (row 359 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 extern const unsigned char kPositionBits[4] = { 16, 16, 16, 0 };  // 0x0039A5D0 bits per axis (a guess: no reader found)
 extern const unsigned char kVelocityBits[4] = { 8, 8, 8, 0 };     // 0x0039A5D4
 extern const unsigned char kSpinBits[4]     = { 8, 8, 8, 0 };     // 0x0039A5D8
 
-const float krNetSteps = 255.0f / (2.0f * krPi);                        // (q18x: krTwoPi is not in this file's run) 0x005A3900 40.5845 angle to the byte of a packed pose
+const float krNetSteps = 255.0f / (2.0f * krPi);                        // 0x005A3900 40.5845 angle to the byte of a packed pose
 const float krByteStep = 1.0f / krNetSteps;                             // 0x005A3964 0.0246399 and back
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
@@ -83,7 +83,7 @@ struct SObjD0
 };
 
 // The race snapshot's header (0x60 bytes), carried by message 0x12.
-#include "game/snapshotin.h"                    // k2x: g_snapshotIn.header (0x004D5144)
+#include "game/snapshotin.h"                    // g_snapshotIn.header (0x004D5144)
 
 #define NET_PLAYER_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
 #define NET_MSG_AT_P(p, off) ((CNetMsgHeader *)((char *)(p) + (off)))
@@ -113,9 +113,7 @@ void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
 void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
 
 // FUNCTION: 0x000ff090
-// Componentwise absolute value (result slot in EAX, the vector pushed).
-// HAND-ASM: 0xFF09A stores the mask to [esp+0xC] and reloads the pointer `mov esi,[ebp+8]` for
-// `andps xmm0,[esi]`; VC 7.1 _mm_and_ps loads both operands into registers (esc18 t1.cpp f_absv).
+// Componentwise absolute value. Written in assembler because the intrinsic gives other code.
 CVec4 AbsVec(const CVec4 &a)
 {
 #if defined(_M_IX86)
@@ -137,11 +135,8 @@ CVec4 AbsVec(const CVec4 &a)
 }
 
 // FUNCTION: 0x000ff0e0
-// Dot product of two unit vectors, clamped to [-1, 1] (a = EAX, b = ECX, result in XMM0).
-// match_m36: declared (b, a) so the EAX operand is set up first at the call sites (ClampedDotR in trackaudio.h).
-// g16: `extern inline` (COMDAT, esc514): SignedAngleAbout 0x10C3B0 spills its two normalised vectors to the stack
-// across this call and reloads them (0x10C42F / 0x10C489), where a plain function let the whole-program link keep
-// them in XMM3 / XMM4 (47 -> MATCH there; AngleBetween 0xFF160 and the other three callers unchanged).
+// Dot product of two unit vectors, clamped to [-1, 1].
+// ONLY-MATCHING: the order (b, a) and `extern inline`, on which the code of the callers depends.
 extern inline __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
     return ClampF(b.Dot(a), -1.0f, 1.0f);
@@ -165,9 +160,8 @@ static inline float NormaliseFastInline(CVec4 &vec)
 }
 
 // FUNCTION: 0x000ff160 AngleBetween
-// Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0). A header inline
-// (include/core/anglebetween.h), out of line in every caller: a COMDAT, so the callers assume it clobbers
-// every XMM register (esc227: 0x17AEC0, 0x125D70; moved into the header by esc229).
+// Angle in degrees between two vectors. Must stay an inline function of a header (core/anglebetween.h) that every caller
+// calls.
 HEADER_INLINE(float AngleBetween(const CVec4 *a, const CVec4 *b))
 
 // Spherical blend of two matrices by t (angle optionally returned); result by value (hidden slot
@@ -180,16 +174,14 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 
 #pragma inline_depth(0)
 // FUNCTION: 0x000ff270
-// Whole function under inline_depth(0) with spelled-out cross products in the degenerate cases.
-// Orthonormalises the rotation rows of the matrix in ESI. The rows are normalised first; a row of
+// Orthonormalises the rotation rows of the matrix. The rows are normalised first; a row of
 // zero length is rebuilt as a cross product of the other two; otherwise the two rows least
 // aligned (smallest |dot|) with the third are rebuilt from the cross products.
-// esc564: a CMatrix member (core/matrix.h), as esc562 found from its caller 0x160080.
+// The inline_depth(0) around it and the cross products written out must stay.
 void CMatrix::Orthonormalise()
 {
-    // esc246 (ddc): the two lengths live in d.x/d.y (the game's [esp+0x10]/[esp+0x14] slots, reused for the
-    // dots), the row pointers taken after each previous NormaliseLength, `0.0f < l` compares, and the
-    // 3-way pick as plain nested if/else (no early returns or goto).
+    // Must stay: `d` first holds the lengths and later the dot products, each row pointer is taken behind the
+    // NormaliseLength before it, the tests read `0.0f < l`, and the choice is made with nested if/else.
     CVec4 *r0 = &row[0];
     CVec4 d;
     d.x = r0->NormaliseLength();
@@ -280,10 +272,8 @@ void MatrixToQuatAxis(CVec4 *out, const float *m)
     out->NormaliseLength();
 }
 
-// i1n: the parameter order (m, axis, angle, pos) is read from MatrixSlerp's argument set-up.
 // FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCMatrix@@PAUCVec4@@PAM1@Z
-// Axis, angle (degrees) and translation of a matrix (axis = EAX, angle on the stack, pos = EDI,
-// m = ESI): the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
+// Axis, angle (degrees) and translation of a matrix: the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
 // a near-zero angle with a negative trace falls back to MatrixToQuatAxis. The translation is
 // re-expressed in the basis (I - m) with its origin row, normalised like NormaliseLook.
 void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
@@ -299,7 +289,7 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
         *axis = v * (1.0f / len);
     } else
         axis->v = _mm_setzero_ps();
-    *angle = ATan2(len, trace) * 57.2957764f;   // esc62: the game's 0x42652EE0 (0x3B1C28); RAD_TO_DEG is ...EE1
+    *angle = ATan2(len, trace) * 57.2957764f;   // the last bit differs from RAD_TO_DEG (0x3B1C28)
     if (len <= g_k3A7ED8) {
         if (len <= g_k3A7ED8 && trace <= 0.0f)
             MatrixToQuatAxis(axis, (const float *)m);
@@ -319,16 +309,14 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
     *pos += t.row[2] * m->row[3].z;
 }
 
-// ---- 0xFF830 ----
-// The game calls CVec4::operator*=, Normalise, CMatrix::operator* and Rotation out of line here.
+// ONLY-MATCHING: the game calls the small vector and matrix functions here instead of expanding them.
 #pragma inline_depth(0)
 // FUNCTION: 0x000ff830 MatrixSlerp
-// i1n (119 -> 0): the slots come from one matrix built up in r on both paths, a separate `step` matrix, `rel` as a
-// reference to the product temporary, and one `aPos` declared outside the branches and used by both.
 // Blends matrix a towards b by t in [0, 1]: t <= 0 gives a, t >= 1 gives b; otherwise the relative
 // rotation (normalised a * b, as axis and angle in degrees) is scaled by t and applied to a, with
 // the translation interpolated linearly (a nearly-equal pair is interpolated row-wise and
 // renormalised instead). *angleOut receives the remaining angle in degrees.
+// Which locals are references and which are shared by the branches must stay as it is.
 CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
 {
     if (t <= 0.0f) {
@@ -391,10 +379,7 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         r.row[3].x = 0.0f;
         r.row[3].y = 0.0f;
         r.row[3].z = 0.0f;
-        // The game copies the Rotation result into rot through the returned pointer (EAX):
-        // CMatrix::operator= inlined. Under this inline_depth(0) the assignment would be a call, so
-        // the rows are copied by hand through the temporary's address (a `const CMatrix &` copy
-        // reads the slot off ESP instead; a __forceinline helper drops the copy) (esc119).
+        // Copied by hand, because under inline_depth(0) an assignment would be a call.
         CMatrix rot;
 #if defined(_M_IX86) && _MSC_VER < 1400
         const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);
@@ -520,10 +505,8 @@ inline void SMatPair::Init()
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
 // FUNCTION: 0x000ffdd0 Func_FFDD0
-// esc246: MATCH with the row-by-row copy of the slerp result into dst (ddc). sv46_09 had tried that copy
-// alone at score 9; it matched here together with this TU's other ddc bodies (0xFF270, 0x100F00).
 // Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
-// src.pos) / n, then dst = slerp(identity, dst, 1 / n). src = EDI, dst = ESI, rest on the stack.
+// src.pos) / n, then dst = slerp(identity, dst, 1 / n).
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
 {
     CMatrix m;
@@ -542,7 +525,7 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
     id.row[2].v = g_vecZ.v;
     id.row[3].v = g_vecOrigin.v;
     m = MatrixSlerp(id, *dst, 1.0f / f, 0);
-    dst->row[0] = m.row[0];             // esc246 (ddc): row by row, not *dst = m
+    dst->row[0] = m.row[0];             // must be row by row, not *dst = m
     dst->row[1] = m.row[1];
     dst->row[2] = m.row[2];
     dst->row[3] = m.row[3];
@@ -550,9 +533,8 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
-// The trailing header and counter of the snapshot state (+0x1740 / +0x1750 of the player): cleared together
-// by one inline member (f38u: that makes them ONE statement in front of the ResetBoundsAndMsg call, so the
-// call's EAX argument `lea` is set up above all eight stores, as in the game).
+// The trailing header and counter of the snapshot state (+0x1740 / +0x1750 of the player). They must be cleared together
+// by one inline member.
 struct SNetSnapTail
 {
     CNetMsgHeader m_hdr;                    // +0x00
@@ -578,12 +560,6 @@ static __forceinline void InitSnapState(SNetPlayerSnapView *v)
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@QAEXHH@Z
-// f38u 8 -> MATCH: the header at +0x1740 and the dword at +0x1750 are one sub-object cleared by an inline
-// member (SNetSnapTail::Clear). VC sets up a register argument one STATEMENT above the call: with the
-// header Reset() and the `m_1750 = 0` store as two statements the `lea eax,[esi+0x6f8]` sat between them
-// (score 8 in every earlier form: arg locals, typed views, swapped stores); as one inlined statement the
-// lea goes above all eight stores. History: esc368's Init() member on the +0x6F8 object put the lea first
-// too, but based the stores on EAX (16).
 // Constructs a player record in place (called for the eight records at session+0x9A60): clears the
 // record (owner forwarded to Reset), stores `value` at +0x1654 and puts every message header slot
 // into the "none" state.
@@ -666,7 +642,7 @@ CVec4 g_boundsMin0;                                      // 0x005a38e0
 CVec4 g_boundsMin1;                                      // 0x005a3910
 CVec4 g_boundsMax0;                                      // 0x005a3940
 // ==== end datadefs ====
-CVec4F g_netWorldMargin(50.0f, 50.0f, 50.0f, 0.0f);              // 0x0040A200 (b4x)
+CVec4F g_netWorldMargin(50.0f, 50.0f, 50.0f, 0.0f);              // 0x0040A200
 
 // A 0x14-byte message header seen field by field (the order of the stores in 0x100440).
 struct SSeqBlock
@@ -688,8 +664,7 @@ struct SSeqBlock
         g = 0xffff;
         c = false;
     }
-    // The same reset in another store order: the block at +0x6F8 in 0x100440 (its a/c take AL from the
-    // preceding memset's zero EAX). esc207: the Reset order there scores 13, this one 6.
+    // The same reset in another order, which Func_100440 must have.
     __forceinline void ResetX()
     {
         a = false;
@@ -705,8 +680,9 @@ struct SSeqBlock
 #define NET_FIELD(type, off) (*(type *)((char *)this + (off)))
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
-// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (MATCH: the 0x5E8 zero block as an explicit int loop of 0x40 stores, not memset; the memset form scheduled `mov ecx,0x40` early (score 6). Earlier levers: short -1 at +0x6EA, SMatPair::Init inline vs call, head store order)
-// Clears the player record to its idle state (called for each lobby slot and from Vfn00).
+// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@
+// Clears the player record to its idle state (called for each lobby slot and from Vfn00). The loop that zeroes 0x40 words
+// must stay a loop, not a memset.
 void CNetPlayer::Func_100440()
 {
     m_gotHello = 0;
@@ -843,7 +819,7 @@ static __forceinline void SetMsgTime(CNetMsgHeader *m, float time)
 }
 
 // FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@
-// Periodic keep-alive step (this=ESI): while the player record is live (byte +0x4B0), posts the
+// Periodic keep-alive step: while the player record is live (byte +0x4B0), posts the
 // type 0xD message on this player's slot of the clock cycle, then forwards the two pending
 // type 0xD/0xE messages' times (+0x4D7C/+0x4D84) and posts type 0xE; the last one also times the
 // round trip (+0x5D8, ms).
@@ -934,7 +910,7 @@ struct SRingEntry
 };
 
 // Wrapped 16-bit stamp order: s is newer than o (s just past the wrap while o is near the top counts as newer).
-// esc207: the branchy form with ushort params is what 0x100BB0 inlines (its param copy is the `mov cx,ax`).
+// The form with branches and unsigned short parameters must stay.
 static inline bool StampNewer(unsigned short s, unsigned short o)
 {
     if (s < 0x5555 && o > 0xaaaa)
@@ -967,12 +943,10 @@ struct SEntryRing
 
 // 0x003EBDB8 (.data, 4): lead subtracted from the clock difference.
 extern int g_netStampLead;
-// Link-only escape (p572, esc229 linkctx.py kind 2): six harnesses escape g_audioTime. /OPT:REF drops the array.
+// Only for the linker, which drops the array: the compiler must see that the address of g_audioTime is taken.
 __declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 
 // FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@
-// (esc207: SSampleRing::Add's 2nd param is unsigned short (`mov dx,[+0x95e]`), and both stamp checks are one
-// inline StampNewer(unsigned short, unsigned short) whose ushort param copy gives the game's `mov cx,ax`.)
 // Handles a pending received message (header at +0x938) for the stamp `id`: records the arrival
 // time in the sample ring, queues it in the entry ring when newer than the last one (and the
 // race allows it), otherwise passes it on to 0x1012B0, then clears the pending bit.
@@ -1064,10 +1038,8 @@ void SEntryRing::Push(const SRingEntry *e)
 }
 
 // FUNCTION: 0x00100f00
-// esc246: matched once the final lookup is written out as its own loop (ddc) instead of a second FindStamp
-// call (was 71; esc10/esc207 history: ring in EBX, StampNewer helper, `p = &m_e[j]` in the arm).
 // Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
-// then looks the stamp up again (ring EBX, stamp EDX, result EAX).
+// then looks the stamp up again.
 SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
 {
     SRingEntry *e = FindStamp(stamp);
@@ -1087,7 +1059,7 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
             j--;
         }
     }
-    SRingEntry *result = 0;             // esc246 (ddc): the second search written out, not FindStamp again
+    SRingEntry *result = 0;             // the second search must be written out, not FindStamp again
     for (int i = 0; i < m_count; i++) {
         if (m_e[i].m_stamp == ref) {
             result = &m_e[i];
@@ -1098,7 +1070,7 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
 }
 
 // FUNCTION: 0x00101080
-// Removes an entry by moving the last one into its place. (r, e): the caller sets e=EAX before r=EBX (esc144).
+// Removes an entry by moving the last one into its place. The parameter order must stay.
 void RemoveEntry(SEntryRing *r, SRingEntry *e)
 {
     int idx = (int)(e - r->m_e);
@@ -1189,7 +1161,6 @@ struct SPoseTail
     int           m_2c;             // event kind (0..4)
 };
 
-// 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
 struct SByte3 { unsigned char b[3]; };
 struct SCarFullMsg;
 struct CPoseMatrixFull : CMatrix
@@ -1229,13 +1200,12 @@ struct SPoseTailPack
     char                 pad1b;
     const unsigned char *m_1c;              // +0x1C
     const unsigned char *m_20;              // +0x20
-    int                  m_24[3];           // never set or read; matching (i5s): the record is 0x30 bytes. A frame
-                                            // slot's rank depends on its size: at 0x24 bytes `tail` lies below
-                                            // three of the scalar slots in 0x1020A0, in the game above them
+    int                  m_24[3];           // never set or read, but the record must be 0x30 bytes: its size
+                                            // decides where it lies in the frame of 0x1020A0
 };
 
 // FUNCTION: 0x00101120 ?Func_101120@CNetPlayer@@
-// Applies a freshly decoded car message to the player's race record (this=ESI, msg=EDI): unpacks
+// Applies a freshly decoded car message to the player's race record: unpacks
 // the pose and input tail, copies the input bytes, then (by the session mode's replay type) turns
 // the tail into the throttle scale and the two flag bytes.
 void CNetPlayer::Func_101120(const SCarPoseMsg *msg)
@@ -1279,7 +1249,7 @@ void CNetPlayer::Func_101120(const SCarPoseMsg *msg)
 }
 
 // FUNCTION: 0x001012b0 ?Func_1012B0@CNetPlayer@@
-// Applies a car message that carries a stamp (this=ESI, msg=EDI, `id` = the stamp of the previous
+// Applies a car message that carries a stamp (`id` = the stamp of the previous
 // message, overwritten by the decoder with the new one): like Func_101120, plus the distance
 // between the two stamps (16-bit wrapped) for the race record.
 void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned short id)
@@ -1355,18 +1325,14 @@ struct CPoseMatrix : CMatrix
     void Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2);    // 0x103150 (this=EAX, ret 0x10)
 };
 
-// esc44 wrapper (from ddc): ApplyCarPose holds the aligned SMatPair, so a direct call from its body limits
-// Unpack to two register params (R11: out1 re-homed on the stack); through this it keeps out1 in EBX.
+// ONLY-MATCHING: ApplyCarPose must call Unpack through this function.
 static __forceinline bool UnpackPose(CPoseMatrix *m, const SCarPoseMsg *msg, char *tag, float *out1, float *out2)
 {
     return m->Unpack(msg, tag, out1, out2);
 }
 
 // FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z
-// esc377 (96 -> 39): the ring slot is written by index and the ring pointer re-derived from the reloaded count,
-// g_trafficDrivers[id] indexed at each use. i1n (39 -> 0): Unpack's parameter order (msg, tag, out1, out2), which
-// also fixes the later scratch registers (39 -> 8), and the snap byte stored through a named reference, which puts
-// its store before the `add esp` (8 -> 0).
+// The indexing at each use and the reference for the snap byte must stay.
 // Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
 // into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
 // slot when it is not a trailer), checks the car belongs to this player and stores the pair in the
@@ -1439,8 +1405,8 @@ static __forceinline CCarObject *DriverCar(int id)
     return 0;
 }
 
-// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (l4c 7 -> MATCH: the peer pointer read in two equal arms. Older, all 7: f38u: both guard bytes through one `const char *` local, one `char` local, both, a FlagSet(const char &) inline, a FlagAt(const char *, int) inline; only scratch registers differ:original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id, one || guard instead of three early returns = same 7, do-while pose loop = 16; suspect: scratch tie-break from the NONMATCHING callees Func_101120/ApplyCarPose; esc324 (all 7): the guard as a forceinline bool helper (43), both guard bytes through one `NetByteAt(base, ptrOff, off)` inline, a stamp local + shared loop counter, the driver's direct call removed (game has 1 call site, ours 2); class: regalloc tie (instructions identical); esc576: the peer byte through a typed struct pointer, NET_FIELD(char *, 0x6f4)[0x210], the m_race byte raw, separate/nested guards, a bool `ok` value (esc560), `&& this` / `|| !this` (esc562), permuter 500 s mix: all 7; w54c (all 7): the byte as a `bool` member of a typed peer struct, the same behind a nested struct member (like guard 1's m_1a20.m_24), the peer pointer as a member of a CNetPlayer view struct, `((char *)((void **)&m_race)[1])[0x210]`; the guard-3 pair (ecx/al vs the game's eax/cl) is the allocator's free order after guard 1 (ours frees ptr then byte, so the next ptr takes ECX; the game's next ptr takes EAX again), not a source typing; best score 7)
-// Applies a decoded car-pose ring entry (e=EAX, this=ECX): runs the car update, queues the pose
+// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@
+// Applies a decoded car-pose ring entry: runs the car update, queues the pose
 // records, then un-validates the poses of any two cars that tow each other and nudges the
 // scripted car (id at +0x4D9D).
 void CNetPlayer::Func_101790(SRingEntry *e)
@@ -1532,9 +1498,8 @@ static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
 }
 
 // FUNCTION: 0x001019b0
-// i1n (98 -> 0): every ring access is indexed (`m_ring[i]`, no entry pointer local), which gives the loop pointer
-// the game's +0x20 bias, and the rows go through a reference to the master matrix (its pointer read once).
-// Applies the stored pose-ring entries of a player (player on the stack, ret 4): when the flag at
+// (Every access to the ring must be indexed, without a pointer to the entry.)
+// Applies the stored pose-ring entries of a player: when the flag at
 // +0x4D78 is set, hands each entry's velocity to its car and, unless the entry carries the "snap"
 // byte, makes its matrix the car's master and current matrix; then while the catch-up count at
 // +0x4D74 is positive, blends every flagged entry's step transform into its car's master matrix
@@ -1588,13 +1553,8 @@ void __stdcall Func_1019B0(CNetPlayer *p)
 }
 
 // FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@
-// Matching notes: RemoveEntry is declared (ring, e) (the game sets e=EAX before ring=EBX), the old stamp is
-// read twice from the field (`*(int *)` for the -1 test, `*(unsigned short *)` for IsStampNewer) and 0x4D8C is
-// cleared before the m_179c restore (esc144). esc303: the stamp stays 16-bit all the way down: `now` is an
-// unsigned short passed raw to Func_100BB0(unsigned short), which hands it to SSampleRing::Add(unsigned short,
-// ..) and Func_1012B0(m, unsigned short); with all three ushort (and the driver's extra direct 100BB0 call gone:
-// the game's only caller is here) the `movzx` goes and the 100BB0 entry keeps id=EAX, this=ECX.
-// Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
+// (The stamps must be unsigned short all the way down, and the old one must be read twice from the field.)
+// Per-tick receive step: stamps the player, then (when the lobby clock runs and the
 // player is a live remote) feeds the entry ring, applies the oldest due entry, and watches the
 // age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
 void CNetPlayer::Func_101C90()
@@ -1661,7 +1621,7 @@ static __forceinline int FreeSlotOf(CNetSession *s)
 }
 
 // FUNCTION: 0x00101e10
-// Send-rate gate for this player (player on the stack, ret 4). While flow cars are assigned to the
+// Send-rate gate for this player. While flow cars are assigned to the
 // free session slot, works out the minimum number of ticks between two sends from the bandwidth
 // budget (10240 shared by the players, minus 76 bytes of overhead at the player's rate, per 22 bytes per
 // car); false when the last send (+0x6E8) is more recent than that.
@@ -1721,7 +1681,7 @@ static __forceinline unsigned short NetStamp()
 }
 
 // FUNCTION: 0x00101fa0
-// Chooses the next send stamp for this player (this in ESI, out on the stack, ret 4): the
+// Chooses the next send stamp for this player: the
 // current stamp while a burst is pending, otherwise the next stamp in this player's slot of
 // the send cycle that is newer than the last one.
 bool CNetPlayer::Func_101FA0(unsigned *out)
@@ -1769,8 +1729,7 @@ struct CNetRecQueue
     char          pad2c[4];
     char          m_recs[0x18][0x16];   // +0x30
 
-    // 0x103F50: this=ESI, d=EDX, c=ECX, a/b on the stack (ret 8). esc102: a member with d declared before c
-    // (game call sites set up ECX, then EDX, then `this`: reverse declaration order).
+    // 0x103F50. The parameter order must stay.
     void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);
 };
 
@@ -1781,10 +1740,9 @@ void PostMsg08(CNetMsgHeader *m);
 
 #pragma inline_depth(0)     // CVec4::operator= (0x116A0) and FindFreeSlot stay calls here, as in the game
 // FUNCTION: 0x001020A0 ?Func_1020A0@CNetPlayer@@
-// matching (i5s, 309 -> MATCH): `gate` is one `&&`; GetRec's results are used in place (no named SRec16); the message
-// address is formed at each use and named only after PackFull, in both arms; the gated arm comes first; `count` is
-// zeroed before PackFull; Push takes the tag as unsigned char; SPoseTailPack is 0x30 bytes.
-// Builds and queues the local car's pose message (this on the stack, ret 4): when the lobby clock
+// (Must stay: GetRec's results are used in place, and the message's address is worked out at each use and named only
+// after PackFull.)
+// Builds and queues the local car's pose message: when the lobby clock
 // runs, the player is a live local and the send stamp is due, packs the slot car's state into the
 // 0x30-byte message at +0x6F8 (PackFull) and, while the send-rate gate allows, appends one 0x16-byte
 // record per flow car that belongs to the free session slot (and per car it tows); then posts the
@@ -2000,11 +1958,7 @@ struct SPlayerListView
     SPlayerListMsg msg;                     // +0xC80
 };
 
-// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (MATCH m9h 6 -> 0, 38 forms: the message copy with a
-// byte counter, its source through a `states` local. History: m8h 6 unchanged, 14 forms: source and target pointers from the counter 177-210, others 6-89. m3c 6 unchanged, 12 forms (equal arms and volatile accesses in the copy 6). i4s 99 -> 6 (about 2,000 climbed): the table and
-// the message as members of one view of the player, a count local, the message copy with a walked source and an indexed
-// destination. Left: `mov eax,ebp` stands before `lea ecx,[edx+0xcb0]` in ours, after it in the game; ~60 forms of that copy
-// (helpers, pointer / reference locals, AssignRef, index types) are all 6, two walked pointers 52. Older: body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z
 // Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
 // and, when it differs from the last sent copy and no message is pending, queues a type 9
 // message carrying the table (header at +0xC80).
@@ -2033,8 +1987,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     return;
 changed:
     if (!(v->msg.flags & NETMSG_PENDING) && p->m_4F0 == 3) {
-        // matching: the copy counts in bytes (m9h); an int index stays in the addresses or merges the two sides, a walked
-        // source is set up before the target. ids stand 32 bytes in front of states in both tables.
+        // The copy must count in bytes. ids stand 32 bytes in front of states in both tables.
         for (int k = 0; k < 32; k += 4) {
             *(int *)((char *)v->msg.ids + k) = *(const int *)((const char *)states + k - 32);
             *(int *)((char *)v->msg.states + k) = *(const int *)((const char *)states + k);
@@ -2057,7 +2010,7 @@ changed:
     }
 }
 
-// Clears `ok` unless p's (id, state) table holds `id` acknowledged (state 3).
+// Clears `ok` (must be a reference) unless p's (id, state) table holds `id` acknowledged (state 3).
 static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 {
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
@@ -2067,12 +2020,11 @@ static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 }
 
 // FUNCTION: 0x00102730
-// i1n: the check clears one flag of the caller through a reference (the flag then keeps its stack slot).
 // True when the local player and every other connected player are acknowledged (state 3) in
 // this player's table of (id, state) pairs.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
-    CONV_STACK(p);    // i4s / i2o: the whole-program link puts p in EBX, the game pushes it (0xA062F)
+    CONV_STACK(p);
     int count = g_netSession.m_numPlayers;
     bool ok = true;
     CheckPeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId, ok);
@@ -2095,7 +2047,6 @@ void CNetPlayer::Func_1027C0()
     ClearInputTables(this);
 }
 
-// ---- 0x102810 ----
 // Views of the objects DealWithShuntsAndSlams calls through vtables (only the slots it uses).
 class CNetVObj
 {
@@ -2140,19 +2091,14 @@ static inline void NetRaceSetFlag(CNetVObj *race, bool on)
     }
 }
 
-// esc687 (esc568 wrapper, one level below the realigning holder Func_101120 as esc683 did for the sound): called
-// straight from DealWithShuntsAndSlams, RegisterNetworkSlam 0x197680 handed the aligned context on to SlamImpl
-// 0x1989A0, which lost `mine` = EAX in the whole-program link (hubscan: this object, depth 2). The trading-paint
-// calls stay direct: the game's TradingPaintImpl 0x1987A0 takes everything on the stack.
+// ONLY-MATCHING: DealWithShuntsAndSlams must call RegisterNetworkSlam (0x197680) through this function; the calls about
+// trading paint must stay direct.
 static __forceinline void NetSlam(bool flag, CRacer *racer, CRaceProgress *other)
 {
     RegisterNetworkSlam(flag, racer, other, 0);
 }
 
 // FUNCTION: 0x00102810
-// esc246 (ddc): the race byte's double test comes from the accessors taking p's race pointer twice,
-// `NetRaceFlag(race)` then `NetRaceSetFlag(race, false)`; a session local in the first S16 branch gives its
-// EAX load (was 26).
 // Applies the shunt/slam tail of a received car message: cools down a pending contact, restarts the
 // local slot's contact timer and the effects, then registers the event the tail names (0..4)
 // against the racer it names.
@@ -2190,8 +2136,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
                 r->m_138 = r->m_148->progress.time;
                 r->m_10 = 1;
             }
-            // esc683: through the inline helper: this function runs under Func_101120's realigned frame, and the
-            // direct call took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2).
+            // must go through the inline helper, not call Play directly
             SfxPlayInline(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
         }
     }
@@ -2290,9 +2235,8 @@ struct SPeerMsg
 };
 
 // FUNCTION: 0x00102b80
-// Packs a peer record into its message form (record ECX, message EAX).
-// h15c: the message pointer in a local: stores through the parameter itself tell LTCG that the callee only fills *m, and
-// it then removes the caller's own message (0x6A130 175 -> 8). The code of this function does not change.
+// Packs a peer record into its message form. The message pointer must be copied to a local: else the compiler removes the
+// message of the caller 0x6A130.
 void PackPeer(SPeerMsg *m, const SPeerRec *r)
 {
     SPeerMsg *d = m;
@@ -2346,7 +2290,7 @@ void PostMsg0A(CNetMsgHeader *m)
     m->flags |= NETMSG_PENDING;
 }
 
-// ---- p282_net: the pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
+// The pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
 // the player record initialiser.
 
 // Clamps in place to -1..1.
@@ -2369,10 +2313,9 @@ static __forceinline unsigned char AngleByte(float ang)
 }
 
 // FUNCTION: 0x00102CA0
-// i1n: the clamp works in place and returns its argument's reference; one named reference per ATan2 pair and
-// ATan2 through a by-reference wrapper decide which values reach the asm in registers (74 -> 0).
-// The three angle bytes of the matrix in EAX (inverse of BuildRotationBytes): a = roll-like
+// The three angle bytes of the matrix (inverse of BuildRotationBytes): a = roll-like
 // atan2(row0.y, row0.x), b = atan2(row1.z, row2.z), c = asin-like pitch from row0.z.
+// The references for the arguments of ATan2 must stay.
 void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
 {
     CMatrix t = *m;
@@ -2381,7 +2324,7 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, 
     float cy = Sqrt(1.0f - nz * nz);
     float pitch = ATan2(nz, cy);
     float rollA, rollB;
-    if (Abs(pitch) != 1.57079637f) {   // game 0x39A25C = 0x3FC90FDB (esc308; was 1.5708f)
+    if (Abs(pitch) != 1.57079637f) {   // a quarter turn (0x39A25C)
         ClampUnit(t.row[1].z);
         ClampUnit(t.row[2].z);
         float &y = ClampUnit(t.row[0].y);
@@ -2539,11 +2482,10 @@ static __forceinline CVec4 VecOf(__m128 v)
 
 // Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
 // +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
-// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (MATCH m9h 2 -> 0, 64 forms: the sign tested again behind the packed word, one tag store per
-// arm. History: 2, m6c 10 forms with the last component packed per arm 12-28; m3c 12 forms of the tag's read and store 2-75; k4s 28 -> 2 with the two volatile reads at the end; left: the second exit reads the tag into CL in the game, AL in ours; the tag stored in each arm 6-28. i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
-    CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
+    CONV_STACK_ASM(msg);    // must not be CONV_STACK
     ExtractRotationBytes(this, &msg->a, &msg->b, &msg->c);
     CVec4 c1;
     CVec4 c2;
@@ -2563,8 +2505,7 @@ void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec
     msg->v[2] = PackFixed88(c1.z);
     msg->v[3] = PackFixed88(c2.x);
     msg->v[4] = PackFixed88(c2.y);
-    // Matching (m9h): PackFixed88 written out, and its sign tested a second time, so that each exit reads the tag into a
-    // register of its own (AL / CL). The volatile stores keep the first exit's two stores in order.
+    // ONLY-MATCHING: the last PackFixed88 is written out and its sign tested a second time, with equal stores in both arms.
     int whole;
     bool neg;
     float frac = AbsFrac(*(MATCH_VOLATILE float *)&c2.z, whole, neg);   // volatile read as in PackFull 0x103950
@@ -2587,7 +2528,7 @@ void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec
 // Sign-magnitude 8.8 fixed point (bit 15 = sign).
 static __forceinline float UnpackFixed88(unsigned short w)
 {
-    // High byte first: the game converts hi (temp ECX) and then adds the scaled low byte (temp EDX).
+    // The high byte must come first.
     float v = (float)((w >> 8) & 0x7f);
     v += (float)(w & 0xff) * 0.00390625f;
     if (w & 0x8000)
@@ -2605,8 +2546,7 @@ static __forceinline CVec4 MakePoint(float x, float y, float z)
 }
 
 // A position packed as 16-bit fractions of the world bounds (padded by the margin).
-// i1n: the fractions as one by-value vector assigned to a declared local, then the product named, then the sum
-// (0x103660 13 -> 0; the same helper serves UnpackFull).
+// The steps must stay apart: the fractions assigned to a local declared before, then the product, then the sum.
 static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
 {
     CVec4 lo = Vec4Sub(g_netWorldMin, g_netWorldMargin);
@@ -2619,8 +2559,6 @@ static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
 }
 
 // FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@
-// esc253 (ddc's forms): UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), hi-first UnpackFixed88.
-// i1n (13 -> 0): UnpackPosition's fractions are a by-value MakePoint assigned to a declared local.
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
 // into out1 / out2 and the tag byte into *tag.
 bool CPoseMatrix::Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2)
@@ -2637,7 +2575,7 @@ bool CPoseMatrix::Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *
     *tag = msg->tag;
     return true;
 }
-extern int g_idBlock[31];       // 0x00420BE0 (b6x)
+extern int g_idBlock[31];       // 0x00420BE0
 #define g_420C18 g_idBlock[14]  // 0x00420C18 (-1 = unset)
 
 // FUNCTION: 0x00103860
@@ -2659,10 +2597,11 @@ void ResetBoundsAndMsg(CNetMsgHeader *m)
 }
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 
-// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (k4s 11 -> MATCH: the volatile read of the last component; i1n 152 -> 11 with Pack 0x103150's forms)
+// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@
+// Packs the pose of a player's own car: as Pack, with the pads' input and the shunt/slam tail behind it.
 void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
 {
-    CONV_STACK_ASM(msg);    // t4: as Pack 0x103150; whole-program 174 -> 152
+    CONV_STACK_ASM(msg);    // as in Pack
     ExtractRotationBytes(this, &msg->rotA, &msg->rotB, &msg->rotC);
     CVec4 c1;
     CVec4 c2;
@@ -2798,7 +2737,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
             tail->m_16 = 1;
         if (msg->f2c & 1)
             tail->m_10 = 2;
-        else if (msg->f2c & 2)      // i3n: `movzx edx,al; shr edx,1; and edx,1` (written as a shift: `shr eax`)
+        else if (msg->f2c & 2)      // must not be written as a shift
             tail->m_10 = 1;
         else
             tail->m_10 = 0;
@@ -2900,11 +2839,11 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
     flags |= NETMSG_PENDING;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
-int g_3EBDBC = -1;                                       // 0x003EBDBC (q27x: nothing reads it)
+int g_3EBDBC = -1;                                       // 0x003EBDBC (nothing reads it)
 CVec4F g_boundsMargin(0.01f, 0.01f, 0.01f, 0.0f);             // 0x0040A210
 // ==== end of data ====

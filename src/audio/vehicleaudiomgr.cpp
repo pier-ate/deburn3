@@ -1,5 +1,5 @@
-// Vehicle audio manager TU (config/tu_split.csv tu 389, 0x134ED0-0x135040, .CRT$XCU segment 370).
-// Owns g_soundMgr (with g_vehicleAudioMgr, its m_vehicleAudio) and constructs every vehicle sound object (vtables 0x3AD130-0x3AD190).
+// The sound manager g_soundMgr: starts the audio engine, applies the player's sound options and constructs every
+// vehicle sound object (in its m_vehicleAudio, g_vehicleAudioMgr).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,10 +38,10 @@
 #include "core/conv.h"
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 385 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krSoundOptionScale = 0.889f;
 
-// The file's own values (q37x: in front of the code, as their texts stand behind those of the functions in the game).
+// The file's own values. Must stand in front of the code: that puts their texts where the game has them.
 const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
 float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
 extern float g_audio3EBFD0;
@@ -56,7 +56,7 @@ float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
 int g_vehicleAudioAIMark = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
 
 // FUNCTION: 0x00134ed0
-// Car in EAX, record in ECX. The first two wheels take the front value, the rest the rear one.
+// The first two wheels take the front value, the rest the rear one.
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
 {
     car->m_model = params->m_model;
@@ -78,23 +78,19 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
 }
 
 // FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@
-// `this` in ESI (saved by the initialiser 0x2BB180) because the sub-constructor 0x134FE0 is a COMDAT inline.
-// The base-class vtable stores (CVehicleSound/CVehicleSoundSet) are dead and vanish, as in the game.
 CVehicleAudioMgr::CVehicleAudioMgr()
 {
 }
 
 // FUNCTION: 0x00134fe0 ??0CVehicleAudioSet@@
-// An out-of-line inline (COMDAT, as an implicit constructor would be): its callers treat it as clobbering every
-// scratch register (R6b), which puts CVehicleAudioMgr's `this` in ESI as in the game.
+// Must be inline and yet not expanded, like a constructor the compiler makes itself.
 __declspec(noinline) inline CVehicleAudioSet::CVehicleAudioSet()
 {
 }
 
-// ---- soundmgr.cpp before the merge (tools/filemerge.py) ----
 extern float g_sfxVolumeStep;           // 0x003EC064 (0.01: a .data float owned elsewhere)
 
-// CLock::TryAcquire (0x18BB0) as the game inlines it at 0x13526D and 0x1350F4.
+// CLock::TryAcquire (0x18BB0) as the game inlines it in this file.
 static __forceinline int TryAcquireInline(CLock &lock, int id)
 {
     if (lock.owner >= 0 && lock.owner != id)
@@ -118,6 +114,7 @@ static __forceinline void SetListenerCount(CListenerSet *set, unsigned count)
 }
 
 // FUNCTION: 0x00135040
+// Starts the audio engine (effects, the two listeners, the game's audio) and registers the master volume.
 void CSoundMgr::Init()
 {
     m_surround = false;
@@ -170,6 +167,7 @@ void CSoundMgr::Init()
 }
 
 // FUNCTION: 0x00135240
+// Takes the engine's memory, opens it and loads the generic sound bank; called again until it returns true.
 bool CSoundMgr::Start()
 {
     if (!m_6b54)
@@ -194,11 +192,8 @@ extern const float g_sfxScaleBc;
 #pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_sfxScaleB@@3MA")
 
 // FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
-// g_sfxScaleB is read through a const alias (g_sfxScaleBc, ddc matched with an extern const object): with the MATCH_VOLATILE
-// volume stores a non-const global would be reloaded after them. (formerly NONMATCHING score 3: only the g_sfxScaleB load comes after the two volume stores, game loads it right after the levelA store; tried: store orders, scaleB local, `float levelB = g_sfxScaleB * volume;` before the volume stores (sibling 0x153DBF shape: load right, mulss hoisted, score 7), volume2 = mix->volume, unescaping g_sfxScaleB in the driver puts the load right but hoists the mulss too; suspect: aliasing/escape of g_sfxScaleB or the volume fields being a real CMusicPlayer member; esc185 (all 3 with the
-// escaped driver, all 7 with g_sfxScaleA/B unescaped and written by a noinline loader as 0x153B80 does, which the game's
-// four plain references allow): levelB from mix->volume / mix->volume2, volume * scaleB, chained volume stores,
-// levelB local before the volume stores, scaleB local after levelA, v2 local, levelB from volume/volume2 reload, scaleB*volume after the stores as two statements: all 7, the mulss is hoisted above the 0x62D8 store; best score 3)
+// Applies the player's sound options: volumes, mono or stereo and the mixer. Must stay: g_sfxScaleBc, a second,
+// const name of g_sfxScaleB, and the volatile stores.
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {
     struct Mix
@@ -229,7 +224,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         volume = options->sfxVolume * g_sfxVolumeStep;
     }
     mix->levelA = g_sfxScaleA * volume;
-    // MATCH_VOLATILE: plain stores let MSVC hoist the levelB multiply above them (ddc's only matching form).
+    // ONLY-MATCHING form: with plain stores the levelB product is worked out in front of them.
     MATCH_VOLATILE float *volumes = &mix->volume;
     volumes[0] = volume;
     volumes[3] = volume;
@@ -255,7 +250,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CSoundMgr g_soundMgr;                                    // 0x0040B310 (q33x: with the next one from core/objdata.cpp, the data of row 385)
+// ==== data this file owns (values and order from the XBE) ====
+CSoundMgr g_soundMgr;                                    // 0x0040B310
 C_vt_003AD188 g_listenerCtl[2];                          // 0x00411E80
 // ==== end of data ====

@@ -1,4 +1,4 @@
-// Lobby client: rank results, ranking submission and leaving a game, config/tu_split.csv tu 537.
+// Lobby client: rank results, ranking submission and leaving a game.
 #include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"

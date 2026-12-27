@@ -1,8 +1,4 @@
-// net_r353: the game's source file of row 353 of config/xcu/header_profiles.csv. Part of C_vt_003AC6E8.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// Network player record (vtable 0x003AC6E8, 8 live instances at g_netSession+0x9A60, 0x4DB0 bytes)
-// and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
-// small functions are decompiled here so far. Names are placeholders.
+// The handler of the message that carries the header of the race's snapshot (vtable 0x003AC6E8 is the player's).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +51,7 @@
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
-#include "game/snapshotin.h"                    // k2x: g_snapshotIn.header (0x004D5144)
+#include "game/snapshotin.h"                    // g_snapshotIn.header (0x004D5144)
 
 #define NET_PLAYER_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
 

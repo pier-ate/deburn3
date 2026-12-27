@@ -1,7 +1,4 @@
-// AI-car engine sound (provisional; config/tu_split.csv tu 394, 0x1357E0-0x135F40, .CRT$XCU
-// segment 375; header blocks H1 H2 H3 H5 H4). vtable 0x3AD15C.
-// Not attempted yet: Init 0x1357E0, Load 0x135B40, Release 0x135BC0 (they need the shared
-// vehicle-audio code of vehicleaudio.cpp and the ValueDB registry).
+// The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model and two idle loops.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -69,9 +66,7 @@ struct CRacerAudioView
 };
 
 // FUNCTION: 0x001357e0
-// esc37: convention, homes (this=ESI, bank=EDI) and block layout come from the pinned InitCommon stand-in and the
-// nested if/else; esc85: the slot is addressed from the pool base (audio/vehiclesoundpool.h).
-// Loads the generic bank, looks up the two idle sounds and takes a free sound slot (this=ECX).
+// Loads the generic bank, looks up the two idle sounds and takes a free sound slot.
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {
     if (!m_bank)
@@ -107,9 +102,8 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
 }
 
 // FUNCTION: 0x00135900
-// h4h 40 -> MATCH: StopIdle is expanded in both arms and VC merges the copies; the uses of 0 are counted before the merge, which
-// gives the zero ECX. A shared tail behind a goto had ECX and EDX exchanged through the whole function.
-// a = the racer. Starts or updates the idle loop after five frames at rest; stops it while the car moves or its audio is muted.
+// a = the racer. Starts or updates the idle loop after five frames at rest; stops it while the car moves or its
+// audio is muted. StopIdle must be called in both arms.
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
@@ -244,10 +238,8 @@ void CVehicleAudioAI::StartIdle()
 }
 
 // FUNCTION: 0x00135dc0
-// StopIdle is called out of line as in the game under the driver's inlining budget (esc9); p602: storing the
-// unclamped volume into params first and clamping in place fixed the ClampF schedule; sv41: the velocity copy
-// written in each arm (not a merged car pointer) gives the game's EDX slot index.
-// Follows the car and fades the idle in over 30 frames.
+// Follows the car and fades the idle in over 30 frames. The volume must be stored first and then clamped in place;
+// the velocity must be copied in each arm.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {
     const CRacerAudioView *r = (const CRacerAudioView *)racer;

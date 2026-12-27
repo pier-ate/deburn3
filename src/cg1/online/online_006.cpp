@@ -1,4 +1,4 @@
-// Lobby client: player feedback, web text download and game locking, config/tu_split.csv tu 538.
+// Lobby client: player feedback, web text download and game locking.
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "core/conv.h"

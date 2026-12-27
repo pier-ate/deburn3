@@ -1,5 +1,4 @@
-// online_r550. Part of online_010.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A pool of elements of one size in a block of memory (CPool).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -10,13 +9,7 @@
 // FUNCTION: 0x001bef30
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is
 // filled from `init` when given.
-// g21: memoryBytes (the bytes available at `memory`) is never read here, and LTCG drops it from the convention
-// (EAX / EBX / ESI + 3 pushed, ret 0xC as the game); the callers' argument expressions are what the game's
-// code shows (InitPoolView2D 0x1C17F0 42 -> 9, InitSpriteView 0x1C6660 MATCH without a volatile). In the
-// whole-program link this function lost EBX to two aligned holders above InitSpriteView (loadscreen 0x63050's
-// deleted __m128 temporary, hud_008 Construct's CVec4 locals): fixed there, 58 -> 17.
-// k3s 17 -> MATCH: m_stride and m_count stored in both arms of `if (init)`. Only the pair works (m_stride alone in
-// both arms, or m_count alone: 17). About 50 other forms (loops, declarations, types) had left the EBP / EDI swap.
+// memoryBytes, the bytes available at `memory`, is never read, but the callers (0x1C17F0, 0x1C6660) work it out.
 void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)
@@ -55,7 +48,7 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory,
         m_stride = stride;
         m_count = count;
     } else {
-        // matching: both arms store the pair; VC merges them after counting the uses, which gives stride EDI
+        // ONLY-MATCHING: both arms store the pair, the compiler merges them
         m_stride = stride;
         m_count = count;
     }

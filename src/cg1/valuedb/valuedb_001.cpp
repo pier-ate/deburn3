@@ -1,4 +1,4 @@
-// CgsID <-> text, config/tu_split.csv tu 518.
+// Ids (CgsID, twelve characters packed into 64 bits) to text and back.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

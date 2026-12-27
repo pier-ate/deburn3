@@ -1,4 +1,4 @@
-// Controller queries, part 3 (config/tu_split.csv tu 26, 0x21030-0x211B0). See app_003.cpp.
+// What the driver asks the pad, part 3: single buttons, as 0 to 1. See app_003.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "game/input.h"
 
-// The file's own constants, in the game's order (row 28 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 extern const float g_k384A80 = 0.15f; // 0x00384A80: the dead zone of the sticks, the only one the code reads
 
 // FUNCTION: 0x00021030

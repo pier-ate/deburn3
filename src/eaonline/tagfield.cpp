@@ -1,8 +1,7 @@
-// EA online SDK: TagField, the "NAME=value" record parser (.text 0x213000-0x2147A0, config/tu_split_eaonline.csv).
-//
-// Third-party C code compiled WITHOUT /GL (plain /O2 /Ob1 /G6: tools/srcsets.py, ltcg-matching.md "ea1: the EA
-// online SDK is non-/GL code"). Written as C inside extern "C" so the project's tools, which take src/**/*.cpp,
-// see it; nothing here uses C++.
+// EA online SDK: TagField reads and writes records made of "NAME=value" fields, the form of nearly every message to EA's
+// servers.
+// Like all of the SDK this is C code from a library, compiled without /GL (tools/srcsets.py says how). It stands in .cpp
+// files inside extern "C", but nothing here uses C++.
 #include "eaonline/tagfield.h"
 #include <stdio.h>
 #include <string.h>
@@ -26,7 +25,7 @@ typedef struct TagFieldTmT
 // 0x21C540: the current time (CRT time(0)), another module of the SDK
 unsigned int NetTimeGetSeconds(void);
 
-// ---- the module's tables, in the game's order (.rdata 0x36F850-0x36FFD0; p4x: a native object keeps the source order) ----
+// ---- the module's tables; their order here is their order in memory (0x36F850-0x36FFD0) and must stay ----
 
 // 0x36F850: the hex digit characters of a byte, high nibble (lower case); 0x36F950: low nibble
 #define TF_ROW16(c) c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c
@@ -96,7 +95,7 @@ static const unsigned char _TagField_aClass[256] =
     80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 0,
 };
 
-// flag bit -> letter (.rdata 0x36FE50): a table like the others, not a literal, which would stand behind them (p4x)
+// flag bit -> letter (.rdata 0x36FE50): must be a table like the others, not a literal
 static const char _TagField_aFlagChar[32] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123";
 
 // flag letter -> bit (.rdata 0x36FE70): '@'..'Z' = 0..26, '0'..'3' = 27..30, lower case as upper, else -1
@@ -120,7 +119,7 @@ static const signed char _TagField_aFlagBit[256] =
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
 
-// month lengths (.rdata 0x36FF70): the leap-year row first, indexed by `iYearDays & 1` (366 -> 0, 365 -> 1)
+// month lengths (.rdata 0x36FF70): the leap-year row first, indexed by `iYearDays & 1` (366 gives row 0, 365 row 1)
 static const int _TagField_aMonthDays[2][12] =
 {
     { 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
@@ -128,8 +127,7 @@ static const int _TagField_aMonthDays[2][12] =
 };
 
 // FUNCTION: 0x00213000 _TagFieldParseDigits
-// up to iMax decimal digits (256 when iMax <= 0) into *pValue; returns the first character not consumed.
-// Static, not address-taken: register convention eax = pStr, esi = pValue, ecx = iMax (ea3e)
+// up to iMax decimal digits (256 when iMax <= 0) into *pValue; returns the first character not consumed
 static const char *TagFieldParseDigits(const char *pStr, int *pValue, int iMax)
 {
     if (iMax <= 0)
@@ -148,8 +146,8 @@ static const char *TagFieldParseDigits(const char *pStr, int *pValue, int iMax)
 
 // FUNCTION: 0x00213050 _TagFieldGmTime
 // seconds since 1970-01-01 -> broken-down UTC time (a struct tm: the .rdata month table 0x36FF70, the EA SDK's own
-// gmtime); returns pTm. Static: register convention eax = uTime, stack pTm
-static TagFieldTmT *TagFieldGmTime(TagFieldTmT *pTm, unsigned int uTime) // (pTm, uTime): the time is computed before &tm is pushed (ea10e)
+// gmtime); returns pTm
+static TagFieldTmT *TagFieldGmTime(TagFieldTmT *pTm, unsigned int uTime) // the parameter order must stay
 {
     int iDays = uTime / 86400;
     int iSecs = uTime % 86400;
@@ -230,11 +228,10 @@ static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
     return (iDiff != 0) ? 0 : uMid;
 }
 
-// ---- ea12b: hex / escaped / address writers and the getters ------------------------------------------------------
+// ---- hex / escaped / address writers and the getters ------------------------------------------------------
 
-// the quote character a value starts with into *pQuote ('"' is skipped, else 0); returns the advanced pointer: the
-// SDK's inlined getter (ea22e: as an out-parameter getter TagFieldGetString's count loop keeps iCount in EAX,
-// 123 -> 88, GetListItem 154 -> 150; a char-returning `char QuoteChar(const char **)` or local-variable forms 118-167)
+// the quote character a value starts with into *pQuote ('"' is skipped, else 0); returns the advanced pointer. The
+// quote must be the output and the pointer the result, not the other way round
 static __inline const char *_TagField_QuoteSkip(const char *pValue, char *pQuote)
 {
     if (*pValue == '"')
@@ -251,10 +248,10 @@ static __inline const char *_TagField_QuoteSkip(const char *pValue, char *pQuote
 
 // FUNCTION: 0x00213230 _TagFieldDecode7
 // decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
-// bytes; returns the number written. Static: register convention eax = pSrc, ebx = pDst, stack iCount
+// bytes; returns the number written
 static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char *pSrc)
 {
-    // the read cursor is a local copy of pSrc (ea16e: stepping pSrc itself scored 58 in all six parameter orders)
+    // must be a copy of pSrc; pSrc itself must not be stepped
     const unsigned char *pIn = pSrc;
     unsigned char *pOut = pDst;
     unsigned int uAcc = 0;
@@ -276,8 +273,7 @@ static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char 
     return (int)(pOut - pDst);
 }
 
-// (p1x) static: only this file knows it, and nothing ever writes it. A public byte is loaded early for both uses at the
-// end of TagFieldSetRaw (94 -> MATCH)
+// nothing ever writes it; must be static
 static char _TagField_cDelim = '\n';    // 0x3C5DA0: the character that ends a field in a record
 
 // The index of a name character in the class table. The original indexes with the plain (signed) char, so a name byte
@@ -293,12 +289,10 @@ static char _TagField_cDelim = '\n';    // 0x3C5DA0: the character that ends a f
     (((p) != (pRecord)) && ((unsigned char)(p)[-1] >= ' ') && ((unsigned char)(p)[-1] != _TagField_cDelim)      \
      && ((p) < (pRecord) + (iLength) - 1))
 
-// FUNCTION: 0x00213280 _TagFieldSetRaw (p1x, 212 -> MATCH: one search loop with its three ends written in it and left by
-// `break`. With `while (*p != '\0')` and the end of the record behind the loop, VC lays "found" out in front of it and
-// then joins the two delimiter appends (386); see also _TagField_cDelim)
+// FUNCTION: 0x00213280 _TagFieldSetRaw
 // set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else adds it at
 // the end; a pField that starts with '~' is added (with the '~') without looking for its name. Returns the length
-// written (0 when the field is there already), or -1
+// written (0 when the field is there already), or -1. The search loop must have all its three ends inside
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
 {
     char *p;            // walks the record: the field's place, later behind the record's end
@@ -458,7 +452,7 @@ const char *TagFieldFind(const char *pRecord, const char *pName)
         {
             break;
         }
-        // pTag is initialised and stepped first (ea16e: with pRec first the two movzx indices swap registers)
+        // pTag must be set and stepped first
         for (pTag = pLast, pRec = pData - 1; (pRec >= pRecord) && (pTag >= pName); --pTag, --pRec)
         {
             if (_TagField_aUpper[(unsigned char)*pRec] != _TagField_aUpper[(unsigned char)*pTag])
@@ -539,10 +533,8 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
         *(pOut)++ = '=';                            \
     }
 
-// the same name copy as an inlined function returning the cursor (ea16e): its result is a new variable, so the
-// copy loop keeps its own pointer register (ECX) and the caller's cursor starts as a copy of it (`mov esi, ecx`).
-// SetNumber / SetFlags were stuck on that register choice with the macro (25 / 27 -> MATCH); SetToken, SetHex and
-// SetCrypt match with the macro.
+// ONLY-MATCHING: the same copying of the name as a function, for SetNumber and SetFlags; SetToken, SetHex and SetCrypt must
+// use the macro.
 static __inline char *TagFieldPutName(char *pOut, char *pRecord, const char *pName)
 {
     TAGFIELD_NAME(pOut, pRecord, pName)
@@ -601,8 +593,9 @@ int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x00213770 _TagFieldSetAddress (MATCH l4t 21 -> 0: the last byte is read, through volatile, before the third byte's last digit is stored; that keeps the digit in AL, so the byte goes to DL as in the game. k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character)
-// the field pName as the dotted decimal form of uAddr (most significant byte first)
+// FUNCTION: 0x00213770 _TagFieldSetAddress
+// the field pName as the dotted decimal form of uAddr (most significant byte first). ONLY-MATCHING: a digit variable for
+// each byte, and the volatile read of the last byte before the digit in front of it is stored
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
 {
     char aField[0x120];
@@ -847,8 +840,7 @@ int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *p
 // add every "name=value" field of pFields to pRecord; returns how many were added
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields)
 {
-    // the cursor is a local copy of the parameter (ea16e, permuter param_to_local: stepping the parameter itself
-    // gave a rotated loop test and iLength loaded inside the loop, score 19)
+    // must be a copy; the parameter itself must not be stepped
     const char *pField = pFields;
     int iCount = 0;
 
@@ -995,9 +987,7 @@ static __forceinline int TagFieldItemLen(const char *pItem, char cQuote, int iDe
     return iCount;
 }
 
-// FUNCTION: 0x00213EC0 _TagFieldGetListItem (k1s 3 -> MATCH, j1s 150 -> 3: the length loop in an inlined helper, the copy
-// loop with its own cursor and one if / else-if chain; the item walk is ONE endless loop that steps, `continue`s, and
-// counts at its end: two nested loops rotate the inner one)
+// FUNCTION: 0x00213EC0 _TagFieldGetListItem
 // item iIndex of the pData list (separated by iDelim, optionally quoted) into pBuf (at most iLength - 1 characters,
 // %xx decoded); pDefault when there is no such item. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim)
@@ -1095,8 +1085,7 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
     return iCount - 1;
 }
 
-// FUNCTION: 0x00214040 _TagFieldGetString (k1s 9 -> MATCH: TagFieldDecode7's source is its LAST parameter.
-// j1s 88 -> 9: the copy loop with its own cursor and one if / else-if chain instead of nested ifs)
+// FUNCTION: 0x00214040 _TagFieldGetString
 // the value pData into pBuf (at most iLength - 1 characters, %xx decoded; "^" values are 7-bit packed bytes);
 // pDefault when pData is 0. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault)
@@ -1199,8 +1188,7 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
     return iCount - 1;
 }
 
-// FUNCTION: 0x002141D0 _TagFieldGetHex (k1s 42 -> MATCH: TagFieldDecode7's source is its last parameter, and both decoders set
-// iCount for one return. Earlier notes: ea16e 57 -> 42: stepping pData itself fixed the ECX/DL registers; left: block layout (the game's count loop exits to the shared `pop edi; ret` of the -1 path, no loop padding before it; the decode loop's `jmp` + pad and `push ebx` before the `$` test); tried: kind local, nested vs early returns, pointer cast, a 300-s permuter run (41, cast / cmp rewrites only); best score 42)
+// FUNCTION: 0x002141D0 _TagFieldGetHex
 // the bytes of a "$hex" or "^" (7-bit packed) value into pOut, at most iBytes; the count. pOut 0: the byte count only.
 // -1 when pData is neither
 int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
@@ -1208,7 +1196,7 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
     unsigned char *pOut = (unsigned char *)pBytes;
     int iCount;
 
-    // pData itself is stepped (ea16e: a `const unsigned char *` copy of it moved the registers, 57 -> 29)
+    // pData itself must be stepped, not a copy
     if (pData != 0)
     {
         if ((*pData == '$') || (*pData == '^'))
@@ -1262,7 +1250,7 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
 }
 
 
-// FUNCTION: 0x002142B0 _TagFieldGetStruct (k1s 370 -> MATCH, rewritten from the disassembly: the start is pOut itself, plain loops, the zero padding a byte loop)
+// FUNCTION: 0x002142B0 _TagFieldGetStruct
 // Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB, pOut 0 = a scratch
 // buffer) following pFormat: per item an optional repeat count and one of a (skip count bytes), b / w / l (hex
 // byte / word / dword, '-' = negative) or s (count characters, % escapes decoded, zero padded); a leading
@@ -1396,11 +1384,9 @@ int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFor
     return (int)(pCur - (char *)pOut);
 }
 
-// FUNCTION: 0x00214520 _TagFieldGetTime (k1s 3 -> MATCH: no iYear local, `tm.iYear -= 1900` in place (a compound
-// subtraction gives `sub eax, 1900`, `x - 1900` gives `add eax, -1900`). j1s 133 -> 3: memset of the tm fields,
-// the second digit test on *pStr)
+// FUNCTION: 0x00214520 _TagFieldGetTime
 // "$hex", decimal seconds, or "yyyy.mm.dd hh:mm:ss" (any one-character separators) -> seconds since 1970;
-// uDefault when it does not parse, the current time when that is 0 too
+// uDefault when it does not parse, the current time when that is 0 too. The year must be corrected with `-= 1900`
 unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
 {
     unsigned int uTime = 0;

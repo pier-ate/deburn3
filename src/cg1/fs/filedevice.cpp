@@ -1,6 +1,4 @@
-// DVD streaming file device and the RenderWare file-system hooks, config/tu_split.csv tu 524.
-// The TU starts at 0x1B3190: 0x1B3150 (a UTF-16 compare) is the end of the string TU before it.
-// It ends at 0x1B3EC0 and includes 0x1B3E00/0x1B3E20 (DVD device methods). See
+// The file device that streams from the DVD, and the hooks through which RenderWare opens files. See
 // include/cg1/filedevice.h.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
@@ -53,8 +51,8 @@ int InstallRwFileSystem()
 }
 
 // FUNCTION: 0x001b3210
-// The device registered for the path's "x:" prefix, or the default device. esc86: one exit, the
-// hit assigns `device` and both loops `break` (inner returns gave `push edi` before strncpy).
+// The device registered for the path's "x:" prefix, or the default device. There must be one
+// exit, which both loops reach by `break`.
 CFileDevice *FindDevice(const char *path)
 {
     CFileDevice *device = g_defaultDevice;
@@ -112,13 +110,12 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
     return 1;
 }
 
-// FUNCTION: 0x001b33a0  (m8h 10 -> MATCH in one build: the not-found NULL set with memset, so that `return file` in the loop no longer folds it
-// (plain NULL, int, __int64, array, equal arms, x - x, x ^ x: all fold, 50-56). What follows is the history. m7c 10 unchanged, 29 forms with BLOCK_BORDER: a border between the m_2C store and `result = file` gives 5 (only `mov ebp,edi; pop edi; mov eax,ebp` for the game's `mov eax,edi; pop edi` is left), not kept; every `return file` 50-56. m3c 10 unchanged, 19 forms (every `return file` folds the NULL, 56; an index test 77). h19c: 10 after 33 forms (arrays, structs, search / open helpers, a switch). success tail: ours copies file into EBP (`mov ebp,edi` + `mov eax,ebp`), game returns EDI directly; tried: plain early returns 56, result var returned in loop 35, if/else or early-return tails after the loop 10/37; suspect: success path written as a direct `return file` the game keeps apart from the result web; esc276: every form where the not-found NULL is visible (early returns, goto, `file = NULL` on the back edge, result reset in the loop, Open after the loop with `if (!result) {status=3; return result;}`) folds EBP away, 56; `if (result) {Open..} else status=3; return result;` 27 (this moves to EDI); esc574: `return file` in the loop with a never-assigned `result` returned after it (56: the NULL folds, EBP gone, so the game's EBP=0 is a real phi), a `found` flag tested after the loop (10), `if (i == m_numFiles)` (43), while loop (10), `&& !found` loop condition (120), permuter 600 s mix (10); f7c: the game's success tail is `mov [edi+0x2c],2; mov eax,edi; pop edi` (its own return of the file) while ours is a clone of the not-found epilogue (`pop edi; mov eax,ebp`), so the game's result copy died after the phi was built; `result = file` before the m_2C store, `result->m_2C = 2`, `goto done` past the status store 10; result set before Open 27 (through file or result); `result = file; return file`, the loop variable itself as result with a NULL reset, `return file` + plain `m_status = 3; return result`, Open after the loop through `file`, `if (result != NULL) return result;` 56; an index test after the loop 63; one `return result` per arm of the Open test 35; driver object first 10; f38i (build/agent_f38i/p4.py, p11.py, p12.py): `file` declared outside the loop with an `else return file;` / `if (!result) {..; return result;} return file;` / `if (result) return file;` tail 56, `result = file; result->m_2C = 2; return result;` in the loop 56, a `found` flag with `if (found) return result; m_status = 3; return result;` 56 (VC folds the NULL through the flag too: constant propagation runs after the jump threading), `for (;;)` / `while (true)` with the bound test and `m_status = 3; break;` inside 10 (same code), do-while forms 59-69; so the game's return block is still joined when constants are propagated and is split before register allocation, ours after it; best score 10)
-// esc326 class: return-value web (the success path's result coalesced with the NULL in EBP; one extra mov), score 10.
+// FUNCTION: 0x001b33a0
+// Takes a free file record and opens `path` with it; NULL (status 3) when none is free.
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CFile *none;
-    memset(&none, 0, sizeof(none));     // matching: a NULL the compiler does not see as a constant (m8h)
+    memset(&none, 0, sizeof(none));     // ONLY-MATCHING: a NULL that the compiler does not see as a constant
     for (unsigned int i = 0; i < m_numFiles; i++) {
         CFile *file = GetFile(i);
         if (file->Poll() == FILESTATE_CLOSED) {

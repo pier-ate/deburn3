@@ -1,5 +1,4 @@
-// Packed-table fix-up, fixed-size pools and a bounding-sphere hierarchy, config/tu_split.csv
-// tu 542 (0x1BEEF0-0x1BF590). See include/cg1/spheretree.h.
+// A tree of bounding spheres (CSphereTree). See include/cg1/spheretree.h.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -39,10 +38,8 @@ static inline SSphereNode *NodeOfLink(SListLink *link)
 }
 
 // FUNCTION: 0x001bf0b0
-// (esc257: the chained `link->m_next = link->m_prev = NULL` gives the game's +4-then-+0 store order; esc262: R9 on
-// both calls: Insert declared (parent, list, ...) since the game sets list EAX before parent ECX, and the refit is
-// the tree's member RefitNode(node) since the game sets node EDI before pushing the tree.)
-// Inserts the pending leaves (while free nodes last) and refits the dirty nodes.
+// Inserts the pending leaves (while free nodes last) and refits the dirty nodes. `m_next = m_prev = NULL` must stay
+// one statement.
 void CSphereTree::Update()
 {
     while (m_pending.m_prev != &m_pending && m_numFree >= m_numLevels) {
@@ -157,10 +154,9 @@ again:
     }
 }
 
-// NONMATCHING 0x001bf410: frame slots and regalloc differ. The game keeps centre at [esp+0x10] and the scale temp at [esp+0xc] (shared with the Sqrt result); ours uses 0x14/0x20. Tried: scale in block scope (kept), sphere copy removed with centre.w = radius before SphereClassify (129), 1/(float)n inline (130), zero __m128 sum (111). Suspect: scope/packing of centre, sphere and the sqrt temp. The 1.0f literal is read from 0x10002010, not .rdata 0x3B168C. Best score 92.
 // FUNCTION: 0x001bf410 ?RefitNode@CSphereTree@@
-// (esc262: a CSphereTree member taking the node in EDI with the tree pushed: Update sets up `lea edi` before
-// `push tree`, R9's "this last"; was SSphereNode::Recompute(tree).)
+// Shrinks a node's sphere to fit its children (centre: their average); if the new sphere lies inside the parent's, the
+// parent is queued to be refitted too.
 void CSphereTree::RefitNode(SSphereNode *node)
 {
     CVec4 centre;
@@ -220,7 +216,6 @@ void CSphereTree::RefitNode(SSphereNode *node)
     }
 }
 
-// ---- from render2d_001.cpp (tools/filemerge.py --move) ----
 // FUNCTION: 0x001bf590
 // Detaches `node` from its parent. A parent left without children is unlinked, taken off the
 // dirty list and moved to the free list; otherwise it is queued on the dirty list.

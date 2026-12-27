@@ -1,4 +1,4 @@
-// string_r528: the game's source file of row 528 of config/xcu/header_profiles.csv, so far only its header constants (q37x). Its function 0x1B2DF0 still stands in
-// string_001.cpp (config/xcu/row_functions.csv).
+// A source file of the game of which only the constants of its headers are here. Its function, 0x1B2DF0, stands in
+// string_001.cpp.
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"

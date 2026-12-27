@@ -1,4 +1,4 @@
-// Game options (input_001, 0x20760-0x2092F): reset to defaults and apply to the video, audio and
+// The player's options (CGameOptions): reset to defaults and apply to the video, audio and
 // rumble settings. The object is CB3Game+0x7000 (0x004AE1A0); see include/input/options.h.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
@@ -84,12 +84,12 @@ void CGameOptions::ApplySound()
         else
             g_sfxMixFlagsA |= 8;
     }
-    // A down-counter loop: the game's copy is not unrolled (a plain `i < 4` loop is).
+    // The loop must count down.
     int n = 4;
     for (int i = 0; n; n--, i++)
         g_game.input.rumbleOn[i] = rumble[i] != 0;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 char g_45B9B8;                                           // 0x0045B9B8
 // ==== end of data ====

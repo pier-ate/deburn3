@@ -1,5 +1,5 @@
-// EA online SDK: the buddy protocol client (.text 0x21C930-0x221320, config/tu_split_eaonline.csv ea14).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// EA online SDK: the client of the buddy server: signing in, the lists of friends and blocked users, presence, chat and
+// invitations, and the bridge to the friends list of Xbox Live. C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include <stdio.h>
 #include "eaonline/tagfield.h"
@@ -52,7 +52,7 @@ int __stdcall XNetDnsRelease(void *pHandle);                                  //
 int __stdcall XnetCloseEvent(int iTask);                                      // 0x3398D6
 
 // ---- module data ----
-// (p4x) in the game's order (.data 0x3C5E28-0x3C5ECC): a native object keeps the source order.
+// The order of these definitions must stay: it is their order in memory (0x3C5E28-0x3C5ECC).
 // tags of the request slots, indexed by slot. The game's table has four entries: slots 4 and 6 read on into s_apShow and
 // send a pointer as their tag, which BuddyApiAddCb takes for an unknown request (event 10), as it does the zeros.
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -78,9 +78,7 @@ int g_iBuddyMode0 = 'I';                            // 0x3C5EB0
 int g_iBuddyModeM = 'M';                            // 0x3C5EB4 (invite-list add)
 int g_iBuddyMode2 = 'N';                            // 0x3C5EB8
 static char s_aHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };    // 0x3C5EBC, no NUL
-// file statics (ea21e, as XlUser's 0x41CD30): no pointer store can alias them, so VC may move their loads and
-// stores across stores through pointers (BuddySockClose 0x2209B0 6 -> MATCH)
-// (p4x) all with an initialiser: the zero data then stand in definition order, as in the game.
+// These must be static, and all must have an initialiser, which keeps them in this order in memory.
 
 // one product's language-name table entry (key = product sku; terminated by iKey == 0). The table is .bss in the game
 // (0x41CFD4, one entry before 0x41CFE0), so it is always empty and BuddyLangFind finds nothing.
@@ -91,7 +89,7 @@ typedef struct BuddyLangT
     const char *pName;              // +0x08
 } BuddyLangT;
 
-// (p4x) 0x41CFC8 (12 bytes) and 0x41CFE0 (4 bytes) belong to this object too and nothing in the game reads them: public
+// 0x41CFC8 (12 bytes) and 0x41CFE0 (4 bytes) belong to this object too and nothing in the game reads them: public
 // data nobody uses, names and types unknown (an unused static would not be in the image)
 extern int g_aBuddyUnused0[3];
 extern int g_iBuddyUnused1;
@@ -103,7 +101,7 @@ static BuddySockT *g_pBuddyFreeSocks = 0;           // 0x41CFE8
 static int g_iBuddyXmap = 0;                        // 0x41CFEC
 static int g_iBuddyXdns = 0;                        // 0x41CFF0
 
-// ---- ea14e: the presence / roster handlers, the connect call and the update pump ----
+// ---- the presence / roster handlers, the connect call and the update pump ----
 
 void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser);    // 0x21DB40 (BuddyXboxNotifyT)
 
@@ -131,8 +129,8 @@ static __forceinline short BuddyLangFindInline(int iKey, const unsigned short *p
     return 0;
 }
 
-// FUNCTION: 0x0021C930 _BuddyLangFind (static, register conv: EBX = language codes, EDI = their count; key, out and size on the stack)
-// Its own body: as a wrapper around the inline copy it no longer matches (4).
+// FUNCTION: 0x0021C930 _BuddyLangFind
+// ONLY-MATCHING: must have its own body and not call the inline copy
 static short BuddyLangFind(int iKey, const unsigned short *pLangs, int iCount, char *pDst, int iSize)
 {
     int i;
@@ -155,7 +153,8 @@ static short BuddyLangFind(int iKey, const unsigned short *pLangs, int iCount, c
     return 0;
 }
 
-// FUNCTION: 0x0021C9A0 _BuddyAttrBits (a handler: (client, event by value); ATTR flag bits 20 -> 24, 18-19)
+// FUNCTION: 0x0021C9A0 _BuddyAttrBits
+// the flags of a buddy record that the event's ATTR field stands for
 unsigned int BuddyAttrBits(BuddyClientT *pClient, BuddyEventT ev)
 {
     unsigned int uFlags;
@@ -195,11 +194,9 @@ unsigned short BuddyClientDeviceId(BuddyClientT *pClient)
     return (unsigned short)NetTick(pClient->pAries);
 }
 
-// Two copies of each of the next two helpers: the game calls BuddyNameStrip / BuddyClientSetState out of line from
-// BuddyClientUpdate (0x21FDAF; 0x21F714, 0x21F80F, 0x21F957, 0x21F9A5, 0x21FAEA) but has the same code expanded in
-// the handlers (0x21D2F0, 0x21D550, 0x21E6E0), BuddyClientConnect and the connect-timer branch of BuddyClientUpdate
-// (ea14e: one __inline helper gives all-or-nothing, and an out-of-line call where the game expands it costs the
-// caller's frame). The expanded copies are the *Inline ones.
+// ONLY-MATCHING: two copies of each of the next two helpers. BuddyClientUpdate mostly calls BuddyNameStrip /
+// BuddyClientSetState (0x21FDAF; 0x21F714, 0x21F80F, 0x21F957, 0x21F9A5, 0x21FAEA), while the handlers (0x21D2F0,
+// 0x21D550, 0x21E6E0) and BuddyClientConnect have the same code expanded: those use the *Inline ones.
 static __inline void BuddyNameStripInline(char *pName)
 {
     char *pCut;
@@ -239,7 +236,8 @@ static __inline void BuddyClientSetStateInline(BuddyClientT *pClient, int iState
     }
 }
 
-// FUNCTION: 0x0021CAB0 _BuddyNameStrip (static, register conv: ESI = name): cuts a user name at '@', '/' and '.'
+// FUNCTION: 0x0021CAB0 _BuddyNameStrip
+// cuts a user name at '@', '/' and '.'
 static void BuddyNameStrip(char *pName)
 {
     char *pCut;
@@ -261,7 +259,9 @@ static void BuddyNameStrip(char *pName)
     }
 }
 
-// FUNCTION: 0x0021CAF0 _BuddyNameSplit (static: the two lengths FIRST in the parameter list (stack), the three pointers last take the registers (ea13b); register conv: eax = text, ebx = tag out, edi = resource out; "tag/resource" copied into the two outputs; the resource copy starts at the cut, so it is empty)
+// FUNCTION: 0x0021CAF0 _BuddyNameSplit
+// Copies "tag/resource" into the two outputs; the copy of the resource starts at the cut, so it is always empty (as in the
+// original). The parameter order must stay.
 static void BuddyNameSplit(int iTagLen, int iResLen, const char *pSrc, char *pTag, char *pRes)
 {
     char aBuf[0x100];
@@ -299,7 +299,7 @@ static __inline BuddyRecT *BuddyClientFindRec(BuddyClientT *pClient, const char 
     return pRec;
 }
 
-// FUNCTION: 0x0021CB70 _BuddyClientRecvChat (k1s 78 -> MATCH: the domain part has its own `if (pAt != 0)` after the USER if / else. Earlier notes: convention matches (EBX = event, client on the stack); the game saves EDI only inside the '@' branch (pDomain) and merges the two USER SetString tails with the no-'@' block placed last, ours saves EDI at entry; first draft, TIME went to iD (+0xC); best score 78) (static, register conv: EBX = event; client on the stack)
+// FUNCTION: 0x0021CB70 _BuddyClientRecvChat
 // 'RECV': a chat message. The sender "user@domain/resource" is split into USER / DOMN / RSRC, the event becomes 'chat'
 // with the message's TIME, and goes to the message callback.
 static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
@@ -351,11 +351,9 @@ static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
     pClient->pMsgCb(pClient, pEv, pClient->pMsgUser);
 }
 
-// ---- ea12a: presence / request / lookup functions ----
+// ---- presence / request / lookup functions ----
 
-// FUNCTION: 0x0021CCF0 _BuddyClientParsePresence (k1s 227 -> MATCH: the code letters by shift instead of byte pointers
-// into aLang (227 -> 56), BuddyLangFind returning short with its register parameters second and third, a return in the
-// last arm. Earlier notes: control flow and calls agree; register homes differ: the game keeps pEv in EBX, pProd in EBP, iFull in EDI and &pRec->aStatus in a stack slot, ours pEv in EBP / the status pointer in EBX; the middle BuddyLangFind call (count 1, local code) is expanded inline in the game and called in ours; tried a pStatus local and direct pRec->aStatus (153 -> 227 once the function stopped being static: as a static it took a register convention); best score 153 as static, 227 cdecl as the game)
+// FUNCTION: 0x0021CCF0 _BuddyClientParsePresence
 // A presence record ('PGET' / roster) into a buddy record: SHOW index, CHNG, TITL, PROD (+ EXTR), STAT (EX, the
 // language fields), ATTR bit 10 -> flag 0x1000. Returns 1 when the record has no CHNG field (a full update).
 int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT *pRec)
@@ -442,7 +440,7 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
 }
 
 // FUNCTION: 0x0021D0E0 _BuddyClientSendPresence
-// Static helper (the client in ESI): builds the presence record and sends it as 'PSET', then clears the deadline.
+// Builds the presence record and sends it as 'PSET', then clears the deadline.
 static void BuddyClientSendPresence(BuddyClientT *pClient)
 {
     char aRec[0x200];
@@ -476,7 +474,8 @@ static void BuddyClientSendPresence(BuddyClientT *pClient)
     pClient->uUnk4DC = 0;
 }
 
-// FUNCTION: 0x0021D230 _BuddyClientSetState (static, register conv: EAX = client, EDX = state): a 'conn' event on a change
+// FUNCTION: 0x0021D230 _BuddyClientSetState
+// sets the state; a 'conn' event on a change
 static void BuddyClientSetState(BuddyClientT *pClient, int iState)
 {
     BuddyEventT ev;
@@ -495,7 +494,7 @@ static void BuddyClientSetState(BuddyClientT *pClient, int iState)
     }
 }
 
-// FUNCTION: 0x0021D280 _BuddyClientReqSet (static, register convention: EAX seconds, ECX slot, ESI client, pReply and pArg on the stack)
+// FUNCTION: 0x0021D280 _BuddyClientReqSet
 // Fills a request slot; returns the request id.
 static int BuddyClientReqSet(int iSlot, int iSeconds, BuddyClientT *pClient, BuddyReqReplyT pReply, void *pArg)
 {
@@ -1038,7 +1037,7 @@ int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pRep
     return 0;
 }
 
-// (p4x) Not in the game's image: nothing calls it and the linker dropped it (/OPT:REF). One or more functions of the
+// Not in the game: nothing calls it, so the linker drops it. It is here for its literals. One or more functions of the
 // original file between BuddyClientAdd and BuddyClientXboxFriends used these literals: "ENAB", the action text, "Bud ",
 // "Game" and the event format stand at 0x370500-0x370542, in front of their first users' other literals. What they did
 // is a guess; only the literals and their order are known.
@@ -1098,7 +1097,7 @@ void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence)
     pClient->iPresence = iPresence;
 }
 
-// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle (presence update: RSRC / SHOW text, deadline, Xbox start/reset on the mode change; the deadline handler 0x21D0E0 takes the client in ESI in the game)
+// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle (presence update: RSRC / SHOW text, deadline, Xbox start/reset on the mode change)
 int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay)
 {
     unsigned int uNow = NetTick(pClient->pAries);
@@ -1244,12 +1243,10 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
     return 0;
 }
 
-// FUNCTION: 0x0021E6E0 _BuddyClientOnRoster (a handler: (client, event by value))
-// ea24e: one `return iResult;` at the end with `iResult = -2;` assigned on the failure path (the 'D' change an if/else
-// arm, not an early return): iResult then has two values, so VC keeps the 0 in ESI from the top (`mov eax,esi`) instead
-// of folding it; the old-flag tests are `(x & m) > 0` (jbe) (56 -> MATCH).
+// FUNCTION: 0x0021E6E0 _BuddyClientOnRoster
 // 'RNOT': a roster change. CHNG "D" drops the user's list flags; otherwise the ATTR bits are merged in, and for "X" /
 // "A" a user that left the blocked (0x80000) or invited (0x40000) state is marked pending (4). 0, or -2 on failure.
+// The one return at the end and the tests `(x & m) > 0` must stay.
 int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
 {
     BuddyRecT tRec;
@@ -1302,9 +1299,8 @@ int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
     return iResult;
 }
 
-// FUNCTION: 0x0021E8C0 _BuddyClientXboxFriends (j1s 180 -> MATCH: pEvents[i].x written out at every use, no pointer local:
-// VC then makes the game's single running pointer) (the BuddyXboxSetup callback: (xbox, count, send, changes, client))
-// Xbox Live friend changes: each one ("name|type|state|title,") is appended to a list that goes to the server as
+// FUNCTION: 0x0021E8C0 _BuddyClientXboxFriends
+// The callback given to BuddyXboxSetup. pEvents[i] must be written out at every use, without a pointer. Xbox Live friend changes: each one ("name|type|state|title,") is appended to a list that goes to the server as
 // 'LCKT' (TCKL) with the resource; an 'A' change with state bit 30 is added to the roster as a 'ROST' record, and
 // the friend's state bits are applied to its record ('ginv' change when an event bit stays set).
 void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyXboxEventT *pEvents, BuddyClientT *pClient)
@@ -1619,7 +1615,7 @@ int BuddyClientRosterSend(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT
     return 0;
 }
 
-// FUNCTION: 0x0021F3A0 _BuddyClientDropRec (j1s 97 -> MATCH: iResult is 0 only when a flag was cleared)
+// FUNCTION: 0x0021F3A0 _BuddyClientDropRec
 // (client, record, reply, its argument, timeout): removes a user from the lists its flags name: request slot 1
 // ('delu'); B -> 'RDEM' then 'RDEL' (ID -1), I -> 'RDEL', 0x800000 -> 'PDEL'. -2 without a record or a roster, or if
 // the record had none of the flags.
@@ -1680,11 +1676,10 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
     return iResult;
 }
 
-// FUNCTION: 0x0021F630 _BuddyClientUpdate (k1s 398 -> MATCH: the 'USCH' error arm comes first and drops the search
-// callback even when there is none to call (`pReply = 0` stands outside its if); that alone gave 8. Earlier notes: ~398 of 959 instructions: frame, calls and block order agree; the game loads the packet kind (ev.iB) into EAX once and reuses it across the if chain until a call, ours compares memory (`cmp [esp+0x14], imm`), and the game hoists the constant 1 into EBP where ours hoists -1 (ESI) and 'auth'; tried the out-of-line helper copies (1040 -> 544), the host ternary (-> 410); best score ~398)
+// FUNCTION: 0x0021F630 _BuddyClientUpdate
 // The buddy client's pump (BuddyApiFlush): the host lookup -> ProtoAriesConnect + 'AUTH'; connection / reconnect
-// timers; presence refresh; the request time-outs; then every queued ProtoAries packet, by kind (ltcg-matching.md
-// "ea14e"; game-architecture.md "EA online SDK"). Returns the client clock.
+// timers; presence refresh; the request time-outs; then every queued ProtoAries packet, by kind (docs/research/
+// game-architecture.md "EA online SDK"). Returns the client clock.
 unsigned int BuddyClientUpdate(BuddyClientT *pClient)
 {
     BuddyEventT ev;
@@ -2168,7 +2163,9 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
     return iResult;
 }
 
-// FUNCTION: 0x00220460 _BuddyClientInviteReply (l2s 16 -> 0: one `return iResult` at the end, reached by the null record with iResult still -3, and the client re-read through volatile behind sprintf; j1s 64 -> 16: the cases in the game's body order 1/4, 0, 2) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
+// FUNCTION: 0x00220460 _BuddyClientInviteReply
+// Answers an invitation with iAnswer 0..4; -3 without a record or for an unknown answer. The command to Xbox Live follows
+// from the answer. The order of the cases and the volatile read of the client must stay.
 int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
 {
@@ -2221,9 +2218,9 @@ typedef struct BuddyCharRangeT
     const unsigned char *pMap;
 } BuddyCharRangeT;
 
-// UTF-8 sequence at pText (ECX) -> one UCS-2 unit in *pOut (ESI); returns the sequence length (1-3, or the lead-bit count)
-// FUNCTION: 0x00220550 _BuddyUtf8Decode (k1s 20 -> MATCH: the 2-byte arm reads the lead byte from pText again.
-// Earlier notes: convention matches (ecx text, esi out); the 2-byte arm's `mov eax, 2` sits before the ands and the zero-extend of c uses dx in the game, ax in ours; tried locals usLo/usHi, iLen set first, c copy for the lead-bit loop (fixed the convention); best score 20)
+// UTF-8 sequence at pText -> one UCS-2 unit in *pOut; returns the sequence length (1-3, or the lead-bit count).
+// The 2-byte arm must read the first byte from pText again.
+// FUNCTION: 0x00220550 _BuddyUtf8Decode
 static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
 {
     unsigned char c = pText[0];
@@ -2291,7 +2288,7 @@ done:
     return pDst - pStart;
 }
 
-// FUNCTION: 0x002205E0 _BuddyUtf8ToAnsi (j1s 103 -> MATCH: the table walk is an inlined helper)
+// FUNCTION: 0x002205E0 _BuddyUtf8ToAnsi
 // (dst, dstLen, UTF-8 text, default byte, range table) -> bytes written incl. the NUL
 int BuddyUtf8ToAnsi(char *pDst, int iDstLen, const char *pSrc, char cDefault, const BuddyCharRangeT *pTable)
 {
@@ -2378,9 +2375,9 @@ typedef struct BuddySockAddrT
     unsigned int uTail1;
 } BuddySockAddrT;
 
-// FUNCTION: 0x00220760 _BuddyXmapAddr (static, register conv: eax = address, esi = scratch copy; returns the address
-// to use). ea18e: pMap and pRule each read the global (the game keeps pMap in EDI and copies it to ECX), and the
-// null test is an early return, so EBX is pushed after it (36 -> 21 -> MATCH)
+// FUNCTION: 0x00220760 _BuddyXmapAddr
+// Returns the address to use for pAddr: itself, or pCopy with what the table of mappings says. pMap and pRule must each
+// read the global.
 static const BuddySockAddrT *BuddyXmapAddr(const BuddySockAddrT *pAddr, BuddySockAddrT *pCopy)
 {
     const BuddyXmapT *pMap = (const BuddyXmapT *)g_iBuddyXmap;
@@ -2447,7 +2444,7 @@ static __forceinline int BuddyXnetMapResult(int iResult)
     return -7;
 }
 
-// FUNCTION: 0x002207E0 _BuddyXnetResult (static, register conv: eax = XNet result)
+// FUNCTION: 0x002207E0 _BuddyXnetResult
 static int BuddyXnetResult(int iResult)
 {
     return BuddyXnetMapResult(iResult);
@@ -2519,7 +2516,8 @@ BuddySockT *BuddySockCreate(int iFamily, int iType, int iProto)
     return pSock;
 }
 
-// FUNCTION: 0x002209B0 _BuddySockClose (ea21e: 6 -> MATCH once the socket lists are file statics) (unlinks the node, shuts the socket down, recycles the node on the free chain)
+// FUNCTION: 0x002209B0 _BuddySockClose
+// unlinks the node, shuts the socket down and puts the node on the chain of free ones
 int BuddySockClose(BuddySockT *pSock)
 {
     BuddySockT **ppLink;
@@ -2620,7 +2618,7 @@ BuddySockT *BuddySockAccept(BuddySockT *pSock, void *pAddr, unsigned int *pLen)
     return pNew;
 }
 
-// FUNCTION: 0x00220B90 _BuddySockSend (j1s 101 -> MATCH: the parameters pBuf / uLen themselves are changed, no locals)
+// FUNCTION: 0x00220B90 _BuddySockSend
 // (sock, data, length, unused, optional destination + its length; protocol 254 UDP gets a 2-byte zero header)
 int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iUnused, const BuddySockAddrT *pTo, int iToLen)
 {
@@ -2729,8 +2727,8 @@ static __forceinline int BuddyRecvNoBlock(int iResult, unsigned int uFlags)
     return iResult;
 }
 
-// FUNCTION: 0x00220C70 _BuddySockRecv (k4s 24 -> MATCH: each arm has its own copy of the 0x20 tail, which VC merges
-// after it has placed the pops)
+// FUNCTION: 0x00220C70 _BuddySockRecv
+// Each arm must have its own copy of the test for flag 0x20.
 // (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
 int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
 {
@@ -2903,9 +2901,8 @@ void BuddyLookupFree(BuddyLookupT *pLookup)
     OnlineFree(pLookup);
 }
 
-// FUNCTION: 0x00221050 _BuddyLookupCreate (name or dotted quad, timeout ms -> lookup object; 0 for a negative timeout or a failed start)
-// ea24e: the failed-start cleanup is the then-arm of `!= 0` with the final `return pLookup;` last: that return shares
-// the parse's success tail, so the parse failure keeps its own tail with the stores after the pops (13 -> MATCH).
+// FUNCTION: 0x00221050 _BuddyLookupCreate
+// name or dotted quad, timeout ms -> lookup object; 0 for a negative timeout or a failed start
 BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout)
 {
     BuddyLookupT *pLookup;
@@ -2987,8 +2984,7 @@ typedef struct BuddyInetAddrT
 } BuddyInetAddrT;
 
 // accessor macros of DirtySock's generic `struct sockaddr` (BuddySockaddrT above)
-// (ea21e: BuddyLocalIp 0x221290 matches only through these: the port's high byte stored explicitly after the memset,
-// the address bytes written last to first, and the bytes read back as `(unsigned char)sa_data[n]`)
+// (BuddyLocalIp 0x221290 must use them)
 #define BUDDY_SOCKADDR_SET_PORT(pAddr, uPort) \
     ((pAddr)->sa_data[0] = (unsigned char)((uPort) >> 8), (pAddr)->sa_data[1] = (unsigned char)(uPort))
 #define BUDDY_SOCKADDR_SET_ADDR(pAddr, uAddr) \
@@ -3046,7 +3042,8 @@ int SocketDestroy(void)
     return XnetCleanup();
 }
 
-// FUNCTION: 0x00221290 _BuddyLocalIp (the console's own IPv4 address, host order, found by localizing 192.168.1.1:79; ea21e: written with DirtySock's sockaddr macros, 22 -> MATCH)
+// FUNCTION: 0x00221290 _BuddyLocalIp
+// the console's own IPv4 address, host order: the local end of a route to 192.168.1.1:79
 unsigned int BuddyLocalIp(void)
 {
     BuddySockaddrT addrIn;

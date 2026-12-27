@@ -1,7 +1,5 @@
-// DSP effect parameters (provisional; config/tu_split.csv tu 414, 0x1526A0-0x152E00).
-// Attempted: 0x152B00, 0x152B50, 0x152BE0. Not yet attempted: 0x1526A0 and 0x152800 (effect
-// creation through the RW-side DSP calls 0x20A1B0, 0x20B450, 0x20BC40/60, 0x20BCB0, 0x1F5A10...),
-// 0x152720 (positions via 0x20BC00) and 0x152CC0 (pushes the parameters with 0x20A1B0).
+// The filters that the sound chip's signal processor puts over the engine sounds (SDspFilterSlot, CDspFilter):
+// creation, parameters in fixed point, and sending them to the processor.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +29,7 @@
 #include "core/random.h"
 #include "cg1/audioengine.h"
 
-// The file's own constants, in the game's order (row 409 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krStreamFront  = 1.0f;                                      // the levels of a music stream (0x155720); no reader found in this file
 const float krStreamRear   = 0.83f;
 const float krStreamCentre = 0.0f;
@@ -40,25 +38,18 @@ const float krStreamSub    = 0.14f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants409(float r) { return r * krStreamFront + r * krStreamRear + r * krStreamCentre + r * krStreamSub; }
 
-// RenderWare-side DSP calls with no header yet (cdecl, outside LTCG).
+// RenderWare-side DSP calls with no header yet.
 extern "C" void Rw20BC60(int handle, float value);     // 0x0020BC60
 extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
 extern int g_dspJitterBase;                              // 0x003EC430
 extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 
-// esc469: built in every configuration (was B3_MVP || B3_FINAL_DRAFTS: "a real body moves `effects` from EBX
-// to the stack and so changes CEngineDsp::Init 0x1526A0"; re-checked: Init and the TU's other MATCHes stay MATCH).
 // Creates the effect (filter slot) `index` on the effects object: default parameters (everything
 // at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
 // reverb-style send. Returns the voice handle. Fields past +0x50 are reached through a local view
-// (CDspFilter is padded to 0x54 in SDspFilterSlot).
-// esc669 (67 -> MATCH): the pushed value is an int local of its own, not a member of one struct with the
-// SDspParam record: the game keeps it at esp+4, below the ToFixed temporaries, and the record at esp+0x18
-// (`struct { int value; SDspParam p; } b` put both above the temporaries: 48 stack-slot rows; the same struct
-// or the two locals inside a block: 78 / 85; the declaration order and place of value/p change nothing).
-// p.data is stored before p.mode and desc[2] last (the game's store order). The harness also needed distinct
-// sinks for the Rw20BC60/Rw20BC40 stand-ins (ICF folded them with RwDspSetValueF).
+// (CDspFilter is padded to 0x54 in SDspFilterSlot). The pushed value must stay a local of its own, not a member of
+// a struct with `p`.
 // FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 {
@@ -126,12 +117,10 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 }
 
 // FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@
-// esc83: the conversion is TruncSS (inline-asm cvttss2si on a memory operand, include/audio/dspfilter.h).
 HEADER_INLINE(int CDspFilter::ToFixed(float x))
 
 // FUNCTION: 0x00152b50
-// f8b: `extern inline` (a COMDAT, esc514/esc516): its caller 0x159240 moves `settings` out of ECX to EDI as if
-// this call clobbered every scratch register, although the body never writes EDX.
+// Must be `extern inline`: its caller 0x159240 depends on it.
 extern inline __declspec(noinline) void CDspFilter::SetGains(float a, float b)
 {
     m_gainA = ToFixed(a);
@@ -139,6 +128,8 @@ extern inline __declspec(noinline) void CDspFilter::SetGains(float a, float b)
 }
 
 // FUNCTION: 0x00152be0
+// Sets one parameter of the filter in fixed point; in mode 1 the ones derived from it (3 and 4) follow, so they and
+// the ids up to 6 cannot be set by hand.
 void CDspFilter::SetParam(int id, float value)
 {
     if (m_mode == 1 && (id == 3 || id == 4 || id == 5 || id == 6))
@@ -171,13 +162,10 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
     RwDspPushParam(handle, p);
 }
 
-// FUNCTION: 0x00152cc0 (MATCH l1a 4 -> 0: in the pushes of 0x20 and 0x2C the game loads the value before the handle, in the other
-// four the handle first. MATCH_VOLATILE reads of both values, and of the handle in 0x2C, are the only form found in about 2,800
-// (push helpers by value / reference, getters, value and handle locals, id first, groups of three); the two values alone fix 0x20 only.
-// h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data, mode, size with the
-// kind re-read from the member.)
-// Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
+// FUNCTION: 0x00152cc0
+// Pushes the filter parameters to the DSP every m_5c-th call. Fields past +0x50 are
 // reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
+// ONLY-MATCHING form: the volatile reads of two values and one handle, where the game loads the value first.
 void CDspFilter::Commit()
 {
     struct SView {
@@ -198,7 +186,7 @@ void CDspFilter::Commit()
     b.p.size = 4;
     unsigned phase = v->count % v->period;
     if (phase == 0) {
-        b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: value read before the handle, see above
+        b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: see above
         b.p.id = 0x20;
         RwDspPushParam(v->handle, &b.p);
         b.value = m_gainA;
@@ -207,7 +195,7 @@ void CDspFilter::Commit()
         b.value = m_gainB;
         b.p.id = 0x28;
         RwDspPushParam(v->handle, &b.p);
-        b.value = *(MATCH_VOLATILE int *)&m_param[0];   // MATCH_VOLATILE: value, then handle, as in the game
+        b.value = *(MATCH_VOLATILE int *)&m_param[0];   // MATCH_VOLATILE: see above
         b.p.id = 0x2C;
         RwDspPushParam(*(MATCH_VOLATILE int *)&v->handle, &b.p);
         b.value = *(int *)((char *)this + 0x44);
@@ -222,7 +210,7 @@ void CDspFilter::Commit()
     v->count++;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 int g_dspJitterBase = 15;                                // 0x003EC430
 unsigned int g_dspJitterRange = 10;                      // 0x003EC434
 CRandom g_rand47A078;                                    // 0x0047A078

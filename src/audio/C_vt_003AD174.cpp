@@ -1,5 +1,4 @@
-// Sound manager virtuals and volume (provisional; config/tu_split.csv tu 393, 0x1356A0-0x1357E0,
-// .CRT$XCU segment 374; header blocks H1 H2 H3 H5 H4). vtable 0x3AD174.
+// The sound manager's pause and resume (vtable 0x3AD174) and the volume of the effects.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -34,7 +33,7 @@ void CSoundMgr::Slot1()
     ResumeVoices();
 }
 
-// FUNCTION: 0x00135740  (esc38: the XMM0/XMM1 swap came from the driver escaping g_sfxGainCScale, which the game never writes)
+// FUNCTION: 0x00135740
 // Sets the effects volume (0.1 .. 1).
 void CSoundMgr::SetSfxVolume(float volume)
 {

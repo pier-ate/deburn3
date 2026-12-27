@@ -1,6 +1,5 @@
-// EA online SDK: LobbyApi core (create, send, update) (.text 0x215A30-0x219020, config/tu_split_eaonline.csv ea5).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py). ea2b: the cdecl entry points that do not depend on
-// the register-convention statics of 0x217360.
+// EA online SDK: LobbyApi, the client of the lobby server: connecting, sending requests, and decoding what the server sends
+// about rooms, players and games. C code, compiled without /GL (see tagfield.cpp).
 #include <stdio.h>
 #include <string.h>   // memset / memcpy / memcmp / strcmp / strcpy: intrinsics under /O2
 #include "eaonline/lobbyapi.h"
@@ -25,7 +24,7 @@ int TagFieldGetHex(const char *pData, void *pOut, int iSize);         // 0x2141D
 int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat); // 0x2142B0 ("l*")
 int CryptStrCmpI(const char *pA, const char *pB);                      // 0x222E60
 
-// (p4x) .data 0x3C5DA8: the server's refusal codes, each with a zero. Nothing in the game reads the table (public, or the
+// .data 0x3C5DA8: the server's refusal codes, each with a zero. Nothing in the game reads the table (public, or the
 // compiler would drop it), so which file of 0x2147A0-0x21C3E0 holds it is open: none of the others has initialised data.
 typedef struct LobbyErrT
 {
@@ -39,9 +38,9 @@ LobbyErrT g_aLobbyErr[14] =
     { 0, 'rsrv' }, { 0, 'time' }, { 0, 'down' }, { 0, 'disc' }, { 0, 'cdev' }, { 0, '+pas' }, { 0, '+nfo' }
 };
 
-// ---- static helpers: register conventions of their own (ea3e) ----
+// ---- static helpers ----
 
-// FUNCTION: 0x00215A30 _LobbyApiReqNew (static: api in EBX)
+// FUNCTION: 0x00215A30 _LobbyApiReqNew
 static LobbyApiReqT *LobbyApiReqNew(LobbyApiT *pApi, int iCmd, LobbyApiCallbackT pCallback, void *pUser)
 {
     LobbyApiReqT *pReq;
@@ -69,7 +68,7 @@ static LobbyApiReqT *LobbyApiReqNew(LobbyApiT *pApi, int iCmd, LobbyApiCallbackT
     return pReq;
 }
 
-// FUNCTION: 0x00215AC0 _LobbyApiReqPop (static: cmd in EAX, out in EDX, api in EBX)
+// FUNCTION: 0x00215AC0 _LobbyApiReqPop
 static int LobbyApiReqPop(LobbyApiT *pApi, int iCmd, LobbyApiReqT *pOut)
 {
     LobbyApiReqT *pReq;
@@ -85,7 +84,7 @@ static int LobbyApiReqPop(LobbyApiT *pApi, int iCmd, LobbyApiReqT *pOut)
     return pApi->pReqList != 0;
 }
 
-// FUNCTION: 0x00215B20 _LobbyApiPingTake (static: address in EBX, (char *)-1 = any timed out)
+// FUNCTION: 0x00215B20 _LobbyApiPingTake (the address (char *)-1 = any timed out)
 static int LobbyApiPingTake(LobbyApiT *pApi, const char *pAddr, LobbyApiReqT *pOut, int iTime)
 {
     LobbyApiReqT **ppLink;
@@ -118,7 +117,7 @@ static int LobbyApiPingTake(LobbyApiT *pApi, const char *pAddr, LobbyApiReqT *pO
     return 0;
 }
 
-// FUNCTION: 0x00215BB0 _LobbyApiSetRoomCount (static: api in EBX, room id in ECX)
+// FUNCTION: 0x00215BB0 _LobbyApiSetRoomCount
 static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
 {
     void **pHandle;
@@ -140,7 +139,7 @@ static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
     }
 }
 
-// FUNCTION: 0x00215C20 _LobbyApiDispatch (static: event in EDI)
+// FUNCTION: 0x00215C20 _LobbyApiDispatch
 static void LobbyApiDispatch(LobbyApiT *pApi, LobbyApiEventT *pEvent)
 {
     int i;
@@ -157,7 +156,7 @@ static void LobbyApiDispatch(LobbyApiT *pApi, LobbyApiEventT *pEvent)
     }
 }
 
-// FUNCTION: 0x00215C60 _LobbyApiListPoll (static: api in EBX)
+// FUNCTION: 0x00215C60 _LobbyApiListPoll
 static void LobbyApiListPoll(LobbyApiT *pApi)
 {
     LobbyApiEventT Event;
@@ -179,7 +178,8 @@ static void LobbyApiListPoll(LobbyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00215CD0 _LobbyApiIdle (static: api in ESI): ping timeouts, then one address-cache touch of a slot-1 user
+// FUNCTION: 0x00215CD0 _LobbyApiIdle
+// ping timeouts, then one address-cache touch of a slot-1 user
 static void LobbyApiIdle(LobbyApiT *pApi)
 {
     LobbyApiReqT Req;
@@ -255,13 +255,14 @@ void LobbyApiPingDone(int iUnused, int iResult, LobbyApiT *pApi)
     pApi->iPingTries = 0;
 }
 
-// FUNCTION: 0x00215EF0 _LobbyApiPingStart (static: api in EAX)
+// FUNCTION: 0x00215EF0 _LobbyApiPingStart
 static void LobbyApiPingStart(LobbyApiT *pApi)
 {
     EaCacheStart(pApi->pIdle, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);
 }
 
-// FUNCTION: 0x00215F10 _LobbyApiMoved (static: count in EAX, room in ECX, api in EDX): now in room iRoom
+// FUNCTION: 0x00215F10 _LobbyApiMoved
+// the player is now in room iRoom
 static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pName, int iFlags)
 {
     LobbyApiEventT Event;
@@ -293,7 +294,7 @@ static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pN
     }
 }
 
-// FUNCTION: 0x00216000 _LobbyApiServDecode (static: out in EAX, record in ESI)
+// FUNCTION: 0x00216000 _LobbyApiServDecode
 static void LobbyApiServDecode(LobbyApiServT *pServ, const char *pRecord)
 {
     pServ->iIdent = TagFieldGetNumber(TagFieldFind(pRecord, "I"), 0);
@@ -325,6 +326,7 @@ void LobbyApiOnConnect(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 }
 
 // FUNCTION: 0x00216190 _LobbyApiLogout
+// disconnects: tells the handlers ('disc' with iCmd as the reason), empties all lists and drops the open requests
 int LobbyApiLogout(LobbyApiT *pApi, int iCmd)
 {
     LobbyApiEventT Event;
@@ -453,6 +455,7 @@ void LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList)
 }
 
 // FUNCTION: 0x00216460 _LobbyApiGetRecord
+// the part of the api record that iTag names (the player's account, persona, room, the server's configuration, ..), or 0
 void *LobbyApiGetRecord(LobbyApiT *pApi, int iTag)
 {
     if (iTag == 'user' || iTag == 'acct')
@@ -491,6 +494,8 @@ void *LobbyApiGetRecord(LobbyApiT *pApi, int iTag)
 }
 
 // FUNCTION: 0x00216500 _LobbyApiRequest
+// sends the request iCmd with the fields of pRecord; pCallback gets the answer. Signing in, 'snap' and 'move' get some
+// treatment of their own. Returns the request's id, -1 when not connected, -2 without memory
 int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCallbackT pCallback, void *pUser)
 {
     LobbyApiReqT *pReq;
@@ -666,8 +671,8 @@ void LobbyApiOnceHandler(LobbyApiT *pApi, LobbyApiEventT *pEvent, LobbyApiReqT *
     DirtyMemFree(pOnce);
 }
 
-// FUNCTION: 0x00216D50 _LobbyApiOnce (ea18e: the record set-up is its own `if (pOnce != 0)` block and the failure
-// test a second if: the game pops the memset's EDI at the end of that block, before the handler call)
+// FUNCTION: 0x00216D50 _LobbyApiOnce
+// adds a handler that is called once. The two tests of pOnce must stay apart
 int LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *pUser)
 {
     LobbyApiReqT *pOnce;
@@ -688,8 +693,9 @@ int LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *
     return pOnce->iId;
 }
 
-// FUNCTION: 0x00216DB0 _LobbyApiCancelOnce (static: id in ECX, api in EDX). As compiled: the id is checked
-// against 0..5 and the record freed is &aHandler[id & 0x1000].pUser, so a real handler id (| 0x1000) gives 0
+// FUNCTION: 0x00216DB0 _LobbyApiCancelOnce
+// A mistake of the original: the id is checked against 0..5 and the record freed is &aHandler[id & 0x1000].pUser, so a
+// real handler id (| 0x1000) gives 0
 static int LobbyApiCancelOnce(LobbyApiT *pApi, int iId)
 {
     void *pOnce;
@@ -766,9 +772,8 @@ void LobbyApiDestroy(LobbyApiT *pApi)
     DirtyMemFree(pApi);
 }
 
-// FUNCTION: 0x00216F50 _LobbyApiConnect (ea18e: the game's flush loop tests the list twice per pass (bottom `jne`
-// back to an aligned head that reloads and tests it again): a do-while around `p = head; if (head != 0) {..}`; the
-// inner test reads the member, not p (29 -> 10 -> MATCH, the last step found by the permuter))
+// FUNCTION: 0x00216F50 _LobbyApiConnect
+// starts connecting to a lobby server. The loop that empties the list must test it twice in each pass
 int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallbackT pCallback, void *pUser, int iTimeout)
 {
     LobbyApiReqT *pReq;
@@ -866,12 +871,11 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
     }
 }
 
-// FUNCTION: 0x00217360 _LobbyApiUpdate (ea18e: the 'snap' test is a flag local, `bSnap = (..); if (bSnap)`; with
-// the plain `if (a && --n == 0 && b)` the '+rom' strcpy far below came out `[ecx+edi]` for the game's `[edi+ecx]`)
+// FUNCTION: 0x00217360 _LobbyApiUpdate
 // The lobby's message pump (docs/research/game-architecture.md "EA online SDK"): connection state machine
 // ('init' -> 'rdir' redirector -> 'conn' lobby server -> 'skey' -> 'idle'), timeouts and the server clock, then
 // every queued ProtoAries packet: matched to the oldest pending request, offered to the handlers, then decoded by
-// kind into the api record and the list slots.
+// kind into the api record and the list slots. The local bSnap must stay.
 void LobbyApiUpdate(LobbyApiT *pApi)
 {
     ProtoAriesT *pProto;
@@ -1474,7 +1478,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     TagFieldGetString(TagFieldFind(pData, "N"), pRank->aName, sizeof(pRank->aName), "");
                     TagFieldGetString(TagFieldFind(pData, "S"), pRank->aStats, sizeof(pRank->aStats), "");
                     pHandle = (void **)EaTableFind(pApi->aList[2].pQueue, pRank->aName);
-                    // one flat `&&` chain (ea10e): the nested form hoists the `push pRank` both arms share
+                    // must be one `&&`, not nested ifs
                     if (pHandle == 0 && pRank->iValue > 0)
                     {
                         EaTableInsert(pApi->aList[2].pQueue, pRank->aName, LobbyListAdd(pApi->aList[2].pList, pRank));

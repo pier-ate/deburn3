@@ -1,12 +1,8 @@
-// 0xFF030: fast normalise of a CVec4 (rsqrtss estimate), returning the inverse length. Like
-// net_018 this is a core maths helper, not online code (CVec4::NormaliseFast, declared in
-// include/core/vec4.h), used by the camera/audio code (0x146669, 0x14706E, 0x149EDD, ...) with the
-// vector in EAX. Defined here so that tools/ltcgfull.py emits it.
+// CVec4::NormaliseFast: a fast, less exact normalise, which returns the inverse length. Not network code; the camera and the
+// audio use it (0x146669, 0x14706E, 0x149EDD, ...).
 #include "core/vec4.h"
 
-// m34x: `extern inline` (COMDAT), like ClampedDotR 0xFF0E0 and CVec4::NormaliseLength: a header inline the game never expands
-// here. Its callers count the call as a change of ECX, which gives every earlier load into ECX one more successor in the
-// scheduler (EngineListenerResponse 0x149DB0 -> MATCH with its natural x, y, z copies).
+// ONLY-MATCHING: `extern inline`, on which the code of the callers (0x149DB0) depends, as with ClampedDotR (0xFF0E0).
 // FUNCTION: 0x000FF030
 extern inline __declspec(noinline) float CVec4::NormaliseFast()
 {

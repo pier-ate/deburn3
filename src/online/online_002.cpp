@@ -1,5 +1,4 @@
-// Open of the online screen COnlineScreen6E20 (g_screenMgr+0x6E20; config/tu_split.csv tu 276,
-// 0xB4650-0xB476F, .CRT$XCU segment 261: headers H1 H2 H3 H5 H4 H6).
+// Opening the online screen COnlineScreen6E20 (g_screenMgr+0x6E20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,8 +22,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 274 of config/xcu/header_profiles.csv).
-
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants274(float r) { return r * krPopupWidth; }
 #include "frontend/flow_p15.h"
@@ -32,8 +29,8 @@ inline float UnplacedConstants274(float r) { return r * krPopupWidth; }
 #include "assets/events.h"
 
 // FUNCTION: 0x000b4650 ?Open@COnlineScreen6E20@@
-// Sibling of COnlineScreen3AC084::Activate (this in EAX, the vehicle id pushed): titles the menu
-// with the name of the track variant the vehicle id names.
+// As COnlineScreen3AC084::Activate: a menu of two entries with the name of a track as its title. `vehicle` is that track's
+// id.
 bool COnlineScreen6E20::Open(CgsID vehicle)
 {
     SetCurrentScreen(this);

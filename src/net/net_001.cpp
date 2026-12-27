@@ -1,5 +1,4 @@
-// A front-end segmented meter sprite (config/tu_split.csv tu 344, 0xFA4E0-0xFA780). Filed under
-// net/ by the split, but it is front-end 2D code (see include/net/fesprites.h). Placeholder names.
+// A sprite of the front end: a meter of four rows of six cells, which light up. (Not network code.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +24,7 @@
 #include "net/fesprites.h"
 #include "frontend/fefade.h"
 
-// The file's own constants, in the game's order (row 339 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krSegmentHeight = 11.0f;
 const float krSegmentPitch  = 11.0f;                                    // no reader found
 
@@ -42,10 +41,9 @@ struct SFeMeterCtx
 };
 
 // FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@
-// esc294: the sprite's tail written through the meter context (invSize, then rows and counts
-// a..d) matches; raw byte stores after invSize scheduled the byte loads differently (best 19).
 // Sets up a meter sprite 66 wide and 11 high per segment; the segment count is the average of
 // the four values (+5) / 6, stored with the four values in the bytes at +0x28..+0x2C.
+// They must be written through the meter's own structure.
 void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
 {
     SFeMeterCtx *ctx = (SFeMeterCtx *)&invSize;
@@ -69,9 +67,8 @@ CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0
 CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) }; // 0x004095B0 (bottom-right UV)
 
 // FUNCTION: 0x000fa5f0 ?DrawFeMeter@@
-// (the inner loop as `if (i < count) { origin; do..while }` puts the zero origin stores after the count test;
-// esc245, ddc's form: the cell offset as a CVec2, then x/y scalars pos + offset.)
 // Draw callback of the meter sprite: lights counts[row] six-per-line cells, rows 3..0 in turn.
+// The inner loop must stay an `if` with a do..while.
 void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
 {
     SFeMeterCtx *c = (SFeMeterCtx *)ctx;

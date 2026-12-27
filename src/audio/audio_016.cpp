@@ -1,5 +1,4 @@
-// Replay car alarms (provisional; config/tu_split.csv tu 411, 0x151EC0-0x1521C0, .CRT$XCU segment
-// 392; header blocks H1 H2 H3 H4 H5).
+// Car alarms that go off in replays (CTrackAudio).
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include "game/raceobj.h"
@@ -11,7 +10,7 @@ extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (audio_015.cp
 // In replays, every eighth hit sets off an alarm on the car (up to four cars).
 void CTrackAudio::AddCarAlarm(CCarEntity *car)
 {
-    CONV_STACK_THIS();                  // the game passes `this` on the stack
+    CONV_STACK_THIS();
     if (!g_game.IsShowingReplay() || m_numAlarms >= kMaxCarAlarms)
         return;
     for (int i = 0; i < kMaxCarAlarms; i++)

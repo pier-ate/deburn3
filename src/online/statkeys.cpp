@@ -1,4 +1,4 @@
-// Online stat/ranking screen helpers (config/tu_split.csv: 0xB4A20-0xB50C0).
+// Showing an error of the lobby in a message box.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -21,8 +21,6 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 277 of config/xcu/header_profiles.csv).
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants277(float r) { return r * krPopupTop + r * krPopupWidth; }
@@ -51,7 +49,7 @@ void __stdcall ShowLobbyError(int code)
 }
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 
-// (q38x) Two places on the screen; nothing reads them.
+// Two places on the screen; nothing reads them.
 #include "core/vec2.h"
 CVec2 g_unread406250(200.0f, 120.0f);                    // 0x00406250
 CVec2 g_unread406258(220.0f, 120.0f);                    // 0x00406258

@@ -1,5 +1,4 @@
-// render2d_r553: the game's source file of row 553 of config/xcu/header_profiles.csv. Part of render2d_001.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Setting the graphics state for 2D drawing.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"

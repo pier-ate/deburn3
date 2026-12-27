@@ -1,5 +1,4 @@
-// audio_r394. Part of C_vt_003AD188.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The 3D audio's listener: placed behind the player's car, or where the camera of a scene is.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,21 +55,19 @@
 #include "frontend/C_vt_003AB4E8.h"      // g_feShowCars
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 
-// The file's own constants, in the game's order (row 394 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krListenerLevel     = 1.0f;
 const float krListenerMaxHeight = 500.0f;
 
-// Sets the current listener's level and marks it changed. The dirty word is read and written through volatile (m48x, 0x13FA60 2 -> 0): the
-// word is then a value of its own, takes its step in the EAX / ECX / EDX rotation in each arm, and the two equal updates are joined only
-// after that. A plain `|=` is joined before it (2), as are a bit field, a named copy and a setter; volatile in one arm only 10 / 22.
+// Sets the current listener's level and marks it changed. The dirty word must be read and written
+// through volatile in both arms.
 static __forceinline void SetListenerLevel(float level)
 {
     CurrentListener()->m_68 = level;
     *(MATCH_VOLATILE unsigned int *)&CurrentListener()->m_flags70 |= 0x20;
 }
 
-// FUNCTION: 0x0013fa60 ?Reset@C_vt_003AD188@@UAE_NH@Z (m48x 2 -> MATCH, 29 builds: the game's rotation has one step more between
-// the two listener loads than ours had, and leaves no code for it; see SetListenerLevel.)
+// FUNCTION: 0x0013fa60 ?Reset@C_vt_003AD188@@UAE_NH@Z
 // Stops the listener and binds the control to a player (the flow and slot only in network races).
 bool C_vt_003AD188::Reset(int player)
 {
@@ -114,26 +111,21 @@ public:
 };
 
 // Camera-flow state ids that drive the listener from the flow's pose.
-static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;
-static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;
-static const CgsID kFlowIdC = 0xBA38E7C8878337FFui64;
-static const CgsID kFlowIdD = 0xBA38E5FB73BF9888ui64;
-static const CgsID kFlowIdE = 0xBA38E5FB73BFF1FFui64;
-static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;
+static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
+static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
+static const CgsID kFlowIdC = 0xBA38E7C8878337FFui64;           // "S_PCOUTRO___"
+static const CgsID kFlowIdD = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD"
+static const CgsID kFlowIdE = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
+static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 
 // TODO(header): CPlayerFlow's pose, inside m_context (+0x250): the orientation quaternion and the
 // position of the flow camera.
 #define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
 #define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
 
-// FUNCTION: 0x0013fb30 (i3a 16 -> 0 without a source change: the harness bodies of the listener ref's SetUp / SetFront read the vector
-// like the game's instead of keeping its address, so the local matrix does not escape. h2h 46 -> 16: `pos += row[1] * 2.0f` written in each arm (VC merges the tails), not a shared
-// `fwd` added once after the if. Left: the first arm's matrix copy, [eax+0x30] loaded early and [esp+0x60] stored after the subps;
-// 600 generated forms no lower, build/agent_h2h/ls.py. This body scores 0 in the whole-program relink of the h1 snapshot, so the rest is
-// the harness context: a sublink with audioengine + vehicle/* gives 15, plus render/radialblur or net/C_vt_003AC6E8 only the g_game
-// register is left. `HARNESS-ORDER: drv-first` and a second user of the CVec4 operators in the harness: 16; h1h (no gain, 20 forms): the game skips ECX in the scratch rotation after ToMatrix. AssignRef for the m_0c store 50, m_0c before pos 52, flow as FLOW_POS(m_flow) 51, `m = &local` first 61 / last 70, the matrix by const ref 65, time first 74, an at-vector copy 114; Vec4Sub, a ref, m->row, AssignV and a quat ref are neutral. Only register choices: the game keeps `flow` in EDX and reloads m_flow into EAX after the m_0c store, pushes the operator-=/+= operands through EDX/ECX where we use ECX/EAX, g_session via ECX; needs HARNESS-LINK /d2:"-inlT56 -inlfcsw20" in the driver so the CVec4 operators stay out of line; tried: inline_depth(0) (inlines CMatrix= and *float out of line, worse), forceinline matrix copy, statement order of m_0c/pos, typed session local)
+// FUNCTION: 0x0013fb30
 // Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
-// behind the player's car.
+// behind the player's car. The step along row[1] must be added in each arm.
 void C_vt_003AD188::Update()
 {
     CPlayerFlow *flow = m_flow;
@@ -176,7 +168,7 @@ void C_vt_003AD188::Update()
             local = FLOW_QUAT(flow).ToMatrix();
             m = &local;
             pos -= local.row[2];
-            pos += local.row[1] * 2.0f;   // 0x3B1688 = 2.0 (was 0.5: esc615 behaviour fix)
+            pos += local.row[1] * 2.0f;   // 0x3B1688
         } else {
             m = car->m_matrix;
             pos -= m->row[2];

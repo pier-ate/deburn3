@@ -1,5 +1,5 @@
-// audio_r399: the game's source file of row 399 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2BCB00 on). Its function 0x145F00 still stands in audio_014.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A source file of the game of which only the constants of its headers are here (their start-up functions: 0x2BCB00 on).
+// Its function, probably 0x145F00, stands in audio_014.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

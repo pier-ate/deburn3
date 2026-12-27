@@ -1,5 +1,4 @@
-// C_vt_003AAD78: the game's source file of row 535 of config/xcu/header_profiles.csv. Part of filedevice.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The DVD device (CDvdDevice): its reading thread, its files and the opening of songs of the player's own soundtracks.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"

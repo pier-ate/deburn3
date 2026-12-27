@@ -1,12 +1,10 @@
-// Hard-disk file device (config/tu_split.csv tu 525). The TU starts at 0x1B3EC0: 0x1B3E00
-// (GetFile with 0x160-byte files) and 0x1B3E20 (async open, SetEvent on the I/O thread) belong to
-// the DVD device in filedevice.cpp. It ends at 0x1B4170 (0x1B4160 is slot 5 of vtable 0x3AAD84).
+// The file device for the hard disk (CHddDevice, CHddFile).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
 #include "cg1/hddfile.h"
 
-// The file's own constants, in the game's order (row 536 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krCubeCorner  = 0.577f;                                     // 1 / sqrt(3): no reader found
 const float krSmallLength = 1e-05f;                                     // no reader found
 
@@ -117,7 +115,7 @@ int CHddFile::Update(int)
     return m_state;
 }
 
-// p5x: the vtable slot (0x3AAD9C) holds 0x24B90, the `return 0` to which the linker folded every such function (CB3GameMode::V14).
+// The vtable (0x3AAD9C) holds 0x24B90 here: the linker made one function of all that only return 0.
 int CHddFile::Cancel()
 {
     return 0;

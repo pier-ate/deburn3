@@ -1,4 +1,4 @@
-// Child group component, vtable 0x3A9AEC (config/tu_split.csv tu 550).
+// Child group component, vtable 0x3A9AEC.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

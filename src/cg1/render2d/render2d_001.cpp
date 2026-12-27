@@ -1,6 +1,4 @@
-// 2D/UI rendering library, first part (config/tu_split.csv tu 543, 0x1BF590-0x1C0430).
-// 0x1BF590-0x1BF760 is really the end of the sphere-tree TU (online_010, 0x1BEEF0): detaching
-// nodes and the leaf query (see include/cg1/spheretree.h). The 2D library proper starts at 0x1BF760.
+// The 2D drawing library, first part (0x1BF760 on).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "cg1/spheretree.h"

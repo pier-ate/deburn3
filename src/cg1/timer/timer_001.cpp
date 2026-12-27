@@ -1,14 +1,14 @@
-// Race clock, date conversion and language, config/tu_split.csv tu 530.
+// The race clock (CRaceClock) and the globals of the frame clock.
 #include "core/consts/barrier.h"
 
-const float krTickRange = 4294967300.0f;                                // 2^32 (q18x: in front of the maths constants, as in rows 542-545)
+const float krTickRange = 4294967300.0f;                                // 2^32; must stand in front of the maths constants
 
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
 #include <xtl.h>
 #include "cg1/raceclock.h"
 
-// The file's own constants, in the game's order (row 541 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krTickRangeA = 4294967300.0f;                               // 2^32: the high half of a 64-bit number as a float
 const float krTickRangeB = 4294967300.0f;
 const float krTickRangeC = 4294967300.0f;
@@ -17,8 +17,7 @@ const float krTickRangeC = 4294967300.0f;
 inline float UnplacedConstants541(float r) { return r * krTickRange + r * krTickRangeA+ r * krTickRangeB + r * krTickRangeC; }
 
 // FUNCTION: 0x001b5a80
-// Returns true (ignored by the only caller): LTCG keeps the return value, and its EAX preference is what
-// puts the constant 1 in EAX and the zero in EDX (esc17).
+// Must return true, although the only caller ignores it.
 bool CRaceClock::Init()
 {
     m_startFrame = g_frameCount;
@@ -86,7 +85,7 @@ void CRaceClock::ApplyRate()
     m_tickTime = g_frameStep / rate;
 }
 
-// The frame clock's globals. (q33x) They were in game/gameobj.cpp, which sets them; both blocks have them here, between the data of cg1/fs and
+// The frame clock's globals (game/gameobj.cpp sets them). In memory they stand here, between the data of cg1/fs and
 // cg1/online.
 int g_frameInterval;                                     // 0x0049C11C
 float g_frameStep;                                       // 0x0049C120

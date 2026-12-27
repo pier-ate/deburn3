@@ -1,7 +1,6 @@
-// EA online SDK: NetConn's idle callbacks and the machine id (.text 0x2157E0-0x215A30, config/tu_split_eaonline.csv).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py). (p4x) An object of its own: a function that calls one
-// further down in its file is written behind it, and NetConnStartup 0x2151D0 and NetConnShutdown 0x215790
-// (netconnxbox.cpp), which call NetConnIdleAdd and NetConnIdleReset, stand in front of these.
+// EA online SDK: NetConn's idle callbacks and the machine id. C code, compiled without /GL (see tagfield.cpp).
+// It must be a file of its own, apart from netconnxbox.cpp: the order of the functions in memory (NetConnStartup 0x2151D0
+// and NetConnShutdown 0x215790 stand in front of the ones here that they call) shows that the original had two.
 #include "eaonline/netconnxbox.h"
 
 extern "C" {
@@ -27,7 +26,7 @@ static struct NetConnGlobalsT
 // "$" and the adapter's MAC address in 12 hex digits, built on first use
 const char *LobbyGetMachineId(void)
 {
-    // (p4x) 0x370010, 16 characters and no NUL: the "PING" behind them is lobbyapi.cpp's first string
+    // 0x370010, 16 characters and no NUL: the "PING" behind them is lobbyapi.cpp's first string
     static const char aDigit[16] =
     {
         '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'

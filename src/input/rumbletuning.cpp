@@ -1,6 +1,6 @@
 // Rumble (force feedback) tuning: the 47 ValueDB variables of Input/rumble.cfg
-// (config/tu_split.csv tu 21, 0x1F7C0-0x20760). Register is called once at start-up (0x16547),
-// Unregister at shutdown (0x1564BC). Variable names follow their ValueDB names.
+// (../Export/ValueDB). Register is called once at start-up (0x16547), Unregister at shutdown (0x1564BC). The variables are
+// named after their entries in that file, "Samll" included.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -66,8 +66,7 @@ int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large = 0; // 0x004A1CC8
 float g_rumbleCarVWorldCarVWorldFadeTimeS = 0.0f;  // 0x004A1CCC
 float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS = 0.0f; // 0x004A1CD0
 
-// An int variable: registered by hand (0x1AEDB0 plus the entry set-up), inlined at each use.
-// esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.
+// Registers an int variable. __forceinline must stay.
 static __forceinline void RegisterInt(int *var, const char *name, const char *group, const char *cfg)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
@@ -87,7 +86,7 @@ static __forceinline void RegisterInt(int *var, const char *name, const char *gr
 }
 
 // FUNCTION: 0x0001f7c0
-// Matches once RegisterFloat is declared (name, ..., flags): see consolidation-3.md.
+// Registers all rumble variables.
 void RegisterRumbleTuning()
 {
     RegisterInt(&g_rumbleBoostBoostJoltType0Samll1Large, "Boost jolt type (0=samll,1=large)", g_rumbleGroups[0], g_rumbleCfg);

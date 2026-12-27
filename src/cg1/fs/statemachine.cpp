@@ -1,6 +1,4 @@
-// State-machine owner base methods (F03 / I07), config/tu_split.csv tu 526.
-// The table's first function 0x1B4160 is slot 5 of the file device 0x3AAD84 and belongs to the
-// previous TU (fs_001.cpp); 0x1B4310 is the save-device manager reset and lives in savedevice.cpp.
+// The base class of objects that own a state machine.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"

@@ -1,4 +1,4 @@
-// Controller queries, part 2 (config/tu_split.csv tu 25, 0x20F50-0x21030). See app_003.cpp.
+// What the driver asks the pad, part 2: up and down (cross and stick together). See app_003.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

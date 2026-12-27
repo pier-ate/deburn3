@@ -1,6 +1,5 @@
-// EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers
-// (.text 0x221E80-0x222820, config/tu_split_eaonline.csv ea16). Non-/GL C compiled as C++ with C linkage
-// (tools/srcsets.py).
+// EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/eaonline_221e80.h"
 
@@ -65,9 +64,8 @@ int EaTableGrow(EaTableT *pTable, int iNodes)
     return iNodes - 1;
 }
 
-// FUNCTION: 0x00221F20 _EaTablePop (removes some node and returns its value, 0 when empty)
-// ea20e: 33 -> MATCH with the skip loop's cursor stored through `int *pPop = &pTable->iPop` (the store through a
-// pointer kills the CSE of pTable->apBucket, as ea16e's dead `pTable++; pTable--;` did); an inline helper did not
+// FUNCTION: 0x00221F20 _EaTablePop
+// removes some node and returns its value, 0 when empty
 void *EaTablePop(EaTableT *pTable)
 {
     EaNodeT **apBucket;
@@ -81,8 +79,7 @@ void *EaTablePop(EaTableT *pTable)
     apBucket = pTable->apBucket;
     if (apBucket[pTable->iPop] == 0)
     {
-        // the cursor is stepped through a pointer to the member: the store may alias pTable->apBucket, so the
-        // game reloads it every pass (ea20e)
+        // ONLY-MATCHING: the cursor must be stepped through a pointer
         int *pPop = &pTable->iPop;
 
         iBuckets = pTable->iBuckets;
@@ -99,7 +96,7 @@ void *EaTablePop(EaTableT *pTable)
     return pNode->pValue;
 }
 
-// FUNCTION: 0x00221F80 _EaTableSlot (static: key in EDX, table on the stack; the hash is RankHashStr's, 0x83 * h + (c & 0x5F))
+// FUNCTION: 0x00221F80 _EaTableSlot (the hash is RankHashStr's, 0x83 * h + (c & 0x5F))
 static int EaTableSlot(EaTableT *pTable, const char *pKey)
 {
     unsigned int uHash;
@@ -332,9 +329,7 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
 }
 
 // FUNCTION: 0x00222340 _EaCacheOldest
-// ea20e: the bound in a local (the game's EBP), the age as the int difference masked `& 0xFF` (the clock's
-// zero-extended copy spilled to a slot) and `i = 0` at the declaration (the counter zeroed first): 47 -> 3 -> MATCH
-//(static, cache in ECX: index of the entry with the oldest stamp)
+// index of the entry with the oldest stamp. The age must be the int difference masked with & 0xFF
 static unsigned int EaCacheOldest(EaCacheT *pCache)
 {
     unsigned int uIndex;
@@ -431,8 +426,8 @@ static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
     return -1;
 }
 
-// FUNCTION: 0x00222450 _EaCacheUpdate (k1s 78 -> MATCH: one entry-table pointer for the whole function, set before the
-// first call; j1s 206 -> 78: one text buffer, the key search in an inlined helper, the masked differences in int. The names in the poll record are guesses)
+// FUNCTION: 0x00222450 _EaCacheUpdate
+// (the names in the poll record are guesses)
 // age the cache: expire stale entries, send queries for the entries that are due (at most one per 100 ms since
 // the last send) and process the answers the resolver has ready
 void EaCacheUpdate(EaCacheT *pCache)
@@ -546,7 +541,7 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
             break;
         }
     }
-    // the found arm first (ea22e: `iFound == -1` with the arms the other way round put the found block last, 94)
+    // the arm for "found" must come first
     if (iFound != -1)
     {
         pEntry = &pCache->aEntry[iFound];

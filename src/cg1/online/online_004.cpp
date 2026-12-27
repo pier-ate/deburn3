@@ -1,4 +1,4 @@
-// Lobby client leaderboard (rank) queries, config/tu_split.csv tu 536.
+// Lobby client leaderboard (rank) queries.
 #include "cg1/lobbyclient.h"
 
 enum { RANK_AROUND_TOP = -0x5d };

@@ -1,7 +1,7 @@
-// EA online SDK: small helpers of the secure transport (.text 0x2262E0-0x226500, config/tu_split_eaonline.csv ea21):
+// EA online SDK: small helpers of the secure transport:
 // a connection's optional packet security (two stream ciphers keyed from one 32 byte secret, and a trailing 8 byte
 // MD5 check) and a thunk. Each is called from 0x221630 / 0x221B40 / 0x221D90 / 0x2215D0 / 0x21EBD0.
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/eaonline_2262e0.h"
 #include "eaonline/cryptmd5.h"
 #include "eaonline/buddyclient.h"   // BuddyLookupCreate 0x221050

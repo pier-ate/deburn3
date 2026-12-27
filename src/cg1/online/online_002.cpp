@@ -1,10 +1,8 @@
-// Network clock sync and the per-player message pairs, config/tu_split.csv tu 533
-// (0x1B8960-0x1B8DE0). See include/cg1/netclock.h.
+// Network clock sync and the per-player message pairs. See include/cg1/netclock.h.
 #include <stddef.h>
 #include "cg1/netclock.h"
 
 // FUNCTION: 0x001b8960
-// (formerly not matching: : the stack param `now` is read as a dword by the game (`mov ebp,[esp+8]`) but as a word here (`movzx ebp, word`), and clock sits in EBX not EDI; count is not held in BL across the loop; tried: for-loop with jbe guard (80->78), do-while under `if (count)` (77), int/unsigned-int count (77/121), n declared before sample (110), clock/now copy locals (86/63; both copies 52, kept), `unsigned int now` in the header (79, wrong mangled name PAG, reverted), count moved to function top (52), clock copy in the block (52), count after m_replies++ (86); suspect: the game's `now` type is wider than unsigned short (int-typed param), needs a header-level check; best score 52)
 // Folds a pending reply into the round-trip and offset averages (moving the local clock to the
 // remote one plus half the round trip), and sends a new request every six clock ticks.
 void CNetClockSync::Update(float *localClock, unsigned short nowTick)

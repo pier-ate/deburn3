@@ -1,6 +1,4 @@
-// Disc error screen and its game state (provisional; config/tu_split.csv tu 28,
-// 0x214B0-0x21920 . 0x218A0 is not part of the screen itself: it resets the input object when
-// the state is entered.
+// The screen "there is a problem with the disc", and the start-up step that brings up the pads, the file devices and the sound.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +25,7 @@
 
 // XInitDevices (0x00363D8A, XAPI) comes from <xtl.h> (via game/input.h -> cg1/xinputpad.h).
 
-// ---- the disc error screen (0x214B0; the DVD device's error callback, never returns) --------------------------
+// ---- the disc error screen (0x214B0) ---------------------------------------------------------------------------
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "render/graphicsmgr.h"
@@ -40,8 +38,7 @@
 #include "core/loadqueue.h"
 #include "core/vec4.h"
 
-// The file's own constants, in the game's order (row 29 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-// The two lines per language (p5x: constant arrays; the game keeps them in the block of file-level constants, 0x384B48-0x384D8C).
+// The file's own constants, in the game's order: the two lines of the message in each language.
 extern const char kDiscErrorEnglish1[] = "There is a problem with the disc you are using.";                  // 0x00384B48
 extern const char kDiscErrorEnglish2[] = "It may be dirty or damaged.";                                      // 0x00384B78
 extern const char kDiscErrorSwedish1[] = "Spelskivan du anv\xe4nder har ett fel.";                          // 0x00384B94
@@ -76,7 +73,7 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
 
 // FUNCTION: 0x000214b0
 // Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
-// The strings are the Latin-1 text of the original's .rdata.
+// The file system calls it on a read error; it never returns, the player has to switch off.
 void ShowDiscError(int drive, int arg)
 {
     CVec4 colour;
@@ -152,17 +149,14 @@ void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWar
 void XVoiceFunc_2423E0(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
 }
 
-// t2x: a member that stores its own `this`. VC keeps the address of an object reached through an inlined member's `this` apart
-// from `&g_dvdDevice`, so the two stores do not share a register (0x217D4, 0x217F7).
+// ONLY-MATCHING: a member that stores its own `this`, so that WaitDiscReady's two stores of the device's address stay apart.
 struct CDefaultDvdDevice : public CDvdDevice
 {
     void MakeDefault() { g_defaultDevice = this; }
 };
 
-// h17c: g_411DC0 exported in the link (what a config/data_cppescape.csv row does): link score 24 -> 29, so no such row.
 // FUNCTION: 0x00021790
-// t2x 11 -> 0: g_defaultDevice is stored by an inline member (MakeDefault). Older notes (m8r, 16 forms: BLOCK_BORDER 11-16, equal arms 11, dead CVec2 19. Only &g_dvdDevice differs: ours keeps it in ESI for the +0x7BFC and g_defaultDevice stores, the game uses immediates; tried: store moved after each statement, chained store, CFileDevice-typed and volatile stores, a dvd pointer local, no callback stores, a real /GL g_dvdDevice definition, esc90: inline helpers for the callback pair and the g_defaultDevice store, a slot-pointer form; re-reading g_defaultDevice from +0x7BFC drops the CSE but adds a load; sv50_09: int-typed store, if-chain, Init through the +0x7BFC pointer, unrolled rw-file stores, g_defaultDevice before the callbacks, case order, a fuller Init stand-in body (all equal or worse; the XBE has no data copy of 0x3F9040, so no folded pointer global); suspect: one of the 3 constant uses is not a use of the same expression in the game (count-of-uses heuristic, RULES esc17); best score 4 rows. esc331 (score 11 after esc329's g_57BB38 re-escape): the ESI CSE of &g_dvdDevice over the two stores is still the only difference (3 operand rows + the extra mov); class: constant-address CSE, not re-tried; f7c: ours CSEs only the two stores (Init's `mov eax` stays an immediate in both builds), ESI and EDI are free at that point in the game too, so the game's two stored values are not one expression; driver object first 11; f38j: either store removed = no hoist (5 = the missing row only), both stores with no Init call still hoist (into EAX), so two equal stored addresses always share a register here; a second extern name aliased to g_dvdDevice for one store scores 0 (diagnostic only: two names for one object are forbidden, esc644); a cross-module `CDvdDevice *const` global is folded early and hoisted again (11); static_cast to the base 11, a `CDvdDevice *&` slot 13, the +0x7BFC store after Init 14, g_dvdDevice as a member of a larger object 11-13)
-// Start-up step (race=EBX), by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
+// Start-up step, by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
 // (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
 bool WaitDiscReady(CB3Game *race)
@@ -182,7 +176,7 @@ bool WaitDiscReady(CB3Game *race)
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
         g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscError;
         g_dvdDevice.m_errorUser = 0;
-        static_cast<CDefaultDvdDevice &>(g_dvdDevice).MakeDefault();    // t2x
+        static_cast<CDefaultDvdDevice &>(g_dvdDevice).MakeDefault();    // the device for paths without a name in front
         InstallRwFileSystem();
         for (int i = 0; i < 5; i++)
             g_rwFiles[i].m_handle = INVALID_HANDLE_VALUE;
@@ -220,7 +214,7 @@ void CInput::InitDevices()
     Init();
 }
 
-// The file devices and the drive's file slots. (q33x: from core/objdata.cpp, the constant data of row 29; the next two from game/gameobj.cpp.)
+// The file devices and the drive's file slots.
 CDvdDevice g_dvdDevice;                                  // 0x003F9040
 CDvdFile   g_dvdFiles[5];                                // 0x003F9070
 CHddDevice g_rwDevice;                                   // 0x003F9750

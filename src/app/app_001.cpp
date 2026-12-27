@@ -1,11 +1,5 @@
-// Out-of-line copies of core maths header inlines, 0x13B80-0x13EB0 (config/tu_split.csv tu 3).
-//
-// Not a translation unit: like 0x114E0-0x11FA8 (src/core/vec4.cpp), these are the copies that
-// LTCG placed at the head of the first module (link order) with a call site that didn't inline
-// them, in header definition order (maths.h, vec4.h, matrix.h). The functions are defined in
-// include/core; this file only records the addresses with HEADER_INLINE markers.
-// 0x13B20 (a 31-dword fill with -1, called once from the CB3Game constructor at 0x15BDF) heads
-// the same run but isn't a maths helper.
+// Small maths functions of the headers in include/core that the game also has as functions of their own (0x13B80-0x13EB0).
+// A HEADER_INLINE line only names the address; the code is in the header. src/core/vec4.cpp has more of them.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -20,7 +14,7 @@
 
 // FUNCTION: 0x00013b20
 // Sets 30 of the first 31 dwords of a block to -1 (index 2 is left alone); called once, from the
-// CB3Game constructor (0x15BDF). Block type unknown: placeholder name.
+// CB3Game constructor (0x15BDF). What the block is, is not known.
 void FillInvalidIds(int *p)
 {
     p[0] = -1;
@@ -71,15 +65,11 @@ HEADER_INLINE(float CVec4::Dot(const CVec4 &o) const)
 HEADER_INLINE(CVec4 TransformPoint(const CMatrix &m, const CVec4 &p))
 
 // FUNCTION: 0x00013d10 ?ToMatrix@CQuat@@
-// (k2v 76 -> MATCH: the nine products named first, by-value accessors. Earlier notes: h10c: 100 -> 76, h9c's climbed order now in core/matrix.h: no
-// other function of the 20 TUs that use it changes; 1,650 more climbed orders stop at 76. h9c: 1,100 climbed orders of the inline in core/matrix.h reach 86 from 100, not kept (shared header): frame, products and stores match; register allocation differs: the game re-reads s.z/s.y from memory for the w products. Product order tried in 15 variants)
 HEADER_INLINE(CMatrix CQuat::ToMatrix() const)
 
 // FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@
-// Matches since the quaternion product is the member CQuat::ToMatrix (slot pointer set up first).
-// A plain (not inline) function of this module: no game call site inlines it (see core/matrix.h).
-// h5f: the reference local makes the call memory-opaque to its callers in the whole-program link, as in the game
-// (0x42BC0, 0x156D50, 0x156F20, 0x15BEF0); with `pos.v` read through `this` LTCG sees that only the result is written.
+// The matrix of a rotation and a position. Must not be inline.
+// ONLY-MATCHING: the reference local must stay; the callers 0x42BC0, 0x156D50, 0x156F20 and 0x15BEF0 depend on it.
 CMatrix CQuatPos::ToMatrix() const
 {
     CMatrix m;

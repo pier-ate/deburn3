@@ -1,6 +1,5 @@
-// online_r545: the game's source file of row 545 of config/xcu/header_profiles.csv. Part of online_008.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
-// (q37x) All code reads this file's copy of the header's 25 (0x003A795C): its name for the other files.
+// The order of the buddy list.
+// All code reads this file's copy of the header's 25 (0x003A795C): its name for the other files.
 #define krTwentyFive g_k3A795C
 extern const float g_k3A795C;
 #include "core/consts/barrier.h"
@@ -16,7 +15,7 @@ const float krLinkTries   = 3.0f;                                       // no re
 
 #include "core/consts/twentyfive.h"
 
-// The file's own constants, in the game's order (row 545 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krLinkWait    = 3.0f;                                       // no reader found
 
 extern const float g_k3A7964 = 30.0f;                    // 0x003A7964

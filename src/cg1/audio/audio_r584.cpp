@@ -1,5 +1,4 @@
-// audio_r584: the game's source file of row 584 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Handing out the front end's streamed voices (CFeVoicePool).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -31,7 +30,7 @@
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
-// The file's own constants, in the game's order (row 584 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krStreamStart  = 0.0f;                                      // six numbers of the stream's defaults: no reader found
 const float krStreamVolume = 1.0f;
 const float krStreamPitch  = 1.0f;

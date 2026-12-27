@@ -1,5 +1,4 @@
-// core_r000: the game's source file of row 0 of config/xcu/header_profiles.csv. Part of loadqueue.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The first source file of the game. All that is left of it are the constants of its headers and a helper of the compiler.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -20,16 +19,14 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
-// No header that brings D3D8.h (q37x): the game has its tables (D3DDIRTYFROMTEXTURESTATE 0x3A8088 ..) behind the named constants, so they are a later file's.
-// Those of the first file on the link line would stand in front of the constants.
+// No header that includes D3D8.h may stand here: its tables (D3DDIRTYFROMTEXTURESTATE 0x3A8088 on) would then lie in front of the
+// constants.
 
 typedef void *(__fastcall *PFNELEMENTCTOR)(void *);   // the element constructor: `this` in ECX (a __thiscall pointer type does not compile)
 
-// FUNCTION: 0x00011000 VectorConstructorIterator (MATCH w58a: the loop advances the `first` parameter itself; a copy `char *p = first` loads first before the js and shifts the saved-register order, score 16)
-// The compiler's `vector constructor iterator` (??_H@YGXPAXIHP6EPAX0@Z@Z): runs the element constructor over `count`
-// elements of `size` bytes. In the game it is a COMDAT kept from the first object in link order (callers in game and
-// non-/GL code), so it keeps the standard stdcall convention (four pushes, ret 0x10); tools/finallink.py generates
-// the original for the whole-program link, this body only documents it and scores against the bytes.
+// FUNCTION: 0x00011000 VectorConstructorIterator
+// The compiler's own helper for arrays of objects (??_H@YGXPAXIHP6EPAX0@Z@Z): runs the constructor over `count` elements of
+// `size` bytes. The compiler writes the real one; this body only shows what it does. It must be __stdcall.
 void __stdcall VectorConstructorIterator(void *first, unsigned size, int count, PFNELEMENTCTOR ctor)
 {
     while (--count >= 0) {

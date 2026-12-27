@@ -1,6 +1,5 @@
-// The front-end loader task (vtable 0x3A9E7C, g_frontEnd; config/tu_split.csv tu 5,
-// 0x146E0-0x15510): the state machine's SetState, the texture-table fix-up, the lobby clear and the
-// movie shutdown. include/app/feloadtask.h describes the loader's fields.
+// The menus as a task of the program (CB3FrontEnd, vtable 0x3A9E7C): loads and leaves the front end and plays its movies
+// with their sound. include/app/feloadtask.h describes the fields.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +34,7 @@
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felobby.h"
-#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0.m_slotB (the lobby cursor; esc71)
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0.m_slotB
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"
@@ -60,7 +59,7 @@
 #include "core/loadqueue.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 7 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 extern const char *const g_feMovieNames[130] = {         // 0x00383600
     "D:\\ovid\\Titles%d.xmv", "D:\\ovid\\dutch%d.xmv", "D:\\ovid\\englis%d.xmv", "D:\\ovid\\french%d.xmv",
     "D:\\ovid\\german%d.xmv", "D:\\ovid\\italia%d.xmv", "D:\\ovid\\japan%d.xmv", "D:\\ovid\\spanis%d.xmv",
@@ -119,7 +118,7 @@ extern const int g_feMovieSizes[82] = {                  // 0x00383C18
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants7(float r) { return r * krPopupWidth; }
 
-// The file's own data (q37x: in front of the code; its texts 0x3A8428-0x3A8470 are the first the file writes, those of its functions lie in front of them).
+// The file's own data. It must stand in front of the code: that decides where its texts (0x3A8428-0x3A8470) lie in memory.
 const char *g_feMovieBank = "ovid\\movie.xwb";           // 0x003C8378
 const char *g_feVoiceFile = "tracks\\_femain.rws";       // 0x003C837C
 float g_feMovieGain = 1.0f;                              // 0x003C8380
@@ -137,7 +136,7 @@ void FixupTextureTable(CPackedTable *table)
     }
 }
 
-// The two sub-objects at CB3FrontEnd+0x1B8 / +0x1BC (placeholder views; only these slots are called).
+// The two objects at CB3FrontEnd+0x1B8 / +0x1BC; what they are is not known.
 struct CFeSubObject
 {
     virtual void V0() = 0;
@@ -147,7 +146,7 @@ struct CFeSubObject
     virtual void V4() = 0;
 };
 
-// Fields CB3FrontEnd::Reset writes (this TU's view of the loader; placeholder names).
+// The fields of the loader that CB3FrontEnd::Reset writes.
 struct SFeLoaderReset
 {
     char  m_pad000[0x1B8];
@@ -203,7 +202,7 @@ void CB3FrontEnd::Reset()
     d->m_263 = false;
     d->m_234 = true;
     ResetFrontEndRequest(&g_frontEndRequest);
-    g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014 (dataaudit1)
+    g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014
     d->m_1b8 = 0;
     d->m_1bc = 0;
     d->m_1c0 = true;
@@ -222,9 +221,8 @@ extern int g_language;                      // 0x0045B9BC
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
-// CMusicPlayer::SetMode (audio/musicplayer.h) as Start inlines it: the game forwards the just-stored
-// mode here (no `m_mode == 4` test on the paths with no call after the store), so it goes through a
-// plain view of m_mode, not the header's volatile one (which Stop and StopMovie need). (ddc's form, esc245)
+// CMusicPlayer::SetMode (audio/musicplayer.h) once more for Start alone. ONLY-MATCHING: it must read m_mode through a
+// plain reference, not the header's volatile one.
 static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 {
     int &cur = *(int *)&m.m_mode;
@@ -287,8 +285,6 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 }
 
 // FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
-// (formerly not matching: the body was already right; four callees (0x19AE10, 0x17450, 0xFD710, 0xFD720) had no
-// stand-in, so they all resolved to one address in the harness; esc272 added them to feloadtask.stop.cpp)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
 // the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
@@ -301,7 +297,7 @@ bool CB3FrontEnd::Start()
         return false;
     int &state = *(int *)(c + 0x238);
     switch (state) {
-    case 0x18:                          // left by Stop (0x14D80): the jump table maps 0x18 to step 1 (mvp_loop55)
+    case 0x18:                          // left by Stop (0x14D80): begin again
     case 1:
         if (!g_statusTable.SetMode(0))
             return false;
@@ -386,8 +382,8 @@ bool CB3FrontEnd::Start()
 }
 
 // FUNCTION: 0x00014c80 ?Update@CB3FrontEnd@@
-// (esc123: the game's `mov eax,[..]; test eax,eax; je; mov ecx,eax` vcalls = the member read twice,
-// test and call (a reference here); a pointer local loads ECX directly.)
+// Runs the movie on the screen and fades out its sound once it is over. The two objects at the end must be read twice, for
+// the test and for the call.
 void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -422,10 +418,10 @@ void CB3FrontEnd::Render()
 }
 
 // FUNCTION: 0x00014d80
-// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
+// Leaving the front end: stops the movie and its soundtrack, gives back the three buffers
 // (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
-// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
-// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
+// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0
+// and clears the menu-selection block.
 void CB3FrontEnd::Stop()
 {
     char *c = (char *)this;
@@ -478,10 +474,9 @@ static __forceinline float *VoiceVolume(CStreamVoice *v)
 }
 
 // FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
-// f13b 136 -> MATCH: each of the four Open / Play calls has its own `if (!..) return false;` (the game tests
-// AL and returns after each call; a shared `bool ok` tested once merged them and moved the EDI save).
 // Opens the soundtrack of the current movie (voice or stream) and sets its volume from the music
-// and sfx percentages. Returns false only when the engine refuses to open it.
+// and sfx percentages. Returns false only when the engine refuses to open it. Each of the four calls must keep its own
+// `if (!..) return false`.
 bool CB3FrontEnd::LoadMovie()
 {
     CONV_STACK_THIS();
@@ -545,7 +540,7 @@ bool CB3FrontEnd::LoadMovie()
     return true;
 }
 
-// Fields CB3FrontEnd::StreamReady uses (this TU's view of the loader; placeholder names).
+// The fields of the loader that CB3FrontEnd::StreamReady uses.
 struct SFeLoaderStream
 {
     char  m_pad000[0x1D0];
@@ -569,8 +564,7 @@ struct SFeBuf
     char *m_read, *m_end, *m_write;     // +0x08, +0x0C, +0x10
 };
 
-// Points an empty buffer at `base` (esc82: an inlined helper; its `size` argument is read before the
-// pointer stores, as in the game).
+// Points an empty buffer at `base`. Must be a function of its own.
 static __forceinline void FeBufInit(SFeBuf *b, char *base, int size)
 {
     b->m_read = base;
@@ -598,7 +592,7 @@ bool CB3FrontEnd::StreamReady()
         return true;
     }
     int idx = d->m_240;
-    MATCH_VOLATILE int h;   // MATCH_VOLATILE: only form found (plain loses MATCH 0x151D0 and two callers' MATCHes in this TU)
+    MATCH_VOLATILE int h;   // ONLY-MATCHING: volatile. The height is set and never used.
     if (idx < 0x52) {
         h = 0x280;
         if (g_pal50Hz)
@@ -617,9 +611,7 @@ bool CB3FrontEnd::StreamReady()
 }
 
 // Fades a stream voice out (state 5, RenderWare stream state 1) unless it is already stopping, releases it
-// to the voice pool and forgets it (the same idiom as audio_015's ReleaseStream).
-// esc678: __forceinline (the whole-program link called an out-of-line copy from StopMovie 0x152E0; the game
-// has none).
+// to the voice pool and forgets it. __forceinline must stay.
 static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 {
     CStreamVoice *v = slot;
@@ -636,10 +628,8 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 }
 
 // FUNCTION: 0x000152e0
-// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode hoisted the 1 into EDI)
-// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
-// music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
-// RenderWare stream state 1) unless already stopping, then released to the voice pool. This on the stack, ret 4.
+// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool and the
+// music player goes back to mode 1; the voice (+0x258) is faded out and released to the voice pool.
 void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
@@ -670,12 +660,12 @@ void CB3FrontEnd::Func_154A0()
 }
 
 // FUNCTION: 0x00015500
-// Virtual slot 7 of 0x3A9E7C: stores the mode constant 0x19 at +0x238.
+// Puts the loader into the step 0x19; what that means is not known.
 void CB3FrontEnd::Slot7()
 {
     *(int *)((char *)this + 0x238) = 0x19;
 }
 
-// (q38x) A size, 7 / 20 by 7 / 30, that game/gameobj.cpp has too; nothing reads it.
+// A size, 7 / 20 by 7 / 30, that game/gameobj.cpp has too; nothing reads it.
 #include "core/vec2.h"
 CVec2 g_unread3F8360(0.35f, 0.23333333f);                // 0x003F8360

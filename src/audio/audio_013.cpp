@@ -1,5 +1,4 @@
-// Countdown sound (provisional; config/tu_split.csv tu 407, 0x1424B0-0x142550, .CRT$XCU segment
-// 388; header blocks H1 H2 H3).
+// The four tones of a count in steps (sound names "TAKE1" to "TAKE4").
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

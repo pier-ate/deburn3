@@ -1,4 +1,4 @@
-// XMV movie shutdown, config/tu_split.csv tu 558.
+// XMV movie shutdown.
 #include "cg1/xmvmovie.h"
 
 // FUNCTION: 0x001c9480

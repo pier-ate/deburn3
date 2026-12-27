@@ -1,5 +1,4 @@
-// audio_r587: the game's source file of row 587 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The playing time that follows from a sound's format (CSoundFormatHolder).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
@@ -30,7 +29,7 @@
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
-// The file's own constants, in the game's order (row 587 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krHalfPower = 0.708f;                                       // the volume of -3 dB (1 / sqrt(2)): no reader found
 const float krSilence   = 0.0f;
 const float krSideLevel = 0.125f;

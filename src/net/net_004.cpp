@@ -1,6 +1,5 @@
-// A front-end panel sprite with two parameters (config/tu_split.csv tu 347, 0xFAD30-0xFB810).
-// Front-end 2D code filed under net/ (see include/net/fesprites.h). The draw callback 0xFAE00 is in
-// src/net/net_004_panelex.cpp: 22 harness drivers include this file next to their own DrawFePanelEx stand-in.
+// A sprite of the front end: a framed panel. (Not network code.) Its drawing (0xFAE00) is in net_004_panelex.cpp, because
+// 22 test drivers include this file next to a DrawFePanelEx of their own.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +27,7 @@ const float krPanelWideLine = 1.9f;                                     // the f
 #include "net/fesprites.h"
 #include "frontend/fefade.h"
 
-// The file's own constants, in the game's order (row 342 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 #include "core/vec4init.h"
 #include "render/texrect.h"
 const float krPanelThinLine = 2.0f;                                     // of the other: DrawFePanelEx has it as a number

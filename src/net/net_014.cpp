@@ -1,4 +1,4 @@
-// Online session helpers (config/tu_split.csv tu 358, 0xFE320-0xFEDB0): the player slot table at
+// Helpers of the online session: the player slot table at
 // session+0x30800, error/event text ids and the clock-sync checks.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -110,7 +110,7 @@ void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 }
 
 // FUNCTION: 0x000fe410
-// Clears the clock/lobby state for a new session (this=EAX).
+// Clears the clock/lobby state for a new session.
 void CNetSession::Func_FE410()
 {
     char *raw = (char *)this;
@@ -153,14 +153,14 @@ void CNetSession::Func_FE4D0(bool full)
 }
 
 // FUNCTION: 0x000fe520
+// Empties the table of player slots.
 void CNetSession::ResetSlots()
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++) {
         SNetSlot *slot = &m_slots[i];
         slot->id = -1;
         slot->m_04 = 0;
-        // esc204: the four bytes at +0x14 are cleared through one byte pointer (an array in the
-        // original, probably): that makes +0x16 the loop's anchor as in the game (member stores: 26).
+        // The four bytes must be cleared through one pointer; probably they are an array in the original.
         unsigned char *b = &slot->m_14;
         b[0] = 0;
         b[1] = 0;
@@ -262,9 +262,8 @@ static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
 }
 
 // FUNCTION: 0x000fe6f0
-// An `unsigned char` index stops the 4x unroll. i1n (36 -> 0): the sample test is an inline with three separate
-// `return false` exits, called as `return Helper(this)` after the owner's early return: its false block then stays
-// behind the first test. The same body in the function itself, or behind `IsGameOwner() ||`, sinks it to the end.
+// True for the owner of the game, and for the others once the measured clock offsets are small. The test must stay an
+// inline function of its own with three `return false`, and its index an unsigned char.
 bool CNetSession::IsClockStable()
 {
     if (IsGameOwner())
@@ -273,7 +272,7 @@ bool CNetSession::IsClockStable()
 }
 
 // FUNCTION: 0x000fe760
-// Text id for a lobby event kind (this is a plain function, kind in EAX).
+// Text id for a lobby event kind.
 int LobbyEventTextId(int kind)
 {
     switch (kind) {
@@ -547,6 +546,7 @@ int LobbyErrorTextIdLow(int code)
 }
 
 // FUNCTION: 0x000fece0
+// Text id for an error of the lobby.
 int LobbyErrorTextId(int code)
 {
     switch (code) {

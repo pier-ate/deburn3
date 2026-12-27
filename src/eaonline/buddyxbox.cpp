@@ -1,5 +1,5 @@
-// EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client (.text 0x2256C0-0x2262E0,
-// config/tu_split_eaonline.csv ea20). Non-/GL C (tools/srcsets.py). ea8a.
+// EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client. C code, compiled without /GL
+// (see tagfield.cpp).
 // It keeps two snapshots of the friends list (aList[iCur] is the current one), polls the XOnline friends enumeration
 // tasks, and forwards presence changes through pHook / pNotify. The Xbox-only parts are the XOnline* imports.
 #include <stdarg.h>
@@ -13,7 +13,6 @@
 extern "C" {
 
 // FUNCTION: 0x002256C0 _BuddyXboxLog
-// static: the object arrives in ESI (ea3e)
 static void BuddyXboxLog(BuddyXboxT *pX, const char *pFmt, ...)
 {
     char acBuf[0x1000];
@@ -40,6 +39,7 @@ BuddyXboxFriendT *BuddyXboxFind(BuddyXboxListT *pList, const char *pName)
 }
 
 // FUNCTION: 0x00225760 _BuddyXboxPoll
+// lets the friends enumeration go on: 0 = a new list is in pList, -2 = nothing new, -1 = failed
 int BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXboxListT *pList)
 {
     BuddyXboxFriendT *pFriend;
@@ -99,9 +99,9 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
     }
 }
 
-// FUNCTION: 0x002258E0 _BuddyXboxClose (ea18e: `iLen = i = 0;` chained before the close call, `for (; ..)`; found
-// by the permuter)
-// finishes the presence enumeration: formats the xuids as "%I64x," and hands the text to pNotify
+// FUNCTION: 0x002258E0 _BuddyXboxClose
+// finishes the presence enumeration: formats the xuids as "%I64x," and hands the text to pNotify.
+// `iLen = i = 0` must stand in front of the close call
 void BuddyXboxClose(BuddyXboxT *pX)
 {
     char acBuf[0xFA0];
@@ -229,7 +229,7 @@ void BuddyXboxDelete(BuddyXboxT *pX)
         pX->pFree(pX);
 }
 
-// (p4x) Not in the game's image: nothing calls it and the linker dropped it (/OPT:REF). A function of the original file
+// Not in the game's image: nothing calls it and the linker dropped it (/OPT:REF). A function of the original file
 // between BuddyXboxStart and BuddyXboxSetCb used this literal, because "EA::CrossGame" (0x37101C) stands in front of
 // BuddyXboxSetCb's literals and only BuddyXboxCommand, behind it, uses it. What that function did is a guess.
 int BuddyXboxAnnounce(BuddyXboxT *pX, int iState)
@@ -425,7 +425,7 @@ static __forceinline void BuddyXboxFlushEvents(BuddyXboxT *pX, int iEvents, Budd
         ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
 }
 
-// FUNCTION: 0x00225FD0 _BuddyXboxDiff (j1s 237 -> MATCH: search, event store and flush are inlined helpers)
+// FUNCTION: 0x00225FD0 _BuddyXboxDiff
 // compare the previous friends list with the freshly polled one and write one event per difference into pEvents,
 // handing every 25 events to BuddyXboxNotify and the pCallback4630 callback
 void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, void *pOut)

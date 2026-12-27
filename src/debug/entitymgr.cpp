@@ -1,6 +1,6 @@
-// The entity manager at 0x0060EA00, second file (row 520, 0x1AB5F0-0x1AEAA0; debug_r519.cpp is the first): debug / tweak
-// overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
-// reached through Field<T>(this, offset) until it is understood. Names are placeholders.
+// CB3World, the object at 0x0060EA00, second part (debug_r519.cpp has the first): drawing one view of the world (the track,
+// its scenery, the crash props, the water, the cars) and the coloured walls beside the road. Most of the object's layout
+// is not known yet; members are reached through Field<T>(this, offset).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,7 +54,7 @@
 #include "net/netsession_min.h"         // g_netSession
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 520 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krDebugWallRaise   = 20.0f;
 const float krDebugWallLow     = -5.0f;
 const float krDebugWallHeight  = 2020.0f;
@@ -81,7 +81,7 @@ enum
     kMgrViews       = 0x12B7A8,     // pointers to per-view records (+0x18F8 = begin-frame flag)
 };
 
-// Leaves called from the functions below (stand-ins in the harness).
+// Called from the functions below.
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
 void ResetBlurPassStates();                                     // 0x39140 (src/render/render_009.cpp; tail-called)
@@ -139,20 +139,11 @@ struct ISessionObj
 
 #include "core/maths.h"
 
-// ---- 0x1AAF00 CB3World::RenderRaceCars ----
-// Collects the race cars to draw for view `view` (the local player's own car is dropped while its
-// flow cannot continue), drops cars in culled stream sections, preps each (PrepareTrafficView 0x314F0:
-// frustum test + wheel flags), samples the stream light at each car, sorts by distance and draws them
-// between the model-blur set-up and reset. mgr/player/view on the stack, ret 0xC.
-// (Promoted from the MVP draft Mvp_RenderRaceCars.)
 #include <stdlib.h>
 #include "race/playerflow.h"
 #include "render/radialblur.h"
 #include "vehicle/vehiclesim.h"
 
-// ---- 0x1A9C50: the world/entity reset of CB3Game::Init (this on the stack, ret 4; `and esp,-16` frame) ----
-// Real source from the disassembly (0x1A9C50-0x1AA0F5); harness stand-ins in harness/debug/entitymgr.world.cpp.
-// Offsets are raw until the manager's layout is known.
 #include "game/locks.h"
 #include "world/trafficnet.h"
 #include "world/worldenv.h"
@@ -162,10 +153,6 @@ struct ISessionObj
 #include "render/flare.h"
 #include "hud/hudwidget.h"
 #include <math.h>
-// ---- 0x1AA100: the world load/prepare step (CB3World::Prepare; mgr on the stack, ret 4) ----
-// MVP draft from the disassembly (0x1AA100-0x1AA6A2). CB3Game::Update steps it every frame (state at
-// +0x144384, set to 1 by 0x1A9C50) and runs the front end while it returns false. With no track id
-// (+0x12B790) state 6 jumps straight to the finish (the front end's path).
 #include "audio/audiogame.h"
 #include "vehicle/raceresults.h"
 #include "world/trackbloom.h"
@@ -173,7 +160,6 @@ struct ISessionObj
 #define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 
-// ---- 0x1AA990: CB3World::Release (mgr=EAX) ----
 #include "world/worldenv.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
@@ -183,28 +169,15 @@ struct ISessionObj
 #include "vehicle/surfaces.h"
 #include "camera/cameratuning.h"
 
-// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CB3Game::UpdateCurrent); harness-visible since p561 (/FORCE:UNRESOLVED) ----
 #include "world/texanim.h"
 #include "physics/corona.h"
 
-// ---- 0x1AE340 EntityMgr_Prepare: one view's 3D frame (MVP draft, round 17) ----
-// The B3_ENTITYMGR_PREPARE_BODY version above calls address-named stand-ins; this one calls the
-// decompiled callees by their real names, so the MVP link reaches them with their LTCG conventions.
-// Globals that are fields of src-defined objects are reached through the object (two-copies rule).
-// Callees not decompiled yet keep address names (traps in the MVP link, skipped by xemurun).
 #include "render/water.h"
 #include "fx/racertags.h"
 #include "vehicle/vehiclemodelset.h"
 #include "app/appstate.h"
-// ---- 0x1891F0: the sky-gradient texture for this view (MVP draft from the disassembly, mvp_loop18) ----
-// this=EAX (g_environment). When the sky is on (+0x14C), renders into the effect target
-// (PushEffectTarget 0x32810) a 64x32 2D picture from the sky texture g_sunTexA (0x45BC10): a
-// time-of-day column, 13 bands whose v follows the sun's radial value from EnvDirToAngle(sun dir
-// +0xB0+view*0x40), and a second column; then restores the saved target. As a trap, the target kept
-// stale FE-image memory and the sky dome showed it magnified: the grey streaks of round 17.
 #include "cg1/twod.h"
 #include <math.h>
-// (0x1891F0 is the real CEnvironment::PrepareView in world/environment.cpp; the MVP draft that stood here is gone.)
 #include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 
@@ -214,16 +187,11 @@ struct ISessionObj
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
 // the classes are C_vt_003B122C, CB3PlayerCar, CB3AICar and C_vt_003B11C8).
 
-// ---- light-volume / debug-draw helpers (0x1AABD0-0x1AD797; placeholder names) ----
+// ---- the scenery's box models (light volumes) and the debug triangles (names are ours) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
 
-// Disabled until the callee conventions below are stood in: compiled for real, the harness's own
-// EntityMgr_Prepare stand-in (EBX flag) is replaced and BeginFrame/BeginReplayFrame (0x1AE2A0/0x1AE2F0)
-// then get the flag in EDI instead of EBX, because the callee stubs do not take `this` in ESI/EDI the
-// way the originals do. Define B3_ENTITYMGR_PREPARE_BODY (and give the Prep_* stubs ESI/EDI inputs) to build it.
+// Never built: an older version of EntityMgr_Prepare (0x1AE340); the real one is further down.
 #ifdef B3_ENTITYMGR_PREPARE_BODY
-// ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
-// Callees are named by address until they are decompiled (stand-ins in the harness).
 extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[])  // 0x005A9A00 (CB3EffectsManager)
 #define g_playersDrawn IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
@@ -278,8 +246,6 @@ static __forceinline bool CallSessionSlot(void *obj, int slot)
     return ((PFN)(*(void ***)obj)[slot])(obj, 0);
 }
 
-// (the annotated version of 0x1AE340 is the one further down, which calls the real functions; this older
-// address-stand-in version is kept only as the harness experiment behind B3_ENTITYMGR_PREPARE_BODY)
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -447,7 +413,7 @@ struct SDebugTriBuffer
 void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3)
-{   // o2x: no CONV_STACK(p3) any more: GatherWalls' calls leave p3 on the stack, and the pin made their fourth and fifth argument's locals escape
+{
     CRGBA c0, c1, c2, c3;
     c0.Set(*colour0);
     c1.Set(*colour1);
@@ -523,7 +489,7 @@ SWallSection g_wallSections[2] = {      // 0x003F7660
     { 0x50534190691D4000ui64, 0x1C, 0x27, 0x4B0, 0, 0x50, 0x5C, 0x2BB, 1 },
     { 0x5053419069445000ui64, 0x48, 0x55, 0x46A, 1, 0x7D, 0x88, 0x274, 0 },
 };
-// (q38x) 18 functions that nothing calls: 16 empty ones and two that return 0. The linker folded each kind into one function (0x20CD0, 0x24B90), so
+// 18 functions that nothing calls: 16 empty ones and two that return 0. The linker folded each kind into one function (0x20CD0, 0x24B90), so
 // neither their names nor their parameters are known. BuildWalls names 0x3F76B8 only as the end of its loop.
 typedef void (*DebugHook)();
 extern void NullFunction();
@@ -633,8 +599,8 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
 // One quad of the walls ahead of the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
 // raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
 // edge, at most 15 long) on whichever sides continue the road. a, b: the node's two road points (the caller has
-// tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads: 0x20, 0x90, 0xa0 in its frame).
-// o2x: the node index is an int (with an unsigned short nd * 5 is formed before the track pointer is loaded).
+// tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads).
+// The node index must be an int.
 template <class C>
 static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
                                      const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
@@ -651,7 +617,7 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
         AddNearTri(how, w, q0, q1, q2, d);
         AddNearTri(how, w, q2, q1, q3, d);
     }
-    if ((rs->m_track->m_nodes[nd].m_flags & 7) == 5) {  // o2x: read in front of the node pointer (104 with gn->m_flags)
+    if ((rs->m_track->m_nodes[nd].m_flags & 7) == 5) {  // must stay in front of `gn`
         const CRoadNode *gn = &rs->m_track->m_nodes[nd];
         bool hasA = false, hasB = false;
         if (gn->m_seg[0] != 0xFF)
@@ -696,8 +662,8 @@ static __forceinline void NextWallNode(const CRoadSeg *rs, int nd, unsigned shor
     next = rs->m_track->m_nodes[nd].m_next[1];
 }
 
-// Splits from `idx` to `c`, the shorter way round the circuit. (The differences written out again at the returns: a local
-// for them merges the two `return` tails, 0x1AB9D0.)
+// Splits from `idx` to `c`, the shorter way round the circuit. The differences must stay written
+// out at the returns, not in a local.
 static __forceinline int SplitsAhead(int c, int idx)
 {
     if (c >= idx) {
@@ -710,10 +676,7 @@ static __forceinline int SplitsAhead(int c, int idx)
     return idx - c;
 }
 
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (o2x 183 -> 0: the node index an int, with a variable of its own for the second walk
-// (154, 150); the test for equal point indices written out here twice, the loop's arm with its own look-up (62); d, e1, e2 one set of vectors for both
-// quads and no CONV_STACK in AddDebugQuad (16); b - a before c - a in the near triangle (0). i2v / i6v / l1w 1266 -> 183: normal inline depth, only Clamp, Normalise and
-// the first quad's Vec4Cross in depth(0) helpers; the clamp arm's count in a 16-bit local; SplitsAhead without a difference local, `dist` through gotos)
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z
 // Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
 // the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
 // wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
@@ -722,7 +685,7 @@ static __forceinline int SplitsAhead(int c, int idx)
 void SDebugWallBuffer::GatherWalls(int player)
 {
     CONV_STACK(player);
-    CONV_DECLARED(SDebugWallBuffer::GatherWalls);   // i9t: this in ECX in the link too (its caller 0x117870 matches there)
+    CONV_DECLARED(SDebugWallBuffer::GatherWalls);   // must stay: its caller 0x117870 depends on it
     SWallColour fade(krHalfFrame, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
     struct { CVec4 p0, p1, p2, p3; } q;
@@ -824,8 +787,8 @@ measured:
         unsigned short count = rs->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
         x = WallClampCall(x, 0, count - 1);
     }
-    // o2x: the second walk has an int index of its own, and the test for a node without width stands here, written out
-    // for the first quad and for the loop; both of the loop's arms look the next node up (0x1AC006, 0x1AC3F7).
+    // The second walk must have an int index of its own, and the test for a node without width must be written out here
+    // and again in the loop, both of whose arms look the next node up (0x1AC006, 0x1AC3F7).
     int at = (unsigned short)x;
     const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
     unsigned short a = pr[0], b = pr[1];
@@ -847,10 +810,11 @@ measured:
     BuildWalls(player);
 }
 
-// FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z (i2v 940 -> 0: normal inline depth, only the out-of-line calls in depth(0) helpers (536); the first quad's Normalise called, the loop's expanded (350); the first corner and the last count++ written in both arms (75); a / b as named vectors in the flipped arm's second triangle (35); rs->m_track read at each use, no track local (8); g_localCountA escaped in the driver (0))
+// FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z
 // Builds the wall triangles beside the road for local player `player`: finds the track section the player's
 // stream is in, looks it up in g_wallSections, walks the road graph to the end of its first link chain and
-// emits one quad per node along the second link chain from there (shifted by the section's node offset).
+// emits one quad per node along the second link chain from there (shifted by the section's node offset). The repeated
+// code in the two arms must stay, and m_track must be read at each use.
 void SDebugWallBuffer::BuildWalls(int player)
 {
     CONV_STACK(player);
@@ -863,7 +827,7 @@ void SDebugWallBuffer::BuildWalls(int player)
     int i;
     int want, flip;
     for (i = 0; i < 2; i++) {
-        if (g_wallSections[i].key == *(const CgsID *)&g_raceState.f0c) {    // one 64-bit id (f0c, f10)
+        if (g_wallSections[i].key == *(const CgsID *)&g_raceState.f0c) {    // one 64-bit id over two members
             if (section > g_wallSections[i].lo1 && section < g_wallSections[i].hi1) {
                 want = g_wallSections[i].a1;
                 flip = g_wallSections[i].b1;
@@ -968,21 +932,21 @@ static __forceinline void SetupVolume(CLightVolume &lv, void *vb, int mode, floa
 // light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58, and the light-volume instances
 // (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its volume and draw the
 // instances of every visible row-2 block whose link offset is within 2 (CLightVolume::Setup 0x3A740,
-// 0x3A840 / 0x3AAD0).
+// 0x3A840 / 0x3AAD0). See RenderStreamCube below.
 extern CLightVolume g_lightVolume;              // 0x00549E50
 void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
 void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
 
-// FUNCTION: 0x001ace00 (its history: below)
+// FUNCTION: 0x001ace00
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
-// mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
+// mode object (slot 44) says so. numLinks, base, offs: the number of linked sections, the first one, the others from it.
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
     CB3GameMode *obj = Field<CB3GameMode *>(g_session, 0x1B8);
     SStreamIndex *index = g_streamIndex;
-    bool skip = obj && obj->Slot44();       // a named bool: with the test written in the if, three [list + sec*4] reads swap base and index
+    bool skip = obj && obj->Slot44();       // must be a named bool
     if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
@@ -1014,10 +978,7 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 }
 extern "C" void LightDraw(int a, int b, int c); // 0x1D7D10
 
-// SCrashPropTable::Draw 0x1ACE00, how it was matched (h16v 3 -> 0: the session test through a named bool in front of the loops turns the three SIB forms. History: h13v 192 -> 3: the light-volume set-up through an inline helper with full member paths as arguments, one `short sec` reused, lists[sec][t][e] written out, the session read before g_streamIndex. Left: three SIB forms, game `[eax+esi]` (list + sec*4), ours `[esi+eax]`; 25 forms of the two reads all 3. Before: register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
-
-// Link-only: the game reloads g_effectTarget after stores (its address is never taken); the harness escapes it, but
-// in the final link it is a plain extern whose load LTCG would hoist. Removed by /OPT:REF (no image bytes).
+// Only for the linker, which drops the array: the compiler must see that the address of g_effectTarget is taken.
 __declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget };
 
 // RenderWare/XDK helpers outside LTCG (cdecl).
@@ -1046,19 +1007,17 @@ void CMeshRenderer::RenderGroup(CMeshGroup *group)
     }
 }
 
-// RenderGroup keeps its EBX parameter only when called from a frame without forced-alignment objects (esc44).
+// ONLY-MATCHING: the call to RenderGroup must stand in a function of its own.
 static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
 {
     r->RenderGroup(g);
 }
 
-// i8v (12 -> MATCH): the material type's flags at +0x24 are a 16-bit word tested with 0x200, not a byte at +0x25 tested with 2.
-// VC narrows the test to `test byte [ty+0x25],2` late, and then folds the address and puts the test before the `lea`.
 // FUNCTION: 0x001ad120
-// Older notes: (score 12 (h13v: 52 forms of the water-group block, idx / part order, type pointer or full path, scroll forms: 12 at best; esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
-// water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
+// water again with the trail-pass states and the type's UV scroll in VS constant 0x63. The type's flags at +0x24 are a
+// 16-bit word.
 void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList *refl)
 {
     unsigned mask = 0;
@@ -1257,7 +1216,6 @@ void WorldStream_CullBlocks(void *self)
 // Culls the 17 stream blocks (0x1AD6B0), then for every visible block binds its vertex buffer and
 // draws its light chains (0x1AD510) with stage 0 address mode 3; then the 8 near mesh-group lists
 // (RenderGroup 0x1AD050) and the sky/backdrop group (0x1AD120) between Render_Begin/Render_End.
-// stream=stack, ret 4. (Promoted from the MVP draft Mvp_RenderStreamLit_1AD7A0.)
 static __forceinline float StreamCameraFov(char *cam)
 {
     if (!cam)
@@ -1266,8 +1224,7 @@ static __forceinline float StreamCameraFov(char *cam)
 }
 
 // FUNCTION: 0x001ad7a0
-// M33: RenderWater is declared (fov, list, refl): list is the register arg (EDI), refl and fov are the stack args, and
-// the game's call site evaluates refl, then list, then fov (right to left over the declaration), not list first.
+// Draws the track; see above.
 void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;
@@ -1336,7 +1293,8 @@ static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
     }
 }
 
-// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (h13v 101 -> MATCH: the block and its count written as full member paths at each use (INST_BLOCK), 101 -> 20; `rotate` set before `spin`, the block pointer loaded and tested after the visibility test, 20 -> 0. History: 101 (esc379): stream in EBP and both outer loops now match; what is left is DrawCubeBlocks' inner loop: after the `counts[type] != 0` test the game reloads the block pointer and counts (`mov eax,[esi]` again; all four inner loops of 0x1ADD60 do the same), ours CSEs counts into EBX and spills the block-pointer induction variable (frame 0x18 vs 0x14, every slot 4 off); tried esc379: unsigned char test (101), `bool all` local first (101), `m` local (115), a forceinline helper taking blk/type/all with blk as a local or passed directly (101); earlier: open-coded 17-block loop vs forceinline DrawCubeBlocks)
+// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z
+// Draws the track's scenery into one face of the environment cube; see above. INST_BLOCK must be written out at each use.
 void __stdcall RenderStreamCube(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;
@@ -1390,7 +1348,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 // material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
 #define g_crashPropTable IN_OBJECT(g_world, 0x128c74, SCrashPropTable *)  // 0x00737674
 
-// (h18v: takes the material number, not its byte offset: the game multiplies the 16-bit field itself, 0x1ADE96)
+// All instances of one type. Must take the material's number, not its byte offset.
 static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, short material)
 {
     if (Field<unsigned char>(Field<char *>(index, 8) + material * 0x28, 0x24) & 0x10) {
@@ -1408,13 +1366,9 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
     }
 }
 
-// h13v / h18v: full member paths in the block loops, the material index read first, one 16-bit material local.
-// m9l (110 -> 0): two things. The mode's two equal arms on `index` (no instruction, no other behaviour: index has been read
-// through before) count as one more use of `index` inside the loop, which gives it EDI, stream EBP and the counter EBX; the
-// cast to int in both arms keeps the `movsx`. The first record address in a local of its own (`rec`), all others from the
-// table again, gives [table + offset] instead of [offset + table] in the five accesses that are read once.
-// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (MATCH)
-// Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
+// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z
+// Light chains, instanced scenery and crash props of the stream's second pass; see above.
+// ONLY-MATCHING: the two equal arms on `index`, and only the first record address in a local (`rec`).
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;
@@ -1517,30 +1471,21 @@ void PushEffectTarget();                                           // 0x00032810
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
-// (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
-// (esc230) The B3_MVP forwarders SetVSConstant4/1 that were here are gone: their callers (water.cpp,
-// vehicle_006.cpp, environment.cpp, this file) call D3DDevice_SetVertexShaderConstant4/1 by name.
-
-// (0x3DA90, the view composite, is CGraphicsManager::CompositeView in render/water.cpp since p517; the round-17
-// draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
 static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
 void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; render_023.cpp, real source)
 void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; render_023.cpp, real source)
 
-// Prepare's frame is aligned (esp,-8) in the game; the call into the lit-stream subtree goes through a wrapper so its
-// EBX parameters stay direct (esc44).
+// ONLY-MATCHING: this call and the next must stand in functions of their own.
 static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
 {
     EntityMgr_RenderStreamLit(stream);
 }
 
-// The environment strips drawn after the scene. Prepare and EntityMgrSetLobbyCursor realign; a call written in an inline
-// helper carries no aligned context (esc500), so DrawEffect's DrawEffectStrip 0x32580 keeps its EBX mode in the
-// whole-program link (esc570; the direct call put it on the stack).
+// The environment strips drawn after the scene (DrawEffectStrip 0x32580).
 static __forceinline void EnvDrawEffect()
 {
     g_environment.DrawEffect();
@@ -1564,7 +1509,7 @@ static __forceinline bool IsCrashSetup2P(CSnapSession *session)
     return session && (void *)session == (void *)&g_game.crashSetup2P;
 }
 
-// The world's per-view records as Prepare indexes them (m4p: indexed members at each use, see the note below).
+// The world's per-view records as EntityMgr_Prepare indexes them.
 struct SPrepareView  { char pad00[0x44]; bool drawTraffic; char pad45[0x1CC - 0x45]; };
 struct SPrepareRacer { CVec4 pos; char pad10[0x27E0 - 0x10]; };
 struct SPrepareWorld
@@ -1577,16 +1522,10 @@ struct SPrepareWorld
 typedef char CheckSize_SPrepareView[sizeof(SPrepareView) == 0x1CC ? 1 : -1];
 typedef char CheckSize_SPrepareRacer[sizeof(SPrepareRacer) == 0x27E0 ? 1 : -1];
 
-// m1l 68 -> 0: this function holds NO aligned object of its own. Its `and esp,-8` comes from its callees (an R7b provider),
-// and only while the first caller LTCG visits does not align its stack: BeginFrame reached from CBootTask::Render
-// 0x134D0 (`and esp,-16`, first by address), and after that from the realigning 0x1A6A0 / 0x1AD00 / 0x20B30. With the deleted
-// CVec2 that stood in PrepareReflect, BeginFrame became aligned-entry for every caller order and passed that on to here.
-// The driver calls BeginFrame in the same order.
-// m4p 89 -> 68: the stream and the traffic flag as world->views[flag].. and the cube's position as world->racers[flag].pos at
-// each use, `racer` as its own sum for the last test.
-// h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated
-// condition (no goto), the callee stand-ins (entitymgr.prep.cpp) with the game's registers.
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (MATCH, m1l)
+// FUNCTION: 0x001ae340 EntityMgr_Prepare
+// Draws the whole 3D picture of view `flag`: the environment cube of its car, water and reflections, the track, the cars,
+// traffic, effects, sun flare and glow, then the blur of the finished picture. No object aligned to 16 bytes may be a
+// local here.
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -1599,8 +1538,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     g_environment.m_130 = flag;
     g_environment.PrepareView();
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
-    // are set, and always ends by restoring the back buffer (MVP draft in render/water.cpp, round 26:
-    // with only the restore the cube stayed black and the player car body read near-black).
+    // are set, and always ends by restoring the back buffer.
     RenderEnvCube(&g_graphicsManager, &world->racers[flag].pos, flag);
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
@@ -1665,9 +1603,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
                     Field<unsigned char>(&g_game, 0x295C6 + flag * 0xC50));
     g_environment.SpawnFlareA();
-    // FlushFlareC (0x33740, the sun-flare quads). Round 17 left it out (its first call jumped into data
-    // from RwXbDrawWithState -> RwXbFlushRenderStates). Round 48: on in every MVP link (fixed ghost-loop
-    // ids/UV rows in round 45 and its colour conversion in round 48; 150+ s of race without a fault).
+    // FlushFlareC (0x33740): the sun-flare quads.
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
     g_environment.m_130 = -1;
@@ -1692,15 +1628,13 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     RestoreBackBuffer(&g_graphicsManager);
 }
 
-// ---- 0x1AE6F0 the lobby / car-select 3D pass (MVP draft from the disassembly, mvp_loop84) ----
+// ---- 0x1AE6F0: the 3D picture of the car-select screens ----
 // Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feFade.m_screen is
 // g_screenMgr.m_s02B8 / m_s1078 / m_s37D0 / a flagged m_s0D88). It is EntityMgr_Prepare for view 0 with no world
 // stream: the environment cube map from the lobby car (0x3FEE0), the garage scene (g_meshRenderer's mesh lists,
 // 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
 // the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends
-// with the same bloom/composite tail as Prepare. While this was a trap (round 83), the car-pick screen showed
-// uninitialised noise where the garage is and no centre car. The light constants are the original's .rdata floats
-// 0x3B1900.. (hex bits below).
+// with the same glow and composite steps as Prepare. The light constants are the original's floats at 0x3B1900.
 static __forceinline void SetLobbyLight(char *car, bool mirror)
 {
     float *l = (float *)(car + 0x6C);
@@ -1745,19 +1679,17 @@ static __forceinline void FlipLobbyCar(char *car)
 }
 struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
-// This aligned caller calls RenderBloom 0x3E520 through a helper without an aligned object, so that the
-// D3DDevice_SetRenderTargetFast 0x34CEF0 below it keeps its EBX parameter in the whole-program link (esc568).
+// ONLY-MATCHING: the call to RenderBloom (0x3E520) must stand in a function of its own; 0x34CEF0 depends on it.
 static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
     RenderBloom(gm, view, noTrail);
 }
 
-// FUNCTION: 0x001ae6f0 (h18v 400 -> MATCH: the first view's RenderWater expanded in line (BeginLobbyView), the car read
-// from the world again in each arm, the light sets and the flip as inline helpers, the world's own mesh renderer, one view
-// pointer for the reflection calls; the last 4 were two undefined driver globals sharing an address)
+// FUNCTION: 0x001ae6f0
+// Draws the garage with car `cursor` (-1: no car); see above.
 void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 {
-    CONV_STACK_ASM(mgr);    // esc693: the game pushes both (ret 8); the whole-program link took mgr in ECX (0x14D20)
+    CONV_STACK_ASM(mgr);    // keeps mgr on the stack, as in the game
     char *base = (char *)mgr;
     char *gm = (char *)&g_graphicsManager;
 
@@ -1829,16 +1761,10 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 #ifdef B3_WHOLE_PROGRAM
 #include "audio/musicstream.h"
 
-// Link-only (g9, docs/research/batches/g9.md): this function is NOT in the image; nothing references it and
-// /OPT:REF drops it. It stands for an unreferenced function of the original that we cannot recover. LTCG walks
-// every function in reverse link order, unreferenced ones included, and the member of a call cycle the walk
-// enters first keeps its declared convention. CMusicStream::Stop 0x155C00 <-> Update 0x155900 is the game's only
-// call cycle; the game pins Update (this=ECX) and customises Stop (this=ESI), so its walk entered through
-// Update. Every function of the image from CB3World::Release 0x1AA990 (the last one in link order that reaches
-// the cycle) down enters through Stop, so the first walker was a function later in link order than
-// CB3World::Release that is not in the image. Whole-program link only: the harness contexts do not need it.
-// It only works in a file BEHIND the one with CB3World::Release (debug_r519.cpp) on the link line, and ltcgfull.py orders the files by
-// their lowest address: 0x1A98C0 / 0x1A98D0 at the head of this file put it in front of debug_r519.cpp and lost the five functions (q24x).
+// Not in the game, and the linker drops it. It stands for a function of the original that nothing called and that we
+// cannot recover. CMusicStream::Stop (0x155C00) and Update (0x155900) call each other; the compiler treats the one it
+// reaches first differently, and in the game that was Update. So this function must stand in a file that is linked behind
+// the one with CB3World::Release (0x1AA990, debug_r519.cpp).
 void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
 {
     stream->Update();

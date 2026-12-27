@@ -1,6 +1,5 @@
-// EA online SDK: ProtoSSL (ea7b), the SSL client: random byte source, hash wrappers, certificates, handshake and
-// the socket object (.text 0x222EB0-0x224CA0, config/tu_split_eaonline.csv). Non-/GL C compiled as C++ with C
-// linkage (tools/srcsets.py).
+// EA online SDK: ProtoSSL, the SSL client: random byte source, hash wrappers, certificates, handshake and
+// the socket object. C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/protossl.h"
 #include "eaonline/cryptmd5.h"
 #include <string.h>
@@ -22,7 +21,7 @@ int   atoi(const char *pText);                                        // 0x243A4
 int   SocketTextToAddr(void *pAddr, const char *pText);               // 0x214A30
 int   BuddySockConnect(int iSock, const void *pAddr, int iAddrLen);   // 0x220A40
 
-// ---- the module's tables, in the game's order (p4x: a native object keeps the source order) ----
+// ---- the module's tables; their order here is their order in memory and must stay ----
 
 // SSL certificate OID table (.rdata 0x370B78): id, byte count, prefix of the encoded OID; ends with id 0
 typedef struct SslOidT
@@ -86,7 +85,7 @@ static const SslCaT g_aSslCa[] =                                      // 0x370DF
     { 0, 0, 0, 0, 0, 0, 0, 0, { 0 } }
 };
 
-// (p4x) 0x41D110: 64 bytes in front of the pool that nothing in the game reads: public data nobody uses, name and type
+// 0x41D110: 64 bytes in front of the pool that nothing in the game reads: public data nobody uses, name and type
 // unknown (this object's or the one before it, eaonline_222e60.cpp)
 extern int g_aSslUnused[16];
 int g_aSslUnused[16] = { 0 };
@@ -94,9 +93,8 @@ unsigned int g_aEaSeed[4] = { 0 };     // 0x41D150 entropy pool: first rand, ran
 
 // FUNCTION: 0x00222EB0 EaRandomBytes
 // mixes the pool, then (pData != 0) keys pState from it and fills pData with the cipher's output.
-// Parameter order from the game (ea16e): Init(arg3, ..), Apply(arg3, arg1, arg2), the test is on arg1; the caller
-// 0x2247CC passes (pRec->aMaster, n, state), SslReset (0, 0, &aStream). ea20e: the loop adds into the global
-// itself (VC keeps it in ECX); a uSum local moved the ESI/EDI pushes (29 -> MATCH)
+// The caller at 0x2247CC passes (pRec->aMaster, n, state), SslReset (0, 0, &aStream). The loop must add into the global
+// itself
 void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 {
     int i;
@@ -119,6 +117,7 @@ void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 }
 
 // FUNCTION: 0x00222F40 SslReset
+// closes the connection; iKeepRec: get the secure record ready for a new one, else free it (-8 without memory)
 int SslReset(SslT *pSsl, int iKeepRec)
 {
     SslRecT *pRec;
@@ -184,9 +183,7 @@ int SslReset(SslT *pSsl, int iKeepRec)
 
 // FUNCTION: 0x00223070 SslRecBuild
 // builds one outgoing record in pRec->aOut: header, (MAC at aOut+4 when a cipher is set), payload, block padding.
-// ea19e: the if / else + iResult gives the game's stack params; ea20e: the header size is set in iEnd (EBX) and
-// copied to iHdr before the memcpy (the game's `lea eax,[ebx+ebp]` saved for the MAC), which moves pSsl to EAX;
-// iBody = iEnd - 4 before the second cipher test (229 -> 162 -> MATCH)
+// The header size must be set in iEnd and copied to iHdr, and iBody set before the second cipher test
 static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -261,8 +258,7 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
     return iResult;
 }
 
-// FUNCTION: 0x00223240 SslRecParse (k1s 41 -> MATCH: `pData += (*pData > 0x7F) ? 2 : 3` through pData itself, the length as
-// iRdEnd - (pData - aIn), `iLen - 16` written at each use. Earlier notes: register allocation and the order of the iRdEnd load / push ebp, edi; the game computes aIn first (lea edi) then adds the 2 / 3 header (sbb idiom); tried: if/else, 3 - (a > 0x7F), ternary; best score 41)
+// FUNCTION: 0x00223240 SslRecParse
 // checks and decrypts the record in pRec->aIn; returns its payload (0 on a bad MAC)
 static unsigned char *SslRecParse(SslT *pSsl)
 {
@@ -386,8 +382,8 @@ static __inline const unsigned char *SslAsnHead(const unsigned char *pData, cons
     return pData;
 }
 
-// FUNCTION: 0x002234B0 SslOidFind (k1s 18 -> MATCH: the id in a result variable, `break`, one return.
-// Earlier notes: register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
+// FUNCTION: 0x002234B0 SslOidFind
+// the id of the certificate field whose encoded name stands at pData
 int SslOidFind(const unsigned char *pData, int iLen)
 {
     int i = 0;
@@ -842,7 +838,7 @@ int SslDisconnect(SslT *pSsl)
     return 0;
 }
 
-// FUNCTION: 0x00224400 SslUpdate (k4s 4 -> MATCH: the SERVER-HELLO lengths are one struct, see Hello; three ints: two slots exchanged. The message buffer shares one object with the RSA state, see Work)
+// FUNCTION: 0x00224400 SslUpdate
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 16 open (0x14 = plain socket)
@@ -1089,8 +1085,6 @@ void SslUpdate(SslT *pSsl)
 }
 
 // FUNCTION: 0x00224AC0 SslSend
-// ea19e: the build result goes through iResult, which keeps it in EAX and pRec hoisted in EBP (77 -> 1); ea20e: MATCH
-// once SslRecBuild 0x223070 takes pSsl in EAX
 // secure: builds a record, then sends it later; plain: straight to the socket. Returns the byte count or -1
 int SslSend(SslT *pSsl, const char *pData, int iLen)
 {
@@ -1125,6 +1119,8 @@ int SslSend(SslT *pSsl, const char *pData, int iLen)
 }
 
 // FUNCTION: 0x00224B40 SslRecv
+// reads from the open connection: secure = from the record received last, plain = from the socket. The byte count, 0 when
+// there is nothing, -1 when it is closed
 int SslRecv(SslT *pSsl, char *pBuf, int iLen)
 {
     SslRecT *pRec = pSsl->pRec;

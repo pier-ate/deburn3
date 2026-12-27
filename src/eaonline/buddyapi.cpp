@@ -1,5 +1,5 @@
-// EA online SDK: BuddyApi, the public layer of the buddy client (.text 0x210DE0-0x213000, config/tu_split_eaonline.csv ea1).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: BuddyApi, the layer over the buddy client that the game calls: the roster of friends, blocked users and
+// recent players, their messages and game invitations. C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/buddyapi.h"
 #include "eaonline/buddyclient.h"
@@ -11,7 +11,7 @@ void *LobbyListGet(void *pList, int iIndex);                        // 0x21C240
 void LobbyListDestroy(void *pList);                                 // 0x21C030
 void *LobbyListCreate(int iInitial, int iGrowA, int iGrowB);        // 0x21BFF0
 int LobbyListSetMode(void *pList, int bMode);                       // 0x21C2F0
-// the buddy client's functions are declared in include/eaonline/buddyclient.h (ea17e). BuddyApi's callbacks keep
+// the buddy client's functions are declared in include/eaonline/buddyclient.h. BuddyApi's callbacks keep
 // their BuddyApi argument types and are cast to the client's callback types where they are registered.
 int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue); // 0x213970
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);        // 0x213630
@@ -29,10 +29,9 @@ void *LobbyListAdd(void *pList, void *pData);                       // 0x21C0C0
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
 void DirtyMemFree(void *pMem);                                      // 0x1B9050
 
-// ea11e: the module's inline roster tests. The SDK expands them inside its own functions (0x211C80, 0x211CD0,
+// The module's inline roster tests. The SDK expands them inside its own functions (0x211C80, 0x211CD0,
 // 0x212320, 0x212450); the exported getters (0x211340, 0x211360, 0x211390, 0x211C80) are separate copies. The friend
-// test keeps the exported getter's null check: an inlined two-return function leaves its result in a stack home,
-// the game's dead `mov [esp+N], reg` store (ltcg-matching.md "ea11e").
+// test must keep its test for a null pointer.
 static __inline int BuddyFlagAsked(unsigned int uFlags)     // BUDDY_ASKED
 {
     return (uFlags >> 19) & 1;
@@ -148,7 +147,8 @@ static __inline int BuddyEntryIsTemp(BuddyEntryT *pEntry)
     return iTemp;
 }
 
-// FUNCTION: 0x00210DE0 _BuddyApiEventCode (ea21e: the last return in an `else` gives the game's layout, 'brdc' jumping back to the first `mov eax,7; ret`; 15 -> MATCH, found by the permuter)
+// FUNCTION: 0x00210DE0 _BuddyApiEventCode
+// the number of the event for a message's tag. The last return must stand in an `else`
 int BuddyApiEventCode(int iCmd)
 {
     if (iCmd == 'send')
@@ -232,7 +232,7 @@ void BuddyApiFreeEntries(BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00210F00 _BuddyApiAddEntry (static: api in EAX)
+// FUNCTION: 0x00210F00 _BuddyApiAddEntry
 // remembers a name (+ its mark bits) to add once the connection is up (the pWaiting list, BuddyApiAddWaiting)
 static void BuddyApiAddEntry(BuddyApiT *pApi, const char *pName, int iMarks)
 {
@@ -249,8 +249,6 @@ static void BuddyApiAddEntry(BuddyApiT *pApi, const char *pName, int iMarks)
         }
     }
 }
-
-// ---- ea11e: the rest of the module ----
 
 // FUNCTION: 0x00210F50 _BuddyApiAddCb
 // reply callback of every buddy request: 'full' becomes -5, the code goes to iLastResult (-1 -> -999), then the pending
@@ -299,8 +297,7 @@ void BuddyApiAddCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00211020 _BuddyApiMakeEntry (ea11e: 67 -> MATCH with the entry cleared by memset; field by field +8 and
-// +0xA are two half-word stores. p1x: the NONMATCHING note was stale)
+// FUNCTION: 0x00211020 _BuddyApiMakeEntry
 // the roster entry that wraps pRec, made at the first call; 0 without a record
 BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec)
 {
@@ -327,8 +324,6 @@ BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec)
 }
 
 // FUNCTION: 0x00211090 _BuddyApiApply
-// ea24e: the error arm (`pApi->iLastResult = iResult; return 0;`) is the else of `if (iResult == 0)`, so it is laid out
-// after the MakeEntry tail and shares the `return 0` epilogue with the pRec != 0 exit (45 -> MATCH).
 // sends the changed record tNew to the client (tOld = the roster's copy before the change) and returns its entry
 BuddyEntryT *BuddyApiApply(BuddyApiT *pApi, BuddyRecT tOld, BuddyRecT tNew)
 {
@@ -361,7 +356,7 @@ BuddyEntryT *BuddyApiApply(BuddyApiT *pApi, BuddyRecT tOld, BuddyRecT tNew)
     return BuddyApiMakeEntry(pApi, pRec);
 }
 
-// FUNCTION: 0x00211150 _BuddyRosterOldestMsg (ea21e: 53 -> 26 with the list read into a local for LobbyListGet, then MATCH with the `uBest < max ? uBest : *pTime` ternary order; ea11e had tried both orders without the local)
+// FUNCTION: 0x00211150 _BuddyRosterOldestMsg
 // index of the entry's oldest queued message (bReadOnly: only read ones), its time in *pTime; -1 if none
 int BuddyRosterOldestMsg(BuddyEntryT *pEntry, int bReadOnly, unsigned int *pTime)
 {
@@ -575,7 +570,8 @@ int BuddyRosterMsgCount(BuddyEntryT *pEntry)
     return LobbyListTotal(pMsgs);
 }
 
-// FUNCTION: 0x002114B0 _BuddyRosterFreeMsg (ea17e: the list in a local, as the inlined BuddyEntryDropMsg has it)
+// FUNCTION: 0x002114B0 _BuddyRosterFreeMsg
+// removes one queued message of the entry (the list must be read into a local)
 void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex)
 {
     void *pList = pEntry->pMsgs;
@@ -590,7 +586,7 @@ void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex)
     BuddyEntryDropMsg(pEntry, iIndex);
 }
 
-// FUNCTION: 0x00211500 _BuddyRosterSetMark (ea21e: 16 -> MATCH with the message list read into a local for the LobbyListGet call, the ea17e BuddyRosterFreeMsg lever; found by the permuter's introduce_temp; ea11e wrote the removal as the inline BuddyEntryDropMsg)
+// FUNCTION: 0x00211500 _BuddyRosterSetMark
 void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
 {
     int iIndex;
@@ -714,8 +710,8 @@ void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale)
 }
 
 // FUNCTION: 0x002116E0 _BuddyApiPresence
-// ea24e: the "re-read" stack slots were three different parameters: arg3 is the presence (the game callers pass
-// m_presence there), arg5 the SendIdle delay; ea17e's two separate `return -4` ifs kept.
+// tells the server the player's state; iPresence is the presence (the game passes m_presence), iDelay how long to wait
+// before it is sent. The two separate `return -4` must stay
 int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int iDelay)
 {
     if (pApi == 0)
@@ -755,10 +751,8 @@ int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence)
 }
 
 // FUNCTION: 0x002117A0 _BuddyRosterClearFlags
-// ea24e: returns the masked flags (the game's callers 0x9565E, 0xBB496, 0x1BE5A5 read EAX; the SDK header names it
-// BuddyRosterGetFlags): the live return value keeps the `and eax,K` ahead of the test. pEntry->pRec at both uses gives
-// the memory `and` (a pRec local made VC reuse the loaded flags).
-// the state of the game invite with this buddy (BUDDY_GAME_*); one that timed out is reported once, then forgotten
+// the state of the game invite with this buddy (BUDDY_GAME_*); one that timed out is reported once, then forgotten.
+// (The SDK's header calls it BuddyRosterGetFlags.) pEntry->pRec must be read at both uses
 unsigned int BuddyRosterClearFlags(BuddyEntryT *pEntry)
 {
     unsigned int uFlags = pEntry->pRec->uFlags & BUDDY_GAME_BITS;
@@ -783,6 +777,7 @@ void BuddyRosterFree(BuddyEntryT *pEntry)
 }
 
 // FUNCTION: 0x00211800 _BuddyApiReset
+// empties the roster: frees every entry with its messages, then the client's lists
 void BuddyApiReset(BuddyApiT *pApi)
 {
     int iIndex;
@@ -1358,16 +1353,7 @@ int BuddyApiCanRequest(BuddyApiT *pApi, int iFlags)
     return 1;
 }
 
-// FUNCTION: 0x00212450 _BuddyApiDropOldest (k1s 58 -> MATCH: iResult = 0 before the free, -1 in an else arm, one
-// return; the initialisers in the order message / time / best; the list pointer a local in BuddyEntryFreeMsg.
-// Earlier notes: ea24e, was 116: block layout now the game's: one
-// `if (roster && count > 0)` block with the early exit (`return iResult`, -1) after it, `int iIndex = 0;` + `for (;`
-// (the count tested once), `if (pBest != 0) { return free; } return -1;` (the -1 block after the tail), and
-// BuddyEntryFreeMsg __forceinline (a plain __inline stays out of line here: 101 insns); left: register homes: the game
-// keeps the -1 in ESI (pushed at entry, returned by the early exit; ours: EBP, ESI pushed lazily) and the 0 result in
-// EBX across the free calls (`xor ebx,ebx`; ours `xor eax,eax` at the end); tried: a chained -1 init (59), an
-// `int iResult = 0` result in the inline (58), separate early returns (166), iResult = 0 + one return (single register)
-// ; ea11e: the inline (230), declaration order (211); best score 58)
+// FUNCTION: 0x00212450 _BuddyApiDropOldest
 // frees the oldest queued message over the roster (bTempOnly: only of users that are no friends; bReadOnly: only read
 // ones); 0, or -1 if there is none
 int BuddyApiDropOldest(BuddyApiT *pApi, int bTempOnly, int bReadOnly)
@@ -1443,9 +1429,7 @@ int BuddyApiProbeAll(BuddyApiT *pApi)
     return iRet;
 }
 
-// FUNCTION: 0x002125F0 _BuddyApiRequestEx (k1s 46 -> MATCH: the first test is the inline BuddyApiOnline, with an
-// if / else inside it (the same if / else under the test written out scores 169). j1s 130 -> 46: the old mark in an
-// unsigned int, usMark updated with `|=`)
+// FUNCTION: 0x002125F0 _BuddyApiRequestEx
 // sets the flag iFlags of buddy pName: puts the name on that list, or only into the roster (BUDDY_TEMP; iMarks = its
 // mark bits, and without a connection the name also waits for one)
 int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iMarks, BuddyApiCallbackT pCb, void *pUser)
@@ -1532,8 +1516,7 @@ int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iMarks
 // FUNCTION: 0x002127F0 _BuddyApiRosterEventCb
 // the client's roster event handler. 'pget' (a presence changed) goes to pPgetCb. 'ginv' (a game invite changed, iWhat
 // = BUDDY_GAME_*): once it is accepted the other user has 600 s to come; ready, over and rejected end that wait,
-// rejected also takes the invite back; then pRosterCb and event 5. (p1x: the comment had 0x4000000 as received and 8 as
-// sent)
+// rejected also takes the invite back; then pRosterCb and event 5.
 void BuddyApiRosterEventCb(void *pClient, BuddyRecT *pRec, int iKind, int iWhat, BuddyApiT *pApi)
 {
     BuddyEntryT *pEntry = pRec->pEntry;
@@ -1688,7 +1671,7 @@ void BuddyApiAddWaiting(BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00212B00 _BuddyApiConnectCb (k1s 36 -> MATCH: the tree has eight values, one of them dropped at its leaf. Earlier notes: ea17e, was 151: the message type is a switch with the unknown-type default first (the game lays the sprintf, 'conn', then 'auth' out in that order), conn bodies 1, 3, 2/4, 6, auth bodies auth, 0, netw, user, miss/bsod/msrc, default; left: the game's code tree still tests 'bsod' (`cmp; jg dflt; je dflt`), ours drops it as a default case (the miss/bsod/msrc body equals the default one before the tree is built in ours, only after it in the game); tried: bsod alone in its own body; ea24e: a 240-s permuter run reached 29 only with an unused stack local (not applied); best score 36)
+// FUNCTION: 0x00212B00 _BuddyApiConnectCb
 // connection / login progress: iState 1 connecting, 2 online, 3 bad login, 4 bad user, 5 network, 6 other, 7 ..
 void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
@@ -1853,6 +1836,7 @@ void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi)
 }
 
 // FUNCTION: 0x00212E60 _BuddyApiInit
+// makes the client and sets the limits (100 friends, 100 messages, 60 s to connect); 0 when there is no client
 BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVersion)
 {
     void *pList;

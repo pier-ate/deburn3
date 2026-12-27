@@ -1,5 +1,5 @@
-// 2D/UI rendering library: texture binding, sprite-pool free and render state setters,
-// config/tu_split.csv tu 548 (0x1C57C0-0x1C8690). Only the small functions are decompiled so far.
+// The bottom of the 2D library: rectangles, strips and triangles are collected in one vertex buffer and drawn when it is
+// full or a state changes; also the 2D shader, blend modes, scissor and the pool of sprite blocks.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
@@ -23,7 +23,7 @@
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
-// The file's own constant in front of its tables (row 567 of config/xcu/header_profiles.csv; 0x003A7C10).
+// The file's own constant in front of its tables (0x003A7C10).
 const float krColourScale = 255.0f;                                     // no reader found
 inline float UnplacedConstants567(float r) { return r * krColourScale; }
 
@@ -51,10 +51,8 @@ static __forceinline CVec2 Vec2MinS(const CVec2 &v, const CVec2 &w)
     return CVec2(x, y);
 }
 
-// A vector limited to (hx, hy). i5p: the assembler reads the two limits from their own parameter slots, so the same
-// 1.0f is stored twice as in the game (MinF copies the limit to one more slot).
-// m5c: it also forms prod.y = a.y * b.y first: the game computes that product between the two limits (hx is set first,
-// so it is the last parameter) and the copy of src.
+// A vector limited to (hx, hy); it also forms prod.y = a.y * b.y first, because the game computes that product between
+// the limits and the copy of src. The order of the parameters must stay.
 static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float hx, CVec2 &prod, const CVec2 &a,
                                              const CVec2 &b)
 {
@@ -108,8 +106,7 @@ extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
-// 0x1C7EC0 (not decompiled; defined as a stand-in in the harness): four corners (EAX), an origin, the
-// count and one colour per corner on the stack.
+// 0x1C7EC0, further down: a strip of `count` corners with one colour per corner.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
 void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
@@ -122,8 +119,7 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 void Flush2D();
 
 // Moves the first block of the list's heap free list to the front of its used list; 0 if the heap is empty.
-// esc69: an inline helper with an early `return 0` gives the game's empty-heap-first layout and its three
-// tail copies; the `!used` arm first (each arm storing b->next) gives its two link tails.
+// Both arms must store b->next themselves.
 static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
 {
     CFeHeap *heap = list->heap;
@@ -146,8 +142,7 @@ static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
 
 
 
-// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z (MATCH m4v 2 -> 0: equal arms on the index (below); the
-// parameter order is right as declared, whatever the notes from here on suspect. History: h15d 2 unchanged, 12 more forms of the index. esc69: 2 lines, only the SIB order of the two entry loads ([edx+eax+4], game [eax+edx+4]); tried for it: int address arithmetic, a layers local, (m_layers+layer), the helper taking (layer, layers) or (heap, list), CONV_STACK last or absent: all 2. Before esc69: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order; esc33: `if (!block) {} else`, swapped inner arms, `block->next = list->used; if (list->used) ..` link form, list/heap order: all 32 lines (canonicalised); an early `if (!block) return ..` gets the null path first but folds the store to [0x40]: the game tail-duplicated the spr tail into 3 copies after address folding; esc68: `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` gets the game's entry loads and link stores (31 lines, SIB order [edx+eax] vs [eax+edx] left), but not the null-path-first layout; goto, if(!block){}else, local-class Pop/Push helpers (not inlined), (m_layers+layer), no CONV_STACK (same convention) all 31-33; sv39_03: `&m_layers->blocks + layer*16` char arithmetic, a `CFeHeapLayer *l` local, `(unsigned)layer` index: all still 2; the helper written out in the body with an if(b) wrapper: 69; sv63_04: `layer*16 + 4 + (char *)m_layers`, `(char *)(layer*16) + (int)m_layers`, `layer[m_layers]`, a `CFeHeapLayer &` local, an `off` local, int (*)[4] cast: all 2 (canonicalised). Suspect: the declaration order, as for Free 0x1C68C0 (esc46_sib: (mem, layer) gave the swapped lea, (layer, mem) the game's): the call sites push parent before setting EAX=layer, which by R9 fits `Alloc(int layer, int parent)`; untested, needs the declaration and ~384 call sites changed; esc156: two driver sites like the game's (constant this + layer 0, pointer this + `*lay + 1`): unchanged; 2026-10-18 attempt log (build/attempts/0x1c6850 attempts 15/16): `Alloc(int layer, int parent)` with a `list` local scored MATCH in this harness (a definition-only swap: the same mangled name, the driver unchanged, so not behaviour-faithful as it stands), so the declaration order is the cause: tree-wide merge item; esc237: CONV_STACK_ASM(parent) 2; esc561 (all 2): offsets/stride/shift/index zero/the m_layers field offset through int locals (the 0xED960 lever), esc560's always-true `&list` / `&l` tests (return, both arms, `layer >= 0 &&`), 600 s permuter --gen mix; esc621: esc270's AllocNode(layer, parent) + forceinline wrapper again MATCH here but 0xEE710/0xE3F20 stay lost with every wrapper/direct mix (reverted); an inline impl taking (layer, parent) inside this (parent, layer) body, layer/parent locals, CONV_STACK inner/absent: all 2 (ltcg-matching.md "esc621"); f2d (all 2): in-place `l = m_layers; l += layer`, `(&m_layers->blocks)[layer * 2]`, a list pointer advanced by `layer * 16` bytes, an `index` copy declared first, `layer <<= 4` / `layer *= 16; layer += (int)m_layers` in place; best score 2)
+// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z
 // Takes a free node from the layer's heap, puts it on the layer's used list and tags it with
 // `parent` (+0x38 of the payload).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -161,10 +156,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 
 // FUNCTION: 0x001c68c0
-// The original declares it `Free(int layer, void *mem)` (like Alloc(parent, layer)); with (mem, layer) the lea was
-// [edx+ecx+4] instead of the game's [ecx+edx+4] (esc46_sib, research/esc46_sib/freeorder.cpp; applied in esc47_freeorder).
-// FeFree: returns a sprite block to its layer's heap. The game compiles this `inline` (LTCG
-// inlines it into several widgets); written out of line here so the file stands alone.
+// Returns a sprite block to its layer's heap. The parameter order (layer first) must stay.
 void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
@@ -210,7 +202,7 @@ int g_2dStateA;                                          // 0x004a1b20
 // Submits the queued 2D vertices and resets the batch.
 void Flush2D()
 {
-    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) d3d8ltcg's body expands here: shadow copy, then 0x34F9A0
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // expands to a copy of the values and a call of 0x34F9A0
     RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
     g_2dBatchCount = 0;
 }
@@ -261,9 +253,8 @@ extern int g_2dModeTab1[];              // 0x004A1AB0
 extern int g_2dModeTab2[];              // 0x004A1B00
 extern int g_2dModeTab3[];              // 0x004A1B34
 extern unsigned long g_2dVSHandle;      // 0x004A1B94
-// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource=EDI under LTCG). Declared by
-// its library name (f41b): a plain `D3D_DestroyResource` is unresolved in the whole-program link, an opaque cdecl
-// call (`push eax; call; add esp,4`, Present2D link 46 -> 0).
+// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib. It must be
+// declared under the library's own name, or the linker does not find it.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // 0x004A1B5C.. : the 2D library's current-state mirrors, reset by HudBeginBatch (placeholder names).
@@ -296,7 +287,7 @@ void Present2D()
             D3D::DestroyResource(res);
     }
     *(D3DResource **)(dev + 0xF98) = NULL;
-    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) as in Flush2D; the MATCH_VOLATILE of the hand-written copy is gone
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // as in Flush2D
     if (!g_blurSlotQueued[0xE * 4]) {
         g_blurSlotQueued[0xE * 4] = 1;
         g_blurSlotList[g_blurSlotCount[0] * 4] = 0xE;
@@ -511,7 +502,7 @@ void HudEndBatch()
 
 // The 2D library's vertex shader (declaration at 0x3A7C14, microcode at 0x3F7B18) and its handle (0x4A1B94).
 extern const unsigned long g_2dVSDecl[];        // 0x003A7C14
-// The microcode is a plain array in .data: its header word 0x2078 | 6 << 16 says six instructions, so 25 words (q22x).
+// The microcode is a plain array in .data: its header word 0x2078 | 6 << 16 says six instructions, so 25 words.
 unsigned long g_2dVSProgram[1 + 6 * 4] = {               // 0x003F7B18
     0x00062078, 0x00000000, 0x0077E01A, 0x08361068, 0x3070E800, 0x00000000, 0x0637E01B, 0x0C3613FC, 0x30181800,
     0x00000000, 0x004740AA, 0xC554186C, 0x20702800, 0x00000000, 0x008760AA, 0xC400286C, 0x30702800, 0x00000000,
@@ -524,8 +515,7 @@ unsigned long g_2dVSProgram[1 + 6 * 4] = {               // 0x003F7B18
 void Init2DState()
 {
     D3DDevice_CreateVertexShader(g_2dVSDecl, g_2dVSProgram, &g_2dVSHandle, 0);
-    // esc62: the batch resets come first; the zero stores are emitted in source order (the game stores
-    // 0x4A1B9C, 0x4A1B78, then g_2dModeTab1[3]/[7]), which the address-masking harness could not see.
+    // The batch resets must come first: the zeros are stored in this order (0x4A1B9C, 0x4A1B78, then the tables).
     g_2dBatchCount = 0;
     g_2dTexture = 0;
     g_2dPrim = 10;
@@ -549,8 +539,6 @@ void Init2DState()
 D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
-// esc205: the last diff (device pointer in ECX, game EAX) was the harness's GetViewport stand-in reading the device
-// global inline; the stand-in now copies the d3d8 body's `pDevice` local (harness/cg1/render2d/render2d_006.d3d.cpp).
 // Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
 // pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
 void HudBeginBatch()
@@ -578,9 +566,8 @@ void HudBeginBatch()
 
 static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with Draw2DTriangles
 
-// Unsigned minimum as an inline-asm helper (operands in memory, as the original's spilled locals show).
-// HAND-ASM: 0x1C821B `mov ebx,eax; sub eax,[ebp-8]; cmova ebx,[ebp-8]` with the dead difference;
-// VC 7.1 never emits cmov (an unsigned ?: is cmp/jb, esc18 t1.cpp f_minu).
+// Unsigned minimum. HAND-ASM: the original has `sub` and `cmova` here (0x1C821B), and this compiler never makes a cmov
+// from C++.
 static __forceinline unsigned MinU(unsigned a, unsigned b)
 {
 #if defined(_M_IX86)
@@ -598,16 +585,16 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 #endif
 }
 
-// FUNCTION: 0x001c7430 (h6d 83 -> MATCH: g_2dBatchCount read at every use, no `used` local; one pointer per vertex; the two built corners through CVec2::Set. History: the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204; esc422: rewritten in Draw2DFlatRects' shape (the game computes room ONCE before a do-while, later passes flush; MinU; `*corners++`/`*uvs++`; second pointer w = v + 2; each v[1]/v[3] corner as `x = ..; y = ..; dst.x = x; dst.y = y;` so the y halves go through XMM0): 204 -> 83; w = v + 3 83, no w 121, count -= n before v 85; left: the batch count in EDX/EAX (game ESI) with the reload after the loop-top test (game: entry `jmp` past the reload, see 0x1C75C0's esc340 note) and the second base at v+0x40 (game v+0x54) shifting every displacement; best score 83)
-// Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.
-// Declaration order (colour, origin, corners, count, uvs) as Draw2DTexturedStrip's (esc99, R9).
+// FUNCTION: 0x001c7430
+// Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin. g_2dBatchCount must be read at
+// every use, and there must be one pointer per vertex.
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
     if (g_2dModeB != 2) {
         unsigned argb = Pack2DColour((const CVec4 *)colour);
         Set2DPrimitive(0);
-        // esc422: the room is computed once, so every later pass flushes first; a do-while, so count <= 0 still
+        // The room is computed once, so every later pass flushes first; a do-while, so count <= 0 still
         // queues one rectangle, as in the game.
         int n = MinU(count, (256 - g_2dBatchCount) >> 2);
         do {
@@ -642,11 +629,11 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
 }
 
 // Queues `count` untextured axis-aligned rectangles, rects[2i]/[2i+1] offset by origin.
-// FUNCTION: 0x001c75c0 Draw2DFlatRects (h6d 44 -> MATCH, as Draw2DRects 0x1C7430: no `used` local, one pointer per vertex, CVec2::Set. History: esc528 52 -> 44: w->colour stored after w->pos (the game's store order); left: the entry jmp / used in EDX (esc340) and v->pos.y copied into w[1].pos.y through XMM0 in the game (ours an int copy; tried: no y0 local, y0 declared at the loop top, y0 read before w[1].pos.x, CVec2 ctor for w[1].pos); prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++; esc237: scored 94; v[1]/v[3] corners as `CVec2(x, y)` constructors 124 (the game copies the x halves as ints and the y halves through XMM0), reload at the loop bottom 97, CONV_STACK_ASM pins 94; esc265 (ddc's body): the rects pointer through two chained local copies (without them 65), w = v + 2 as the second base, y halves read into floats before the corner stores, `if (g_2dModeB != 2) {...}` 94 -> 52; left: loop-head jmp/batch count in EDX, the count store and two corner stores scheduled differently; esc340: the game's entry `jmp` skips the loop-top reload of g_2dBatchCount because the entry read is already in EDX (partial redundancy on the entry edge), so the do { used = g_2dBatchCount; ... } form is right and the cause is `used` in EAX (ours) vs EDX; tried: for(;;) with `if (count <= 0) break; used = g_2dBatchCount;` at the bottom (51, no jmp, reload not rotated), count -= n before v (55), no entry `used` local (52), `used += 4 * n; g_2dBatchCount = used;` (52); best score 52)
+// FUNCTION: 0x001c75c0 Draw2DFlatRects
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count)
 {
-    // m46x: no CONV_STACK(origin): it made every caller's origin escape (0x18F060); 32 harness users keep all scores without it.
-    // `org`, met in front of the two rects copies, keeps the origin the first operand of the sums (13 rows with `origin` itself).
+    // No CONV_STACK(origin) here: it would change every caller (0x18F060). The copies of `rects` must stay.
+    // `org`, declared in front of them, keeps the origin the first operand of the sums.
     CONV_STACK(count);
     const CVec2 *org = origin;
     const CVec2 *rects_1 = rects;
@@ -683,16 +670,12 @@ void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rect
 }
 
 // FUNCTION: 0x001c7710
-// The addss operand order follows the parameter DECLARATION order, not the source expression: with origin
-// declared before pts (register params may sit anywhere) x adds origin first and y pts first, as in the game
-// (17 -> 6). esc237: the join's carry-over copy reads through a named `prev` pointer, as in Draw2DStrip
-// 0x1C7C90 (6 -> MATCH; the direct `g_2dVerts[used] = g_2dVerts[used - 1]` hoisted the last [+0x14] load).
 // The textured twin of Draw2DStrip (primitive 2): `count` points (pts[i] + origin) with their uvs and one
 // packed colour; a strip already in the batch is joined by a degenerate pair, and a full batch is flushed
-// with the last two vertices carried over. eax=pts, ecx=colour (to Pack2DColour), the rest on the stack.
+// with the last two vertices carried over. The parameter order and the pointer `prev` must stay.
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
-    // h1g: no CONV_STACK pins here: they made every caller's CVec2 temporaries escape (0x1C2210 53 -> MATCH without).
+    // No CONV_STACK here: it would change every caller (0x1C2210).
     if (g_2dModeB == 2)
         return;
     unsigned argb = Pack2DColour(colour);
@@ -745,12 +728,9 @@ static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
 }
 
 // FUNCTION: 0x001c7960
-// ddc port: the parameter order is (origin, points, ...): LTCG passes the second one in EAX and only this order gives the pos adds' origin-first
-// operand order. The declaration in cg1/twod.h and all callers use this order.
-// (formerly NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order; esc237: scored 359 (the join placed after the loop moves 65 rows); the join copy through a named `prev` pointer (Draw2DStrip's fix): unchanged; best score 359)
 // Appends a triangle strip of `count` points (pts[i] + origin) with a uv and one colour per point
 // (colours[i]) to the batch, joined to a strip already in it like DrawFeColouredQuad (0x1C7EC0), but
-// primitive 3 and with uvs. eax=pts; origin, count, uvs and colours on the stack.
+// primitive 3 and with uvs. The parameter order must stay.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs, const CVec4 *colours)
 {
     if (g_2dModeB != 2) {
@@ -797,17 +777,12 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
 }
 
 // FUNCTION: 0x001c7c90
-// esc237: the join's carry-over copy reads the last vertex through a named pointer (`prev`): copying
-// `g_2dVerts[used] = g_2dVerts[used - 1]` directly let the scheduler hoist the last [+0x14] load above the
-// [+0x10] store (6); through `*prev` it keeps load/store pairs in order as the game does (memcpy, `*d = d[-1]`: 6).
 // Appends a triangle strip of `count` points (pts[i] + origin, one packed colour). A strip already in the
 // batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written
 // twice); the batch is flushed when its 256-vertex buffer fills and the last two vertices are carried over.
-// eax=pts, ecx=colour (to Pack2DColour), origin and count on the stack.
-// Declaration order (colour, origin, pts, count): all 4 game call sites set up EAX (pts) before ECX (esc99, R9).
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
 {
-    // m46x: no CONV_STACK(origin), as in Draw2DFlatRects
+    // no CONV_STACK(origin), as in Draw2DFlatRects
     CONV_STACK(count);
     if (g_2dModeB == 2)
         return;
@@ -819,7 +794,7 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
             Flush2D();
             used = g_2dBatchCount;
         } else {
-            const C2DVertex *prev = &g_2dVerts[used - 1];   // esc237: a named source pointer (see the note)
+            const C2DVertex *prev = &g_2dVerts[used - 1];   // must be read through a pointer of its own
             g_2dVerts[used] = *prev;
             g_2dVerts[used + 1].pos = *origin + *pts;
             g_2dVerts[used + 1].colour = argb;
@@ -851,16 +826,9 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
 }
 
 // FUNCTION: 0x001c7ec0
-// f2d 2 -> MATCH: increments in the order corners++, colours++, v++ (as the matched twin 0x1C7960 ends with
-// colours++, vert++): the stack-homed colours pointer's add is then emitted first, then v, then corners.
-// (formerly NONMATCHING esc334: 45 -> 2: no `used` local after the join: the loop-top test, the vertex pointer and the first n all read g_2dBatchCount (the game's reloads at the loop top and after `= 2` in the flush arm; a `used` kept for the end of the loop or for n gives 114). Left: the scheduler emits `add esi,0x10` (colours) before `add edx,0x18` (v); colours++ before v++, in the call, in the loop condition or as a comma list moves colours to EBX (10-11). Older notes: prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload; esc237: scored 72; the join copy through a named `prev` pointer (Draw2DStrip's fix) 72 -> 60; declaring (origin, corners, count, colours) gives the game's origin-first addss and 60 -> 54 with both in-TU callers kept, but every caller in other TUs (render_010, C_vt_003AB490, widgets_001, net_002, net_004, radialblur) must swap with it: merge item, not applied; the game reads g_2dBatchCount at the loop top (back edge reloads, flush path reloads after `= 2`): loop-top `used = g_2dBatchCount` / `if (g_2dBatchCount >= 256)` forms get the reloads but put used in EAX (123-130), `g_2dBatchCount = 2` before the copies 127-128, a `d` pointer for the joined vertex 60 (the colour store still lets the count load pass it); esc265: join `*origin + *corners`, colours++ before corners++, count -= n before the reload: 54 -> 45 (from ddc; ddc's 34 reads `used = g_2dBatchCount` BEFORE `g_2dBatchCount = 2` in the flush arm, i.e. used = the post-flush count instead of 2: a behaviour bug, not ported); best score 45; esc561 (current score 2, add esi/add edx order): `while (++v < end)` 10, corners++ first 11, `*corners++` in the sum 13, count -= n before the batch add 16, colour store first 328; esc659: an `int i` for loop over v[i] 430, an unsigned do-while over v[i] 56, the packed colour through a local with colours++ before its store 56, `for (; v < end; v++, corners++)` 436, `const CVec4 &c = *colours++` first 37, `C2DVertex *w = v++` 285)
 // Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
-// the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
-// colours on the stack.
-// w20b (twin 0x1C7960, score 2 unchanged; twin's own increment order points, uvs, colours, vert is not what the game emits either:
-// ebx, edx, edi, esi): the colour pointer is a stack parameter, loaded into ESI only for `add esi,0x10` at the loop tail.
-// Tried: colours++ / corners++ / v++ (10, colours moves to EBX), corners++ / v++ / colours++ (11), `const CVec4 *c = colours++`
-// before the pack (26). Left: `add edx,0x18` before `add esi,0x10`.
+// the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). The order of the three increments and the
+// reads of g_2dBatchCount must stay.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     if (g_2dModeB == 2)
@@ -902,12 +870,12 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c81c0 (h6d 10 -> MATCH: g_2dBatchCount tested directly and `used` read once after the flush, with the do-while; History: esc205:the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; esc237: the game's increment order is uvs, v, pts (`add ecx,8; add eax,0x18; add edi,8`): `for (..; uvs++, v++, pts++)` 38, do-while with that order 44, CONV_STACK_ASM pins 38; esc283: do-while with increments pts, v, uvs (or a comma `while (v++, pts++, uvs++, v < end)`) has no structural difference left (21: only the used/end/temp rotation ESI/EDX/EBX -> EDX/EBX/ESI plus the uvs/v increment order), uvs, v, pts order 44, end = &g_2dVerts[used + n] 56, used += n before the loop 62; the inline-asm MinU likely drives the homes; note the game's do-while writes one vertex when tris is 0, the for loop does not (behaviour edge case); f7c 12 -> 10: increments in the order pts, uvs, v (f2d's rule from 0x1C7EC0: the stack-homed pointer's add is emitted first when it is written second) give the game's `add ecx,8; add eax,0x18; add edi,8`; only the for loop's entry test `cmp eax,edx; jae` is left. The same order as a do-while (the game's structure, no entry test) scores 19 = only the ESI/EDX/EBX rotation; do-while forms that keep it: __assume(v < end) before a for, while(true)+break, end = &v[n] / byte arithmetic, g_2dVerts + used, uv copied by fields, `end > v`, g_2dBatchCount = used + n first; worse: remaining -= n first 26, colour store first 103, end = v + n - 1 with v++ in the test 44, a counted do-while 85, an index do-while 64, end declared before v 47; `__assume(n > 0)` keeps the entry test; best score 10)
+// FUNCTION: 0x001c81c0
 // Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
-// the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
+// the batch is flushed when its 255-vertex buffer fills. The order of the three increments must stay.
 void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
 {
-    CONV_STACK(pts);                    // (origin is on the stack without a pin; with one BoostFlameEdge 0x48C00's local escapes, i7t)
+    CONV_STACK(pts);                    // none for origin: it would change BoostFlameEdge 0x48C00
     CONV_STACK(uvs);
     int remaining = tris * 3;
     if (g_2dModeB == 2)
@@ -1031,18 +999,8 @@ void Set2DStateA(int index)
 }
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
-// off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// m58x 11 -> MATCH (27 builds), plain C++. The 11 form (m14v, m15v, t7x, t8x) made the game's stack slots with a memset zero, escapes, a volatile
-// read, equal arms and BLOCK_BORDER; only `mov eax,esi` in front of the bottom clamp was missing. That copy is a second read of the viewport's
-// Height, joined with the first one, and it could not appear there: an asm label counts as a write to every global, so the read behind it stayed
-// `cmp ebp,[..]` (13-28). Without the label the copy came at once (49, all tricks still in place), and with the viewport read at every test, clamp
-// and sum no trick is needed: edges in the order right, bottom, top, left 26, bottom, right, left, top 0. One read per value in the tests: 92.
-// FUNCTION: 0x001c8510 (m58x MATCH; history: 11; older notes start at 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
-// left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
-// declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
-// (~300 forms climbed). Left: eight values live, the game spills y0, y1 and left's zero. h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
-// SetScissors as in the game, 0x1C8602). h6d (88 kept): a climb over 500 forms gives 84 at best, by dropping CONV_ALIGN_NEED(), which the
-// game's aligned entry contradicts: not kept. h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
+// off-screen rectangle disables drawing (mode 2).
+// FUNCTION: 0x001c8510
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
     if (g_2dBatchCount > 0)
@@ -1051,9 +1009,8 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
     int x1 = (int)(hi->x - 0.5f);
     int y0 = (int)(lo->y + 0.5f);
     int y1 = (int)(hi->y - 0.5f);
-    // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside. (m58x) The
-    // tests, clamps and sums read the viewport itself, not the edges: those reads are values of their own, which push y0, y1
-    // and left's zero out of the registers as in the game.
+    // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside. The
+    // tests, clamps and sums must read the viewport itself, not the edges, and the order of the edges must stay.
     int bottom = g_2dViewport.Height;
     int right = g_2dViewport.Width;
     int left = 0;
@@ -1085,7 +1042,7 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
     g_2dModeB = 2;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 extern const unsigned long g_2dVSDecl[5] = { 0x20000000, 0x40220000, 0x40220001, 0x40400002, 0xffffffff }; // 0x003A7C14
 extern const int g_2dPrimTable[10][3] = {                // 0x003A7C28
     { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },

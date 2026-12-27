@@ -1,5 +1,5 @@
-// EA online SDK: LobbySession, the lobby client's state machine record (.text 0x21AFE0-0x21B830,
-// config/tu_split_eaonline.csv ea9). Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: LobbySession, the lobby client's state machine record.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/lobbysession.h"
 #include "eaonline/lobbyapi.h"
@@ -8,7 +8,7 @@
 
 extern "C" {
 
-// LobbyApi* come from eaonline/lobbyapi.h (ea10e); LobbySessionT::pApi is untyped, SESSION_API casts it
+// LobbyApi* come from eaonline/lobbyapi.h; LobbySessionT::pApi is untyped, SESSION_API casts it
 #define SESSION_API(p) ((LobbyApiT *)(p))
 void OnlineFree(void *pMem);                        // 0x1FEDC0
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
@@ -37,7 +37,7 @@ typedef struct LobbyHostT
 LobbyHostT g_aLobbyHosts[9];                    // 0x41CE00
 
 // FUNCTION: 0x0021AE50 _LobbySessionParseList
-// Static helper: the record in EBX, the list and the name on the stack. Reads up to four 0x20-character items.
+// Reads up to four 0x20-character items.
 static void LobbySessionParseList(LobbyPersonaListT *pList, const char *pName, const char *pRecord)
 {
     int i;
@@ -53,7 +53,7 @@ static void LobbySessionParseList(LobbyPersonaListT *pList, const char *pName, c
 }
 
 // FUNCTION: 0x0021AEB0 _LobbyRemapInit
-// Static helper: the session in EAX. Loads the XBOX_REMAP list of the "conf" record into g_aLobbyHosts.
+// Loads the XBOX_REMAP list of the "conf" record into g_aLobbyHosts.
 static void LobbyRemapInit(LobbySessionT *pSession)
 {
     char aC[0x40];
@@ -103,7 +103,7 @@ static void LobbyRemapInit(LobbySessionT *pSession)
 }
 
 // FUNCTION: 0x0021AFE0 _LobbySessionAddInfo
-// Static helper: the compiler gives it the register convention, pRecord in EDI and iLength in ESI.
+// Adds the fields that tell the server which Xbox Live user this is.
 static void LobbySessionAddInfo(char *pRecord, int iLength)
 {
     unsigned char aRev[12];
@@ -187,6 +187,8 @@ void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
 }
 
 // FUNCTION: 0x0021B1A0 _LobbySessionSetState
+// the states stand on a stack: iState 0x1000 goes back one, 0 goes back to the start, else iState becomes the current one
+// (iAdvance 1: on top of the old one)
 void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
 {
     if (iState >= 7 && iState != 0x1000)
@@ -250,6 +252,8 @@ void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *
 }
 
 // FUNCTION: 0x0021B2A0 _LobbySessionOnReply
+// the answer to the sign-in ('auth'). When it is good, the persona is asked for at once; the refusals 'tosa', 'shar' and
+// 'dupl' lead to the states 3 (terms of service), 4 and 5
 void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
 {
     char aRec[0x100];
@@ -319,6 +323,8 @@ void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSes
 }
 
 // FUNCTION: 0x0021B470 _LobbySessionOnMsg
+// the lobby's connection has changed: once connected, signs in with the gamertag (or waits in state 2 for the caller to
+// do it); a disconnect ends the session with an error
 void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
 {
     char *pRecord;
@@ -387,6 +393,8 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
 }
 
 // FUNCTION: 0x0021B5D0 _LobbySessionSend
+// carries out what the state iState, which must be the current one, waits for: 1 connect, 2 sign in, 3 answer the terms of
+// service, .. -1 in another state, -2 while a request is open
 int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, LobbySessionCbT pCallback, void *pUser)
 {
     char aName[0x40];
@@ -459,8 +467,8 @@ static const signed char s_aTransition[7][3] =
     {1, -1, -1}, {-1, -1, -1}, {2, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {0, 0, 0}, {0, 0, 0}
 };
 
-// FUNCTION: 0x0021B7D0 _LobbySessionTransition (ea18e: the search sets a found flag (a `goto found` matches too):
-// the game leaves the loop straight to the epilogue; with `if (i >= 3) return;` after a break ours re-tests i)
+// FUNCTION: 0x0021B7D0 _LobbySessionTransition
+// goes to the state iEvent, if the table allows it from the current one. The search must set a flag when it finds it
 void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
 {
     int iState;

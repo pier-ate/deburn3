@@ -1,6 +1,5 @@
-// 0xFEFD0: acos in degrees. Not online code: a lone maths helper (declared in include/core/maths.h)
-// placed at the start of the module whose own code follows (0xFF090), like AtanDeg at 0xBFAE0;
-// see docs/research/wave1-net.md. Defined here so that tools/ltcgfull.py emits it.
+// The arc cosine in degrees. Not network code: a maths helper declared in core/maths.h, which stands in memory in front of
+// the code of the online player (0xFF090), as AtanDeg does at 0xBFAE0.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -20,7 +19,7 @@
 #include "core/maths.h"
 
 // FUNCTION: 0x000FEFD0
-// esc519: `extern inline` (esc514/esc516): 0x118410 and 0x12A210 spill XMM values across it (a COMDAT).
+// ONLY-MATCHING: `extern inline`, on which the code of the callers 0x118410 and 0x12A210 depends.
 extern inline __declspec(noinline) float ACosDeg(float c)
 {
     return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;

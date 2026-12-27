@@ -1,5 +1,4 @@
-// audio_r581: the game's source file of row 581 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The listener of 3D sound (CListenerRef): position, velocity and direction.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
@@ -35,7 +34,7 @@ const float krSideLevel = 0.125f;
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
-// The file's own constants, in the game's order (row 581 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krFullLevel = 1.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

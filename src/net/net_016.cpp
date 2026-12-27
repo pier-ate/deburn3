@@ -1,6 +1,5 @@
-// Session vote count (provisional; config/tu_split.csv tu 360, 0xFEE80-0xFEEE0, .CRT$XCU segment
-// 341; header blocks H1 H2 H3 H5 H4 H6 H7).
-// (q37x) All code reads this file's copy of the header's pi/2 (0x0039A25C): its name for the other files.
+// Counting how many players of an online game have a flag set.
+// All code reads this file's copy of the header's pi/2 (0x0039A25C): its name for the other files.
 #define krHalfPi g_k39A25C
 extern const float g_k39A25C;
 #include "core/consts/barrier.h"
@@ -28,7 +27,7 @@ extern const float g_k39A25C;
 #include "core/consts/highlightfade.h"
 #include "net/netsession_min.h"
 
-// The file's own constants, in the game's order (row 355 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krPacketSmall = 5.0f;                                       // no reader found
 extern const float g_k39A34C = 10240.0f;                 // 0x0039A34C
 
@@ -40,7 +39,7 @@ static int s_players;                   // 0x00478930
 
 
 // FUNCTION: 0x000fee80
-bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)     // not static: the final link's /ORDER needs the name, LNK4037
+bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)     // must not be static: the final link puts it in its place by name
 {
     if (flags & 2)
         s_flaggedPlayers++;

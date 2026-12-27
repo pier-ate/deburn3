@@ -1,5 +1,5 @@
-// Music stream (provisional; config/tu_split.csv tu 416, 0x155720-0x155FD0, .CRT$XCU segment 397;
-// header blocks H1 H2).
+// The music stream (CMusicStream): opens a song file, decodes it and feeds the packets to DirectSound; also reads the
+// soundtracks that the user has copied to the console.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -13,7 +13,7 @@
 #include "core/rdataconst.h"
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 412 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krMusicValueA = 1.5f;                                       // A to C and the products below: no reader found, the meaning is not known
 const float krMusicValueB = 1.5f;
 const float krMusicValueC = 0.5f;
@@ -33,8 +33,7 @@ static inline LONG GainToMillibels(float gain)
     return DSBVOLUME_MIN;
 }
 
-// Link-only (RULES p572, esc227): the harness escapes both; in the final link Init 0x155720 popped EDI
-// right after the rep stosd instead of with ESI before the g_musicRandom seed stores (game). /OPT:REF drops it.
+// Only for the linker, which drops the array: the compiler must see that the addresses of these globals are taken.
 __declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_statusTable.m_lock1F.busy };
 
 // FUNCTION: 0x00155720
@@ -106,10 +105,8 @@ void CMusicStream::Init()
 
 
 // FUNCTION: 0x00155900
-// (formerly not matching: : the game keeps a zero in EBP across the switch and shapes the free-packet search differently; the state logic lines up)
 // Per-frame state machine of the music stream: finishes opening the file, creates the decoder, keeps the
-// stream fed with decoded packets, tears everything down on close; ends by applying the volume. Recursive,
-// so it keeps the declared thiscall convention.
+// stream fed with decoded packets, tears everything down on close; ends by applying the volume.
 void CMusicStream::Update()
 {
     switch (m_state) {
@@ -236,6 +233,8 @@ void CMusicStream::Resume()
 }
 
 // FUNCTION: 0x00155c00
+// Stops the song: whatever is open is closed at once or, while the file or the decoder is still being opened, as
+// soon as that is done.
 void CMusicStream::Stop()
 {
     m_stream->Discontinuity();
@@ -267,6 +266,7 @@ void __stdcall CMusicStream::PacketDone(LPVOID context, LPVOID packetContext, DW
 }
 
 // FUNCTION: 0x00155cb0
+// Reads id, name, length and number of songs of the user's soundtrack `index`.
 void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *preset)
 {
     CSoundtrackInfo *out = (CSoundtrackInfo *)preset;
@@ -335,7 +335,6 @@ void CMusicStream::SetMixLevels(float front, float rear, float centre, float sub
 }
 
 // FUNCTION: 0x00155f70
-// (formerly not matching: : harness artifact only: build/map/functions.csv gives this function 0xFFE bytes, so the tail jump to the adjacent XDK stub counts as internal; the code is identical)
 void CMusicStream::SetVolume(float gain)
 {
     IDirectSoundStream_SetVolume(m_stream, GainToMillibels(gain));

@@ -1,5 +1,4 @@
-// A front-end bar sprite (config/tu_split.csv tu 348, 0xFB810-0xFBCE0). Front-end 2D code
-// filed under net/ (see include/net/fesprites.h). 0xFB900 (the draw callback) is not decompiled.
+// A sprite of the front end: a horizontal bar that ends in an arrow tip. (Not network code.)
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -13,9 +12,9 @@
 #include "cg1/twod.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-// The file's own constants, in the game's order (row 343 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 #include "render/texrect.h"
-CVec2 g_barTipSize(12.5f, 14.0f);       // 0x00409880 (dp1: one vector with a constructor, by its block; it was two floats)
+CVec2 g_barTipSize(12.5f, 14.0f);       // 0x00409880
 const float krBarTextureWidth = 32.0f;
 const float krBarTextureHeight = 32.0f;
 
@@ -36,32 +35,32 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float wid
 }
 
 
-// 0x001C7960 (pts=EAX, origin/count/uvs/colours on the stack, caller-pop; render2d_006, not
-// decompiled; placeholder name): draws `count` vertices with per-vertex colours.
+// 0x001C7960 (render2d_006): draws `count` vertices with per-vertex colours.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 
 // Eight frontend harnesses include this file next to their own DrawFeBar stand-in and define
-// B3_NET005_DRAWFEBAR_STANDIN before the include (p554: harness-visible in net/net_005 only).
+// B3_NET005_DRAWFEBAR_STANDIN before the include.
 #ifndef B3_NET005_DRAWFEBAR_STANDIN
 // The arrow tip's size: the scaled bar size times (g_barTipWidth, g_barHeight).
 static __forceinline CVec2 ArrowSize(const CVec2 &s)
 {
     CVec2 r;
-    r.x = s.x * g_barTipWidth;              // q17x: 0xFB94A reads the variable 0x409880; it was the literal 12.5f until the caller named its size by reference
+    r.x = s.x * g_barTipWidth;              // must be the variable, not 12.5f
 
     r.y = s.y * g_barHeight;
     return r;
 }
 
-// FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z (i5s 167 -> MATCH: `tail` is a CVec2 (distance, 0) added with += (an 8-byte object goes to the game's slot 0x28), pts[5] set before pts[2]. Older notes: w55d 495 -> 167, 187 insns both: levers that paid: scaled = `spr->size * *(const CVec2 *)ctx` (operator*, the result copied through two integer registers into a memory local: the game's `mulss [eax]` + `mov [esp+8],ecx`), arrow through a file-local forceinline helper with a named `r` (495 -> 406), uv rows per field and the three adjacent UV pairs (7/8, 9/10, 1/2) as `const CVec2 &` copies through GPRs (322 -> 224), pts[1] = pos + head and pts[2] = pts[1] - arrow as operator results, the other corners per field / Set() (direct movss stores), pts[3] = pts[0] + arrow, pts[5] = size + pos (operand order) with pts[4].x = pts[5].x, pts[4].y = pts[0].y; left: frame order. The game's slots are scaled/arrow 8, operator temps + head 0x10, +/- temps 0x18, origin 0x20, tail 0x28; ours puts tail lowest (0xC, the highest reference count: w6a) and shifts every set up by 8; tail as an expression twice (no local) = 260, origin/tail declaration order = 215, a `const CVec2 &` wrapper for scaled = 468, `scaled * g_barTip` with a CVec2 global at 0x409880 (12.5, g_barHeight at +4: the game's pair is adjacent .data) = 418, the UV row order and the Set() stores are the remaining scheduling rows; earlier p554: frame 0x28 and the g_2dCorners scratch layout are the game's; tried: the MVP draft's local arrays (frame 0xF4))
+// FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z
 // Draw callback of the bar sprite: a fading strip of the arrow texture along the bar, drawn twice
-// (the second time with the strip moved to the right edge).
+// (the second time with the strip moved to the right edge). Which corners are set as a whole, which field by field and
+// in which order must stay.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 {
     const float *c = (const float *)ctx;
     CVec2 barSize = spr->size * *(const CVec2 *)c;
-    const CVec2 &scaled = barSize;          // q17x: read through a reference its x is loaded before g_barTipWidth, as at 0xFB941 (by the object's own name: 14)
+    const CVec2 &scaled = barSize;          // ONLY-MATCHING: must be read through a reference
     CVec2 arrow = ArrowSize(scaled);
     CVec2 head(c[2] * scaled.x, spr->size.y);
     CVec2 tail(c[3] * scaled.x, 0.0f);

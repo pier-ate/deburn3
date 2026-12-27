@@ -1,6 +1,5 @@
-// Music player (CMusicPlayer at 0x004115E8; provisional; config/tu_split.csv tu 415,
-// 0x152E00-0x155720, .CRT$XCU segment 396; header blocks H1 H2 H3 H5 H4).
-// Only the small methods are decompiled so far. The layout is include/audio/musicplayerdata.h.
+// The music player (CMusicPlayer at 0x004115E8): the EA Trax songs, the player's own soundtracks, and the DJ and
+// cue streams played around them. The layout is include/audio/musicplayerdata.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +44,7 @@
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)
 
-// The file's own constants, in the game's order (row 410 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krMusicSilence     = 0.0f;
 const CgsID kMusicCueSoundId = 0x7CA0F10136000000ui64;  // 0x0039D468
 const float krMusicFadeStep    = 0.01f;
@@ -59,7 +58,7 @@ const float krMusicMixSub      = 0.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants410(float r) { return r * krMusicSilence + r * krMusicFadeStep + r * krMusicWaitRandom + r * krPopupWidth; }
 
-extern const float krStreamBlockTime;       // 0x5A8A08 (audio_r411.cpp): milliseconds of a block of 2048 samples; 0x153580 reads it there (q28x)
+extern const float krStreamBlockTime;       // 0x5A8A08 (audio_r411.cpp): milliseconds of a block of 2048 samples
 
 // CMusicPlayerImpl past +0x530 (names are placeholders).
 struct SMusicSongs
@@ -81,6 +80,7 @@ struct SMusicSongs
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
 // FUNCTION: 0x00152e00
+// Sets the music state up: the built-in "EATrax" soundtrack, shuffled play and nothing playing.
 void CMusicPlayerImpl::Func_152E00()
 {
     CONV_STACK_THIS();
@@ -109,8 +109,7 @@ void CMusicPlayerImpl::Func_152E00()
 }
 
 // FUNCTION: 0x00152ed0
-// esc49_setcc: the stream pointer is kept across Stop() and the state is tested through it, then the bool is
-// materialised once at the join (bool local returned).
+// The stream pointer and the bool local must stay.
 bool CMusicPlayerImpl::Func_152ED0()
 {
     if (m_streamState != 6)
@@ -125,8 +124,6 @@ bool CMusicPlayerImpl::Func_152ED0()
 }
 
 // FUNCTION: 0x00152f30
-// h4h 25 -> MATCH: the dead g_numLocalRacers load is `if (a && b) X; else X;` with X = the Allocate statement (h2l rule 1), and
-// the song is computed in Play's argument list. The scratch-register rotation of the whole function started at that load.
 // Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
 // song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
 void CMusicPlayerImpl::Func_152F30()
@@ -185,7 +182,6 @@ void CMusicPlayerImpl::Func_152F30()
 }
 
 // FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ
-// (formerly not matching:  switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTraxDisplay and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store; esc159: string locals in the game's artist(+0x14)/album(+0x18)/title order 50 (the loads are sunk to the stores again), `int one` shared by both arms 68; best score 49)
 // Advances the stream state machine (m_54c: 1 waiting for the stream to play, 2 show the song
 // text, 4 waiting for the song to run its time, 3/5 reset).
 void CMusicPlayerImpl::Func_1530D0()
@@ -236,12 +232,10 @@ void CMusicPlayerImpl::Func_1530D0()
     }
 }
 
-// Kept out of the build: defining it makes LTCG pick this=ECX for it and for its tail-caller
-// Func_1532D0 (0x1532D0 would regress); the harness keeps the EAX stand-in until it matches.
 
 // FUNCTION: 0x00153230
-// esc37: the game's not/movzx/shr/and is the compiler's form of an if/else storing 0 or 2 (the hand-written
-// `(~bits >> 4) & 2` takes AL temps and pushes this to ECX); the stream sub-object is one pointer local (lea esi).
+// Gets the current song ready without starting it: sets the next state of the EA Trax stream, or opens the
+// soundtrack's stream and pauses it. The pointer local `s` must stay.
 void CMusicPlayer::Func_153230()
 {
 #define P ((CMusicPlayerImpl *)this)
@@ -305,7 +299,7 @@ void CMusicPlayer::Stop()
 }
 
 // FUNCTION: 0x00153390 ?Func_153390@CMusicPlayerImpl@@QAEXXZ
-// Pauses the current song and rebuilds its bank file name (this=ESI).
+// Pauses the current song and rebuilds its bank file name.
 void CMusicPlayerImpl::Func_153390()
 {
     SMusicSongs *s = (SMusicSongs *)this;
@@ -359,6 +353,7 @@ void CMusicPlayerImpl::Func_153390()
 }
 
 // FUNCTION: 0x00153500
+// Resumes the song that Func_153390 paused.
 void CMusicPlayerImpl::Func_153500()
 {
     if (m_554 == -1)
@@ -397,6 +392,7 @@ int CMusicPlayerImpl::Func_153580()
 }
 
 // FUNCTION: 0x001535c0
+// Takes over a soundtrack and starts one of its songs in the given play mode; song -1 stops the music.
 bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
 {
     CMusicPreset *dest = (CMusicPreset *)((char *)this + 0x4E4);
@@ -428,7 +424,7 @@ int CMusicPlayer::NextSong()
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
     int song = -1;
     unsigned char mask;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc199: game loads 0x73A194 first
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)
         mask = 4;
     else
         mask = (g_game.IsShowingReplay() ? 2 : 1);
@@ -478,6 +474,8 @@ int CMusicPlayer::NextSong()
 }
 
 // FUNCTION: 0x001537c0
+// Makes `song` the current one and opens it: an EA Trax song lies in one of two banks (0-0x15, 0x16 and up), a song
+// of a player's soundtrack is opened by the stream.
 void CMusicPlayerImpl::Func_1537C0(int song)
 {
     if (song == -1) {
@@ -556,6 +554,7 @@ void CMusicPlayerImpl::BuildOrder(int count)
 }
 
 // FUNCTION: 0x001539b0
+// Sets the play position so that NextSong gives `song`.
 void CMusicPlayerImpl::Func_1539B0(int song)
 {
     if (m_4c0 != (int)m_4e8)
@@ -583,6 +582,7 @@ __declspec(noinline) bool CMusicPlayer::IsIdle()
 }
 
 // FUNCTION: 0x00153a40
+// True if the current song is switched on for what is on screen (its flags: 4 menus, 1 race, 2 replay).
 bool CMusicPlayer::IsReady()
 {
     if (m_554 == -1)
@@ -592,7 +592,7 @@ bool CMusicPlayer::IsReady()
     if ((unsigned)m_554 >= m_4e8)
         return false;
     unsigned char mask;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order (0x73A190 first)
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)
         mask = 4;
     else
         mask = (g_game.IsShowingReplay() ? 2 : 1);
@@ -697,8 +697,7 @@ void CMusicPlayer::Update()
 }
 
 // FUNCTION: 0x00153f80
-// (matched in m18: SetMode(0) open-coded as the general body, see include/audio/musicplayer.h)
-// CAudioGame::Release: stops the player. Returns false when the cue bank is still busy.
+// Stops the player when the game's audio is released. Returns false while the cue bank is still busy.
 bool CMusicPlayer::Func_153F80()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
@@ -727,9 +726,7 @@ bool CMusicPlayer::Func_153F80()
     bool stopA = stopB;
     m_paused = 0;
     m_fade = g_sfxScaleC;
-    // a volatile access keeps the m_mode re-read below after this store, as in the game (cause open:
-    // escaping the flag's address in the harness did not do it)
-    *(MATCH_VOLATILE bool *)&g_musicFlag_40FBAE = false;   // MATCH_VOLATILE: only form found (plain store loses MATCH 0x153F80)
+    *(MATCH_VOLATILE bool *)&g_musicFlag_40FBAE = false;   // ONLY-MATCHING form: m_mode must be read again after this store
     if (mode == m_mode)
         return true;
     m_mode = mode;
@@ -793,7 +790,7 @@ static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA,
 }
 
 // FUNCTION: 0x00154110
-// The out-of-line SetMode for a run-time mode (this=ECX, mode=EAX): the modes 5 (pause) and 6 set
+// The out-of-line SetMode for a run-time mode: the modes 5 (pause) and 6 set
 // the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
 void CMusicPlayer::SetModeOol(int mode)
 {
@@ -879,7 +876,7 @@ void CMusicPlayerImpl::ReleaseHandle()
 }
 
 // FUNCTION: 0x001543b0
-// Loads the cue sound bank (the .awd file) and picks the next cue sound. this=ESI.
+// Loads the cue sound bank (the .awd file) and picks the next cue sound.
 bool CMusicPlayerImpl::Func_1543B0()
 {
     if (!(m_flags618 & 0x10)) {
@@ -914,12 +911,11 @@ bool CMusicPlayerImpl::Func_154460()
     return true;
 }
 
-// (b4x) Plain floats behind g_sfxScaleDefaults (0x154703 / 0x1549E5 read them; as array elements their loads move: 0 -> 6).
+// Must be plain floats, not elements of g_sfxScaleDefaults in front of them.
 extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
 extern float g_musicCueVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ
-// (dds1: matches with the volume scale read as extern const g_k3EC95C, as ddc does; history: was NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
 // Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
 // 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
 void CMusicPlayerImpl::Func_1544C0()
@@ -1026,11 +1022,7 @@ step:
 }
 
 // FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ
-// esc585 18 -> 7 -> 2 -> MATCH: Func_155590 declared (path, b, a) by esc561 (the game builds path's push in EDX,
-// skipping the EAX/ECX register args); then the m_state tests of cases 5 and 8 each through their own `stream` local
-// (permuter --gen own found case 5's: LoadBank's path lea and the m_format chain followed; case 8's by hand). Not
-// these: case 8 as one `||` test / constant first / an int local (7), a switch (15), a stream local around the whole of
-// case 5 incl. LoadBank (26). History (esc292: CAudioStreamPool::Allocate stand-in given the game's leaf body (was an opaque g_mpFp call): still 18; esc259 41 -> 18: ddc's body (m_state re-read in both tests, pick folded into the 0x600 store, case 8 as if/else-if) and the volume scale read as the scalar g_k3EC960 (g_sfxScaleDefaults[10]: 24); left: scratch registers EAX/ECX/EDX in four blocks; earlier: structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
+// The `stream` locals of the cases 5 and 8 must stay as they are.
 // Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
 // 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
@@ -1107,11 +1099,9 @@ void CMusicPlayerImpl::Func_154800()
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
-// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24; f42k: was a
-// separate g_musicFlowTarget pointer) during which the race soundtrack stays quiet, stopped like a
-// replay (ids 0x9CC11F7F:BA38E82B and 0x878337FF:BA38E7C8).
-// l1a: the ternary decides nothing (equal arms, `s` is that same pointer and not null here) and leaves no instruction; it only turns
-// the compiler's EAX / ECX / EDX rotation, which gives the test the game's registers (28 -> 0).
+// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the race
+// soundtrack stays quiet, stopped like a replay: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
+// The ternary decides nothing and leaves no code, but must stay: other registers otherwise.
 static __forceinline unsigned __int64 CurrentFlowStateId(const CState *s)
 {
     return s ? g_playerFlows[0].m_current->m_id : g_playerFlows[0].m_current->m_id;
@@ -1121,20 +1111,11 @@ static __forceinline bool IsQuietFlowState(const CState *s)
     return CurrentFlowStateId(s) == 0xBA38E82B9CC11F7Fui64 || CurrentFlowStateId(s) == 0xBA38E7C8878337FFui64;
 }
 
-// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (MATCH l1a 28 -> 0, see CurrentFlowStateId. Before: h9a: no one-step edit helps; f42g 74 -> 28: the HUD loop is a plain `for (i < g_numLocalRacers)` with `shutdown = all` after it, no `shutdown = true; if (n > 0) {..}` guard around it (all starts true, so an empty loop gives the same value): the count now takes ECX and the byte pointer EAX as the game. Left (8 regalloc rows + the 1-byte shift): g_musicFlowTarget in EAX where the game has ECX (id low half EAX, high half ECX). No change for that (28): the target read as g_game + 0x28984, an id local declared at the top or in the block, a pointer local declared at the top, signed __int64 compares, the `!=` form, nested ifs, `quiet = t && ..`, a ternary; 34: stopped declared before all; 38: lo / hi from `id` and `id >> 32`; 71: lo / hi locals read through an unsigned pointer; 22 but the wrong shape (the high half compared from memory, never in a register): the halves compared through `const unsigned *w`, not kept. The IsLoading 0x1CED70 stand-in is now the game's leaf body (rocallee READONLY-WRITES): neutral. Before, esc495 192 -> 74:the quiet test is a flag (`quiet = false; if (t && IsQuiet(t)) quiet = true; if (!quiet) {..} else {stopped}`: both id tests now `je` forward to the stopped block placed after the shutdown block, 103), `stopped == true` (cmp al,1), a stream local in case 5 + unsigned CountKind1 (the game's mov edi / mov eax,edi), byte `& 0x80` tests for js/jns (the shutdown one `& (signed char)0x80`, else 0x80 is CSE'd into EBX with the `|= 0x80`), the pick added in the 0x600 store (lea), Func_1554A0 declared (path, b, a) for the game's EDX-before-ECX set-up (0x1554A0 stays MATCH); left: g_musicFlowTarget and the HUD-loop count take EAX where the game has ECX (12 regalloc rows; the 1-byte shorter `mov eax,[abs]` shifts every later jump by one: the 46 operand rows); tried for that: member IsQuiet (this=ECX), a 64-bit id local, a pointer + count-down loop, `__asm mov ecx,this` instead of CONV_STACK_THIS (all no change); esc484 205 -> 192: case 7 calls HandleActive() like cases 1/0xC (the game's three calls of 0x154350 are all here, 0x154DF9/0x154F73/0x154FE1; the draft had it expanded); esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
-// f42j (28 holds, the same 13 rows in all 8): the flow-target test is insensitive to its source form: the whole
-// test in one helper, the id by value into a helper, a `const unsigned __int64 &` / pointer to the id, a 64-bit
-// switch, g_musicFlowTarget re-read in place, a two-dword id struct with operator==. The target pointer takes EAX
-// whatever the form (game ECX, id low half EAX); the cause is outside the test (0x4CFB24 is g_playerFlows[0] + 4).
-// f42k: the target IS g_playerFlows[0].m_current (one name per address; g_musicFlowTarget is gone from src and
-// harness): 28, the same code, also through a `CStateMachine *flow` local or re-read at each use.
-// Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
-// stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
+// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ
+// Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
 // count down to the next song change, 3/4 pick the bank, 5 load it and pick a song, 6 play, 7 hand over to the
 // volume/mix and start, 8 wait for the stream to stop, 9 re-arm, 0xC wait for the cue handle.
-// (h4h, 28 holds after 538 generated forms: the hold-the-stream block repeated per arm or as a helper, the quiet-state
-// test as five kinds of helper or split by id, the entry test split, m_current with and without a local.)
 void CMusicPlayerImpl::Func_154A70()
 {
     CONV_STACK_THIS();
@@ -1256,7 +1237,7 @@ void CMusicPlayerImpl::Func_154A70()
         m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
         m_streamObj2->Resume();
         if (g_soundMgr.m_surround)
-            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;     // 0x3EC960 (b6x: was g_sfxScaleDefaults[10], behind the table's end)
+            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;     // 0x3EC960
         else
             m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[8];
         m_streamObj2->m_group = 14;
@@ -1486,8 +1467,6 @@ void CMusicPlayer::Restart()
 }
 
 // FUNCTION: 0x001554a0
-// (esc129: declared (b, path, a), not (a, path, b): the declaration order gave a=EDX/b=EAX, the game has
-// a=EAX/b=EDX.)
 // Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
 // the 0x1551E0 path, otherwise the current track's bank.
 void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
@@ -1624,7 +1603,7 @@ apply:
     return true;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 const char *g_eaTraxDir = "tracks\\";                    // 0x003EC438
 const char *g_eaTraxSuffix = "_EATrax";                  // 0x003EC43C
 const char *g_eaTraxMatch = "EATraxD";                   // 0x003EC440
@@ -1649,8 +1628,8 @@ CMusicEntry g_musicEntries[44] = {                       // 0x003EC450
     { 41, 0, 3258, 3259, 3260, 0x0000000F }, { 42, 0, 3261, 3262, 3263, 0x0000000F },
     { 43, 0, 3264, 3265, 3266, 0x0000000F },
 };
-CMusicPreset g_musicPreset = { 0, 44, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870 (q31x: from core/gamedata.cpp)
-const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (q27x: nothing reads these two)
+CMusicPreset g_musicPreset = { 0, 44, { 0 }, g_musicEntries, 0, 1 }; // 0x003EC870
+const char *g_soundRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC8C8 (nothing reads these two)
 const char *g_soundRadioGroup = "Sound/Radio";           // 0x003EC8CC
 const char *g_awdDir = "sound\\";                        // 0x003EC8D0
 const char *g_awdName = "ident";                         // 0x003EC8D4
@@ -1660,7 +1639,7 @@ const char *g_bankDjGen = "djgen";                       // 0x003EC8E0
 const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
 const char *g_bankExt = ".xwb";                          // 0x003EC8E8
 const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
-const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 (b6x: 12 pointers up to 0x3EC928)
+const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 by language
 float g_sfxScaleA = 1.0f;                                // 0x003EC928
 float g_sfxScaleB = 0.85f;                               // 0x003EC92C
 float g_sfxScaleC = 0.455f;                              // 0x003EC930
@@ -1668,8 +1647,8 @@ float g_sfxScaleD = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
 float g_musicCueVolume = 0.75f;                          // 0x003EC95C
 float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
-const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (q27x: nothing reads these three)
+const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (nothing reads these three)
 const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
 float g_audio3EC96C = 2.0f;                              // 0x003EC96C
-int g_audio3EC970 = -1;                                  // 0x003EC970 (q34x: from audio_r393.cpp, its only reader; the address stands behind this file's values)
+int g_audio3EC970 = -1;                                  // 0x003EC970 (read only in audio_r393.cpp)
 // ==== end of data ====

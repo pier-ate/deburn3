@@ -1,4 +1,4 @@
-// EA online SDK: the messages of the lobby (q27x). A file without functions: its table and its strings, .rdata 0x36F228-0x36F7E1, stand between those
+// EA online SDK: the messages of the lobby. It must be a file of its own: its table and its strings, .rdata 0x36F228-0x36F7E1, stand between those
 // of xlusermessages.cpp and xluserxbox.cpp.
 #include "eaonline/onlinemessage.h"
 

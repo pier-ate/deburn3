@@ -1,5 +1,4 @@
-// audio_r586: the game's source file of row 586 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The fades of the 16 volume groups of streamed sound.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -31,7 +30,7 @@
 #include "core/random.h"
 #include "cg1/spheretree.h"     // CPool
 
-// The file's own constants, in the game's order (row 586 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krMaxDistance = 50.0f;                                      // no reader found
 const float krMinDistance = 10.0f;                                      // no reader found
 
@@ -64,11 +63,8 @@ static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out
 }
 
 // FUNCTION: 0x001cdbc0
-// esc201 (441 -> MATCH): a rolled 16-iteration loop with an `unsigned` counter, the element indexed in the body;
-// VC unrolls it 8x itself (the game's `mov esi,2` trip counter; an int counter unrolls without it: 73, unsigned
-// char does not unroll: 985). The step caches the target pointer and each `from` in locals (no reload after the
-// out stores).
-// Advances the 16 stream-group level fades by d seconds.
+// Advances the 16 stream-group level fades by d seconds. The counter must be `unsigned`, and the target pointer and each
+// `from` must be read into locals.
 void CSoundPlayer::Func_1CDBC0(float d)
 {
     for (unsigned i = 0; i < 16; i++)

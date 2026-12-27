@@ -1,5 +1,5 @@
-// audio_r390: the game's source file of row 390 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2BB850 on). Its functions 0x13B480-0x13DE10 still stand in vehicleaudio.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A source file of the game of which only the constants of its headers are here (their start-up functions: 0x2BB850 on).
+// Its functions, probably 0x13B480-0x13DE10, stand in vehicleaudio.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

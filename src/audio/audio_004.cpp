@@ -1,5 +1,4 @@
-// Race timer ticks (provisional; config/tu_split.csv tu 398, 0x1418A0-0x1419F0, .CRT$XCU segment
-// 379; header blocks H1 H2 H3 H5 H4).
+// The ticking of the race timer (CSfxPlayer).
 #include "core/inobject.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"

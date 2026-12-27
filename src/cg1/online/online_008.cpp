@@ -1,5 +1,4 @@
-// EA buddy client: buddy requests, messages and the roster sort (config/tu_split.csv tu 540,
-// 0x1BDF00-0x1BE940). See include/cg1/buddyclient.h; the creation/login half is online_007.
+// EA buddy client: buddy requests, messages and the roster sort. See include/cg1/buddyclient.h; the creation/login half is online_007.
 #include <stdio.h>
 #include <string.h>
 #include "cg1/buddyclient.h"

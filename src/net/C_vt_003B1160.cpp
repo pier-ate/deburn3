@@ -1,5 +1,5 @@
-// C_vt_003B1160: the game's source file of row 358 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2B8520 on). Its functions 0xFF0E0-0xFFD20 still stand in C_vt_003AC6E8.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A source file of the game of which only the constants of its headers are here (their start-up functions: 0x2B8520 on).
+// Its functions, probably 0xFF0E0-0xFFD20 (vector and matrix maths), stand in C_vt_003AC6E8.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -1,4 +1,4 @@
-// EA online SDK: the messages of the Xbox Live sign-in (q27x). A file without functions: its table and its strings, .rdata 0x36EEE8-0x36F223, stand
+// EA online SDK: the messages of the Xbox Live sign-in. It must be a file of its own: its table and its strings, .rdata 0x36EEE8-0x36F223, stand
 // in front of those of xluserxbox.cpp.
 #include "eaonline/onlinemessage.h"
 

@@ -1,10 +1,5 @@
-// Load queue (0x11030-0x114DF).
-//
-// config/tu_split.csv splits this range between "src/core/vecctor_iter.cpp" (0x11000-0x113F0)
-// and "src/core/vec4.cpp" (0x113F0-0x116A0). Neither name fits: 0x11000 is the compiler-generated
-// `vector constructor iterator` (not source), 0x11030-0x114DF is this queue, and 0x114E0 onwards
-// are out-of-line maths inlines (src/core/vec4.cpp). This is probably the first game TU in link
-// order.
+// CLoadQueue: loads files from the disc one after another while the game runs on. The caller gives a buffer and a flag that
+// becomes true when the file is there.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,14 +25,12 @@
 #include <string.h>
 
 #ifdef B3_WHOLE_PROGRAM
-// No decompiled caller references it (the compiler emits its own copy per object; the game's non-/GL RenderWare and
-// CRT code call this one). Without a reference LTCG gives it a register convention; the export keeps stdcall.
+// Only RenderWare and the C runtime call it. The export must stay: it keeps the function __stdcall.
 #pragma comment(linker, "/EXPORT:?VectorConstructorIterator@@YGXPAXIHP6IPAX0@Z@Z")
 #endif
 
 // FUNCTION: 0x00011030 ?Init@CLoadQueue@@
-// A void method, not a constructor (esc285): written as CLoadQueue() the implicit `return this`
-// put `this` in EAX instead of the game's EDX (score 14 with every body form tried).
+// Empties the queue. Must be a void member, not a constructor.
 void CLoadQueue::Init()
 {
     m_stream = 0;
@@ -70,9 +63,8 @@ void CLoadQueue::Abort()
 }
 
 // FUNCTION: 0x000110e0
-// this=EDI. Matching needed the real callee conventions in the harness (ShowDiscError noreturn,
-// CFileDevice::OpenFile this=ESI) and g_fileDevice being address-taken (it is reloaded after the
-// retire loop's stores).
+// One step per frame: shows the disc error screen if there is one to show, starts the read of the first file in the queue, sets
+// its flag when the read is over, and goes on to the next file.
 void CLoadQueue::Update()
 {
     if (g_fileDevice && g_fileDevice->GetStatus() == CFileDevice::STATUS_DISC_ERROR)
@@ -115,9 +107,8 @@ void CLoadQueue::Update()
 }
 
 // FUNCTION: 0x00011240
-// Convention, frame and control flow match (all five arguments on the stack, ret 0x14). Left:
-// the original re-reads m_head in the inner compaction loop (it uses ECX as the index temp where
-// this build uses ESI), and loads each stored value into ECX before the index (this build: EAX).
+// Puts a file at the end of the queue; if the end is taken it first closes the gaps between the waiting files. Returns the
+// request's number for Cancel, 0 if the queue is full.
 int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 {
     CONV_STACK_THIS();
@@ -163,8 +154,7 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 }
 
 // FUNCTION: 0x000113f0
-// this=ESI, id=EDI. The tail-trim loop has to be a do-while with the head test as a break: the
-// while form uses EDI as its temp, which made id arrive in EAX and be copied to EDI.
+// Takes a request out of the queue; false if it is not there. The loop at the end must stay a do-while with a break.
 bool CLoadQueue::Cancel(int id)
 {
     int i = m_head;

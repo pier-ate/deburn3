@@ -1,7 +1,5 @@
-// The EA lobby client's own file (config/tu_split.csv tu 534, 0x1B8DE0-0x1BD0A0, .CRT$XCU segment
-// 507; vtable 0x3AC6F8, include/cg1/lobbyclient.h). Wave 4 decompiled the memory hooks, the small
-// virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
-// 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710) is not attempted yet. The error switch 0x1BCA20 is at the end (esc95).
+// The game's client of EA's lobby server (CLobbyClient, vtable 0x3AC6F8, include/cg1/lobbyclient.h): logging in, rooms,
+// games, chat and news, each a request to the library with a callback for the reply. The buddy client is at the end.
 #include "core/consts/barrier.h"
 
 const float krTickRange = 4294967300.0f;                                // 2^32: the high half of a 64-bit number as a float
@@ -18,9 +16,9 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 #include "core/maths.h"
 #include "frontend/online/onlinefe.h"    // SLobbyRequest (Join)
 #include "cg1/buddyclient.h"
-#include "eaonline/onlinemessage.h"      // LobbySessionMessages 0x36F228 (q27x)
+#include "eaonline/onlinemessage.h"      // LobbySessionMessages 0x36F228
 
-// The file's own constants, in the game's order (row 544 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
 };
@@ -33,7 +31,7 @@ extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants544(float r) { return r * krTickRange; }
 
-// Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding (r1_cg1).
+// Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding.
 #define LOBBY_AT(obj, T, off) (*(T *)((char *)(obj) + (off)))
 #define LB_INGAME(o)       LOBBY_AT(o, bool, 0x21)
 #define LB_PLUGPOLLS(o)    LOBBY_AT(o, int, 0x1c)
@@ -62,7 +60,6 @@ typedef void (*LobbyNewHookT)(bool, const char *, int);
 static int s_listKind = 4;                   // 0x41A7A4: kind of the list m_3ec was created with
 #define LB_4CE(o)          LOBBY_AT(o, bool, 0x4ce)
 
-// ---- r3_cg1 ----
 
 // FUNCTION: 0x001b8de0
 // Answers every pending request pair: copies the request's time into the reply, stamps it and
@@ -294,8 +291,6 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 
 
 // FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@UAE_NHP6AXPAX@Z010H@Z
-// (Matches since escapesweep dropped &g_lobbyMsgCount from the driver's escape array: escaping it moved the first
-// SetHandler call's `0,lobby` pushes after the m_lobby/g_lobbyMsgCount stores.)
 // Opens the lobby connection: builds the tagged startup record, creates the library handle, registers
 // the push/message/disconnect/play handlers and the five lists, and resets every piece of session state.
 bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
@@ -425,7 +420,6 @@ int CLobbyClient::GetGameCount(int unused)
 }
 
 
-// ---- r4_cg1 ----
 #define LB_4B4(o)          LOBBY_AT(o, bool, 0x4b4)
 #define LB_3C(o)           LOBBY_AT(o, int, 0x3c)
 #define LB_0C(o)           LOBBY_AT(o, int, 0x0c)
@@ -966,7 +960,7 @@ void CLobbyClient::SendSpam(bool agreed, bool accepted)
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "SPAM", flags);
-    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);     // b3x: 0x1BA679 pushes 0x1BA500, the login callback
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);     // LobbyLoginCallback is 0x1BA500
     m_busy = true;
     m_aborted = false;
 }
@@ -1054,7 +1048,7 @@ int CLobbyClient::OpenSession(const char *name, int port)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    m_session = LobbySessionCreate(m_lobby, (const char *)LobbySessionMessages);     // q27x: until then "\x01", the table's first word read as a string
+    m_session = LobbySessionCreate(m_lobby, (const char *)LobbySessionMessages);     // a table of numbers, not a text
     LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
     LobbySessionTransition(m_session, 1, 0, this);
     int id = LobbySessionGetState(m_session);
@@ -1278,10 +1272,8 @@ int CLobbyClient::CancelRequest()
 }
 
 // FUNCTION: 0x001bb040
-// `i` declared before `end` gives the game's spill slots; the indexed player name (not a walked pointer)
-// puts the `lea ebx` after the loop guard.
-// Slot 15 (this=ECX, ret 0x14): reports the games first..first+count-1 of the list to `cb` (not those that
-// already list this user's name), stopping when it returns false.
+// Slot 15: reports the games first..first+count-1 of the list to `cb` (not those that
+// already list this user's name), stopping when it returns false. `i` must be declared before `end`.
 int CLobbyClient::ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
 {
     LobbyListUpdate(m_request);
@@ -1452,8 +1444,8 @@ void CLobbyClient::Vfn16()
     LobbyListCount(m_3f0);
 }
 
-// One player of a game seen from the start of the game: a row of the player table with the table's offset in front (n12x; the game's row pointer in 0x1BB6B0
-// is game + i * 0x64, without the table's 0x1C0).
+// One player of a game seen from the start of the game: a row of the player table with the table's offset in front (in
+// 0x1BB6B0 the row pointer is game + i * 0x64, without the table's 0x1C0).
 struct SLobbyGameRow
 {
     char     m_pad00[0x1c0];
@@ -1465,12 +1457,10 @@ struct SLobbyGameRow
     int      m_nextId;                      // +0x224
 };
 
-// FUNCTION: 0x001bb6b0 (n12x 31 -> MATCH, plain C++. "No game" calls GetRequestStatus() and returns on its own: that call's scratch register (EAX) is the ring step
-// n9x looked for in front of the first loop; the block is merged with the function's last one only after the registers are given out, so it leaves no instruction. The search
-// leaves its two loops by `break` and the result is tested behind them; with `goto found` the "not found" call comes after the second report loop in the ring (74 in the
-// plain compile). The row's id is tested through the table, the row pointer is made after it. docs/research/ltcg-matching.md "n12x"; older forms (31 to 194): docs/research/batches/n12x.md)
+// FUNCTION: 0x001bb6b0
 // Slot 19: reports the players of game `id` to `cb` (the callback of ListPlayers). While connected
 // that is our own game, otherwise the game with that id in the request's or the buddy's list.
+// The searches must leave by `break`, and "no game" must return on its own.
 void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
 {
     LobbyPlayerListCb report = (LobbyPlayerListCb)cb;
@@ -1591,7 +1581,8 @@ void CLobbyClient::SendBytesChat(const char *bytes, int count)
     LobbyApiRequest(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
 }
 
-// FUNCTION: 0x001bbae0 (i4s 14 -> MATCH: the queue starts at 0x49F148 and is indexed [count - 1], the count in a local. History: f38w: inline helpers for the row (LobbyMsgTop() / LobbyMsgAt(n) / a Get(n, text, size) setter: 14, same; a Pop() helper or a post-decrement index 27-28); regalloc: game builds the pointer with lea edx,[ecx+base] then loads text into ECX, ours loads text into EDX first and adds base to ECX; store order now = game; tried: n local, msg local, count-- forms, <<7/*0x80/&[0][off] indexing, struct row, store orders, if-wrapping; w54d: idx local, post-decrement index, char* arithmetic (14, same), pointer-to-row, msg local before the count store (28), != 0 block (36), and the data defined in a non-/GL harness object (lea/add form unchanged); suspect: g_lobbyMsgCount unescaped in the harness (escaping it costs 0x1B9480); best score 14)
+// FUNCTION: 0x001bbae0
+// Hands out the newest queued message (a stack, not a queue). The count must be in a local, the index [count - 1].
 bool CLobbyClient::PopMessage(char **text, int *size, int unused)
 {
     int count = g_lobbyMsgCount;
@@ -2101,11 +2092,8 @@ int CLobbyClient::GetFreeSlots()
 }
 
 // FUNCTION: 0x001bca20
-// The result is read back through a reference to the local (esc95). It compiles away, but LTCG's mod/ref summary
-// is taken before that, so callers see a function that reads memory and writes none, as in the game:
-// LobbyGameCallback 0x1BAF10 keeps its m_failed/m_busy stores after the call, LobbyNewCallback 0x1BC310 keeps
-// m_46C+'new0' in EDX across it. A plain `return status;` is memory-free and lets 0x1BAF10 hoist the stores;
-// a write through a pointer makes 0x1BC310 recompute the sum.
+// The server's four-letter error code as the game's error number.
+// ONLY-MATCHING: the result must be read back through a reference, for the callers' sake (0x1BAF10, 0x1BC310).
 int LobbyTranslateError(int code)
 {
     int status = 0;
@@ -2217,15 +2205,15 @@ int LobbyTranslateError(int code)
     return result;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 char g_lobbyMessages[8][0x80];                           // 0x0049F148
 char *g_lobbyRecord;                                     // 0x0049F548
-LobbyApiRoomT g_lobbyPlayInfo;                           // 0x0049F550 (p8x: 0x4E0 bytes, was char[292] and four parts)
+LobbyApiRoomT g_lobbyPlayInfo;                           // 0x0049F550 (0x4E0 bytes)
 int g_lobbyMsgCount;                                     // 0x0049FA30
 // ==== end of data ====
 
-// ---- online_007.cpp before the merge (tools/filemerge.py) ----
-// External linkage (not static) so that the final link's /ORDER can place them (LNK4037); same code either way.
+// ---- The buddy client ----
+// Must not be `static`: the linker places them by name.
 void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
 void BuddyAdminMessage(BuddyMsgT *msg);
 void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user);
@@ -2386,7 +2374,7 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
 
     switch (event) {
     case 0: error = 0x10; break;
-    case 1: error = 0;    break;    // (q32x) 1 and 2 have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60)
+    case 1: error = 0;    break;    // 1 and 2 have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60)
     case 2: error = 0;    break;
     case 3: error = 0x0C; break;
     case 4: error = 0x02; break;

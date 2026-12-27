@@ -1,7 +1,5 @@
-// EA online SDK: ProtoAries, the message transport of the lobby and buddy clients (.text 0x221320-0x221E80,
-// config/tu_split_eaonline.csv ea15). Wire format: include/eaonline/protoaries.h.
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py). 0x221630 (ProtoAriesUpdate, 1292 bytes) waits on the SslControl
-// prototype (see its note).
+// EA online SDK: ProtoAries, the message transport of the lobby and buddy clients. What stands on the wire:
+// include/eaonline/protoaries.h. C code, compiled without /GL (see tagfield.cpp).
 #include <stdlib.h>
 #include <string.h>
 #include "eaonline/protoaries.h"
@@ -22,7 +20,7 @@ int g_iAriesInit; // 0x41CFF4
 
 #define ARIES_GET32(p) ((((((unsigned int)(p)[0] << 8) | (p)[1]) << 8 | (p)[2]) << 8) | (p)[3])
 
-// FUNCTION: 0x00221320 _ProtoAriesBufReserve (static, ref in EBX; drops the sent packets from the send buffer, grows it)
+// FUNCTION: 0x00221320 _ProtoAriesBufReserve (drops the sent packets from the send buffer, grows it)
 static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
 {
     unsigned char *pBuf;
@@ -52,7 +50,7 @@ static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
     }
     if (iOff > 0)
     {
-        memcpy(pAries->pBuf, pAries->pBuf + iOff, pAries->iBufLen - iOff); // the member re-read, not pBuf: `lea esi,[edi+eax]` (ea10e)
+        memcpy(pAries->pBuf, pAries->pBuf + iOff, pAries->iBufLen - iOff); // must read the member, not pBuf
         pAries->iBufLen -= iOff;
         pAries->iBufPos -= iOff;
     }
@@ -228,15 +226,9 @@ static __forceinline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char u
 }
 
 // FUNCTION: 0x00221630 _ProtoAriesUpdate
-// (MATCH once SslControl took (pBuf, iLen) in the game's order, coordinator 2026-11-29.) Connection state machine (1
-// accepting, 2 connecting, 3 listening/ready, 4 pending send), send buffer flush and the two-stage packet receive. ea23e 417 -> 17:
-// ProtoAriesNewRecv is __forceinline (the plain __inline copy stayed out of line under /Ob1), the function returns
-// void (no eax set on any exit), one iResult serves as the accept address length and the send / receive results
-// (the game's [esp+0x24] stores), the SslConnect result is tested directly, `iRecvTotal = iRecvGot = ..` chained
-// (iRecvGot stored first). Left: SslControl's last two parameters are (void *pBuf, int iLen) in the game
-// (BuddySockControl 0x220DF0 memsets arg 3 by arg 4), which protossl.h has swapped; with the pointer passed third
-// (checked with casts) this function MATCHes: protossl.h / protossl.cpp now have it, and the calls below pass
-// `&pAries->uFamily, 0x10` and `&Sock, 0x10`.
+// The state machine of the connection (1 accepting, 2 connecting, 3 listening/ready, 4 pending send), then the send buffer
+// is flushed and packets are received in two steps, header and body. The one iResult for the address length and for the
+// results of sending and receiving must stay
 void ProtoAriesUpdate(ProtoAriesT *pAries)
 {
     struct
@@ -418,6 +410,8 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
 }
 
 // FUNCTION: 0x00221B40 _ProtoAriesSend
+// puts a packet (12 bytes of header: kind, type, size; then pData) into the send buffer, signed and ciphered when the
+// connection has a key. iSize < 0: pData is a text. -1 when the buffer is full
 int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize)
 {
     unsigned char *pPacket;

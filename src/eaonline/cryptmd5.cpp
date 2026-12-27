@@ -1,5 +1,4 @@
-// EA online SDK: CryptMd5, MD5 (.text 0x224CA0-0x2256C0, config/tu_split_eaonline.csv ea19).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py). 0x224CA0 (block transform) is not done.
+// EA online SDK: CryptMd5, the MD5 hash. C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/cryptmd5.h"
 
 extern "C" {
@@ -15,7 +14,8 @@ const char *g_pcMd5Hex = "0123456789abcdef";    // 0x3C5ECC
 #define MD5_ROTL(v, s) (((v) << (s)) | ((v) >> (32 - (s))))
 #define MD5_STEP(f, a, b, c, d, k, s, t) { (a) += f((b), (c), (d)) + X[k] + (t); (a) = MD5_ROTL((a), (s)); (a) += (b); }
 
-// FUNCTION: 0x00224CA0 _CryptMd5Transform (first pass: the 64 steps are fully unrolled in the game, words read back to front)
+// FUNCTION: 0x00224CA0 _CryptMd5Transform
+// works a block of 64 bytes into the state; the 64 steps are written out one by one
 void CryptMd5Transform(CryptMd5T *pCtx)
 {
     unsigned int X[16];
@@ -156,7 +156,8 @@ void CryptMd5Update(CryptMd5T *pCtx, const unsigned char *pData, int iLen)
     }
 }
 
-// FUNCTION: 0x002255E0 _CryptMd5Final (l2s 26 -> 0: uWord cleared before pOut is copied, iLen re-read through volatile; k4s 46 -> 26: the byte's word in a local of its own per round)
+// FUNCTION: 0x002255E0 _CryptMd5Final
+// ONLY-MATCHING: the volatile read of iLen and the local for each byte's word
 void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
 {
     unsigned int uWord;
@@ -167,7 +168,7 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
     int i;
 
     uIdx = pCtx->uCount;
-    uWord = 0;          // set before pOut is read for the last time: a slot of its own, not pOut's home (l2s)
+    uWord = 0;          // must be set before pOut is copied
     pDst = pOut;
     ucPad = 0x80;
     uIdx &= 0x3F;

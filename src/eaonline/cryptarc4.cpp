@@ -1,6 +1,5 @@
-// EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table
-// (.text 0x222820-0x222E60, config/tu_split_eaonline.csv ea17). Non-/GL C compiled as C++ with C linkage
-// (tools/srcsets.py).
+// EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table, and a sort.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/cryptarc4.h"
 
@@ -12,7 +11,7 @@ static const unsigned int g_auArc4Crc[256] =
 #include "arc4crc.inc"
 };
 
-// (p4x) with an initialiser the zero data stand in definition order, as in the game; without one VC sorts them its own way
+// the initialisers must stay: with them the zero data stand in this order in memory
 CryptArc4T g_Arc4Test = { 0 };  // 0x41D000 (state of the self-test / the shared text generator)
 int g_iArc4Init = 0;            // 0x41D108
 
@@ -96,9 +95,8 @@ void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen)
     pState->ucI = ucI;
 }
 
-// FUNCTION: 0x002229C0 _CryptArc4Text (iLen - 1 printable characters, a seed text shifts the keystream, then a NUL;
-// returns 0: the game's `xor eax,eax`). ea20e: two byte locals, the test-stream byte drawn into ucChar itself (one
-// slot, stored after every write because its address is taken), `if ((ucChar = *pSeed++) == 0)` (71 -> 63 -> MATCH)
+// FUNCTION: 0x002229C0 _CryptArc4Text
+// iLen - 1 printable characters, then a NUL; a seed text shifts the keystream. Returns 0
 int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     CryptArc4T local;
@@ -119,7 +117,7 @@ int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *
         }
         else
         {
-            // the assignment inside the test keeps this arm right after the stream arm (ea20e)
+            // the assignment must stay inside the test
             if ((ucChar = *pSeed++) == 0)
             {
                 pSeed = 0;
@@ -143,10 +141,10 @@ int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void DirtyMemFree(void *pMem);                  // 0x1B9050
 
-// FUNCTION: 0x00222AE0 _EaSortCtx (k1s 366 -> MATCH, rewritten from the disassembly; the two pointer arrays are one [2][0x200], the end
-// zeros stored through a stepped pointer): a natural merge sort over a pointer array (runs of already ordered elements, merged pairwise between two pointer arrays), then the elements are moved into place along the permutation cycles)
+// FUNCTION: 0x00222AE0 _EaSortCtx
 // qsort with a context pointer: the comparator gets pCtx first; at most 512 elements and 1 KB per element are
-// sorted on the stack, more through DirtyMemAlloc
+// sorted on the stack, more through DirtyMemAlloc. A merge sort over pointers (it starts from the runs that are in order
+// already), then the elements are moved into place along the cycles of the permutation
 void EaSortCtx(void *pCtx, void *pBase, int iCount, int iSize, int (*pCmp)(void *, void *, void *))
 {
     char aTmpStack[0x400];

@@ -36,6 +36,7 @@ int ComparePlayerIds(const void *pa, const void *pb)     // not static: the fina
 }
 
 // FUNCTION: 0x000FEDF0
+// Fills m_rankOrder with the sorted ids; every machine gets the same order. Unused places are -1.
 void CNetSession::SortPlayerIds()
 {
     int n = m_numPlayers;

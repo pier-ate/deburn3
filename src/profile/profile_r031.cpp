@@ -1,5 +1,4 @@
-// profile_r031: the game's source file of row 31 of config/xcu/header_profiles.csv. Part of profiles.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Sending the rumble of all players to their pads.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

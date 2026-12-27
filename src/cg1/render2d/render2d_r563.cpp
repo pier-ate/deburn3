@@ -1,5 +1,5 @@
-// render2d_r563: the game's source file of row 563 of config/xcu/header_profiles.csv, so far only its constants and the table of its text callbacks (q37x). Its
-// functions 0x1C4750-0x1C4F40 still stand in render2d_005.cpp (config/xcu/row_functions.csv).
+// A source file of the game of which only the constants and the table of its text callbacks are here. Its functions,
+// 0x1C4750-0x1C4F40, stand in render2d_005.cpp.
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
 #include "frontend/fesprite.h"

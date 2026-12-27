@@ -1,5 +1,5 @@
-// EA online SDK: LobbyList, the lobby's room and user lists (.text 0x21BEC0-0x21C3E0, config/tu_split_eaonline.csv).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// EA online SDK: LobbyList, a growing list that can be sorted and filtered; the lobby's rooms and users stand in such lists.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/lobbylist.h"
 
@@ -10,8 +10,8 @@ void DirtyMemFree(void *pMem);                  // 0x1B9050
 // 0x222AE0: qsort with a context pointer (comparator gets the context first)
 void EaSortCtx(void *pCtx, void *pBase, int iCount, int iSize, int (*pCmp)(LobbyListT *, void ***, void ***));
 
-// FUNCTION: 0x0021BEC0 _LobbyListGrow (static: plain /O2 passes the list in EBX, ea3e; iGrowA clamped to 1, then the
-// common clamp to 2: the game's `cmp a,1; jl set2` is the threaded constant; the node loop indexes pBlock[iAdded])
+// FUNCTION: 0x0021BEC0 _LobbyListGrow
+// adds a block of free entries. The two clamps of iGrowA must both stay
 static int LobbyListGrow(LobbyListT *pList)
 {
     int iNodes;
@@ -71,8 +71,8 @@ static int LobbyListGrow(LobbyListT *pList)
     return iAdded - 1;
 }
 
-// FUNCTION: 0x0021BFC0 _LobbyListCompare (ea18e: the two record pointers are read into locals first; found by the
-// permuter)
+// FUNCTION: 0x0021BFC0 _LobbyListCompare
+// the comparison for sorting. The two records must be read into locals first
 int LobbyListCompare(LobbyListT *pList, void ***ppA, void ***ppB)
 {
     void **pA;
@@ -173,6 +173,7 @@ void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle)
 }
 
 // FUNCTION: 0x0021C190 _LobbyListRemoveAt
+// takes entry iIndex out of the list and returns its record (the caller frees it), or 0
 void *LobbyListRemoveAt(LobbyListT *pList, int iIndex)
 {
     void **pNode;
@@ -220,8 +221,8 @@ void *LobbyListRemove(LobbyListT *pList, void **pNode)
 }
 
 // The entries in the list, shown or not. In the game's image this is 0x1B35F0, one body for some thirty getters of a
-// field at +0x18: the linker folded this copy (/OPT:ICF) into the first one, which is the game's own (p4x; no FUNCTION
-// line, the address belongs to src/cg1/fs/filedevice.cpp). tools/ealink.py shows the fold.
+// field at +0x18: the linker folded this copy (/OPT:ICF) into the first one, which is the game's own (so there is no
+// FUNCTION line: the address belongs to src/cg1/fs/filedevice.cpp).
 int LobbyListTotal(LobbyListT *pList)
 {
     return pList->iEntries;
@@ -288,6 +289,7 @@ int LobbyListSetMode(LobbyListT *pList, int bAdvance)
 }
 
 // FUNCTION: 0x0021C310 _LobbyListUpdate
+// filters and sorts the list after a change: the entries that the filter shows come first, sorted, the hidden ones behind
 int LobbyListUpdate(LobbyListT *pList)
 {
     void ***pIn;

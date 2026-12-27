@@ -1,5 +1,4 @@
-// online_r549. Part of online_010.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A table stored in one block with its data (CPackedTable): offsets to addresses.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include <stddef.h>

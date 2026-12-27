@@ -1,5 +1,4 @@
-// audio_r583: the game's source file of row 583 of config/xcu/header_profiles.csv. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A row of slots of one size in audio memory (CSlotTable).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"

@@ -1,5 +1,4 @@
-// audio_r408. Part of audio_019.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The two sound filters of a player's engine sounds (CEngineDsp): creation, and their position in the world.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -17,7 +16,7 @@
 #include "core/random.h"
 #include "cg1/audioengine.h"
 
-// The file's own constants, in the game's order (row 408 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krDspGain  = 1.0f;                                          // no reader found
 const float krDspLevel = 1.0f;
 
@@ -46,9 +45,7 @@ void CEngineDsp::Func_152720()
     struct SCar { char pad[0x204]; SCarMatrix *matrix; };
     SCar *car = (SCar *)g_slotCars[*(int *)(self + 0x1A4)].car;
     CVec4 pos = car->matrix->trans;
-    // g17: each 3-float copy lives in its own block. RwDspSetPosition is RenderWare code, so the copies escape,
-    // and the game still gives both one slot (frame 0x20): only a scope end allows that. At function scope the
-    // whole-program link kept two slots (frame 0x30, 21); the harness stand-in keeps no pointer and hid it.
+    // Each copy of the position must live in a block of its own, so that both share one place on the stack.
     {
         CVec3f p;
         p.x = pos.x;

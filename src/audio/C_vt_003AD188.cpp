@@ -1,8 +1,5 @@
-// Sound-effect cues of the CSfxPlayer (0x00411560) and its Play entry point (config/tu_split.csv
-// tu 397, 0x13E980-0x1418A0, .CRT$XCU segment 378; header blocks H1 H2 H3 H5 H4). vtable 0x3AD188.
-// Decompiled: CAudioGame::Init, GetGameBankName, the listener control (vtable 0x3AD188),
-// LoadBanks, PlayTakedownHit and the cue tail. Not yet: 0x13EA20-0x13FE10 bodies, 0x1401F0-0x140D30.
-// Sound ids are base-40 names (build/agent_w3d/cgs.py).
+// The sound effects that are not tied to a car's engine (CSfxPlayer, 0x00411560): awards, takedowns, boost, menu
+// cues and the test tones of the sound options. A sound's id is its name packed in base 40 (CgsIDFromString).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -61,18 +58,18 @@
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 #include "audio/soundparams.h"
 
-// The file's own constants, in the game's order (row 395 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-const CgsID kTakedownHitSoundA = 0x5585572C7804B600ui64;  // 0x0039C310
-const CgsID kTakedownHitSoundB = 0x558557275C523400ui64;  // 0x0039C318
+// The file's own constants, in the game's order.
+const CgsID kTakedownHitSoundA = 0x5585572C7804B600ui64;  // "BOOSTLOSS", 0x0039C310
+const CgsID kTakedownHitSoundB = 0x558557275C523400ui64;  // "BOOSTGAIN", 0x0039C318
 const CgsID kSfxTestL = 0xB7326F5B16F58000ui64;  // "SFXTESTL", 0x0039C320
 const CgsID kSfxTestR = 0xB7326F5B17DFE000ui64;  // "SFXTESTR", 0x0039C328
-const CgsID kStartSound = 0xB9268EAB22FDC000ui64;  // 0x0039C330
+const CgsID kStartSound = 0xB9268EAB22FDC000ui64;  // "STATICLP", 0x0039C330
 const CgsID kBoostLoop = 0x5585572C77658800ui64;  // "BOOSTLOOP", 0x0039C338
 const CgsID kFire = 0x6BF0BC91E1000000ui64;  // "FIRE", 0x0039C340
 const CgsID kIntroL = 0xA8BC4BF8DD0E6000ui64;  // "P_INTRO_L", 0x0039C348
 const CgsID kIntroR = 0xA8BC4BF8DD143C00ui64;  // "P_INTRO_R", 0x0039C350
-const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // read by 0x140480, 0x0039C358
-const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;  // read by 0x140610, 0x0039C360
+const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // "SHUNT_____", 0x0039C358
+const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;  // "SLAM______", 0x0039C360
 const float krQuietCueVolume = 0.5f;
 int g_reverbRoomApplied = -10001;                     // 0x003EC254: the room level last sent to the DSP
 const char *g_hudCfg           = "../export/ValueDB/Sound/HUD.cfg";   // 0x003EC258
@@ -91,7 +88,7 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // CSfxPlayer with its gains as named members. TODO(header): merge into audio/sfxplayer.h (padding at +0x01, +0x14, +0x20..+0x5C there).
-// Real members matter: VC then knows that two of them never overlap, which is what lets the stores sink behind the pushes.
+// They must be real members: the compiler then knows that two of them never overlap.
 struct CSfxPlayerGains
 {
     char  m_enabled;            // +0x00
@@ -129,19 +126,9 @@ struct CSfxPlayerGains
     int   m_bankB;              // +0x7C
 };
 
-// FUNCTION: 0x0013fe10 (MATCH m34x 37 -> 0, plain C++: the gains as real members, no pointer array; the four addresses that get a register
-// (+0x58 +0x5C +0x20 +0x24) are the ones set first, the voice fields are cleared after the gains. Older notes: k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
-// generated forms: the position gain stored last, the crash bonus gain with the other array elements (66 -> 39); every gain as a
-// plain named pointer or through an inlined setter 111-260. h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
-// Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,
-// the other eight spilled to [esp]..[esp+0x1c]) but 83-142: the stores then schedule late as in the game, the pushes do not. h8a unchanged: 25 forms without the pointer array (reference setters, plain fields) 312-379;
-//h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
-// message gains' addresses live in a stack array (the game's 0x20 frame, [esp]..[esp+0x1c]), each filled in the same statement as the store
-// through it, `*(vol[i] = p) = v`; CONV_EXPOSE keeps the array in memory (without it VC promotes it to registers, 346-378). The other
-// four addresses are named pointers. Left: the game stores +0x20, +0x44, +0x58, +0x5C, +0x24 last, between the pushes of the first
-// RegisterFloat call; in that source order the element pointer moves from EDX to ECX here (118-145), so they are written earlier.
-// Tried before: volatile array 148, plain array / named pointers 261, loop fill 377)
-// Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
+// FUNCTION: 0x0013fe10
+// Sets the message cue gains and registers them in the value database (Sound/HUD.cfg). The order of the stores must
+// stay.
 void CSfxPlayer::Init()
 {
     CSfxPlayerGains *g = (CSfxPlayerGains *)this;
@@ -243,7 +230,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 #define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
 // FUNCTION: 0x001401f0
-// Per-frame tick of the cue player (this on the stack, ret 4): counts every cue's cooldown down, plays
+// Per-frame tick of the cue player: counts every cue's cooldown down, plays
 // the delayed cue when +0x68 runs out, ages the sound-test voices (stopping them at zero) and announces
 // players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
 void CSfxPlayer::Func_1401F0()
@@ -322,7 +309,7 @@ void CSfxPlayer::Func_1401F0()
 }
 
 // FUNCTION: 0x00140480
-// A positional cue for two cars: skipped while the previous one runs (+0x54) or when neither car is a
+// The shunt sound of two cars, at the place of the contact: skipped while the previous one runs (+0x54) or when neither car is a
 // human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
 void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
@@ -354,7 +341,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
 }
 
 // FUNCTION: 0x00140610
-// The cue of 0x140480 for the other cue sound: skipped while the cooldown (+0x50) runs or when neither
+// The slam sound of two cars, like the shunt sound above: skipped while the cooldown (+0x50) runs or when neither
 // car is a human player; the cue ducks the engine sounds and a human car's is played at half volume.
 void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
@@ -386,15 +373,10 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     m_cooldown = 30;
 }
 
-// (mvploop61: a trap hit at every award cue; MVP-tested.) Harness-visible since esc59: it used to cost Play
-// 0x141010 and StartTakeLoop 0x13F2C0 their match only because the driver's aligned caller held a CVec4 (EBX
-// taken from 0x1C9E50 below Play, esc57); the game's caller 0x54700 realigns to 8, now CONV_ALIGN_NEED.
 // FUNCTION: 0x001407b0
-// The single PlayTakedownHit call is shared through a `hit:` label: d < 5 && d > level jumps to it
-// with d, every other path sets d = level first (the game's `jg 97c; 97a: mov eax,edi`).
 // The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
 // Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
-// bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). `this` in EAX, ret 0xC.
+// bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {
@@ -556,7 +538,7 @@ void CSfxPlayer::PlayTakedownHit(int level)
 }
 
 // FUNCTION: 0x00140df0
-// The boost bar's second cue (id 0x558557275C523400, name unknown), played twice at g_boostGainVolume.
+// The boost bar's gain cue (BOOSTGAIN), played twice at g_boostGainVolume.
 void CSfxPlayer::PlayBoostGain()
 {
     CSoundParams params;
@@ -603,7 +585,7 @@ void CSfxPlayer::PlayCount()
 // FUNCTION: 0x00141010
 // Plays a sound by id from a bank (channel), or from any loaded bank when the channel is 0.
 // `loop` picks the engine's player (0x1CD8D0) over the streamed one (0x1CD9F0); both mark the voice
-// as a cue's (bit 4 of +0x37 / +0x31). `this` is unused (ret 0x18).
+// as a cue's (bit 4 of +0x37 / +0x31).
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CSoundParams params;
@@ -862,9 +844,8 @@ void CSfxPlayer::PlaySpeedUp()
     SfxPlayInline(m_channelA, 0xB894EB49168A0000ui64, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
 }
 
-// ---- audio_005.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x001419f0
-// The CgsID is declared before the CSoundParams, so its two stores come before the parameter-block defaults.
+// Plays the "FLASH" sound. The id must be declared in front of the parameters.
 void PlayMenuLoop()
 {
     CgsID id = 0x6C51001C37800000ui64;
@@ -881,7 +862,6 @@ void PlayMenuLoop()
     }
 }
 
-// ---- audio_006.cpp before the merge (tools/filemerge.py) ----
 
 // FUNCTION: 0x00141b00
 // Starts the left and right test tones (panned hard left and right) for the sound options.
@@ -915,7 +895,6 @@ void CSfxPlayer::StartSpeakerTest()
     m_testTimer = 3600;
 }
 
-// ---- audio_007.cpp before the merge (tools/filemerge.py) ----
 
 // FUNCTION: 0x00141d20
 // Starts the boost loop and the fire sound at the player car for the sound options.
@@ -959,7 +938,6 @@ void CSfxPlayer::StartEffectsTest()
     }
 }
 
-// ---- audio_008.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x00141f90
 void CSfxPlayer::Func_141F90(float volume, float pitch)
 {
@@ -981,9 +959,8 @@ void CSfxPlayer::Func_141FF0()
     }
 }
 
-// ---- audio_009.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x00142020
-// Starts the sound at a random offset into its first 80000 samples.
+// Starts the static noise at a random offset into its first 80000 samples.
 void CSfxVoiceOwner::PlayStart()
 {
     if (voice)
@@ -991,7 +968,7 @@ void CSfxVoiceOwner::PlayStart()
     CSoundParams params;
     params.m_sound = FindBankSound(bank, &kStartSound, 0);
     if (params.m_sound) {
-        params.m_volume = 0.25f;        // esc62: the game reads 0.25 (0x3B1730); 0.5f matched the masking harness
+        params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
         params.m_voice = g_audioRandom.Int() % 80000;
         params.m_priority = 1;
@@ -1001,10 +978,6 @@ void CSfxVoiceOwner::PlayStart()
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-// ==== end of data ====
-
-// ---- audio_011.cpp before the merge (tools/filemerge.py) ----
 
 // FUNCTION: 0x00142200
 // The stereo intro sting: the left half panned left, then the same block re-used for the right.
@@ -1045,30 +1018,29 @@ void CSfxPlayer::PlayCash()
     Play(m_channelB, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, 0.2f);         // "P_CASH"
 }
 
-// ---- audio_012.cpp before the merge (tools/filemerge.py) ----
 // FUNCTION: 0x001423c0
 void CSfxPlayer::Func_1423C0()
 {
-    Play(m_channelB, 0xA8C02E2F34AC8000ui64, 1.0f, 1.0f, false, 0.2f);
+    Play(m_channelB, 0xA8C02E2F34AC8000ui64, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
 }
 
 // FUNCTION: 0x001423f0
 void CSfxPlayer::Func_1423F0()
 {
-    Play(m_channelB, 0xBEBB1CDB8DB40000ui64, 0.45f, 1.0f, false, 0.0f);
+    Play(m_channelB, 0xBEBB1CDB8DB40000ui64, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
 }
 
 // FUNCTION: 0x00142420
 void CSfxPlayer::Func_142420()
 {
-    Play(m_channelB, 0x6048D35D03000000ui64, 0.7f, 1.0f, false, 0.0f);
+    Play(m_channelB, 0x6048D35D03000000ui64, 0.7f, 1.0f, false, 0.0f);          // "DING"
 }
 
 // FUNCTION: 0x00142450
 void CSfxPlayer::Func_142450()
 {
     if (!m_busy) {
-        Play(m_channelB, 0xA4F3B88CE6900000ui64, 1.0f, 1.0f, false, 0.0f);
+        Play(m_channelB, 0xA4F3B88CE6900000ui64, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
         m_busy = 8;
         m_68 = 0x10;
     }
@@ -1077,5 +1049,5 @@ void CSfxPlayer::Func_142450()
 // FUNCTION: 0x00142480
 void CSfxPlayer::Func_142480()
 {
-    Play(m_channelB, 0xBD608E178EA1C000ui64, 1.0f, 1.0f, false, 0.0f);
+    Play(m_channelB, 0xBD608E178EA1C000ui64, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
 }

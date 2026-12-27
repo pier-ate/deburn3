@@ -1,6 +1,5 @@
-// EA online SDK: NetConn, the Xbox network connection module (.text 0x214CD0-0x2157E0, config/tu_split_eaonline.csv;
-// ea3e: 0x214CD0-0x214FC0 are its static helpers; the idle callbacks behind it are netconnidle.cpp, p4x).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// EA online SDK: NetConn, the Xbox's connection to the network and to Xbox Live: starting, signing in and the state.
+// Its idle callbacks are in netconnidle.cpp. C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/netconnxbox.h"
 
 // CRT (0x243BD0 is strstr); declared here instead of <string.h> so the harness can stand strstr in
@@ -92,9 +91,8 @@ typedef struct NetConnXnetParamsT     // XNetStartupParams (12 bytes)
 
 typedef struct NetConnWsaDataT { unsigned char aData[400]; } NetConnWsaDataT;   // WSADATA
 
-// FUNCTION: 0x00214CD0 _NetConnXnetStart (static: plain /O2 passes the flag in ECX and pRef on the stack, ea3e; the
-// parameter order (pRef, flag) is what NetConnStartup's code shows: arguments are evaluated right to left, so strstr
-// runs before pRef is pushed and all three calls' argument pops merge into one `add esp, 0x10`)
+// FUNCTION: 0x00214CD0 _NetConnXnetStart
+// starts the network library. The parameter order must stay
 static int NetConnXnetStart(NetConnRefT *pRef, int bNoSecure)
 {
     NetConnXnetParamsT xnsp;
@@ -136,10 +134,8 @@ int __stdcall XGetDeviceChanges(const void *pType, unsigned int *pIns, unsigned 
 int __stdcall XGetDeviceEnumerationStatus(void);                          // 0x3656D5
 extern const char g_XDeviceTypeMu[];                                      // 0x362CE8 (XDEVICE_TYPE_MEMORY_UNIT)
 
-// ea9a note: the five helpers 0x214D40-0x214EF0 are static and their only callers are NetConnIdleProcDirty 0x214FC0 and
-// NetConnConnect 0x2153B0 (not decompiled yet), so the real TU harness reports them `symbol not found`. FlagTag, TitleId,
-// XblQuery and XblStatus MATCH when a scratch caller (same call shapes) references them; XblTag differs as noted.
-// FUNCTION: 0x00214D40 _NetConnFlagTag (static: plain /O2 passes the flags in EAX and pRef on the stack, ea3e; MATCH in the real harness since ea13a wrote its caller NetConnIdleProcDirty)
+// The five helpers from here to 0x214EF0 serve NetConnIdleProcDirty 0x214FC0 and NetConnConnect 0x2153B0.
+// FUNCTION: 0x00214D40 _NetConnFlagTag
 // the connection tag for the adapter's link flags ('+isp' also marks the connection as ISP)
 static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
 {
@@ -179,7 +175,7 @@ static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
     return (uFlags & 0x10) ? 0x7E707070 : 0x3F3F2D3F;      // '~ppp' / "??-?" (a trigraph as a character constant)
 }
 
-// FUNCTION: 0x00214DB0 _NetConnTitleId (static: the text arrives in ESI; MATCH with its caller NetConnConnect, ea13a)
+// FUNCTION: 0x00214DB0 _NetConnTitleId
 // a title id: "dev" / "prod" for the EA ids, else hex
 static unsigned int NetConnTitleId(const char *pText)
 {
@@ -198,7 +194,7 @@ static unsigned int NetConnTitleId(const char *pText)
     return strtol(pText, 0, 16);
 }
 
-// FUNCTION: 0x00214E00 _NetConnXblQuery (static: pRef arrives in ESI; MATCH in the real harness, ea13a)
+// FUNCTION: 0x00214E00 _NetConnXblQuery
 static int NetConnXblQuery(NetConnRefT *pRef)
 {
     if (XOnlineGetServiceInfo(pRef->hBuffer, &pRef->iServ) != 0)
@@ -214,7 +210,7 @@ static int NetConnXblQuery(NetConnRefT *pRef)
     return 0;
 }
 
-// FUNCTION: 0x00214E80 _NetConnXblStatus (static: pRef arrives in ESI; MATCH in the real harness, ea13a)
+// FUNCTION: 0x00214E80 _NetConnXblStatus
 // the Xbox Live sign-in state as a tag; the first time it is signed in the xuid is copied into pRef
 static unsigned int NetConnXblStatus(NetConnRefT *pRef)
 {
@@ -246,9 +242,8 @@ signedIn:
     return (iStatus == 0x80151200) ? '-act' : '-xbl';
 }
 
-// FUNCTION: 0x00214EF0 _NetConnXblTag (static: pRef arrives in EAX). ea18e: the last test is an if, not a
-// `? '-dup' : '-xbl'` ternary; with the ternary ours kept the LAST `return '-svc'` block and jumped to it from the
-// others, the game keeps the first (41 -> MATCH, found by the permuter)
+// FUNCTION: 0x00214EF0 _NetConnXblTag
+// the tag for a failed sign-in. The last test must be an if, not `? :`
 static unsigned int NetConnXblTag(NetConnRefT *pRef)
 {
     unsigned int uTag;
@@ -418,6 +413,8 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
 }
 
 // FUNCTION: 0x002151D0 _NetConnStartup
+// starts the network and Xbox Live; "-nosecure" or "-coop" in pParams = without the Xbox's secure sockets. -1 when it runs
+// already, -2 without memory, -3 when the network library fails
 int NetConnStartup(const char *pParams)
 {
     NetConnRefT *pRef = g_pNetConn;
@@ -502,8 +499,7 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
     return iCount;
 }
 
-// FUNCTION: 0x002153B0 _NetConnConnect (ea18e: the pin test is a 4-byte memcmp, which VC expands as
-// `lea edx,[pin]; mov eax,[edx]; cmp eax,[ecx+0x44]`)
+// FUNCTION: 0x002153B0 _NetConnConnect
 // logs on the saved account named by the config (-1 not ready, -2 bad title id, -3 no such account, -4 logon failed)
 int NetConnConnect(const void *pConfig, const char *pParams)
 {
@@ -578,6 +574,8 @@ int NetConnClose(void)
 }
 
 // FUNCTION: 0x002155A0 _NetConnStatus
+// the value that uSelect names ('onln' = online, 'conn' = the state as a tag, 'addr' = own address, ..); longer ones go to
+// pBuf
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize)
 {
     NetConnRefT *pRef;

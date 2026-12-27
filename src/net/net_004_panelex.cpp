@@ -1,7 +1,6 @@
-// The draw callback of SetupPanelEx's framed panel (config/tu_split.csv tu 347, 0xFAD30-0xFB810). It belongs to
-// src/net/net_004.cpp; it has its own file because some twenty harness drivers include net_004.cpp beside their own
-// DrawFePanelEx stand-in (only its address is taken there).
-#define OWN_g_feArrowTexture            // (b6x) config/inobject_keep.txt
+// Drawing the front end's framed panel (SetupPanelEx in net_004.cpp sets it up). It belongs to that file, but some twenty
+// test drivers include net_004.cpp beside a DrawFePanelEx of their own.
+#define OWN_g_feArrowTexture            // this file defines g_feArrowTexture
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "render/texrect.h"
@@ -11,7 +10,7 @@
 // 0x001C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// The panel corner textures (placeholder names; elements of the icon texture array).
+// The panel corner textures (elements of the icon texture array).
 #define g_fePanelTexB       (g_feArrowTexture[6])       // 0x0046466C
 #define g_fePanelTexA       (g_feArrowTexture[7])       // 0x00464670
 #define g_fePanelTexC       (g_feArrowTexture[8])       // 0x00464674
@@ -45,20 +44,15 @@ enum
     FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
 };
 
-// Matching: components read by value (i1p's accessor rule) keep the game's separate register copies.
+// ONLY-MATCHING: the components must be read by value through these.
 static __forceinline float GX(const CVec2 &v) { return v.x; }
 static __forceinline float GY(const CVec2 &v) { return v.y; }
 static __forceinline void SetR(CVec2 &d, const float &x, const float &y) { d.x = x; d.y = y; }
 
-// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (m8h 54 -> MATCH: equal arms on the ADDRESS of g_fePanelColourWide (m5c: VC no longer shares the two
-// equal products, 28), edge.x + c[7].x in the top line (22), `pos.x + zero` in c[7]'s sum (turns 0xFB30C, the last pair m5c / m6c could
-// not move, but merges the two sums of c[9]), equal arms on the address of size in c[9]'s first arm (keeps them apart, 16), and the
-// colour stores of the bottom line in the game's order (16 -> 0; operand addresses only). i6s 1992 -> 210: UVs written field by field, the
-// texture vectors in g_2dCorners[10..], colour choices as if / else with both stores in each arm, the real 2D draw bodies in the
-// harness. j1s 210 -> 54: every corner through Set(x, y) in plain order with by-value component reads, the whole corner
-// set in both arms of each flag test)
+// FUNCTION: 0x000fae00 ?DrawFePanelEx@@
 // Five textured rects (top-left corner, left edge, centre, top-right block, bottom-right corner) in the fill colour,
 // then the frame lines as gradient quads: left, right, top and bottom.
+// ONLY-MATCHING: branches with equal arms, `+ zero`, and the order of the operands and the stores.
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
 {
     const SFePanelCtx *ctx = (const SFePanelCtx *)ctxp;

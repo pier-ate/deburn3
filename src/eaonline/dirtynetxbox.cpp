@@ -1,12 +1,11 @@
-// EA online SDK: DirtyNetXbox, the XNet address lookup of a peer (.text 0x2147A0-0x214A30, config/tu_split_eaonline.csv
-// ea3; the address text helpers behind it are dirtynet.cpp, p4x).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: DirtyNetXbox finds the network address of another Xbox (the helpers for address texts are in
+// dirtynet.cpp). C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/dirtynetxbox.h"
 #include <string.h>   // memset / memcmp: intrinsics under /O2
 
 extern "C" {
 
-// (p4x) .rdata 0x36FFEC, no NUL. Nothing in the game reads it: a function that did was dropped by the linker. It is this
+// .rdata 0x36FFEC, no NUL. Nothing in the game reads it: a function that did was dropped by the linker. It is this
 // object's, dirtynet.cpp's or netconnxbox.cpp's (behind tagfield.cpp's literals, in front of netconnxbox.cpp's).
 extern const char g_acXnHexDigits[16];
 const char g_acXnHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };
@@ -19,7 +18,7 @@ void OnlineFree(void *pMem);                                            // 0x1FE
 void *DirtyMemAlloc(int iSize);                                         // 0x1B9070
 int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);   // 0x2206A0 (buddyclient.cpp)
 
-typedef struct XnKidT { unsigned char ab[8]; } XnKidT;         // XNKID (8 bytes; the XDK's BYTE ab[8]: ea22e)
+typedef struct XnKidT { unsigned char ab[8]; } XnKidT;         // XNKID (8 bytes; must be bytes, as in the XDK)
 typedef struct XnKeyT { unsigned int auWord[4]; } XnKeyT;      // XNKEY (16 bytes)
 typedef struct XnAddrT { unsigned char aByte[0x24]; } XnAddrT; // XNADDR (36 bytes)
 typedef struct OnlineUserT { unsigned int auWord[3]; } OnlineUserT;   // 12 bytes, passed by value
@@ -50,8 +49,8 @@ int __stdcall XNetRegisterKey(XnKidT *pKid, XnKeyT *pKey);                // XDK
 int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pInAddr);   // XDK 0x3392BF
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
-// FUNCTION: 0x002147A0 _SocketLookupNew (k1s 25 -> MATCH, behaviour bug: the slot pushed last is the function's parameter, the peer's
-// entry text, not auZero[1]; ours parsed address 0. auZero cleared with memset)
+// FUNCTION: 0x002147A0 _SocketLookupNew
+// starts the lookup for a peer, whose entry text is pText
 SocketLookupT *SocketLookupNew(const char *pText)
 {
     SocketLookupT *pLookup;
@@ -121,8 +120,6 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
 }
 
 // FUNCTION: 0x00214910 _SocketLookupPoll
-// (ea22e: the XNKID is the XDK's byte-array struct; its 8-byte struct copy gives the game's direct first store and
-// `[edi+4]` second store, a two-int struct or word copies do not)
 // 1 when the lookup ended (*pAddr = resolved address in network order, *pDoneArg = the start's iDoneArg), else 0
 int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
 {

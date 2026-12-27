@@ -1,7 +1,6 @@
-// EA online SDK: the network lock and the idle-callback thread (.text 0x21C5C0-0x21C930, config/tu_split_eaonline.csv
-// ea13). A recursive lock (owner thread id, count, spin flag, kernel critical section; .bss 0x41CE70 is the default
-// one), a table of (callback, argument) pairs run by a polling thread under a second lock (.bss 0x41CF98).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// EA online SDK: the network lock and the idle-callback thread. A recursive lock (owner thread id, count, spin flag, kernel
+// critical section; .bss 0x41CE70 is the default one), a table of (callback, argument) pairs run by a polling thread under a second lock (.bss 0x41CF98).
+// C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/eaonline_21c5c0.h"
 
 extern "C" {
@@ -20,7 +19,7 @@ long __cdecl _InterlockedExchange(long volatile *pTarget, long lValue);   // win
 
 #define EA_CB_MAX 32
 
-// (p4x) initialised: the zero data then stand in definition order, as in the game
+// the initialisers must stay: with them the zero data stand in this order in memory
 static EaLockT g_EaLock = { 0 };            // 0x41CE70 the default lock
 static struct EaCallbackT
 {
@@ -125,7 +124,7 @@ void EaNetSync(void)
     EA_RELEASE(&g_EaPollLock);
 }
 
-// FUNCTION: 0x0021C750 _EaNetPoll (l2s 43 -> 0: the lock count is incremented in both arms of the owner test)
+// FUNCTION: 0x0021C750 _EaNetPoll
 void EaNetPoll(void)
 {
     int i;
@@ -137,7 +136,7 @@ void EaNetPoll(void)
             return;
         RtlEnterCriticalSection(&g_EaPollLock.cs);
         g_EaPollLock.uOwner = CrtGetCurrentThreadId();
-        g_EaPollLock.uCount++;      // counted in each arm: the merged tail is a block of its own (l2s)
+        g_EaPollLock.uCount++;      // ONLY-MATCHING: must be counted in each arm
     }
     else
     {

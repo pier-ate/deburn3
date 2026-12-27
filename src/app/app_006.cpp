@@ -1,9 +1,9 @@
-// Controller queries, part 4 (config/tu_split.csv tu 27, 0x211B0-0x214B0). See app_003.cpp.
+// What the driver asks the pad, part 4: one more button and a secret combination. See app_003.cpp.
 #include "core/defs.h"
 #include "game/input.h"
 
 // FUNCTION: 0x000211b0 ?ClampedButton16@CPad@@
-// The plain copy of the header inline CPad::Button16 (include/game/input.h; R6e).
+// The plain copy of the header inline CPad::Button16 (include/game/input.h).
 float CPad::ClampedButton16()
 {
     float v = Value(16);

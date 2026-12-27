@@ -1,5 +1,4 @@
-// audio_r577. Part of audioengine.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Reading and writing a block of memory like a file (CMemStream).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -29,7 +28,7 @@
 #include "camera/enginedsp.h"
 #include "core/random.h"
 
-// The file's own constants, in the game's order (row 577 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krFullPercent = 100.0f;                                     // no reader found
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -75,10 +74,10 @@ int CMemStream::Read(void *data, int size)
 }
 #include "cg1/spheretree.h"     // CPool
 
-// (q33x: from core/vecdata.cpp) The two halves of a cubic Bezier curve as matrices (de Casteljau at 1/2); UiItemSplit in render2d_004.cpp
-// reads them, but their address is among this file's data (row 577).
+// The two halves of a cubic Bezier curve as matrices (de Casteljau at 1/2); UiItemSplit in render2d_004.cpp
+// reads them, but their address is among this file's data.
 #include "core/vec4init.h"
-// (q38x) In front of them and behind them the game has the unit axes twice more and a unit matrix; nothing reads them.
+// In front of them and behind them the game has the unit axes twice more and a unit matrix; nothing reads them.
 CVec4F g_unread417F70[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00417F70
 CVec4F g_uiUnitRows[4] = {                               // 0x00417FA0
     CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 0.0f, 1.0f),

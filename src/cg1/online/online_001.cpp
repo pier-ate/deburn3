@@ -1,8 +1,8 @@
-// Online session helpers: player table and peer slot handling, config/tu_split.csv tu 532
-// (0x1B6640-0x1B8960). Only the small functions are decompiled so far.
+// The online session under the game's netcode: the players and their message slots, the peers' addresses, sending
+// messages again until they are acknowledged, and sorting what arrives.
 #include "core/consts/barrier.h"
 
-const float krTimeRange = 4294967300.0f;                                // 2^32 (q18x: in front of the maths constants, as in rows 541-545)
+const float krTimeRange = 4294967300.0f;                                // 2^32; must stand in front of the maths constants
 
 #include "core/consts/mathconsts.h"
 #include <string.h>
@@ -15,7 +15,7 @@ const float krTimeRange = 4294967300.0f;                                // 2^32 
 #include "cg1/lobbyclient.h"
 #include "net/ipoctets.h"
 
-// The file's own constants, in the game's order (row 543 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krTimeRangeA = 4294967300.0f;                               // 2^32: the high half of a 64-bit number as a float
 const float krTimeRangeB = 4294967300.0f;
 const float krTimeRangeC = 4294967300.0f;
@@ -24,7 +24,7 @@ const float krTimeRangeC = 4294967300.0f;
 inline float UnplacedConstants543(float r) { return r * krTimeRange + r * krTimeRangeA+ r * krTimeRangeB + r * krTimeRangeC; }
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
-void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
+void NetSendHook(const void *buf);             // 0x1B7450
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
 void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/net_009.cpp)
 void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg);   // 0x1B7100
@@ -103,10 +103,8 @@ static __forceinline void InitEndpoint(SPeerEndpoint *ep)
 }
 
 // FUNCTION: 0x001b6840 ?Reset@SPeerSlot@@QAEXH@Z
-// An out-of-line inline (COMDAT): the body leaves EAX untouched, yet every caller (0x1B6900,
-// 0x1B6A90, 0x1B6BC0, 0xFDB05) reloads EAX after the call, because callers assume a COMDAT callee
-// clobbers all scratch registers (esc327; R6b). A plain definition lets them keep the slot
-// pointer in EAX. Defined here, not in netpeers.h, so the copy lands in this module.
+// Empties the slot and gives it a new id. Must stay `inline` with noinline: a plain function changes its callers.
+// Defined here, not in netpeers.h, so that the copy lands in this module.
 inline __declspec(noinline) void SPeerSlot::Reset(int newId)
 {
     unsigned char *p = (unsigned char *)this;
@@ -405,8 +403,7 @@ struct CNetSessionView
 // formed, then flag bits 0 and 1 are put back (inlined twice in Func_1B6E10).
 static __forceinline void SealMsg(CNetMsgHeader *m, int size)
 {
-    // i3n: the game reads the flags byte twice (`mov dl,[ecx]; mov bl,[ecx]`): the first read goes through the
-    // header's first word, so VC does not share it with the second.
+    // The game reads the flags byte twice; the first read must go through the header's first word.
     unsigned char sum = 0;
     const unsigned char keep0 = *(const int *)m & 1;
     const unsigned char keep1 = m->flags & 2;
@@ -437,8 +434,7 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
     return (CNetSession *)((int *)p)[3];
 }
 
-// FUNCTION: 0x001b6e10 (MATCH m9h 12 -> 0, 40 forms: the message pointer read through volatile behind the `hello` byte, the id a
-// plain argument again. History: k4s 22 -> 12: the id for Func_1B80C0 read first (volatile; a plain local 22). Left: `hello` loaded into CL before the ack store in the game, behind it (DL) in ours; volatile stores / slot reads there 12, a volatile `hello` 102. i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; ~200 forms of those statements all give 22)
+// FUNCTION: 0x001b6e10
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
 void CNetPlayer::Func_1B6E10()
@@ -454,7 +450,7 @@ void CNetPlayer::Func_1B6E10()
                 m->seq = localId;
                 m_inSlots[i].msg->ack = owner;
                 {
-                    // matching (m9h): the byte is read before the message pointer
+                    // ONLY-MATCHING: the byte must be read before the message pointer
                     unsigned char h = (unsigned char)hello;
                     CNetMsgHeader *q = *(CNetMsgHeader * MATCH_VOLATILE *)&m_inSlots[i].msg;
                     q->dest = h;
@@ -552,7 +548,7 @@ void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, C
     player->m_numMsgSlots++;
 }
 
-// FUNCTION: 0x001b7240 ?NetPlayerRemoveSlot@@YAXPAUCNetPlayer@@H@Z (matches with the ddc src/drivers (esc239); earlier notes: logic and block order match; register allocation differs: game keeps id=EDI, null=ESI, i=ECX, n loaded into EDX first, ours id=ESI, null=EDI; tried: rotated do-while, hoisted zero local (ptr/int), pointer walk, loop-with-break)
+// FUNCTION: 0x001b7240 ?NetPlayerRemoveSlot@@YAXPAUCNetPlayer@@H@Z
 // Removes the message slot with the given id: resets its out message, moves the last slot into the hole.
 void NetPlayerRemoveSlot(CNetPlayer *player, int slotId)
 {
@@ -672,8 +668,9 @@ struct SSessionRaw
 };
 typedef char CheckSize_SSessionRaw[sizeof(SSessionRaw) == 0x4E0 ? 1 : -1];
 
-// FUNCTION: 0x001b7460 (the entry offset is computed into a local before the a/b/c stores; the first three
-// message slots are cleared field by field, their dest/stamp after the other fields, as the game stores them)
+// FUNCTION: 0x001b7460
+// Empties the session. The entry offset must be computed into a local before the other fields are stored, and the first
+// three message slots cleared field by field.
 void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, int count)
 {
     CONV_STACK(base);
@@ -777,8 +774,7 @@ void CNetSession::Func_1B79C0()
 }
 
 // FUNCTION: 0x001b7a40 ?Func_1B7A40@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
-// (f38y: parameters in the order the game's one call site loads them, right to left: time and b pushed, then
-// a in ECX, then link in EDI (0x9668F..0x966A2); this in EAX.)
+// The order of the parameters must stay (the only call is at 0x9668F).
 bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
 {
     CONV_STACK(b);
@@ -933,7 +929,7 @@ void CNetSession::Func_1B7EB0()
 }
 
 // ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
-void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 (q35x: in front of the counters, as in the game)
+void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 in front of the counters, as in the game
 int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
 int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were echoed
 
@@ -956,8 +952,6 @@ struct CNetPlayerAddr { char pad[0x24]; DWORD addr; };    // CNetPlayer +0x24: t
 // Drains the transport's receive queue and routes each datagram: acknowledgements, messages
 // addressed to another slot (relayed), messages from known players (echoed, filtered, stored)
 // and messages from unknown senders.
-// esc171: the pump is a done-flag loop; esc185: DispatchMsgSlot is declared (player, msg), so the call sets msg
-// (EBX) first, right to left, as the game does (R9; the registers stay msg=EBX, player=ESI).
 void CNetSession::Func_1B7EF0()
 {
     CONV_STACK_THIS();
@@ -966,7 +960,7 @@ void CNetSession::Func_1B7EF0()
     char addrText[16];
     g_netRxPackets = 0;
     g_netRxEchoes = 0;
-    // A done-flag loop: c2 merges its two `size <= 0` tests and leaves the pump top-tested (esc171).
+    // Must stay a loop with a flag.
     bool queueEmpty = false;
     while (!queueEmpty) {
         CNetSessionRx *session = (CNetSessionRx *)this;
@@ -1058,7 +1052,7 @@ void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
     e->done = false;
 }
 
-// FUNCTION: 0x001b81b0 (matches with the ddc src/drivers (esc239); earlier notes: the original strength-reduces to a base at +0xA8 = m_08 and ours at +0xA4 = m_04, so every store displacement is off by 4; tried: msg computed into a local before the stores (54 -> 25, the original computes msg before the first store), pointer walk (173), hand-unrolled x4 do/for (25), int-index stores (25), int* m_08 store (30), entry declared outside the loop (25); suspect: the strength-reduction base choice (which entry field the induction pointer names); best score 25)
+// FUNCTION: 0x001b81b0
 void CNetSession::Func_1B81B0()
 {
     CNetSessionView *s = (CNetSessionView *) this;
@@ -1189,8 +1183,8 @@ static __forceinline bool CheckSeen(const SNetSeen *e, const CNetMsgHeader *msg,
 }
 
 // FUNCTION: 0x001b8390
-// i1n: the per-entry test is an inline that sets the caller's slot through a reference (55 -> 6), and the entry
-// pointer starts after the counter (6 -> 0).
+// True when the (reliable) message was received before; otherwise remembers it. The entry pointer must start after the
+// counter.
 bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
 {
     CNetSessionView *s = (CNetSessionView *) this;

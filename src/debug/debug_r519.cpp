@@ -1,5 +1,5 @@
 // CB3World, the object at 0x0060EA00: construction, loading, the race's start and update (0x1A98F0-0x1AB5F0; B3World.cpp on the PS2).
-// Part of entitymgr.cpp until q22x (row 519 of config/xcu/row_functions.csv).
+// Drawing it is in entitymgr.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 
-// The file's own constants, in the game's order (row 519 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order.
 const float krEntityRange       = 20.0f;                                // no reader found
 const float krRaceTimeLimit     = 1800.0f;                              // 0x003A5FF0 half an hour
 const float krLongRaceTimeLimit = 2400.0f;                              // 0x003A5FF4
@@ -154,7 +154,7 @@ SEntityLayout::SEntityLayout()
 {
 }
 
-// q30x: the cars' virtual functions, written out (vehicle/cartables.h says why).
+// The cars' virtual functions, written out (vehicle/cartables.h says why).
 extern const SPropCarTable g_vtPropCar40 = {                                        // 0x003B1108
     CAR_SLOT(CVtCar::Func_106D00), CAR_SLOT(CVtCar::ResetTarget), CAR_SLOT(CVtCar::Arm), CAR_SLOT(CVtCar::SetFlagAndReset),
     CAR_SLOT(CVtCar::Func_1072A0), CAR_SLOT(SVehicleFlags::Func_1A98C0) };
@@ -168,11 +168,12 @@ extern const SPoolCarTable g_vtPoolCar = {                                      
     CAR_FREE(PoolCarUpdate), CAR_SLOT(C_vt_003B11EC::Func_1213A0), CAR_SLOT(C_vt_003B1188::Arm), CAR_SLOT(C_vt_003B11EC::Func_1213B0),
     CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
 
-// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (this=EBX; 0xEE950 bytes at +0x3C910) ----
+// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xEE950 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing
 // base class (vtable 0x3B1188 while its arrays are built), then 0x20 + 0x40 plain vtable-only records.
 // 0x1A9C40 (return this) is the element constructor handed to the vector constructor iterator.
-// FUNCTION: 0x001a99f0 ??0SEntTypeEBody@@QAE@XZ (this=EBX; the member arrays are declared in debug/entitymgr_types.h)
+// FUNCTION: 0x001a99f0 ??0SEntTypeEBody@@QAE@XZ
+// The member arrays are declared in debug/entitymgr_types.h.
 SEntTypeEBody::SEntTypeEBody()
 {
 }
@@ -183,7 +184,6 @@ SVehicleFlags *SVehicleFlags::Func_1A9C40()
     return this;
 }
 
-// ---- light-volume / debug-draw helpers (0x1AABD0-0x1AD797; placeholder names) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
 
 struct CVehicleBank;
@@ -199,7 +199,9 @@ extern int   g_45D120;                                  // 0x0045D120 (placehold
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
 
-// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (h13v 203 -> 0: the harness links the real d3d8ltcg.lib (203 -> 81); `late`, `track` and `snap` are named sub-object pointers, which keeps their stores in source order; ResetAIDriver takes the car's index and ignores it, which keeps the loop counters the game counts up although nothing reads them (17 -> 0). Before:frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
+// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ
+// Puts the world and everything in it into the starting state (once, from CB3Game::Init). The stores through `late`,
+// `track` and `snap` must stay so. ResetAIDriver takes the car's index and ignores it.
 void CB3World::Construct()
 {
     CONV_STACK_THIS();
@@ -342,9 +344,9 @@ bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (s
 bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x0017EE00
-bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
+bool EntityMgr_LoadRaceFlow();                                  // 0x00167220
 bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; race_003.cpp; returns true)
-void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
+void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0
 #define g_racerNames4CFAD4 IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
 #define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
@@ -369,17 +371,11 @@ struct SLoadCounter                     // CB3World +0x3C8E8 (placeholder names)
     char     m_24;
 };
 
-// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (h18v 6 -> MATCH)
-// h15v: the player count and table are g_netSession's members (0x1AA1C0, 0x1AA1D2); as globals of their own they scored 103 in the
-// whole-program link, where a store through a player pointer could not change the count. Now 6 there too.
-// h13v 368 -> 6: the track test (0x12B790) written out at each use, not a bool local; Start(true) / Start(false) in
-// two arms; the five -1 -> 0 fields one by one; SetViewName expanded; the peak and busy fields of the 0x3C8E8 counter
-// through pointers. Left: the last-value store (0x3C8F0) one row early (41 orders tried) and address-only rows.
-// Callee stand-ins: harness/debug/entitymgr.prepare.cpp. esc163: entry pushes now as the game's (all four before the
-// g_feFlag test) with both alignment halves: CONV_ALIGN_NEED() here AND the aligned driver caller FrameStepAligned
-// (game caller 0x165F0 is ALIGNED); either alone stays 377. EntityMgr_ComputeBounds is realign16, not W, so it does
-// not make this NEED. The two 0x12B790 tests as one CgsID (64-bit) compare give the game's `mov [790]; or [794]`
-// order: 377 -> 368.
+// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z
+// One step of loading a race's world; true when everything is loaded. CB3Game::Update calls it every frame (the state at
+// +0x144384 starts at 1) and runs the front end while it returns false. Without a track (id at +0x12B790) state 6 goes
+// straight to the end: that is how the front end uses it. The player count and table must be read as g_netSession's
+// members, and the track id must be tested at each use.
 bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
@@ -502,7 +498,7 @@ finish:
         char flag = Field<char>(m, 0x144332);
         int *busy = &c->m_1C;
         *busy = 0;
-        // h18v: the last value is stored in each arm; the game's one store sits between the compare and the branch
+        // ONLY-MATCHING: the last value is stored in each arm
         if (c->m_4 > *peak) {
             c->m_8 = c->m_4;
             *peak = c->m_4;
@@ -575,15 +571,15 @@ finish:
     state = 0x17;
     return true;
 }
-void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (traffic=EBX; not decompiled)
-void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0 (ret 8; not decompiled)
-void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
+void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0
+void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0
+void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0
 void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/fx_001.cpp)
 struct CRetireView;                                             // defined in vehicle/surfaces.cpp
 void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
 
-// Paused: keeps one player's pads' timestamps current (the game expands it once per player, AL = 0 then 1).
+// Paused: keeps one player's pads' timestamps current.
 static __forceinline void EntityMgr_TouchPads(char player)
 {
     CPad *pads[kNumPads];
@@ -596,7 +592,9 @@ static __forceinline void EntityMgr_TouchPads(char player)
 void EntityMgr_Clock(CB3World *mgr);
 void EntityMgr_RetireLate(CB3World *mgr);
 
-// FUNCTION: 0x001aa720 ?Update@CB3World@@ (h13v 181 -> MATCH: `bool paused = a || b; if (paused) .. else ..` lays the paused block first, where `if (a || b)` and its inverse both lay it second; TouchPads expanded twice; the callee stand-ins have the game's conventions (entitymgr.updcallees.cpp), CEnvironment::Update this=EBX. History: p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
+// FUNCTION: 0x001aa720 ?Update@CB3World@@
+// The world's work for one frame: the clock, cars, traffic, effects and environment. While paused it only keeps the pads'
+// timestamps current. `paused` must be a named bool, and TouchPads is called once per player, not in a loop.
 void CB3World::Update()
 {
     CONV_STACK_THIS();
@@ -660,7 +658,7 @@ void EntityMgr_Clock(CB3World *mgr)
 }
 struct CPlayerFlow;
 void CPlayerFlow_Stop(CPlayerFlow *f);                          // 0x00167AA0 (f=ESI; src/race/race_003.cpp)
-void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10 (traffic on the stack; not decompiled)
+void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10
 extern int g_replayCameraBase;  // 0x0047A134
 #define g_raceCamData47A134 IN_OBJECT(g_replayCameraBase, 0, char **)  // 0x0047A134 (src/race/race_003.cpp)
 extern int   g_raceCamStep;                                     // 0x0047A12C
@@ -728,7 +726,7 @@ void EntityMgr_Release(CB3World *mgr)
         Field<short>(m, 0x230 + i * 0x4C) = 0;
     }
     g_environment.ResetLighting();
-    // The effects let go of the track's textures: 0x5B93A4.. are fields of g_effectsManager, not ten numbers of their own (q34x).
+    // The effects let go of the track's textures (0x5B93A4 on).
     for (int i = 0; i < 4; i++)
         g_effectsManager.sparks[i].texture = 0;
     for (int i = 0; i < 6; i++)
@@ -743,7 +741,7 @@ extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D0
 // Frees the tuning slots and resets the effect render targets (this=ESI).
 void EntityMgr_ResetEffects(CB3World *mgr)
 {
-    for (int i = 0; i < 6; i++) {               // (p8x)
+    for (int i = 0; i < 6; i++) {
         g_tuningBank.m_slots[i] = 0;
         g_tuningBank.m_af8[i] = 0;
     }
@@ -754,7 +752,7 @@ void EntityMgr_ResetEffects(CB3World *mgr)
     Field<char>(mgr, 0x126B4B) = 0;
     g_statusTable.m_rec064.busy = 2;
     Field<int>(&g_environment, 0x140) = 0x19;
-#pragma inline_depth(0)     // the game calls the library's function here (0x1AABD0 159 -> 0 with d3d8ltcg.lib linked)
+#pragma inline_depth(0)     // must stay: the library's function is called here, not expanded
     if (g_effectTarget)
         D3DResource_Release((D3DResource *)g_effectTarget);
     if (g_effectSavedTarget)
@@ -770,7 +768,7 @@ void EntityMgr_ResetEffects(CB3World *mgr)
     }
 }
 
-// ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
+// ---- 0x1AACB0: the race's entity list ----
 #define g_racerInfo4CFAD0 IN_OBJECT(g_game, 0x28930, char (*)[])  // 0x004CFAD0 (stride 0x24; the racer names are at +4)
 
 struct SRaceEntityList                 // CB3World +0x12B79C
@@ -865,8 +863,8 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 // FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCB3World@@HH@Z
 // Draws the race cars for one view: picks the visible cars (the player's own car only while its flow can
 // continue), drops the ones in hidden world sections or not in view, sorts them by distance to the camera,
-// samples their section lighting and draws them with the model blur set up. The second loop tests the
-// first loop's count and re-reads the field at the bottom (`n = count` in the increment: the game's shape).
+// samples their section lighting and draws them with the model blur set up. `n = count` in the second loop's
+// increment must stay.
 void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 {
     char *m = (char *)mgr;
@@ -933,15 +931,13 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
         }
     }
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
-    // matching: the draw loop counts in `view`'s slot (dead by now), as the game does; a fresh counter
-    // swaps the ECX/ESI reloads after CanContinue (score 6)
+    // ONLY-MATCHING: the draw loop counts in `view`, which is no longer needed
     for (view = 0; view < Field<int>(m, 0x12B79C); view++)
         if (list[view].car)
             DrawModel((CModelDrawView *)list[view].car);
     ResetBlurDeviceState();
 }
 
-// ---- 0x1AB1A0: the world bounds (mgr=EAX) ----
 // FUNCTION: 0x001ab1a0
 // Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
 // ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
@@ -1010,10 +1006,8 @@ void EntityMgr_RetireLate(CB3World *mgr)
 
 CB3World g_world;                                        // 0x0060EA00
 #ifdef B3_MVP
-// The TU's .CRT$XCU entry (0x2CB2E0): `mov esi, &g_world; call 0x1A9930`. The original constructor
-// (and 0x1A99F0, whose vector-constructor-iterator calls use the trivial ctor 0x1A9C40) only stores the
-// vtables below. MVP: SEntityLayout's compiler vtables are not the game's, so the initialiser stores the
-// original ones (the extern "C" vtbl_<hex> symbols resolve into the .rdata blob).
+// Only for the older playable build (B3_MVP). The start-up code at 0x2CB2E0 runs the constructor 0x1A9930 on g_world; it
+// and 0x1A99F0 (element constructor 0x1A9C40) only store the vtables below, which are the original's here.
 typedef const void *const VtblArray[];
 extern "C" VtblArray vtbl_3B1108, vtbl_3B1120, vtbl_3B1138, vtbl_3B1160, vtbl_3B11A0, vtbl_3B11C8, vtbl_3B11EC, vtbl_3B1204, vtbl_3B122C, vtbl_3B1240;
 static void SetVtables(char *base, int count, int stride, const void *const *vt)
@@ -1040,8 +1034,8 @@ static struct SEntityMgrInit
     }
 } s_entityMgrInit;
 #elif defined(_M_IX86) && _MSC_VER < 1400
-// q17x: the file's start-up entry 0x2CB2E0: `mov esi, &g_world; call 0x1A9930`. g_world's class has no constructor here, so
-// it is run in place. (The PC port runs it in port/platform/xcu.cpp.)
+// The file's start-up code (0x2CB2E0) runs the constructor 0x1A9930 on g_world. g_world's class has no constructor here,
+// so it is run in place. (The PC port runs it in port/platform/xcu.cpp.)
 static struct SEntityMgrInit
 {
     SEntityMgrInit() { new (&g_world) SEntityLayout; }

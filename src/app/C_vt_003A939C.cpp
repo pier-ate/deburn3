@@ -1,5 +1,5 @@
-// The split-screen race task (vtable 0x3A939C, g_game+0x2D5F8; config/tu_split.csv tu 23,
-// 0x20930-0x20CD0), headed by the text bank relocation. include/app/racetask.h describes the class.
+// The race of two players on a split screen as a task of the program (CB3TwoPlayerSplitScreenStage, vtable 0x3A939C,
+// g_game+0x2D5F8), and the loading of the game's texts. include/app/racetask.h describes the class.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 #include "frontend/menuflow.h"
 #include "gamemodes/statustable_aae48.h"
 
-// The file's own constants, in the game's order (row 23 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krTextBankValue1 = 0.01f;                                   // 0.01; no reader found, the meaning is not known
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -41,6 +41,7 @@ inline float UnplacedConstants23(float r) { return r * krTextBankValue1; }
 const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
 
 // FUNCTION: 0x00020930
+// Turns the offsets in a loaded file of texts into pointers. The two pointer copies in the loop must stay.
 bool LoadTextBank(CTextBank *data, CTextBank **out)
 {
     *out = data;
@@ -72,6 +73,7 @@ void CB3TwoPlayerSplitScreenStage::Reset()
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@
+// Starts the race: a pad for each player, two views (one while a replay is shown) and the HUD for two. False while not ready.
 bool CB3TwoPlayerSplitScreenStage::Start()
 {
     g_fe_5A3759 = false;
@@ -123,8 +125,8 @@ void CB3TwoPlayerSplitScreenStage::Update()
 }
 
 // FUNCTION: 0x00020b30
-// (esc101: matches with SetupBoostFx declared (view, racer, fx): the game sets up `mov eax,racer` before
-// `mov ebx,view`, so view is declared first; the camera2 pointer local gives `mov ebx,edi`.)
+// Draws both halves of the screen, then the HUD over them. Of the two cameras only the second goes through a local pointer;
+// that must stay.
 void CB3TwoPlayerSplitScreenStage::Render()
 {
     g_viewCamera.Update();

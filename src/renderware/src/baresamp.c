@@ -9,8 +9,8 @@
 static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baresamp.c#1 $";
 
 #define FIXED_ONE        65536
-/* The casts and brackets of these macros are not decoration: they decide the order of the float operands behind them
- * (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)") */
+/* The casts and brackets of these macros must stay: they decide the order of the float operands behind them
+ * (docs/research/renderware-matching.md) */
 #define FixedToReal(x)   ((RwReal)(((RwReal)(x)) * ((RwReal)(1.0 / 65536.0))))
 #define FixedToInt(x)    ((x) >> 16)
 

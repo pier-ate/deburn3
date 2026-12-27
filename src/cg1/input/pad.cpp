@@ -1,5 +1,4 @@
-// Xbox controller devices: XInput polling, analogue scaling and rumble output,
-// config/tu_split.csv tu 528 (0x1B5000-0x1B5880, including 0x1B57A0/0x1B57E0).
+// Xbox controller devices: XInput polling, analogue scaling and rumble output.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -8,9 +7,9 @@
 #include "game/input.h"
 #include "core/rdataconst.h"
 
-// The file's own constants, in the game's order (row 539 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-// (q37x) From here to the powers of ten they are not this file's by their use: the first number is read by math_001.cpp's triangle tests, the tables by
-// unicode.cpp. The original's file may have been one of several of them (config/xcu/row_functions.csv gives row 539 the pad's functions, "low").
+// The file's own constants, in the game's order.
+// From here to the powers of ten they are not this file's by their use: the first number is read by math_001.cpp's
+// triangle tests, the tables by unicode.cpp. The game's file with these constants may have been another one.
 #include "cg1/unicode.h"
 extern const float g_k3A6860 = 1e-8f;                    // 0x003A6860 the copy all code reads
 extern const float g_k3A6864 = 1e-5f;                    // 0x003A6864 nothing reads it
@@ -28,10 +27,9 @@ extern const unsigned long kOffsetsFromUTF8[6] = {       // 0x003A6968
     0x00000000UL, 0x00003080UL, 0x000E2080UL, 0x03C82080UL, 0xFA082080UL, 0x82082080UL
 };
 extern const UTF8 kFirstByteMark[7] = { 0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC };  // 0x003A6980
-extern const float kPowersOfTen[10] = { 1.0f, 10.0f, 100.0f, 1e3f, 1e4f, 1e5f, 1e6f, 1e7f, 1e8f, 1e9f }; // 0x003A6988 (q27x: nothing reads it)
-extern const char *const g_dvdRoot = "D:\\";             // 0x003A69B0 (q37x) nothing reads it
-// (q37x) Init reads these numbers by name, so every other function of the program reads them here, as in the game. They must have internal linkage:
-// the same reads of an `extern const float` move loads in about twenty functions of other files (p576, q28x).
+extern const float kPowersOfTen[10] = { 1.0f, 10.0f, 100.0f, 1e3f, 1e4f, 1e5f, 1e6f, 1e7f, 1e8f, 1e9f }; // 0x003A6988 (nothing reads it)
+extern const char *const g_dvdRoot = "D:\\";             // 0x003A69B0 (nothing reads it)
+// Init must read these numbers by name, and they must not be `extern`: other files' functions depend on both.
 const float krPressThreshold = 0.2f;                     // 0x003A69B4
 const float krButtonMaximum  = 0.95f;                    // 0x003A69B8
 const float krButtonMinimum  = 0.05f;                    // 0x003A69BC

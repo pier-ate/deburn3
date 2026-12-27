@@ -1,4 +1,4 @@
-// CRenderTarget creation with new rasters, config/tu_split.csv tu 552.
+// Creating a render target (CRenderTarget), with new rasters or with given ones.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -13,13 +13,12 @@ const float krMovieWaitMs   = 2000.0f;                                  // no re
 #include "core/vec2.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order (row 572 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants572(float r) { return r * krMovieFadeTime + r * krMovieWaitMs; }
 
-// The `and esp,-8` frame comes from a deleted CVec2 (esc34, CONV_ALIGN_OBJ). The offset pair is written
-// through a float pointer: plain member stores let the scheduler put the calls' `add esp,0x38` before them.
+// ONLY-MATCHING: CONV_ALIGN_OBJ (the aligned stack), and the offset pair written through a float pointer.
 // FUNCTION: 0x001c8c10
 void CRenderTarget::Create(int width, int height, int depth)
 {
@@ -44,7 +43,6 @@ void CRenderTarget::Create(int width, int height, int depth)
     m_depth  = depth;
 }
 
-// ---- movie_002.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x001c8cf0
 void CRenderTarget::CreateFromRasters(RwRaster *raster, RwRaster *zRaster)
 {

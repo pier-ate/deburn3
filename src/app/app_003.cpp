@@ -1,6 +1,5 @@
-// Controller queries, part 1 (config/tu_split.csv tu 24, 0x20CD0-0x20F50).
-// The CPad methods are split over app_003..app_006 by the .CRT$XCU segmentation; they probably
-// come from one pad source file. All of them inline CPad::Value (include/game/input.h).
+// What the driver asks the pad, part 1: any button, accelerate, brake, steer. The game has these CPad members in several
+// source files (app_003 to app_006). The numbers of the pad's inputs are explained at CPad::Value in include/game/input.h.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

@@ -1,4 +1,4 @@
-// Sound manager DSP effects loader (config/tu_split.csv tu 409, 0x14A4E0-0x14A6A0).
+// Loads the program of the sound chip's signal processor and routes its effects (reverb, filters).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

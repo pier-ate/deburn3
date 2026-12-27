@@ -1,5 +1,4 @@
-// C_vt_003A9E5C: the game's source file of row 14 of config/xcu/header_profiles.csv. Part of worldtime.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The online race as a task of the program (CB3OnlineStage, vtable 0x3A9E5C). include/app/racetask.h describes the class.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +25,7 @@
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "core/defs.h"
 #include "core/maths.h"
 #include "app/racetask.h"
@@ -74,10 +73,10 @@ void CB3OnlineStage::Reset()
     step = 1;
 }
 
-// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (matched: `bool started` flag like CB3OnePlayerStage::Start, case 24 shares case 1, cases 7..23 and default `goto dflt`, the buddy login written out in case 6, m_174 stored after g_40E128)
+// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ
 // Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
 // net players to cars, sort the players, log the buddy client in, then the race view set-up of
-// CB3OnePlayerStage::Start.
+// CB3OnePlayerStage::Start. The `started` flag, the empty steps and the `goto` must stay.
 bool CB3OnlineStage::Start()
 {
     bool started = false;
@@ -193,8 +192,7 @@ void CB3OnlineStage::Update()
 }
 
 // FUNCTION: 0x0001ad00
-// (esc101: matches with SetupBoostFx declared (view, racer, fx), the sv66_09 fix: all 4 game call sites set up
-// EAX=racer before EBX=view, i.e. view is declared first.)
+// Draws one frame of the race: the world, then the HUD and the race messages unless a screen of the front end is open.
 void CB3OnlineStage::Render()
 {
     CONV_ALIGN_NEED();
@@ -259,6 +257,4 @@ void CB3OnlineStage::Slot7()
 }
 
 // FUNCTION: 0x0001af30 ?GetLapCount@CB3OnlineStage@@UAEHXZ
-// Slot 6. The split put it at the head of profile_001.cpp (p142_tiny filed it there on a view
-// class); it is the last of CB3OnlineStage's methods, which all sit in this TU (0x1A910-0x1AF30).
 int CB3OnlineStage::GetLapCount() { return m_lapCount; }

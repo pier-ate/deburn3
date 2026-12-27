@@ -1,5 +1,4 @@
-// EA online SDK: ProtoHttp, a small HTTP client (.text 0x219020-0x219F10, config/tu_split_eaonline.csv ea6).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: ProtoHttp, a small HTTP client. C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/protohttp.h"
 #include "eaonline/protossl.h"
@@ -10,10 +9,8 @@ void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void OnlineFree(void *pMem);                  // 0x1FEDC0
 int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
-// FUNCTION: 0x00219020 _ProtoHttpCreate (k1s 9 -> MATCH: one `if (failed) { clean up } else { fill in }` with a single return.
-// Earlier notes: only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; ea23e: goto fail / nossl, an else arm, one
-// `pSsl && pBuf && pHttp` test with separate cleanup ifs (VC threads it to the same code), ternary clamp, nulling
-// the freed locals, reordered stores and declarations: all 9; best score 9)
+// FUNCTION: 0x00219020 _ProtoHttpCreate
+// a client with a receive buffer of iBufSize bytes, 0 when something can not be allocated. It must have one return
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
 {
     ProtoHttpT *pHttp;
@@ -57,9 +54,9 @@ void ProtoHttpDestroy(ProtoHttpT *pHttp)
     OnlineFree(pHttp);
 }
 
-// FUNCTION: 0x002190E0 _ProtoHttpUpdate (k1s 266 -> MATCH: the head scan's cursor set before its end, the blank scan testing for the
-// NUL too, the body loop a while with the full-buffer case first and one shared failure block, and the done test after the
-// header as two arms that both store 6 (one `||` moves that block behind the body loop). Earlier: first pass: states 1-4 agree in structure, the header parse and body loop differ in register homes / order (44 moved, 42 operand, 23 regalloc, 10 missing); tried: one form; suspect: the inlined number / strstr loops, ebx=2 / ebp=3 constants kept in registers; best score 266; the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed)
+// FUNCTION: 0x002190E0 _ProtoHttpUpdate
+// the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed. The test for
+// "done" behind the header must stay two arms that both store 6, not one `||`
 void ProtoHttpUpdate(ProtoHttpT *pHttp)
 {
     char aTemp[0x100];
@@ -271,8 +268,9 @@ static __inline int ProtoHttpStrICmp(const char *pA, const char *pB)
     return iDiff;
 }
 
-// FUNCTION: 0x00219570 _ProtoHttpRequest (k1s 404 -> MATCH: the scheme copied by index, the host bound unsigned (sizeof), the compare an
-// __inline, HEAD / GET from the old mode. Earlier notes: first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
+// FUNCTION: 0x00219570 _ProtoHttpRequest
+// parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0". (HEAD or GET is
+// chosen by the mode of the request before this one; the original does that)
 int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
 {
     char aScheme[0x40] = "";
@@ -364,6 +362,7 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
 }
 
 // FUNCTION: 0x00219930 _ProtoHttpStatus
+// the value that iSelect names ('done', 'data' = the body has begun, ..); -1 when the request has failed
 int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 {
     if (iSelect == 'done')
@@ -418,6 +417,8 @@ int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 }
 
 // FUNCTION: 0x00219A00 _ProtoHttpRecv
+// copies between iMin and iMax bytes of the body to pBuf. -1 at the end, -2 failed, -3 no body yet, -4 only the header was
+// asked for
 int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
 {
     int iAvail;

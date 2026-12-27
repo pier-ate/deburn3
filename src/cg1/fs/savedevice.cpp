@@ -1,5 +1,4 @@
-// Save-game storage device (config/tu_split.csv tu 527). The TU starts at 0x1B4310 (the reset,
-// wave1-cg1), not 0x1B43C0.
+// The save-game storage device (CSaveDevice).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -318,8 +317,7 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
 
 // FUNCTION: 0x001b4cf0
 // Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
-// (f3d) READING and WRITING are two case arms with the same body: the arms are merged after
-// register allocation, and the second use of `wait` is what puts it in ECX (one shared arm: EDX).
+// READING and WRITING must stay two cases with the same body.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
     BOOL wait;

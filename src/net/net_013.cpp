@@ -1,5 +1,4 @@
-// Receive handlers of the online session (config/tu_split.csv tu 357, 0xFDB40-0xFE320). Each is
-// called with the received message and the session (cdecl: msg, unused, session) and first finds
+// Receive handlers of the online session. Each is called with the received message and the session and first finds
 // the sending player by id.
 #include "core/inobject.h"
 #include "net/netsession_min.h"
@@ -39,7 +38,7 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
     return 0;
 }
 
-#include "game/snapshotin.h"        // k2x: g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
+#include "game/snapshotin.h"        // g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
 
 // Message whose payload sits in a variable-length block (src/net/net_020.cpp).
 struct CNetMsgData : CNetMsgHeader

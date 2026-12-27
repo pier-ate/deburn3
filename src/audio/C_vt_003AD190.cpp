@@ -1,5 +1,4 @@
-// C_vt_003AD190: the game's source file of row 403 of config/xcu/header_profiles.csv. Part of audio_014.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The engine sounds of the cars near the player: five slots (CVehicleSoundSlot), each with a car's bank and its voices.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -80,6 +79,7 @@ extern bool g_esmRegistered;            // 0x004A1DCD
 extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
 // FUNCTION: 0x00149fe0
+// Loads the bank of the car `id` and takes the voices: one per layer, and a second set of voices when `kind` is set.
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
 {
     struct Set { char pad00[0x40]; unsigned char count; };
@@ -108,8 +108,6 @@ bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
 }
 
 // FUNCTION: 0x0014a0d0
-// esc211: voiceB sits at +0x98 (a missing pad had it at +0x78), Update3D is the real body (voice=EBX), and the
-// gain row is indexed out[i] in the loop (a walking gain pointer took EDI from the voiceB walker).
 // Per-frame engine sound of the slot: while the source car is audible, gathers its engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // src = the engine audio source (the racer); `layer` is unused here.
@@ -157,6 +155,7 @@ void CVehicleSoundSlot::Set(CEngineAudioSource *src, float volume, float load, f
 }
 
 // FUNCTION: 0x0014a200
+// Gives the slot back: stops and frees all its voices and unloads the bank.
 void CVehicleSoundSlot::Update()
 {
     struct Set { char pad00[0x40]; unsigned char count; };
@@ -215,6 +214,7 @@ void CVehicleSoundSlot::Stop()
 }
 
 // FUNCTION: 0x0014a3e0
+// Stops all voices of the slot but keeps them, and marks the slot as not started.
 void CVehicleSoundSlot::Release()
 {
     struct Set { char pad00[0x40]; unsigned char count; };

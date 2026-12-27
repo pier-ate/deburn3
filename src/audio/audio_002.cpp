@@ -1,7 +1,4 @@
-// Sound manager shutdown (provisional; config/tu_split.csv tu 392, 0x1354E0-0x1356A0, .CRT$XCU
-// segment 373; header blocks H1 H2 H3 H4 H5). The module starts with the out-of-line
-// CSoundMgr::Service (0x1354A0, audio_001.cpp); 0x1354E0 itself is five bytes of padding, not a
-// function.
+// The sound manager's shutdown. (0x1354E0 is five bytes of padding, not a function.)
 #include "audio/soundmgr.h"
 #include "gamemodes/statustable_aae48.h"
 

@@ -1,5 +1,5 @@
-// audio_r398. Part of audio_014.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// How loud and how high a sound is by its distance and speed (CSoundCurve), and the tuning values of the traffic,
+// horn, crash and boost sounds (CAudioGame1A90::Init).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,8 +29,8 @@
 #include "audio/trackaudio.h"             // ClampedDot
 #include "audio/listener.h"
 
-// The file's own constants, in the game's order (row 398 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
-extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 (q37x: the copy all code reads): AmbientLoop's skid (0x142E70, audio_014)
+// The file's own constants, in the game's order.
+extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 read by the skid of the ambient loops (0x142E70, audio_014.cpp)
 #define krSkidMaxRpm g_k39C514
 // enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
@@ -59,6 +59,8 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include <stdio.h>
 
 // FUNCTION: 0x00143190
+// The volume at the distance `a` and the engine speed `b`: a low, a middle and a high part are mixed by b, and each
+// fades with the distance in its own way. The steps must stay statements of their own.
 float CSoundCurve::Eval(float a, float b)
 {
     float x = a > m_0c ? 0.0f : 1.0f - a / m_0c;
@@ -211,10 +213,10 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 #define TUNE_OUT(name, group, field) \
     g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (i3a 6 -> 0 without a source change: the harness links the real registry
-// (valuedb.cpp) and a native g_valueDB, which LTCG cannot see through. Before that, f2a 6 (docs/research/batches/f2a.md): the db load is anchored to the lea/spill stream (always right after `mov [esp+0x40],eax`), whatever the stores do: an extra int store before the Small group, after crashSmall[5] or after the horn ints leaves it there (82 = the extra row), 0.8 moved from crashSmall[5] to [4] moves the XMM4 store in front of the GROUP load instead (16); g_valueDB defined in a non-/GL object (harness .nogl.cpp) = 6, same code as unescaped; escaped in the driver 135 and no other function of the TU changes. vehicleaudio's twin 0x13B480 needs the g_valueDB escape to MATCH while this function's first two blocks need it unescaped: one rule for the global does not fit both TUs. f1a 6 -> 6 (docs/research/batches/f1a.md): the residue is a scheduler choice no source form reaches: the load is always right after `mov [esp+0x40],eax`, the 0x8C store is what sits one row late; only a harness probe matched the block (g_valueDB address-taken in the driver + the db read as a local after crashSmall[5]: exact block, but then the first two blocks need their loads above the stores, and the game never takes g_valueDB's address: 992 memory operands, 0 immediates), so not kept; no effect (6): helper parameter order (32 orders; cfg before group 412), registry/db as a parameter first/last, two-level helper as the real RegisterFloat -> Register, AssignV/pointer-returning store helpers on crashSmall[5] (6/8), chained 0.6f stores, object order, function position in the TU, /G5 and /GB (same code; /G7 2209); int default stores moved earlier 12-14, group order 31-182. w8a 6 -> 6, nothing moved the load without moving a store: 900 s permuter (1031 variants, restart-orig 0.5) 6; AssignRef(crashSmall[5]) + each other block store 8-50; crashSmall[5] (plain or AssignRef) moved after each later store of the block 14-30; the first horn registration with `db` read by the caller as a local (explicit load position after each store, plain or AssignRef) 6/8: the position of the local does not matter; `&AssignRef(v->crashSmall[k], c)` as the registration's variable pointer (store folded into the call) 41/900+; w7b 22 -> 6:AssignRef (core/assign.h, esc631/633) on the m_0c/m_08 id stores pulls them before the first push, as in the game (22 -> 6); left: `mov edi,[g_valueDB]` of the first horn registration sits one store earlier than the game's (before `movss [esi+0x8c]`, game after); tried w7b: AssignRef on every single store of the crash/horn default block (crashSmall[5] 8, crashLarge[0] 8 = edi right but a store lands 4 rows early; none below 6), 15 pairs (best 8-10), source order crashSmall[5] before [4] (20), 400 s permuter (6). w6b 3480 -> 24: the old draft lacked the game's default-value stores (boost block +0x40..+0x6C, crash arrays +0x78..+0xA4, horns +0xA8..+0xCC) and registered +0x40..+0x74 against Sound/Traffic instead of Sound/Boost (cfg 0x3EC284, group 0x3EC288); with them `this` is ESI (copied from EAX) as in the game, the stack arrival was register pressure, not a convention heuristic. Also: IsFileEnabled(cfg) with the cfg param (spilled), one shared `char tag[16]` (a per-expansion local gave two alternating buffers and frame 0x5c vs 0x4c), int registrations clear min/max as ints, the loop as an index loop (IV base +8 as the game; the pointer walk gave +0), 8 ascending 1.0f stores. Left (24): `lea edi,[loops]` before `lea ebp,[slots]` (game: slots first), the m_0c/m_08 immediate stores after the first push/arg set-up (game: before), `mov edi,[g_valueDB]` after `movss [this+0x8c]` (game: before); tried: m_08 before m_0c, stores after the 1.0f block (24 both), slot pointer local (24))
+// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
-// pitches, crash skids, horns) and the pitch curve tables with the ValueDB (this=EAX).
+// pitches, crash skids, horns) and the pitch curve tables with the ValueDB. The order of the default values, the
+// AssignRef stores and the one `tag` buffer for all registrations must stay.
 void CAudioGame1A90::Init()
 {
     SAudioTuningView *v = (SAudioTuningView *)this;
@@ -351,7 +353,7 @@ void CAudioGame1A90::Init()
         g_trafficInit290 = 0;
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns (values and order from the XBE) ====
 extern const char *g_trafficCfgPath;
 extern const char *g_trafficGroup;
 extern const char *g_trafficGroupLarge;

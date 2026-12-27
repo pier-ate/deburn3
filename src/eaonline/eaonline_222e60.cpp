@@ -1,6 +1,6 @@
-// EA online SDK: a case-blind name compare in an object of its own (.text 0x222E60-0x222EB0, config/tu_split_eaonline.csv).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py). (p4x) It is not CryptArc4's: its table 0x370A78 stands
-// behind CryptArc4's string literals, and one object's tables stand in front of all its literals.
+// EA online SDK: a compare of names that ignores case. C code, compiled without /GL (see tagfield.cpp).
+// It must be a file of its own, apart from cryptarc4.cpp: its table 0x370A78 stands behind that file's strings, and a
+// file's tables stand in front of all its strings.
 #include "eaonline/cryptarc4.h"
 
 extern "C" {

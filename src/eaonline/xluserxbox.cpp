@@ -1,5 +1,5 @@
-// EA online SDK: XlUser, the Xbox Live user list (.text 0x210710-0x210DE0, config/tu_split_eaonline.csv).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
+// EA online SDK: XlUser, the Xbox Live accounts on this console and signing in with one of them.
+// C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/xluserxbox.h"
 #include "eaonline/netconnxbox.h"
 #include "eaonline/tagfield.h"
@@ -9,12 +9,12 @@
 extern "C" {
 
 // the result of the last NetConn state when an XlUser was destroyed (.bss 0x41CD30: state, 0x41CD34: tag)
-// file statics (ea21e): VC then knows no pointer store aliases them, and XlUserDestroy loads both fields before
-// storing either, as in the game (extern globals: a reload after each store, score 8)
-static int g_XlUserLastState = 0;           // (p4x) initialised: the zero data then stand in this order
+// They must be static, with an initialiser, which keeps them in this order in memory
+static int g_XlUserLastState = 0;
 static unsigned int g_XlUserLastTag = 0;
 
-// FUNCTION: 0x00210710 _XlUserFn_210710 (static: plain /O2 passes the config in EDI and the ref in ESI, ea3e)
+// FUNCTION: 0x00210710 _XlUserFn_210710
+// signs in with the account pCfg; state 4 = the account wants its pass code first
 static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
 {
     const char *pSrc;
@@ -50,7 +50,8 @@ static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
     }
 }
 
-// FUNCTION: 0x002107B0 _XlUserUpdate (the two flag tests as if / else if, not one `||`: ea3e's permuter run found it)
+// FUNCTION: 0x002107B0 _XlUserUpdate
+// the two flag tests must stay an if / else if, not one `||`
 void XlUserUpdate(XlUserRefT *pRef)
 {
     int iResult;
@@ -149,7 +150,7 @@ XlUserRefT *XlUserCreate(XlUserEntryT *pUsers)
     return pRef;
 }
 
-// FUNCTION: 0x002109B0 _XlUserDestroy (ea21e: 8 -> MATCH with the two globals file-static)
+// FUNCTION: 0x002109B0 _XlUserDestroy
 void XlUserDestroy(XlUserRefT *pRef)
 {
     NetConnIdleDel((NetConnIdleProcT *)XlUserUpdate, pRef);
@@ -158,7 +159,8 @@ void XlUserDestroy(XlUserRefT *pRef)
     OnlineFree(pRef);
 }
 
-// FUNCTION: 0x002109F0 _XlUserStatus (ea17e: the member at every use, no local status pointer)
+// FUNCTION: 0x002109F0 _XlUserStatus
+// must read the member at every use, without a local pointer
 char *XlUserStatus(XlUserRefT *pRef, int iState)
 {
     pRef->aStatus[0] = '\0';
@@ -179,6 +181,8 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
 }
 
 // FUNCTION: 0x00210A80 _XlUserFn_210A80
+// the answer to what the state iState asks: 3 = the chosen account (NETCFG), 4 = its pass code (PASSCODE). A wrong pass
+// code gives the message '-pin'
 int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
 {
     char *pCfg;
@@ -228,14 +232,15 @@ int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
     return 0;
 }
 
-// The NetConn status of each entry of the message table (XlUserDefaultConfig), 0 = the last one (.rdata 0x36F7E4; q27x: with '-svc', which the search
-// below does not compare again)
+// The NetConn status of each entry of the message table (XlUserDefaultConfig), 0 = the last one (.rdata 0x36F7E4). With '-svc', which the search
+// below does not compare
 static const unsigned int _XlUser_aTags[9] =
 {
     '-svc', '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
 };
 
-// FUNCTION: 0x00210BB0 _XlUserFn_210BB0 (k4s 7 -> MATCH)
+// FUNCTION: 0x00210BB0 _XlUserFn_210BB0
+// the message for the state iState, if that is the current one (the entry of the chosen user in states 1 and 2)
 XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
 {
     XlUserEntryT *pEntry = 0;
@@ -368,10 +373,9 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
     }
 }
 
-// FUNCTION: 0x00210D80 _XlUserGetName (ea23e: 29 -> MATCH; a result local zeroed at its declaration and set on
-// both arms (the game's `xor esi,esi` before the call), and the name starts at +0x35, after its length byte at
-// +0x34 (the old +0x39 was a behaviour bug))
-// the signed-in user's gamertag into pOut (when there is room); 1 when it is there, else 0 / the error
+// FUNCTION: 0x00210D80 _XlUserGetName
+// the signed-in user's gamertag into pOut (when there is room); 1 when it is there, else 0 / the error.
+// The name starts at +0x35, behind its length byte at +0x34
 int XlUserGetName(char *pOut, unsigned int uSize)
 {
     unsigned char aInfo[0x9C];

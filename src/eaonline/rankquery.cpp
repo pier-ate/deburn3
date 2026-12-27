@@ -1,5 +1,5 @@
-// EA online SDK: RankQuery, leaderboard queries (.text 0x219F10-0x21AE50, config/tu_split_eaonline.csv ea7).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: RankQuery asks the server for parts of its leaderboards and keeps the answers in slots.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include <stdlib.h>   // atoi 0x243A41 (CRT)
 #include "eaonline/rankquery.h"
@@ -13,7 +13,7 @@ extern "C" {
 
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 void DirtyMemFree(void *pMem);                              // 0x1B9050
-// LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h (ea10e)
+// LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h
 
 // the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20, one allocation)
 typedef struct RankNodeT
@@ -189,7 +189,8 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     }
 }
 
-// FUNCTION: 0x00219EB0 _RankQueryNotify (ea17e: the event block scoped to the if, its two zero words in one chained store; callback of a slot's lobby list request, lies in the protohttp split range)
+// FUNCTION: 0x00219EB0 _RankQueryNotify
+// callback of a slot's lobby list request
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
 {
     RankQueryT *pQuery;
@@ -224,7 +225,9 @@ typedef struct RankColT
     int iWidth;                 // +0x80 COLWIDTHn (default 0x38)
 } RankColT;
 
-// FUNCTION: 0x00219F10 _RankQueryListDone (k1s 48 -> MATCH: one body per code. Earlier notes: only the status switch layout: the game compares all four 4ccs (time, iper, strt, ulst) in a tree, with the -7 default as its own block after the -8 arm, ours merges ulst/default into the -7 block (6 missing, rest are jump offsets); tried: merged / separate default, default with goto notify, case 0 inside the switch; ea21e: every arm `goto notify`, the -7 after the switch instead of a default, the switch in a `static __inline` returning the status (51), the default through `((RankQueryT *)pUser)`, permuter 300 s: all 48 (ours also sends iper / ulst to the CHAN < 0 block: a late pass merges equal `store -7; jmp notify` blocks reached from one compare, the game's doesn't); suspect: switch source form; best score 48; the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE, DESC, CC, FC, COLn..) and notifies)
+// FUNCTION: 0x00219F10 _RankQueryListDone
+// the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE,
+// DESC, CC, FC, COLn..) and notifies. Every code of the switch must have a body of its own
 void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;
@@ -344,7 +347,7 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     }
 }
 
-// FUNCTION: 0x0021A280 _RankHashStr (static: hash in EAX, string in EDX)
+// FUNCTION: 0x0021A280 _RankHashStr
 static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
 {
     char c;
@@ -359,8 +362,7 @@ static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
     return uHash;
 }
 
-// the same hash expanded inline (RankQuerySet; ea14e: a static called at one site and expanded at another is a
-// plain static plus a `static __inline` copy)
+// ONLY-MATCHING: the same hash once more, for RankQuerySet, which has it expanded where others call it
 static __inline unsigned int RankHashStrInline(unsigned int uHash, const char *pStr)
 {
     char c;
@@ -376,6 +378,8 @@ static __inline unsigned int RankHashStrInline(unsigned int uHash, const char *p
 }
 
 // FUNCTION: 0x0021A2B0 _RankQuerySelect
+// the new index in a list of iCount for the command iCmd: -99 first, -98 last, -95 next, -94 previous, -97 next without
+// going past the end, -100 the same; 0 and up = that one
 int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
 {
     int iNext;
@@ -451,10 +455,8 @@ void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
     pSlot->sRange2 = -1;
 }
 
-// FUNCTION: 0x0021A3C0 _RankQueryMatch (k1s 20 -> MATCH: a while loop with `apNames[i++]` (no iResult variable needed).
-// Earlier notes: pure EBX/EBP swap: the game keeps pSlot in EBP and apNames in EBX; tried: || chain, nested ifs, separate ifs (the layout now agrees), permuter 4 min stuck at 17; suspect: declaration order of locals; ea23e: the hash loop in a static __inline helper (with and without a
-// uHash local), a pSlot local copy: 20, `if (..) iResult = 1` 54; best score 20; does the slot already hold this
-// request?)
+// FUNCTION: 0x0021A3C0 _RankQueryMatch
+// does the slot already hold this request?
 int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
 {
     unsigned int uHash;
@@ -499,8 +501,7 @@ int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, 
     return iResult;
 }
 
-// FUNCTION: 0x0021A460 _RankQuerySet (ea23e: 53 -> MATCH; the per-name hash is RankHashStrInline, not the loop written
-// out: the helper's own hash variable lets pSlot keep EDI and the sum sit in EDX)
+// FUNCTION: 0x0021A460 _RankQuerySet
 // store a request in the slot
 void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
 {
@@ -522,8 +523,8 @@ void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, c
     pSlot->uHash = uHash;
 }
 
-// FUNCTION: 0x0021A500 _RankQueryCreate (ea23e: 44 -> MATCH; the slot array in a local pSlots, stored to
-// pQuery->pSlots, cleared and indexed `pSlots[i].f` through it: the game's EBX base)
+// FUNCTION: 0x0021A500 _RankQueryCreate
+// the slots must be reached through the local pSlots
 RankQueryT *RankQueryCreate(void *pApi)
 {
     RankQueryT *pQuery;
@@ -604,8 +605,8 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
     return 0;
 }
 
-// FUNCTION: 0x0021A6E0 _RankQueryStatus (ea23e: 12 -> MATCH; the 'list' query without flag 2 returns -6, not 0: a
-// behaviour bug the "block layout" note hid)
+// FUNCTION: 0x0021A6E0 _RankQueryStatus
+// the state that iTag asks for; the 'list' query without flag 2 returns -6
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
     RankSlotT *pSlot;
@@ -715,7 +716,8 @@ void RankQueryReset(RankQueryT *pQuery, int iAll)
     }
 }
 
-// FUNCTION: 0x0021A8B0 _RankQueryRequest (first pass; requests a range of the selected view's list: 0 (already held or sent), -6 not open, -9 names too long, -10 request failed)
+// FUNCTION: 0x0021A8B0 _RankQueryRequest
+// requests a range of the selected view's list: 0 (already held or sent), -6 not open, -9 names too long, -10 request failed
 int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
                      RankNotifyT pfNotify, void *pUser)
 {
@@ -871,10 +873,7 @@ int RankQueryCount(RankQueryT *pQuery)
     return LobbyListTotal((LobbyListT *)pSlot->pList);
 }
 
-// FUNCTION: 0x0021ACA0 _RankQueryGetField (k1s 99 -> MATCH, behaviour bug: the second parameter is the field and the
-// third the row; ours read row = field = the third (the `[esp+0xc]` after `push esi` is parameter 2, not a reload of
-// parameter 3). Earlier notes, wrong: ours keeps iField in EDI across the LobbyListGet call, the game reloads it from [esp+0xc] each time and returns 0 inline for a null entry; tried: if chain (162), switch (99); ea23e: default-first switch in either case order (the game's body order is
-// default, -1, -2, -3), the switch in a static __inline helper (225), the list read in a helper: 99; best score 99)
+// FUNCTION: 0x0021ACA0 _RankQueryGetField
 // one field of the selected entry into pOut (-3 name, -2 rank, -1 score, else a list item); pOut, or 0
 char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize)
 {
@@ -912,8 +911,8 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
     }
 }
 
-// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80 (ea23e: 15 -> MATCH with the switch written default first, then the
-// cases in reverse; the selector switch's shape decided where the earlier -6 block went)
+// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80
+// one number about the current list (iSel -92: its size). The order of the cases must stay
 int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
 {
     RankSlotT *pSlot;

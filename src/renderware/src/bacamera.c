@@ -57,8 +57,8 @@ static RwModuleInfo cameraModule;
 
 // FUNCTION: 0x001D7D90
 // ONLY-MATCHING: the number of brackets in the statements for x, y and z that are written out below. Each pair adds one to the count that
-// decides the order of the float operands behind it (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)"). With
-// the header's macros everywhere 3 of 176 operand orders are wrong. The original had something else there that counts the same
+// decides the order of the float operands behind it (docs/research/renderware-matching.md). The original probably had something else
+// there that counts the same
 static void CameraBuildPerspClipPlanes(RwCamera *camera)
 {
     const RwMatrix *ltm = &((RwFrame *)rwObjectGetParent(camera))->ltm;

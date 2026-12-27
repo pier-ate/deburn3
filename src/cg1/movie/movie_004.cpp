@@ -1,4 +1,4 @@
-// CPackedTexture fix-up and size, config/tu_split.csv tu 555.
+// Textures stored in one block with their pixels (CPackedTexture): offsets to addresses and back, and the size.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -6,9 +6,7 @@
 #include "core/consts/unitscale.h"
 #include "cg1/packedtexture.h"
 
-// ---- movie_003.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x001c8da0
-// Harness links the real d3d8ltcg.lib (esc15): LTCG gives BlockUntilNotBusy/IsBusy the resource in ECX.
 // Address -> offset: the inverse of Fixup (0x1C8E20), before the block is copied elsewhere.
 void CPackedTexture::Unfixup()
 {
@@ -26,10 +24,9 @@ void CPackedTexture::Unfixup()
     }
     Data += dataOffset;
 }
-// ---- end of it ----
 
 // FUNCTION: 0x001c8e20
-// (esc15: matches with the real d3d8ltcg.lib linked into the harness; its D3DResource_Register inlines as in the game)
+// Offset -> address, after the block has been loaded.
 void CPackedTexture::Fixup()
 {
     Register(this);

@@ -1,4 +1,5 @@
-// ValueDB tuning registry (config/tu_split.csv tu 519): registration, lookup and the vdb.xml image.
+// The registry of tuning values (ValueDB): registering a variable by name, looking it up and filling the variables from
+// the disc's vdb.xml.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,8 +24,8 @@
 #include <string.h>
 #include "core/valuedb.h"
 #include "cg1/hddfile.h"
-CValueDB *g_valueDB = 0;                                 // 0x004A1E94 (q33x: from game/gameobj.cpp, which sets it)
-int g_valueDBCrcTable[256] = {                           // 0x003F7700 (q30x: not const, it stands in .data)
+CValueDB *g_valueDB = 0;                                 // 0x004A1E94 (game/gameobj.cpp sets it)
+int g_valueDBCrcTable[256] = {                           // 0x003F7700 (must not be const)
     0, 1996959894, -301047508, -1727442502, 124634137, 1886057615, -379345611, -1637575261, 249268274, 2044508324,
     -522852066, -1747789432, 162941995, 2125561021, -407360249, -1866523247, 498536548, 1789927666, -205950648,
     -2067906082, 450548861, 1843258603, -187386543, -2083289657, 325883990, 1684777152, -43845254, -1973040660,
@@ -261,7 +262,7 @@ int ValueDBCrc(const char *buf, int len)
     return crc;
 }
 
-// (q32x) Not in the game's code, and what it did is not known: the game has the text "\n" at 0x3B12BC, in front of "GtCommVa%04d" (0x3B12C0,
+// Not in the game's code, and what it did is not known: the game has the text "\n" at 0x3B12BC, in front of "GtCommVa%04d" (0x3B12C0,
 // Register above), so a function of this file behind Register had it, or an early one of valuedb_001. The linker dropped the function; the text
 // stayed because D3D's debug output reads the same one (0x357155). This stands in for that function.
 void ValueDBEndLine(char *line)

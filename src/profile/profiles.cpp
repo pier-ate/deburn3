@@ -1,5 +1,5 @@
-// Rumble output, profiles and lock-record classes (config/tu_split.csv tu 30, 0x21B40-0x22520).
-// The split notes this range may hold several TUs; 0x21B40 is an input function.
+// Saving and loading of the three profiles: the save job with its three slots and the states of the save flow, which work
+// with the memory card or hard disk step by step so that the game never waits. How a step ended is told with Notify.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -28,10 +28,10 @@
 #include "cg1/statemachine.h"
 #include <xtl.h>
 
-// The file's own constants, in the game's order (row 32 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The states of the save flow: the hash of each one's name and its offset in CSaveFlowMasterObject below.
 extern const CStateEntry g_saveMasterStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
-extern const char *g_slotDefaultName;                    // 0x004A1C7C (profile_002.cpp, q33x)
+extern const char *g_slotDefaultName;                    // 0x004A1C7C (profile_002.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
 extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)
@@ -120,9 +120,6 @@ void C_vt_003AAE18::OnMessage(int, int, int, int)
 }
 
 // FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z
-// The two m_current->OnMessage arms are tail calls that patch the four incoming argument slots
-// (`jmp [edx]`): only legal because LTCG sees that Poll does not capture &msg (esc109: the Poll
-// stand-in's CONV_STACK(outSize) made it look captured).
 // Save-flow state that polls the device (the poll's out-size reuses the message argument): the
 // flow is told how a failed poll ended.
 void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
@@ -438,8 +435,8 @@ void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// The save flow's master with its six states (q33x: from core/objdata.cpp, where it had none of them; g_saveMasterStates above holds their
-// offsets). The other files declare it with a base class, so the names they use are aliases of this object.
+// The save flow's master with its six states (g_saveMasterStates above holds their offsets). The other files declare it
+// with a base class, so the names they use are aliases of this object.
 class CSaveFlowMasterObject : public CSaveFlowMaster
 {
 public:

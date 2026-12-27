@@ -1,4 +1,4 @@
-// render2d_r564: the game's source file of row 564 of config/xcu/header_profiles.csv, so far only its header constants (q37x). Its functions 0x1C4FA0-0x1C5500 still
-// stand in render2d_005.cpp (config/xcu/row_functions.csv).
+// A source file of the game of which only the constants of its headers are here. Its functions, 0x1C4FA0-0x1C5500, stand in
+// render2d_005.cpp.
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"

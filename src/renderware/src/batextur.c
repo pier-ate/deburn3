@@ -616,8 +616,8 @@ static RwTexture *TextureDefaultNormalRead(const RwChar *name, const RwChar *mas
 
 /* a texture with mipmaps: one image file for each level, unless the driver is to make the smaller ones */
 // FUNCTION: 0x001E3140
-// The loops over the levels are `while` loops: with `for` CL takes the end of the function for a place that runs often and expands
-// RwTextureCreate there, which the game calls (docs/research/renderware-matching.md, "Rules from the open core files (rw3b)", rule 6)
+// The loops over the levels must be `while` loops: with `for` the compiler takes the end of the function for a place that runs often
+// and expands RwTextureCreate there, which the game calls
 static RwTexture *TextureDefaultMipmapRead(const RwChar *name, const RwChar *maskName)
 {
     RwChar imageName[rwMAXTEXTURENAME];

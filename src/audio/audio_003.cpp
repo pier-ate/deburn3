@@ -1,5 +1,4 @@
-// Engine deceleration sound (provisional; config/tu_split.csv tu 396, 0x13E640-0x13E980,
-// .CRT$XCU segment 377; header blocks H1 H2 H3 H5 H4).
+// The sound of the engine when the driver lets go of the accelerator (CEngineDecel).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,14 +40,12 @@
 #include "score/boostbar.h"
 #include "game/racers.h"
 
-// The file's own constants, in the game's order (row 392 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krDecelStart = 0.0f;
 const CgsID kEngineDecelId = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
 
-// ---- from vehicleaudio.cpp (tools/filemerge.py --move) ----
-
 // FUNCTION: 0x0013e5b0
-// Loads the deceleration bank (name=EAX, this=EDI) and forgets the sound that was playing.
+// Loads the deceleration bank and forgets the sound that was playing.
 bool CEngineDecel::Init(const char *name)
 {
     if (!m_bank && name) {
@@ -74,7 +71,6 @@ bool CEngineDecel::Init(const char *name)
 extern bool g_surroundTuned;
 extern bool g_boostVolumesRegistered;
 extern bool g_skidTuned;
-// ---- end of it ----
 
 // Clamps through references (the game keeps the clamped value in a stack slot).
 static inline void ClampRef(float &value, const float &lo, const float &hi)
@@ -112,7 +108,6 @@ static inline float ClampRise(float value, float lo, float hi)
 }
 
 // FUNCTION: 0x0013e640
-// (formerly not matching:  XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm, separate ifs in the trigger arm (61), rpm declared per arm (74), hoisted lo (62), ClampRef into a local (62), fade constant as two stores or a local (55), swapped trigger compare (55, kept), swapped trigger+minRise compares (62); suspect: the rise-branch clamp shape / the variable structure of change (game's change lives in a [esp+4] slot reloaded after the trigger clamp; rise arm compares in the other operand order); best score 55)
 // Tracks the engine RPM drop when the throttle is released: a big fall starts the decel sound
 // (scaled by the fall), the RPM then follows within the rise limits, and the decel level
 // is a smoothstep of the RPM between the fade start and end.
@@ -185,8 +180,7 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
     }
 }
 
-// The game calls the audio engine's plain constructor out of line here (CgsSoundParams, 0x1CD180,
-// this=EAX) and expands the inline CSoundParams() in Start: two types, not an inliner choice (esc39).
+// The parameters must be the engine's CgsSoundParams here (constructor 0x1CD180) but CSoundParams in Start.
 // FUNCTION: 0x0013e910
 // Moves the voice with the car, or forgets it once it has finished.
 void CEngineDecel::UpdateVoice(CRacer *racer)

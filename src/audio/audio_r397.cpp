@@ -1,5 +1,5 @@
-// audio_r397: the game's source file of row 397 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2BC820 on). Its functions 0x142550-0x142E70 still stand in audio_014.cpp (q25x; config/xcu/row_functions.csv, evidence high).
+// A source file of the game of which only the constants of its headers are here (their start-up functions: 0x2BC820 on).
+// Its functions, 0x142550-0x142E70, stand in audio_014.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

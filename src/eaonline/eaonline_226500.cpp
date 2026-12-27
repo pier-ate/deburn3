@@ -1,7 +1,6 @@
-// EA online SDK: the asynchronous host lookup list (.text 0x226500-0x226970, config/tu_split_eaonline.csv ea22):
-// a linked list of pending lookups (an Xbox user id or a host name), polled until the XDK has an answer.
-// Callers: 0x222390..0x222450 (list create / add / get result / destroy). Non-/GL C compiled as C++ with C linkage
-// (tools/srcsets.py; see src/eaonline/tagfield.cpp); the helpers with register parameters are `static` (ea3e).
+// EA online SDK: the asynchronous host lookup list: a linked list of pending lookups (an Xbox user id or a host name),
+// polled until the XDK has an answer. The address cache (eaonline_221e80.cpp) uses it.
+// C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/eaonline_226500.h"
 #include <string.h>   // strlen / memcpy: intrinsics under /O2
 
@@ -22,8 +21,7 @@ int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                          // 0x31AA8B
 
 // FUNCTION: 0x00226500 _EaDnsAdd
-// ea10e: the tail walk is a `for` over the link slot with an empty body; the same walk as a `while` drops the
-// loop-entry copy (33), a cursor + tail pair swaps EAX / ECX (6).
+// adds a lookup at the end of the list. The walk to the end must be a `for` with an empty body
 static EaDnsNodeT *EaDnsAdd(const char *pName, int iNameLen, EaDnsListT *pList, int iType)
 {
     EaDnsNodeT *pNode = (EaDnsNodeT *)DirtyMemAlloc(sizeof(EaDnsNodeT));
@@ -70,6 +68,8 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
 }
 
 // FUNCTION: 0x002265E0 _EaDnsStepUser
+// one step of a lookup by user id: first the user's session from Xbox Live, then a QoS probe of that Xbox. The player's own
+// id is answered at once. States: 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
 static void EaDnsStepUser(EaDnsNodeT *pNode)
 {
     if (pNode->iState == 0)
@@ -77,8 +77,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
         EaXuidT xuid;
 
         NetConnStatus('xuid', &xuid, 12);
-        // a flag local, not the condition itself: the game lays the lookup arm first and the matching-user arm
-        // after it (`je` out of line from the second compare; ea16e: every if / || / && / goto form gave 28)
+        // must be a local, not the condition itself
         int bSame = (pNode->xuid.uA == xuid.uA) && (pNode->xuid.uB == xuid.uB);
 
         if (!bSame)
@@ -127,6 +126,7 @@ static void EaDnsStepHost(EaDnsNodeT *pNode)
 }
 
 // FUNCTION: 0x00226740 _EaDnsPoll
+// lets all lookups go on; returns the first one that is done or has failed, else 0
 static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
 {
     EaDnsNodeT *pNode;
@@ -167,7 +167,6 @@ EaDnsListT *EaDnsCreate(void)
 
     if (pList == 0)
         return 0;
-    // the zeroing through a copy of the pointer (`xor ecx,ecx; mov edx,eax`) is memset (ea8e / ea16e)
     memset(pList, 0, sizeof(EaDnsListT));
     pList->iNextId = 1;
     return pList;

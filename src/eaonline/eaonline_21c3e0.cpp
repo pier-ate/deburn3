@@ -1,5 +1,5 @@
-// EA online SDK: small helpers at 0x21C3E0-0x21C5C0 (config/tu_split_eaonline.csv ea12; two of them are LobbyList's).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: small helpers: the time, the MD5 of a text, and two of LobbyList's.
+// C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/eaonline_21c3e0.h"
 #include "eaonline/lobbylist.h"
 #include "eaonline/cryptmd5.h"
@@ -72,7 +72,7 @@ static __inline const char *SkipComma(const char *pText)
     return pText;
 }
 
-// FUNCTION: 0x0021C440 _NetMd5Digest (k4s 9 -> MATCH: the parameter walks, the copy pStart keeps the text)
+// FUNCTION: 0x0021C440 _NetMd5Digest
 // MD5 of pText (iLen bytes, < 0 = strlen), of every memory range its "start:end," hex pairs name inside the window
 // [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final)
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)

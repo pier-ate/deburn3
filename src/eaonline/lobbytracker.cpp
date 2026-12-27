@@ -1,5 +1,5 @@
-// EA online SDK: LobbyTracker, stats/tracker table views (.text 0x21B830-0x21BEC0, config/tu_split_eaonline.csv ea10).
-// Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
+// EA online SDK: LobbyTracker, tables of statistics that the lobby server sends.
+// C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include <stdlib.h>   // atoi 0x243A41 (CRT); strncpy 0x243880 comes from string.h
 #include "eaonline/lobbytracker.h"
@@ -10,7 +10,7 @@ extern "C" {
 
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
-// LobbyApi* come from eaonline/lobbyapi.h (ea10e); LobbyTrackerT::pApi is untyped
+// LobbyApi* come from eaonline/lobbyapi.h; LobbyTrackerT::pApi is untyped
 void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView);     // 0x21BA90 (reply to the column request)
 
 // FUNCTION: 0x0021B830 _LobbyTrackerSetCells
@@ -27,13 +27,9 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
     }
 }
 
-// FUNCTION: 0x0021B860 _LobbyTrackerOnView (k1s 51 -> MATCH: a fifth value with a body of its own, not a label on the 'over' body. Earlier notes: only the switch compare tree differs: the game roots it at 'over' (0x6F766572, a 4-node tree 0 / 'over' / 'time' / 'uviw', 'over' sharing the -1 exit), ours roots at 'time' because VC drops a case whose body equals the default; tried: `case 'over': default:`, separate identical 'over' body; suspect: an if-chain or another default; everything after the switch is the same; best score 51.
-// ea18e: VC roots a 4-value tree at index 2 ('time'); the game's 'over' root is index 2 of FIVE values, so the
-// source had one more case with the -1 body below 'over' (dropped after the tree was built): `case 'busy':` on the
-// 'over' body gives the game's root and upper half, but then ours lays the main path, not the -1 default, right
-// after the `test eax,eax` leaf (jne default vs the game's je main): 69; default-first, main inside `case 0`, a
-// negative extra value, 7 distinct-but-equal 'over' bodies all 51-79; ea23e: all 120 orders of the five arms
-// (0, 'time', 'uviw', 'over', default, build/ea23e/gen_21B860.py): 51 or worse)
+// FUNCTION: 0x0021B860 _LobbyTrackerOnView
+// the server's reply to a request for a view. The switch must have its fifth value, with a body of its own (which value
+// the original had there is not known)
 void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
 {
     LobbyTrackerNameT *pCol;
@@ -174,8 +170,8 @@ void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pVi
     pView->iRowSize = 0;
 }
 
-// FUNCTION: 0x0021BBA0 _LobbyTrackerCreate (two parameters: the lobby api (stored at +0) and the column count;
-// the callers 0x1B9625 / 0x1BA58F push (api, 10). ea18e)
+// FUNCTION: 0x0021BBA0 _LobbyTrackerCreate
+// uCols = the number of columns (the callers 0x1B9625 / 0x1BA58F pass 10)
 LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
 {
     LobbyTrackerT *pView;
@@ -217,6 +213,7 @@ void LobbyTrackerFree(LobbyTrackerT *pView)
 }
 
 // FUNCTION: 0x0021BC50 _LobbyTrackerSetView
+// asks the server for the table pName ('sviw'), unless it is the one already here
 int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
 {
     char aRecord[0x20];
@@ -249,6 +246,7 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
 }
 
 // FUNCTION: 0x0021BD40 _LobbyTrackerSetColumn
+// asks for the numbers of the player pName ("" = the signed-in one) for column uCol ('sdta')
 int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *pName)
 {
     char aRecord[0x40];

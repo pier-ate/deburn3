@@ -1,5 +1,4 @@
-// online_r278: the game's source file of row 278 of config/xcu/header_profiles.csv. Part of statkeys.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Sending the result of an online game to the server's ranking.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,8 +22,6 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 278 of config/xcu/header_profiles.csv).
-
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
@@ -42,18 +39,12 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 #include "game/raceobj.h"
 #include "game/savegame.h"
 
-// 0xB4B10: submit the finished race's ranking record.
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 
 // FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ
-// esc576: MATCH (3 -> 0, permuter --gen mix) once the best lap is read from its field at each use instead of a
-// `float lap` local (the local held the RSURVDIST value out of EBX); the three-mode sums are written in address
-// order (the harness data check caught the game's load order). One CRASHEXTRA call after the mode-2/mode-4
-// if/else-if fixed the shared tail (33 -> 3).
-// i6p: the three counts of each sum are the `byLevel[3]` of m_medalsByKind's rows (they were separate ints here). In some
-// whole-program links the first sum is `add eax,ecx; add eax,edi` for the game's `add ecx,eax; add ecx,edi`: it comes
-// with the size of the link, not with one object, and no source form changed it (ltcgfull_i5: score 11).
-// k1: it follows the symbol pad (tools/padscan.py: 0 at 42 of 64 pads); 22 more forms, none better (a helper on the row pointer 32).
+// Collects the result of the finished game and the player's career into a record of named fields and submits it. Which
+// fields it has depends on the mode (g_fe_463B00): 0 and 1 races, 2 a crash event, 3 crash without a record, 4 a crash
+// event as a team of two.
 void C_vt_003ABE64::Func_B4B10()
 {
     char name[12];
@@ -112,7 +103,7 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DISC", 0);
     if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
         TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
-        // esc576: the best lap read from the field at each use (a `lap` local kept the RSURVDIST value out of EBX)
+        // the best lap; must be read from its field at each use, without a local
         if (*(float *)((char *)this + 0x40) != 3.40282347e+38f && *(float *)((char *)this + 0x40) != 0.0f) {
             TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(*(float *)((char *)this + 0x40) * 1000.0f));
             TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));

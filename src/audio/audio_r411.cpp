@@ -1,5 +1,4 @@
-// audio_r411. Part of audio_020.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The random order of the songs (ShuffleBytes).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,7 +41,7 @@
 #include "core/textbank.h"
 #include "race/playerflow.h"            // g_playerFlows (0x154A70)
 
-// The file's own constants, in the game's order (row 411 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krMusicFront  = 1.0f;                                       // the four levels CMusicStream::Init sets; no reader found in this file
 const float krMusicRear   = 0.83f;
 const float krMusicCentre = 0.0f;
@@ -55,6 +54,7 @@ extern const float krStreamBlockTime = (float)knMusicBlockSamples / 44.1f; // 0x
 inline float UnplacedConstants411(float r) { return r * krMusicFront + r * krMusicRear + r * krMusicCentre + r * krMusicSub; }
 
 // FUNCTION: 0x001556c0 ShuffleBytes
+// Puts the bytes (song numbers) in a random order.
 void ShuffleBytes(unsigned count, unsigned char *bytes)
 {
     for (unsigned i = 0; i < count; i++) {
