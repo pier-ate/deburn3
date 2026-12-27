@@ -89,7 +89,7 @@ struct SEaDobView
     SMenuBody      body[9];             // +0x04 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short count;               // +0xB8 (header)
     unsigned short columns;             // +0xBA
-    SEaDate       *date;                // +0xBC
+    SEaAccount    *account;               // +0xBC
     unsigned short minDay;              // +0xC0
     unsigned short maxDay;              // +0xC2
     unsigned short minYear;             // +0xC4
@@ -148,13 +148,13 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x101, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    s->date = (SEaDate *)&g_menuFlow.m_onlineCreateAccount.m_month;
-    s->date->email[0] = 0;
+    s->account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
+    s->account->parentEmail[0] = 0;
     s->count = 0;
     s->columns = 9;
     FillBody(&s->body[0], g_textBank->strings[0x3DB], (void *)s_monthIds, 0xc, 4, 0);
     s->minDay = 1;
-    s->maxDay = (unsigned short)s_daysOfMonth[s->date->month - 1];
+    s->maxDay = (unsigned short)s_daysOfMonth[s->account->month - 1];
     s->minYear = 1900;
     s->maxYear = 2004;
     FillRangeBody(&s->body[1], g_textBank->strings[0x3DC], &s->minDay);
@@ -164,36 +164,36 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     FillBody(&s->body[5], g_textBank->strings[0x3ED], (void *)s_languageIds, 0xa, 4, 0);
     FillBody(&s->body[6], g_textBank->strings[0x3C9], 0, 0, 0, 0);
     FillBody(&s->body[7], g_textBank->strings[0x3F8], 0, 0, 6, 0);
-    FillBody(&s->body[8], g_textBank->strings[0x3F9], 0, 0, 0, ((char *)s->date)[0xD5] == 0);
+    FillBody(&s->body[8], g_textBank->strings[0x3F9], 0, 0, 0, s->account->termsAccepted == 0);
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&s->count, 240.0f, &s->body[0]);
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)s->date->month - 1, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)s->account->month - 1, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)s->date->day, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)s->account->day, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, s->date->year, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, s->account->year, krItemTextCentreX[type]);
     }
     {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, (int)(((char *)s->date)[0xD4] == 0), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(3, (int)(s->account->male == 0), krItemTextCentreX[type]);
     }
     for (int i = 0; i < 11; i++) {
-        if (_stricmp((char *)s->date + 0xCC, s_countryCodes[i]) == 0) {
+        if (_stricmp(s->account->country, s_countryCodes[i]) == 0) {
             s->country = (char)i;
             break;
         }
     }
     for (int i = 0; i < 10; i++) {
-        if (_stricmp((char *)s->date + 0xCF, s_languageCodes[i]) == 0) {
+        if (_stricmp(s->account->language, s_languageCodes[i]) == 0) {
             s->language = (char)i;
             break;
         }
@@ -211,7 +211,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[7].type == 6) {
-            if (((char *)s->date)[0xD5] == 0)
+            if (s->account->termsAccepted == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(7, on, krItemTextCentreX[6]);
         }
@@ -229,7 +229,7 @@ struct SEaDobScreen
     char           m_00[4];
     SMenuBody      body[9];             // +0x04 the menu bodies (COption records)
     CFeListPos     list;                // +0xB8 cursor position and entry count (the menu header)
-    SEaDate       *date;                // +0xBC
+    SEaAccount    *account;               // +0xBC
     unsigned short minDay;              // +0xC0
     unsigned short maxDay;              // +0xC2
     unsigned short minYear;             // +0xC4
@@ -255,13 +255,13 @@ char *SkipBlockHeader(char *text);                      // 0x00104800
 static __forceinline void RefreshDobMenu(SEaDobScreen *s)
 {
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&s->list, 240.0f, &s->body[0]);
-    g_widgetMgr.m_vOptionsSelect.SetItemOn(0, (int)s->date->month - 1);
-    g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->date->day);
-    g_widgetMgr.m_vOptionsSelect.SetItemOn(2, s->date->year);
-    g_widgetMgr.m_vOptionsSelect.SetItemOn(3, (int)(((char *)s->date)[0xD4] == 0));
+    g_widgetMgr.m_vOptionsSelect.SetItemOn(0, (int)s->account->month - 1);
+    g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->account->day);
+    g_widgetMgr.m_vOptionsSelect.SetItemOn(2, s->account->year);
+    g_widgetMgr.m_vOptionsSelect.SetItemOn(3, (int)(s->account->male == 0));
     g_widgetMgr.m_vOptionsSelect.SetItemOn(4, (int)s->country);
     g_widgetMgr.m_vOptionsSelect.SetItemOn(5, (int)s->language);
-    g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
+    g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(7, s->account->termsAccepted);
 }
 
 static __forceinline void SetViewRows(CFeListPos *v, unsigned short pos, unsigned short count)
@@ -281,7 +281,7 @@ static __forceinline void RebuildDobMenu(SEaDobScreen *s)
     ((COption *)&s->body[5])->InitChoice(0x3ED, s_languageIds, 10, 0, 0);
     ((COption *)&s->body[6])->InitAction(0x3C9, 0, 0);
     ((SEaEntry *)&s->body[7])->Init(0x3F8, 0, 0);
-    ((COption *)&s->body[8])->InitAction(0x3F9, ((char *)s->date)[0xD5] == 0, 0);
+    ((COption *)&s->body[8])->InitAction(0x3F9, s->account->termsAccepted == 0, 0);
     SetViewRows(&s->list, 0, 9);
     RefreshDobMenu(s);
 }
@@ -291,22 +291,22 @@ static __forceinline void RebuildDobMenu(SEaDobScreen *s)
 // The record and the two strings must be locals of Update, not of this helper.
 static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &account, char *born, char *gender, bool withParent)
 {
-    SEaDate *d = s->date;
-    _snprintf(born, 9, "%4d%02d%02d", d->year, d->month, d->day);
-    if (((char *)s->date)[0xD4])
+    SEaAccount *a = s->account;
+    _snprintf(born, 9, "%4d%02d%02d", a->year, a->month, a->day);
+    if (s->account->male)
         *(unsigned short *)gender = 'M';                // the letter and its terminator in one store
     else
         *(unsigned short *)gender = 'F';
-    account.m_name = s->date->m_0c;
-    account.m_password = (const char *)s->date + 0x2C;
-    account.m_mail = (const char *)s->date + 0x4C;
-    account.m_parentMail = withParent ? s->date->email : 0;
+    account.m_name = s->account->name;
+    account.m_password = s->account->password;
+    account.m_mail = s->account->email;
+    account.m_parentMail = withParent ? s->account->parentEmail : 0;
     account.m_born = born;
     account.m_gender = gender;
-    account.m_from = (const char *)s->date + 0xCC;
-    account.m_lang = (const char *)s->date + 0xCF;
-    account.m_spamA = ((bool *)s->date)[0xD2];
-    account.m_spamB = ((bool *)s->date)[0xD3];
+    account.m_from = s->account->country;
+    account.m_lang = s->account->language;
+    account.m_spamA = s->account->spamA;
+    account.m_spamB = s->account->spamB;
     g_netSession.m_lobby.RegisterAccount(&account);
 }
 
@@ -348,7 +348,7 @@ void CB3CreateAccount2MenuPage::Update()
         if (g_game.input.MenuUp(0) && s->list.Prev()
             || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.PlayVertical();
-            unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_prompts + 0x10);
+            unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
             if (s->list.pos == 8 && s->body[8].m_disabled == 0 || s->list.pos == 6)
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
             else
@@ -413,40 +413,40 @@ void CB3CreateAccount2MenuPage::Update()
             switch (s->list.pos) {
             case 0:
                 if (g_game.input.MenuLeft(0))
-                    s->date->month--;
+                    s->account->month--;
                 else if (g_game.input.MenuRight(0))
-                    s->date->month++;
+                    s->account->month++;
                 ClampMonth();
-                g_widgetMgr.m_vOptionsSelect.SetItemOn(0, (int)s->date->month - 1);
+                g_widgetMgr.m_vOptionsSelect.SetItemOn(0, (int)s->account->month - 1);
                 ClampDay();
-                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->date->day);
+                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->account->day);
                 return;
             case 1:
                 if (g_game.input.MenuLeft(0))
-                    s->date->day--;
+                    s->account->day--;
                 else if (g_game.input.MenuRight(0))
-                    s->date->day++;
+                    s->account->day++;
                 ClampDay();
-                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->date->day);
+                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->account->day);
                 return;
             case 2:
                 if (g_game.input.MenuLeft(0)) {
-                    s->date->year--;
-                    if ((unsigned)s->date->year < (unsigned)s->minYear)
-                        s->date->year = s->maxYear;
+                    s->account->year--;
+                    if ((unsigned)s->account->year < (unsigned)s->minYear)
+                        s->account->year = s->maxYear;
                 } else if (g_game.input.MenuRight(0)) {
-                    s->date->year++;
-                    if ((unsigned)s->date->year > (unsigned)s->maxYear)
-                        s->date->year = s->minYear;
+                    s->account->year++;
+                    if ((unsigned)s->account->year > (unsigned)s->maxYear)
+                        s->account->year = s->minYear;
                 }
-                g_widgetMgr.m_vOptionsSelect.SetItemOn(2, s->date->year);
+                g_widgetMgr.m_vOptionsSelect.SetItemOn(2, s->account->year);
                 ClampDay();
-                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->date->day);
+                g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->account->day);
                 return;
             case 3:
                 if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
-                    ((bool *)s->date)[0xD4] = ((bool *)s->date)[0xD4] == 0;
-                if (((bool *)s->date)[0xD4])
+                    s->account->male = s->account->male == 0;
+                if (s->account->male)
                     g_widgetMgr.m_vOptionsSelect.SetItemOn(3, false);
                 else
                     g_widgetMgr.m_vOptionsSelect.SetItemOn(3, true);
@@ -459,7 +459,7 @@ void CB3CreateAccount2MenuPage::Update()
                     s->country = (s->country + 1) % 11;
                 }
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(4, (int)s->country);
-                strncpy((char *)s->date + 0xCC, s_countryCodes[s->country], 3);
+                strncpy(s->account->country, s_countryCodes[s->country], 3);
                 return;
             case 5:
                 if (g_game.input.MenuLeft(0)) {
@@ -469,12 +469,12 @@ void CB3CreateAccount2MenuPage::Update()
                     s->language = (s->language + 1) % 10;
                 }
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(5, (int)s->language);
-                strncpy((char *)s->date + 0xCF, s_languageCodes[s->language], 3);
+                strncpy(s->account->language, s_languageCodes[s->language], 3);
                 return;
             case 7:
-                ((bool *)s->date)[0xD5] = ((bool *)s->date)[0xD5] == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
-                g_widgetMgr.m_vOptionsSelect.SetItemEnabled(8, ((bool *)s->date)[0xD5]);
+                s->account->termsAccepted = s->account->termsAccepted == 0;
+                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(7, s->account->termsAccepted);
+                g_widgetMgr.m_vOptionsSelect.SetItemEnabled(8, s->account->termsAccepted);
                 return;
             }
         }
@@ -589,7 +589,7 @@ void CB3CreateAccount2MenuPage::Update()
         if (g_game.input.MenuUp(0) && s->list.Prev()
             || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.PlayVertical();
-            unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_prompts + 0x10);
+            unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
             if (s->list.pos == 1 && s->body[1].m_disabled == 0)
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
             else
@@ -635,7 +635,7 @@ void CB3CreateAccount2MenuPage::Update()
                 g_widgetMgr.m_vSelect.Release();
             w.Show(true, 0);
             w.SetAllowableCharacters(0x281);
-            w.SetTextUtf8(s->date->email, false);
+            w.SetTextUtf8(s->account->parentEmail, false);
             return;
         }
         return;
@@ -728,7 +728,7 @@ void CB3CreateAccount2MenuPage::Release()
 // Wraps the entered day into the shown month (a leap February has one day more).
 void CB3CreateAccount2MenuPage::ClampDay()
 {
-    SEaDate *date = m_date;
+    SEaAccount *date = m_account;
     int year = date->year;
     if (year % 400 == 0 || (year % 100 != 0 && year % 4 == 0)) {
         if (date->month - 1 == 1) {
@@ -745,7 +745,7 @@ void CB3CreateAccount2MenuPage::ClampDay()
         date->day = m_maxDay;
         return;
     }
-    if (m_date->day > s_daysOfMonth[m_date->month - 1])
+    if (m_account->day > s_daysOfMonth[m_account->month - 1])
         date->day = m_minDay;
 }
 
@@ -753,11 +753,11 @@ void CB3CreateAccount2MenuPage::ClampDay()
 // Wraps the entered month into 1-12 and loads the month's length.
 void CB3CreateAccount2MenuPage::ClampMonth()
 {
-    if (m_date->month < 1)
-        m_date->month = 12;
-    if (m_date->month > 12)
-        m_date->month = 1;
-    m_maxDay = s_daysOfMonth[m_date->month - 1];
+    if (m_account->month < 1)
+        m_account->month = 12;
+    if (m_account->month > 12)
+        m_account->month = 1;
+    m_maxDay = s_daysOfMonth[m_account->month - 1];
 }
 
 // FUNCTION: 0x00090bc0
@@ -814,23 +814,23 @@ void CB3CreateAccount2MenuPage::OnKeyboardDone()
         return;
     if (m_phase != 0)
         goto valid;
-    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), m_date->email, 0x40);
-    WStrNCpy(m_typed, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 0x40);
+    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, m_account->parentEmail, 0x40);
+    WStrNCpy(m_typed, g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
     {
         // SetItemOn(0, false), written out
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(0, false, krItemTextCentreX[type]);
     }
-    if (strlen(m_date->email) < 6) {
+    if (strlen(m_account->parentEmail) < 6) {
         m_state = 3;
         m_dd = 3;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D8]);
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, IsEmailValid());      // CheckEmail, written out
         return;
-    } else if (strchr(m_date->email, '.') && strchr(m_date->email, '@')) {
-        if (m_date->email[strlen(m_date->email) - 1] != '.' && m_date->email[strlen(m_date->email) - 1] != '@') {
+    } else if (strchr(m_account->parentEmail, '.') && strchr(m_account->parentEmail, '@')) {
+        if (m_account->parentEmail[strlen(m_account->parentEmail) - 1] != '.' && m_account->parentEmail[strlen(m_account->parentEmail) - 1] != '@') {
         valid:
             m_state = 6;
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
@@ -861,7 +861,7 @@ void CB3CreateAccount2MenuPage::FinishEmail()
     if (m_state == 1) {
         m_state = 6;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = false;
+        g_widgetMgr.m_onScreenKeyboard.m_masked = false;
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, IsEmailValid());
     }
 }
@@ -877,11 +877,11 @@ void CB3CreateAccount2MenuPage::CheckEmail()
 // At least six characters, containing a '.' and an '@', and ending in neither.
 bool CB3CreateAccount2MenuPage::IsEmailValid()
 {
-    if (strlen(m_date->email) >= 6) {
-        if (strchr(m_date->email, '.')) {
-            if (strchr(m_date->email, '@')) {
-                if (m_date->email[strlen(m_date->email) - 1] != '.') {
-                    if (m_date->email[strlen(m_date->email) - 1] != '@')
+    if (strlen(m_account->parentEmail) >= 6) {
+        if (strchr(m_account->parentEmail, '.')) {
+            if (strchr(m_account->parentEmail, '@')) {
+                if (m_account->parentEmail[strlen(m_account->parentEmail) - 1] != '.') {
+                    if (m_account->parentEmail[strlen(m_account->parentEmail) - 1] != '@')
                         return true;
                 }
             }

@@ -372,8 +372,8 @@ void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
     CB3PromptsComponent *pr = &g_widgetMgr.m_prompts;
     // ONLY-MATCHING: all arms are equal, the tests mean nothing.
     unsigned __int64 flags = cur > (unsigned short)shown
-        ? (cur ? pr->Raw<unsigned __int64>(0x10) | 4 : pr->Raw<unsigned __int64>(0x10) | 4)
-        : (cur ? pr->Raw<unsigned __int64>(0x10) | 4 : pr->Raw<unsigned __int64>(0x10) | 4);
+        ? (cur ? pr->m_prompts | 4 : pr->m_prompts | 4)
+        : (cur ? pr->m_prompts | 4 : pr->m_prompts | 4);
     m_labels[m_playerPos.pos].colour = g_feFade.colour;
     if (pr->m_active) {
         CFeWidget *w = pr;
@@ -443,7 +443,7 @@ done:
 // friend, write a message, mute, ...; the player's own row has another first item); back returns to the list of players.
 void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
 {
-    unsigned __int64 hintFlags = g_widgetMgr.m_prompts.Raw<unsigned __int64>(0x10);
+    unsigned __int64 hintFlags = g_widgetMgr.m_prompts.m_prompts;
     if (m_items[m_list.pos].disabled)
         hintFlags &= ~4ULL;
     else
@@ -525,7 +525,7 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
     char chat[0x80];
     char text[200];
     if (m_state == STATE_CHAT) {
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, chat, 0x80);
             g_netSession.m_lobby.SendChat(chat);
@@ -534,7 +534,7 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
         }
     } else if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
             UnicodeToUtf8(name, text, 200);
             m_state = STATE_MAIL_SENT;
@@ -853,9 +853,9 @@ void CloseEntryWidgets()
         g_widgetMgr.m_table.Release();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_scrollBar.m_active)

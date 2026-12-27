@@ -99,9 +99,9 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, view, krBrowseScrollSpanY);
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     m_state = 2;
-    g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = true;
-    if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
-        g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_buddyDisplay.Raw<int>(0xE74), g_widgetMgr.m_buddyDisplay.m_layer + 1);
+    g_widgetMgr.m_buddyDisplay.m_inputEnabled = true;
+    if (g_widgetMgr.m_buddyDisplay.m_cursorBar == 0)
+        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
     g_widgetMgr.m_buddyDisplay.PlaceCursorBar();
     m_nameFound = false;
     m_answer = false;
@@ -121,10 +121,10 @@ bool CB3OnlineBuddiesMenuPage::Activate()
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
         g_buddyClient.Connect(g_netSession.m_lobby.m_sessionKey, "", (int)host, port);
-        g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = false;
-        if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C));
-            g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+        g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
+        if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+            g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
         }
     }
     return true;
@@ -372,16 +372,16 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
 {
     switch (m_state) {
     case 9: {
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
             char *buddy = (char *)this + 4;
             UnicodeToUtf8(name, buddy, 0x10);
             if (_stricmp(buddy, (const char *)&g_netSession + 0x9704) == 0) {
                 m_state = 10;
-                g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = false;
-                if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C)) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C));
-                    g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+                g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
+                if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+                    g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
                 }
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 if (g_widgetMgr.m_messageBox.m_active)
@@ -389,10 +389,10 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
                 FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
             } else {
                 m_state = 10;
-                g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = false;
-                if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C)) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C));
-                    g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
+                g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
+                if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_buddyDisplay.m_layer + 1, g_widgetMgr.m_buddyDisplay.m_cursorBar);
+                    g_widgetMgr.m_buddyDisplay.m_cursorBar = 0;
                 }
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 m_nameFound = false;
@@ -410,10 +410,10 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
     }
     case 7: {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        if (WStrLen(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4)) > 0) {
+        if (WStrLen(g_widgetMgr.m_onScreenKeyboard.m_text) > 0) {
             char text[200];
             m_state = 8;
-            UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), text, 200);
+            UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, text, 200);
             g_buddyClient.m_sendDone = SentMailCallback;
             g_buddyClient.m_sendUser = this;
             int error = BuddyTranslateError(
@@ -433,7 +433,7 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
         break;
     }
     case 6:
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), (char *)&m_messageText, 0xC8);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, (char *)&m_messageText, 0xC8);
         m_state = 5;
         break;
     }
@@ -467,7 +467,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
         if (entry)
             BuddyRosterIsMuted(entry);
-        unsigned __int64 flags = g_widgetMgr.m_prompts.Raw<unsigned __int64>(0x10);
+        unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
         flags |= 4;
         if (g_widgetMgr.m_prompts.m_active) {
             CFeWidget *widget = &g_widgetMgr.m_prompts;
@@ -508,7 +508,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             if (p)
                 pressed = p->menu.rep[21].pressed != 0;
             if (pressed) {
-                unsigned __int64 flags = g_widgetMgr.m_prompts.Raw<unsigned __int64>(0x10);
+                unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
                 flags &= ~0x300000000ULL;       // bits 32/33: online / appear-offline hints
                 g_sfx.PlaySelect();
                 if (g_buddyClient.m_state == BUDDYSTATE_6) {
@@ -543,7 +543,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                 m_state = 9;
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
                 g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x280);
-                g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 0x10;
+                g_widgetMgr.m_onScreenKeyboard.m_maxLength = 0x10;
                 return;
             }
         }
@@ -1487,7 +1487,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             panel.Show(true, 0);
             panel.m_allowedTextId = 0xC43;
             panel.SetupKeys(panel.m_shift ^ panel.m_capsLock, panel.m_symbols, panel.m_accents);
-            panel.Raw<int>(0x320C) = 0x11;
+            panel.m_maxLength = 0x11;
             panel.SetText(g_textBank->strings[0x9AA], true);
             return true;
         }
@@ -1523,9 +1523,9 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     m_state = 2;
     if (!g_widgetMgr.m_buddyDisplay.m_active)
         g_widgetMgr.m_buddyDisplay.Prepare((int)m_buf158);
-    g_widgetMgr.m_buddyDisplay.Raw<bool>(0xE84) = true;
-    if (g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
-        g_widgetMgr.m_buddyDisplay.Raw<struct CFeSpriteDef *>(0xE7C) = g_feFade.m_texDict.Alloc(g_widgetMgr.m_buddyDisplay.Raw<int>(0xE74), g_widgetMgr.m_buddyDisplay.m_layer + 1);
+    g_widgetMgr.m_buddyDisplay.m_inputEnabled = true;
+    if (g_widgetMgr.m_buddyDisplay.m_cursorBar == 0)
+        g_widgetMgr.m_buddyDisplay.m_cursorBar = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_buddyDisplay.m_root, g_widgetMgr.m_buddyDisplay.m_layer + 1);
     g_widgetMgr.m_buddyDisplay.PlaceCursorBar();
     if (g_widgetMgr.m_scrollVSelect.m_active)
         g_widgetMgr.m_scrollVSelect.DoRelease();

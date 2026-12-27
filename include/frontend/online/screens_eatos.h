@@ -11,18 +11,24 @@
 #define g_termsBuffer IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
 #define g_termsRequest IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
 
-// The date being entered (the screen's +0xBC points at it).
-struct SEaDate
+// The account being created: the two forms below fill it in. It is the part of the menu flow's
+// CB3OnlineCreateAccountState (frontend/menuflow.h) from m_month on.
+struct SEaAccount
 {
-    unsigned month;                     // +0x00 1-12
+    unsigned month;                     // +0x00 the date of birth, 1-12
     unsigned day;                       // +0x04
     int      year;                      // +0x08
-    char     m_0c[0x8c - 0x0c];
-    char     email[0x40];               // +0x8C the entered e-mail address
+    char     name[0x20];                // +0x0C
+    char     password[0x20];            // +0x2C
+    char     email[0x40];               // +0x4C
+    char     parentEmail[0x40];         // +0x8C asked for when the player is a child
+    char     country[3];                // +0xCC e.g. "us"
+    char     language[3];               // +0xCF e.g. "en"
+    bool     spamA;                     // +0xD2 the two "may we write to you" answers
+    bool     spamB;                     // +0xD3
+    bool     male;                      // +0xD4
+    bool     termsAccepted;             // +0xD5
 };
-
-
-// Days per month.
 
 // An entry of the screen's input list (0x14 bytes).
 struct SEaEntry
@@ -53,7 +59,7 @@ public:
     char      m_pad04[0xb8 - 0x04];
     unsigned short m_phase;             // +0xB8
     char      m_padba[2];
-    SEaDate  *m_date;                   // +0xBC
+    SEaAccount *m_account;              // +0xBC
     unsigned short m_minDay;            // +0xC0
     unsigned short m_maxDay;            // +0xC2 days in the shown month
     char      m_pad0c4[0xd0 - 0xc4];
@@ -65,15 +71,6 @@ public:
     char      m_padde[0xe8 - 0xde];     // (up to the next screen of g_screenMgr)
 };
 
-
-// The account being created (the second screen's +0xC4 points at it).
-struct SEaAccount
-{
-    char m_00[0x0c];
-    char name[0x20];                    // +0x0C
-    char password[0x20];                // +0x2C
-    char email[0x40];                   // +0x4C
-};
 
 class CB3CreateAccount1MenuPage : public CScreen
 {

@@ -236,10 +236,10 @@ moved:
     {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         if (!m_options[list->pos].m_disabled && list->pos != ROW_REGION) {
-            unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 4;
+            unsigned __int64 flags = w.m_prompts | 4;
             w.SetPrompts(flags, 3);
         } else {
-            unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~4ULL;
+            unsigned __int64 flags = w.m_prompts & ~4ULL;
             w.SetPrompts(flags, 3);
         }
         g_sfx.PlayVertical();

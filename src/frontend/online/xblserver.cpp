@@ -129,12 +129,12 @@ bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);

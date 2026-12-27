@@ -490,7 +490,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     char gender[2];
     char born[9];
     char name[0x10];
-    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), name, 0x10);
+    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, name, 0x10);
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
         m_state = 3;

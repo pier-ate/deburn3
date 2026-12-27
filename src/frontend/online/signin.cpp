@@ -419,12 +419,12 @@ void OnlineEnterWait()
         g_widgetMgr.m_messageBox.DoRelease();
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[0x12];
@@ -439,12 +439,12 @@ void OnlineEnterWait()
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     // Must be stored and then called through the member, no local.
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_signInWaitPanelPivot, &kPanelSize, 0x1b, 0);
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x12], false, false, 80.0f);
     if (g_widgetMgr.m_heading.m_active)
@@ -618,12 +618,12 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_widgetMgr.m_heading.SetText(0xE, title);
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     const unsigned short *text = view->m_promptText;
     int texture = g_feFade.m_texDict.m_textureId;
@@ -635,13 +635,13 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_feTextBoxParams.size = krErrorTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
                                                                        g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
+    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kErrorPanelAnchor, &g_passcodePanelPivot, &kErrorPanelSize, 0x1b, 0);
     if (g_widgetMgr.m_passCode.m_active) {
         g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);

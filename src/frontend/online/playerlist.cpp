@@ -276,9 +276,9 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_messageBox.m_active)
@@ -340,9 +340,9 @@ static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int va
 // The menu widget's backing panel, made on first use. The layer must be an argument.
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
-    if (!g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60))
-        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xa8), layer);
-    return g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    if (!g_widgetMgr.m_vSelect.m_panel)
+        g_widgetMgr.m_vSelect.m_panel = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
+    return (CFeSpriteSetup *)g_widgetMgr.m_vSelect.m_panel;
 }
 
 // FUNCTION: 0x000abe10 ?BuildMenu@CB3OnlinePlayersMenuPage@@
@@ -358,9 +358,9 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_messageBox.m_active)
@@ -400,10 +400,10 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
     if (!bar.m_active) {
         bar.m_active = true;
         bar.m_0B = false;
-        bar.Raw<CFeListPos *>(0x0C) = &m_nameList;
-        bar.Raw<int>(0x18) = -1;
-        bar.Raw<int>(0x1C) = 1;
-        bar.Raw<void *>(0x10) = g_widgetMgr.m_table.m_text;
+        bar.m_list = &m_nameList;
+        bar.m_shown = -1;
+        bar.m_firstCell = 1;
+        bar.m_table = g_widgetMgr.m_table.m_text;
     }
     bool kicked = g_buddyClient.m_kicked;
     g_buddyClient.m_kicked = false;
@@ -920,7 +920,7 @@ void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {
     if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
             char text[200];
             UnicodeToUtf8(name, text, 200);

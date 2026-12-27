@@ -177,7 +177,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[4].type == 6) {
-            if (((char *)s->account)[0xD2] == 0)
+            if (s->account->spamA == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(4, on, krItemTextCentreX[6]);
         }
@@ -185,7 +185,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[5].type == 6) {
-            if (((char *)s->account)[0xD3] == 0)
+            if (s->account->spamB == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(5, on, krItemTextCentreX[6]);
         }
@@ -218,11 +218,11 @@ void CB3CreateAccount1MenuPage::Update()
         if (g_game.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
             || g_game.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
             g_sfx.PlayVertical();
-            if (s->count == 6 && ((char *)s)[0xAA] == 0) {
-                unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_prompts + 0x10);
+            if (s->count == 6 && s->body[6].m_disabled == 0) {
+                unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
             } else {
-                unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_prompts + 0x10);
+                unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
                 g_widgetMgr.m_prompts.SetPrompts(*d & ~4ULL, 3);
             }
             return;
@@ -246,7 +246,7 @@ void CB3CreateAccount1MenuPage::Update()
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0xC43);
-                g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = true;
+                g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->account->password, false);
                 w.m_maxLength = 0x11;
                 return;
@@ -256,7 +256,7 @@ void CB3CreateAccount1MenuPage::Update()
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0xC43);
-                g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = true;
+                g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->confirm, false);
                 w.m_maxLength = 0x11;
                 return;
@@ -269,12 +269,12 @@ void CB3CreateAccount1MenuPage::Update()
                 w.SetTextUtf8(s->account->email, false);
                 return;
             case 4:
-                ((bool *)s->account)[0xD2] = ((bool *)s->account)[0xD2] == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(4, ((bool *)s->account)[0xD2]);
+                s->account->spamA = s->account->spamA == 0;
+                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(4, s->account->spamA);
                 return;
             case 5:
-                ((bool *)s->account)[0xD3] = ((bool *)s->account)[0xD3] == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(5, ((bool *)s->account)[0xD3]);
+                s->account->spamB = s->account->spamB == 0;
+                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(5, s->account->spamB);
                 return;
             }
             return;
@@ -427,8 +427,8 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         return;
     switch (s->count) {
     case 0:
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), s->account->name, 0x20);
-        WStrNCpy(s->text[0], g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->name, 0x20);
+        WStrNCpy(s->text[0], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
         if (strlen(s->account->name) <= 16 && strlen(s->account->name) >= 4) {
             if (s->account->name[0] < '0' || s->account->name[0] > '9')
@@ -442,7 +442,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
             return;
         }
     case 1: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), s->account->password, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->password, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->account->password); i++)
             s->text[1][i] = '*';
@@ -450,9 +450,9 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(1, false, krItemTextCentreX[type]);
-        g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = false;
+        g_widgetMgr.m_onScreenKeyboard.m_masked = false;
         if (strlen(s->account->password) <= 16 && strlen(s->account->password) >= 4) {
-            g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = false;
+            g_widgetMgr.m_onScreenKeyboard.m_masked = false;
             if (strlen(s->account->password) == 0)
                 goto ok;
             if (strlen(s->confirm) == 0)
@@ -468,7 +468,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         return;
     }
     case 2: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), s->confirm, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->confirm, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->confirm); i++)
             s->text[2][i] = '*';
@@ -477,7 +477,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(2, false, krItemTextCentreX[type]);
         if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
-            g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = false;
+            g_widgetMgr.m_onScreenKeyboard.m_masked = false;
             if (strlen(s->account->password) == 0)
                 goto ok;
             if (strlen(s->confirm) == 0)
@@ -493,8 +493,8 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         return;
     }
     case 3: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), s->account->email, 0x40);
-        WStrNCpy(s->text[3], g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 0x40);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->email, 0x40);
+        WStrNCpy(s->text[3], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(3, false);
         if (strlen(s->account->email) < 6) {
             BadEntry(s, 0x3D8);
@@ -527,7 +527,7 @@ void CB3CreateAccount1MenuPage::FinishForm()
     if (m_state == 1) {
         m_state = 0;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        g_widgetMgr.m_onScreenKeyboard.Raw<bool>(0x1C) = false;
+        g_widgetMgr.m_onScreenKeyboard.m_masked = false;
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());
     }
 }

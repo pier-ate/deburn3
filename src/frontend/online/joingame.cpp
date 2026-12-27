@@ -141,7 +141,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
                                       &kPanelSize, (int)g_textBank->strings[0x1BC / 4], krMessageTextHeight, true,
                                       krTextSpan, 0x67, 0);
 
-    RawAt<char>(&g_netSession, 0x9A56) = 0;
+    g_netSession.m_becameOwner = false;
     if (hostName) {
         m_hostGameId = value;
         m_state = STATE_MOVING_TO_ROOM;
@@ -239,19 +239,19 @@ void CB3OnlineJoinGamePage::ShowLobbyError(int code)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
@@ -419,10 +419,10 @@ static __forceinline void ListCaption(CB3TextComponent *w, const CVec2 *textPos,
     w->m_active = true;
     w->m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
-    *(CFeSpriteDef **)((char *)w + 0x30) = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
-    ListCaptionText(*(CFeSpriteDef **)((char *)w + 0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+    w->m_text = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
+    ListCaptionText(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
                     &g_feFade.colour, g_graphicsManager.m_font);
-    *(void **)((char *)w + 0x34) = 0;
+    w->m_panel = 0;
 }
 static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
@@ -431,7 +431,7 @@ static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const
     int root = g_feFade.m_texDict.m_textureId;
     ListCaption(w, textPos, textPivot, text, height);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
-    *(CFeSpriteSetup **)((char *)w + 0x34) = panel;
+    w->m_panel = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
 
@@ -451,9 +451,9 @@ bool CB3OnlineJoinGamePage::UpdateList()
                 g_widgetMgr.m_table.DoRelease();
             if (g_widgetMgr.m_tableSelect.m_active) {
                 g_widgetMgr.m_tableSelect.m_active = false;
-                if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-                    g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-                    g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+                if (g_widgetMgr.m_tableSelect.m_bar) {
+                    g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+                    g_widgetMgr.m_tableSelect.m_bar = 0;
                 }
             }
             if (g_widgetMgr.m_scrollBar.m_active)
@@ -498,11 +498,11 @@ bool CB3OnlineJoinGamePage::UpdateList()
         CVec2 anchor(krListX, krGameListAnchorYInPixels);
         g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &m_table, false);
         g_widgetMgr.m_tableSelect.m_active = true;
-        *((char *)&g_widgetMgr.m_tableSelect + 0xB) = 0;
-        *(int *)((char *)&g_widgetMgr.m_tableSelect + 0xC) = (int)&m_cursor;
-        *(int *)((char *)&g_widgetMgr.m_tableSelect + 0x18) = -1;
-        *(int *)((char *)&g_widgetMgr.m_tableSelect + 0x1C) = 1;
-        *(void **)((char *)&g_widgetMgr.m_tableSelect + 0x10) = *(void **)((char *)&g_widgetMgr.m_table + 0xC);
+        g_widgetMgr.m_tableSelect.m_0B = false;
+        g_widgetMgr.m_tableSelect.m_list = &m_cursor;
+        g_widgetMgr.m_tableSelect.m_shown = -1;
+        g_widgetMgr.m_tableSelect.m_firstCell = 1;
+        g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
         g_widgetMgr.m_table.FitToText();
         g_widgetMgr.m_scrollBar.Init(&kScrollBarOriginPixels, &kScrollBarPivot, &m_scroll, krSessionScrollTrackFullHeight);
     }
@@ -829,7 +829,7 @@ void CB3OnlineJoinGamePage::Update()
         case 1:
             goto lobbyError;
         case 2:
-            if (RawAt<char>(&g_netSession, 5) && g_netSession.FindFreeSlot() > -1) {
+            if (g_netSession.m_playersFinal && g_netSession.FindFreeSlot() > -1) {
                 g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_result = 1;
                 g_feFade.m_startFlag = false;
@@ -938,13 +938,13 @@ void CB3OnlineJoinGamePage::Update()
             int root = g_feFade.m_texDict.m_textureId;
             BrowseTextBoxParams();
             // Must be stored and used through the member.
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krTextSpan, &kMessagePosition,
+            g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.m_text->SetupTextBox(krTextSpan, &kMessagePosition,
                                                                          &kMessagePivot, &g_feFade, boxText,
                                                                          &g_feTextBoxParams, 0x67, 0);
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+            g_widgetMgr.m_text.m_panel = 0;
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-            g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+            g_widgetMgr.m_text.m_panel = panel;
             panel->SetupPanelEx(&kPanelAnchor, &g_feJoinPivot, &kPanelSize, 0x1B, 0);
             BrowseSfx141440();
         }
@@ -1217,10 +1217,10 @@ void CB3OnlineJoinGamePage::JoinWithPassword()
 {
     if (m_state == STATE_PASSWORD) {
         int length = 0;
-        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length > 0) {
-            UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), m_password, 0x20);
+            UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, m_password, 0x20);
             if (JoinEntry(m_cursor.pos)) {
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 m_state = STATE_JOINING;

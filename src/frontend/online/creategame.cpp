@@ -393,8 +393,8 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     }
 }
 
-// The keyboard widget's typed text (m_onScreenKeyboard + 0x30D4 = 0x553F44). It must be read again at every use.
-#define KBD_TEXT (g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4))
+// The keyboard widget's typed text. It must be read again at every use.
+#define KBD_TEXT (g_widgetMgr.m_onScreenKeyboard.m_text)
 
 // FUNCTION: 0x000989f0 ?OnKeyboardDone@CB3OnlineGameCreateOptionsPage@@QAEXXZ
 // Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1

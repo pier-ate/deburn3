@@ -340,19 +340,19 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         pos = view->pos - 1;            // must be read again, not `pos--`
     view->pos = pos;
     if (g_widgetMgr.m_tableSelect.m_active) {
-        void *block = g_widgetMgr.m_tableSelect.Raw<void *>(0x14);
+        void *block = g_widgetMgr.m_tableSelect.m_bar;
         g_widgetMgr.m_tableSelect.m_active = false;
         if (block) {
             g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, block);
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
-    g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C) = view;
-    g_widgetMgr.m_tableSelect.Raw<void *>(0x10) = RawAt<void *>(&g_widgetMgr.m_table, 0xC);
+    g_widgetMgr.m_tableSelect.m_list = view;
+    g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
     g_widgetMgr.m_tableSelect.m_active = true;
     g_widgetMgr.m_tableSelect.m_0B = false;
-    g_widgetMgr.m_tableSelect.Raw<int>(0x18) = -1;
-    g_widgetMgr.m_tableSelect.Raw<int>(0x1C) = 2;
+    g_widgetMgr.m_tableSelect.m_shown = -1;
+    g_widgetMgr.m_tableSelect.m_firstCell = 2;
     return true;
 }
 
@@ -470,9 +470,9 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
         g_widgetMgr.m_messageBox.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_vSelect.m_active)
@@ -528,9 +528,9 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
         g_widgetMgr.m_messageBox.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_vSelect.m_active)

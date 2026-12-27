@@ -693,7 +693,8 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         g_widgetMgr.m_text.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(&m_options[ROW_MODE], *sel)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
+        unsigned __int64 flags = w.m_prompts & ~0x10ULL;
+        w.SetPrompts(flags, 3);
         int textId = (*sel == MODE_RACE || *sel == MODE_ROAD_RAGE) ? 0x2d0 : 0x2cf;     // "requires a maximum of 6 (2) players"
         // ShowTextPanel (frontend/textpanel.h) written out, as the compiler would not inline it here. The texture id
         // must be read twice: `root` for the panel, `texture` for the text.
@@ -710,17 +711,18 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.m_text->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+            g_widgetMgr.m_text.m_panel = 0;
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
-        g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+        g_widgetMgr.m_text.m_panel = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
+    unsigned __int64 flags = w.m_prompts | 0x10;
+    w.SetPrompts(flags, 3);
 }
 CgsID PickRandomTrackB();
 
@@ -809,7 +811,8 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         g_widgetMgr.m_text.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(&m_options[ROW_MODE], *sel)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.SetPrompts(flags, 3);
+        unsigned __int64 flags = w.m_prompts & ~0x10ULL;
+        w.SetPrompts(flags, 3);
         int textId = (*sel == MODE_RACE || *sel == MODE_ROAD_RAGE) ? 0x2d0 : 0x2cf;     // "requires a maximum of 6 (2) players"
         // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
@@ -825,17 +828,18 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
+            g_widgetMgr.m_text.m_text->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+            g_widgetMgr.m_text.m_panel = 0;
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
-        g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+        g_widgetMgr.m_text.m_panel = panel;
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
+    unsigned __int64 flags = w.m_prompts | 0x10;
+    w.SetPrompts(flags, 3);
 }
 
 // FUNCTION: 0x0009ac40
@@ -1052,13 +1056,15 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
         g_widgetMgr.m_vOptionsSelect.SetItem(4, m_carClass, krItemTextCentreX[type]);
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
         w.Prepare(flags & ~0x10ULL, 3);
     } else {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
@@ -1159,13 +1165,15 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
     }
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
         w.Prepare(flags & ~0x10ULL, 3);
     } else {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
@@ -1233,13 +1241,15 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
         g_widgetMgr.m_vOptionsSelect.SetItem(3, m_carClass, krItemTextCentreX[type]);
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
         w.Prepare(flags & ~0x10ULL, 3);
     } else {
-        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
+        unsigned __int64 flags = w.m_prompts;
+        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
