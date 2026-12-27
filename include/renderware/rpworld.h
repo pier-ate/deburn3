@@ -12,9 +12,10 @@
 
 #define rwID_LIGHTMODULE 0x0012
 
-typedef struct RwRGBAReal {
-    RwReal red, green, blue, alpha;
-} RwRGBAReal;
+/* RwObject.type of the world plugin's objects; a world sector begins with -1, so its first byte reads 0xFF */
+#define rpATOMIC   1
+#define rpWORLD    7
+#define rpGEOMETRY 8
 
 /* ---- lights (world/balight.c) ------------------------------------------------------------------------------------- */
 
@@ -28,6 +29,17 @@ typedef struct RpLight {
     RwUInt16   lightFrame;              /* +0x3C */
     RwUInt16   pad;                     /* +0x3E */
 } RpLight;                              /* 0x40 */
+
+/* the subtype: up to rpLIGHTAMBIENT the whole world's, the others have a place */
+#define rpLIGHTDIRECTIONAL 0x01
+#define rpLIGHTAMBIENT     0x02
+#define rpLIGHTPOINT       0x80
+#define rpLIGHTSPOT        0x81
+#define rpLIGHTSPOTSOFT    0x82
+
+/* flags: what the light shines on */
+#define rpLIGHTLIGHTATOMICS 0x01
+#define rpLIGHTLIGHTWORLD   0x02
 
 /* ---- materials (world/bamateri.c, bamatlst.c) --------------------------------------------------------------------- */
 
@@ -94,7 +106,75 @@ typedef struct RpGeometry {
     RpMorphTarget *morphTarget;                     /* +0x5C, the vertices and all else stand behind it in the same block */
 } RpGeometry;                                       /* 0x60 */
 
+/* what a geometry has; a world has the same flags for its sectors */
+#define rpGEOMETRYTRISTRIP              0x00000001
+#define rpGEOMETRYPOSITIONS             0x00000002
+#define rpGEOMETRYTEXTURED              0x00000004
+#define rpGEOMETRYPRELIT                0x00000008
+#define rpGEOMETRYNORMALS               0x00000010
+#define rpGEOMETRYLIGHT                 0x00000020
+#define rpGEOMETRYMODULATEMATERIALCOLOR 0x00000040
+#define rpGEOMETRYTEXTURED2             0x00000080  /* more than one set of texture coordinates */
+#define rpGEOMETRYNATIVE                0x01000000  /* only the platform's data in repEntry */
+#define rpGEOMETRYNATIVEINSTANCE        0x02000000
+
+/* what has changed (lockedSinceLastInst) */
+#define rpGEOMETRYLOCKPOLYGONS  0x0001
+#define rpGEOMETRYLOCKVERTICES  0x0002
+#define rpGEOMETRYLOCKNORMALS   0x0004
+#define rpGEOMETRYLOCKPRELIGHT  0x0008
+#define rpGEOMETRYLOCKTEXCOORDS1 0x0010             /* the first set; the others follow bit by bit */
+#define rpGEOMETRYLOCKTEXCOORDSALL 0x0FF0
 #define rpGEOMETRYLOCKALL 0x0FFF
+
+typedef RwUInt16 RxVertexIndex;
+
+/* the polygons of one material */
+typedef struct RpMesh {
+    RxVertexIndex *indices;
+    RwUInt32       numIndices;
+    RpMaterial    *material;
+} RpMesh;
+
+struct RpMeshHeader {
+    RwUInt32 flags;                                 /* rpMESHHEADERTRISTRIP or 0: a list of triangles */
+    RwUInt16 numMeshes;                             /* +0x04 */
+    RwUInt16 serialNum;                             /* +0x06 */
+    RwUInt32 totalIndicesInMesh;
+    RwUInt32 firstMeshOffset;                       /* +0x0C, the RpMesh follow */
+};                                                  /* 0x10 */
+
+#define rpMESHHEADERTRISTRIP  0x01
+#define rpMESHHEADERTRIFAN    0x02
+#define rpMESHHEADERLINELIST  0x04
+#define rpMESHHEADERPOLYLINE  0x08
+#define rpMESHHEADERPOINTLIST 0x10
+#define rpMESHHEADERPRIMMASK  0xFF
+
+/* the mesh module's part of the engine block */
+typedef struct RpMeshGlobals {
+    RwInt16     nextSerialNum;
+    RwInt16     pad;
+    RwFreeList *triStripListEntryFreeList;          /* +0x04 */
+    RwUInt8     meshFlagsToPrimType[0x20];          /* +0x08, RwPrimitiveType by RpMeshHeader.flags */
+    RwUInt8     primTypeToMeshFlags[6];             /* +0x28, by RwPrimitiveType - 1 */
+} RpMeshGlobals;                                    /* 0x30 */
+
+/* GLOBAL: 0x0075E0B8 */
+extern RwModuleInfo meshModule;
+#define RPMESHGLOBAL(variable) (RWPLUGINOFFSET(RpMeshGlobals, RwEngineInstance, meshModule.globalsOffset)->variable)
+
+typedef struct RwSphere {
+    RwV3d  center;
+    RwReal radius;
+} RwSphere;
+
+struct RpMorphTarget {
+    RpGeometry *parentGeom;
+    RwSphere    boundingSphere;                     /* +0x04 */
+    RwV3d      *verts;                              /* +0x14 */
+    RwV3d      *normals;                            /* +0x18 */
+};                                                  /* 0x1C */
 
 RwBool  RpGeometryDestroy(RpGeometry *geometry);
 RwInt32 RpGeometryRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
@@ -102,13 +182,20 @@ RwInt32 RpGeometryRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObject
 RwInt32 RpGeometryRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB,
                                        RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB);
 
-// EXTERN: 0x001EDD00
-void _rpMeshDestroy(RpMeshHeader *mesh);
+RwBool        _rpMeshDestroy(RpMeshHeader *mesh);
+RpMeshHeader *_rpMeshHeaderCreate(RwUInt32 size);
+RpMeshHeader *_rpMeshRead(RwStream *stream, const void *object, const RpMaterialList *matList);
+RwStream     *_rpMeshWrite(const RpMeshHeader *meshHeader, const void *object, RwStream *stream, const RpMaterialList *matList);
+RwInt32       _rpMeshSize(const RpMeshHeader *meshHeader, const void *object);
 
 /* ---- the world and its sectors (world/baworld.c, basector.c) ------------------------------------------------------ */
 
 typedef struct RpPolygon RpPolygon;
-typedef struct RpVertexNormal RpVertexNormal;
+/* the normal of a sector's vertex: 1 / 128 each */
+typedef struct RpVertexNormal {
+    RwInt8  x, y, z;
+    RwUInt8 pad;
+} RpVertexNormal;
 typedef struct RpClump RpClump;
 typedef struct RpWorldSector RpWorldSector;
 typedef struct RpWorld RpWorld;
@@ -167,12 +254,100 @@ struct RpWorld {
     RxPipeline     *pipeline;                       /* +0x6C */
 };                                                  /* 0x70 */
 
-/* ---- pipelines (world/pipe/p2/bapipew.c, xbox/wrldpipe.c) --------------------------------------------------------- */
+/* ---- atomics (world/baclump.c) ------------------------------------------------------------------------------------ */
+
+typedef struct RpAtomic RpAtomic;
+typedef RpAtomic *(*RpAtomicCallBackRender)(RpAtomic *atomic);
+
+typedef struct RpInterpolator {
+    RwInt32 flags;                                  /* rpINTERPOLATORDIRTYINSTANCE .. */
+    RwInt16 startMorphTarget;
+    RwInt16 endMorphTarget;
+    RwReal  time;                                   /* +0x08 */
+    RwReal  recipTime;
+    RwReal  position;                               /* +0x10 */
+} RpInterpolator;                                   /* 0x14 */
+
+#define rpINTERPOLATORDIRTYINSTANCE 0x01
+
+struct RpAtomic {
+    RwObjectHasFrame object;
+    RwResEntry      *repEntry;                      /* +0x14, for a geometry with morph targets */
+    RpGeometry      *geometry;                      /* +0x18 */
+    RwSphere         boundingSphere;                /* +0x1C */
+    RwSphere         worldBoundingSphere;           /* +0x2C */
+    RpClump         *clump;                         /* +0x3C */
+    RwLLLink         inClumpLink;                   /* +0x40 */
+    RpAtomicCallBackRender renderCallBack;          /* +0x48 */
+    RpInterpolator   interpolator;                  /* +0x4C */
+    RwUInt16         renderFrame;                   /* +0x60 */
+    RwUInt16         pad;
+    RwLinkList       llWorldSectorsInAtomic;        /* +0x64 */
+    RxPipeline      *pipeline;                      /* +0x6C */
+};                                                  /* 0x70 */
+
+#define rpINTERPOLATORDIRTYSPHERE   0x02
+
+#define rpATOMICPRIVATEWORLDBOUNDDIRTY 0x01         /* privateFlags: worldBoundingSphere is to be calculated again */
+
+const RwSphere *RpAtomicGetWorldBoundingSphere(RpAtomic *atomic);
+
+/* ---- clumps (world/baclump.c) ------------------------------------------------------------------------------------- */
+
+#define rwID_CLUMP  0x0010                          /* the chunk ids in streams, used for the clump module's memory and extensions too */
+#define rwID_ATOMIC 0x0014
+
+typedef RpClump *(*RpClumpCallBack)(RpClump *clump, void *data);
+typedef RpAtomic *(*RpAtomicCallBack)(RpAtomic *atomic, void *data);
+typedef RpLight *(*RpLightCallBack)(RpLight *light, void *data);
+typedef RwCamera *(*RwCameraCallBack)(RwCamera *camera, void *data);
+
+/* a model: atomics, lights and cameras under one hierarchy of frames */
+struct RpClump {
+    RwObject        object;                         /* +0x00, the parent is the root frame */
+    RwLinkList      atomicList;                     /* +0x08 */
+    RwLinkList      lightList;                      /* +0x10 */
+    RwLinkList      cameraList;                     /* +0x18 */
+    RwLLLink        inWorldLink;                    /* +0x20 */
+    RpClumpCallBack callback;                       /* +0x28 */
+};                                                  /* 0x2C */
+
+RpClump *RpClumpForAllAtomics(RpClump *clump, RpAtomicCallBack callback, void *pData);
+RpClump *RpClumpForAllCameras(RpClump *clump, RwCameraCallBack callback, void *pData);
+RpClump *RpClumpForAllLights(RpClump *clump, RpLightCallBack callback, void *pData);
+RwBool   RpAtomicDestroy(RpAtomic *atomic);
+RwBool   RpClumpDestroy(RpClump *clump);
+RwInt32  RpAtomicRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
+                                RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+RwInt32  RpClumpRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
+                               RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+RwInt32  RpAtomicRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB,
+                                      RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB);
+RpWorld *RpAtomicGetWorld(const RpAtomic *atomic);
+
+/* an atomic in a sector, a light in a sector: in one list of each */
+typedef struct RpTie {
+    RwLLLink       lAtomicInWorldSector;
+    RpAtomic      *apAtom;                          /* +0x08 */
+    RwLLLink       lWorldSectorInAtomic;            /* +0x0C */
+    RpWorldSector *worldSector;                     /* +0x14 */
+} RpTie;
+
+typedef struct RpLightTie {
+    RwLLLink       lightInWorldSector;
+    RpLight       *light;                           /* +0x08 */
+    RwLLLink       WorldSectorInLight;              /* +0x0C */
+    RpWorldSector *sect;                            /* +0x14 */
+} RpLightTie;
+
+/* ---- pipelines (world/pipe/p2/bapipew.c, xbox/wrldpipe.c)--------------------------------------------------------- */
 
 RpWorld *RpWorldForAllWorldSectors(RpWorld *world, RpWorldSectorCallBack fpCallBack, void *pData);
 RpWorld *RpWorldSectorGetWorld(const RpWorldSector *sector);
 RwInt32  RpWorldRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
                                RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
+RwInt32  RpWorldRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB,
+                                     RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB);
 RwBool   RpWorldPluginAttach(void);
 
 RwBool      _rpWorldDevicePluginAttach(void);

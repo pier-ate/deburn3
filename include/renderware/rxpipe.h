@@ -5,6 +5,7 @@
 #define RENDERWARE_RXPIPE_H
 
 #include "rwcore.h"
+#include "rwrender.h"
 
 extern RwInt32 _rxPipelineGlobalsOffset;    /* of the pipelines' globals in the engine block */
 
@@ -27,12 +28,78 @@ typedef struct RxNodeMethods {
     RwUInt32 (*configMsgHandler)(RxPipelineNode *self, RwUInt32 msg, RwUInt32 intparam, void *ptrparam);
 } RxNodeMethods;
 
+/* what a node needs of a cluster */
+typedef enum RxClusterValidityReq {
+    rxCLREQ_DONTWANT = 0, rxCLREQ_REQUIRED = 1, rxCLREQ_OPTIONAL = 2,
+    rxCLUSTERVALIDITYREQFORCEENUMSIZEINT = 0x7FFFFFFF
+} RxClusterValidityReq;
+
+/* what a node leaves of a cluster at an output */
+typedef enum RxClusterValid {
+    rxCLVALID_NOCHANGE = 0, rxCLVALID_VALID = 1, rxCLVALID_INVALID = 2,
+    rxCLUSTERVALIDFORCEENUMSIZEINT = 0x7FFFFFFF
+} RxClusterValid;
+
+/* a kind of data that packets carry through a pipeline, one array per cluster */
+typedef struct RxClusterDefinition {
+    RwChar       *name;
+    RwUInt32      defaultStride;
+    RwUInt32      defaultAttributes;                    /* +0x08 */
+    const RwChar *attributeSet;
+} RxClusterDefinition;                                  /* 0x10 */
+
+typedef struct RxClusterRef {
+    RxClusterDefinition *clusterDef;
+    RwInt32              forcePresent;
+    RwUInt32             reserved;
+} RxClusterRef;                                         /* 0x0C */
+
+typedef struct RxOutputSpec {
+    RwChar         *name;
+    RxClusterValid *outputClusters;                     /* one for each cluster of interest */
+    RxClusterValid  allOtherClusters;
+} RxOutputSpec;                                         /* 0x0C */
+
+/* a cluster as one pipeline uses it */
+typedef struct RxPipelineCluster {
+    RxClusterDefinition *clusterRef;
+    RwUInt32             creationAttributes;
+} RxPipelineCluster;                                    /* 0x08 */
+
+/* a cluster that has to be in a packet that enters the pipeline */
+struct RxPipelineRequiresCluster {
+    RxClusterDefinition *clusterDef;
+    RxClusterValidityReq rqdOrOpt;
+    RwUInt32             slotIndex;
+};                                                      /* 0x0C */
+
+typedef struct RxCluster {
+    RwUInt16           flags;
+    RwUInt16           stride;
+    void              *data;
+    void              *currentData;
+    RwUInt32           numAlloced;
+    RwUInt32           numUsed;                         /* +0x10 */
+    RxPipelineCluster *clusterRef;
+    RwUInt32           attributes;
+} RxCluster;                                            /* 0x1C */
+
+struct RxPacket {
+    RwUInt16            flags;
+    RwUInt16            numClusters;
+    RxPipeline         *pipeline;
+    RwUInt32           *inputToClusterSlot;             /* +0x08 */
+    RwUInt32           *slotsContinue;
+    RxPipelineCluster **slotClusterRefs;                /* +0x10 */
+    RxCluster           clusters[1];                    /* +0x14, one for each slot */
+};                                                      /* 0x30 */
+
 typedef struct RxIoSpec {
-    RwUInt32 numClustersOfInterest;
-    void    *clustersOfInterest;
-    void    *inputRequirements;
-    RwUInt32 numOutputs;
-    void    *outputs;
+    RwUInt32              numClustersOfInterest;
+    RxClusterRef         *clustersOfInterest;
+    RxClusterValidityReq *inputRequirements;            /* one for each cluster of interest */
+    RwUInt32              numOutputs;
+    RxOutputSpec         *outputs;
 } RxIoSpec;
 
 struct RxNodeDefinition {
@@ -46,15 +113,15 @@ struct RxNodeDefinition {
 
 typedef struct RxPipelineNodeTopSortData {
     RwUInt32 numIns, numInsVisited;
-    void    *req;
+    struct rxReq *req;                                  /* the clusters the node needs (p2dep.c) */
 } RxPipelineNodeTopSortData;
 
 struct RxPipelineNode {
     RxNodeDefinition *nodeDef;
     RwUInt32          numOutputs;
     RwUInt32         *outputs;                          /* +0x08, the numbers of the nodes behind, -1: none */
-    void             *slotClusterRefs;
-    RwUInt32         *slotsContinue;                    /* +0x10 */
+    RxPipelineCluster **slotClusterRefs;                /* +0x0C, one for each slot of a packet */
+    RwUInt32         *slotsContinue;                    /* +0x10, bit n: the slot goes on through output n; the first word: all slots */
     void             *privateData;
     RwUInt32         *inputToClusterSlot;               /* +0x18 */
     RxPipelineNodeTopSortData *topSortData;             /* +0x1C */
@@ -82,32 +149,7 @@ typedef RxPipeline RxLockedPipe;
 
 /* ---- render state of a packet (p2renderstate.c) ------------------------------------------------------------------- */
 
-typedef enum RwShadeMode {
-    rwSHADEMODENASHADEMODE, rwSHADEMODEFLAT, rwSHADEMODEGOURAUD,
-    rwSHADEMODEFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwShadeMode;
-
-typedef enum RwBlendFunction {
-    rwBLENDNABLEND, rwBLENDZERO, rwBLENDONE, rwBLENDSRCCOLOR, rwBLENDINVSRCCOLOR, rwBLENDSRCALPHA, rwBLENDINVSRCALPHA,
-    rwBLENDDESTALPHA, rwBLENDINVDESTALPHA, rwBLENDDESTCOLOR, rwBLENDINVDESTCOLOR, rwBLENDSRCALPHASAT,
-    rwBLENDFUNCTIONFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwBlendFunction;
-
-typedef enum RwTextureAddressMode {
-    rwTEXTUREADDRESSNATEXTUREADDRESS, rwTEXTUREADDRESSWRAP, rwTEXTUREADDRESSMIRROR, rwTEXTUREADDRESSCLAMP, rwTEXTUREADDRESSBORDER,
-    rwTEXTUREADDRESSMODEFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwTextureAddressMode;
-
-typedef enum RwTextureFilterMode {
-    rwFILTERNAFILTERMODE, rwFILTERNEAREST, rwFILTERLINEAR, rwFILTERMIPNEAREST, rwFILTERMIPLINEAR, rwFILTERLINEARMIPNEAREST,
-    rwFILTERLINEARMIPLINEAR,
-    rwTEXTUREFILTERMODEFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwTextureFilterMode;
-
-typedef enum RwFogType {
-    rwFOGTYPENAFOGTYPE, rwFOGTYPELINEAR, rwFOGTYPEEXPONENTIAL, rwFOGTYPEEXPONENTIAL2,
-    rwFOGTYPEFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwFogType;
+/* RwShadeMode, RwBlendFunction, RwTextureAddressMode, RwTextureFilterMode, RwFogType: rwrender.h */
 
 typedef enum RxRenderStateFlag {
     rxRENDERSTATEFLAG_TEXTUREPERSPECTIVE = 1, rxRENDERSTATEFLAG_ZTESTENABLE = 2, rxRENDERSTATEFLAG_ZWRITEENABLE = 4
@@ -157,21 +199,19 @@ RxLockedPipe *RxPipelineLock(RxPipeline *pipeline);
 RxLockedPipe *RxLockedPipeAddFragment(RxLockedPipe *pipeline, RwUInt32 *firstIndex, RxNodeDefinition *nodeDef0, ...);
 RxPipeline   *RxLockedPipeUnlock(RxLockedPipe *pipeline);
 
+/* between p2core.c, p2define.c, p2dep.c and p2resort.c */
+RxPipelineNode *PipelineNodeDestroy(RxPipelineNode *node, RxPipeline *pipeline);
+void    *StalacTiteAlloc(RwInt32 size);
+void    *StalacMiteAlloc(RwInt32 size);
+RwUInt32 PipelineCalcNumUniqueClusters(RxPipeline *pipeline);
+RwInt32  _rxChaseDependencies(RxPipeline *pipeline);
+void     _rx_rxRadixExchangeSort(RwUInt8 *base, RwUInt32 numEntries, RwUInt32 entrySize, RwUInt32 keyOffset,
+                                 RwUInt32 keyLowerBound, RwUInt32 keyUpperBound);
+
 /* ---- immediate mode (baim3d.c, xbox/im3dpipe.c) ------------------------------------------------------------------- */
 
-typedef enum RwPrimitiveType {
-    rwPRIMTYPENAPRIMTYPE,
-    rwPRIMTYPELINELIST,
-    rwPRIMTYPEPOLYLINE,
-    rwPRIMTYPETRILIST,
-    rwPRIMTYPETRISTRIP,
-    rwPRIMTYPETRIFAN,
-    rwPRIMTYPEPOINTLIST,
-    rwPRIMITIVETYPEFORCEENUMSIZEINT = 0x7FFFFFFF
-} RwPrimitiveType;
-
 typedef struct RwIm3DRenderPipelines {
-    RxPipeline *triList, *triFan, *triStrip, *lineList, *polyLine;
+    RxPipeline *triList, *triFan, *triStrip, *lineList, *polyLine, *pointList;
 } RwIm3DRenderPipelines;
 
 RxPipeline *RwIm3DSetTransformPipeline(RxPipeline *pipeline);

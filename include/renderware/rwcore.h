@@ -90,6 +90,10 @@ typedef struct RwRGBA {
     RwUInt8 red, green, blue, alpha;
 } RwRGBA;
 
+typedef struct RwRGBAReal {
+    RwReal red, green, blue, alpha;
+} RwRGBAReal;
+
 typedef struct RwImage {
     RwInt32  flags;     /* +0x00 */
     RwInt32  width;     /* +0x04 */
@@ -100,7 +104,8 @@ typedef struct RwImage {
     RwRGBA  *palette;   /* +0x18 */
 } RwImage;              /* 0x1C */
 
-#define rwIMAGEALLOCATED 0x01
+#define rwIMAGEALLOCATED      0x01      /* pixels and palette belong to the image */
+#define rwIMAGEGAMMACORRECTED 0x02
 
 RwImage *RwImageCreate(RwInt32 width, RwInt32 height, RwInt32 depth);
 RwBool   RwImageDestroy(RwImage *image);
@@ -110,14 +115,43 @@ RwImage *RwImageCopy(RwImage *destImage, const RwImage *sourceImage);
 RwImage *RwImageMakeMask(RwImage *image);
 RwImage *RwImageApplyMask(RwImage *image, const RwImage *mask);
 RwImage *RwImageGammaCorrect(RwImage *image);
+RwBool   RwImageSetGamma(RwReal gammaValue);
 const RwChar *RwImageFindFileType(const RwChar *imageName);
 RwImage *RwImageReadMaskedImage(const RwChar *imageName, const RwChar *maskname);
+RwImage *RwImageResample(RwImage *dstImage, const RwImage *srcImage);                              /* src/baresamp.c */
+RwImage *RwImageCreateResample(const RwImage *srcImage, RwInt32 width, RwInt32 height);
 
 /* ---- textures (src/batextur.c) ------------------------------------------------------------------------------------ */
 
 typedef struct RwTexture RwTexture;
 
+struct RwTexture {
+    struct RwRaster *raster;                /* +0x00 */
+    struct RwTexDictionary *dict;          /* +0x04 */
+    RwLLLink  lInDictionary;                /* +0x08 */
+    RwChar    name[32];                     /* +0x10 */
+    RwChar    mask[32];                     /* +0x30 */
+    RwUInt32  filterAddressing;             /* +0x50, RwTextureFilterMode, then 4 bits each RwTextureAddressMode of u and v */
+    RwInt32   refCount;                     /* +0x54 */
+};                                          /* 0x58 */
+
+typedef struct RwTexDictionary {
+    RwObject   object;                      /* +0x00 */
+    RwLinkList texturesInDict;              /* +0x08 */
+    RwLLLink   lInInstance;                 /* +0x10 */
+} RwTexDictionary;                          /* 0x18 */
+
+typedef RwTexture *(*RwTextureCallBack)(RwTexture *texture, void *pData);
+
+RwTexture *RwTextureCreate(struct RwRaster *raster);
 RwBool RwTextureDestroy(RwTexture *texture);
+RwTexture *RwTextureSetName(RwTexture *texture, const RwChar *name);
+RwTexture *RwTextureSetMaskName(RwTexture *texture, const RwChar *maskName);
+RwBool RwTextureRasterGenerateMipmaps(struct RwRaster *raster, RwImage *image);
+RwTexDictionary *RwTexDictionaryCreate(void);
+RwBool RwTexDictionaryDestroy(RwTexDictionary *dict);
+const RwTexDictionary *RwTexDictionaryForAllTextures(const RwTexDictionary *dict, RwTextureCallBack fpCallBack, void *pData);
+RwTexture *RwTexDictionaryFindNamedTexture(RwTexDictionary *dict, const RwChar *name);
 
 /* ---- rasters (src/baraster.c, baimras.c) -------------------------------------------------------------------------- */
 
@@ -384,12 +418,39 @@ typedef struct RwModuleInfo {
 
 #define RWPLUGINOFFSET(type, base, offset) ((type *)((RwUInt8 *)(base) + (offset)))
 
+/* the resource arena's globals (baresour.c); here because the pipelines use entries without a function call */
+typedef struct RwResourcesGlobals {
+    RwUInt32   maxSize;                     /* +0x00 */
+    RwUInt32   currentSize;                 /* +0x04 */
+    RwUInt32   reusageSize;                 /* +0x08, bytes thrown out in the frame that used them */
+    struct RwResHeap *memHeap;              /* +0x0C */
+    RwLinkList entriesA;                    /* +0x10 */
+    RwLinkList entriesB;                    /* +0x18 */
+    RwLinkList *freeEntries;                /* +0x20, one of the two lists; they change places every frame */
+    RwLinkList *usedEntries;                /* +0x24 */
+} RwResourcesGlobals;                       /* 0x28 */
+
+/* GLOBAL: 0x007591D0 */
+extern RwModuleInfo resourcesModule;
+#define RWRESOURCESGLOBAL(var) \
+    (RWPLUGINOFFSET(RwResourcesGlobals, RwEngineInstance, resourcesModule.globalsOffset)->var)
+
+/* an entry that is drawn moves to the front of the used list */
+#define RwResourcesUseResEntryMacro(entry)                                                  \
+    do {                                                                                    \
+        if (rwLLLinkAttached(&(entry)->link)) {                                             \
+            rwLinkListRemoveLLLink(&(entry)->link);                                         \
+            rwLinkListAddLLLink(RWRESOURCESGLOBAL(usedEntries), &(entry)->link);            \
+        }                                                                                   \
+    } while (0)
+
 #define RwMalloc(size, hint)         (RWSRCGLOBAL(memoryFuncs).rwmalloc((size), (hint)))
 #define RwFree(ptr)                  (RWSRCGLOBAL(memoryFuncs).rwfree((ptr)))
 #define RwRealloc(ptr, size, hint)   (RWSRCGLOBAL(memoryFuncs).rwrealloc((ptr), (size), (hint)))
 #define RwFreeListAlloc(fl, hint)    (RWSRCGLOBAL(memoryAlloc)((fl), (hint)))
 #define RwFreeListFree(fl, data)     (RWSRCGLOBAL(memoryFree)((fl), (data)))
 
+#define RwFexist(name)                   (RWSRCGLOBAL(fileFuncs).rwfexist((name)))
 #define RwFopen(name, mode)              (RWSRCGLOBAL(fileFuncs).rwfopen((name), (mode)))
 #define RwFclose(file)                   (RWSRCGLOBAL(fileFuncs).rwfclose((file)))
 #define RwFread(addr, size, count, file)  (RWSRCGLOBAL(fileFuncs).rwfread((addr), (size), (count), (file)))
@@ -398,6 +459,16 @@ typedef struct RwModuleInfo {
 #define RwFseek(file, offset, origin)    (RWSRCGLOBAL(fileFuncs).rwfseek((file), (offset), (origin)))
 #define rwSEEKCUR 1
 
+#define rwENGINEBLOCKSIZE 0x4000        /* RwGlobals and the globals of all modules and plugins */
+
+#define rwENGINEINITNOFREELISTS 0x01    /* initFlags: take every object from the heap */
+
+RwBool  RwEngineInit(const RwMemoryFunctions *memFuncs, RwUInt32 initFlags, RwUInt32 resArenaSize);
+RwBool  RwEngineTerm(void);
+RwBool  RwEngineOpen(void *initParams);
+RwBool  RwEngineClose(void);
+RwBool  RwEngineStart(void);
+RwBool  RwEngineStop(void);
 RwInt32 _rwGetNumEngineInstances(void);
 RwInt32 RwEngineRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor initCB, RwPluginObjectDestructor termCB);
 
@@ -405,6 +476,19 @@ RwInt32 RwEngineRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectCo
 
 #define rwID_CAMERAMODULE   0x0005
 #define rwID_FRAMEMODULE    0x000E
+#define rwID_MATRIX         0x000D      /* the chunk ids of images and matrices, for the objects themselves */
+#define rwID_IMAGE          0x0018
+#define rwID_VECTORMODULE   0x0401
+#define rwID_MATRIXMODULE   0x0402
+#define rwID_STREAMMODULE   0x0404
+#define rwID_IMAGEMODULE    0x0406
 #define rwID_RASTERMODULE   0x0407
+#define rwID_TEXTUREMODULE  0x0408
+#define rwID_RENDERPIPELINEMODULE 0x0409
+#define rwID_IMMEDIATEMODULE 0x040A
+#define rwID_RESOURCESMODULE 0x040B
+#define rwID_COLORMODULE    0x040D
+#define rwID_ERRORMODULE    0x040F
+#define rwID_CHUNKGROUPMODULE 0x0412
 
 #endif

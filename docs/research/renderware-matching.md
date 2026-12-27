@@ -62,7 +62,7 @@ last byte is `CC`. `tools/rwmatch.py` takes its sizes from the CSV, so correct t
 
 The compiler is the game's (CL 13.10.3077 from XDK 5849). RenderWare is plain C and not `/GL`: a file compiled alone has its final bytes.
 
-**All files: `/O2 /G6 /arch:SSE`. One exception: `resmem.c` needs `/Ob1` in place of `/O2`'s `/Ob2`.**
+**All files: `/O2 /G6 /arch:SSE`. Two exceptions: `resmem.c` and `p2define.c` need `/Ob1` in place of `/O2`'s `/Ob2`.**
 
 Functions that match under each flag set, over the 34 files (190 functions, 184 of them match with the common flags):
 
@@ -147,6 +147,49 @@ linker dropped (`bamateri.c`, `0x3C0EAC`: a new material's surface properties).
 **Data.** An uninitialised variable that is not `static` is a COMMON symbol and stands at the end of .bss, just in front of the engine
 (`_rxPipelineGlobalsOffset` `0x7591D8`, `resourcesModule` `0x7591D0`). A `static` one stands in the file's own .bss. The address tells which it was.
 
+## Rules from the pipeline and world files (rw2b)
+
+`p2define.c`: with `/Ob2`, `RxLockedPipeAddFragment` (`0x1EB800`) no longer has its own copy of the path code. The file next to it,
+`p2dep.c`, needs the common flags.
+
+**Static functions**
+- The order of the parameters is free (callers are in the file) and shows in two places: the order in which the caller evaluates the
+  arguments (right to left), and which of two registers a parameter gets. It decided `AddEdge` (`0x1EE230`, index and array exchanged),
+  its caller, `_ScopeTraceMerge`'s caller (`0x1EC750`) and `TriStripStripTris` (`0x1EE830`): there the arguments of the last call set the
+  order of two stack slots, because of two spilled variables the one whose last use is earlier gets the lower slot.
+- Solve the small static functions first. Their registers are fixed by their own bodies, and callers of 700 bytes follow
+  (`TriStripMarkTriUsed` `0x1EE440` took `TriStripFollow` from 84 to 31 differing rows).
+- Macro or `static __inline` function is a difference: an inline function evaluates its arguments once, in front. `_ScopeTraceGetRoot`
+  (`0x1EC040`) has to be a function, `_ReqGetEntry` (`0x1EC0B0`) a macro.
+
+**Branches that end alike.** The compiler joins equal ends, and what it chose before that stays visible. If only registers near a common
+end differ, write the end into each branch: `RwFreeListFree` in both arms (`TriStripJoin` `0x1EF060`), `if (a) { if (b) X else Y } else Y`
+for `if (a && b) X else Y` (`TriStripFollow` `0x1EE540`), and a `return` of its own in the innermost block (`WorldLightSync` `0x1EFBC0`).
+
+**Variables**
+- A variable that is used again later for something else keeps its own register or slot. Two uses of one variable in the source gave the
+  game's `mov eax,..; mov edi,eax; mov [..],edi; mov [..],eax` in `0x1EE830`.
+- `if (x) v = 0; else v = 3;` stores directly; `v = x ? 0 : 3;` can go through a stack slot of its own and make the frame 4 bytes bigger.
+- An address that is computed into a local before the stores (`indices = (RxVertexIndex *)(entry + 1)`) moves the loads behind it
+  (`0x1EF2D0`).
+- A pointer to a struct inside the object (`&atomic->interpolator`) gives `and [mem],imm` (`0x1ED410`).
+- Indexing `planes[i]` and walking `plane++` differ in the base of the loop's address: the game's `+0x11` in `0x1EFDC0` is the index form.
+- `list[list[n]->bin]->next` for `node->next` is visible as a load through the register of the first comparison (`0x1EE440`).
+
+**Lists.** In the `ForAll` functions (`0x1ED7C0`) the object is computed in front of `next`, and the loop returns instead of breaking.
+`do { } while` stands where the first item is known to exist (`0x1EC920`). `while (n-- > 0)` gives `jbe`, `while (n--)` gives `je`.
+`p = &a[count++]` and a `count++` at the end place the store differently (`0x1ECA60`).
+
+**Sums of products** in separate statements: `d = x * nx + y * ny; d += z * nz; d -= dist;`. The last two operands of one long sum are
+evaluated first, so one expression gives another order (`0x1ED570`, `0x1EFDC0`).
+
+**A test that is made twice.** VC drops the second of two equal tests. In `WorldSyncCamera` (`0x1EFDC0`) the game tests the sign of one
+float twice. An int cast in the first and a union in the second keeps both, but the first then jumps past the second instead of to it
+(`0x1EFF58`, one byte); only a volatile read gave the game's bytes. Fifty forms were compared; the source marks it as the only matching
+form found.
+
+**DIFF with `0 rows` in `--show`** was such a jump: the same instruction with another target. Compare the bytes.
+
 ## 3.6 for Xbox against 3.7 for GameCube
 
 | | 3.6 Xbox | 3.7 GameCube |
@@ -179,39 +222,56 @@ These do not match:
 
 For the four camera functions the meaning was compared by reading only.
 
+## Is my file ready for the link?
+
+```sh
+python tools/rwlink.py --check <file>        # obstacles; without any: links the image with this file in it and compares every byte (2 s)
+python tools/rwlink.py --list                # one line per file
+python tools/rwlink.py                       # all complete files together (10 s)
+```
+
+Run it as soon as most functions of the file match. A MATCH of every function says nothing about these points:
+
+| Row | Means | Usual repair |
+|---|---|---|
+| `FUNCTION` | a function is open, has no source, or has no `// FUNCTION:` line | |
+| `PLACE` | a section would stand elsewhere than in the game, or its users disagree about where it is | variables in address order with `= 0` / `= {0}`; add the variable or function that is missing between two others; `static` in or out (public without initialiser = COMMON, outside the file's .bss) |
+| `VALUE` | a table, a start value or a string has other bytes | the row names the variable and the offset |
+| `STATIC` | a static variable is used from outside the file | it was public |
+| `NAME` | one name at two addresses, or two names for one address in two files | take the name of the file that defines it |
+| `UNUSED` | no matching function uses the variable, so nothing says where it stands | `// GLOBAL: 0x..` above it, or it is not the game's |
+
+`note` rows stop nothing. Two of them deserve a look: a *static function* used from outside was either public or an equal function of
+another object was folded into it (`ReallocNoHint` `0x1E0DC0`, which RenderWare Audio uses too); a name that *is another name elsewhere*
+is a folded `return 1` or a wrong name.
+
 ## Into the final link
 
-Not built. `tools/ealink.py` already does the same for EA's online SDK, and that link has the target's SHA-1 (`final-link.md` "p4x"), so
-the recipe is known. Everything outside the EA ranges was a copy there.
+`python tools/rwlink.py` links every complete file of `src/renderware/` into a copy of the game; the result has the original's SHA-1. There
+is no list of files: a file finished later joins by itself. What is not one of these objects is still copied from the XBE.
 
-Today `finallink.py` cuts the two code ranges of `b3rw.lib` and `b3rw2.lib` and their .rdata, .data and .bss from the XBE
-(`BLOB_LIBS`, `LIB_BLOB_DATA`) and puts them on the link as libraries, before `xonlines.lib`. To put one matched object in:
+How an object finds its place, and what each step needs:
 
-1. **Only whole files.** An object goes in when all its functions match, `--data` shows equal contents for all its variables and there is no
-   `ORDER` line. A file with one open function stays a copy.
-2. **Cut the copy at the object's borders.** The code range becomes two blobs, before and behind. Do the same in .rdata, .data and .bss.
-   The borders come from the object itself (its section sizes and alignment), checked against `config/renderware_data.csv`.
-3. **Same place in the library.** `blob_libraries()` packs members in address order. The compiled object takes the address of its first
-   function as its position, so all four sections fall into place together.
-4. **Join the names.** The copies refer to addresses (`_f_<va>`, `_d_<va>`); the object defines real names and needs others. As in
-   `ealink.py`, the copy's relocations should name the object's symbols directly, and the copy should define the names the object needs.
-   `/ALTERNATENAME` works too, but `finallink.py` notes that the linker resolves it only after a whole library sweep, which moves library
-   members. A static that a copy refers to has no name for the linker: then the file waits until the neighbour is compiled as well.
-5. **Shared constants.** Float constants and strings are COMDATs that the linker keeps once, at the first object that has them. Four of
-   them in this range are shared with other libraries (`LIB_BLOB_LITERALS`: `0x36C418`, `0x36D0D8`, `0x36D6B8`, `0x36E830`, `0x36E844`).
-   They must keep their compiler names (`__real@..`) in the copies.
-6. **Commons.** They stand outside the file's .bss. As long as copies refer to them, the copy defines them and the object's common symbol
-   joins it; when all users are compiled they come from the objects. Their order there has not been studied.
-7. **Folded functions.** `_rwerror` and `_rwPipeInitForCamera` were folded into functions of other objects. That needs `/OPT:ICF` for these
-   COMDATs, as `ealink.py` has for `0x1B35F0`, or the object's copy must be aliased to the other function.
-8. **`$Id` strings.** They stand in .rdata, so the source needs them with the original text, or the .rdata has a hole. Write
-   `static const char rcsid[] = "@@(#)$Id: .. $";`: the compiler keeps it although nothing reads it (without `const` it lands in .data).
-   33 of the 34 files have theirs, equal to the game's; `rwgrp.c` has none. The number of `@` in front differs from file to file.
-9. **Dropped functions.** A function that the game does not link can have left a literal or a table behind (`final-link.md` "p4x", point 4).
-   Where the .rdata of a file has contents that no code reads, that is the likely reason.
-
-Begin with `baraster.c` or `basync.c` (all functions match, own data in place) and with a tool of its own in the manner of `ealink.py`: copies around, one
-object in, compare the image. Do it for one file before the packages below are finished, so that a problem with point 4 or 6 shows early.
+1. **Only whole files.** A file with one open function stays a copy.
+2. **The object's sections get their addresses from the game's own code.** The relocation fields of a matching function name every variable
+   and constant it uses, and pointers in data lead on. Only a text nobody uses (`$Id`) is searched for. No table of borders is needed.
+3. **The sections must then stand one behind the other** as the linker puts them (object order, alignment). `PLACE` says where that fails.
+4. **Names.** The copies name our symbols where the game refers into our objects, and define the names our objects need. A static variable
+   has no name for the linker, so a copy that refers to one is an obstacle; a static function gets a public name for the link
+   (one byte in a copy of the object's symbol table).
+5. **Shared constants** are COMDATs, and the linker keeps the copy it meets first. 1.0f (`0x3B168C`), 2.0f (`0x3B1688`), 0.5f (`0x3B1684`)
+   and 1/6 (`0x3B19F4`) stand behind all libraries, in the game's own constants: LTCG named them before RenderWare was loaded. So the
+   first copy has them, in a section that sorts last (`.rdata$z`).
+6. **Commons** (`int x;` in a public scope) stand at the end of .bss. The copy defines them and the object's common symbol joins it. Their
+   order has not been studied; they hold no bytes of the file.
+7. **Folded functions.** The three `return code;` functions of `batkreg.c` are one function of RenderWare Audio in the game (`0x2087B0`). The copy
+   needs the compiler's checksum for that, and which of the equal functions stays is the outcome of a sort. With 48 of the game's in a row it is one of them.
+8. **`$Id` strings.** Write `static const char rcsid[] = "@@(#)$Id: .. $";`: the compiler keeps it although nothing reads it (without `const` it
+   lands in .data). The number of `@` differs from file to file. From 64 bytes on the compiler aligns it to 8.
+9. **.bss** begins on the largest alignment that any object asks for (8 since `xbrendst.c`), so the copy's part begins there too.
+10. **A number that looks like an address** in the middle of one of our functions (`0x1D8800` at `0x233A4`) is none: no object can name such a place.
+11. **Names nothing reads.** Every object with floats asks for `__fltused` (it only brings the C runtime's float code in). An object that uses the D3D
+    header's `D3DDevice_SetRenderState` has an own copy of that inline function, which the linker drops, but it wants its callees defined.
 
 ## The rest, in four packages
 

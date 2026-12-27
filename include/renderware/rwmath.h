@@ -29,7 +29,33 @@ static __inline void rwInvSqrt(RwReal *recip, RwReal in)
     _mm_store_ss(recip, _mm_and_ps(_mm_rsqrt_ss(x), positive));
 }
 
-#define RwV3dNormalizeMacro(o, a)                                       \
+/*
+ * Towards zero. The game's code always has the value in memory and the result in EAX, with a copy of EAX behind it: that is an inline
+ * assembly function without a return statement. The intrinsic _mm_cvttss_si32 gives other registers.
+ */
+#pragma warning(push)
+#pragma warning(disable : 4035)
+static __forceinline RwInt32 rwInt32FromReal(RwReal x)
+{
+    __asm cvttss2si eax, x
+}
+#pragma warning(pop)
+
+/* both at once */
+static __inline void rwSqrtInvSqrt(RwReal *root, RwReal *recip, RwReal in)
+{
+    __m128 x = _mm_set_ss(in);
+    __m128 r = _mm_sqrt_ss(x);
+    __m128 positive, q;
+
+    _mm_store_ss(root, r);
+    positive = _mm_cmpgt_ss(r, _mm_setzero_ps());
+    q = _mm_rsqrt_ss(x);
+    q = _mm_and_ps(q, positive);
+    _mm_store_ss(recip, q);
+}
+
+#define RwV3dNormalizeMacro(o, a)                                      \
     do {                                                                \
         RwReal _recip;                                                  \
                                                                         \

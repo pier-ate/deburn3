@@ -78,6 +78,12 @@ typedef struct RwError {
 #define E_RW_NOMEM               ((RwInt32)0x80000013)
 #define E_RW_NULLP               ((RwInt32)0x80000016)      /* (this and the next: values from the game, names guessed) */
 #define E_RW_ENGINESTATUS        ((RwInt32)0x80000018)      /* not before the engine has started */
+#define E_RW_NOTINITED           ((RwInt32)0x80000001)      /* (guessed names from here on) open before init */
+#define E_RW_INVIMAGEDEPTH       ((RwInt32)0x80000009)      /* no way to treat an image of this depth */
+#define E_RW_IMAGESIZE           ((RwInt32)0x8000000A)      /* image and mask differ in size */
+#define E_RW_STRINGTOOLONG       ((RwInt32)0x8000001E)      /* arguments: the string, the size, the last index, the character there */
+#define E_RW_DEVICEERROR         ((RwInt32)0x00000018)    /* a device request failed; its number is the argument */
+#define E_RW_INVNORMALISE        ((RwInt32)0x00000019)      /* a vector without length has no direction */
 
 /* 0x001E1710 */
 RwError *RwErrorSet(RwError *code);
@@ -295,8 +301,11 @@ typedef struct RwMatrixTolerance {
 } RwMatrixTolerance;
 
 RwMatrix *RwMatrixOptimize(RwMatrix *matrix, const RwMatrixTolerance *tolerance);
+RwReal    RwV3dNormalize(RwV3d *out, const RwV3d *in);      /* the length before */
+RwReal    RwV3dLength(const RwV3d *in);
+RwV3d    *RwV3dTransformPoint(RwV3d *pointOut, const RwV3d *pointIn, const RwMatrix *matrix);
 RwV3d    *RwV3dTransformPoints(RwV3d *pointsOut, const RwV3d *pointsIn, RwInt32 numPoints, const RwMatrix *matrix);
-void      _rwMatrixMultiply(RwMatrix *dstMat, const RwMatrix *matA, const RwMatrix *matB);
+RwMatrix *_rwMatrixMultiply(RwMatrix *dstMat, const RwMatrix *matA, const RwMatrix *matB);
 RwMatrix *RwMatrixUpdate(RwMatrix *matrix);
 RwMatrix *RwMatrixInvert(RwMatrix *matrixOut, const RwMatrix *matrixIn);
 
