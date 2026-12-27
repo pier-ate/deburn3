@@ -116,7 +116,7 @@ void CB3HUDTakedowns::Update(float dt)
     CAwardProgress *progress = m_progress;
     if (m_icons && m_shownLevel != progress->level) {
         if (progress->time > 0.0f)
-            m_pulse = g_k3A69C4;
+            m_pulse = kTenth;
         Refresh();
         return;
     }
@@ -169,8 +169,8 @@ void CB3HUDTakedowns::Refresh()
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
     int threshold = m_progress->thresholds[next];
-    float height = m_pulse * g_k3A7F34;                 // must stay two statements, or the compiler joins the two factors
-    height = height * g_k3A7F34 + g_k3A7950;
+    float height = m_pulse * kTen;                      // must stay two statements, or the compiler joins the two factors
+    height = height * kTen + kTwenty;
     char at[13] = " AWARDED AT ";
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);

@@ -124,7 +124,7 @@ bool UiItemIsLeaf(SUiItem *item, float tolerance)
 {
     const CVec2 *p = (const CVec2 *)item;
     CVec2 dir = p[3] - p[0];
-    float invLen = g_k3B168C[0] / Sqrt(dir.x * dir.x + dir.y * dir.y);
+    float invLen = kUnity / Sqrt(dir.x * dir.x + dir.y * dir.y);
     dir.y *= invLen;
     dir.x *= invLen;
     float normalX = 0.0f - dir.y;

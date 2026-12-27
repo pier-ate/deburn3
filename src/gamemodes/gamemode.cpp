@@ -97,7 +97,7 @@ bool CB3StageLogic::IsAftermathPlaying()
 // nearly wrecked before.
 void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
 {
-    bool nearlyEmpty = racer->progress.carHealth < g_k3A69C4;
+    bool nearlyEmpty = racer->progress.carHealth < kTenth;
     float amount;
 
     switch (reason) {
@@ -123,7 +123,7 @@ void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
         if (nearlyEmpty)
             amount = racer->progress.carHealth;
         else if (amount >= racer->progress.carHealth)
-            amount = racer->progress.carHealth - g_k3A7ED8;
+            amount = racer->progress.carHealth - kHundredth;
     }
 
     racer->progress.carHealth -= amount;

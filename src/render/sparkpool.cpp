@@ -174,7 +174,7 @@ void DrawSparks(CSparkPool *pool)
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
     }
-    DWORD scaleB = FtoDW(g_k3A5600);
+    DWORD scaleB = FtoDW(kPoint8);
     g_rwXbStageTexture[3] = pool->texture;
     RwXbSetRenderState(D3DRS_POINTSIZE, pool->pointSize);
     RwXbSetRenderState(D3DRS_POINTSCALE_B, scaleB);

@@ -235,7 +235,7 @@ void CB3ProgressComponent::Layout()
         CFeSprite *meter = m_medalPiles[row];
         float top = meter->size.y + meter->pos.y - meter->pos.y;
         float y2 = top + 12.0f;
-        y2 += g_k3A7964;
+        y2 += kThirty;
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row]);
             ((CFeBarSprite *)m_topLines[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
@@ -271,7 +271,7 @@ void CB3ProgressComponent::Layout()
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -289,7 +289,7 @@ void CB3ProgressComponent::Layout()
         {
             CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_k3A35C4, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;

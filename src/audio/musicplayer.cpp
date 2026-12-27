@@ -1156,7 +1156,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         }
         if (m_state != 0xB) {
             if (GetPlayTime() < 20000) {
-                m_djWait = g_rand4A1BE0.Float() * g_k3A7F34 + krMusicWaitSeconds;
+                m_djWait = g_rand4A1BE0.Float() * kTen + krMusicWaitSeconds;
                 return;
             }
             Pause();
@@ -1230,7 +1230,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         m_state = 9;
     case 9:
         PlayIdent();
-        m_djWait = g_rand4A1BE0.Float() * g_k3A7F34 + krMusicWaitSeconds;
+        m_djWait = g_rand4A1BE0.Float() * kTen + krMusicWaitSeconds;
         if (!IsStreamReady()) {
             if (!(m_flags618 & 0x80) && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
                 ((CMusicPlayer *)this)->Restart();
@@ -1535,7 +1535,7 @@ bool CMusicPlayer::PrepareStep(int a)
     case 6: case 0x17: {
         mp->StopAll();
         unsigned r = g_rand4A1BE0.Int();
-        IMPL->m_djWait = (float)r * g_breakerRandScale * g_k3A7F34 + krMusicWaitSeconds;
+        IMPL->m_djWait = (float)r * g_breakerRandScale * kTen + krMusicWaitSeconds;
         if (IMPL->m_62e && mp->m_state) {
             if (a == 5)
                 IMPL->m_songFlags |= SONGF_PAUSED;
@@ -1572,7 +1572,7 @@ bool CMusicPlayer::PrepareStep(int a)
     }
 apply:
     mp->SetModeOol(a);
-    float v = (float)g_optionMusicVolume * g_k3A7ED8;
+    float v = (float)g_optionMusicVolume * kHundredth;
     IMPL->m_djVolume = g_djVolumeScale * v;
     float v2 = g_identVolumeScale * v;
     IMPL->m_volume = v;

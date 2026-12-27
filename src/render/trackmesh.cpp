@@ -521,7 +521,7 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         axis.y = 0.0f;
         axis.z = 1.0f;
         float radians = g_worldTime * turnsPerSecond * 6.2831855f;
-        matrix = CMatrix::Rotation(axis, radians * g_k395D78);
+        matrix = CMatrix::Rotation(axis, radians * kRadToDeg);
     }
     SetType(type);
     if (*this->type == 9)

@@ -165,7 +165,7 @@ void BreakerAddCar(CBreakerState *state, char *car)
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
             state->m_carValues[state->m_numCars] = g_laneValues[i];
-            state->m_shares[0][side * 0x42 + state->m_numCars] = g_k3A2928;
+            state->m_shares[0][side * 0x42 + state->m_numCars] = kHundred;
             break;
         }
     }
@@ -199,8 +199,8 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
                 side = ((SFxCar *)car)->m_slot;
             state->m_hit[i] = true;
             float *t = &state->m_shares[0][side * 0x42 + i];
-            if (*t < g_k3A69C4)
-                *t = g_k3A69C4;
+            if (*t < kTenth)
+                *t = kTenth;
             return;
         }
     }
@@ -224,7 +224,7 @@ int __stdcall CrashDamageOf(CBreakerState *state, int slot)
                         add = false;
                     } else {
                         int sw = slot == 0;
-                        if ((g_k3A69C4 > state->m_shares[slot][i]) == 0)
+                        if ((kTenth > state->m_shares[slot][i]) == 0)
                             frac = state->m_shares[slot][i] / (state->m_shares[sw][i] + state->m_shares[slot][i]);
                         id = (int)((float)id * frac);
                     }
@@ -249,7 +249,7 @@ int CBreakerState::AwardTotal(int slot)
             switch (*p) {
             case 1: total += krBonusStep1; break;
             case 2: total += krBonusStep2; break;
-            case 3: total += g_k3A35E4; break;
+            case 3: total += k20000; break;
             }
             p++;
             n--;

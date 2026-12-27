@@ -89,6 +89,7 @@ struct SEnvPlanes
 };
 
 extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
+#define kSqrtHalf g_k3B1A20[0]
 
 // One collision plane of 0x125790: n = unit((p - q) x (p - r)).
 #define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
@@ -292,7 +293,7 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
     }
     {
         float z = q->z, x = q->x;
-        float kx = g_k3B1A20[0], kz = g_k3B1A20[0];
+        float kx = kSqrtHalf, kz = kSqrtHalf;
         corner[2].v = _mm_add_ps(_mm_sub_ps(p->v, _mm_mul_ps(_mm_mul_ps(s.v, _mm_load1_ps(&x)), _mm_load1_ps(&kx))),
                                  _mm_mul_ps(_mm_mul_ps(n->v, _mm_load1_ps(&z)), _mm_load1_ps(&kz)));
     }
@@ -302,7 +303,7 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
     }
     {
         float z = q->z, x = q->x;
-        float kz = g_k3B1A20[0], kx = g_k3B1A20[0];
+        float kz = kSqrtHalf, kx = kSqrtHalf;
         corner[4].v = _mm_add_ps(_mm_add_ps(p->v, _mm_mul_ps(_mm_mul_ps(s.v, _mm_load1_ps(&x)), _mm_load1_ps(&kx))),
                                  _mm_mul_ps(_mm_mul_ps(n->v, _mm_load1_ps(&z)), _mm_load1_ps(&kz)));
     }

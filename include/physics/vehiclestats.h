@@ -27,10 +27,10 @@ struct CVehicleSprings
         mass = 1000.0f;
         frontAttachHeight = 0.1f;
         frontSpringForce = 60000.0f;
-        frontSpringDamping = g_k3A3408;
+        frontSpringDamping = k5000;
         frontSpringLength = 0.2f;
         rearSpringForce = 60000.0f;
-        rearSpringDamping = g_k3A3408;
+        rearSpringDamping = k5000;
         rearSpringLength = 0.2f;
         rearAttachHeight = 0.1f;
     }

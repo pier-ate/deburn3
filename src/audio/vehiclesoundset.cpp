@@ -93,7 +93,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
     if (g_crashSceneActive)
-        c->m_maxDistance = g_k3A2808;            // 500.0f; must be the named constant
+        c->m_maxDistance = k500;                 // 500.0f; must be the named constant
     else
         c->m_maxDistance = 50.0f;
     c->m_maxSpeed = 150.0f;
@@ -301,7 +301,7 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
     }
     float lo = car->m_topSpeed * g_offroadStartSpeed;
     float hi = car->m_topSpeed * g_offroadEndSpeed;
-    float mph = car->m_speed * g_k38994C;
+    float mph = car->m_speed * kMpsToMph;
     float c = ClampF(mph, lo, hi);
     float range = hi - lo;
     float t = 0.0f;
@@ -417,7 +417,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load
         if (0.25f > m_revClock) {
             params.rpm = 1000.0f;
             y = 0.25f;
-        } else if (g_k39B2B0 > m_revClock) {
+        } else if (kPoint35 > m_revClock) {
             params.rpm = startRpm + (m_revClock - 0.25f) * rise;
             y = 1.0f;
         } else {

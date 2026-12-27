@@ -433,8 +433,8 @@ void CB3GameData::Update()
     if (!Data())
         return;
     int numRacers = g_raceState.numRacers;
-    float b = g_k3A7950;
-    float a = g_k3A7950;
+    float b = kTwenty;
+    float a = kTwenty;
     float time = g_worldTime;
     for (int i = 0; i < m_numSlots; i++)
         m_slots[i].Update(time);

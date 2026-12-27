@@ -165,7 +165,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
                 if (edge && !device->JustPressed(12))
                     v = 0.0f;
             }
-            if (Abs(v) > g_k384A80)
+            if (Abs(v) > kPoint15)
                 pad->lastActive = g_timeNow;
             if (v > 0.0f) {
                 acceptPad = i;

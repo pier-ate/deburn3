@@ -37,7 +37,7 @@ void CSoundMgr::UnpauseAll()
 // Sets the effects volume (0.1 .. 1).
 void CSoundMgr::SetSfxVolume(float volume)
 {
-    volume = ClampF(volume, g_k3A69C4, 1.0f);
+    volume = ClampF(volume, kTenth, 1.0f);
     SetSfxGains(volume);
     m_sfxVolume = (unsigned char)(volume * 255.0f);
 }

@@ -130,8 +130,8 @@ void CB3LoadingScreenPage::Update()
     if (g_eventState == 0) {
         int count = g_frontEnd.m_loadState;
         float f = (float)count * 0.142857149f;
-        f = f * g_k3A69B4;
-        f = f + g_k3A5600;
+        f = f * kFifth;
+        f = f + kPoint8;
         if (f > 1.0f)
             f = 1.0f;
         RenderLoadingFrame(f);

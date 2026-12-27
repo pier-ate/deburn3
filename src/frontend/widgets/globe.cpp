@@ -462,7 +462,7 @@ static __forceinline void TurnDoneEnd(CB3GlobeComponent *g)
 static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitch, float &yaw)
 {
     float angle = g->m_stateTime * 720.0f;
-    angle *= g_k3A1248;                 // must be a statement of its own
+    angle *= kDegToRad;                 // must be a statement of its own
     float b = (Cos(angle) + 1.0f) * 0.5f;
     float inv = 1.0f - b;
     float one = 1.0f;                   // ONLY-MATCHING: `* one` changes nothing
@@ -578,8 +578,8 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             GS->Sp()->SetScale(1.0f, 0.0f);
             return;
         }
-        float deg = m_stateTime * g_k386EF4[0] * 180.0f;
-        float rad = (deg + 180.0f) * g_k3A1248;
+        float deg = m_stateTime * kTwoThirds * 180.0f;
+        float rad = (deg + 180.0f) * kDegToRad;
         float stripAlpha = (Cos(rad) + 1.0f) * 0.5f;
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
@@ -615,7 +615,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             float x = (m_stateTime - 0.6f) * 1.6666666f;
             x -= (float)(int)FloorF(x);
             float deg = x * 360.0f;     // must be a local
-            v = Cos(deg * g_k3A1248);
+            v = Cos(deg * kDegToRad);
             v *= 0.5f;
             v += 0.5f;
             v *= -0.25f;                    // must be a statement of its own (0xC6B29)
@@ -625,7 +625,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             if (x > 0.0f) {
                 x *= 180.0f;
                 x += 180.0f;
-                v = Cos(x * g_k3A1248);
+                v = Cos(x * kDegToRad);
                 v += 1.0f;
                 v *= 0.5f;
                 v *= -0.75f;
@@ -722,7 +722,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         else if (m_stateTime > 0.0f)
             cc = m_stateTime * 4.0f;
         float deg = a * 180.0f;
-        float cs = Cos((deg + 180.0f) * g_k3A1248);
+        float cs = Cos((deg + 180.0f) * kDegToRad);
         m_globePos = LerpCall(kGlobeCamA, kGlobeCamB, cc * cc);    // the result must not get a name
         COPY_POS();
         GS->globeAlpha = (unsigned char)(bb * 255.0f);

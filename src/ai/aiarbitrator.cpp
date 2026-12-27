@@ -284,7 +284,7 @@ void CAIPlanner::UpdateAttack()
             if (slot != AIOwner(m_racer)->m_target) {
                 if (m_racer->progress.slot != AIOwner(m_chasedRacer)->m_target) {
                     if (attacking == 0) {
-                        if (car->m_speed * g_k38994C < g_k3A2928) {
+                        if (car->m_speed * kMpsToMph < kHundred) {
                             return;
                         }
                     }

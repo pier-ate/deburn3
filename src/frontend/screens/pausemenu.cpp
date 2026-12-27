@@ -75,7 +75,7 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     CONV_ALIGN16_OBJ();                     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
     int hi = layer + 2;
-    float off = g_k3B16C0;                  // -1.0f, no fade running
+    float off = kMinusOne;                  // -1.0f, no fade running
     w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;

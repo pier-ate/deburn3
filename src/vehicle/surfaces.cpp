@@ -1534,6 +1534,7 @@ extern float g_carCarSwipeMphRange;     // 0x003EBE64 20
 extern float g_carCarRearMphRange;      // 0x003EBE68 50
 extern float g_carCarLightFraction;     // 0x003EBE80 0.3: strengths up to this are the light kinds (3/4)
 extern const float g_k3B1B68;           // 0x003B1B68 17.8816f (40 mph in m/s)
+#define kFortyMph g_k3B1B68
 
 // Where `p` lies along each car's length, 0 (rear, +0x1E8) to 1 (front, +0x1D8).
 // Both cars must be worked out together, step by step, in this order.
@@ -1729,7 +1730,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     if (!(mph > (g_carCarSwipeMph - g_carCarSwipeMphLow) / g_carCarSwipeAngle * ang + g_carCarSwipeMphLow) && !big)
         return;
     bool light = false;
-    static float s_swipeSpeedGap = g_k3B1B68;   // 0x754B88 (its guard: 0x754B8C), 17.8816 m/s = 40 mph
+    static float s_swipeSpeedGap = kFortyMph;   // 0x754B88 (its guard: 0x754B8C), 17.8816 m/s = 40 mph
     float s = (mph - g_carCarSwipeMphBase) / g_carCarSwipeMphRange;
     if (s > 1.0f)
         s = 1.0f;

@@ -479,7 +479,7 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 // Shows `text` as the banner (sprite m_bannerText), centred at the top; `style` picks the colours.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
-    CVec2 pivot(g_k3B1684, 0.0f);           // 0.5, which must come from 0x3B1684
+    CVec2 pivot(kHalf, 0.0f);               // 0.5, which must come from 0x3B1684
     CVec2 pos(0.0f, 0.0f);
     ((CHudSprite *)t->m_bannerText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, colour, style, 0, 0, krCountTextSize, text, 0, FLT_MAX);
 }

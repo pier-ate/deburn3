@@ -106,7 +106,7 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
         neg = false;
     }
     if (d < 0.999f) {
-        float ang = g_k39A25C - ATan2(d, Sqrt(1.0f - d * d));
+        float ang = kHalfPi - ATan2(d, Sqrt(1.0f - d * d));
         float inv = 1.0f / SinSeries(ang);
         w0 = SinSeries(ang * w0) * inv;
         w1 = SinSeries(ang * t) * inv;

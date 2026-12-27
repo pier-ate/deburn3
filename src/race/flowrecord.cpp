@@ -77,12 +77,12 @@ void CB3CrashAnalyser::Setup()
     m_levelRadius[2] = 150.0f;
     m_nodes = (SSphereNode *)m_treeNodes;
     m_levelRadius[3] = 75.0f;
-    m_levelRadius[4] = g_k3A7F34;
+    m_levelRadius[4] = kTen;
     CSphereTree::Init();
     for (i = 0; i < 10; i++)
         m_treeNodes[i].m_leaf = (CFlowLeaf *)&m_weights[i];
     float *radius = m_levelRadius;
-    radius[1] = g_k3A795C;
+    radius[1] = kTwentyFive;
     m_active = false;
     m_nextEntry = m_numEntries = 0;  // must be one statement
 }
@@ -239,10 +239,10 @@ static __forceinline void FlowAlign16()
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
     FlowAlign16();
-    float score = e->m_car->m_speed * g_k38994C;     // m/s to mph
+    float score = e->m_car->m_speed * kMpsToMph;     // m/s to mph
     char k = e->m_car->m_kind;
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_closeness > 0.0f && 1.0f > e->m_passTime) {
-        float mph = e->m_car->m_speed * g_k38994C;      // must be a local
+        float mph = e->m_car->m_speed * kMpsToMph;      // must be a local
         score = mph * 2.0f + score;
     }
     if (e->m_car == rec->m_curCar) {
@@ -262,10 +262,10 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
                 score = 0.0f;
                 if (pb->RacerAhead(pa) && !car->m_crashed) {
                     float d = pb->GetLapProgress() - pa->GetLapProgress();
-                    if (g_k3A2808 > d) {
+                    if (k500 > d) {
                         d = d * 0.002f;
                         rec->m_racerClose = true;
-                        score = (d * 2.0f - d * d) * g_k3A340C;
+                        score = (d * 2.0f - d * d) * k10000;
                     }
                 }
             }
@@ -451,7 +451,7 @@ struct CFlowEntryTailV
 CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 {
     CB3ChildBody *best = 0;
-    float bestSpeed = g_k3A7950;        // 20 mph
+    float bestSpeed = kTwenty;          // 20 mph
     int n = rec->m_numEntries;
     if (n > 0) {
         CFlowEntryTailV *t = (CFlowEntryTailV *)&rec->m_entries[0].m_car;
@@ -461,7 +461,7 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
             if (car->m_kind == 1 || car->m_kind == 2 || car->m_kind == 3 || car->m_kind == 4) {
                 if (!(t->m_car->m_kind == 4 && car->m_isTrailer)) {
                     if (t->m_closeness > 0.0f && t->m_passTime < 1.5f) {
-                        float speed = car->m_speed * g_k38994C;
+                        float speed = car->m_speed * kMpsToMph;
                         if (speed > bestSpeed) {
                             best = (CB3ChildBody *)((char *)t - offsetof(CB3ChildBody, m_car));
                             bestSpeed = speed;
@@ -583,7 +583,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     CB3ChildBody *e = (CB3ChildBody *)((CFlowNode *)node)->m_leaf;
     CFlowCar *car = e->m_car;
     if (car == q->m_owner) {
-        q->m_best = q->m_best + g_k3A7F34;
+        q->m_best = q->m_best + kTen;
         return true;
     }
     bool live = q->m_live;
@@ -599,13 +599,13 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     if (!live) {
         CVec4 d = Vec4Sub(*(const CVec4 *)node, q->m_pos);
         float dist = d.Length();
-        if (dist < g_k3A7F34)
+        if (dist < kTen)
             f = 2.0f;
-        else if (dist < g_k3A7950)
+        else if (dist < kTwenty)
             f = 1.5f;
         else if (dist < 40.0f)
             f = 1.0f;
-        else if (dist < g_k3A2928)
+        else if (dist < kHundred)
             f = krFlowHiddenShare;
         else
             f = 0.0f;
@@ -713,8 +713,8 @@ float CFlowRay::Reach(const void *dir, const void *pos)
                         switch (e->m_kind) {
                         case 6: w = 50000.0f; break;
                         case 5: w = 25000.0f; break;
-                        case 7: w = g_k3A340C; break;
-                        case 3: w = g_k3A3408; break;
+                        case 7: w = k10000; break;
+                        case 3: w = k5000; break;
                         case 2: w = 2000.0f; break;
                         case 1: w = 1000.0f; break;
                         }

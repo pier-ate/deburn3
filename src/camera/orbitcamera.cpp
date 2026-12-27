@@ -207,7 +207,7 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     Mat().row[3].v = live->m_pos.v;
     y += h;
     Mat().row[3].y = y;
-    float rad = m_angle * g_k3A1248;
+    float rad = m_angle * kDegToRad;
     CVec4 off;
     off.x = Sin(rad);
     off.y = Cos(rad);

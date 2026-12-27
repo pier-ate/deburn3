@@ -71,7 +71,7 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
-    float one = g_k3B168C[0];           // 1.0f; ONLY-MATCHING: not a literal
+    float one = kUnity;                 // 1.0f; ONLY-MATCHING: not a literal
     draw = DrawFeIconSprite;
     invSize = CVec2(one, one) / this->size;
 }

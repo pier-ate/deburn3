@@ -133,7 +133,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
         float qc = KeyCross(b, c);
         float disc = qb * qb - qc * qa * 4.0f;
         float root = Sqrt(disc);
-        if (Abs(qa) < g_k3A7ED8)
+        if (Abs(qa) < kHundredth)
             return 0.0f - qc / qb;
         return (root - qb) / (qa * 2.0f);
     }

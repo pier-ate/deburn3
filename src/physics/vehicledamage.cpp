@@ -73,19 +73,19 @@ void CCarView::HitAllSides()
         HitAtBoxPoint(a, &dir, d);
     }
     {
-        CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(g_k3A5600, g_k3A5600, 1.0f);
+        CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(kPoint8, kPoint8, 1.0f);
         HitAtBoxPoint(a, &dir, d);
     }
     {
-        CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(g_k3A69B4, g_k3A69B4, -1.0f);
+        CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(kFifth, kFifth, -1.0f);
         HitAtBoxPoint(a, &dir, d);
     }
     {
-        CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, g_k3A69B4, g_k3A69C0);
+        CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, kFifth, kPoint9);
         HitAtBoxPoint(a, &dir, d);
     }
     {
-        CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, g_k3A69B4, g_k3A69C4);
+        CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, kFifth, kTenth);
         HitAtBoxPoint(a, &dir, d);
     }
 }

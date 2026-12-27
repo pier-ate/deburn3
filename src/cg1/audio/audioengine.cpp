@@ -807,7 +807,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
     if (v < 0.0f) {
         clamped = 0.0f;
     } else {
-        clamped = g_k3B168C[0];
+        clamped = kUnity;
         if (!(v > clamped))
             clamped = v;
     }
@@ -958,7 +958,7 @@ void PoolStreamUpdate(CPoolStream *stream)
         }
         if ((unsigned char)c->fadeStep < 5 && ((CSoundHandle *)c)->IsActive()) {
             float g = RwSoundGetGain(c->handleA);
-            float fade = (float)(unsigned char)c->fadeStep * g_k3A69B4;
+            float fade = (float)(unsigned char)c->fadeStep * kFifth;
             float v = fade * g;
             RwDspSetValueF((int)c->handleA, v);
             if (c->handleB)
@@ -973,7 +973,7 @@ void PoolStreamUpdate(CPoolStream *stream)
         if ((unsigned char)c->fadeStep < 5) {
             if (RwSoundHandleBusy(c->handleA)) {
                 float g = RwSoundGetGain(c->handleA);
-                float v = (1.0f - (float)(unsigned char)c->fadeStep * g_k3A69B4) * g;
+                float v = (1.0f - (float)(unsigned char)c->fadeStep * kFifth) * g;
                 RwDspSetValueF((int)c->handleA, v);
                 if (c->handleB)
                     RwDspSetValueF((int)c->handleB, v);
@@ -2219,7 +2219,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
         }
         if (v->step < 5 && ((CVoice *)v)->IsPlaying()) {
             snd = v->sound;
-            f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * g_k3A69B4);
+            f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * kFifth);
             if (v->priority < g_audioLangC)
                 f = 0.0f;
             snd->volume = (unsigned char)(unsigned)(f * 255.0f);
@@ -2249,7 +2249,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
                 }
             }
             snd = v->sound;
-            f = (1.0f -(float)v->step * g_k3A69B4) * ((float)snd->volume * (1.0f / 255.0f));
+            f = (1.0f -(float)v->step * kFifth) * ((float)snd->volume * (1.0f / 255.0f));
             if (v->priority < g_audioLangC)
                 f = 0.0f;
             snd->volume = (unsigned char)(unsigned)(f * 255.0f);

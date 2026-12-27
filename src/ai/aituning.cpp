@@ -39,8 +39,8 @@ void CAITuning::Init()
     m_maxDesDirAngleChangeOOR = 1.0f;
     m_angleWantMinSpd = 38.400002f;
     m_topSpeedMps = 80.0f;
-    m_minSpeedMps = g_k3A7F34;
-    m_carAtAffectsSteering = g_k3A69B4;
+    m_minSpeedMps = kTen;
+    m_carAtAffectsSteering = kFifth;
     m_angleDriftStarted = 15.0f;
     m_maxLock180XDegrees = 6.0f;
     m_driftMaxLock180XDegrees = 4.0f;
@@ -53,18 +53,18 @@ void CAITuning::Init()
     m_avoidLookAheadDistRacecars = 10.0f;
     m_avoidSoftNoGoOffsetTime = 1.5f;
     m_avoidSoftNoGoOffsetDistance = 75.0f;
-    m_extraSoftNoGoOffsetDistFuture = g_k3A7950;
+    m_extraSoftNoGoOffsetDistFuture = kTwenty;
     m_extraSoftNoGoOffsetTimeFuture = 0.5f;
     m_hardNoGoOffsetTime = 0.0f;
-    m_hardNoGoOffsetDistance = g_k3A292C;
+    m_hardNoGoOffsetDistance = k200;
     m_distanceDiscardFatallyCollidingRacecar = 40.0f;
     m_vertDistDiscardTrafficRacecars = 5.0f;
     m_dtBetweenEndVehicle = 0.5f;
     m_speedCarLt10mAway = 10.0f;
-    m_speedCarLt20mAway = g_k3A795C;
+    m_speedCarLt20mAway = kTwentyFive;
     m_speedCarLt30mAway = 40.0f;
     m_speedRiskGt095 = 10.0f;
-    m_speedRiskGt09 = g_k3A7964;
+    m_speedRiskGt09 = kThirty;
     m_avoidSteeringFactor = 4.0f;
     m_aggressionTimeVariationFactor = 1.0f;
     m_aggressionDistVariationFactor = 10.0f;
@@ -73,7 +73,7 @@ void CAITuning::Init()
     m_distToBrakeSpeedFactor = 0.44f;
     m_driftSpeedThreshold = 30.0f;
     m_distUpdateTargetPos = 0.4f;
-    m_perpDistUpdateTargetPos = g_k3A69C4;
+    m_perpDistUpdateTargetPos = kTenth;
     m_cornerRadiusGiveMaxOffsetPos = 300.0f;
     m_timeUntilHitApexDriftingSeconds = 0.0f;
     m_cornerStartSegments = 0;
@@ -87,10 +87,10 @@ void CAITuning::Init()
     m_minAggressionAttacking = 0.0f;
     m_maxTimeWaitBetweenAttacksSeconds = 2.0f;
     m_minTimeWaitBetweenAttacksSeconds = 0.5f;
-    m_maxDistanceApartBeginAttackingAhead = g_k3A795C;
+    m_maxDistanceApartBeginAttackingAhead = kTwentyFive;
     m_maxDistanceApartBeginAttackingBehind = 50.0f;
     m_minTargetSpeedConsiderAttackingMph = 60.0f;
-    m_slowerThanPlayerDriveWhileSpeed = g_k3A69B8;
+    m_slowerThanPlayerDriveWhileSpeed = kPoint95;
     m_farFrontBoostSpeedMatchingPlayer = 30.0f;
     m_extraDistanceFrontBoostRelativeAggression = -22.5f;
     m_aggressionStartDelay = 7.0f;
@@ -105,8 +105,8 @@ void CAITuning::Init()
     m_steerOutDistanceMeters = 1.0f;
     m_steerOutTimeSeconds = 0.25f;
     m_slamTimeSeconds = 3.0f;
-    m_maxCosAngleOffLaneStop = g_k3A5600;
-    m_soonAfterStartingSlamAICar = g_k3A69C4;
+    m_maxCosAngleOffLaneStop = kPoint8;
+    m_soonAfterStartingSlamAICar = kTenth;
     m_longRubbedAICarGoesBlind = 1.0f;
 
     g_valueDB->m_registry.RegisterFloat("Out of range speed decrease rate", g_aiTuningGroups[3], &m_outRangeSpeedDecreaseRate, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);

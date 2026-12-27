@@ -65,8 +65,8 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     if (car->m_engineOff == 0) {
         throttle = car->m_throttle;
         if (car->m_boosting) {
-            if (throttle < g_k3A5600)
-                throttle = g_k3A5600;
+            if (throttle < kPoint8)
+                throttle = kPoint8;
             else if (throttle > krThrottleFull)
                 throttle = krThrottleFull;
         }
@@ -76,6 +76,6 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[0] = throttle;
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
-    out->speedMph = car->m_speed * g_k38994C;
+    out->speedMph = car->m_speed * kMpsToMph;
     out->f18 = f18;
 }

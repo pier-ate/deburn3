@@ -167,11 +167,11 @@ void InitSlot(CReplaySlot *s)
     f[5] = 0.0f; f[6] = 0.0f;
     RegisterVector("Camera Offset", "Camera/Look Back/", look, cfg);
     float *camOff = &f[24];
-    camOff[0] = 0.0f; camOff[1] = g_k3A69B8; camOff[2] = -6.8f;
+    camOff[0] = 0.0f; camOff[1] = kPoint95; camOff[2] = -6.8f;
     float *focus = &f[28];
-    focus[0] = 0.0f; focus[1] = g_k39B2B0; focus[2] = 2.0f;
+    focus[0] = 0.0f; focus[1] = kPoint35; focus[2] = 2.0f;
     float *spring = &f[32];
-    spring[0] = g_k387C04; spring[1] = g_k3A69C4; spring[2] = 5.0f;
+    spring[0] = kPoint06; spring[1] = kTenth; spring[2] = 5.0f;
     float *down = &f[36];
     *down = 1.8f;                                       // 0x003B03EC
     RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);
@@ -221,7 +221,7 @@ void InitCamTuning(char *p)
     damping[0] = 10.0f;
     damping[1] = 10.0f;
     damping[2] = 10.0f;
-    f[8] = g_k3A69C4;
+    f[8] = kTenth;
     f[9] = 0.5f;
     RegisterVector("Spring Coeff", "Crash/HandyCam/", spring, cfg);
     RegisterVector("Damping", "Crash/HandyCam/", damping, cfg);
@@ -467,9 +467,9 @@ extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
 {
     CVec4 d = Vec4Sub(to, from);
     CVec4 r;
-    if (Abs(d.x) <= g_k384208) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
-    if (Abs(d.y) <= g_k384208) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
-    if (Abs(d.z) <= g_k384208) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
+    if (Abs(d.x) <= kNearZero) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
+    if (Abs(d.y) <= kNearZero) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
+    if (Abs(d.z) <= kNearZero) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
     return r;
 }
 
@@ -593,7 +593,7 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
 // one. Must stay a helper: Select below must have one call of Emit, not one per branch.
 static inline CVec4 SubjectPos(const CShotSubject *s)
 {
-    if (g_k3A69C4 > s->m_timer) {
+    if (kTenth > s->m_timer) {
         CVec4 r;
         r.v = s->m_live->m_pos.v;
         return r;
@@ -754,7 +754,7 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
     m->row[3] = g_vecOrigin;
     SubjectEye(s, &m->row[3]);
     m->row[1] = g_camUp;
-    if (Abs(look->y) > g_k3A69C0) {
+    if (Abs(look->y) > kPoint9) {
         at->x = 0.0f;
         at->y = 0.0f;
         at->z = 1.0f;
@@ -803,7 +803,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     seg[1].y = pos->y - 30.0f;
     float range[2];
     range[0] = pos->y;
-    float best = g_k3B172C;
+    float best = kFloatMax;
     range[1] = best;
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
@@ -811,7 +811,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
         ((CShotTree *)block->collision)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
-    if (best != g_k3B172C)
+    if (best != kFloatMax)
         out.y += best;
     return out;
 }
@@ -829,7 +829,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     seg[1].y = pos->y;
     float range[2];
     range[0] = pos->y;
-    float best = g_k3B172C;
+    float best = kFloatMax;
     range[1] = best;
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
@@ -837,7 +837,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
         ((CShotTree *)block->collision)->Cast(seg, GroundRayFilter, range);
         best = range[1];
     }
-    if (best != g_k3B172C)
+    if (best != kFloatMax)
         out.y += best;
     return out;
 }

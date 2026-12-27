@@ -149,7 +149,7 @@ bool CB3OnlineStage::Start()
         g_raceViewFlag = false;
         g_graphicsManager.SetView(0);
         int hudLayout = mode->HudLayout();
-        g_hudManager.players[0].rectMin.x = g_k3A7964;
+        g_hudManager.players[0].rectMin.x = kThirty;
         g_hudManager.players[0].rectMin.y = 22.0f;
         g_hudManager.players[0].rectMax.x = g_hudSafeRight;
         g_hudManager.players[0].rectMax.y = g_hudSafeBottom;

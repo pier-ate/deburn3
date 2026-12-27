@@ -158,9 +158,9 @@ void CAmbientLoop::Update()
         if (car->wheels[2].touching) n++;
         if (car->wheels[3].touching) n++;
         if (n > 2)
-            m_wheelFade += g_k3A69BC;
+            m_wheelFade += kTwentieth;
         else
-            m_wheelFade -= g_k3A69B4;
+            m_wheelFade -= kFifth;
         m_wheelFade = ClampF(m_wheelFade, 0.0f, 1.0f);
         for (int i = 0; i < g_numLocalRacers; i++)
             hidden = hidden || *((const char *)&g_hudHidden + i * 0x27E0);
@@ -297,7 +297,7 @@ void CAmbientLoop::UpdateVoices()
     params.m_z = pos->z;
     if (m_voiceFrames > 0) {
         params.m_volume = (float)m_voiceFrames * 0.0166666667f;
-        params.m_volume = ClampF(params.m_volume, 0.0f, g_k39CC00);
+        params.m_volume = ClampF(params.m_volume, 0.0f, kPoint85);
         CVec4 vel;
         vel = m_owner->velocity;
         params.m_vx = vel.x;
@@ -381,9 +381,9 @@ void CAmbientLoop::UpdateSkid()
     g_trafficSoundRandom.Int();
     float level = m_skidLevel;
     if (m_fallFrames)
-        level -= g_k3A69BC;
+        level -= kTwentieth;
     else
-        level += g_k3A69BC;
+        level += kTwentieth;
     m_skidLevel = level;
     level = ClampF(level, 0.0f, 1.0f);
     m_skidLevel = level;
@@ -856,7 +856,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
     if (g_crashSceneActive)
-        c->m_maxDistance = g_k3A2808;            // 500.0f; must stay the named constant
+        c->m_maxDistance = k500;                 // 500.0f; must stay the named constant
     else
         c->m_maxDistance = 50.0f;
     c->m_maxSpeed = 150.0f;
@@ -1021,7 +1021,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             }
                         }
                     } else if (m_hornLevel >= horn) {
-                        m_hornLevel -= g_k3A69BC;
+                        m_hornLevel -= kTwentieth;
                         if (horn > m_hornLevel)
                             m_hornLevel = horn;
                     }
@@ -1248,7 +1248,7 @@ void CAmbientSlot::UpdateVoice(float param)
         CVec4 b;
         CMatrix *mat = car->matrix;
         {
-            float speed = g_k38994C * car->velocity.w;
+            float speed = kMpsToMph * car->velocity.w;
             CVec4 a = mat->row[3];
             if (1.0f > speed)
                 b = mat->row[2];
@@ -1274,7 +1274,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     params.m_looped = true;
     params.m_priority = 8;
     if (g_crashSceneActive)
-        params.m_maxDistance = g_k3A2808;
+        params.m_maxDistance = k500;
     params.m_voice = slot->m_carId * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceA = v;
@@ -1293,7 +1293,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     params.m_priority = 8;
     params.m_looped = true;
     if (g_crashSceneActive)
-        params.m_maxDistance = g_k3A2808;
+        params.m_maxDistance = k500;
     params.m_voice = slot->m_carId * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceB = v;
@@ -1398,7 +1398,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     params.m_volume = m_volumeA * volMul;
     params.m_frequency = (float)m_soundA->m_data->m_sampleRate * m_pitchA * rateMul;
     if (g_crashSceneActive)
-        params.m_maxDistance = g_k3A2808;
+        params.m_maxDistance = k500;
     m_voiceA->SetParams(&params);
 }
 
@@ -1458,7 +1458,7 @@ void CAmbientSlot::UpdateRailVoice(CSound *sound, float volume, float rate, CVoi
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
     if (g_game.IsCrashMode())
-        params.m_maxDistance = g_k3A2808;
+        params.m_maxDistance = k500;
     voice->SetParams(&params);
 }
 
@@ -1471,16 +1471,16 @@ void CAmbientSlot::UpdateParamsB(float level)
     params.m_x = m_pos.x;
     params.m_y = m_pos.y;
     params.m_z = m_pos.z;
-    float t = ClampF(m_driver->m_speed * g_k3A69C4, 0.0f, 1.0f);
+    float t = ClampF(m_driver->m_speed * kTenth, 0.0f, 1.0f);
     params.m_volume = m_volumeB * level;
-    if (params.m_volume < g_k3A69B4)
-        params.m_volume = g_k3A69B4;
+    if (params.m_volume < kFifth)
+        params.m_volume = kFifth;
     params.m_frequency = m_pitchB * t;
     if (params.m_frequency < 0.5f)
         params.m_frequency = 0.5f;
     params.m_frequency = (float)m_soundB->m_data->m_sampleRate * params.m_frequency;
     if (g_game.IsCrashMode())
-        params.m_maxDistance = g_k3A2808;
+        params.m_maxDistance = k500;
     m_voiceB->SetParams(&params);
 }
 

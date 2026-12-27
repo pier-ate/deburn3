@@ -683,7 +683,7 @@ void ApplyProfile(SProfileRecord *record)
     EvaluateMovieUnlocking(record);
     float progress = MaxF((float)(g_calculatedData.m_medals[3].total + g_calculatedData.m_numCarsUnlocked - 3), 0.0f);   // the order of the sum must stay
     float curve = (float)pow(2.0, (double)(progress * 0.00421940908f));
-    g_calculatedData.m_percentComplete = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
+    g_calculatedData.m_percentComplete = (int)Floor(curve * kHundred - kHundred + 0.5f);
     int score = MaxI(g_calculatedData.m_percentComplete, 0);
     g_calculatedData.m_percentComplete = MinI(score, 100);
 }
@@ -723,8 +723,8 @@ void UnlockEverything(SProfileRecord *record)
         g_calculatedData.m_targetMet[i] = true;
     for (int i = 0; i < 36; i++) {
         record->takedownsPerTrack[i] = 1000;
-        record->oncomingBest[i] = g_k3A340C;
-        record->driftBest[i] = g_k3A340C;
+        record->oncomingBest[i] = k10000;
+        record->driftBest[i] = k10000;
     }
     for (int i = 0; i < 7; i++)
         record->takedownsPerClass[i] = 1000;
@@ -1626,7 +1626,7 @@ void EvaluateGameCounts(SProfileRecord *record)
     if (record->onlineTakedowns == record->onlineSlams)
         g_calculatedData.m_onlineSlamPercent = 50;
     else
-        g_calculatedData.m_onlineSlamPercent = (int)((float)record->onlineSlams / (float)(record->onlineSlams + record->onlineTakedowns) * g_k3A2928);
+        g_calculatedData.m_onlineSlamPercent = (int)((float)record->onlineSlams / (float)(record->onlineSlams + record->onlineTakedowns) * kHundred);
     g_calculatedData.m_offlineTakedowns = 0;
     g_calculatedData.m_offlineTakedowns = record->takedownsPerClass[0];
     g_calculatedData.m_offlineTakedowns += record->takedownsPerClass[1];
@@ -1639,7 +1639,7 @@ void EvaluateGameCounts(SProfileRecord *record)
     if ((unsigned)g_calculatedData.m_offlineTakedowns == record->offlineSlams)
         g_calculatedData.m_offlineSlamPercent = 50;
     else
-        g_calculatedData.m_offlineSlamPercent = (int)((float)record->offlineSlams / (float)(record->offlineSlams + g_calculatedData.m_offlineTakedowns) * g_k3A2928);
+        g_calculatedData.m_offlineSlamPercent = (int)((float)record->offlineSlams / (float)(record->offlineSlams + g_calculatedData.m_offlineTakedowns) * kHundred);
     g_calculatedData.m_numSignatures = 0;
     for (int goal = 0; goal < 20; goal++) {
         if (record->goalDone[goal])

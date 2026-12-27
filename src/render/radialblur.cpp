@@ -383,7 +383,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             float r = part ? one / d : one / d;     // ONLY-MATCHING: as above
             float q = r * 0.25f;
             f.w = q * tune->f6c;
-            e.w = g_k3A5600;
+            e.w = kPoint8;
         }
         f.x = one;
         f.y = one;

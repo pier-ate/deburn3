@@ -447,7 +447,7 @@ void FlushFlareC()
     if (y0 < 0) y0 = 0;
     if (y1 > g_flareHeight) y1 = g_flareHeight;
     float vis = (float)((y1 - y0) * (x1 - x0)) * 0.0051020407f;
-    vis = MinF(vis, g_k3B168C[0]);
+    vis = MinF(vis, kUnity);
     C2DTexture *tex = (C2DTexture *)g_flareArg;
     if (tex) {
         g_2dBoundTexture = tex;
@@ -457,10 +457,10 @@ void FlushFlareC()
         D3DDevice_SetPalette(0, 0);
     }
     g_flareSunVerts[0].x = left;
-    FlareCorners(g_flareSunVerts, left, top, right, bottom, g_k3A69C0, g_k3B168C[0]);
+    FlareCorners(g_flareSunVerts, left, top, right, bottom, kPoint9, kUnity);
     FlareUV(g_flareSunVerts[0], 0.0f, 0.0f);
-    FlareUV(g_flareSunVerts[1], g_k3B168C[0], 0.0f);
-    FlareUV(g_flareSunVerts[2], g_k3B168C[0], 0.5f);
+    FlareUV(g_flareSunVerts[1], kUnity, 0.0f);
+    FlareUV(g_flareSunVerts[2], kUnity, 0.5f);
     FlareUV(g_flareSunVerts[3], 0.0f, 0.5f);
     CVec4 col(g_flareSunB.v);
     g_flareFade = vis * g_flareFade;
@@ -512,8 +512,8 @@ void FlushFlareC()
             g_flareSunVerts[0].x = left;
             float top = py - s.y;
             int uvSet = gh->uvSet;
-            float z = *(MATCH_VOLATILE const float *)&g_k3A69C0;        // 0.9f
-            float w = *(MATCH_VOLATILE const float *)&g_k3B168C[0];     // 1.0f
+            float z = *(MATCH_VOLATILE const float *)&kPoint9;          // 0.9f
+            float w = *(MATCH_VOLATILE const float *)&kUnity;           // 1.0f
             FlareCorners(g_flareSunVerts, left, top, px + s.x, py + s.y, z, w);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];

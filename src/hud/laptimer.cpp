@@ -91,7 +91,7 @@ void CB3HUDLapTimer::Update(float dt)
 {
     CRaceProgress *progress = m_progress;
     if (m_shownLap < progress->lap || m_shownLaps != progress->numLaps) {
-        m_pulse = g_k3A69C4;
+        m_pulse = kTenth;
         m_shownLap = progress->lap;
         m_shownLaps = progress->numLaps;
     } else if (m_pulse > 0.0f) {
@@ -129,7 +129,7 @@ void CB3HUDLapTimer::Refresh()
     float height;
     if (m_compact) {
         pos.x = m_sprites[TOTAL]->pos.x;
-        pivot.y = g_k387C04;
+        pivot.y = kPoint06;
         height = krHudIconWidth;
     } else {
         pos.x = m_sprites[TOTAL]->pos.x - krHudGap;

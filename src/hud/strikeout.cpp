@@ -186,7 +186,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
                 origin.x = xb * spr->size.x + spr->pos.x;
                 Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
             }
-            u = u + g_k3A69BC;
+            u = u + kTwentieth;
             alpha = alpha * kPipTrailEnd;
         }
     }
@@ -745,7 +745,7 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
         ((CStrikeSprite *)icon->tex2)->size = size;
     }
     float fade = 1.0f;
-    if (t < g_k3A69BC)
+    if (t < kTwentieth)
         fade = t * 20.0f;       // must be a literal, not g_k3A7950
     CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     c = front->colour;

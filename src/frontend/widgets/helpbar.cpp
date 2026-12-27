@@ -126,7 +126,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     CVec2 scale = spr->size * kInvBarExtent;
     CVec2 box = spr->pos + spr->size;
     const unsigned short *text = ctx->text;
-    float off = ctx->offset * g_k3A2928 - boxW;
+    float off = ctx->offset * kHundred - boxW;
     if (off > boxW) {
         float period = ctx->width;
         off -= (float)(int)(off / period) * period;
@@ -644,16 +644,16 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
         SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
-    g_engineDuckTime = g_worldTime + g_k3A7F34;
+    g_engineDuckTime = g_worldTime + kTen;
     if (last) {
-        CVec2 at(m_sprites[3]->pos.x - g_k3A7950, krHelpBarBaseY);
+        CVec2 at(m_sprites[3]->pos.x - kTwenty, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, 1, FLT_MAX);
         m_pulsing[1] = true;
         m_pulseStart[1] = g_audioTime;
         m_baseSize[1] = m_sprites[2]->size;
         m_basePos[1] = m_sprites[2]->pos;
     } else {
-        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, krHelpBarBaseY);
+        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + kTwenty, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, krHelpTextStretch, text, 1, FLT_MAX);
         m_pulsing[0] = true;
         m_pulseStart[0] = g_audioTime;
@@ -830,8 +830,8 @@ void CB3HelpBarComponent::SwapAmounts()
 {
     m_swapFrom[0] = m_sprites[1]->pos.x;
     m_swapFrom[1] = m_sprites[2]->pos.x;
-    m_swapTo[0] = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
-    m_swapTo[1] = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
+    m_swapTo[0] = m_sprites[3]->pos.x - m_sprites[1]->size.x - kTwenty;
+    m_swapTo[1] = m_sprites[0]->size.x + m_sprites[0]->pos.x + kTwenty;
     m_swapping = true;
 }
 

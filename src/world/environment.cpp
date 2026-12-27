@@ -659,7 +659,7 @@ void SunByPlaceEU(const CVec4 *pos, CEnvEntry *entry)
     } else {
         from = 1;
         to = 0;
-        if (z > g_k3A2928) {
+        if (z > kHundred) {
             if (x < 1450.0f) {
                 t = 0.0f;
             } else if (x > 1600.0f) {

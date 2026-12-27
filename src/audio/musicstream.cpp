@@ -27,8 +27,8 @@ const float krMusicLevelC = krMusicValueC * krMusicValueC;              // 0x005
 static inline LONG GainToMillibels(float gain)
 {
     if (gain > 1e-5) {
-        float db = log10(gain) * g_k3A7950;     // decibels
-        return (LONG)(db * g_k3A2928);
+        float db = log10(gain) * kTwenty;       // decibels
+        return (LONG)(db * kHundred);
     }
     return DSBVOLUME_MIN;
 }

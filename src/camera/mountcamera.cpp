@@ -83,7 +83,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
+    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * kRadToDeg;
     m_yaw = 0.0f;
     m_pitch = pitch;
     CMatrix rot;
@@ -101,7 +101,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     e1.Normalise();
     e2.Normalise();
     float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
-    float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
+    float ang = (kHalfPi - ATan2(c, Sqrt(1.0f - c * c))) * kRadToDeg;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     if (m_24)
@@ -180,7 +180,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    m_pitch = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_pitch) * pitchBlend + m_pitch;
+    m_pitch = (ATan2(s, Sqrt(1.0f - s * s)) * kRadToDeg - m_pitch) * pitchBlend + m_pitch;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - m_pitch);
     CMatrix r = b * rot;
@@ -201,7 +201,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     CVec4 carFwd = e1;                  // the copies must stay
     CVec4 camFwd = e2;
     float c = ClampF(carFwd.Dot(camFwd), -1.0f, 1.0f);
-    float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
+    float ang = (kHalfPi - ATan2(c, Sqrt(1.0f - c * c))) * kRadToDeg;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     ang *= yawBlend;                // the step turns by the damped angle

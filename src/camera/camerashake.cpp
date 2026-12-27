@@ -168,9 +168,9 @@ float BlendWaveValue(const CBlendWave *wave, float t)
         amplitude = pow(1.0f - (t - wave->m_start) / wave->m_duration, wave->m_decayPower) * wave->m_amplitude;
     else
         amplitude = wave->m_amplitude;
-    float value = Sin(wave->m_freq * t * g_k39BF24) * amplitude;
+    float value = Sin(wave->m_freq * t * kPiRadians) * amplitude;
     if (wave->m_freq2 != 0.0f)
-        value = Sin(wave->m_freq2 * t * g_k39BF24) * value;
+        value = Sin(wave->m_freq2 * t * kPiRadians) * value;
     return value;
 }
 

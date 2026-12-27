@@ -351,7 +351,7 @@ void CAICarSlots::Controls()
             car->GetRacingDrivingControls();
         else
             CPlayerCar::GetPreRaceDrivingControls(car);
-        if (g_k3A69C4 > car->m_speed)
+        if (kTenth > car->m_speed)
             car->m_steer = 0.0f;
         car->m_fullSteerTime = 0.0f;
     } else {
@@ -659,7 +659,7 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CAiCar *c)
         c->m_reverseTime -= g_frameTime;
         if (c->m_reverseTime <= 0.0f) {
             c->m_reverseTime = 0.0f;
-            if (g_k3A69C4 > c->m_speed) {
+            if (kTenth > c->m_speed) {
                 c->m_reverseTime = -1.0f;
                 c->m_gear = 1;
                 c->m_shifting = 1;
@@ -680,7 +680,7 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CAiCar *c)
         if (-0.1f > d)
             c->m_steer = -1.0f;
         else
-            c->m_steer = d > g_k3A69C4 ? 1.0f : 0.0f;
+            c->m_steer = d > kTenth ? 1.0f : 0.0f;
         return;
 }
 
@@ -756,7 +756,7 @@ void CPlayerCar::GetRacingDrivingControls()
         CAiProgress *p = (CAiProgress *)&((CRacer *)r)->progress;
         if (MarkedWithin(p, c->m_hitOutOfControlTime) && p->m_lastMetTime != -1.0f && !(p->m_time > p->m_lastMetTime + c->m_hitOutOfControlTime) &&
             p->m_lastMet && p->m_lastMet->m_kind == 0)
-            c->m_crashResistance = g_k3A69C4;
+            c->m_crashResistance = kTenth;
     }
     c->m_steer = steer;
     if (drv->m_wantsDrift) {

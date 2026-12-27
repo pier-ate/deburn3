@@ -166,7 +166,7 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
             return;
         CSoundParams params;
         params.m_volume = (cfg->m_volMax - cfg->m_volMin) * level + cfg->m_volMin;
-        if (Abs(params.m_volume) <= g_k384208)
+        if (Abs(params.m_volume) <= kNearZero)
             return;
         params.m_voice = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;

@@ -207,7 +207,7 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
     m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_tableSprite = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
     CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
-    float unit = g_k3B168C[0];          // 1.0f
+    float unit = kUnity;                // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
     g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
@@ -217,8 +217,8 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
     CFeGridMetric *colAxis = tex ? d->m_columns : d->m_columns;
     CFeGridCell *cellCbs = tex ? d->m_cells : d->m_cells;
     CFeGridMetric *rowAxis = d->m_rows;
-    float ten = g_k3A7F34;              // 10.0f
-    float one = g_k3B168C[0];
+    float ten = kTen;                   // 10.0f
+    float one = kUnity;
     BLOCK_BORDER(c1bd0)
     const int *extent = (const int *)&m_textSize;       // must be copied as integers
     d->m_table.colMetrics = colAxis;

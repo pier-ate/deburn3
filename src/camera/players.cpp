@@ -69,9 +69,9 @@ void CB3BehaviourFlyAround::Setup(CCamOut *out)
     float l = d.Length();
     float s = d.y / l;
     m_distance = l;
-    float rsq = Sqrt(g_k3B168C[0] - s * s);
-    m_pitch = ATan2(s, rsq) * g_k395D78;
-    m_yaw = ATan2(0.0f - d.x, 0.0f - d.z) * g_k395D78;
+    float rsq = Sqrt(kUnity - s * s);
+    m_pitch = ATan2(s, rsq) * kRadToDeg;
+    m_yaw = ATan2(0.0f - d.x, 0.0f - d.z) * kRadToDeg;
 }
 
 #pragma inline_depth(0)

@@ -277,7 +277,7 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
     answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 4) {
         m_state = STATE_COUNTDOWN;
-        m_countdown = g_k3A7950;
+        m_countdown = kTwenty;
         g_widgetMgr.m_messageBox.DoRelease();
         int number = (int)m_countdown + 1;
         FormatInt(&number, m_countdownText, g_textBank->strings[0x126]);

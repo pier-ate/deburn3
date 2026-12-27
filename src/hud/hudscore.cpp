@@ -247,7 +247,7 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     else
         m_nextDistance = -5.0f;
     m_racersLeft = 0;
-    m_finishCountdown = g_k3A7950;
+    m_finishCountdown = kTwenty;
     return true;
 }
 
@@ -863,7 +863,7 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
         float d = (krGaugeApproachTime - g->slide) * 5.0f;
         x = d * krGaugeEntryPath + krGaugeSwingX;
     } else if (g->slide < krGaugeSettledAtValue) {
-        float d = (krGaugeSettledAtValue - g->slide) * g_k3A7F34;
+        float d = (krGaugeSettledAtValue - g->slide) * kTen;
         x = d * krGaugeOvershootWidth + krGaugeBackX;
     } else if (g->slide < krGaugeHold)
         x = krGaugeHalfX;
@@ -888,8 +888,8 @@ void __fastcall SetHeldPoints(int idx, int value, CB3HUDScore *w)
         if (w->m_scoreTimeLeft < 0.0f)
             w->m_scoreTimeLeft = krRankLastDone;
         else if (w->m_scoreTimeLeft < krSlotSwapSeconds) {
-            float t = (krSlotSwapSeconds - w->m_scoreTimeLeft) * g_k3A7F34;
-            w->m_scoreTimeLeft = t * g_k3A69C4 + krSlotInSeconds;
+            float t = (krSlotSwapSeconds - w->m_scoreTimeLeft) * kTen;
+            w->m_scoreTimeLeft = t * kTenth + krSlotInSeconds;
         } else if (w->m_scoreTimeLeft < krSlotInSeconds)
             w->m_scoreTimeLeft = krSlotInSeconds;
         w->m_heldPoints[idx] = value;
@@ -930,11 +930,11 @@ void CB3HUDScore::UpdateScoreObject(float dt)
     }
     float a;
     if (krSlotSwapSeconds > p)
-        a = 1.0f - (krSlotSwapSeconds - p) * g_k3A7F34;
+        a = 1.0f - (krSlotSwapSeconds - p) * kTen;
     else if (krSlotInSeconds > p)
         a = 1.0f;
     else
-        a = (krRankEmptyAt - p) * g_k3A7F34;
+        a = (krRankEmptyAt - p) * kTen;
     if (!m_scoreLabel) {
         CHudView *view = &m_owner->players[m_player].view;
         m_scoreLabel = (int)view->AllocSprite(m_poolId + 1, m_root);

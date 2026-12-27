@@ -46,7 +46,7 @@ void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
 {
     const CRacer *racer = g_raceState.racers[flow->m_racer];
     float wait = ClampF(2.0f * RacerSpeed(racer), 15.0f, 50.0f);
-    if (!(Abs(RacerSpeed(racer)) <= g_k384208))
+    if (!(Abs(RacerSpeed(racer)) <= kNearZero))
         wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
     else
         wait = 3.0f;

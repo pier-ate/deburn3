@@ -560,8 +560,8 @@ bool CAudioStream::IsNotPlaying()
 static inline LONG VolumeToMillibels(float volume)
 {
     if (volume > 1e-5) {
-        float decibels = log10(volume) * g_k3A7950;
-        return (LONG)(decibels * g_k3A2928);
+        float decibels = log10(volume) * kTwenty;
+        return (LONG)(decibels * kHundred);
     }
     return DSBVOLUME_MIN;
 }

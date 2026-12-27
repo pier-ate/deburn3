@@ -180,7 +180,7 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
         self->m_pulseTime = 0.0f;
         height = krMenuGapY;
     } else {
-        height = g_k3A7964;
+        height = kThirty;
     }
     CFeSpriteDef *spr = self->m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
@@ -231,7 +231,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     m_textParams.offset = CVec2(0.0f, 0.0f);
     m_textParams.font = g_graphicsManager.m_font;
     m_textParams.scale = 1.0f;
-    m_textParams.size = g_k3A7964;
+    m_textParams.size = kThirty;
     m_textParams.a = -1;
     m_textParams.b = -1;
     for (int i = 0; i < 5; i++)
@@ -512,7 +512,7 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
         m_pulseTime = 0.0f;
         height = 40.0f;
     } else {
-        height = g_k3A7964;
+        height = kThirty;
     }
     CFeSpriteDef *spr = m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
@@ -716,7 +716,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         m_itemsTop = y = krBoxStatGap;     // must be one statement
         float k = (float)(n - 1);
         y += 40.0f;
-        y += k * g_k3A7964;
+        y += k * kThirty;
         y += k * 2.0f;
         break;
     }
@@ -725,7 +725,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         f += 5 * kStatSize;
         float k = (float)(n - 1);
         y = krBoxStatGap + 40.0f;
-        y += k * g_k3A7964;
+        y += k * kThirty;
         y += k * 2.0f;
         y += f;
         m_itemsTop = f;
@@ -739,7 +739,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &m_textParams, 3, 0);
         float f = (krBoxStatGap * 2.0f) + m_text->size.y;
         y = krBoxStatGap + 40.0f;
-        y += (n - 1) * g_k3A7964;
+        y += (n - 1) * kThirty;
         y += 2.0f * (n - 1);
         y += f;
         m_itemsTop = f;

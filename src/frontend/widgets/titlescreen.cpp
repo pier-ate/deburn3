@@ -271,7 +271,7 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
         float now = g_audioTime;
         float w;
         if (now - *(float *)&m_openTime > 2.0f)
-            w = Sin((now - (float)(int)now) * g_k39BF24) + 0.5f;
+            w = Sin((now - (float)(int)now) * kPiRadians) + 0.5f;
         else
             w = 0.0f;
         white.w = w;

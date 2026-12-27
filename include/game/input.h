@@ -68,6 +68,8 @@ inline int CPadDevice::Down(int i) const { return Get(i) > kPadDeadZone; }
 // These two must be read by name (0x19A10); the other four may be literals.
 extern const float g_k384148;           // 0x00384148  0.03f: press threshold
 extern const float g_k384150;           // 0x00384150  0.67f: delay before the first repeat
+#define kPadPressThreshold g_k384148
+#define kMenuRepeatDelay   g_k384150    // seconds
 
 // Auto-repeat state of one menu direction or button. Out-of-line copy of Update at 0x00019900
 // (this=EAX, value=XMM1, repeat=ECX, dt on the stack, ret 4).
@@ -107,10 +109,10 @@ struct CPadRepeat                       // 12 bytes
             } else {
                 held = 0;
             }
-        } else if (last < g_k384148 && value >= g_k384148) {
+        } else if (last < kPadPressThreshold && value >= kPadPressThreshold) {
             pressed = 1;
             held = 1;
-            timer = g_k384150;
+            timer = kMenuRepeatDelay;
         }
         last = value;
     }

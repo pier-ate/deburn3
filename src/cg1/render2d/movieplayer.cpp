@@ -47,8 +47,8 @@ CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invW
     float one = 1.0f;                       // ONLY-MATCHING: `v * one` makes no instruction
     STexOffset o(offset.x, offset.y);
     // ONLY-MATCHING: the constant is -0.5f; both products must read it volatile, or it is kept in a register.
-    float sx = *(const MATCH_VOLATILE float *)&invWindow.x * *(const MATCH_VOLATILE float *)&g_k3B16A4;
-    float sy = *(const MATCH_VOLATILE float *)&invWindow.y * *(const MATCH_VOLATILE float *)&g_k3B16A4;
+    float sx = *(const MATCH_VOLATILE float *)&invWindow.x * *(const MATCH_VOLATILE float *)&kMinusHalf;
+    float sy = *(const MATCH_VOLATILE float *)&invWindow.y * *(const MATCH_VOLATILE float *)&kMinusHalf;
     CVec4 c;
     float kx = sx;
     float tx = 0.5f - (sx * one) * o.x;

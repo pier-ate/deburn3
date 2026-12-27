@@ -379,7 +379,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                 float hi = krHoldFinish;
                 if (hi > m_pulseTime) {
                     float angle = (m_pulseTime - lo) * krInvWaitLength * 720.0f;
-                    angle *= g_k3A1248;
+                    angle *= kDegToRad;
                     f = (1.0f - Cos(angle)) * 0.5f;
                     m_page[band].bar->colour.v = g_feFade.m_white.v;
                 } else {
@@ -418,14 +418,14 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
             float v;
             if (krInEnd > m_pulseTime) {
                 float angle = m_pulseTime * krInvInSpan * 180.0f;
-                angle *= g_k3A1248;
+                angle *= kDegToRad;
                 v = (1.0f - Cos(angle)) * 0.5f;
             } else {
                 float d = m_pulseTime - krInEnd;
                 float period = krGlowTime;
                 float r = d - (float)(int)(d / period) * period;
                 float angle = r * krInversePulseLength * 720.0f;
-                angle *= g_k3A1248;
+                angle *= kDegToRad;
                 v = (Cos(angle) + 1.0f) * 0.25f + 0.5f;
             }
             float w = v * 0.04f;
@@ -981,7 +981,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
                           const unsigned short *const *texts, const unsigned short *const *titles)
 {
     int j;
-    float y0 = g_k3A1A00 + krCellY;
+    float y0 = k120 + krCellY;
     float colX[3];
     colX[0] = krFirstX;
     colX[1] = krSecondX;
@@ -994,7 +994,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
         CVec2 anchor(colX[i], y0);
         spr->SetupFontText(25.0f, g_graphicsManager.m_fontSmall, &anchor, &pivot, &g_feFade.m_colour30, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
     }
-    float y1 = krRowTableHeight + g_k3A1A00;
+    float y1 = krRowTableHeight + k120;
     float pitch = krLapGoalSizeY;
     for (j = 1; j <= rows; j++) {
         CFeSpriteDef *spr = FeListAllocZ((int)owner, w->m_layer + 1);

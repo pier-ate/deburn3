@@ -257,7 +257,7 @@ void CopyTuning(CVehicleTuning *record, CVehicle *car)
     d[0x4F1] = s[0x65];
     d[0x4F2] = s[0x66];
     d[0x4F3] = s[0x67];
-    const float degToRad = g_k3A1248;
+    const float degToRad = kDegToRad;
     ((float *)d)[0x13D0 / 4] = Cos(((const float *)s)[0x1A0 / 4] * degToRad);
     d[0x4F5] = s[0x69];
     ((float *)d)[0x13DC / 4] = Cos((90.0f - ((const float *)s)[0x1B4 / 4]) * degToRad);

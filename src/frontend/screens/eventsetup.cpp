@@ -64,7 +64,7 @@ static __forceinline void InitChoiceInl(COption *o, const unsigned short *label,
 // Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, g_k398CC0, (const SMenuBody *)rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, (const SMenuBody *)rows);
 }
 
 // The menu for mode 2: the same body. Start keeps two separate arms that both call 0x8D490, as it has two equal mode

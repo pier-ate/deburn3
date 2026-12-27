@@ -381,7 +381,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
             return false;
         if (0.0f - g_aiTuning.m_maxDistanceApartBeginAttackingAhead > gap)
             return false;
-        if (g_slotCars[candidateView->m_slot].car->velocity.w * g_k38994C < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
+        if (g_slotCars[candidateView->m_slot].car->velocity.w * kMpsToMph < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
             return false;
     }
     behaviour->m_target = candidate;
@@ -403,12 +403,12 @@ bool IsLinedUp(CAIBehaviour *b)
         return false;
     // ONLY-MATCHING: the ternary's arms are equal; it only makes the compiler choose other registers.
     float tv = (b->m_target ? g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car
-                            : g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car)->velocity.w * g_k38994C;
+                            : g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car)->velocity.w * kMpsToMph;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
         return false;
     // The game takes AbsInt of the 0/1 result, not of the speed difference (probably a misplaced bracket in the original):
     // so a target that is much slower passes.
-    int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
+    int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * kMpsToMph
         > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
     if (AbsInt(flag))
         return false;
@@ -513,7 +513,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     CSlotCar *oc = g_slotCars[o->m_slot].car;
     CSlotCar *tc = g_slotCars[t->m_slot].car;
-    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * g_k38994C) {
+    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * kMpsToMph) {
         float dur = o->m_aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
         b->m_state = 5;
         b->m_startTime = g_worldTime;
@@ -615,7 +615,7 @@ bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
 
 static __forceinline float SpeedMph(const CSlotCar *car)
 {
-    return car->velocity.w * g_k38994C;
+    return car->velocity.w * kMpsToMph;
 }
 
 // The target is behind the owner by less than the blocking distance and the owner is on a track segment flagged 0xFF.
@@ -642,7 +642,7 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
     CAIRacerView *t = (CAIRacerView *)b->m_target;
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     float dv = SpeedMph(g_slotCars[t->m_slot].car) - SpeedMph(g_slotCars[o->m_slot].car);
-    if (Abs(dv) > g_k3A7950)
+    if (Abs(dv) > kTwenty)
         return false;
     return JustBehind(b);
 }
@@ -700,17 +700,17 @@ bool CanMatchSpeed(CAIBehaviour *behaviour)
     if (Abs(ownerLap - targetLap) > maxLapGap)
         return false;
     if (!behaviour->m_matchSpeed && ((CAIRacerView *)behaviour->m_owner)->m_attackMode != 1) {
-        float speedDiff = g_slotCars[((CAIRacerView *)behaviour->m_owner)->m_slot].car->velocity.w * g_k38994C
-                 - g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C;
+        float speedDiff = g_slotCars[((CAIRacerView *)behaviour->m_owner)->m_slot].car->velocity.w * kMpsToMph
+                 - g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * kMpsToMph;
         if (Abs(speedDiff) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
             return false;
     }
     CAIRacerView *ownerView = (CAIRacerView *)behaviour->m_owner;
     int mode = ownerView->m_attackMode;
-    float minSpeed = g_k3A2928;
+    float minSpeed = kHundred;
     if (mode == 1)
         minSpeed = 60.0f;
-    if (minSpeed > g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C)
+    if (minSpeed > g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * kMpsToMph)
         return false;
     if (mode == 0 && AIOwner(behaviour->m_target)->m_boosting)
         return false;
@@ -755,14 +755,14 @@ void CAIBehaviour::StartFlash(int mode)
         if (g_aiRandom.Float() < 0.5f)
             return;
     } else if (mode == 0) {
-        if (g_aiRandom.Float() < g_k3A69C4)
+        if (g_aiRandom.Float() < kTenth)
             return;
     }
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];
     g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
     float time = 0.5f + (g_aiRandom.Float() * 2.5f);
     m_flashPattern = pattern;
-    m_flashStep = g_k3A69BC;
+    m_flashStep = kTwentieth;
     m_flashing = true;
     m_flashTime = time;
 }
@@ -783,7 +783,7 @@ void CAIBehaviour::UpdateFlash()
     } else if (m_flashing) {
         m_flashStep -= g_frameTime;
         if (m_flashStep <= 0.0f) {
-            m_flashStep += g_k3A69BC;
+            m_flashStep += kTwentieth;
             unsigned bit = m_flashPattern & 1;
             m_flashPattern >>= 1;
             m_flashPattern |= bit << 31;

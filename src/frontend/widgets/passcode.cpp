@@ -55,9 +55,9 @@ bool CB3PassCodeComponent::Init()
 
     CFeSpriteDef *panel = g_feFade.m_texDict.Alloc(root, layer);
     m_panel = panel;
-    CVec2 size(g_k3A1A00, 40.0f);
+    CVec2 size(k120, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
-    CVec2 anchor(g_k396EB0, 290.0f);
+    CVec2 anchor(k320, 290.0f);
     panel->SetupText(&anchor, &pivot, &size, 5, 0.0f);
 
     // Lay the text out at its widest, then blank it.
@@ -69,7 +69,7 @@ bool CB3PassCodeComponent::Init()
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
-    CVec2 textAnchor(g_k396EB0, 290.0f);
+    CVec2 textAnchor(k320, 290.0f);
     text->SetupFontText(50.0f, g_graphicsManager.m_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
     text->textScale = scale;

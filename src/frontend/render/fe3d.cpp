@@ -129,16 +129,16 @@ void CSprite::SetAngles(float pitch, float yaw)
 {
     float p = pitch * (1.0f / 180.0f);
     float y = yaw * (1.0f / 360.0f);
-    angle0 = (unsigned short)(p * g_k3A69D0);
-    angle1 = (unsigned short)(y * g_k3A69D0);
+    angle0 = (unsigned short)(p * k65535);
+    angle1 = (unsigned short)(y * k65535);
 }
 
 // FUNCTION: 0x000f31b0
 // Packs two shares 0..1 into 16 bits. For the globe they are its spin and how flat it is (SGlobeParams).
 void CSprite::SetScale(float x, float y)
 {
-    scale0 = (unsigned short)(x * g_k3A69D0);
-    scale1 = (unsigned short)(y * g_k3A69D0);
+    scale0 = (unsigned short)(x * k65535);
+    scale1 = (unsigned short)(y * k65535);
 }
 
 // ---- 0x000F31E0 DrawGlobe: the front-end globe, drawn as line strips (lat/long grid) and textured strips ----
@@ -277,7 +277,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
     CONV_EXPOSE(colourArg);             // must stay: the argument is read once, after the texture bind (0xF5D9E)
     float scale;
     CVec2 size;
-    scale = g_k3A2808 / where->z;
+    scale = k500 / where->z;
     size = g_graphicsManager.m_currentView->m_viewWindow;
     BindDrawTexture(g_globeHaloTexture);
     unsigned colour = colourArg;

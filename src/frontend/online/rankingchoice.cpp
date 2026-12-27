@@ -371,7 +371,7 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
         InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 0, 0);
     else
         InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 1, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, g_k398CC0, (SMenuBody *)rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, (SMenuBody *)rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].type;
     if (type != 0 && type != 6) {
         int on = m_region;

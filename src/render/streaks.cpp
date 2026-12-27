@@ -818,10 +818,10 @@ void CTrail::Init(int trailType)
     def = &g_trailDefs[trailType];
     pools[0].Init(false, def);
     pools[1].Init(true, def);
-    colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * g_k395BE0;
-    colour[1] = ToVec4(def->colour[1][0], def->colour[1][1], def->colour[1][2], def->colour[1][3]) * g_k395BE0;
-    colour[2] = ToVec4(def->colour[2][0], def->colour[2][1], def->colour[2][2], def->colour[2][3]) * g_k395BE0;
-    colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * g_k395BE0;
+    colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * k128;
+    colour[1] = ToVec4(def->colour[1][0], def->colour[1][1], def->colour[1][2], def->colour[1][3]) * k128;
+    colour[2] = ToVec4(def->colour[2][0], def->colour[2][1], def->colour[2][2], def->colour[2][3]) * k128;
+    colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * k128;
 }
 
 static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, float w)
@@ -901,7 +901,7 @@ static inline int RingPoints(float life, float scale)
 void AllocTrailMemory()
 {
     int totalPoints = 0;
-    float bigPoolScale = g_k386EF4[0];  // 2/3 (0x386EF4). Must stay a named constant, not a literal
+    float bigPoolScale = kTwoThirds;    // 2/3 (0x386EF4). Must stay a named constant, not a literal
     for (int defIndex = 0; defIndex < kNumTrailDefs; defIndex++) {
         const CTrailDef *def = &g_trailDefs[defIndex];
         float invLifeSum = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);

@@ -91,7 +91,7 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     float grow = 1.0f;
     float slide = 1.0f;
     if (ctx->timer > 0.0f) {
-        static float s_half = g_k3B1684;    // 0x00754BF8 (guard bit 0x754BFC, initialised at first use)
+        static float s_half = kHalf;        // 0x00754BF8 (guard bit 0x754BFC, initialised at first use)
         if (ctx->timer > s_half) {
             slide = 1.0f - ClampF((ctx->timer - s_half) * 10.0f, 0.0f, 1.0f);
             grow = 0.0f;
@@ -142,8 +142,8 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
             if (1.0f > grow) {
                 float f = LerpF(krPopupStartScale, 1.0f, grow);
                 float k = 1.0f - f;
-                float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * g_k3B1684;
-                float midY = spr->size.y * g_k3B1684 + spr->pos.y;
+                float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * kHalf;
+                float midY = spr->size.y * kHalf + spr->pos.y;
                 CVec2 c(midX * k, midY * k);
                 // ONLY-MATCHING: the inner loop runs once; it keeps the compiler from unrolling the outer one.
                 for (int j = 0; j < n; j++) {

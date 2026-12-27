@@ -993,13 +993,13 @@ void CAudioGame1150::Release()
             CVoice *voice = track->m_loops[layer].m_voices[0];
             if (voice) {
                 voice->flags37 |= 4;
-                voice->m_fadeA = voice->m_fadeB = g_k3A69C4;
+                voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[0] = 0;
             }
             voice = track->m_loops[layer].m_voices[1];
             if (voice) {
                 voice->flags37 |= 4;
-                voice->m_fadeA = voice->m_fadeB = g_k3A69C4;
+                voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[1] = 0;
             }
             track->m_loops[layer].m_sounds[0] = 0;
@@ -1135,7 +1135,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         params.m_sound = FindBankSound(m_bank, &kImpactWorldSound, 1);
     else
         params.m_sound = FindBankSound(m_bank, &kImpactNudgeSound, 1);
-    float jit = Jitter(g_k3A69C4) * freqScale;
+    float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
@@ -1384,7 +1384,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
     if (!params.m_sound)
         return;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-    params.m_frequency *= Jitter(g_k3A69C4);
+    params.m_frequency *= Jitter(kTenth);
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
@@ -1647,7 +1647,7 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
     params.m_volume = (m_largeDeform.maxVolume - m_largeDeform.minVolume) * progress + m_largeDeform.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kLargeDeformSound, 1);
-    float rateScale = Jitter(g_k3A69C4) * pitch;
+    float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
@@ -1678,7 +1678,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
     params.m_volume = (m_smallDeform.maxVolume - m_smallDeform.minVolume) * windowFrac + m_smallDeform.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kSmallDeformSound, 1);
-    float rateScale = Jitter(g_k3A69C4) * pitch;
+    float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
@@ -1724,7 +1724,7 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
         volume = volume * 2.0f;
     params.m_volume = volume;
     params.m_sound = FindBankSound(m_bank, &kImpactWorldSound, 1);
-    float rateScale = Jitter(g_k3A69C4) * pitch;
+    float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
@@ -1771,7 +1771,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
         volume = volume * 2.0f;
     params.m_volume = volume;
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
-    float jitteredScale = Jitter(g_k3A69C4) * freqScale;
+    float jitteredScale = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitteredScale;
     params.m_priority = lowPriority ? 1 : 2;
     if (g_game.IsCrashMode()) {
@@ -1818,7 +1818,7 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
         volume = volume * 2.0f;
     params.m_volume = volume;
     params.m_sound = FindBankSound(m_bank, &kImpactNudgeSound, 1);
-    float jittered = Jitter(g_k3A69C4) * freqScale;
+    float jittered = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jittered;
     if (g_game.IsCrashMode()) {
         bool listenerFacesPos = false;
@@ -1864,7 +1864,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         volume = volume * 2.0f;
     params.m_volume = volume;
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
-    float jit = Jitter(g_k3A69C4) * freqScale;
+    float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
     if (g_game.IsCrashMode()) {
@@ -1900,8 +1900,8 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         d -= 2.0f;
         params.m_z += d;
         params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
-        params.m_volume = Jitter(g_k3A69B4) * vol;
-        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * m_crashCopyPitchA;
+        params.m_volume = Jitter(kFifth) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(kFifth) * m_crashCopyPitchA;
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
@@ -1921,8 +1921,8 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
         d -= 2.0f;
         params.m_z += d;
         params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
-        params.m_volume = Jitter(g_k3A69B4) * vol;
-        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * m_crashCopyPitchB;
+        params.m_volume = Jitter(kFifth) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(kFifth) * m_crashCopyPitchB;
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
@@ -1972,7 +1972,7 @@ void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float time)
     params.m_volume = (m_largeRemove.maxVolume - m_largeRemove.minVolume) * fade + m_largeRemove.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kLargeRemoveSound, 1);
-    float rateScale = Jitter(g_k3A69C4) * pitch;
+    float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
@@ -2008,7 +2008,7 @@ void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float time)
     params.m_volume = (m_smallRemove.maxVolume - m_smallRemove.minVolume) * fade + m_smallRemove.minVolume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kSmallRemoveSound, 1);
-    float rateScale = Jitter(g_k3A69C4) * pitch;
+    float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
@@ -2048,7 +2048,7 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float time, char useAlt
     else
         volume = m_largeBodyPart.plainVolume * level;
     float pitch = (m_largeBodyPart.maxPitch - m_largeBodyPart.minPitch) * frac + m_largeBodyPart.minPitch;
-    if (g_k3A69C4 > pitch)
+    if (kTenth > pitch)
         return;
     CgsSoundParams params;
     params.m_x = pos->x;
@@ -2057,7 +2057,7 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float time, char useAlt
     params.m_volume = volume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kLargeBodyPartSound, 1);
-    float jitter = Jitter(g_k3A69C4) * pitch;
+    float jitter = Jitter(kTenth) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsCrashMode()) {
         bool listenerFacesPos = false;
@@ -2096,7 +2096,7 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float time, char useAlt
     else
         volume = m_smallBodyPart.plainVolume * level;
     float pitch = (m_smallBodyPart.maxPitch - m_smallBodyPart.minPitch) * frac + m_smallBodyPart.minPitch;
-    if (g_k3A69C4 > pitch)
+    if (kTenth > pitch)
         return;
     CgsSoundParams params;
     params.m_x = pos->x;
@@ -2105,7 +2105,7 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float time, char useAlt
     params.m_volume = volume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kSmallBodyPartSound, 1);
-    float jitter = Jitter(g_k3A69C4) * pitch;
+    float jitter = Jitter(kTenth) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
@@ -2143,7 +2143,7 @@ void CTrackAudio::PlayWheelHit(bool useVolumeA, const CVec4 *pos, float time)
     else
         volume = m_looseWheel.plainVolume * level;
     float pitch = (m_looseWheel.maxPitch - m_looseWheel.minPitch) * progress + m_looseWheel.minPitch;
-    if (!(g_k3A69C4 > pitch)) {
+    if (!(kTenth > pitch)) {
     CgsSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
@@ -2151,7 +2151,7 @@ void CTrackAudio::PlayWheelHit(bool useVolumeA, const CVec4 *pos, float time)
     params.m_volume = volume;
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kLooseWheelSound, 1);
-    float jitter = Jitter(g_k3A69C4) * pitch;
+    float jitter = Jitter(kTenth) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!m_clockNotNormal) {
         params.m_priority = 3;
@@ -2605,7 +2605,7 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;
-    float jitter = (float)(unsigned)m_randA * g_breakerRandScale * g_k3A69C4 * 2.0f + 1.0f - g_k3A69C4;
+    float jitter = (float)(unsigned)m_randA * g_breakerRandScale * kTenth * 2.0f + 1.0f - kTenth;
     params.m_frequency = (float)sound->m_data->m_sampleRate * (jitter * 1.5f);
     if (g_raceState.numLocal == 1) {
         if (m_airRamVoice)
@@ -2664,7 +2664,7 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_volume = volume;
     params.m_maxDistance = 450.0f;
     params.m_sound = sound;
-    params.m_minDistance = g_k3A2928;
+    params.m_minDistance = kHundred;
     params.m_frequency = (float)sound->m_data->m_sampleRate;
     params.m_priority = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);

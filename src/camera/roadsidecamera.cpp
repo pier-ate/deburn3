@@ -333,7 +333,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
         a = t;
     }
     float roll;
-    if (Abs(a.row[0].y) <= g_k384208) {
+    if (Abs(a.row[0].y) <= kNearZero) {
         roll = (a.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
     } else {
         float r = a.row[0].y;

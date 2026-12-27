@@ -267,7 +267,7 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
         height = 40.0f;
         m_flashTime = 0.0f;
     } else {
-        height = g_k3A7964;
+        height = kThirty;
     }
     const unsigned short *text = it->label;
     float w = HudFontTextWidth(font, text);
@@ -279,7 +279,7 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
             height = 40.0f;
             m_flashTime = 0.0f;
         } else {
-            height = g_k3A7964;
+            height = kThirty;
         }
         text = it->label;
         w = HudFontTextWidth(font, text);

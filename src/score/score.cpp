@@ -990,9 +990,9 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
 {
     if (a->progress.state == RACESTATE_FINISHED || b->progress.state == RACESTATE_FINISHED)
         return false;
-    if (SLOT_CAR(a->progress.slot)->m_speed * g_k38994C < 40.0f)      // mph; must be a literal
+    if (SLOT_CAR(a->progress.slot)->m_speed * kMpsToMph < 40.0f)      // mph; must be a literal
         return false;
-    if (SLOT_CAR(b->progress.slot)->m_speed * g_k38994C < 40.0f)
+    if (SLOT_CAR(b->progress.slot)->m_speed * kMpsToMph < 40.0f)
         return false;
     a->progress.isGrinding = true;
     a->progress.grindRacer = b;
@@ -1467,7 +1467,7 @@ int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg)
     if (45.0f > ang) {
         CVec4 diff;
         diff.v = _mm_sub_ps(CarMatrix(a)[3].v, CarMatrix(b)[3].v);
-        if (g_k3A7964 > AngleBetween(&diff, &CarMatrix(b)[2])) {
+        if (kThirty > AngleBetween(&diff, &CarMatrix(b)[2])) {
             g_sfx.PlayShuntAtCar(a, b);
             return 1;
         }
@@ -1655,7 +1655,7 @@ extern int   g_driftAwards[];                  // 0x003F74B0
 void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 {
     CRacer *racer = p->racer;
-    p->oncoming.active = (racer->progress.inOncoming && racer->speed * g_k38994C >= g_oncomingMinSpeed) ? 1 : 0;
+    p->oncoming.active = (racer->progress.inOncoming && racer->speed * kMpsToMph >= g_oncomingMinSpeed) ? 1 : 0;
     if (p->oncoming.active) {
         CThresholdTracker *tr = &p->oncoming;
         CThresholdTracker *t = ThresholdUpdate(tr, tr->value + dt);
@@ -1719,7 +1719,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 void CalculateScoreForDrift(CRaceProgress *p, float dt)
 {
     CRacer *racer = p->racer;
-    p->drift.active = (racer->drifting && racer->speed * g_k38994C >= g_driftMinSpeed) ? 1 : 0;
+    p->drift.active = (racer->drifting && racer->speed * kMpsToMph >= g_driftMinSpeed) ? 1 : 0;
     if (p->drift.active) {
         CThresholdTracker *tr = &p->drift;
         CThresholdTracker *t = ThresholdUpdate(tr, tr->value + dt);
@@ -1842,7 +1842,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             p->airBest = p->air.value;
         CRacer *racer = p->racer;
         if (racer->progress.kind == RACERKIND_PLAYER && p->air.level >= 0
-            && racer->progress.car->m_speed * g_k38994C > g_k3A7950)
+            && racer->progress.car->m_speed * kMpsToMph > kTwenty)
             g_game.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, (char)racer->progress.playerIndex,
                               g_rumbleAirBigAirBaseJoltAmount00To10,
                               p->air.level * g_rumbleAirBigAirJoltTimeS, 0.0f,
@@ -1951,7 +1951,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
         CRacer *me = p->racer;
         if (other == me)
             continue;
-        if (60.0f > SLOT_CAR(i)->m_speed * g_k38994C)
+        if (60.0f > SLOT_CAR(i)->m_speed * kMpsToMph)
             continue;
         CVec4 d;
         d.v = _mm_sub_ps(other->Position().v, me->Position().v);
@@ -2260,7 +2260,7 @@ extern int   g_nextFlashPattern;                        // 0x004A1E24
 #include "ai/aituning.h"            // g_aiRandom 0x47A138
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 
-static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
+static inline float MvpMph(float v) { return v * kMpsToMph; }   // 0x38994C
 
 // The award message for a finished near-miss chain; the chain's level must be
 // read again at the end. inline_depth(0) keeps Max (0x11510) a call, as in the game; that is why the mode is read by a macro.
@@ -3135,7 +3135,7 @@ void ScoreUpdate(CRaceProgress *progress)
         p->burnoutLap = boosting;
     } else {
         CCarEntity *car = SLOT_CAR(p->racer->progress.slot);
-        if (car->m_speed * g_k38994C > 120.0f) {                      // faster than 120 mph
+        if (car->m_speed * kMpsToMph > 120.0f) {                      // faster than 120 mph
             // MATCH_VOLATILE: the frame time must be read first (ONLY-MATCHING, as in 0x1959A0)
             ThresholdUpdateInl(&p->fastBoost, *(MATCH_VOLATILE float *)&g_frameTime + p->fastBoost.value);
             p->fastBoost.active = true;
@@ -3337,7 +3337,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     float pts = g_slamBoost;
     bool weak = false;
     if (SlotRacer(mine)->progress.stoppedCrashing || pM->resetTime + 3.0f > pM->time
-        || 70.0f > ((CCarEntity *)mine)->m_speed * g_k38994C)
+        || 70.0f > ((CCarEntity *)mine)->m_speed * kMpsToMph)
         weak = true;
     int kind = CarsMeeting((CCarEntity *)other, (CCarEntity *)mine, MeetArg(arg));
     CRacer *rMine = SlotRacer(mine);
