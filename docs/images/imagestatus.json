@@ -7,7 +7,7 @@
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "finallink_i53own",
+ "link": "finallink_i54own",
  "parts": {
   "C runtime": {
    "libdone": 41421
@@ -21,8 +21,8 @@
   },
   "Game data": {
    "copied": 128818,
-   "done": 466316,
-   "other": 64,
+   "done": 466328,
+   "other": 52,
    "wrong": 4
   },
   "Graphics libraries": {
@@ -64,15 +64,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434148,
+ "placed_by_tool": 434160,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
   "copied": 271299,
-  "done": 3121250,
+  "done": 3121262,
   "libdone": 875494,
-  "other": 40793,
+  "other": 40781,
   "todo": 152,
   "wrong": 4
  }
