@@ -66,7 +66,7 @@ struct SLobbyRaceBlock
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_numEventPlayers)
 
-#define g_gameOptionsScreen IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
+#define g_gameOptionsScreen (*(CB3OnlineGameOptionsPage *)&g_screenMgr.m_onlineGameOptions)     // 0x00564900 the game-setup screen
 
 extern const int g_listClassOfCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
 // A 64-bit id from its two halves (stored apart in the lobby records). Must go through the union.
@@ -189,16 +189,16 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
                     || prev->m_id != kMenuStateOnlineLoginToLobby) {
                     OpenJoinedGame(st, scr, info);
-                } else if (g_gameOptionsScreen[0x701] == 0 && g_gameOptionsScreen[0x702] == 0) {
+                } else if (!g_gameOptionsScreen.m_randomRegion && !g_gameOptionsScreen.m_randomTrack) {
                     OpenJoinedGame(st, scr, info);
                 } else {
                     CgsID track;
-                    if (info.m_mode >= 2 && info.m_mode <= 4) {
+                    if (info.m_mode >= CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH && info.m_mode <= CB3OnlineGameOptionsPage::MODE_PARTY_CRASH) {
                         CgsID ev = PickRandomCrashEvent();
                         info.m_eventLo = (unsigned)ev;
                         info.m_eventHi = (unsigned)(ev >> 32);
                         track = GetEventTrack(ev);
-                    } else if (g_gameOptionsScreen[0x701] != 0) {
+                    } else if (g_gameOptionsScreen.m_randomRegion) {
                         track = PickRandomTrackB();
                     } else {
                         CgsID cur;
@@ -360,7 +360,7 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 35:
         m_done = 2;
-        OpenOnlineGameOptions(&LobbyScreen()->m_gameInfo, g_gameOptionsScreen, false);
+        OpenOnlineGameOptions(&LobbyScreen()->m_gameInfo, &g_gameOptionsScreen, false);
         break;
     case 36:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);

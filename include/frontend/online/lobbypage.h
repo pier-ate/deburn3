@@ -43,27 +43,51 @@ enum EPlayerColumn
 };
 
 class CB3OnlineLobbyPage;
-// What CLobbyClient::GetGameInfo (0x1BC710) reports about the joined game: copied from the lobby
-// game record (0x3C bytes).
+// An online game's name, password and settings: what CLobbyClient::GetGameInfo (0x1BC710) reports about the joined game, and what
+// the screens that make a game hand to CreateGame, which reads it as SLobbyCreateParams (cg1/lobbyclient.h). The eight words from
+// +0x0C on are the game's "PARAMS" in the lobby.
 struct SLobbyGameInfo
 {
     const char *m_name;                 // +0x00
-    const char *m_owner;                // +0x04
-    int         m_maxPlayers;
+    const char *m_password;             // +0x04
+    int         m_maxPlayers;           // +0x08
     unsigned    m_trackLo;              // +0x0C
     int         m_10;
-    int         m_mode;                 // +0x14
-    char        m_18;
-    char        m_redTeamSeriesLock;    // +0x19 as m_seriesLock, for the red team of a road rage
-    char        m_redTeamInfiniteBoost;               // +0x1A
-    char        m_1b[2];
-    char        m_seriesLock;           // +0x1D the cars allowed: 0 any, 1 the class of the owner's car, n class n - 2
-    char        m_1e;
-    unsigned char m_numLaps;                 // +0x1F
+    int         m_mode;                 // +0x14 CB3OnlineGameOptionsPage::EMode
+    union
+    {
+        unsigned m_word18;              // +0x18 the next four as the setters below write them
+        struct
+        {
+            char m_18;
+            char m_redTeamSeriesLock;   // +0x19 as m_seriesLock, for the red team of a road rage
+            char m_redTeamInfiniteBoost;    // +0x1A
+            char m_language;            // +0x1B g_language of the console that made the game
+        };
+    };
+    union
+    {
+        int m_word1c;                   // +0x1C
+        struct
+        {
+            char m_invite;              // +0x1C who may join (CB3OnlineGameCreateOptionsPage::m_invite)
+            char m_seriesLock;          // +0x1D the cars allowed: 0 any, 1 the class of the owner's car, n class n - 2
+            char m_1e;
+            unsigned char m_numLaps;    // +0x1F laps or rounds
+        };
+    };
     unsigned    m_trackHi;              // +0x20
     unsigned    m_eventLo;              // +0x24
     unsigned    m_eventHi;              // +0x28
     char        m_2c[0x3c - 0x2c];
+
+    // The setters of the game options screen. The bytes are cleared alone and then or-ed in as part of their word, which must stay.
+    void SetTrack(CgsID id) { m_trackHi = (unsigned)(id >> 32); m_trackLo = (unsigned)id; }
+    void SetCrashEvent(CgsID id) { m_eventLo = (unsigned)id; m_eventHi = (unsigned)(id >> 32); }
+    void SetNumLaps(int laps) { m_numLaps = 0; m_word1c |= laps << 24; }
+    void SetSeriesLock(int lock) { m_seriesLock = 0; m_word1c |= lock << 8; }
+    void SetRedTeamSeriesLock(int lock) { m_redTeamSeriesLock = 0; m_word18 |= lock << 8; }
+    void SetLanguage(unsigned char language) { m_language = 0; m_word18 |= language << 24; }
 };
 
 // Tour/lobby settings the lobby screen fills in.

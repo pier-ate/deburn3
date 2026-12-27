@@ -130,7 +130,7 @@ bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         return true;
     }
-    if (SelectionScreen()->m_kind == 1) {
+    if (SelectionScreen()->m_kind == COnlineScreenSelection::ROW_TRACK) {
         View(state)->m_mode = 2;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
         return true;

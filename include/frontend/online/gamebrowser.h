@@ -5,12 +5,15 @@
 
 #include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/onlinetable.h"
+#include "frontend/online/onlinefe.h"   // SLobbyRequest
+#include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // DrawFeCellFitB, FeDrawCellText (cell callbacks)
 
-// One session found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
-struct SOnlineServiceId { unsigned lo, hi; };   // a 64-bit id (kept as two words: it sits in a class with a vptr)
+struct SOnlineServiceId { unsigned lo, hi; };   // the id of the player's car, as two words
 
+// One session found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
 struct SOnlineGameEntry
 {
     char         name[0x20];            // +0x00
@@ -26,32 +29,28 @@ struct SOnlineGameEntry
 };
 typedef char CheckSize_SOnlineGameEntry[sizeof(SOnlineGameEntry) == 0x50 ? 1 : -1];
 
-// A draw callback pair of one table cell (the 2D library's DrawFeCellFitB 0x1C3750 and
-// FeDrawCellText 0x1C4750, cg1/fenode.h).
-struct SOnlineCell                      // 0xC bytes
-{
-    void (*draw)();                     // +0x00 DrawFeCellFitB
-    void (*drawText)();                 // +0x04 FeDrawCellText
-    void *data;                         // +0x08
-};
-
-struct SOnlineRow                       // 0x3C bytes: five cells
-{
-    SOnlineCell cell[5];
-};
-
-// A text label of the table (0x50 bytes; the text pointer is at +0x28).
-struct SOnlineLabel
-{
-    float colour[4];                    // +0x00
-    char  m_10[0x28 - 0x10];
-    const unsigned short *text;         // +0x28
-    char  m_2c[0x50 - 0x2c];
-};
-
 class CB3OnlineOptimatchMenuPage : public CScreen
 {
 public:
+    enum { ROWS = 9, COLS = 5 };        // the games shown; the table has one more row for the captions
+
+    // The columns of the table.
+    enum EColumn { COL_LOCK, COL_NAME, COL_MODE, COL_CAR_CLASS, COL_PLAYERS };
+
+    // The values of m_state.
+    enum EState
+    {
+        STATE_SEARCHING,                // 0 waits for the lobby's list of games
+        STATE_BROWSING,                 // 1 the table is up
+        STATE_NO_GAMES,                 // 2 none found: accept looks for a room to make one in
+        STATE_ERROR,                    // 3 an error prompt is up
+        STATE_ENTERING_ROOM,            // 4 waits to be in the room of the game to join
+        STATE_JOINING,                  // 5 waits for the answer to the request to join
+        STATE_TRYING_ROOMS,             // 6 waits to be in a room of m_ids; the next one if that fails
+        STATE_JOIN_CHOSEN,              // 7 a game was chosen: goes to its room
+        STATE_LISTING_ROOMS             // 8 waits for the list of rooms
+    };
+
     void Update();                       // 0xAA4D0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int mode, void *filter);  // 0xA9590 (this on the stack)
@@ -63,40 +62,33 @@ public:
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
     bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box
     bool ShowResults();                 // 0xA9D10 (this on the stack, ret 4): shows the found games (or the empty-list prompt)
-    unsigned short *&JoinText() { return *(unsigned short **)((char *)this + 0x1574); }     // +0x1574 the status text buffer
 
-    // The table's cells and labels, indexed row * 5 + column.
-    SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x164C))[i]; }
-    SOnlineRow   &Row(int i)   { return ((SOnlineRow *)((char *)this + 0x164C))[i]; }
-    SOnlineLabel &Label(int i) { return ((SOnlineLabel *)((char *)this + 0x360))[i]; }
+    // The table's cells and texts by row * 5 + column. Must be indexed with one number: that is how the game counts here.
+    STableCell    &Cell(int i)  { return m_cells[0][i]; }
+    CFeStyledCell &Label(int i) { return m_labels[0][i]; }
 
     int               m_04;
-    int               m_trackLo, m_trackHi, m_gameId, m_gameMode;       // +0x08 the request block built by 0xAA240
-    char              m_name[0x20];                 // +0x18 the chosen session's name
-    int               m_joinSlot;                         // +0x38
-    const char       *m_joinName;                         // +0x3C
-    const void       *m_joinPassword;                         // +0x40
-    SOnlineServiceId  m_serviceId;                  // +0x44
-    int               m_4c;
-    void            (*m_joinCallbackA)();                      // +0x50 net session callbacks (0xFD710 / 0xFD720)
-    void             *m_joinUserA;
-    void            (*m_joinCallbackB)();                      // +0x58
-    void             *m_joinUserB;
-    SOnlineGameEntry  m_entries[9];                 // +0x060 (a tenth, at +0x330, is compared against by 0xA9A90)
-    unsigned short    m_sel;                        // +0x330 selected row
-    unsigned short    m_selCount;                   // +0x332 rows shown
-    char              m_pad334[0x1524 - 0x334];     // +0x360 labels (Label(row * 5 + column))
-    unsigned short   *m_rowText[9];                 // +0x1524
-    char              m_pad1548[4];
-    unsigned short   *m_rowTextB[9];                // +0x154C (0x40-byte buffers)
-    unsigned short   *m_scratchText;                       // +0x1570 (a 0x40-byte buffer)
-    unsigned short   *m_statusText;                       // +0x1574 the status text buffer (JoinText())
-    char              m_pad1578[0x164c - 0x1578];
-    char              m_pad164c[0x18c4 - 0x164c];
-    unsigned          m_roomId;                       // +0x18C4 (the chosen session's +0x44)
-    // (the id count follows)   // +0x164C cells (Cell(row * 5 + column))
+    int               m_trackLo, m_trackHi, m_gameId, m_gameMode;       // +0x08 of the chosen game
+    char              m_name[0x20];                 // +0x18 its name
+    SLobbyRequest     m_request;                    // +0x38 to join it
+    SOnlineGameEntry  m_entries[ROWS];              // +0x60 (a tenth, at +0x330, is compared against by 0xA9A90)
+    CFeListPos        m_cursor;                     // +0x330 the selected row and the number of games shown
+    char              m_pad334[0x340 - 0x334];
+    CFeStyledCell     m_labels[1 + ROWS][COLS];     // +0x340 the texts of the cells
+    SOnlineIconCtx    m_lockIcons[ROWS];            // +0x12E0 the icon of a game with a password (never shown: those are left out)
+    char              m_pad1520[4];
+    UTF16            *m_rowText[ROWS];              // +0x1524 "players/most players"
+    UTF16            *m_nameTexts[1 + ROWS];        // +0x1548 by row of the table (that of the captions is not used)
+    UTF16            *m_workText;                   // +0x1570
+    UTF16            *m_statusText;                 // +0x1574 "joining <game>"
+    STable            m_table;                      // +0x1578
+    STableTrack       m_rowTracks[1 + ROWS];        // +0x1598
+    STableTrack       m_colTracks[COLS];            // +0x1610
+    STableCell        m_cells[1 + ROWS][COLS];      // +0x164C row 0 = the captions
+    char              m_pad18a4[0x18c4 - 0x18a4];
+    unsigned          m_roomId;                     // +0x18C4 the room of the chosen game, or the one being tried
     int               m_idCount;                    // +0x18C8
-    int               m_ids[20];                    // +0x18CC
+    int               m_ids[20];                    // +0x18CC the lobby's rooms
     int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
     void             *m_filter;                     // +0x1924
@@ -108,12 +100,18 @@ public:
     char              m_193c[4];
     bool              m_done;                       // +0x1940 the query finished
     char              m_roomListDone;                   // +0x1941
-    char              m_state;                      // +0x1942
+    char              m_state;                      // +0x1942 EState
     char              m_pad1943[0x1950 - 0x1943];   // (up to the next screen of g_screenMgr)
 };
+typedef char CheckLayout_CB3OnlineOptimatchMenuPage[sizeof(CB3OnlineOptimatchMenuPage) == 0x1950 &&
+                                                    offsetof(CB3OnlineOptimatchMenuPage, m_cursor) == 0x330 &&
+                                                    offsetof(CB3OnlineOptimatchMenuPage, m_lockIcons) == 0x12E0 &&
+                                                    offsetof(CB3OnlineOptimatchMenuPage, m_table) == 0x1578 &&
+                                                    offsetof(CB3OnlineOptimatchMenuPage, m_roomId) == 0x18C4 &&
+                                                    offsetof(CB3OnlineOptimatchMenuPage, m_state) == 0x1942 ? 1 : -1];
 
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the lobby service's 64-bit id
+#define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the player's car (g_onlineCarId, g_onlineCarIdHi)
 struct CNetSession;
 bool PlayerListChangedCallback(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)

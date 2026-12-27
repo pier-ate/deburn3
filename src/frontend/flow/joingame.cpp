@@ -47,8 +47,6 @@
 #include "camera/tracktables.h"             // GetTrackRegion
 #include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
-template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
-
 struct SFlowState144 : CState
 {
     int m_mode;                         // +0x18
@@ -76,9 +74,8 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
         switch (a) {
         case 1:
             if (View144(this)->m_mode == 0) {
-                ((unsigned *)&g_tourTrack)[0] = FieldAt<unsigned>(scr, 8);
-                ((unsigned *)&g_tourTrack)[1] = FieldAt<unsigned>(scr, 0xC);
-                g_onlineRaceType = FieldAt<int>(scr, 0x34);
+                g_tourTrack = scr->m_trackId;
+                g_onlineRaceType = scr->m_joinMode;
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;

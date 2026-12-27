@@ -129,8 +129,6 @@ bool COnlineScreenSelection::Prepare()
     return true;
 }
 
-void COnlineScreenSelection::Update() {}
-void COnlineScreenSelection::Release() {}
 void CB3OnlineTrackRecordsMenuPage::Update() {}
 void CB3OnlineTrackRecordsMenuPage::Release() {}
 void CB3OnlineCrashRecordsMenuPage::Update() {}

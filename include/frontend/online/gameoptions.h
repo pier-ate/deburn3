@@ -4,36 +4,32 @@
 #define FRONTEND_ONLINE_GAMEOPTIONS_H
 
 #include "frontend/online/onlinescreens.h"
+#include "frontend/felist.h"            // CFeListPos
+#include "frontend/menuoption.h"        // COption
 #include "profile/calculateddata.h"
 
 enum { ONL_NUM_VEHICLE_CLASSES = 0x43 };
 extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];    // 0x0039FEA8 category 0-6 per vehicle
 extern const int g_categoryTextIds[];                           // 0x0039376C (0x3BF, 0x3BE, 0x15E...)
 
-struct COptionPair { int a, b; };
-
-// The screen's output block (+0x0F0): packed selection bytes (bytes 3 of m_18, 1 and 3 of m_1c).
-struct COptionSink
-{
-    char pad00[0x0c];
-    int  m_0c;
-    char pad10[4];
-    int  m_mode;
-    union { unsigned m_18; unsigned char b18[4]; };
-    union { unsigned m_1c; unsigned char b1c[4]; };
-    int  m_20;
-    COptionPair m_24;
-    void SetPair(int a, int b) { m_20 = b; m_0c = a; }
-    void SetEvent(int a, int b) { m_24.a = a; m_24.b = b; }
-    void OrHi(int v) { b1c[3] = 0; m_1c |= v << 24; }
-    void OrMid(int v) { b1c[1] = 0; m_1c |= v << 8; }
-    void OrLang(unsigned char v) { b18[3] = 0; m_18 |= v << 24; }
-    void OrMid18(int v) { b18[1] = 0; m_18 |= v << 8; }
-};
+struct SLobbyGameInfo;                  // frontend/online/lobbypage.h
 
 class CB3OnlineGameOptionsPage : public CScreen
 {
 public:
+    // The game modes, in the order of g_raceTypeTextIds.
+    enum EMode { MODE_RACE, MODE_ROAD_RAGE, MODE_TEAM_CRUSH, MODE_DOUBLE_IMPACT, MODE_PARTY_CRASH, MODES };
+
+    // The rows of the menu: a single race has the first five and a road rage all seven; the crash modes have rows of their own.
+    enum ERow
+    {
+        ROW_MODE, ROW_REGION, ROW_TRACK, ROW_LAPS, ROW_CAR_CLASS, ROW_RED_TEAM_CAR_CLASS, ROW_RED_TEAM_BOOST, ROWS,
+        CRASH_ROW_EVENT = 1, CRASH_ROW_ROUNDS, CRASH_ROW_CAR_CLASS, CRASH_ROWS
+    };
+
+    // The values of m_state.
+    enum EState { STATE_MENU, STATE_SCROLL };
+
     void Update();
     void Release();
     void BuildOptionList();             // 0x99510 (this EAX)
@@ -46,34 +42,43 @@ public:
     void SetupRoadRageOptions();                  // 0x9B530 (this on the stack, ret 4)
     void SetupCrashOptions();                  // 0x9BBA0 (this EAX)
 
-    CFeListPos m_list;                  // +0x04
-    char m_pad08[0x14 - 0x08];
-    unsigned char m_maxDisabled;        // +0x14 last index m_disabled covers
-    char m_pad15;
-    char m_pad16[2];                    // +0x16: item i's lock byte lives at 0x16 + i * 20
-    const char *m_disabled;             // +0x18 per-mode "disabled" flags (or null)
-    char m_pad1c[0xa0 - 0x1c];
-    int  m_textIds[9];                  // +0x0A0
-    int  m_optionIds[9];                // +0x0C4
-    int  m_count;                       // +0x0E8
-    char m_padec[0xf0 - 0xec];
-    COptionSink *m_sink;                // +0x0F0
-    signed char m_state;                   // +0x0F4 the screen's page (0 or 1)
-    char m_padf5[0x120 - 0xf5];
-    struct { int a, b; } m_pairs[8];    // +0x120
-    char m_pad160[0x6e4 - 0x160];
-    int  m_mode;                        // +0x6E4
-    int  m_region;
-    int  m_trackChoice;                         // index into m_pairs
-    int  m_numLaps;
-    int  m_carClass;                         // index into m_optionIds
-    int  m_otherCarClass;                         // index into m_optionIds
-    int  m_infiniteBoost;
-    char m_pad700;
-    bool m_randomRegion;
-    bool m_randomTrack;
+    CFeListPos m_list;                  // +0x04 the selected row and the number of rows
+    COption    m_options[ROWS];         // +0x08 the rows; the first one's m_choiceDisabled is m_modeDisabled
+    unsigned short m_minLaps;           // +0x94 the bounds of the laps' (rounds') row, a COptionRange
+    unsigned short m_maxLaps;           // +0x96
+    bool m_modeDisabled[MODES];         // +0x98 the game allows too many players for the mode
+    int  m_carClassTexts[9];            // +0xA0 the cars allowed: text and SLobbyGameInfo::m_seriesLock value
+    int  m_carClasses[9];               // +0xC4
+    int  m_numCarClasses;               // +0xE8
+    unsigned short *m_ec;               // +0xEC three characters, taken at opening
+    SLobbyGameInfo *m_game;             // +0xF0 the game being set up; the choices go into it
+    signed char m_state;                // +0xF4 EState
+    int  m_acceptText;                  // +0xF8 "CREATE" or "CONFIRM"
+    int  m_regions[4];                  // +0xFC ERegion; [0] = REGION_NONE, "random"
+    int  m_regionTexts[4];              // +0x10C
+    int  m_numRegions;                  // +0x11C
+    CgsID m_tracks[20];                 // +0x120 those of the chosen region; [0] = a random one
+    int  m_trackTexts[20];              // +0x1C0
+    int  m_numTracks;                   // +0x210
+    CgsID m_crashEvents[102];           // +0x218 [0] = a random one
+    int  m_crashEventTexts[102];        // +0x548
+    int  m_numCrashEvents;              // +0x6E0
+    int  m_mode;                        // +0x6E4 EMode
+    int  m_region;                      // +0x6E8 index into m_regions
+    int  m_trackChoice;                 // +0x6EC index into m_tracks or m_crashEvents
+    int  m_numLaps;                     // +0x6F0
+    int  m_carClass;                    // +0x6F4 index into m_carClasses
+    int  m_redTeamCarClass;             // +0x6F8 index into m_carClasses
+    int  m_infiniteBoost;               // +0x6FC of the red team
+    unsigned char m_700;                // +0x700 only read, as a mode
+    bool m_randomRegion;                // +0x701
+    bool m_randomTrack;                 // +0x702 also: a random crash event
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)
-    bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
+typedef char CheckLayout_CB3OnlineGameOptionsPage[sizeof(CB3OnlineGameOptionsPage) == 0x708 &&
+                                                  offsetof(CB3OnlineGameOptionsPage, m_minLaps) == 0x94 &&
+                                                  offsetof(CB3OnlineGameOptionsPage, m_tracks) == 0x120 &&
+                                                  offsetof(CB3OnlineGameOptionsPage, m_crashEvents) == 0x218 &&
+                                                  offsetof(CB3OnlineGameOptionsPage, m_randomRegion) == 0x701 ? 1 : -1];
 void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
 #endif

@@ -67,7 +67,7 @@ void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
 {
     char *p = (char *)this;
     out->m_name = p + 4;
-    out->m_owner = p + 0x368;
+    out->m_password = p + 0x368;
     out->m_trackLo = p[8];
     out->m_trackHi = p[9];
     out->m_eventLo = p[10];
