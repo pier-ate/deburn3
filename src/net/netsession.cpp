@@ -856,7 +856,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         session->ParseLobbyAddress();
         session->m_numPlayers++;
         session->m_localPlayerId = playerId;
-        g_netSession.SetGameID(g_netSession.m_lobby.m_userId);
+        g_netSession.SetGameID(g_netSession.m_lobby.m_gameId);
         g_netSession.m_active = true;
         session->m_localPlayer.id = playerId;
         strcpy(session->m_localPlayer.address, address);

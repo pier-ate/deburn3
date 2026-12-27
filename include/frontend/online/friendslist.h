@@ -47,7 +47,7 @@ public:
     char   m_hostName[0x20];            // +0x014 (0x95190: strncpy target)
     bool   m_messageText;                        // +0x034
     char   m_pad35[0x54 - 0x35];
-    int    m_userId;                    // +0x054
+    int    m_gameId;                    // +0x054
     int    m_sessionId;                 // +0x058
     CFeListPos m_view;                  // +0x5C first visible entry, entries (the scroll bar's list)
     unsigned short m_pos;               // +0x060 the selected entry (0x931B0)

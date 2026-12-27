@@ -15,7 +15,7 @@ int CLobbyClient::GetGameParams(SLobbyGameParams *out)
 {
     CONV_STACK(out);
     ((A07Pinned *)this)->Touch();
-    out->m_userId = 1;
+    out->m_gameId = 1;
     out->m_08 = 0;
     g_a07Esc[0] = out;
     g_a07Esc[2] = this;

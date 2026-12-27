@@ -87,7 +87,7 @@ void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
 int CLobbyClient::GetGameParams(SLobbyGameParams *out)
 {
     CONV_STACK(out);
-    out->m_userId = (int)this;
+    out->m_gameId = (int)this;
     __asm { xor ecx, ecx
             xor edx, edx }
     return 0;

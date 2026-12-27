@@ -325,7 +325,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     params.m_leaveCb = 0;
     g_lobbyClient.SetGameParams(&params);
     r += g_lobbyClient.GetGameParams(&params);
-    r += params.m_userId;
+    r += params.m_gameId;
     g_lobbyClient.KickPlayer(buf, a);
     g_lobbyClient.LogInToServer(buf, buf + 1, 0);
     r += g_lobbyClient.StartListGames(a, b, buf[2] != 0, (void *)NewsHook, r);

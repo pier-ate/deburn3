@@ -1465,10 +1465,10 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     regionOk:
         if (userId > 0) {
             strncpy(screen->m_hostName, name, 0x20);
-            screen->m_userId = userId;
+            screen->m_gameId = userId;
             screen->m_sessionId = sessionId;
             if (g_inLobbyGame) {
-                if (g_netSession.m_lobby.m_userId == userId) {
+                if (g_netSession.m_lobby.m_gameId == userId) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     screen->EnterBrowse();
                     return true;

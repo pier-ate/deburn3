@@ -122,7 +122,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case 0x20:
             if (s->m_sub == 0)
                 ROOMS->Prepare(LOBBY->m_hostName, LOBBY->m_sessionId,
-                                  (const char *)&LOBBY->m_messageText, LOBBY->m_userId);
+                                  (const char *)&LOBBY->m_messageText, LOBBY->m_gameId);
             s->m_sub = 2;
             break;
 

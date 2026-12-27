@@ -141,7 +141,7 @@ typedef void (*LobbyPlayerListCb)(const char *name, int id, bool self, int, int,
 // The game description the screens hand to slot 42 (0x1BC3A0) and read back from slot 44 (0x1BC640).
 struct SLobbyGameParams
 {
-    int         m_userId;               // +0x00 (out of slot 44)
+    int         m_gameId;               // +0x00 (out of slot 44)
     const char *m_name;                 // +0x04
     int         m_08;                   // +0x08 (written 0 by slot 44)
     int         m_params[3];            // +0x0C three integers ("USERPARAMS")
@@ -337,7 +337,7 @@ public:
     char        m_pad26[0x28 - 0x26];
     int         m_missingPolls;                   // +0x28
     int         m_joinPolls;            // +0x2C polls since we asked to join (CheckJoined)
-    int         m_userId;               // +0x30 really the id of the game we are in (compared with SLobbyGame::m_id)
+    int         m_gameId;               // +0x30 the game we are in (a SLobbyGame::m_id), -1 = none
     int         m_noHostPolls;          // +0x34 polls in which the game had no owner
     SLobbyGame *m_game;                 // +0x38
     int         m_lastPlayerCount;                   // +0x3C

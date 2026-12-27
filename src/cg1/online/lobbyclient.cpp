@@ -180,7 +180,7 @@ void LobbyDiscCallback(LobbyApiRefT *lobby, int event, void *user)
         client->m_aborted = false;
         client->m_failed = false;
         client->m_inGame = false;
-        client->m_userId = -1;
+        client->m_gameId = -1;
         client->m_loggedIn = false;
         client->m_game = 0;
         client->m_joinConfirmed = false;
@@ -299,7 +299,7 @@ bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cb
     m_leaveArg = (int)userB;
     m_4b4 = false;
     m_rankQuery = 0;
-    m_userId = -1;
+    m_gameId = -1;
     m_inGame = false;
     m_loggedIn = false;
     m_listedInGame = false;
@@ -475,7 +475,7 @@ bool CLobbyClient::HandleSessionDrop()
         m_resultReady = false;
         m_inGame = false;
         m_listedInGame = false;
-        m_userId = -1;
+        m_gameId = -1;
         m_game = 0;
         m_joinConfirmed = false;
         m_missingPolls = 0;
@@ -511,7 +511,7 @@ bool CLobbyClient::CheckSelfPresent()
     m_missingPolls = 0;
     m_noHostPolls = 0;
     m_gameName[0] = 0;
-    m_userId = -1;
+    m_gameId = -1;
     m_leaveCb(1, m_leaveArg);
     return false;
 }
@@ -531,7 +531,7 @@ bool CLobbyClient::CheckKicked()
         if (!found) {
             m_inGame = false;
             m_listedInGame = false;
-            m_userId = -1;
+            m_gameId = -1;
             m_game = 0;
             m_gameName[0] = 0;
             if (m_kicked)
@@ -589,7 +589,7 @@ bool CLobbyClient::ProcessLoginState()
             }
             char *rec = g_lobbyRecord;
             m_error = 2;
-            m_userId = info->m_gameId;
+            m_gameId = info->m_gameId;
             m_joinConfirmed = false;
             m_missingPolls = 0;
             m_noHostPolls = 0;
@@ -670,7 +670,7 @@ bool CLobbyClient::CheckJoined()
             if (m_game)
                 break;
             SLobbyGame *game = (SLobbyGame *)LobbyListGet(m_searchList, i);
-            if (game->m_id == m_userId)
+            if (game->m_id == m_gameId)
                 m_game = game;
         }
         if (!m_game)
@@ -707,7 +707,7 @@ bool CLobbyClient::CheckHostPresent()
         SendGameLeave();
         m_inGame = false;
         m_listedInGame = false;
-        m_userId = -1;
+        m_gameId = -1;
         m_game = 0;
         m_joinConfirmed = false;
         m_missingPolls = 0;
@@ -719,18 +719,18 @@ bool CLobbyClient::CheckHostPresent()
 }
 
 // FUNCTION: 0x001ba050
-// Leaves the game once its id (m_userId, a wrong name) has vanished from the list of games.
+// Leaves the game once its id (m_gameId) has vanished from the list of games.
 bool CLobbyClient::CheckSelfListed()
 {
     LobbyListUpdate(m_searchList);
     for (int i = 0; i < LobbyRequestGetId(m_searchList); i++) {
         SLobbyGame *game = (SLobbyGame *)LobbyListGet(m_searchList, i);
-        if (game->m_id == m_userId)
+        if (game->m_id == m_gameId)
             return true;
     }
     m_inGame = false;
     m_listedInGame = false;
-    m_userId = -1;
+    m_gameId = -1;
     m_game = 0;
     m_joinConfirmed = false;
     m_missingPolls = 0;
@@ -1041,7 +1041,7 @@ int CLobbyClient::DisconnectFromServer()
 }
 
 // FUNCTION: 0x001baa70
-// Reply to a login: the user id and the game name.
+// The lobby's reply when we are in a game: the game's id and name.
 void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -1050,7 +1050,7 @@ void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
         client->m_joinConfirmed = false;
         client->m_joinPolls = 0;
         client->m_inGame = true;
-        client->m_userId = TagFieldGetNumber(TagFieldFind(ev->m_record, "IDENT"), -1);
+        client->m_gameId = TagFieldGetNumber(TagFieldFind(ev->m_record, "IDENT"), -1);
         TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), client->m_gameName, 0x20, "");
         return;
     }
@@ -1165,7 +1165,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "USERPARAMS", text);
         strcpy(m_gameName, request->name);
         strcpy(m_gameName + 0x20, request->password);
-        m_userId = request->slot;
+        m_gameId = request->slot;
         m_playersCb = (LobbyListenerT)request->callbackA;
         m_playersArg = (int)request->userA;
         char *rec = g_lobbyRecord;
@@ -1193,7 +1193,7 @@ void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user)
     if (error == 0 || error == 'join' || error == 'ugam') {
         client->m_inGame = false;
         client->m_listedInGame = false;
-        client->m_userId = -1;
+        client->m_gameId = -1;
         client->m_game = 0;
         client->m_joinConfirmed = false;
         client->m_joinPolls = 0;
@@ -1904,7 +1904,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 }
 
 // FUNCTION: 0x001bc640
-// Slot 44: describes the game we are in: our user id, the game name and our USERPARAMS.
+// Slot 44: describes the game we are in: its id and name and our USERPARAMS.
 int CLobbyClient::GetGameParams(SLobbyGameParams *out)
 {
     const char *own = 0;
@@ -1916,7 +1916,7 @@ int CLobbyClient::GetGameParams(SLobbyGameParams *out)
     }
     int params[3];
     LobbyParseInts3(params, own + 0x40);
-    out->m_userId = GetUserId();
+    out->m_gameId = GetUserId();
     out->m_name = m_game->m_name;
     out->m_08 = 0;
     out->m_params[0] = params[0];
@@ -1972,7 +1972,7 @@ bool CLobbyClient::AmIInGame()
 // FUNCTION: 0x001bc800
 int CLobbyClient::GetUserId()
 {
-    return m_userId;
+    return m_gameId;
 }
 
 // FUNCTION: 0x001bc810

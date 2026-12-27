@@ -77,7 +77,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         case 2:
             switch (m_mode) {
             case 2:
-                g_netSession.SetGameID(g_netSession.m_lobby.m_userId);
+                g_netSession.SetGameID(g_netSession.m_lobby.m_gameId);
                 g_netSession.ClearBufferedMessages();
                 {
                     const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
