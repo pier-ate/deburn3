@@ -696,9 +696,6 @@ static RwUInt32 ConvertChannels(RwaWaveFormat *format, const void *data, RwUInt3
 #define SAMPLEINT16  4
 
 // FUNCTION: 0x002051F0
-// NONMATCHING: 242 rows, 836 bytes for the game's 872 (frame 0x40 for 0x48): the game keeps the size in ebp and data in memory. Tried: about
-// 25,000 variants. Another order of the declarations (type and numSamples first) and `sample = 0` behind the choice of the type give 132 rows. The
-// game reads target->flags again in the second branch of that choice; the compiler moves our two reads in front of the test
 static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                   RwUInt32 *targetPosition)
 {
@@ -709,10 +706,10 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
     RwUInt32 type;
     RwReal   last[6];
     RwReal   current[6];
-    RwReal   sample = 0.0f;
+    RwReal   sample;
     RwReal   step;
     RwUInt32 channel;
-    RwUInt32 numChannels;
+    RwUInt8  numChannels;
 
     if (!targetPosition) {
         targetPosition = &ignored;
@@ -728,10 +725,12 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
     } else {
         type = (target->flags & rwaWAVEFORMATFLAGUNSIGNED) ? SAMPLEUINT16 : SAMPLEINT16;
     }
+    sample = 0.0f;
+    numChannels = target->numChannels;
     numSamples = (size - newPosition) / (target->bitDepth >> 3);
     step = (RwReal)format->sampleRate / target->sampleRate;
-    if (target->numChannels > 1) {
-        numSamples &= ~(target->numChannels - 1);
+    if (numChannels > 1) {
+        numSamples &= ~(numChannels - 1);
     }
     if (targetData) {
         if (format->sampleRate != target->sampleRate) {
@@ -739,7 +738,6 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
             RwUInt32 n;
             RwReal   place;
 
-            numChannels = target->numChannels;
             for (channel = 0; channel < numChannels; channel++) {
                 switch (type) {
                 case SAMPLEUINT8:
@@ -766,20 +764,21 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
                 RwReal part = place - (RwUInt32)place;
 
                 for (channel = 0; channel < numChannels; channel++) {
-                    RwReal mixed;
+                    RwUInt32 index = frame * numChannels + channel;
+                    RwReal   mixed;
 
                     switch (type) {
                     case SAMPLEUINT8:
-                        sample = ((const RwUInt8 *)data)[frame * numChannels + channel];
+                        sample = ((const RwUInt8 *)data)[index];
                         break;
                     case SAMPLEINT8:
-                        sample = ((const RwInt8 *)data)[frame * numChannels + channel];
+                        sample = ((const RwInt8 *)data)[index];
                         break;
                     case SAMPLEUINT16:
-                        sample = ((const RwUInt16 *)data)[frame * numChannels + channel];
+                        sample = ((const RwUInt16 *)data)[index];
                         break;
                     case SAMPLEINT16:
-                        sample = ((const RwInt16 *)data)[frame * numChannels + channel];
+                        sample = ((const RwInt16 *)data)[index];
                         break;
                     }
                     current[channel] = sample;
@@ -803,8 +802,8 @@ static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUIn
                 }
                 place += step;
                 while (place > 1.0f) {
-                    frame++;
                     place -= 1.0f;
+                    frame++;
                 }
             }
             return size;
@@ -1474,39 +1473,51 @@ static RwInt32 VAGEncode(RwUInt32 size, const RwInt16 *data, VAGBlockWords *targ
     return written;
 }
 
+/* the next sample from the nibble in bits 0 to 3; the weights have 16 binary places */
+#define NEXTVAGSAMPLE(nibble)                       \
+    value = (nibble);                               \
+    value = value << 28 >> 28;                      \
+    value <<= shift;                                \
+    value += b * weight1;                           \
+    value += a * weight0;                           \
+    value >>= 16;                                   \
+    *target++ = (RwInt16)value;                     \
+    b = a;                                          \
+    a = value
+
 /* one channel */
 // FUNCTION: 0x00206E80
-// NONMATCHING: 65 rows, 216 bytes for the game's 207 (frame 0x14 for 0xC): in the game beforeLast shares its place with i and is in edi at the
-// start of the inner loop. Tried: about 150,000 variants, 38 rows at best. One `value` for both samples with `beforeLast = last; last = value;`
-// twice gives the right frame, and the shift belongs between or before the two table reads. The rank of data must rise above beforeLast's
 void VAGDecode(const RwUInt8 *data, RwInt16 *target, RwUInt32 numBlocks)
 {
-    RwInt32 last = 0;
-    RwInt32 beforeLast = 0;
+    RwUInt32 left = numBlocks;
+    RwInt32  weight0;
+    RwInt32  weight1;
+    RwInt32  last = 0;
+    RwInt32  beforeLast = 0;
 
-    for (; numBlocks; numBlocks--) {
-        RwInt32 weight0 = vagDecodeFilters[*data >> 4][0];
-        RwInt32 weight1 = vagDecodeFilters[*data >> 4][1];
-        RwInt32 shift = 28 - (*data & 0xF);
-        RwInt32 i;
+    for (; left; left--) {
+        RwUInt32 filter = *data >> 4;
+        RwInt32  shift = 28 - (*data & 0xF);
+        RwInt32  value;
+        RwInt32  a;
+        RwInt32  b;
+        RwInt32  i;
 
         data += 2;
+        weight0 = vagDecodeFilters[filter][0];
+        weight1 = vagDecodeFilters[filter][1];
+        b = beforeLast;
+        a = last;
         for (i = 0; i < SAMPLESPERVAGBLOCK / 2; i++) {
-            RwInt32 first;
-            RwInt32 second;
-
-            first = ((*data << 28) >> 28 << shift) + beforeLast * weight1 + last * weight0;
-            first >>= 16;
-            *target++ = (RwInt16)first;
-            second = (((*data >> 4) << 28) >> 28 << shift) + first * weight0 + last * weight1;
-            second >>= 16;
-            *target++ = (RwInt16)second;
-            beforeLast = first;
-            last = second;
+            NEXTVAGSAMPLE(*data & 0xF);
+            NEXTVAGSAMPLE(*data >> 4);
             data++;
         }
+        last = a;
+        beforeLast = b;
     }
 }
+#undef NEXTVAGSAMPLE
 
 /* ---- IMA ADPCM: 64 samples in 36 bytes, the first of them in full; the Xbox's ADPCM is the same ------------------------------------- */
 

@@ -884,7 +884,7 @@ read before it is set. Neither was taken over.
 **Open** (9 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`;
 `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80` and `0x2068B0` were written once and not worked on, so
 the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section, seven of the others in
-"Rules from the converters, second round (rwaJ)".
+"Rules from the converters, second round (rwaJ)", the last two, `0x2051F0` and `0x206E80`, in "Rules from the last two converters (rwaM)".
 
 ## Rules from three audio files that hung on one function each (rwaI)
 
@@ -1057,8 +1057,8 @@ from the end of the block backwards, busy registers skipped, and an addition who
 for `left` where ours had ESI: one step more behind it. Moving `target++` between `position += ..` and `written += 16` gave that step and the match. No
 other form of the loop had moved those 13 rows (about 60,000 variants). To see the steps for a C file, set a breakpoint at `0x10785179` with `rwtrace.Job.run`.
 
-**8. A loaded local pins its register against the ones around it.** In `VAGDecode` (`0x206E80`, open) the filter's number is in EDI because the shift is already
-in ECX: the shift is computed between or in front of the two table reads.
+**8. A loaded local pins its register against the ones around it.** In `VAGDecode` (`0x206E80`) the filter's number is in EDI because the shift is already
+in ECX: the shift is computed in front of the two table reads.
 
 **9. `add r,-2` is `left = count - 2`, `sub r,2` is `count -= 2`.** In `GameCubeEncode` (`0x205D80`, 2,174 bytes) this one line took the search from 149 rows to
 the match. `left = numSamples - 2` stands in front of both passes, so `numSamples` itself stays unchanged and the difference gets a stack slot of its own. The
@@ -1067,7 +1067,7 @@ steps before it: rule 5, the target in a local that is set before `from`, and `f
 **A trace on a template sees both versions.** `rwtrace.py --choice` finds a function by the start of its name. If the template includes the source file, rename the
 source's version to something with another beginning (`#define VAGDecode SrcVagDec`), or the trace shows the wrong one.
 
-**Open:** `0x206E80` and `0x2051F0`; the notes are in the source.
+`0x206E80` and `0x2051F0` stayed open in this round; "Rules from the last two converters (rwaM)" has their solution.
 
 ## Rules from the last functions of nearly complete files (rwaF)
 
@@ -1180,6 +1180,49 @@ put into a variable first it is compared with the register that holds 0 (`0x2011
 - Behind the last register choice, every memory operand of an arithmetic instruction or compare becomes a load of its own. It takes the next free register of a ring over
   all seven, from the end of each block backwards (`0x1078511F`). Behind the scheduler a load that still stands next to its user is folded back into it. Such a register tells
   nothing about names in the source.
+
+## Rules from the last two converters (rwaM)
+
+`convert/rwaconvert.c` is complete: `0x2051F0` (`ConvertSampleRate`) and `0x206E80` (`VAGDecode`) match, in ordinary C, and the link with this file gives the
+original's image.
+
+**1. A value that is in memory in the outer loop and in a register in the inner one is a local copy, made in the outer loop's body.** `VAGDecode` has
+`mov edi, [esp+10h]` in front of the inner loop and `mov [esp+10h], edi` behind it. The source is
+
+```c
+b = beforeLast;
+a = last;
+for (i = 0; ..) { .. b = a; a = value; .. }
+last = a;
+beforeLast = b;
+```
+
+The first template with these copies had 4 rows. Without them about 160,000 variants (rwaJ and this round) came to 38 rows at best. `a = last` leaves no instruction, because
+both have EDX. The encoder of the same format (`VAGEncodeBlock`, `0x2068B0`) had matched before with the same two locals: look at a function's counterpart first.
+
+**2. A rank that is too low says which block names too few values.** rwaJ had found that `--keys data+30` takes the best form from 41 rows to 28: the rank of `data` (398) must rise
+above that of `beforeLast` (416). `data` is used in both loops, the other value only in the inner one. Written out, `data` wins only if the outer block names more values than the
+inner one, and it had 11 against 13. No spelling of the nibbles or sums tried here changed that. The four values of rule 1 make it 15 against 13: `data` 422, `b` 416, `target` 376,
+and the registers are the game's (ESI, EDI, EBX). So read the numbers with `rwtrace.py --shares`, then ask what the block with too few could name. A constant counts too, each different
+one once (here 0Fh, 1Ch, 2 and 0Eh in the outer block; a shift count does not). `ltcg-matching.md` "n13x" has the same for the game's code.
+
+**3. Independent statements in front of a loop have an order.** `data += 2;` stands between the shift and the two table reads: 4 rows to 0. Of the 756 possible orders of
+the seven statements one matches. A small script can write all of them into one template (`itertools.permutations`); `rwbatch.py --all` then takes 3 seconds.
+
+**4. An index that every arm of a `switch` uses is a local at the top of the loop body.** In `0x2051F0`, `data[frame * numChannels + channel]` written out in each of the four
+arms stays in each arm. With `index = frame * numChannels + channel;` as the first statement, the compiler makes two running pointers from it, one for bytes and one for
+16 bits, and sets them up in front of the loop, as in the game: 137 rows to 48.
+
+**5. A byte field that is read early is a local, and its type decides the order of factors.** `0x2051F0` loads `target->numChannels` (`mov cl, [ebx+0Dh]`) in front of a division that
+does not need it. A local read there took 48 rows to 5. The rest was `mov eax, edi; imul eax, ebp` with the two factors exchanged, which no order in the source moved. The local as
+`RwUInt8`, used as it is in loops and products, gives the game's order.
+
+**6. Equal loads moved in front of a test can follow from a register far behind it.** In `0x2051F0` both arms of an `if` read `target->flags`; ours read it once in front of the test,
+the game in each arm. About ten forms of the `if` did not help. With `numChannels` in ECX (rule 5) the two arms get different registers, are no longer equal and stay where they are.
+So leave such a row alone until the registers behind it are right.
+
+**7. Small forms.** `place -= 1.0f; frame++;` stores with `fstp` and loads again, the other order keeps the value (`fst`; `0x2051F0`). `shr 4; shl 28; sar 28` needs the nibble in a
+variable first, `value = *data >> 4; value = value << 28 >> 28;`; as one expression it becomes `shl 24; sar 28` (`0x206E80`).
 
 ## The rest, in four packages
 

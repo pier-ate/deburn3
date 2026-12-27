@@ -21,7 +21,7 @@ How the compiler does it (C2.Dll addresses for its base 0x10700000; docs/researc
     Undo (0x10785300): a register that holds only constants, total saving <= 2, is given back; its uses are immediates again.
     The web of an address is keyed by the symbol INSTANCE: `this` of an inlined member is another one than a plain &g_obj.
  3. KEY (web+0x0C): sum over the blocks where the web lives of  weight * N * (raw saving there), or - weight * N if the web only
-    lives through the block; N = number of webs alive in the block.
+    lives through the block; N = number of webs REFERENCED in the block, constants included (0x10782897, 0x10783A3C; n13x, rwaM).
  4. Webs are coloured in the order of their key, high first (0x10782B26); equal keys: the larger POS (web+0x44) first; equal again
     (constants, pos 0): the higher web number. pos = the number of instructions the web pass had walked when it met the definition
     (0x1077FA9C counts, 0x1077FAE3 stores): it takes the blocks in order, but each block from its END to its START. (m52x) So
@@ -298,7 +298,7 @@ def show(t, cls="all", blocks=False, cost=False):
                 if blocks:
                     for b in e[3]:
                         ids.setdefault(b[5], len(ids))
-                        print("        block %2d weight %d alive %d  %s" % (ids[b[5]], b[4], b[3] // max(b[4], 1), "saving %d -> %+d" % (b[2], b[2] * b[3]) if b[0] == "blk" else "passes -> %+d" % -b[3]))
+                        print("        block %2d weight %d named %d  %s" % (ids[b[5]], b[4], b[3] // max(b[4], 1), "saving %d -> %+d" % (b[2], b[2] * b[3]) if b[0] == "blk" else "passes -> %+d" % -b[3]))
             elif e[0] == "pick":
                 print("      -> %-5s free %s  cost %s  wishes %s" % (rname(c, e[7]), ",".join(rname(c, x) for x in e[4]),
                       " ".join("%s:%d" % (rname(c, int(x)), v) for x, v in e[5].items()) or "-", " ".join("%s:%d" % (rname(c, x), v) for x, v in e[6]) or "-"))
