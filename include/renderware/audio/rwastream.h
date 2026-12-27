@@ -322,12 +322,11 @@ void      RwaFileStreamFlush(RwaFileStream *stream);
 /* the number of the entry's first sample in the segment */
 // EXTERN: 0x00203410
 RwUInt32  RwaFileStreamGetOffset(RwaFileStream *stream, RwaFileStreamEntry *entry, RwUInt32 substream);
-/* The two names are exchanged: 0x203490 looks for a UUID, 0x2034C0 for a name. stream/rwastreamsource.c calls them like this, together
-   with rwanode.h's rwaPOSITIONSEGMENTUUID and ..NAME, whose numbers are exchanged too (right are rwaSEGMENTBYNAME and rwaSEGMENTBYUUID). */
+/* what RwaFileStreamSeek goes to */
 // EXTERN: 0x00203490
-void      RwaFileStreamSetSegmentByName(RwaFileStream *stream, RwChar *name);
-// EXTERN: 0x002034C0
 void      RwaFileStreamSetSegmentByUUID(RwaFileStream *stream, const RwUUID *uuid);
+// EXTERN: 0x002034C0
+void      RwaFileStreamSetSegmentByName(RwaFileStream *stream, RwChar *name);
 /* reads on; called every frame */
 // EXTERN: 0x002034F0
 void      RwaFileStreamUpdate(RwaFileStream *stream);
@@ -367,11 +366,6 @@ typedef struct RwaStreamFile {
 #define rwaSTREAMFILENAME   1           /* the class that takes files with this extension */
 #define rwaSTREAMFILEFORMAT 2           /* the class that makes this format */
 #define rwaSTREAMFILE3      3           /* the stream source, whatever it is */
-
-/* RwaBufferPosition.segmentKind */
-#define rwaSEGMENTBYNAME  1
-#define rwaSEGMENTBYUUID  2
-#define rwaSEGMENTBYINDEX 3
 
 /* a new position, the value of rwaUUIDStreamSetPosition; stream/rwastreamsource.c has the same structure */
 typedef struct RwaStreamSeek {
@@ -502,16 +496,22 @@ void   _rwaStreamCommandSetPlayState(RwaStreamCommand *command, RwUInt32 playSta
 
 /* ---- the object (stream/rwastream.c) --------------------------------------------------------------------------------------------------- */
 
+/* a stream's private data. That it is a structure of its own shows in the destructor, which goes through a pointer to it. */
+typedef struct RwaStreamData {
+    RwaStreamSeek     seek;             /* +0x000 (0x028 of the stream), a copy of the last RwaStreamSetPosition with everything it points
+                                           to: */
+    RwaBufferPosition position;         /* +0x008 (0x030) */
+    RwChar            segmentName[128]; /* +0x018 (0x040) */
+    RwaWaveFormat     format;           /* +0x098 (0x0C0), the same for file.format */
+    RwUUID            segmentUUID;      /* +0x0B4 (0x0DC) */
+    RwaStreamEngine   engine;           /* +0x0C4 (0x0EC) */
+    RwaStreamFile     file;             /* +0x218 (0x240) */
+    RwUInt32          pad270;           /* +0x248 (0x270), W 0 by the constructor */
+} RwaStreamData;                        /* 0x24C */
+
 typedef struct RwaStream {
-    RwaObject         object;           /* +0x000 */
-    RwaStreamSeek     seek;             /* +0x028, a copy of the last RwaStreamSetPosition with everything it points to: */
-    RwaBufferPosition position;         /* +0x030 */
-    RwChar            segmentName[128]; /* +0x040 */
-    RwaWaveFormat     format;           /* +0x0C0, the same for file.format */
-    RwUUID            segmentUUID;      /* +0x0DC */
-    RwaStreamEngine   engine;           /* +0x0EC */
-    RwaStreamFile     file;             /* +0x240 */
-    RwUInt32          pad270;           /* +0x270, W 0 by the constructor */
+    RwaObject     object;               /* +0x000 */
+    RwaStreamData data;                 /* +0x028 */
 } RwaStream;                            /* 0x274 */
 
 /* where the memory of the nodes comes from; NULLs = from their classes */

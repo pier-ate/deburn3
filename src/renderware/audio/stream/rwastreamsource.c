@@ -244,11 +244,11 @@ void _rwaStreamSourceSetPosition(RwaObject *object, const RwaStreamSourceSeek *s
     }
     offset = samples / substream->samplesPerBlock * substream->format->numChannels * substream->bytesPerBlock;
     switch (position->segmentKind) {
-    case rwaPOSITIONSEGMENTUUID:
-        RwaFileStreamSetSegmentByUUID(file, position->segment.uuid);
-        break;
     case rwaPOSITIONSEGMENTNAME:
         RwaFileStreamSetSegmentByName(file, position->segment.name);
+        break;
+    case rwaPOSITIONSEGMENTUUID:
+        RwaFileStreamSetSegmentByUUID(file, position->segment.uuid);
         break;
     case rwaPOSITIONSEGMENTINDEX:
         file->nextSegment = &file->header->segments[position->segment.index];
@@ -265,10 +265,10 @@ void _rwaStreamSourceGetPosition(RwaObject *object, RwaBufferPosition *position)
     RwaFileStreamEntry *entry = &file->entries[file->current];
 
     switch (position->segmentKind) {
-    case rwaPOSITIONSEGMENTUUID:
+    case rwaPOSITIONSEGMENTNAME:
         position->segment.name = entry->segment->id.name;
         break;
-    case rwaPOSITIONSEGMENTNAME:
+    case rwaPOSITIONSEGMENTUUID:
         position->segment.uuid = entry->segment->id.uuid;
         break;
     default:

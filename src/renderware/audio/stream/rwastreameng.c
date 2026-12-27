@@ -593,10 +593,19 @@ static __forceinline EngineGraphNode *GraphEndNodeCreate(RwLinkList *list, const
         if (format) {
             node->from = *format;
         }
-        node->cls = cls;
-        node->interfaceDef = interfaceDef;
-        node->substream = substream;
-        node->source = source;
+        /* ONLY-MATCHING: both branches do the same, and the compiler joins them. The registers of 0x2010E0 need more uses of substream than its code
+           shows, and this gives them; what the original had here is not known. */
+        if (!format) {
+            node->cls = cls;
+            node->interfaceDef = interfaceDef;
+            node->substream = substream;
+            node->source = source;
+        } else {
+            node->cls = cls;
+            node->interfaceDef = interfaceDef;
+            node->substream = substream;
+            node->source = source;
+        }
         node->node = NULL;
     }
     return node;
@@ -821,9 +830,6 @@ next:;
 
 /* a wave source for every substream whose format one of the classes can play */
 // FUNCTION: 0x002010E0
-// NONMATCHING: 34 rows, registers. The game keeps i in EBP and list on the stack, this code the other way round, so it needs a second stack
-//   slot. Tried: format / substream locals, the node written out, about 200 forms and 400 s of rwperm.py; its forms that use i more often
-//   (`i & 0xFFFF`) come down to 7 and 18 rows, so the original probably has another use of i.
 RwBool _rwaStreamEngineAddVoices(RwaStreamEngine *engine, RwaInterface *interfaceDef, EngineGraphNode *source, RwLinkList *list,
                                  RwaList *classes)
 {
@@ -834,7 +840,7 @@ RwBool _rwaStreamEngineAddVoices(RwaStreamEngine *engine, RwaInterface *interfac
         RwaClass      *cls = EngineFindVoiceClass(classes, format);
 
         if (cls) {
-            if (!GraphEndNodeCreate(list, engine->header->substreams[i].format, cls, interfaceDef, i, source)) {
+            if (!GraphEndNodeCreate(list, format, cls, interfaceDef, i, source)) {
                 goto failed;
             }
         }
@@ -883,47 +889,45 @@ static __forceinline RwBool EngineConvertForClass(RwaStreamEngine *engine, RwaCl
                                              RwUInt32 substream, RwaInterface *converterInterface, RwaList *converters, RwLinkList *chain)
 {
     RwaNodePins *pins = (RwaNodePins *)cls->pinTable;
-    RwBool       found;
     RwUInt32     i;
 
     for (i = 0; i < pins->numFormats; i++) {
         RwaWaveFormatInitialize(voiceFormat);
         voiceFormat->sampleRate = format->sampleRate;
         _rwaWaveFormatFromRange(pins->list.formats[i], voiceFormat, FALSE);
-        found = _rwaStreamEngineFindConverters(format, voiceFormat, substream, converterInterface, converters, chain, engine, NULL);
-        if (found) {
-            return found;
+        if (_rwaStreamEngineFindConverters(format, voiceFormat, substream, converterInterface, converters, chain, engine, NULL)) {
+            return TRUE;
         }
     }
     return FALSE;
 }
 
-/* the same for the first class with which it works */
-static __forceinline RwBool EngineConvertForVoice(RwaStreamEngine *engine, RwaList *classes, RwaWaveFormat *voiceFormat, RwUInt32 substream,
-                                             RwaInterface *converterInterface, RwaList *converters, RwLinkList *chain, RwaClass **found)
+/* the first class with which that works, or NULL */
+static __forceinline RwaClass *EngineConvertForVoice(RwaStreamEngine *engine, RwaList *classes, RwaWaveFormat *voiceFormat, RwUInt32 substream,
+                                                RwaInterface *converterInterface, RwaList *converters, RwLinkList *chain)
 {
     RwUInt32       cost = 0;
     RwaWaveFormat *format = engine->header->substreams[substream].format;
     RwaClass      *cls;
-    RwBool         done;
 
     while ((cls = EngineFindNextVoiceClass(classes, cost)) != NULL) {
-        *found = cls;
         cost = ((RwaNodePins *)cls->pinTable)->pad10 + 1;
-        done = EngineConvertForClass(engine, cls, format, voiceFormat, substream, converterInterface, converters, chain);
-        if (done) {
-            return done;
+        if (EngineConvertForClass(engine, cls, format, voiceFormat, substream, converterInterface, converters, chain)) {
+            return cls;
         }
     }
-    return FALSE;
+    return NULL;
 }
 
 /* a wave source with converters for the substreams that have none yet. The list of the converters' classes is not freed when everything goes
    well: the game's own mistake. */
 // FUNCTION: 0x002011B0
-// NONMATCHING: 70 rows, 729 bytes for 752. The game tests the FALSE results of the two inlined functions again (`xor eax,eax; cmp eax,ebx;
-//   je` at 0x201336 and 0x201342), this compiler run jumps straight past the tests; the registers of the last loop follow. Tried: about 600
-//   forms of result types, result variables, early returns, flags and pointers in both inline functions, 200 s of rwperm.py.
+// NONMATCHING: 54 rows, 731 bytes for 752. The game tests the results 0 of the two inlined functions again (`xor eax,eax; cmp eax,ebx; je` at
+//   0x201336 and 0x201342), here the compiler jumps straight past both tests; the registers of the last loop follow. It keeps such a test if
+//   the same block also puts the result into a variable that is needed later: `done = Find(..); if (done) goto end; } done = FALSE; end: return
+//   done;` in the inner function with `done = FALSE; while (..) { done = Inner(..); if (done) break; } return done;` in the outer one keeps the
+//   inner test, but then FindConverters' result is compared with ebx (`test eax,eax` in the game) and the outer result lives in memory.
+//   Tried: about 33,000 forms (rwbatch.py) of result types, exits, loops and flags in both functions; no change of ranks helps.
 RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voiceInterface, RwaInterface *converterInterface,
                                      EngineGraphNode *source, RwLinkList *list, RwaList *classes)
 {
@@ -951,7 +955,8 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
                 haveConverters = TRUE;
             }
             rwLinkListInitialize(&chain);
-            if (!EngineConvertForVoice(engine, classes, &voiceFormat, i, converterInterface, (RwaList *)&converters, &chain, &cls)) {
+            cls = EngineConvertForVoice(engine, classes, &voiceFormat, i, converterInterface, (RwaList *)&converters, &chain);
+            if (!cls) {
                 RwaListDestroy((RwaList *)&converters);
                 return FALSE;
             }
@@ -964,11 +969,10 @@ RwBool _rwaStreamEngineAddConverters(RwaStreamEngine *engine, RwaInterface *voic
                 return FALSE;
             }
             for (link = rwLinkListGetFirstLLLink(&chain); link != rwLinkListGetTerminator(&chain); link = next) {
-                EngineGraphNode *node;
+                EngineGraphNode *node = GraphNodeFromLink(link);
 
                 next = rwLLLinkGetNext(link);
-                rwLinkListRemoveLLLink(link);
-                node = GraphNodeFromLink(link);
+                rwLinkListRemoveLLLink(&node->link);
                 rwLLLinkInitialize(&node->link);
                 rwLinkListAddLLLink(list, &node->link);
             }
@@ -1227,9 +1231,6 @@ failed:
 
 /* one step of opening a file */
 // FUNCTION: 0x00201B60
-// NONMATCHING: 4 rows, the exits. The game's early returns jump behind the last store of the stage, this code's to the equal exit of the
-//   default case, and one `pop edi` stands on the other side of the store there. The store written once behind the switch brought command into
-//   EBP (19 rows before). Tried: return, break and goto in every place, 700 forms.
 static void EngineOpen(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaStreamCommand *command)
 {
     RwBool failed = FALSE;
@@ -1242,14 +1243,16 @@ static void EngineOpen(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaSt
             engine->playState = rwaNODEREQUESTSTOP;
             if (EngineCreateSource(engine, command->file)) {
                 engine->stage = rwaSTREAMSTAGESOURCE;
-                return;
+            } else {
+                failed = TRUE;
             }
-            EngineDestroyGraph(engine);
+        } else {
+            engine->stage = rwaSTREAMSTAGEIDLE;
         }
         break;
     case rwaSTREAMSTAGESOURCE:
         if ((RwUInt32)engine->failed > 0) {
-            EngineDestroyGraph(engine);
+            failed = TRUE;
             break;
         }
         if ((RwUInt32)engine->pending > 0) {
@@ -1258,7 +1261,7 @@ static void EngineOpen(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaSt
         engine->header = (RwaStreamHeader *)_rwaImplementationGetWord(engine->source, NodeGetImplementation(engine->source),
                                                                       rwaSTREAMSOURCEGETHEADER);
         if (!_rwaStreamEngineBuildGraph(engine, graph)) {
-            EngineDestroyGraph(engine);
+            failed = TRUE;
             break;
         }
         engine->stage = rwaSTREAMSTAGEGRAPH;
@@ -1273,16 +1276,15 @@ static void EngineOpen(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaSt
             EngineSetRates(engine, graph);
             engine->stage = rwaSTREAMSTAGEREADY;
         }
-        if (!failed) {
-            return;
-        }
-        EngineDestroyGraph(engine);
         break;
     default:
-        EngineDestroyGraph(engine);
+        failed = TRUE;
         break;
     }
-    engine->stage = rwaSTREAMSTAGEIDLE;
+    if (failed) {
+        EngineDestroyGraph(engine);
+        engine->stage = rwaSTREAMSTAGEIDLE;
+    }
 }
 
 // FUNCTION: 0x00201C50

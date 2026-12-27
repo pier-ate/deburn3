@@ -967,7 +967,7 @@ parameter, and using that name everywhere is the plain form that matches too. `r
 or one; `0x2011B0` does not free its list of converter classes when it succeeds; `0x2043F0` puts the default allocator into the parameters after they were copied;
 `0x1F9170` copies a segment's name but leaves the pointer at the caller's.
 
-**Open** (8, each with a note in the source): `0x1F90F0`, `0x2010E0`, `0x2011B0`, `0x201B60`, `0x202700`, `0x202FC0`, `0x203610`, `0x203910`.
+**Open** (with a note in the source): `0x2011B0`. The other seven that stood here match; see "rwaK" below.
 
 ## Rules from the last open functions of audio's core (rwaH)
 
@@ -1130,6 +1130,56 @@ by an addition in the pointer's own register, and `list` takes no step. Written 
 that step gives EAX in the loop over the uuids, so this loop has the same code in both forms, and only the loop over the names behind it differs (7 rows). Both loops had to
 be written out together; each alone left 7 rows. The loops over `substreamSizes` and `cues` do need the pointer; where it is declared makes no difference (4 of 108 variants
 match).
+
+## Rules from the last functions of the file stream (rwaK)
+
+`stream/rwastream.c` and `stream/rwafilestream.c` are complete. Of the eight functions seven match: `0x1F90F0`, `0x2010E0`, `0x201B60`, `0x202700`, `0x202FC0`,
+`0x203610`, `0x203910`. Open is `0x2011B0` in `stream/rwastreameng.c`.
+
+**1. Same steps, same order, other registers: let the tool say which value it is.** Raise and lower the rank of every value, one at a time
+(`rwtrace.py --keys`), and count the rows. For `0x202700` that was 505 runs in 70 seconds. One of them, the widened block size with 300 more, took 153 rows to 13. All
+others stayed above 120. Then a finer series gave the range the rank must lie in (457 to about 690; it had 168), and the shares of the rank said what was missing: a block that
+uses the value adds N x 2 for each use, a block it only lives through takes N away, where N counts the values used in that block, weighted by the depth of the loops around it.
+`tools/rwkeysearch.py` does the search.
+
+**2. One copy in front of an `if` chain can be one use in every branch.** The game has `mov esi, ebp` once, in front of the first test, and `shr esi, n` in each branch.
+That looks like `count = blockSize; if (..) { count >>= 1; } else if ..`, and it had stood so at 194 rows. The source is
+
+```c
+if (!(blockSize & 1)) { unit = 2; count = blockSize >> 1; } else if (!(blockSize & 3)) { unit = 3; count = blockSize >> 2; } .. else { unit = 1; count = blockSize; }
+```
+
+The compiler moves an instruction that all branches begin with in front of the test, but only after the registers are given out. The five uses count for the rank, and one copy is
+left (`0x202700`: 7 rows; the order of three declarations did the rest). This is the natural form of "rwaH", rule 7: before you invent a second use, look for one in the branches.
+In `0x2010E0` no natural form was found. The counter `i` had rank 26; 36 gives the game's code, 31 and 56 do not. About 14,000 spellings of loop, locals and exits brought nothing,
+and in the sample whose ranks were read `i` never rose above 26. Four equal stores in both branches of a second `if (format)` match it (34 rows to 0), marked `ONLY-MATCHING`.
+
+**3. A `goto` to a shared exit changes ranks.** It joins two uses of a parameter into one life. With the failure exits written out, `0x203910` went from 71 rows to 24. The
+compiler joins equal ends by itself.
+
+**4. Where the jumps to the plain exit go tells how the branches end.** All conditional jumps to `pop .. ret` go to one copy. `if (c) { a(); } else { b(); } return;` puts that copy
+behind `a()`; `if (c) { a(); return; } b(); return;` puts it elsewhere (`0x203910`, 24 rows to 8). `rwmatch.py` counts no row for a jump that goes to another place, so
+look at the targets as well. Two relatives: jumps to the copy behind the last `case`, with a copy for `default` alone, are one `if (failed)` behind the `switch` (`0x201B60`), and
+a loop whose end repeats the function's beginning, lock and test, is a function that calls itself at its end (`0x203610`, 56 rows to 0).
+
+**5. Two loads of one sum in the wrong order, and the order in the source does nothing:** the numbers of their address temporaries modulo 4 decide, the larger first. A member's
+address gets its number at the first test of the member. A member read into a local in front of its test moves the numbers by 3, `x += 16` for `x = 16` by 1 (`0x203910`, 8 rows to 0).
+
+**6. Small forms.** A parameter loaded into a callee-saved register in front of a call and used only behind it is a pointer made from it, `data = &stream->data;` (`0x1F90F0`).
+A pointer that steps with the counter belongs in the `for` header, and `x = c; return x;` with one return is not the same as two returns (`0x202FC0`).
+`*to = *from++; to++;` gives `inc eax` between the load and the store, `*to++ = *from++;` behind it (`0x202700`). A call's result tested without a name is `test eax, eax`;
+put into a variable first it is compared with the register that holds 0 (`0x2011B0`, seen in both forms, the function is still open).
+
+**How the compiler joins and copies ends** (read in C2.Dll, base `0x10700000`):
+
+- Two jumps to one label with equal instructions in front of them are joined if the equal part, with the 5 bytes of the jump, is longer than 20 bytes (`0x107B7278`,
+  `0x107B89A9`). After a join that jump counts as 20 bytes, so more joins with it pass.
+- If no code falls into the label, the first pair in the label's list with at least one equal instruction is joined whatever its size (`0x107B6344`, `0x1078EA60`). The
+  list stands in reverse source order, with the jumps made by jump threading in front.
+- A jump to a block of up to 20 bytes that ends in `ret` or a jump becomes a copy of it (`0x107B4B22`).
+- Behind the last register choice, every memory operand of an arithmetic instruction or compare becomes a load of its own. It takes the next free register of a ring over
+  all seven, from the end of each block backwards (`0x1078511F`). Behind the scheduler a load that still stands next to its user is folded back into it. Such a register tells
+  nothing about names in the source.
 
 ## The rest, in four packages
 

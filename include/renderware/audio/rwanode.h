@@ -27,8 +27,8 @@ typedef struct RwaBufferPosition {
     RwUInt32 offsetKind;                /* +0x0C, rwaPOSITIONOFFSET* */
 } RwaBufferPosition;                    /* 0x10 */
 
-#define rwaPOSITIONSEGMENTUUID   1
-#define rwaPOSITIONSEGMENTNAME   2
+#define rwaPOSITIONSEGMENTNAME   1
+#define rwaPOSITIONSEGMENTUUID   2
 #define rwaPOSITIONSEGMENTINDEX  3
 #define rwaPOSITIONOFFSETSECONDS 1
 #define rwaPOSITIONOFFSETSAMPLES 2

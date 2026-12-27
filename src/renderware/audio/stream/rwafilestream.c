@@ -125,13 +125,10 @@ static __inline RwUInt32 RoundUp(RwUInt32 value, RwUInt32 unit)
 
 /* Copies full buffers of the first ring into the second one until a buffer there is full. The result: that buffer, or NULL. */
 // FUNCTION: 0x00202700
-// NONMATCHING: 194 rows, registers and stack slots, 1548 bytes for 1508. The game keeps stream in EBX (EBP here) and blockSize in EBP for the
-//   rounding of end, and with that has fewer reloads. Same steps in the same order. Tried: 400 of 4,600 combinations of declaration order,
-//   operand order and the rounding helper (314 rows before); rwperm.py not yet.
 static void *FileStreamCopy(RwaFileStream *stream)
 {
-    RwaStreamHeader *header = stream->header;
     void            *result = NULL;
+    RwaStreamHeader *header = stream->header;
     RwUInt32         bufferSize = header->bufferSize;
     RwUInt32         numSubstreams = header->numSubstreams;
     RwBool           srcDone;
@@ -158,12 +155,12 @@ static void *FileStreamCopy(RwaFileStream *stream)
 
         for (i = 0; i < numSubstreams; i++) {
             RwaSubstream *substream = &header->substreams[i];
-            RwUInt8       numChannels = substream->format->numChannels;
             RwUInt16      interleave = substream->interleave;
             RwUInt16      pieceSize = substream->pad18;
+            RwUInt8       numChannels = substream->format->numChannels;
             RwUInt16      blockSize = substream->bytesPerBlock;
             RwUInt32      piece;
-            RwUInt32      count = blockSize;
+            RwUInt32      count;
             RwUInt32      unit;
             RwUInt32      total;
             RwUInt32      low;
@@ -174,7 +171,7 @@ static void *FileStreamCopy(RwaFileStream *stream)
             RwUInt32      skip;
             RwUInt16      srcPiece;
             RwUInt16      dstPiece;
-            RwUInt16      srcRest;
+            RwUInt32      srcRest;
             RwUInt32      dstRest;
             RwUInt8      *src;
             RwUInt8      *dst;
@@ -184,23 +181,24 @@ static void *FileStreamCopy(RwaFileStream *stream)
                or one. */
             if (!(blockSize & 1)) {
                 unit = 2;
-                count >>= 1;
+                count = blockSize >> 1;
             } else if (!(blockSize & 3)) {
                 unit = 3;
-                count >>= 2;
+                count = blockSize >> 2;
             } else if (!(blockSize & 7)) {
                 unit = 4;
-                count >>= 3;
+                count = blockSize >> 3;
             } else if (!(blockSize & 15)) {
                 unit = 5;
-                count >>= 4;
+                count = blockSize >> 4;
             } else {
                 unit = 1;
+                count = blockSize;
             }
 
             /* where to go on in both buffers, and how much fits; all for one channel */
             piece = pieceSize;
-            total = interleave * piece;
+            total = interleave * pieceSize;
             _rwaMultiply64(srcPosition, total, &srcOffset, &low);
             _rwaMultiply64(dstPosition, total, &dstOffset, &low);
             if (srcEntry->flags & rwaFILESTREAMENTRYLAST) {
@@ -245,7 +243,8 @@ static void *FileStreamCopy(RwaFileStream *stream)
                     switch (unit) {
                     case 1:
                         for (k = 0; k < count; k++) {
-                            *to++ = *from++;
+                            *to = *from++;
+                            to++;
                         }
                         break;
                     case 2:
@@ -280,8 +279,8 @@ static void *FileStreamCopy(RwaFileStream *stream)
                         }
                         break;
                     }
-                    dstLeft -= blockSize;
                     srcLeft -= blockSize;
+                    dstLeft -= blockSize;
                     left -= blockSize;
                 }
                 if (blockSize > pieceSize) {
@@ -443,9 +442,6 @@ void RwaFileStreamFreeBuffer(RwaFileStream *stream, void *data)
 
 /* how much of the last buffer of stream->segment is data (RwaFileStream.end) */
 // FUNCTION: 0x00202FC0
-// NONMATCHING: 24 rows, registers. The game keeps end in EBP and segment on the stack, this code the other way round. A do-while behind
-//   `if (numSubstreams >= 1)` has the game's registers and differs in that test only (3 rows: `cmp ebx,1; jb` for `test ebx,ebx; jbe`), but every
-//   form of `> 0` turns the registers again. Tried: about 1,000 forms, 400 s of rwperm.py.
 static RwUInt32 FileStreamGetEnd(RwaFileStream *stream)
 {
     RwaStreamSegment *segment = stream->segment;
@@ -454,7 +450,7 @@ static RwUInt32 FileStreamGetEnd(RwaFileStream *stream)
     RwUInt32          largest = 0;
     RwUInt32          i;
 
-    for (i = 0; i < stream->header->numSubstreams; i++) {
+    for (i = 0; i < stream->header->numSubstreams; i++, substream++) {
         if (segment->substreamSizes[i] > largest) {
             RwUInt32 high;
             RwUInt32 part;
@@ -467,10 +463,9 @@ static RwUInt32 FileStreamGetEnd(RwaFileStream *stream)
                 end = part;
             }
         }
-        substream++;
     }
     if (end == 1) {
-        return rwaFILESTREAMWHOLEBUFFER;
+        end = rwaFILESTREAMWHOLEBUFFER;
     }
     return end;
 }
@@ -616,15 +611,15 @@ static void *FileStreamAlloc(RwaFileStream *stream, RwUInt32 size, RwUInt8 **mem
 }
 
 // FUNCTION: 0x00203490
-void RwaFileStreamSetSegmentByName(RwaFileStream *stream, RwChar *name)
+void RwaFileStreamSetSegmentByUUID(RwaFileStream *stream, const RwUUID *uuid)
 {
-    stream->nextSegment = &stream->header->segments[_rwaFileStreamFindSegmentByUUID(stream, (const RwUUID *)name)];
+    stream->nextSegment = &stream->header->segments[_rwaFileStreamFindSegmentByUUID(stream, uuid)];
 }
 
 // FUNCTION: 0x002034C0
-void RwaFileStreamSetSegmentByUUID(RwaFileStream *stream, const RwUUID *uuid)
+void RwaFileStreamSetSegmentByName(RwaFileStream *stream, RwChar *name)
 {
-    stream->nextSegment = &stream->header->segments[_rwaFileStreamFindSegmentByName(stream, (RwChar *)uuid)];
+    stream->nextSegment = &stream->header->segments[_rwaFileStreamFindSegmentByName(stream, name)];
 }
 
 // FUNCTION: 0x002034F0
@@ -653,120 +648,114 @@ void RwaFileStreamUpdate(RwaFileStream *stream)
 }
 
 // FUNCTION: 0x00203610
-// NONMATCHING: 56 rows, 732 bytes for 763. The game has the block "unlock, return WAITING" twice (0x2036FE, 0x203717), this code once; eax,
-//   ecx and edx are turned round behind it. With the same tests as if / else around the reading part it is 30 rows, with a do-while the second
-//   block is there and 38 rows differ. Tried: about 300 forms, 200 s of rwperm.py (45 rows).
 RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
 {
+    RwUInt32 result;
+    RwUInt32 bufferSize;
+    RwUInt32 numFree;
+    RwUInt32 count;
+    RwUInt32 offset;
+    RwUInt32 first;
+    RwUInt32 second;
+    RwUInt32 bytes;
+
     FileStreamLock(stream);
-    while (stream->entries[stream->pad160].flags == rwaFILESTREAMENTRYFREE) {
-        RwUInt32 bufferSize = stream->header->bufferSize;
-        RwUInt32 numFree;
-
-        if (stream->pad160 == stream->pad168) {
-            numFree = stream->numBuffers;
-        } else if (stream->pad160 > stream->pad168) {
-            numFree = stream->numBuffers - stream->pad160 + stream->pad168;
-        } else {
-            numFree = stream->pad168 - stream->pad160;
-        }
-        if (numFree < stream->numBuffers - stream->minFree) {
-            FileStreamUnlock(stream);
-            return rwaFILESTREAMSTATUSWAITING;
-        }
-        if (stream->buffersLeft) {
-            RwUInt32 result = rwaFILESTREAMSTATUSREADING;
-            RwUInt32 count = stream->maxRead;
-            RwUInt32 offset;
-            RwUInt32 first;
-            RwUInt32 second;
-            RwUInt32 bytes;
-
-            if (count > numFree) {
-                count = numFree;
-            }
-            if (count > stream->buffersLeft) {
-                count = stream->buffersLeft;
-            }
-            if (count > 0x7FFFFFFF) {
-                count = 0x7FFFFFFF;
-            }
-            /* up to the end of the memory, and from its beginning */
-            count *= bufferSize;
-            offset = stream->pad160 * bufferSize;
-            first = stream->memorySize - offset;
-            if (first > count) {
-                first = count;
-            }
-            second = count - first;
-            bytes = 0;
-            if (first) {
-                if (_rwaRingPut(&stream->requests, (RwUInt32)(stream->memory + offset), first, 0, 0, rwaFILESTREAMREQUESTREAD)) {
-                    bytes = first;
-                } else {
-                    FileStreamUnlock(stream);
-                    return rwaFILESTREAMSTATUSFULL;
-                }
-            }
-            if (second) {
-                if (_rwaRingPut(&stream->requests, (RwUInt32)stream->memory, second, 0, 0, rwaFILESTREAMREQUESTREAD)) {
-                    bytes += second;
-                } else {
-                    result = rwaFILESTREAMSTATUSFULL;
-                }
-            }
-
-            while (bytes) {
-                RwaFileStreamEntry *entry = &stream->entries[stream->pad160];
-                RwUInt32            next;
-
-                entry->buffer = stream->numSegmentBuffers - stream->buffersLeft;
-                entry->segment = stream->segment;
-                entry->flags = rwaFILESTREAMENTRYREADING;
-                if (stream->lastStart != stream->start) {
-                    entry->position = stream->start;
-                    stream->lastStart = stream->start;
-                } else {
-                    entry->position = 0;
-                }
-                entry->pad08 = stream->lastStart;
-                bytes -= bufferSize;
-                stream->buffersLeft--;
-                next = stream->pad160 + 1;
-                if (next == stream->numBuffers) {
-                    next = 0;
-                }
-                stream->pad160 = next;
-            }
-            if (!stream->buffersLeft && stream->end != rwaFILESTREAMWHOLEBUFFER && (stream->flags & rwaFILESTREAMFLAGLOOPED)) {
-                RwUInt32 last = stream->pad160 > 0 ? stream->pad160 - 1 : stream->numBuffers - 1;
-
-                stream->entries[last].flags |= rwaFILESTREAMENTRYLAST;
-            }
-            FileStreamUnlock(stream);
-            return result;
-        }
-
+    if (stream->entries[stream->pad160].flags != rwaFILESTREAMENTRYFREE) {
+        FileStreamUnlock(stream);
+        return rwaFILESTREAMSTATUSWAITING;
+    }
+    bufferSize = stream->header->bufferSize;
+    if (stream->pad160 == stream->pad168) {
+        numFree = stream->numBuffers;
+    } else if (stream->pad160 > stream->pad168) {
+        numFree = stream->numBuffers - stream->pad160 + stream->pad168;
+    } else {
+        numFree = stream->pad168 - stream->pad160;
+    }
+    if (numFree < stream->numBuffers - stream->minFree) {
+        FileStreamUnlock(stream);
+        return rwaFILESTREAMSTATUSWAITING;
+    }
+    if (!stream->buffersLeft) {
         /* from the beginning again */
         FileStreamUnlock(stream);
         if (stream->flags & rwaFILESTREAMFLAGLOOPED) {
             if (!RwaFileStreamSeek(stream, 0, 0)) {
                 return rwaFILESTREAMSTATUSSEEKFAILED;
             }
-            FileStreamLock(stream);
+            return RwaFileStreamGetStatus(stream);
+        }
+        return rwaFILESTREAMSTATUSEND;
+    }
+
+    result = rwaFILESTREAMSTATUSREADING;
+    count = stream->maxRead;
+    if (count > numFree) {
+        count = numFree;
+    }
+    if (count > stream->buffersLeft) {
+        count = stream->buffersLeft;
+    }
+    if (count > 0x7FFFFFFF) {
+        count = 0x7FFFFFFF;
+    }
+    /* up to the end of the memory, and from its beginning */
+    count *= bufferSize;
+    offset = stream->pad160 * bufferSize;
+    first = stream->memorySize - offset;
+    if (first > count) {
+        first = count;
+    }
+    second = count - first;
+    bytes = 0;
+    if (first) {
+        if (_rwaRingPut(&stream->requests, (RwUInt32)(stream->memory + offset), first, 0, 0, rwaFILESTREAMREQUESTREAD)) {
+            bytes = first;
         } else {
-            return rwaFILESTREAMSTATUSEND;
+            FileStreamUnlock(stream);
+            return rwaFILESTREAMSTATUSFULL;
         }
     }
+    if (second) {
+        if (_rwaRingPut(&stream->requests, (RwUInt32)stream->memory, second, 0, 0, rwaFILESTREAMREQUESTREAD)) {
+            bytes += second;
+        } else {
+            result = rwaFILESTREAMSTATUSFULL;
+        }
+    }
+
+    while (bytes) {
+        RwaFileStreamEntry *entry = &stream->entries[stream->pad160];
+        RwUInt32            next;
+
+        entry->buffer = stream->numSegmentBuffers - stream->buffersLeft;
+        entry->segment = stream->segment;
+        entry->flags = rwaFILESTREAMENTRYREADING;
+        if (stream->lastStart != stream->start) {
+            entry->position = stream->start;
+            stream->lastStart = stream->start;
+        } else {
+            entry->position = 0;
+        }
+        entry->pad08 = stream->lastStart;
+        bytes -= bufferSize;
+        stream->buffersLeft--;
+        next = stream->pad160 + 1;
+        if (next == stream->numBuffers) {
+            next = 0;
+        }
+        stream->pad160 = next;
+    }
+    if (!stream->buffersLeft && stream->end != rwaFILESTREAMWHOLEBUFFER && (stream->flags & rwaFILESTREAMFLAGLOOPED)) {
+        RwUInt32 last = stream->pad160 > 0 ? stream->pad160 - 1 : stream->numBuffers - 1;
+
+        stream->entries[last].flags |= rwaFILESTREAMENTRYLAST;
+    }
     FileStreamUnlock(stream);
-    return rwaFILESTREAMSTATUSWAITING;
+    return result;
 }
 
 // FUNCTION: 0x00203910
-// NONMATCHING: 71 rows, the same size. In the part for READINGID the zero lives in EBX and found in EBP, here the other way round, and eax, ecx
-//   and edx are turned round from there to the next part; `mov edx,1` at 0x2041CC stands in front of the jump, here in both ways behind it.
-//   Tried: about 350 forms (order of the zeros, the tests, the subtraction, minFree), 200 s of rwperm.py: 45 rows, but with a `char headerSize`
-//   that cuts the size off, so it was not taken over. The way there may still be in how READINGSIZES treats headerSize.
 void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data)
 {
     RwaFileStream *stream = (RwaFileStream *)data;
@@ -808,8 +797,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             if (stream->openCallBack) {
                 stream->openCallBack(stream, FILESTREAMFAILEDFOUND, stream->openCallBackData);
             }
-            FileStreamClose(stream);
-            return;
+            goto close;
         }
         stream->flags |= rwaFILESTREAMFLAGFOUND;
         stream->flags |= rwaFILESTREAMFLAGFINDINGSTREAM;
@@ -822,8 +810,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             if (stream->openCallBack) {
                 stream->openCallBack(stream, status | 1, stream->openCallBackData);
             }
-            FileStreamClose(stream);
-            return;
+            goto close;
         }
         if (stream->chunk.type == CHUNKSTREAM) {
             stream->flags |= rwaFILESTREAMFLAGFINDINGSTREAM;
@@ -841,24 +828,29 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             if (stream->openCallBack) {
                 stream->openCallBack(stream, FILESTREAMFAILEDFILE, stream->openCallBackData);
             }
-            FileStreamClose(stream);
-            return;
+            goto close;
         }
         if (!stream->wanted.name && !stream->wanted.uuid) {
             headerSize = stream->sizes.headerSize;
             stream->flags |= rwaFILESTREAMFLAGREADINGHEADER;
         } else {
+            RwUInt32 nameSize;
+
             if (stream->sizes.uuidSize) {
-                headerSize = sizeof(RwUUID);
+                headerSize += sizeof(RwUUID);
             }
-            if (stream->sizes.nameSize) {
-                headerSize += stream->sizes.nameSize;
+            nameSize = stream->sizes.nameSize;
+            if (nameSize) {
+                headerSize += nameSize;
             }
             stream->flags |= rwaFILESTREAMFLAGREADINGID;
         }
         stream->header = (RwaStreamHeader *)stream->mallocFn(headerSize, stream->memoryData);
         if (!stream->header) {
-            goto failed;
+            if (stream->openCallBack) {
+                stream->openCallBack(stream, status | 1, stream->openCallBackData);
+            }
+            goto close;
         }
         _rwaFileRead(&stream->request, stream->header, headerSize, _rwaFileStreamCallBack, stream);
         return;
@@ -866,6 +858,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
         /* is it the wanted one? */
         const RwUUID *uuid;
         const RwChar *name;
+        RwUInt32      uuidSize;
         RwBool        found;
 
         stream->flags &= ~rwaFILESTREAMFLAGREADINGID;
@@ -881,11 +874,12 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             FileStreamClose(stream);
             return;
         }
-        if (stream->sizes.uuidSize) {
+        uuidSize = stream->sizes.uuidSize;
+        if (uuidSize) {
             uuid = (const RwUUID *)stream->header;
         }
         if (stream->sizes.nameSize) {
-            name = (const RwChar *)stream->header + stream->sizes.uuidSize;
+            name = (const RwChar *)stream->header + uuidSize;
         }
         if (uuid && stream->wanted.uuid && RwaUUIDCompare(uuid, stream->wanted.uuid) == 0) {
             found = TRUE;
@@ -900,15 +894,15 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             RwaUniqueIDInitialize(&stream->wanted);
             _rwaFileSeek(&stream->request, _rwaFileGetPosition(&stream->request) - stream->sizes.uuidSize - stream->sizes.nameSize,
                          _rwaFileStreamCallBack, stream);
-            return;
+        } else {
+            /* to the next stream */
+            stream->flags |= rwaFILESTREAMFLAGOPENING;
+            stream->chunk.type = CHUNKSTREAM;
+            _rwaFileSeek(&stream->request,
+                         _rwaFileGetPosition(&stream->request)
+                             + (stream->chunk.size - stream->sizes.uuidSize - stream->sizes.nameSize) - SIZEOFCHUNKHEADER,
+                         _rwaFileStreamCallBack, stream);
         }
-        /* to the next stream */
-        stream->flags |= rwaFILESTREAMFLAGOPENING;
-        stream->chunk.type = CHUNKSTREAM;
-        _rwaFileSeek(&stream->request,
-                     _rwaFileGetPosition(&stream->request) + (stream->chunk.size - stream->sizes.uuidSize - stream->sizes.nameSize)
-                         - SIZEOFCHUNKHEADER,
-                     _rwaFileStreamCallBack, stream);
         return;
     } else if (stream->flags & rwaFILESTREAMFLAGREADINGHEADER) {
         stream->flags &= ~rwaFILESTREAMFLAGREADINGHEADER;
@@ -1047,7 +1041,10 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
         }
         stream->freeFn(stream->header, stream->memoryData);
         stream->header = NULL;
-        goto failed;
+        if (stream->openCallBack) {
+            stream->openCallBack(stream, status | 1, stream->openCallBackData);
+        }
+        goto close;
     } else if (stream->flags & rwaFILESTREAMFLAGPREPARED) {
         /* called by the stream engine */
         stream->flags &= ~rwaFILESTREAMFLAGPREPARED;
@@ -1071,10 +1068,7 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
     }
     return;
 
-failed:
-    if (stream->openCallBack) {
-        stream->openCallBack(stream, status | 1, stream->openCallBackData);
-    }
+close:
     FileStreamClose(stream);
 }
 

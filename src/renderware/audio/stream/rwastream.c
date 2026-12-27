@@ -176,9 +176,9 @@ void RwaStreamSetPosition(RwaStream *stream, const RwaStreamSeek *seek)
     stream->data.seek = *seek;
     stream->data.position = *seek->position;
     stream->data.seek.position = &stream->data.position;
-    if (seek->position->segmentKind == rwaSEGMENTBYNAME) {
+    if (seek->position->segmentKind == rwaPOSITIONSEGMENTNAME) {
         strncpy(stream->data.segmentName, seek->position->segment.name, sizeof(stream->data.segmentName));
-    } else if (seek->position->segmentKind == rwaSEGMENTBYUUID) {
+    } else if (seek->position->segmentKind == rwaPOSITIONSEGMENTUUID) {
         stream->data.segmentUUID = *seek->position->segment.uuid;
     }
     WaitForSingleObject(_rwaStreamSemaphore, INFINITE);
@@ -212,13 +212,13 @@ void RwaStreamGetPosition(RwaStream *stream, RwaBufferPosition *position)
         break;
     }
     switch (to->segmentKind) {
-    case rwaSEGMENTBYNAME:
+    case rwaPOSITIONSEGMENTNAME:
         to->segment.name = file->header->segments[current->segment.index].id.name;
         break;
-    case rwaSEGMENTBYUUID:
+    case rwaPOSITIONSEGMENTUUID:
         to->segment.uuid = file->header->segments[current->segment.index].id.uuid;
         break;
-    case rwaSEGMENTBYINDEX:
+    case rwaPOSITIONSEGMENTINDEX:
         to->segment.index = current->segment.index;
         break;
     }
@@ -281,13 +281,13 @@ void RwaStreamGetSegmentInfo(RwaStream *stream, RwaStreamSegmentInfo *info)
     WaitForSingleObject(_rwaStreamSemaphore, INFINITE);
     source = (StreamSourceNode *)stream->data.engine.source;
     switch (info->position.segmentKind) {
-    case rwaSEGMENTBYNAME:
+    case rwaPOSITIONSEGMENTNAME:
         index = _rwaFileStreamFindSegmentByName(&source->file, info->position.segment.name);
         break;
-    case rwaSEGMENTBYUUID:
+    case rwaPOSITIONSEGMENTUUID:
         index = _rwaFileStreamFindSegmentByUUID(&source->file, info->position.segment.uuid);
         break;
-    case rwaSEGMENTBYINDEX:
+    case rwaPOSITIONSEGMENTINDEX:
         index = info->position.segment.index;
         break;
     }
@@ -299,7 +299,7 @@ void RwaStreamGetSegmentInfo(RwaStream *stream, RwaStreamSegmentInfo *info)
         info->position.offset.samples = segment->substreamSizes[0];
         info->numSubstreams = header->numSubstreams;
         info->position.segment.index = index;
-        info->position.segmentKind = rwaSEGMENTBYINDEX;
+        info->position.segmentKind = rwaPOSITIONSEGMENTINDEX;
         numChannels = SUBSTREAMGETNUMCHANNELS(header->substreams);
         info->position.offset.samples =
             header->substreams->samplesPerBlock * info->position.offset.samples / header->substreams->bytesPerBlock / numChannels;
