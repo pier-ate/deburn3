@@ -64,6 +64,8 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
 #include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
+#include "vehicle/carentity.h"
+#include "vehicle/entitytable.h"
 
 // The compiler's own copy of the header inline (score/combo.h), called where it is not inlined.
 // FUNCTION: 0x00199350 ?Post@CScoreCombo@@
@@ -72,7 +74,6 @@ HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
 
 extern int g_tailgatePoints[];                              // 0x3F74C0
 
-template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost, g_carClearWaitTime, g_maxCrashWaitTime, g_maxCrashWaitTimeNoSlam;
 extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_doubleRevengeWindow, g_propHitChainTime;
 extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
@@ -93,39 +94,12 @@ extern float g_maxCrashWaitTime;             // 0x003F7404 (1.0)
 extern int   g_youWereLuckyPoints;             // 0x003F7488 (15)
 extern int   g_takedownDeniedPoints;             // 0x003F748C (10)
 
-// The session's scoring interface at g_session+0x1B8 (only slot 16 is used here).
-class ISessionScoring
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void V07();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual int CountsScore();
-    virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset();
-    virtual void OnNonFatalCollision(); virtual void OnPropHit();
-    virtual void Hit(CRacer *victim, CRacer *attacker);     // slot 23 (0x5C)
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
-    virtual float ScoreScale();                             // slot 43 (0xAC)
-};
+// The rules of the session's game mode, read from g_session rather than g_game.current (the same variable).
+#define SESSION_MODE() (((CLink *)g_session)->mode)
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 the traffic models' ids
 
 extern int g_positionPoints[];                  // 0x003F74F4
 extern float g_boostStartBoost;                      // 0x003F73F8 (50.0)
-
-// The per-racer award tracker at racer+0x13D8: the last hit on this racer. Credit (0x1994D0) reads it for the takedown kind.
-struct CAwardTracker
-{
-    bool  m_byRacer;                    // +0x00 the hit came from a racer (signature takedown zones)
-    bool  m_byTraffic;                  // +0x01 the hit came from a traffic car (m_08 = its driver record)
-    char  m_pad02[0x08 - 0x02];
-    char *m_08;                         // +0x08 the hitter (CB3TrafficVehicle record when m_byTraffic)
-
-    void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
-};
 
 extern float g_carClearWaitTime;                  // 0x003F7400 (1.0)
 extern int   g_grindPoints[];                   // 0x003F74D8
@@ -162,11 +136,11 @@ extern const unsigned char g_slamMsgVictim[16] = {       // 0x003A4B28
 static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer, int msg, int value)
 {
     combo->Post(msg, value, 1, false);
-    char *stats = (char *)racer + 0x10D0;
-    if (RawAt<CB3StageLogic *>(g_session, 0x1B8)->GetScoreModeFlags() & 1) {
+    CRaceProgress *stats = &racer->progress;
+    if (SESSION_MODE()->GetScoreModeFlags() & 1) {
         int n = (int)(float)value;
-        RawAt<int>(stats, 0x4C) += n;
-        RawAt<int>(stats, 0xB0) += n;
+        ProgressPointsA(stats) += n;
+        ProgressAttackPoints(stats) += n;
     }
 }
 
@@ -252,8 +226,6 @@ extern const STakedownCar g_takedownCars[8] = {          // 0x003A4FF0
     { 2, -1, 0x5B55839B95F5FE00ui64, 190, 0 }, { 2, -1, 0x7704283867163800ui64, 194, 0 },
 };
 
-#define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))     // must be a macro, not RawAt
-
 // CScoreCombo::Post for kind 3, expanded in place (the revenge award of Credit): keeps the highest message while it
 // shows, and pays no points in a mode that does not count them.
 static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool force)
@@ -264,13 +236,13 @@ static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool
         if (g_game.current->mode->GetScoreModeFlags() & 3)
             combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
-        combo->m_11 = force;
-        if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
+        combo->m_forced = force;
+        if (!combo->m_racer->progress.crashing || force) {
             if (!(g_game.current->mode->GetScoreModeFlags() & 3))
                 points = 0;
             combo->m_award = msg;
             combo->m_awardValue = Max(points, combo->m_awardValue);
-            combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
+            combo->m_awardTime = combo->m_racer->progress.time;
             combo->m_showAward = true;
         }
     }
@@ -312,7 +284,7 @@ extern int g_noMercyPoints;
 // FUNCTION: 0x00199460
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 {
-    int step = RawAt<signed char>(tracker, 0x11);
+    int step = ((CThresholdTracker *)tracker)->level;
     if (step == -1)
         return;
     int points = g_tailgatePoints[step];
@@ -321,37 +293,37 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     if (g_game.current->mode->GetScoreModeFlags() & 1) {
         int n = (int)(float)points;
         ProgressPointsA(progress) += n;
-        RawAt<int>(progress, 0xB0) += n;
+        progress->attackPoints += n;
     }
 }
 
 // FUNCTION: 0x001994d0
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
 // a racer 0x9D, a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
-// points, counts the kind (racer +0x118C aftertouch, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
+// points, counts the kind (aftertouch, signature or standard: the TAKEDOWN BREAKDOWN rows),
 // pays the quick chain (double takedown), the long chain (spree) and the revenge bonus, and adds the points to the racer's
-// totals (+0x4C, +0xAC). Must stay: m_08 read again for `driver`, and the tables indexed at each use.
+// totals. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
-    float now = RAWF(float, combo->m_racer, 0x10DC);
+    float now = combo->m_racer->progress.time;
     bool single = g_raceState.numLocal == 1;
     if (this) {
-        RAWF(bool, combo, 9) = m_byRacer;
-        RAWF(char *, combo, 0xC) = m_08;
+        combo->m_byRacer = m_byRacer;
+        combo->m_hitter = m_hitter;
     } else {
-        RAWF(bool, combo, 9) = false;
-        RAWF(char *, combo, 0xC) = 0;
+        combo->m_byRacer = false;
+        combo->m_hitter = 0;
     }
-    RAWF(char, combo, 7) = (char)flagA;
-    RAWF(char, combo, 8) = (char)flagB;
-    RAWF(char, combo, 6) = RAWF(char, combo->m_racer, 0x1689 + RAWF(signed char, victim, 0x19BC));
-    RAWF(float, combo, 0xF8 + RAWF(signed char, victim, 0x19BC) * 4) = now;
+    *(unsigned char *)&combo->m_psycheOut = flagA;
+    *(unsigned char *)&combo->m_aftertouch = flagB;
+    combo->m_revenge = combo->m_racer->progress.revengeDue[victim->progress.slot];
+    combo->m_takedownTimes[victim->progress.slot] = now;
     int msg = 0x93;
     int points = g_takedownPoints;
-    if (RAWF(char, combo, 8)) {
-        msg = g_slamMessages[Min(RAWF(int, combo, 0x128), 4)];
-        RAWF(int, combo, 0x128)++;
-        RAWF(int, combo->m_racer, 0x118C)++;
+    if (combo->m_aftertouch) {
+        msg = g_slamMessages[Min(combo->m_numAftertouch, 4)];
+        combo->m_numAftertouch++;
+        combo->m_racer->progress.numAftertouch++;
         points = g_aftertouchTakedownPoints;
         combo->Post(msg, points, 3, true);
     } else {
@@ -359,15 +331,15 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         if (this) {
             if (m_byRacer) {
                 msg = 0x9D;
-                if (single && RAWF(char, victim, 0x15CC) == 1) {
+                if (single && victim->progress.m4FC == 1) {
                     for (int i = 0; i < 67; i++) {
                         if (*(const CgsID *)&g_raceState.f0c != g_takedownZones[i].track)
                             continue;
-                        char *car = (char *)g_slotCars[RAWF(signed char, victim, 0x19BC)].car;
-                        int slot = RAWF(signed char, car, 0x216);
+                        CCarEntity *car = (CCarEntity *)g_slotCars[victim->progress.slot].car;
+                        int slot = car->m_streamSlot;
                         if (slot < 0)
                             continue;
-                        int section = g_worldStreams[RAWF(signed char, car, 0x217)].SectionOfB(slot);
+                        int section = g_worldStreams[car->m_streamIndex].SectionOfB(slot);
                         if (section >= g_takedownZones[i].sectionMin && section <= g_takedownZones[i].sectionMax) {
                             msg = g_takedownZones[i].msg;
                             points = 1500;
@@ -377,7 +349,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                     }
                 }
             } else if (m_byTraffic) {
-                switch (RAWF(signed char, m_08, 0x173)) {
+                switch (((CB3TrafficVehicle *)m_hitter)->m_type) {
                 case 1: msg = 0x94; break;
                 case 2: msg = 0x95; break;
                 case 3: msg = 0x96; break;
@@ -389,20 +361,21 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 case 11: msg = 0x9C; break;
                 }
                 if (single) {
-                    char *driver = m_08;
-                    if (RAWF(char, driver, 0x173) == 4) {
-                        char *tow = RAWF(char *, RAWF(char *, RAWF(char *, driver, 0x16C), 0xC), 0x2424);
-                        if (tow)
-                            driver = (char *)&g_trafficDrivers[RAWF(unsigned char, tow, 0x2429)];
+                    CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
+                    if (driver->m_type == 4) {
+                        CTrafficCarEntity *car = (CTrafficCarEntity *)((CEntitySlot *)driver->m_16c)->obj;
+                        CTrafficCarEntity *towed = car->m_towed;
+                        if (towed)
+                            driver = &g_trafficDrivers[towed->m_driver];
                     }
-                    CgsID model = ((const CgsID *)((char *)&g_trafficSystem + 0x34390))[RAWF(unsigned char, driver, 0x176)];
+                    CgsID model = g_trafficCarIds[driver->m_modelIndex];
                     int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
                     if (track != -1) {
                         for (int i = 0; i < 8; i++) {
                             if (GetTrackRegion(track) != g_takedownCars[i].region || model != g_takedownCars[i].model)
                                 continue;
                             if (g_takedownCars[i].variant >= 0) {
-                                if (RAWF(char, driver, 0x171) == (char)g_takedownCars[i].variant) {
+                                if ((char)driver->m_171 == (char)g_takedownCars[i].variant) {
                                     msg = g_takedownCars[i].msg;
                                     points = 1500;
                                     special = true;
@@ -419,52 +392,52 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 }
             }
         }
-        if (RAWF(char, combo, 7) && !special) {
+        if (combo->m_psycheOut && !special) {
             msg = 0xA9;
             points = g_psycheOutPoints;
         }
-        combo->Post(msg, points, 3, combo->m_11);
-        RAWF(int, combo, 0x12C) = -1;
+        combo->Post(msg, points, 3, combo->m_forced);
+        combo->m_signature = -1;
         if (special) {
             if (msg >= 0xAF && msg <= 0xC2) {
                 int signature = msg - 0xAF;
-                RAWF(int, combo, 0x12C) = signature;
-                RAWF(unsigned, combo->m_racer, 0x1178) |= 1u << signature;
+                combo->m_signature = signature;
+                combo->m_racer->progress.signatureTakedowns |= 1u << signature;
             }
-            RAWF(int, combo->m_racer, 0x1190)++;
+            combo->m_racer->progress.numSignature++;
         } else {
-            RAWF(int, combo->m_racer, 0x1194)++;
+            combo->m_racer->progress.numStandard++;
         }
-        float &quick = RAWF(float, combo, 0x110);
+        float &quick = combo->m_doubleEnd;
         if (quick > now || quick == -1.0f) {
-            int n = ++RAWF(int, combo, 0x114);
+            int n = ++combo->m_doubleCount;
             quick = g_takedownChainWindowA + now;
             if (n > 1) {
                 int k = Min(n - 2, 4);
                 points += g_takedownChainPoints[k];
-                combo->Post(k + 0xA3, points, 3, combo->m_11);
+                combo->Post(k + 0xA3, points, 3, combo->m_forced);
             }
         }
-        float &chain = RAWF(float, combo, 0x118);
+        float &chain = combo->m_spreeEnd;
         if (chain > now || chain == -1.0f) {
-            int n = ++RAWF(int, combo, 0x11C);
+            int n = ++combo->m_spreeCount;
             chain = g_takedownChainWindowB + now;
             if (n > 1) {
                 int k = Min(n - 1, 4) - 1;
                 points += g_takedownChainPoints[4 + k];
-                combo->Post(k + 0x9F, points, 3, combo->m_11);
+                combo->Post(k + 0x9F, points, 3, combo->m_forced);
             }
         }
-        if (RAWF(char, combo, 6)) {
+        if (combo->m_revenge) {
             points += g_revengePoints;
-            PostHere(combo, 0xA7, points, combo->m_11);
+            PostHere(combo, 0xA7, points, combo->m_forced);
         }
     }
-    CRaceProgress *p = (CRaceProgress *)((char *)combo->m_racer + 0x10D0);
+    CRaceProgress *p = &combo->m_racer->progress;
     if (g_game.current->mode->GetScoreModeFlags() & 3) {
         int v = (int)(float)points;
-        int *takedownTotal = &RAWF(int, p, 0xAC);
-        RAWF(int, p, 0x4C) += v;
+        int *takedownTotal = &p->takedownPoints;
+        p->points += v;
         *takedownTotal += v;
     }
 }
@@ -472,14 +445,14 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
 #pragma inline_depth(0)
 // FUNCTION: 0x00199ab0
 // Posts the crash-escape award for slot `idx`: the message and points by the
-// nearest distance (+0x1570), or the message of its kind (+0x1540) if the wreck flew over the racer (+0x1558 is set).
+// nearest distance, or the message of its kind if the wreck flew over the racer.
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 {
     CRacer *racer = combo->m_racer;
     int msg = 0x27;
     int pts = 0x19;
-    if ((*(float *)((char *)racer + 0x1570 + idx * 4)) <= 15.0f) {
-        if ((*(float *)((char *)racer + 0x1570 + idx * 4)) <= 5.0f) {
+    if (racer->progress.crashEscapeDistance[idx] <= 15.0f) {
+        if (racer->progress.crashEscapeDistance[idx] <= 5.0f) {
             msg = 0x29;
             pts = 0x64;
         } else {
@@ -487,8 +460,8 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
             pts = 0x32;
         }
     }
-    if ((*(float *)((char *)racer + 0x1558 + idx * 4)) != -1.0f) {
-        switch ((*(int *)((char *)racer + 0x1540 + idx * 4))) {
+    if (racer->progress.crashEscapeHeight[idx] != -1.0f) {
+        switch (racer->progress.crashEscapeKind[idx]) {
         case 1: msg = 0x2B; break;
         case 2: msg = 0x2C; break;
         case 3: msg = 0x2D; break;
@@ -501,11 +474,11 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
         case 12: msg = 0x2A; break;
         }
     }
-    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+    if (SESSION_MODE()->GetScoreModeFlags() & 1) {
         int n = (int)(float)pts;
-        int *pa = (int *)((char *)racer + 0x111C);
+        int *pa = &racer->progress.points;
         *pa += n;
-        int *pb = (int *)((char *)racer + 0x1180);
+        int *pb = &racer->progress.attackPoints;
         *pb += n;
     }
     combo->Post(msg, pts, 1, false);
@@ -574,11 +547,11 @@ void CScoreCombo::PostAward(int type, int value)
 }
 
 // FUNCTION: 0x0019a030
-// The last scoring event while a combo is shown, else 0. Two callers (0x18F4F9, 0x18F53F).
+// The last racer hit (a CRacer *) while a combo runs, else 0. Two callers (0x18F4F9, 0x18F53F).
 int CScoreCombo::CurrentEvent() const
 {
     if (m_kind > 0)
-        return m_lastEvent;
+        return (int)m_lastVictim;
     return 0;
 }
 
@@ -588,70 +561,70 @@ int CScoreCombo::CurrentEvent() const
 // A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
 // both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
-// table, where 0x40 is head-on Trading Paint (0x41/0x43 with the bonus flag +0x11EE, else 0x40/0x42). Records the
+// table, where 0x40 is head-on Trading Paint (0x41/0x43 while the attacker boosts, else 0x40/0x42). Records the
 // victim and the time on both. The repeated stores and table indices must stay.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {
-    char *c = (char *)combo;
     CRacer *racer = combo->m_racer;
-    float now = RawAt<float>(racer, 0x10DC);
+    float now = racer->progress.time;
     bool reset = false;
-    if (RawAt<CRacer *>(c, 0xD4) != victim && (kind == 3 || kind == 4))
+    if (combo->m_lastVictim != victim && (kind == COMBOSTEP_TRADE_PAINT || kind == COMBOSTEP_HEAD_ON))
         reset = true;
     unsigned msg, msg2;
-    if (RawAt<int>(c, 0xE4) == 0 || reset) {
-        RawAt<int>(c, 0xE4) = 1;
-        RawAt<int>(c, 0xE8) = 0;
-        RawAt<bool>(c, 0xEC) = kind == 5;
-        RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
+    if (combo->m_kind == 0 || reset) {
+        combo->m_kind = 1;
+        combo->m_count = 0;
+        combo->m_slamCombo = kind == COMBOSTEP_SLAM;
+        combo->m_lastTime = racer->progress.time;
     } else {
-        if (kind != 5)
-            RawAt<bool>(c, 0xEC) = reset;
+        if (kind != COMBOSTEP_SLAM)
+            combo->m_slamCombo = reset;
+        const float &last = combo->m_lastTime;      // ONLY-MATCHING: a reference, so that the sum below loads it first
         int k;
-        if (RawAt<CRacer *>(c, 0xD4) == victim)
-            k = (RawAt<CRacer *>(c, 0xF0) == victim && RawAt<float>(c, 0xF4) > RawAt<float>(c, 0xD8)) ? 3 : 2;
+        if (combo->m_lastVictim == victim)
+            k = (combo->m_hitBy == victim && combo->m_hitByTime > combo->m_stepTime) ? 3 : 2;
         else
             k = 4;
-        if (RawAt<float>(racer, 0x10DC) > RawAt<float>(c, 0xDC) + g_k3B168C[0]) {
-            if (RawAt<int>(c, 0xE4) == k) {
-                RawAt<int>(c, 0xE8) += 1;
-                RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
+        if (racer->progress.time > last + g_k3B168C[0]) {
+            if (combo->m_kind == k) {
+                combo->m_count += 1;
+                combo->m_lastTime = racer->progress.time;
             } else {
-                RawAt<int>(c, 0xE4) = k;
-                RawAt<int>(c, 0xE8) = 1;
-                RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
+                combo->m_kind = k;
+                combo->m_count = 1;
+                combo->m_lastTime = racer->progress.time;
             }
-            int level = Min(RawAt<int>(c, 0xE8), 2);
+            int level = Min(combo->m_count, 2);
             int bonus;
-            if (RawAt<bool>(c, 0xEC)) {
-                msg = g_comboRepeatMsgSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
-                bonus = g_comboRepeatPointsSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
+            if (combo->m_slamCombo) {
+                msg = g_comboRepeatMsgSlam[COMBO_REPEAT(level, combo->m_kind) + 4];
+                bonus = g_comboRepeatPointsSlam[COMBO_REPEAT(level, combo->m_kind) + 4];
             } else {
-                msg = g_comboRepeatMsg[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
-                bonus = g_comboRepeatPoints[COMBO_REPEAT(level, RawAt<int>(c, 0xE4)) + 4];
+                msg = g_comboRepeatMsg[COMBO_REPEAT(level, combo->m_kind) + 4];
+                bonus = g_comboRepeatPoints[COMBO_REPEAT(level, combo->m_kind) + 4];
             }
             if (msg)
                 MvpComboAward(combo, combo->m_racer, msg, value + bonus);
             if (k == 3)
-                MvpComboAward((CScoreCombo *)((char *)victim + 0x11F4), victim, msg, bonus + value);
+                MvpComboAward(&victim->progress.combo, victim, msg, bonus + value);
             if (msg)
                 goto done;
         }
     }
     bool victimPoints = false;
-    if (kind == 5) {
+    if (kind == COMBOSTEP_SLAM) {
         int i = 0;
-        if (RawAt<char>(c, 4))
+        if (combo->m_slamWeakVictim)
             i = 1;
-        if (RawAt<char>(c, 5))
+        if (combo->m_slamBoosting)
             i += 2;
-        i += RawAt<int>(c, 0) * 4;
+        i += combo->m_slamKind * 4;
         msg2 = g_slamMsgVictim[i];
         msg = g_slamMsgOwn[i + 4];
     } else {
         msg = g_comboEventMsg[event + kind * 3];
         if (msg == 0x40) {
-            if (RawAt<char>(combo->m_racer, 0x11EE)) {
+            if (combo->m_racer->progress.boostBar.m_boosting) {
                 msg = 0x41;
                 msg2 = 0x43;
             } else {
@@ -665,11 +638,11 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
     if (msg)
         MvpComboAward(combo, combo->m_racer, msg, value);
     if (msg2)
-        MvpComboAward((CScoreCombo *)((char *)victim + 0x11F4), victim, msg2, victimPoints ? value : 0);
+        MvpComboAward(&victim->progress.combo, victim, msg2, victimPoints ? value : 0);
 done:
-    RawAt<int>(c, 0xE0) = kind;
-    RawAt<float>(c, 0xD8) = now;
-    RawAt<CRacer *>(c, 0xD4) = victim;
-    RawAt<CRacer *>(victim, 0x12E4) = combo->m_racer;
-    RawAt<float>(victim, 0x12E8) = RawAt<float>(combo->m_racer, 0x10DC);
+    combo->m_stepKind = kind;
+    combo->m_stepTime = now;
+    combo->m_lastVictim = victim;
+    victim->progress.combo.m_hitBy = combo->m_racer;
+    victim->progress.combo.m_hitByTime = combo->m_racer->progress.time;
 }

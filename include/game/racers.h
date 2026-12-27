@@ -5,6 +5,13 @@
 
 #include "core/inobject.h"
 #include "score/boostbar.h"           // CBoostBar (embedded at +0xCC)
+#include "score/scorestate.h"         // CB3FinishedScore, CScoreCombo, CThresholdTracker (embedded)
+
+struct CScoreGateRef;
+struct CMoveSegment;
+struct CAIPlanner;
+struct CAIBehaviour;
+struct CRoadSeg;
 
 // The part of a racer's AI driver read here.
 struct CRacerAI
@@ -13,59 +20,209 @@ struct CRacerAI
     bool  disabled;                     // 0x4D8C
 };
 
-// Per-racer race state, embedded at CRacer+0x10D0 and running to the end of the racer.
-// CRaceProgress::LapDistance (0x194380) takes this sub-object in ECX.
-struct CRaceProgress
+// CRaceProgress::state.
+enum ERaceState
 {
-    short     rank;                     // 0x000 (racer+0x10D0; compared as a short, lower is ahead)
-    char      pad002[0x0C - 0x2];
-    float     time;                     // 0x00C (racer+0x10DC) race time (CBoostBar::TryStart)
-    char      pad010[0x14 - 0x10];
-    int       lap;                      // 0x014 (racer+0x10E4)
-    char      pad018[0xA0 - 0x18];
-    bool      finished;                 // 0x0A0 (racer+0x1170; the boost-drain override 0x29810
-                                        //        skips a finished racer)
-    bool      retired;                  // 0x0A1 (racer+0x1171)
-    char      pad0A2[0xCC - 0xA2];
+    RACESTATE_GRID     = 0,             // waiting for the start
+    RACESTATE_ROLLING  = 1,             // rolling start
+    RACESTATE_RACING   = 2,
+    RACESTATE_FINISHED = 3,             // the race is over for this racer
+};
+
+// CRaceProgress::kind.
+enum ERacerKind
+{
+    RACERKIND_PLAYER  = 0,              // a local player
+    RACERKIND_AI      = 1,
+    RACERKIND_NETWORK = 2,              // a player on another console
+};
+
+// Per-racer race state, embedded at CRacer+0x10D0 and running to the end of the racer: the running score (the base), what the
+// score code remembers of the other racers and of the race so far, and from +0x6C8 on the driver's part.
+// CRaceProgress::LapDistance (0x194380) takes this sub-object in ECX.
+// The arrays of six have one entry per racer slot. Nothing in here may need more than 4-byte alignment.
+struct CRaceProgress : public CB3FinishedScore
+{
+    CRacer   *racer;                    // 0x0C8 (racer+0x1198) the racer this belongs to
     CBoostBar boostBar;                 // 0x0CC (racer+0x119C)
-    char      pad124[0x264 - 0x124];
-    int       message;                  // 0x264 (racer+0x1334) message id shown to the player
-    float     messageTime;              // 0x268 (racer+0x1338)
-    char      pad26C[0x27C - 0x26C];
-    int       state;                    // 0x27C (racer+0x134C) 0 = not racing, 3 = crashed/finished?
-    char      pad280[0x28C - 0x280];
+    CScoreCombo combo;                  // 0x124 (racer+0x11F4)
+    struct SFxObj *crashRecorder;       // 0x278 (racer+0x1348) the recorder of the crash (fx/fxtypes.h), or 0
+    int       state;                    // 0x27C (racer+0x134C) ERaceState
+    float     startTime;                // 0x280 (racer+0x1350) world time of the start, < 0 not set
+    float     m284;                     // 0x284 (racer+0x1354) -1; in the online road rage the time that is left
+    float     cleanDistance;            // 0x288 metres moved while not crashing
     float     lapStart;                 // 0x28C distance at the start of the lap, -1 if none
-    char      pad290[0x2C4 - 0x290];
+    const CScoreGateRef *startGate;     // 0x290 the gate that begins the first lap, or 0
+    const CScoreGateRef *lapGate;       // 0x294 the gate that ends a lap
+    int       m298;                     // 0x298
+    int       m29C;                     // 0x29C
+    float     moveFrom[4];              // 0x2A0 position in the last frame and in this one: a CMoveSegment (Movement())
+    float     moveTo[4];                // 0x2B0
+    bool      facingBackwards;          // 0x2C0
+    bool      lapTimesFull;             // 0x2C1 eight laps are over: lapTimes is written from the start again
+    char      pad2C2[2];
     int       numLaps;                  // 0x2C4
-    char      pad2C8[0x2D0 - 0x2C8];
-    float     startTimer;               // 0x2D0 (racer+0x13A0; 30 in group C modes, 0x28900)
-    char      pad2D4[0x324 - 0x2D4];
-    struct CRacer *opponent;            // 0x324 (racer+0x13F4) the racer whose result is copied (0x27xxx)
-    char      pad328[0x348 - 0x328];
+    float     lapTime;                  // 0x2C8
+    float     lapStartTime;             // 0x2CC
+    float     startTimer;               // 0x2D0 (racer+0x13A0) the time limit, < 0 for none
+    bool      perfectLap;               // 0x2D4 no crash so far in this lap,
+    bool      lastLapPerfect;           // 0x2D5 and in the last one
+    bool      burnoutLap;               // 0x2D6 boosting since the start of this lap,
+    bool      lastLapBurnout;           // 0x2D7 and all through the last one
+    float     lapLeadTime;              // 0x2D8 time of the last award for leading at the end of a lap
+    int       numGatesPassed;           // 0x2DC gates of this lap
+    int       numGates;                 // 0x2E0 gates before the lap gate
+    const CScoreGateRef *gates;         // 0x2E4
+    int       gateTimes[8];             // 0x2E8 race times (floats)
+    CAwardTracker lastHit;              // 0x308 (racer+0x13D8) what caused the last crash (its CRaceResult)
+    int       crashesPerLap[8];         // 0x318
+    int       lapCrashes;               // 0x338 crashes in this lap
+    float     crashTime;                // 0x33C time of the last crash
+    float     resetTime;                // 0x340 (racer+0x1410) time of the last reset after a crash
+    int       previousSplit;            // 0x344
     float     splitFrac;                // 0x348 fraction through the current split
     int       split;                    // 0x34C current split index
-    int       lapIndex;                 // 0x350 a lap index: RaceLength(lapIndex + 1) is the distance at the end of the current lap (0x58F80); relation to `lap` (+0x14) unknown
-    char      pad354[0x5F4 - 0x354];
-    float     boost;                    // 0x5F4 (racer+0x16C4) boost bar fill, 0..1
-    char      pad5F8[0x5FC - 0x5F8];
+    int       lapIndex;                 // 0x350 laps counted by the splits, -1 before the start line: RaceLength(lapIndex + 1) is the length of the laps done
+    int       numJumps;                 // 0x354
+    CThresholdTracker air;              // 0x358 metres in the air,
+    CThresholdTracker oncoming;         // 0x374 in the oncoming lanes,
+    CThresholdTracker drift;            // 0x390 drifting
+    CThresholdTracker fastBoost;        // 0x3AC seconds of boosting faster than 120 mph
+    bool      airPaid;                  // 0x3C8 the present jump, oncoming or drift is long enough to pay
+    bool      oncomingPaid;             // 0x3C9
+    bool      driftPaid;                // 0x3CA
+    bool      crashBreakerUsed;         // 0x3CB
+    int       numNearMisses;            // 0x3CC
+    int       nearMissChain;            // 0x3D0 near misses in a row
+    int       m3D4;                     // 0x3D4 set to 0, no reader known
+    float     m3D8;                     // 0x3D8 the same
+    float     nearMissUpdateTime;       // 0x3DC time of the last DetectAndScoreNearMiss
+    float     nearMissTime;             // 0x3E0 time of the last near miss
+    float     nearMissChainEndTime;     // 0x3E4
+    unsigned char nearCars[8];          // 0x3E8 the traffic cars near now, 0xFF for none
+    float     nearCarTimes[8];          // 0x3F0 when each was near last
+    bool      nearCarArmed[8];          // 0x410 it counts when left behind (cleared by a touch)
+    CThresholdTracker nearMiss;         // 0x418 the chain's length
+    int       numCrashEscapes;          // 0x434
+    bool      nearWreck[6];             // 0x438 a wreck is near,
+    char      pad43E[2];
+    float     wreckLeftTime[6];         // 0x440 when we left it, -1 for none
+    float     crashEscapeTime[6];       // 0x458 last crash escape
+    int       crashEscapeKind[6];       // 0x470 12 for a racer's wreck, else the traffic car's +0x2420
+    float     crashEscapeHeight[6];     // 0x488 how high it was over us, -1 for not
+    float     crashEscapeDistance[6];   // 0x4A0 the least distance, -1 for none
+    float     slamBoost;                // 0x4B8 (racer+0x1588) total of g_slamBoost for slams given
+    float     slamTime;                 // 0x4BC (racer+0x158C) last slam given
+    struct SSlamTally                   // slams taken from other racers
+    {
+        int   count;                    // +0x00
+        float total;                    // +0x04 of g_slamBoost
+        float when;                     // +0x08 the last one (racer+0x1598), -1 for none
+        bool  flag;                     // +0x0C
+        char  pad0D[3];
+    }         slamsTaken;               // 0x4C0
+    int       slamKind;                 // 0x4D0 (racer+0x15A0) CarsMeeting's answer for the last slam given or taken
+    CRacer   *lastTakedown;             // 0x4D4 the last racer taken down, while it crashes
+    float     takedownTimes[6];         // 0x4D8 (racer+0x15A8) when we made that racer crash, -1 for not (paid out a little later)
+    bool      takedownAftertouch[6];    // 0x4F0 (racer+0x15C0) by aftertouch
+    bool      takedownPsycheOut[6];     // 0x4F6 (racer+0x15C6) by tailgating
+    bool      m4FC;                     // 0x4FC (racer+0x15CC)
+    char      pad4FD[3];
+    float     takedownTime;             // 0x500 last takedown paid, -1 for none
+    bool      m504;                     // 0x504 (racer+0x15D4)
+    bool      m505;                     // 0x505
+    bool      takenDown;                // 0x506 (racer+0x15D6) this crash is a rival's takedown,
+    bool      wasTakenDown;             // 0x507 (racer+0x15D7) the same, but kept by a reset
+    CRacer   *takedownCredit;           // 0x508 (racer+0x15D8) the last racer whose crash was credited to us as the last to touch it
+    CRacer   *takenDownBy;              // 0x50C (racer+0x15DC)
+    float     touchTimes[6];            // 0x510 last contact with each racer
+    float     contactTimers[6];         // 0x528 seconds of contact,
+    float     contactStart[6];          // 0x540 and when it began
+    bool      touchedBefore[6];         // 0x558 the cars touched in the last frame,
+    bool      touching[6];              // 0x55E and in this one
+    CThresholdTracker rubbing;          // 0x564 seconds
+    int       rubbingSlot;              // 0x580 (racer+0x1650) the racer rubbed, -1 for none
+    float     rubbedTime;               // 0x584 (racer+0x1654) an AI car's: last time it was rubbed
+    int       propHits;                 // 0x588
+    float     propHitTime;              // 0x58C
+    int       propChain;                // 0x590 props hit in a row
+    int       bestPropChain;            // 0x594
+    CThresholdTracker tailgating;       // 0x598 seconds
+    int       tailgateSlot;             // 0x5B4 (racer+0x1684) the racer tailgated, -1 for none
+    bool      tailgated;                // 0x5B8 (racer+0x1688) another racer tailgates this one
+    bool      revengeDue[6];            // 0x5B9 (racer+0x1689) that racer took us down and still has it coming
+    bool      revengeTaken;             // 0x5BF (racer+0x168F) this crash is another racer's revenge
+    float     tradePaintTime;           // 0x5C0 (racer+0x1690)
+    CThresholdTracker grinding;         // 0x5C4 seconds
+    CRacer   *grindRacer;               // 0x5E0 (racer+0x16B0) the racer ground
+    bool      isGrinding;               // 0x5E4 (racer+0x16B4) set by each contact, cleared once a frame
+    bool      takedownDenied;           // 0x5E5 the awards ScoreWindowAwards has to pay
+    bool      youWereLucky;             // 0x5E6
+    bool      m5E7;                     // 0x5E7
+    float     nonFatalHitTime;          // 0x5E8
+    CRacer   *contactRacer;             // 0x5EC (racer+0x16BC) the racer that hit this one last,
+    float     contactTime;              // 0x5F0 (racer+0x16C0) and when, -1 for never
+    float     boost;                    // 0x5F4 (racer+0x16C4) the state of the car, 1 whole, 0 wrecked (not its boost)
+    int       livesLeft;                // 0x5F8 (racer+0x16C8) cars left to wreck, -1 where they are not counted
     float     distanceOffset;           // 0x5FC
-    char      pad600[0x698 - 0x600];
-    int       score;                    // 0x698 (racer+0x1768; racerPool[0]'s = g_localCrashScore) event points
-    char      pad69C[0x850 - 0x69C];
-    int       kind;                     // 0x850 (racer+0x1920) 0 = human player?, 2 = AI-controlled
+    CRacerEndBlock finalScore;          // 0x600 (racer+0x16D0) the score as it was when the race ended
+    char      pad6C8[0x6CC - 0x6C8];
+    int       driveStage;               // 0x6CC (racer+0x179C) 0 waits on the grid
+    char      pad6D0[0x7D4 - 0x6D0];
+    float     gaps[6];                  // 0x7D4 (racer+0x18A4) to each racer
+    char      pad7EC[0x7F4 - 0x7EC];
+    CRoadSeg *roadSegment;              // 0x7F4 (racer+0x18C4) the road under the car,
+    unsigned short roadNode;            // 0x7F8 (racer+0x18C8) and the node in it
+    char      pad7FA[0x7FC - 0x7FA];
+    float     sliceFrac;                // 0x7FC (racer+0x18CC) how far through the slice
+    int       slice;                    // 0x800 (racer+0x18D0) the split of the road under the car, < 0 off the road
+    char      pad804[0x810 - 0x804];
+    float     roadDirection[4];         // 0x810 (racer+0x18E0)
+    int       retiredSlice;             // 0x820 (racer+0x18F0) `slice` when the race ended for the racer
+    int       retiredSection;           // 0x824 (racer+0x18F4) its car's m_streamSlot then
+    bool      m828;                     // 0x828 (racer+0x18F8)
+    char      pad829;
+    bool      crashing;                 // 0x82A (racer+0x18FA)
+    bool      stoppedCrashing;          // 0x82B (racer+0x18FB)
+    bool      inOncoming;               // 0x82C (racer+0x18FC) in the oncoming lanes
+    char      pad82D[0x850 - 0x82D];
+    int       kind;                     // 0x850 (racer+0x1920) ERacerKind
     char      pad854[0x8A0 - 0x854];
-    int       snapA;                    // 0x8A0 (racer+0x1970) sent in the net snapshot
+    int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
     int       snapB;                    // 0x8A4 (racer+0x1974)
-    char      pad8A8[0x8EC - 0x8A8];
+    char      pad8A8[0x8B4 - 0x8A8];
+    unsigned short name[18];            // 0x8B4 (racer+0x1984) the player's name; its length is not certain
+    bool      active;                   // 0x8D8 (racer+0x19A8)
+    char      pad8D9[0x8EC - 0x8D9];
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
-    char      pad8ED[0x9C8 - 0x8ED];
+    char      m8ED;                     // 0x8ED (racer+0x19BD) cleared when a player opens the pause page online
+    char      pad8EE[0x900 - 0x8EE];
+    float     lastDriveDir[4];          // 0x900 (racer+0x19D0)
+    char      pad910[0x930 - 0x910];
+    char      planner[0x9C8 - 0x930];   // 0x930 (racer+0x1A00) the start of the AI's planner (Planner())
     CRacerAI *ai;                       // 0x9C8 (racer+0x1A98)
-    char      pad9CC[0x1700 - 0x9CC];
+    char      pad9CC[0xAA0 - 0x9CC];
+    char      behaviour[0xAFC - 0xAA0]; // 0xAA0 (racer+0x1B70) the planner's behaviour (Behaviour())
+    char      padAFC[0x1310 - 0xAFC];
+    float     aggression;               // 0x1310 (racer+0x23E0)
+    char      pad1314[0x1320 - 0x1314];
+    float     angerRate;                // 0x1320 (racer+0x23F0) aggression that a slam adds
+    float     maxAggression;            // 0x1324 (racer+0x23F4)
+    char      pad1328[0x133C - 0x1328];
+    float     m133C;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
+    char      pad1340[0x1347 - 0x1340];
+    bool      m1347;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (SModeSlot::Update)
+    char      pad1348[0x1370 - 0x1348];
+    CCarEntity *car;                    // 0x1370 (racer+0x2440)
+    char      pad1374[0x138D - 0x1374];
+    bool      m138D;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
+    char      pad138E[0x1700 - 0x138E];
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
     char      pad1704[0x1708 - 0x1704];
-    bool      out;                      // 0x1708 (racer+0x27D8) out of the race (rumble stops)
-    char      pad1709[0x1710 - 0x1709];
+    bool      out;                      // 0x1708 (racer+0x27D8) the AI drives the car (rumble stops)
+    bool      watching;                 // 0x1709 (racer+0x27D9)
+    char      pad170A[0x1710 - 0x170A];
 
     float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
     float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) lap progress / lap length, 0 if unset
@@ -96,17 +253,49 @@ struct CRaceProgress
             return 0.0f;
         return LapDistance() - lapStart;
     }
+
+    // The parts that cannot be members of their own type here: they need a higher alignment than the racer has.
+    __forceinline CMoveSegment &Movement() { return *(CMoveSegment *)moveFrom; }
+    __forceinline CVec4 &MoveFrom() { return *(CVec4 *)moveFrom; }
+    __forceinline CVec4 &MoveTo() { return *(CVec4 *)moveTo; }
+    __forceinline CVec4 &RoadDirection() { return *(CVec4 *)roadDirection; }
+    __forceinline CVec4 &LastDriveDir() { return *(CVec4 *)lastDriveDir; }
+    __forceinline CAIPlanner &Planner() { return *(CAIPlanner *)planner; }
+    __forceinline CAIBehaviour &Behaviour() { return *(CAIBehaviour *)behaviour; }
+    __forceinline unsigned __int64 &CarId() { return *(unsigned __int64 *)&snapA; }
 };
 typedef char CheckSize_CRaceProgress[sizeof(CRaceProgress) == 0x1710 ? 1 : -1];
 
+// CRaceProgress under its name in the original.
+struct CB3Score : public CRaceProgress
+{
+    bool Prepare(int slot);                     // 0x00192EA0 (score.cpp; slot=EAX, this=EDI)
+};
+
 struct CRacer                           // 0x27E0 bytes
 {
-    char          pad0000[0x69];
+    char          pad0000[0x10];
+    float         matrix[16];           // 0x0010 the car's place (Right() .. Position())
+    char         *model;                // 0x0050 the car's loaded model (its box is at +0xE80)
+    char          pad0054[0x64 - 0x54];
+    float         speed;                // 0x0064 metres per second
+    char          pad0068;
     char          snapFlag;             // 0x0069 sent in the net snapshot
-    char          pad006A[0x10D0 - 0x6A];
+    char          pad006A[0x520 - 0x6A];
+    float         ground[4];            // 0x0520 the road under the car: its normal and the height over it (Ground())
+    char          pad0530[0x10C0 - 0x530];
+    bool          airborne;             // 0x10C0
+    char          pad10C1;
+    bool          drifting;             // 0x10C2
+    char          pad10C3[0x10D0 - 0x10C3];
     CRaceProgress progress;             // 0x10D0
 
     void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
+
+    __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
+    __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
+    __forceinline CVec4 &Position() { return *(CVec4 *)&matrix[12]; }      // +0x40
+    __forceinline CVec4 &Ground() { return *(CVec4 *)ground; }              // +0x520
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 
@@ -125,8 +314,11 @@ enum { kMaxRacers = 6 };
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
-    int  m_23F8;                        // +0x23F8 (0x25850 sets 2 when a racer is released)
+    int  difficultyType;                // +0x23F8 0..2; Road Rage sets 2 when a player is back from a crash
     char pad23FC[0x2470 - 0x23FC];
+
+    // The part that a driver shares with a racer (everything before the end of this object).
+    CRacer *Racer() { return (CRacer *)this; }
 };
 
 // The race in progress, at 0x0073A184: the track's splits and the racers.

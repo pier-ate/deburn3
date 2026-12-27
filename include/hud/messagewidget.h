@@ -1,25 +1,12 @@
 // Message widget (vtable 0x3AB338), src/hud/messagewidget.cpp. Static instances at 0x3FE4B8 and
-// 0x3FF190. After a short delay it picks a title line for the racer's situation (by the HUD
-// layout: layout 2 from the message kind, layout 8 comparing two racers) and shows it as a
+// 0x3FF190. After a short delay it picks a title line for the racer's result (by the HUD
+// layout: layout 2 from the place, layout 8 comparing two racers) and shows it as a
 // large prompt; the font style depends on the pick.
 #ifndef HUD_MESSAGEWIDGET_H
 #define HUD_MESSAGEWIDGET_H
 
 #include "hud/hudwidget.h"
 #include "hud/timerwidget.h"            // FormatTitleText
-
-// What m_info points at: a message kind (1, 2, 3 select styles) and a value compared with 5.
-struct CMessageInfo
-{
-    short kind;                         // 0x00
-    char  pad02[6];
-    int   mode;                         // 0x08
-};
-
-// CRaceProgress fields these widgets read (game/racers.h): +0x08 (racer
-// +0x10D8, non-zero while the message may show) and +0x608 (racer +0x16D8, compared with 5).
-inline int ProgressField08(const CRacer *r) { return *(const int *)((const char *)r + 0x10D8); }
-inline int ProgressField608(const CRacer *r) { return *(const int *)((const char *)r + 0x16D8); }
 
 class CMessageWidget : public CB3HUDComponent
 {
@@ -30,7 +17,7 @@ public:
     bool ChooseMessage();
 
     CHudSprite   *m_sprite;             // 0x20 the shown message
-    CMessageInfo *m_info;               // 0x24
+    CB3FinishedScore *m_result;         // 0x24 the racer's score at the end of the race: its place picks the text and style
     CRacer       *m_racer;              // 0x28 the racer the message is about
     float         m_timer;              // 0x2C delay before the pick (-1 = not started, 0 = shown)
     wchar_t       m_text[128];          // 0x30 the formatted title line

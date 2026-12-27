@@ -57,24 +57,37 @@ struct CNetPlayer
     char         pad4b0[0x4f0 - 0x4b0];
     int          m_lookupState;                         // +0x4F0
     unsigned char m_gotHello;                   // +0x4F4 (set by the hello handler 0xFDB40)
-    char         pad4f5;
+    char         m_snapHeaderAcked;             // +0x4F5 the player confirmed our snapshot header
     unsigned short m_newestStamp;                       // +0x4F6 newest stamp seen (0xFFFF = none)
-    char         pad4f8[4];
+    unsigned char m_snapHeaderReceived;         // +0x4F8 the player's snapshot header has come
+    char         pad4f9[3];
     int          m_snapshotOffset;                         // +0x4FC
     char         pad500[0x580 - 0x500];
     int          m_blockA[8];                   // +0x580 (received by the two-block message)
     int          m_blockB[8];                   // +0x5A0
     char         pad5c0[0x5d4 - 0x5c0];
     unsigned char m_inGame;                        // +0x5D4
-    char         pad5d5[0x6f0 - 0x5d5];
+    char         pad5d5[0x6ea - 0x5d5];
+    short        m_sendInterval;                // +0x6EA ticks between two car messages
+    char         pad6ec[0x6f0 - 0x6ec];
     struct CNetRaceState *m_race;               // +0x6F0
-    char         pad6f4[0xbd0 - 0x6f4];
-    unsigned char m_bd0;                        // +0xBD0 flags: 1 = peer list valid, 2 = stale
-    char         padbd1;
-    unsigned char m_bd2, m_bd3;                 // +0xBD2 (0xFDE90: set to 1 and 0xB)
-    char         padbd4[0xbdc - 0xbd4];
-    unsigned short m_startMsgClock;                       // +0xBDC network clock when the list arrived
-    char         padbde[0xbe0 - 0xbde];
+    char         pad6f4[0xb78 - 0x6f4];
+    CNetMsgHeader m_resultMsg;                  // +0xB78 (type 0xC) 0x48 bytes
+    char         m_resultMsgData[0x38];
+    CNetMsgHeader m_helloMsg;                   // +0xBC0 (type 0xA)
+    union
+    {
+        CNetMsgHeader m_startMsg;               // +0xBD0 (type 0xB) start of the countdown: the players and the time
+        struct
+        {
+            unsigned char m_bd0;                // +0xBD0 flags: 1 = peer list valid, 2 = stale
+            char     padbd1;
+            unsigned char m_bd2, m_bd3;         // +0xBD2 (0xFDE90: set to 1 and 0xB)
+            char     padbd4[0xbdc - 0xbd4];
+            unsigned short m_startMsgClock;     // +0xBDC network clock when the list arrived
+            char     padbde[0xbe0 - 0xbde];
+        };
+    };
     SPeerList    m_peers;                       // +0xBE0
     char         padc08[0xcd0 - 0xc08];
     CNetMsgHeader m_tickMsg;                    // +0xCD0 (type 0xF); payload int at +0xCE0
@@ -87,8 +100,15 @@ struct CNetPlayer
     CNetMsgHeader m_gridMsg;                    // +0xD2C; payload: 9 ints at +0xD3C
     int          m_gridFirst;                   // +0xD3C
     int          m_grid[8];                     // +0xD40
-    char         padd60[0x4d8c - 0xd60];
+    char         padd60[0x1640 - 0xd60];
+    CNetMsgHeader m_modeMsg;                    // +0x1640 (type 0x14) a value for the game mode
+    int          m_modeMsgValue;                // +0x1650
+    char         pad1654[0x4d7c - 0x1654];
+    float        m_lastReceiveTime;             // +0x4D7C when the player was last heard
+    char         pad4d80[0x4d8c - 0x4d80];
     bool         m_dropped;                     // +0x4D8C
+    unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
+    unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
 
     char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby
     void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93

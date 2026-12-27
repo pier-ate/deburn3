@@ -20,27 +20,6 @@ enum { NUM_AWARD_ROWS = 0xCE };
 extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
 #define g_awardRows (g_awardRowTab - 1)                 // the lookup counts from 1
 
-struct CStrikeCar
-{
-    char pad000[0x18FA];
-    bool m_18fa;                        // +0x18FA
-};
-
-// A racer's progress record seen through the offsets this widget reads (the CRaceProgress
-// of include/game/racers.h; its scoring combo is at +0x124).
-struct CStrikeProgress
-{
-    char        pad000[0xC8];
-    CStrikeCar *car;                    // +0xC8
-    char        pad0CC[0x124 - 0xCC];
-    char        combo[0x506 - 0x124];   // +0x124 CScoreCombo (see Combo())
-    bool        m_506;                  // +0x506
-    char        pad507[0x5BF - 0x507];
-    bool        m_5bf;                  // +0x5BF
-
-    CScoreCombo *Combo() { return (CScoreCombo *)combo; }
-};
-
 // A font text sprite's draw context (+0x2C, +0x30), set by CB3HUDPrimaryMessageHandler::CreateScoreObject.
 struct CStrikeText
 {
@@ -164,7 +143,7 @@ public:
     bool                Init(int player, int anchor, int flags, int arg);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, arg on the stack, ret 4)
 
     int            m_player;            // +0x20
-    CStrikeProgress *m_progress;        // +0x24
+    CRaceProgress   *m_progress;        // +0x24
     int            m_arg;               // +0x28 (Init's last parameter)
     int            m_2c;                // +0x2C
     int            m_30;                // +0x30 (-1 until the first award)

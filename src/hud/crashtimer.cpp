@@ -139,5 +139,5 @@ void CB3HUDCrashTimer::Refresh()
         ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_graphicsManager.m_font, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
     }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
-    *(SHudSignStyle **)((char *)spr + 0x2C) = &g_signStyle[1];  // 0x54F530
+    spr->style = &g_signStyle[1];  // 0x54F530
 }

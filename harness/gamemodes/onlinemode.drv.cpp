@@ -306,9 +306,9 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
 void CScoreCombo::PostAwardC3()
 {
     g_fp();
-    g_sink13 = m_lastEvent;
+    g_sink13 = (int)m_lastVictim;
     g_fp();
-    g_sink13 += m_lastEvent;
+    g_sink13 += (int)m_lastVictim;
 }
 // 0x17A530 (real body): this=ESI, amount on the stack, ret 4.
 #include "../../src/score/boostbar.cpp"

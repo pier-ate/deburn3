@@ -284,7 +284,7 @@ void ResetCarDamage(CRacer *racer)
 // Slot 57 of most modes.
 void CB3StageLogic::GetGameModeScore(int unused, const CModeQuery *query, int *out)
 {
-    *out = query->m_value;
+    *out = query->points;
 }
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
@@ -330,8 +330,8 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
             }
         }
         if (any) {
-            racer->progress.message = 0x91;
-            racer->progress.messageTime = 1.0f;
+            racer->progress.combo.m_nextAward = 0x91;
+            racer->progress.combo.m_nextAwardTimer = 1.0f;
         }
     }
 }

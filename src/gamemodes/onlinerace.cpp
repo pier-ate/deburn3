@@ -128,7 +128,7 @@ void CB3OnlineSingleRaceLogic::Update()
         if (UpdateRacing()) {
             CStateMachine &playerFlow = g_playerFlows[0];
             playerFlow.Notify(0x12, 0);
-            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+            g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
             m_state = MODE_STATE_FRONT_END_READY;
         } else {
@@ -136,7 +136,7 @@ void CB3OnlineSingleRaceLogic::Update()
         }
         return;
     case MODE_STATE_FRONT_END_READY:
-        *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
+        g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;

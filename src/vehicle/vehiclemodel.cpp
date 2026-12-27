@@ -945,9 +945,6 @@ struct CBgvModelView
 typedef char CheckSize_CBgvModelView[offsetof(CBgvModelView, m_slot) == 0x19BC ? 1 : -1];
 typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_loadStep) == 0x1978 ? 1 : -1];
 
-// The score objects 0x18D0E0 prepares (src/score/score.cpp).
-struct CB3Score { bool Prepare(int slot); };            // 0x192EA0
-struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70
 bool FixupLoadedModel(void *buffer);    // 0x000310F0
 // CB3RaceCar::Prepare (0x18D0E0) must make its calls to FixupLoadedModel, Prepare and GetVehiclePath through the
 // helpers below, with these parameters: called directly, functions further down change.

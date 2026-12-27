@@ -7,18 +7,19 @@
 enum { kNumGoals = 20 };
 
 // The goal view of the current SProfileRecord (game/savegame.h; g_profile 0x0044CFBC points at it, 0
-// when there is no profile). Only the per-goal thresholds (SProfileRecord::goalCounts) are read here.
+// when there is no profile). Only the best counts (SProfileRecord::goalCounts) and the online takedowns are read here.
 struct CGoalSet
 {
-    char     pad000[0x344];
-    unsigned values[16];                // +0x344..+0x37C compared with CRaceStats::counts
+    char     pad000[0x200];
+    unsigned onlineTakedowns;           // +0x200
+    char     pad204[0x344 - 0x204];
+    unsigned values[15];                // +0x344..+0x37C compared with CRaceStats::counts
 };
 
-// A race event as the stats see it (the first argument of 0x242E0).
-struct CRaceEvent
+// The racer that was taken down, as the stats get it (the first argument of 0x242E0): progress.takenDownBy is who did it and
+// progress.lastHit how.
+struct CRaceEvent : public CRacer
 {
-    char    pad0000[0x15DC];
-    CRacer *racer;                      // +0x15DC (the local player's racer: g_raceState.racerPool)
 };
 
 struct SGoalFlags { bool f[kNumGoals]; };
@@ -29,7 +30,7 @@ struct CRaceStats
     bool     goalMet[kNumGoals];        // +0x00
     unsigned counts[15];                // +0x14 (15: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D)
 
-    // 0x0001B4A0 (this=EAX, event=EDX, flag=BL): count the event.
+    // 0x0001B4A0 (this=EAX, event=EDX, flag=BL): count a takedown (flag: in a road rage).
     void Record(const CRaceEvent *event, bool flag);
 
     void Reset(const bool *saved)
@@ -60,7 +61,8 @@ extern CRaceStats g_raceStats;          // 0x0044D620
 // 0x0001D2C0 (set=EDX, goal=EDI, ret AL): whether a goal's counter reached its target.
 bool IsGoalMet(const CGoalSet *set, int goal);
 
-// A racer's result (copied into CRaceProgress+0x308 by 0x197750; 0 clears it).
+// What caused a racer's crash (copied into CRaceProgress::lastHit by 0x197750, the start of the crash; 0 clears it). The same
+// record as score/scorestate.h's CAwardTracker, with one word more.
 struct CRaceResult
 {
     char data[0x14];
@@ -69,8 +71,5 @@ struct CRaceResult
 // 0x00197750 (result=EAX, progress on the stack, ret 4). Really a member of CRaceProgress
 // (game/racers.h) with `this` on the stack, declared as the equivalent __stdcall function.
 void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress);
-
-// The racer fields the game modes use (startTimer, message, messageTime, opponent, playerIndex)
-// are CRaceProgress members (include/game/racers.h).
 
 #endif

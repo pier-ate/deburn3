@@ -256,11 +256,16 @@ public:
     virtual bool IsRoadRage() { return true; }
     void OnCarWrecked(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack)
     // 0x25500 (slot 67): every remote (AI) racer that is not out gets released/refilled on a timer
-    // against the local racer it is racing; the per-slot timers live at this+0x50.
+    // against the local racer it is racing (m_nextResetTime).
     virtual void UpdatePlayingState();
 
     bool  m_playerCanBeWrecked;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
+    char  m_pad4E[0x50 - 0x4E];
+    float m_nextResetTime[6];                           // +0x50 per racer slot: not before this may a rival be put back near the player
+    char  m_68[2];                                      // +0x68 per player: made a takedown while boostBar.m_55; at the player's
+    char  m_pad6A[0x6C - 0x6A];                         //       next crash all rivals get difficultyType 2
+    int   m_shownMedal[2];                              // +0x6C per player: the medal last announced (EMedal)
 };
 
 // Road rage, two players (g_game+0x2DD00).
@@ -288,7 +293,7 @@ public:
     virtual int  GetCheckpointMarkerFlags() { return 9; }
     virtual int  GetScoreModeFlags() { return 1; }
     virtual int  GetOfflineGameModeType() { return 1; }
-    int   m_4c;                                         // +0x4C
+    int   m_numEliminated;                              // +0x4C racers put out so far
     virtual bool ClearUpCrash(int id);                           // 0x24EE0 (slot 33, ret 4)
     virtual void OnRaceCarStartNewLap(CRacer *racer);                    // 0x24E30 (slot 26, ret 4)
     void EliminateRacer(CRacer *racer);                     // 0x24F10 (this=EAX)

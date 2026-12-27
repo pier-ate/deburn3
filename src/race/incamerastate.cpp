@@ -12,17 +12,17 @@
 #include "frontend/fefade.h"
 
 // FUNCTION: 0x00168360
-// Enters one of the two views of the player's car, by the field at +0xC3C (not named in CB3PlayerCameraManager yet).
+// Enters the view of the car the player has chosen.
 void Flow_PickSubState(CB3PlayerCameraManager *flow)
 {
-    if (*(int *)((char *)flow + 0xC3C) == 2)
+    if (flow->m_viewState == 2)
         flow->SetActiveBehaviour(2);
     else
         flow->SetActiveBehaviour(5);
 }
 
 // The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
-// the two views Flow_PickSubState picks from +0xC3C, 4 = look back (notify 8), 10 = the timer's blend view.
+// the two views Flow_PickSubState picks from, 4 = look back (notify 8), 10 = the timer's blend view.
 #include "race/incamerastate.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
@@ -41,10 +41,9 @@ extern float g_soundPitchScale;                 // 0x003EBFD0
 #define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
-static inline char *MvpFlowAt(CB3PlayerCameraManager *f, int ofs) { return (char *)f + ofs; }
 // Must be taken at each use, not into locals.
-static inline CB3BehaviourEffect *MvpBlend(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)MvpFlowAt(f, 0x500); }
-static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
+static inline CB3BehaviourEffect *MvpBlend(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)f->m_shake; }
+static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseState *)f->m_chaseCamera; }
 
 // CFlowTimer::Start (0x15D090, camera/blendcamera.cpp) as the game expands it here: starts the flow's timer view
 // (sub-state 10) in place of sub-state i170.
@@ -57,10 +56,10 @@ static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170
     t->duration = f168;
     switch (mode) {
     case 0:
-        t->startTime = *(float *)(t->owner + 0xC28);
+        t->startTime = ((CB3PlayerCameraManager *)t->owner)->m_time;
         break;
     case 1:
-        t->startTime = *(float *)(t->owner + 0xC2C);
+        t->startTime = ((CB3PlayerCameraManager *)t->owner)->m_timeNoSlowMo;
         break;
     case 2:
         t->startTime = 0.0f;
@@ -149,11 +148,11 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         if (g_feFade.m_inGameMenu)
             return;
         if (flow->TestFlag(2)) {
-            *(int *)MvpFlowAt(flow, 0xC3C) = 5;
+            flow->m_viewState = 5;
             *(&g_options.flag3D + flow->m_index) = false;   // must not be written `(&flag3D)[i]`
             Flow_PickSubState(flow);
         } else if (flow->TestFlag(5)) {
-            *(int *)MvpFlowAt(flow, 0xC3C) = 2;
+            flow->m_viewState = 2;
             *(&g_options.flag3D + flow->m_index) = true;
             Flow_PickSubState(flow);
         }
@@ -167,7 +166,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             MvpTakeView(this, flow, b, 2);
             return;
         case 0xA:
-            StartTimer(&flow->m_timer, *(int *)MvpFlowAt(flow, 0xC3C), 1, 1, 0.5f, 1);
+            StartTimer(&flow->m_timer, flow->m_viewState, 1, 1, 0.5f, 1);
             if (m_phase == 2) {
                 m_phase = 0;
                 g_camFlag2 = true;
@@ -183,8 +182,8 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             if (flow->TestFlag(2) || flow->TestFlag(5)) {
                 CRacer *racer = g_raceState.racers[flow->m_racer];
                 MvpBlend(flow)->Start(3, 0);
-                float f = *(float *)((char *)racer + 0x11B8) - 1.0f;
-                *(float *)MvpFlowAt(flow, 0x514) = 1.0f - f * f;
+                float f = racer->progress.boostBar.m_carried - 1.0f;
+                MvpBlend(flow)->m_to = 1.0f - f * f;
             }
             return;
         case 0xF:  flow->SetState(0xBA38E6DCF8C737FFui64, b); return;

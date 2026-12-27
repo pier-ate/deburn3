@@ -38,8 +38,12 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "game/savegame.h"
+#include "gamemodes/gamemode.h"
 
 #define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
+#define g_onlineCoOpCrash IN_OBJECT(g_game, 0x2de5c, CB3OnlineCoOpCrashLogic *)         // 0x004D4FFC
+#define g_onlineCompCrash IN_OBJECT(g_game, 0x2ded0, CB3OnlineCompCrashLogic *)         // 0x004D5070
+#define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
 
 // FUNCTION: 0x000b4b10 ?SubmitRanking@CB3OnlineUploadResultsPage@@QAEXXZ
 // Collects the result of the finished game and the player's career into a record of named fields and submits it. Which
@@ -57,14 +61,14 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
         TagFieldSetNumber(results, 0x428, "POINTS", 0);
         int crash = 0;
         if (g_onlineRaceType == 3)
-            crash = *(int *)((char *)&g_game + 0x2df38);
+            crash = g_onlineCompCrash.m_totalScore;
         else if (g_onlineRaceType == 2)
-            crash = *(int *)((char *)&g_game + 0x2dec4);
+            crash = g_onlineCoOpCrash.m_totalScore;
         else if (g_onlineRaceType == 4)
-            crash = *(int *)((char *)&g_game + 0x2dfb4);
+            crash = g_onlineTurnCrash.m_totalScore;
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", crash);
     } else {
-        TagFieldSetNumber(results, 0x428, "POINTS", *(int *)((char *)this + 0x50));
+        TagFieldSetNumber(results, 0x428, "POINTS", Result().points);
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", 0);
     }
     CgsID fav;
@@ -78,19 +82,19 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "FAVVEH", idx);
-    TagFieldSetNumber(results, 0x428, "ONLINETAKEDOWNS", *(int *)((char *)this + 0x6c));
-    TagFieldSetNumber(results, 0x428, "ONCOMING", (int)*(float *)((char *)this + 0x60));
+    TagFieldSetNumber(results, 0x428, "ONLINETAKEDOWNS", Result().takedowns);
+    TagFieldSetNumber(results, 0x428, "ONCOMING", (int)Result().oncomingBest);
     idx = FindTrackIndex(g_tourTrack);
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "ONCOMINGTRACK", idx);
-    TagFieldSetNumber(results, 0x428, "DRIFT", (int)*(float *)((char *)this + 0x68));
+    TagFieldSetNumber(results, 0x428, "DRIFT", (int)Result().driftBest);
     idx = FindCarIndex(*(CgsID *)&g_onlineCarId);
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
-    TagFieldSetNumber(results, 0x428, "ONLINERACES", *(int *)((char *)g_profile + 0x334));
-    TagFieldSetNumber(results, 0x428, "ONLINECRASHES", *(int *)((char *)g_profile + 0x338));
+    TagFieldSetNumber(results, 0x428, "ONLINERACES", g_profile->onlineRaces);
+    TagFieldSetNumber(results, 0x428, "ONLINECRASHES", g_profile->onlineCrashes);
     TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_calculatedData.m_medalsByKind[0].byLevel[3] + g_calculatedData.m_medalsByKind[2].byLevel[3] + g_calculatedData.m_medalsByKind[4].byLevel[3]);
     TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM",
                       g_calculatedData.m_medalsByKind[1].byLevel[3] + g_calculatedData.m_medalsByKind[3].byLevel[3] + g_calculatedData.m_medalsByKind[5].byLevel[3]);
@@ -104,12 +108,12 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
     if (g_onlineRaceType == 0 || g_onlineRaceType == 1) {
         TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
         // the best lap; must be read from its field at each use, without a local
-        if (*(float *)((char *)this + 0x40) != 3.40282347e+38f && *(float *)((char *)this + 0x40) != 0.0f) {
-            TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(*(float *)((char *)this + 0x40) * 1000.0f));
+        if (Result().bestLapTime != 3.40282347e+38f && Result().bestLapTime != 0.0f) {
+            TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(Result().bestLapTime * 1000.0f));
             TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
-        int dist;
-        if ((dist = *(int *)((char *)this + 0x6c)) > 0) {
+        int dist;                       // the server's name says a distance, but the game sends the takedowns
+        if ((dist = Result().takedowns) > 0) {
             TagFieldSetNumber(results, 0x428, "RSURVDIST", dist);
             TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
@@ -117,7 +121,7 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
     } else if (g_onlineRaceType != 3) {
         TagFieldSetNumber(results, 0x428, "CTRACK", FindCrashEventIndex(g_tourEvent));
         if (g_onlineRaceType == 2) {
-            TagFieldSetNumber(results, 0x428, "CD", *(int *)((char *)this + 0x50));
+            TagFieldSetNumber(results, 0x428, "CD", Result().points);
             TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
             TagFieldSetNumber(results, 0x428, "DCD", 0);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
@@ -126,10 +130,10 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
         } else if (g_onlineRaceType == 4) {
             TagFieldSetNumber(results, 0x428, "CD", 0);
             TagFieldSetNumber(results, 0x428, "CDVEH", 0);
-            TagFieldSetNumber(results, 0x428, "DCD", *(int *)((char *)this + 0x50));
+            TagFieldSetNumber(results, 0x428, "DCD", Result().points);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
-            UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
+            UnicodeToUtf8((const UTF16 *)g_raceState.racers[1]->progress.name, name, 9);
             TagFieldSetString(results, 0x428, "DCDP2NAME", name);
         }
         TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);

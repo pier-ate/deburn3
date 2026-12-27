@@ -70,52 +70,45 @@ bool CB3Offline2PRoadRageLogic::Prepare()
     return true;
 }
 
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
-
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
 #define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
 // The racer `r` is done for the local player: tell the mode, remember its position/car, mark its
-// progress as finished (state 3) and, outside replays, copy the progress block to +0x16D0.
-static __forceinline void FinishLocalRacer(CRacer *r, int kind)
+// progress as finished and, outside replays, copy the score to finalScore.
+static __forceinline void FinishLocalRacer(CRacer *r, int reason)
 {
-    ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->OnRaceCarFinished(r, kind);
-    RawField<int>(r, 0x18F0) = RawField<int>(r, 0x18D0);
-    RawField<int>(r, 0x18F4) = RawField<signed char>(g_slotCars[r->progress.slot].car, 0x216);
+    ((CLink *)g_session)->mode->OnRaceCarFinished(r, reason);
+    r->progress.retiredSlice = r->progress.slice;
+    r->progress.retiredSection = ((CCarEntity *)g_slotCars[r->progress.slot].car)->m_streamSlot;
     CRaceProgress *p = &r->progress;
-    RawField<int>(p, 8) = kind;
-    RawField<int>(p, 0x27C) = 3;
+    p->finishReason = reason;
+    p->state = RACESTATE_FINISHED;
     if (g_game.IsCrashMode() && !g_64B30C)
         ProgressReplayHook(p);
     if (g_game.IsCrashMode()) {
         if (g_64B30C)
             return;
-        int v = RawField<int>(p, 0x98);
-        int t0 = (int)RawField<float>(g_currentEvent, 0x3A8);
-        int t1 = (int)RawField<float>(g_currentEvent, 0x3A4);
-        int t2 = (int)RawField<float>(g_currentEvent, 0x3A0);
-        if (v >= t2)
-            RawField<int>(p, 0x78) = 2;
-        else if (v >= t1)
-            RawField<int>(p, 0x78) = 1;
+        int score = p->crashTotal;
+        int bronze = (int)g_currentEvent->bronzeTarget;
+        int silver = (int)g_currentEvent->silverTarget;
+        int gold = (int)g_currentEvent->goldTarget;
+        if (score >= gold)
+            p->crashMedal = MEDAL_GOLD;
+        else if (score >= silver)
+            p->crashMedal = MEDAL_SILVER;
         else
-            RawField<int>(p, 0x78) = v >= t0 ? 0 : 4;
+            p->crashMedal = score >= bronze ? MEDAL_BRONZE : MEDAL_NONE;
     }
     if (!g_64B30C)
-        memcpy(&RawField<char>(r, 0x16D0), p, 200);
+        memcpy(&r->progress.finalScore, p, sizeof(CB3FinishedScore));
 }
 
 // FUNCTION: 0x00024400 ?UpdatePlayingState@CB3Offline2PRoadRageLogic@@UAEXXZ
-// Slot 67: the rules of 0x3A99A8, then: when a player's car is wrecked, the other player has won (result 5). When a player has
-// reached the count at 0x463C60 (racer +0x1138, `laps` here), that player has won and the other has lost (4).
-// `laps` must stay an array like the other three.
+// Slot 67: the rules of 0x3A99A8, then: when a player's car is wrecked, the other player has won. When a player has
+// made the number of takedowns at 0x463C60, that player has won and the other has lost.
+// `takedowns` must stay an array like the other three.
 void CB3Offline2PRoadRageLogic::UpdatePlayingState()
 {
     bool anyReached = false;
@@ -125,16 +118,16 @@ void CB3Offline2PRoadRageLogic::UpdatePlayingState()
     CRacer *racers[2];
     bool reached[2];
     bool absent[2];
-    int laps[2];
+    int takedowns[2];
     int i;
     for (i = 0; i < 2; i++) {
         CRacer *r = &g_raceState.racerPool[i];
         racers[i] = r;
-        laps[i] = RawField<int>(r, 0x1138);
-        reached[i] = laps[i] >= g_takedownTarget;
+        takedowns[i] = r->progress.takedowns;
+        reached[i] = takedowns[i] >= g_takedownTarget;
         if (reached[i])
             anyReached = true;
-        absent[i] = RawField<int>(r, 0x16C8) == 0;
+        absent[i] = r->progress.livesLeft == 0;
         if (absent[i]) {
             anyAbsent = true;
             missing++;
@@ -142,16 +135,16 @@ void CB3Offline2PRoadRageLogic::UpdatePlayingState()
     }
     if (anyAbsent) {
         for (i = 0; i < 2; i++) {
-            if (!absent[i] && RawField<int>(racers[i], 0x10D8) == 0 && missing == g_raceState.numLocal - 1)
-                FinishLocalRacer(racers[i], 5);
+            if (!absent[i] && racers[i]->progress.finishReason == FINISH_NONE && missing == g_raceState.numLocal - 1)
+                FinishLocalRacer(racers[i], FINISH_WON);
         }
     } else if (anyReached) {
         for (i = 0; i < 2; i++) {
-            if (RawField<int>(racers[i], 0x10D8) == 0) {
+            if (racers[i]->progress.finishReason == FINISH_NONE) {
                 if (reached[i])
-                    FinishLocalRacer(racers[i], 5);
+                    FinishLocalRacer(racers[i], FINISH_WON);
                 else
-                    FinishLocalRacer(racers[i], 4);
+                    FinishLocalRacer(racers[i], FINISH_LOST);
             }
         }
     }

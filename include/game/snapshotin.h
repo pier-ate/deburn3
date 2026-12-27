@@ -11,4 +11,4 @@ struct SSnapshotIn
     char        *data;              // +0x04 (0x004D5148)
 };
 
-#define g_snapshotIn (*(SSnapshotIn *)((char *)&g_game + 0x2DFA4))
+#define g_snapshotIn IN_OBJECT(g_game, 0x2dfa4, SSnapshotIn *)  // 0x004D5144

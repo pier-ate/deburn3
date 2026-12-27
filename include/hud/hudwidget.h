@@ -40,7 +40,8 @@ struct CHudSprite
     CVec4        colour;        // 0x10
     float        u;             // 0x20 texture scale/offset used by the bar draw callback
     float        v;             // 0x24
-    char         pad28[0x30 - 0x28];
+    int          m_28;          // 0x28
+    struct SHudSignStyle *style;        // 0x2C the countdown's text (hud/signstyle.h); other callbacks keep something else here
     CVec2        textScale;     // 0x30 font text: 2 / size (awards)
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
@@ -164,7 +165,8 @@ typedef char CheckSize_CHudPlayer[sizeof(CB3HUD) == 0x70 ? 1 : -1];
 struct CB3HUDManager
 {
     CB3HUD players[2];      // 0x000
-    char       padE0[0xF0 - 0xE0];  // 0x0E0 letterbox flag byte (HudLetterboxFlag, hud/letterboxwidget.h)
+    bool       letterbox;       // 0x0E0 the letterbox is set up (hud/letterbox.cpp)
+    char       padE1[0xF0 - 0xE1];
     // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
     CVec4      colourF0;        // 0x0F0 (255, 255, 220, 255) cream
     CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white (was g_hudBarColour)

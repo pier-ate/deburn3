@@ -8,8 +8,9 @@
 // The light view block at 0x0060E680 (written by 0x19A3E0, 0x19A580 fills more of it later).
 struct __declspec(align(16)) CScoreShadowView
 {
-    unsigned int light[4];              // +0x00 copied from g_graphicsManager+0x660
-    char         pad10[0x20 - 0x10];
+    unsigned int light[4];              // +0x00 the place of the camera, copied from CGraphicsManager::m_eye (0x660)
+    class CWorldStream *stream;         // +0x10 the loaded track around this view's player
+    char         pad14[0x20 - 0x14];
     CVec4        negSun;                // +0x20 the current environment entry's first vector, negated
 };
 
@@ -19,13 +20,14 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex);
 // shadows of the racers, the view racer's near traffic and the HUD cars.
 void __stdcall DrawBlobShadows(CScoreShadowView *view, int viewIndex);
 
-// The caster of the score shadow (the object at view+0x10 of the list at 0x19A580).
+// The caster of the shadow: a car's SCarDefinition (physics/cardamage.h), of which this names what the shadow needs. A racer has
+// it at +0x10, a traffic car at +0x70.
 struct CScoreShadowCaster
 {
     char  pad00[0x20];
     CVec4 up;                           // +0x20
     CVec4 pos;                          // +0x30
-    char *car;                          // +0x40 the car record (+0x18 time, +0xBF8, +0xE80/+0xE90 points)
+    struct SCarPartModel *model;        // +0x40
     char  pad44[0x60 - 0x44];
     float strength;                     // +0x60
     // 0x0019A7C0 (this=EAX, three stack arguments, ret 0xC; 0x19A580 passes a copy of a CVec4, a float and 0.06).

@@ -259,43 +259,38 @@ struct SShortText
 };
 
 // ---- UpdateSmallMessage 0x57040 helpers --------------------------------------------------------------------
-// CRaceProgress fields that are addressed by offset here: +0x68 the value compared with the rank targets, +0x74 a rank index,
-// +0x80 the rank targets, +0x124 the combo, +0x2CC a start time (probably of the lap), +0x2DC split of this lap,
-// +0x2E0 splits per lap - 1, +0x2E8 the times of the last 8 splits, +0x500 a time, +0x608.
-template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
-
-#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with progress+0x68 (0x24400)
+#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with the takedowns (0x24400)
 #define g_singleRaceLogic IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
 #define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
 #define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
 
 // The text ids of the three rank messages are in kRankText (0x38983C) and kRankGainText (0x389848) at the top.
 
-// Time of the split ring entry `i` (8 entries, valid within the current lap), -1 if outside it.
+// Time at gate `i` counted from the start of the race (the last 8 are kept), -1 if it is not one of them.
 static __forceinline float RingAt(CRaceProgress *p, int i)
 {
     if (i < 0)
         return -1.0f;
-    int end = (PField<int>(p, 0x2E0) + 1) * p->lap + PField<int>(p, 0x2DC);
+    int end = (p->numGates + 1) * p->lap + p->numGatesPassed;
     if (end - i >= 8 || end <= i)
         return -1.0f;
-    return PField<float>(p, 0x2E8 + (i % 8) * 4);
+    return *(float *)&p->gateTimes[i % 8];
 }
 
 static __forceinline const UTF16 *BarText(int index) { return g_textBank->strings[index]; }
 
-// The split count a racer has passed: (splits per lap) * lap + the split of this lap.
+// The gates a racer has passed: (gates per lap) * lap + the gates of this lap.
 static __forceinline int BarSplit(CRaceProgress *p)
 {
-    int n = PField<int>(p, 0x2E0) + 1;
+    int n = p->numGates + 1;
     n *= p->lap;
-    return n + PField<int>(p, 0x2DC);
+    return n + p->numGatesPassed;
 }
 
 // True while a message that started at `start` is due: after the entry's last one and not yet too old.
 static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float start)
 {
-    if (start > *(float *)((char *)entry + 0x88) && start + krGaugeTotal > widget->m_progress->time)
+    if (start > entry->endTime && start + krGaugeTotal > widget->m_progress->time)
         return true;
     return false;
 }
@@ -321,7 +316,7 @@ static __forceinline float SplitPos(CRaceProgress *p)
     float seg = g_raceState.splits[p->split].distance - start;
     if (g_raceState.pointToPoint)
         return p->splitFrac * seg + start;
-    return RaceLength(PField<int>(p, 0x350) + 1) + (p->splitFrac * seg + start);
+    return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);
@@ -462,22 +457,22 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
         }
     }
 
-    // A new rank reached, or what is missing to the next one (probably bronze, silver and gold).
+    // A takedown more: how many are needed for the next medal, with a text of its own when only one is missing.
     prog = widget->m_progress;
-    if (PField<int *>(prog, 0x80) != 0 && PField<int>(prog, 0x68) != widget->m_shownTakedowns &&
-        PField<float>(prog, 0x500) + krBoostPromptTime < prog->time) {
-        int cur = PField<int>(prog, 0x68);
+    if (prog->takedownTargets != 0 && prog->takedowns != widget->m_shownTakedowns &&
+        prog->takedownTime + krBoostPromptTime < prog->time) {
+        int cur = prog->takedowns;
         widget->m_shownTakedowns = cur;
-        int k = PField<int>(prog, 0x74);
-        if (k == 4)
-            k = 0;
-        else if (k == 2 || ++k == 4)
+        int k = prog->takedownMedal;
+        if (k == MEDAL_NONE)
+            k = MEDAL_BRONZE;
+        else if (k == MEDAL_GOLD || ++k == MEDAL_NONE)
             goto afterRank;
         {
-            if (cur == PField<int *>(prog, 0x80)[k] - 1)
+            if (cur == prog->takedownTargets[k] - 1)
                 WStrNCpy(buf, BarText(kRankText[k]), 0x40);
             else
-                FormatInt(&PField<int *>(prog, 0x80)[k], buf, BarText(kRankGainText[k]));
+                FormatInt(&prog->takedownTargets[k], buf, BarText(kRankGainText[k]));
             type = 0xC;
             splitMsg = true;
         }
@@ -495,7 +490,7 @@ afterRank:
         }
     }
 
-    if (g_game.current->mode == &g_roadRage2PLogic && PField<int>(widget->m_progress, 0x68) == g_takedownTarget - 1) {
+    if (g_game.current->mode == &g_roadRage2PLogic && widget->m_progress->takedowns == g_takedownTarget - 1) {
         if (widget->m_lastTakedownDelay == 0.0f)
             widget->m_lastTakedownDelay = krLowBoostTime;
         else {
@@ -570,8 +565,8 @@ afterRank:
                 }
             }
             if (!r->progress.finished && !r->progress.retired &&
-                (r->progress.kind != 2 || !((CNetPlayer *)r->progress.ai)->m_dropped) &&
-                PField<int>(&r->progress, 0x608) == 0)
+                (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped) &&
+                r->progress.finalScore.finishReason == 0)
                 n++;
         }
         if (front)
@@ -591,7 +586,7 @@ afterRank:
                 break;
             }
         }
-        if (PField<bool>(g_game.current->mode, 0x5C)) {    // m_5c of the game mode
+        if (((CModeCOnline *)g_game.current->mode)->m_statusArrived) {
             countdown = true;
             widget->m_finishCountdown -= dt;
         } else {
@@ -627,7 +622,7 @@ afterRank:
         type = 9;
         g_sfx.Play(g_sfx.m_channelA, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
     } else if (widget->m_showFinalLap && widget->m_progress->lap + 1 == lapsLeft &&
-               BarWindow(widget, entry, PField<float>(widget->m_progress, 0x2CC))) {
+               BarWindow(widget, entry, widget->m_progress->lapStartTime)) {
         shown = BarText(0x7F1);
         show = true;
     } else if (widget->m_showGaps && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
@@ -662,8 +657,8 @@ afterRank:
     case 4: {
         int diff = 0;
         if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_roadRageLogic)
-            diff = PField<int>(&g_raceState.racerPool[0].progress, 0x68) -
-                   PField<int *>(&g_raceState.racerPool[0].progress, 0x80)[2];
+            diff = g_raceState.racerPool[0].progress.takedowns -
+                   g_raceState.racerPool[0].progress.takedownTargets[MEDAL_GOLD];
         if (diff > 0) {
             if (diff < 5) {
                 g_sfx.PlayTakedownHit(diff);
@@ -732,8 +727,8 @@ CFeSpriteDef *CTexDictNodes::AllocNode(int layer, int parent)
 {
     CONV_STACK(parent);
     CFeBlock *block = MoveBlock(&m_layers[layer].blocks);
-    char *spr = (char *)(block + 1);
-    *(int *)(spr + 0x38) = parent;
+    CHudSprite *spr = (CHudSprite *)(block + 1);
+    spr->parent = (CHudSprite *)parent;
     return (CFeSpriteDef *)spr;
 }
 
@@ -758,8 +753,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
 {
     if (text) {
         CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
-        UTF16 *buf = (UTF16 *)((char *)e + 8);
-        *(float *)((char *)e + 0x88) = *(float *)((char *)owner->m_progress + 0xC) + krGaugeTotal;
+        UTF16 *buf = e->string;
+        e->endTime = owner->m_progress->time + krGaugeTotal;
         WStrNCpy(buf, text, 0x40);
         e->slide = krGaugeTotal;
         if (!e->text)
@@ -915,7 +910,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 void CB3HUDScore::UpdateScoreObject(float dt)
 {
     int shown = m_shownPoints;
-    m_targetPoints = *(int *)((char *)m_progress + 0x4C) - m_heldTotal;
+    m_targetPoints = m_progress->points - m_heldTotal;
     int step = (m_targetPoints - shown) / 20;
     m_shownPoints += Max(step, 1);
     int target = m_targetPoints;

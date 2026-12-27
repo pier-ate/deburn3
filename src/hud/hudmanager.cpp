@@ -415,12 +415,12 @@ void HudInitMessageWidgets(CB3HUDManager *hud)
     case 8:
         g_messageWidget0.Init(1, 0, 1, 1, 5, 8);
         g_messageWidget0.m_racer = &g_raceState.racerPool[0];
-        g_messageWidget0.m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[0] + 0x16D0);
+        g_messageWidget0.m_result = &g_raceState.racerPool[0].progress.finalScore;
         g_messageWidget0.m_timer = -1.0f;
         g_messageWidget0.m_sprite = 0;
         g_messageWidget1.Init(1, 1, 1, 1, 5, 8);
         g_messageWidget1.m_racer = &g_raceState.racerPool[1];
-        g_messageWidget1.m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[1] + 0x16D0);
+        g_messageWidget1.m_result = &g_raceState.racerPool[1].progress.finalScore;
         g_messageWidget1.m_timer = -1.0f;
         g_messageWidget1.m_sprite = 0;
         break;
@@ -458,7 +458,7 @@ void CB3HUDManager::Shutdown()
     }
     layoutMode = 0;
     m_174 = 0;
-    *(int *)((char *)this + 0x178) = 0x18;
+    m_178 = 0x18;
 }
 
 // FUNCTION: 0x000536c0

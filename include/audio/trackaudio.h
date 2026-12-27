@@ -127,7 +127,9 @@ extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of the
 // A voice that plays a stream from disc; CTrackAudio +0x884/+0x888 are the two for crashes.
 struct CStreamVoice
 {
-    char          pad000[0x16C];
+    char          pad000[0x15C];
+    float         volume;               // +0x15C
+    char          pad160[0x16C - 0x160];
     int           handle;               // +0x16C RenderWare audio stream handle
     int           state;                // +0x170 4 and 5 = stopping, 6 = faded out
     char          pad174[0x18C - 0x174];

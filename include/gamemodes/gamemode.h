@@ -23,13 +23,9 @@ enum EDamageType
 
 struct CCarEntity;
 
-// Argument of slot 57; only +0x4C and +0x98 are known.
-struct CModeQuery
+// The score that GetGameModeScore takes the mode's own number from.
+struct CModeQuery : public CB3FinishedScore
 {
-    char m_pad00[0x4C];
-    int  m_value;                       // +0x4C
-    char m_pad50[0x98 - 0x50];
-    int  m_98;                          // +0x98 (read by the group C override 0x2BF70)
 };
 
 class CB3StageLogic
@@ -107,8 +103,9 @@ public:
 
     bool  m_finished;                         // +0x04
     bool  m_worldPrepared;                         // +0x05
-    char  m_pad06[2];
-    float m_timerA[2];                  // +0x08 (0x241E0: 0 per local player)
+    bool  m_scoresSwapped;              // +0x06 a score stealer has swapped the crash scores (CRacerEndBlock::SwapStolenScores)
+    char  m_pad07;
+    float m_timerA[2];                 // +0x08 (0x241E0: 0 per local player)
     float m_timerB[2];                  // +0x10 (10.0)
     float m_timerC[2];                  // +0x18 (4.0)
 
@@ -157,7 +154,8 @@ public:
     float m_raceStartTime;                                         // +0x58 (-1)
     bool  m_statusArrived;                                         // +0x5C
     bool  m_quitRequested;                                         // +0x5D
-    char  m_pad5e[2];
+    bool  m_waitForAccept;                                         // +0x5E UpdateLaunch waits until the player accepts
+    char  m_pad5f;
 };
 typedef char CheckSize_CModeCOnline[sizeof(CModeCOnline) == 0x60 ? 1 : -1];
 

@@ -108,15 +108,13 @@ extern int g_boostStartPoints;
 // callees and data are in score.credit.cpp.
 // esc583: the game keeps Credit's declared thiscall (ecx + 4 stack args, ret 0x10) at its one call site
 // (0x198F0A); unpinned, LTCG gave it victim in EAX and ScoreTakedown its `mov eax,edi` arg setup.
-struct CAwardTracker { void Credit(CScoreCombo *, CRacer *, unsigned char, unsigned char); };
 typedef void (CAwardTracker::*PFN_CAwardTracker_Credit)(CScoreCombo *, CRacer *, unsigned char, unsigned char);
 PIN_METHOD(CAwardTracker, Credit, PFN_CAwardTracker_Credit);
 void ScoreShuntAward(CRaceProgress *p);
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
-struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
-struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)// Score-event vtables read by CB3Score::Prepare (addresses are masked).
+// Thresholds CB3Score::Prepare hands to the fast-boost tracker (addresses are masked).
 float g_scoreEvtVt3A4A0C_[4];
 void *volatile harness_escape_p113[] = { &g_grindBoostRate, &g_boostStartBoost, &g_boostStartPoints, &g_frameTime };
 
@@ -214,7 +212,7 @@ struct CMatrix;
 // Reached only through DetectAndScoreCrashEscape's two call sites (as in the game): a direct driver call
 // would be a third call site and change the convention LTCG picks (esc246, ddc's driver).
 // 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
-void DetectNonSlamTakedowns(char *p);
+void DetectNonSlamTakedowns(CRaceProgress *p);
 // p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).
 extern float g_nearMissChainTime;           // 0x3F73D0, defined in score.p510.cpp
 extern float g_nearTrafficMargin;       // defined in score.p510.cpp
@@ -224,21 +222,22 @@ extern float g_nearTrafficMargin;       // defined in score.p510.cpp
 #define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
 void *volatile harness_escape_nm[] = { &g_nearMissChainTime, g_nearTraffic, g_numNearTraffic, g_nearTrafficLists,
                                        g_mvpFlowCars731E90, &g_nearTrafficMargin };
-bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
-void DetectAndScoreNearMiss(char *p);       // 0x194EE0 (progress=ESI)
-void DetectAndScoreCrashEscape(char *p);    // 0x195490 (progress=EAX)
-extern "C" __declspec(dllexport) void HarnessEntryTakedowns(char *p)
+struct CB3TrafficVehicle;
+bool DetectNormalNearMiss(CRaceProgress *p, CB3TrafficVehicle *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
+void DetectAndScoreNearMiss(CRaceProgress *p);       // 0x194EE0 (progress=ESI)
+void DetectAndScoreCrashEscape(CRaceProgress *p);    // 0x195490 (progress=EAX)
+extern "C" __declspec(dllexport) void HarnessEntryTakedowns(CRaceProgress *p)
 {
     DetectNonSlamTakedowns(p);
     DetectAndScoreNearMiss(p);
     DetectAndScoreCrashEscape(p);
 }
 // second call sites: a single-caller function would be inlined into the entry (symbol not found)
-extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(char *p)
+extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(CRaceProgress *p)
 {
     DetectAndScoreNearMiss(p);
     DetectAndScoreCrashEscape(p);
-    g_sinkS = DetectNormalNearMiss(p, p + 0x100);
+    g_sinkS = DetectNormalNearMiss(p, (CB3TrafficVehicle *)((char *)p + 0x100));
 }
 // ScoreLapEvent 0x194600 (p555) callees: CRacer::Retire 0x18E050 (this=EAX, reason on the stack, ret 4) and the
 // single race's second rules object.
@@ -275,7 +274,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     // net flag setters: mov edi,[racer slot]; mov esi,0x572980
     int slot = *((signed char *)a + 0x19bc);
     // 0x1979e0 (eax = opponent+0x10d0, ecx = other opponent)
-    if (k == 20) ScoreMarkMet(&a->progress.opponent->progress, b->progress.opponent);
+    if (k == 20) ScoreMarkMet(&((CCarEntity *)a)->m_racer->progress, ((CCarEntity *)b)->m_racer);
     if (k == 21) { ThresholdUpdate((CThresholdTracker *)((char *)&a->progress + 0x598), r + 3.0f); r += ((CThresholdTracker *)((char *)&a->progress + 0x598))->value; }
     if (k == 22) ScoreGateCheckA(&a->progress);
     if (k == 23) ScoreGateCheckB(&a->progress);
@@ -300,7 +299,7 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 51) HandlePropHit(&a->progress);
     if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
     if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
-    if (k == 54) HandleNonFatalCollision(&a->progress.opponent->progress, (int)b);
+    if (k == 54) HandleNonFatalCollision(&((CCarEntity *)a)->m_racer->progress, (int)b);
     if (k == 55) ProgressStartLap(&a->progress);
     if (k == 60) ScorePositionAwards(&a->progress);
     if (k == 61) HandleCrashReset(&a->progress);

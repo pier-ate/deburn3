@@ -50,7 +50,7 @@ bool CRaceProgress::EitherMet(CRaceProgress *other)
 int CScoreCombo::CurrentEvent() const
 {
     if (m_kind > 0)
-        return m_lastEvent;
+        return (int)m_lastVictim;
     return 0;
 }
 // esc352: convention DIFF (these build regs[ecx edx] xmm0 ret 0x18; the game's 0x1C1BF0/0x1C4EE0 style=EAX

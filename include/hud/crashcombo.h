@@ -12,8 +12,8 @@ struct CScoreMessage;
 struct CPopupBarCtx
 {
     float  timer;               // 0x00 seconds the bar stays highlighted
-    char  *owner;               // 0x04 object whose +0x100 is watched
-    int    last;                // 0x08 the watched value last seen (-1 = none)
+    struct CFxSlot *owner;      // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
+    int    last;                // 0x08 its m_count last seen (-1 = none)
 };
 
 class CB3HUDCrashCombo : public CB3HUDComponent

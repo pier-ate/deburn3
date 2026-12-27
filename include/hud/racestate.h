@@ -11,7 +11,9 @@ struct CPlayerCar
 {
     char  pad0000[0xBC];
     float speed;                        // 0x0BC metres per second
-    char  pad00C0[0x1408 - 0xC0];
+    char  pad00C0[0x13FC - 0xC0];
+    unsigned char buttons;              // 0x13FC CCarEntity::m_buttons
+    char  pad13FD[0x1408 - 0x13FD];
     float steerRight;                   // 0x1408 (meaning guessed)
     float steerLeft;                    // 0x140C
     char  pad1410[0x1530 - 0x1410];

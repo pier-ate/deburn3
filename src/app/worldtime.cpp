@@ -222,9 +222,8 @@ void DrawRaceMessages(CRacer *racer)
     CVec4 colour;   // 0 to 255 until the end
     const UTF16 *msg;
     float height = 60.0f;
-#define start (*(float *)((char *)racer + 0x1350))
-    if (!((CTaskLink *)g_game.current)->mode->CanRestart() && start >= g_worldTime) {
-        int n = (int)ceil((double)(start - g_worldTime));
+    if (!((CTaskLink *)g_game.current)->mode->CanRestart() && racer->progress.startTime >= g_worldTime) {
+        int n = (int)ceil((double)(racer->progress.startTime - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
             buf[0] = g_minusSign;
@@ -236,7 +235,7 @@ void DrawRaceMessages(CRacer *racer)
         colour.v = RaceMsgColour(255.0f);
     } else {
         float d;
-        if (((CTaskLink *)g_game.current)->mode->CanRestart() && (d = start - g_worldTime) <= 1.2f && d >= 0.0f) {
+        if (((CTaskLink *)g_game.current)->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
             msg = (const UTF16 *)g_textBank->strings[0x4A5];
@@ -245,7 +244,7 @@ void DrawRaceMessages(CRacer *racer)
             colour.v = RaceMsgColour(a * 255.0f);
         } else {
             colour.v = RaceMsgColour(255.0f);
-            d = g_worldTime - start;
+            d = g_worldTime - racer->progress.startTime;
             if (!(d < 1.0f && d >= 0.0f))
                 return;
             msg = (const UTF16 *)g_textBank->strings[0x4A3];
@@ -253,7 +252,6 @@ void DrawRaceMessages(CRacer *racer)
         if (msg == 0)
             return;
     }
-#undef start
     if (*msg == 0)
         return;
     CVec4 unit = RaceMsgDiv(RaceMsgVec4(1.0f, 1.0f, 1.0f, 1.0f), 255.0f);

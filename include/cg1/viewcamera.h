@@ -42,6 +42,11 @@ public:
     float        m_fov;                 // +0x6C
     float        m_windowScale;         // +0x70
     float        m_aspect;              // +0x74
+    int          m_width;               // +0x78 of the picture, in pixels
+    int          m_height;              // +0x7C
+    int          m_depth;               // +0x80
+    float        m_nearClip;            // +0x84
+    float        m_farClip;             // +0x88
 };
 
 #endif

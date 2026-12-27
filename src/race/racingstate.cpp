@@ -67,18 +67,15 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 // with the state ids below).
 #include "race/flowstates.h"
 
-template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
-
-// Re-arms the flow's part state (CB3PlayerCameraManager+0x18): clears its counters and clocks and marks it live (+0x33).
-static inline void FlowPartArm(CPlayerFlowPart *part)
+// Re-arms the flow's crash camera director: clears its counters and clocks and marks it live.
+static inline void FlowPartArm(CB3CrashCameraDirector *part)
 {
-    int p = (int)part;
-    FlowAt<int>(p, 0x20) = 0;
-    FlowAt<int>(p, 0x2C) = 0;
-    FlowAt<char>(p, 0x30) = 0;
-    FlowAt<char>(p, 0x31) = 0;
-    FlowAt<float>(p, 0x18) = 0.0f;
-    FlowAt<float>(p, 0x1C) = 0.0f;
+    part->m_numShots = 0;
+    part->m_shotState = 0;
+    part->m_insideVehicle = false;
+    part->m_replay = false;
+    part->m_elapsed = 0.0f;
+    part->m_timeLeft = 0.0f;
     part->m_active = true;
 }
 
@@ -89,11 +86,11 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
     CStateMachine *sm = (CStateMachine *)context;
     switch (msg) {
     case STATEMSG_ENTER:
-        FlowPartArm(&flow->m_part);
+        FlowPartArm((CB3CrashCameraDirector *)&flow->m_part);
         g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
         return;
     case STATEMSG_UPDATE:
-        if (FlowAt<char>(context, 0x4B))
+        if (flow->m_part.m_active)
             ((CB3CrashCameraDirector *)&flow->m_part)->Update(g_raceFrameTime);
         return;
     case STATEMSG_NOTIFY:
@@ -126,13 +123,12 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
         case 6:
-            ((CB3BehaviourEffect *)((char *)context + 0x500))->Start(0, 1);
+            ((CB3BehaviourEffect *)flow->m_shake)->Start(0, 1);
             return;
         }
         return;
     case STATEMSG_LEAVE:
-        FlowAt<int>(context, 0xC20) = 0;
-        FlowAt<int>(context, 0xC24) = 0;
+        flow->m_flags = 0;
         flow->m_part.Reset();
         g_flowRecords[flow->m_index].Clear();
         return;

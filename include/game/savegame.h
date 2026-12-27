@@ -30,7 +30,8 @@ struct SGameOptions
     char  pad32[0x39 - 0x32];
     signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (CB3MyBurnoutSettingsAudioPage, signed compares)
     bool  customSoundtrack;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
-    char  pad3B[0x3D - 0x3B];
+    bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
+    char  pad3C;
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
     bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
     bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)
@@ -44,25 +45,56 @@ struct SProfileRecord
 {
     unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)
     float    playTime;                  // +0x004
-    unsigned short  name[8];                   // +0x008
-    char     pad018[0x29C - 0x18];
-    int      oncomingCar;                      // +0x29C car index (-1 = none)
-    char     pad2A0[0x330 - 0x2A0];
-    int      driftCar;                      // +0x330 car index (-1 = none)
-    char     pad334[0x344 - 0x334];
-    unsigned goalCounts[16];            // +0x344 (racestats.h's CGoalSet::values)
-    char     pad384[0x433 - 0x384];
+    unsigned short name[9];             // +0x008
+    unsigned short playerNames[2][9];   // +0x01A two other names, set to the game's own texts for them; no reader known
+    char     pad03E[2];
+    union
+    {
+        int  counters[2];               // +0x040 the next two as ResetProfileRecord clears them
+        struct
+        {
+            int burnoutPoints;          // +0x040
+            int crashDamage;            // +0x044 dollars, over all crash events
+        };
+    };
+    unsigned carUses[67];               // +0x048 races driven with each car
+    int      takedownsPerClass[7];      // +0x154 by the class of the own car (g_vehicleCategory)
+    int      takedownsPerTrack[36];     // +0x170
+    unsigned onlineTakedowns;           // +0x200
+    unsigned offlineSlams;              // +0x204
+    unsigned onlineSlams;               // +0x208
+    float    oncomingBest[36];          // +0x20C per track: metres in the oncoming lane in one go
+    int      oncomingCar;               // +0x29C car index of the best of all tracks (-1 = none)
+    float    driftBest[36];             // +0x2A0 per track: metres of one drift
+    int      driftCar;                  // +0x330 car index (-1 = none)
+    int      onlineRaces;               // +0x334
+    int      onlineCrashes;             // +0x338 crash events
+    int      offlineRaces;              // +0x33C
+    int      offlineCrashes;            // +0x340
+    unsigned goalCounts[15];            // +0x344 best counts in one race (racestats.h's CGoalSet::values)
+    // The medal of the last race or crash event, until CommitPendingMedal takes it over.
+    int      pendingIndex;              // +0x380 race or crash event, -1 = none
+    char     pendingMedal;              // +0x384
+    char     pendingIsRace;             // +0x385
+    // Medals: -1 or 0 none, 1 bronze, 2 silver, 3 gold.
+    char     raceMedal[73];             // +0x386
+    char     crashMedal[100];           // +0x3CF
     bool     goalDone[20];              // +0x433
-    char     pad447[0x451 - 0x447];
+    bool     headlineDone[10];          // +0x447
     bool     carOwned[67];              // +0x451
-    char     pad494[0x49A - 0x494];
-    bool     lastWasRace;                     // +0x49A
+    char     lastRace;                  // +0x494 the last race driven,
+    char     lastCrashEvent;            // +0x495 the last crash event,
+    char     lastRaceMedal;             // +0x496 and what they brought
+    char     lastCrashMedal;            // +0x497
+    char     prevRaceMedal;             // +0x498 the medals before them
+    char     prevCrashMedal;            // +0x499
+    bool     lastWasRace;               // +0x49A
     bool     empty;                     // +0x49B
 
     bool IsTrackOpen(CgsID id);         // 0x0001BCC0 (thiscall, ret 8; `this` unused, profile/profile)
     void Stamp();                       // 0x0001BD50 (this=ESI): timestamp from the clock, empty = false
-    void UpdateLongestOncoming(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10): best per track at +0x20C, car at oncomingCar
-    void UpdateLongestDrift(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10): best per track at +0x2A0, car at driftCar
+    void UpdateLongestOncoming(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10)
+    void UpdateLongestDrift(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10)
 };
 typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
 

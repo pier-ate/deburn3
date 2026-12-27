@@ -40,8 +40,6 @@ bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681
 }
 
 extern int g_bootKeepView;                     // 0x004A1C70
-struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
-struct SBootFadeB { char pad[0xF60]; float out[8]; };
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)
 void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
                                     &g_onlineActivePlayer };
@@ -54,7 +52,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     t->Stop();
     t->Update();                // slot 2 (virtual only)
     t->Render();                // slot 3 (virtual only)
-    g_bootTask.UpdateMovingParts((SBootFadeA *)g_task, (SBootFadeB *)g_task);
+    g_bootTask.UpdateMovingParts((SCarDefinition *)g_task, (SCarDamage *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
     g_fsink = OnlinePadValue26();
     if (OnlinePadAxis19Active())

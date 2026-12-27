@@ -45,11 +45,11 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 
-// The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
-// "front end ready" state of the online state machines.
+// The accept button of the active online player counts as released: on entry to the "front end ready" state of the online state
+// machines.
 static __forceinline void ClearOnlinePadShort()
 {
-    *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
+    g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
 }
 
 // FUNCTION: 0x00027d20
@@ -138,7 +138,7 @@ void CB3OnlineCompCrashLogic::Update()
         g_musicPlayer.SetModeOol(5);
         if (m_hudWasHidden) {
             if (m_clearUpRequested)
-                g_raceState.racerPool[0].Retire(6);
+                g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         } else if (g_hudHidden) {
             m_hudWasHidden = true;
         }
@@ -151,7 +151,7 @@ void CB3OnlineCompCrashLogic::Update()
             if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
                 flow.Notify(0x12, 0);
-                *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+                g_raceState.racerPool[0].progress.watching = true;
             }
             ReturnToFrontEndIfNeeded();
             m_state = 7;
@@ -175,7 +175,7 @@ void CB3OnlineCompCrashLogic::Update()
         for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p)
-                ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
+                ((CNetMsgCarEvent *)&p->m_modeMsg)->Post(8);
         }
         m_state = 11;
         break;
@@ -201,7 +201,7 @@ void CB3OnlineCompCrashLogic::Update()
                 for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p)
-                        ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(0x10);
+                        ((CNetMsgCarEvent *)&p->m_modeMsg)->Post(0x10);
                 }
                 m_state = 13;
             }

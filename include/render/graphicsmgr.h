@@ -47,9 +47,11 @@ public:
     bool        m_viewHasWorld;                 // +0x054
     char        _pad055[0x5D - 0x55];
     unsigned char m_trafficDrawOn;              // +0x05D
-    char        _pad05E[0x62 - 0x5E];
+    char        _pad05E[1];
+    unsigned char m_5f;                         // +0x05F the shadows under the cars are drawn (DrawBlobShadows)
+    char        _pad060[0x62 - 0x60];
     bool        m_feViewPasses;                 // +0x062
-    char        _pad063[1];
+    unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[0x74 - 0x65];
     float       m_trafficLodFar;                // +0x074
@@ -82,12 +84,18 @@ public:
     char        _pad4A8[0x4F0 - 0x4A8];
     int         m_texAnimPhase;                 // +0x4F0 0..16
     int         m_texAnimTick;                  // +0x4F4
-    char        _pad4F8[0x580 - 0x4F8];
+    int         m_blurSourceWidth;              // +0x4F8 640 (the blur passes draw into half of this)
+    int         m_blurSourceHeight;             // +0x4FC 480
+    // The view block: matrices and constants of the view being drawn (UpdateViewBlock 0x40660).
+    float       m_viewMatrix[16];               // +0x500 world to view
+    float       m_projMatrix[16];               // +0x540
     float       m_shadowMatrix[16];             // +0x580
     float       m_shadowConst[4];               // +0x5C0
     char        _pad5D0[0x600 - 0x5D0];
     DWORD       m_viewport[4];                  // +0x600 x, y, width, height of the view (0x3E520)
-    char        _pad610[0x680 - 0x610];
+    char        _pad610[0x660 - 0x610];
+    float       m_eye[4];                       // +0x660 the place of the camera
+    char        _pad670[0x680 - 0x670];
     char        m_viewFrustum[0x860 - 0x680];   // +0x680 a CFrustumPlanes (cg1/frustum.h) and more
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
@@ -96,7 +104,13 @@ public:
     D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
     int         m_renderTargetCount;            // +0x88C
     char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
-    char        _pad8F0[0x9A8 - 0x8F0];
+    char        _pad8F0[0x990 - 0x8F0];
+    int         m_viewX;                        // +0x990 the rectangle of the view being drawn
+    int         m_viewY;                        // +0x994
+    int         m_viewWidth;                    // +0x998
+    int         m_viewHeight;                   // +0x99C
+    float       m_viewWindowX;                  // +0x9A0 the RenderWare camera's view window (tangent of half the angle)
+    float       m_viewWindowY;                  // +0x9A4
     int         m_9a8;                          // +0x9A8 640 (0x3D690)
     int         m_9ac;                          // +0x9AC 448
     int         m_safeAreaLeft;                 // +0x9B0

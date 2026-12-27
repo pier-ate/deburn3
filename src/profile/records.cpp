@@ -15,6 +15,8 @@
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/cartables.h"
+#include "game/raceobj.h"
+#include "track/series.h"
 #include "cg1/wstring.h"
 #include <xtl.h>
 #include "core/conv.h"
@@ -55,22 +57,6 @@ struct SResultTableV
     SResultRowV rows[5];
 };
 
-// The net session as the row fillers see it: car ids at +0x10 (8 bytes per player), +0x48 (the
-// one the front end picked), colours at +0x78 (4 bytes per player) and +0x94.
-struct SSessionView
-{
-    char    pad00[0x10];
-    CgsID   car[2];                     // +0x10
-    char    pad20[0x48 - 0x20];
-    CgsID   pickedCar;                  // +0x48
-    char    pad50[0x78 - 0x50];
-    char    colour[2][4];               // +0x78
-    char    pad80[0x94 - 0x80];
-    char    pickedColour;               // +0x94
-};
-// The session from +8 on: car ids at +8, colours at +0x70 (4 bytes per player). FillRecordRow must read
-// both through one pointer to session+8.
-struct SSessionBase8 { char pad00[8]; CgsID car[2]; char pad18[0x70 - 0x18]; char colour[2][4]; };
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // Copies a name of at most 8 characters.
@@ -93,13 +79,13 @@ extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder n
 void FillRecordRow(int player, SRecordRow *row)
 {
     if (g_frontEndRequest.m_online && g_frontEndRequest.m_teams) {
-        WStrNCpy(row->name, (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984), 9);
+        WStrNCpy(row->name, g_raceState.racerPool[0].progress.name, 9);
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    SSessionBase8 *session = (SSessionBase8 *)((char *)g_session + 8);
-    row->car = (char)FindCarIndex(session->car[player]);
-    row->colour = session->colour[player][0];
+    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    row->car = (char)FindCarIndex(setup->cars[player]);
+    row->colour = (char)setup->colours[player];
     row->player = (char)player;
     SYSTEMTIME st;
     GetSystemTime(&st);
@@ -111,16 +97,16 @@ void FillRecordRow(int player, SRecordRow *row)
 void FillResultRow(SResultRowV *row, int player)
 {
     FillRecordRow(player, (SRecordRow *)row);
-    int local = ((char *)g_raceState.racerPool + 0x19bc)[player * 0x27e0] == 0;
-    CopyName(row->name, (const UTF16 *)((char *)g_raceState.racers[local] + 0x1984));
-    SSessionView *session = (SSessionView *)g_session;
+    int local = g_raceState.racerPool[player].progress.slot == 0;
+    CopyName(row->name, g_raceState.racers[local]->progress.name);
+    CLink *session = (CLink *)g_session;
     if (g_onlineStage) {
-        CgsID id = session->pickedCar;
-        row->colour = session->pickedColour;
+        CgsID id = session->Setup()->cars[7];
+        row->colour = (char)session->Setup()->colours[7];
         row->car = (char)FindCarIndex(id);
     } else {
-        CgsID id = session->car[local];
-        row->colour = session->colour[local][0];
+        CgsID id = session->Setup()->cars[local];
+        row->colour = (char)session->Setup()->colours[local];
         row->car = (char)FindCarIndex(id);
     }
 }
@@ -328,15 +314,15 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 {
     CONV_STACK(player);
     CONV_STACK(flags);
-    const char *racer = (const char *)&g_raceState.racerPool[player];
+    const CRacer *racer = &g_raceState.racerPool[player];
     if (flags & 1)
-        InsertTime(&tracks->tables[0], 0, *(float *)(racer + 0x170C), player);
+        InsertTime(&tracks->tables[0], 0, racer->progress.finalScore.bestLapTime, player);
     if (flags & 2)
-        InsertRecord(&tracks->tables[1], *(int *)(racer + 0x1738), player, 3);
+        InsertRecord(&tracks->tables[1], racer->progress.finalScore.takedowns, player, 3);
     if (flags & 4)
-        InsertTime(&tracks->tables[2], 3, *(float *)(racer + 0x1734), player);
+        InsertTime(&tracks->tables[2], 3, racer->progress.finalScore.driftBest, player);
     if (flags & 8)
-        InsertTime(&tracks->tables[3], 3, *(float *)(racer + 0x172C), player);
+        InsertTime(&tracks->tables[3], 3, racer->progress.finalScore.oncomingBest, player);
     for (int t = 0; t < 4; t++) {
         for (int i = 0; i < 5; i++) {
             if (tracks->tables[t].rows[i].player == player)
@@ -350,7 +336,7 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 static inline int TeamScore(int player)
 {
     CRacer *me = &g_raceState.racerPool[player];
-    return me->progress.score + g_raceState.racers[me->progress.slot == 0]->progress.score;
+    return me->progress.finalScore.crashTotal + g_raceState.racers[me->progress.slot == 0]->progress.finalScore.crashTotal;
 }
 
 // A racer of the pool by its byte offset. SubmitEventResult must reach the pool this way.
@@ -369,13 +355,13 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
             return false;
         // The team score: this player's racer and the one in the other slot.
         CRacer *team[2] = { RacerAtOffset(offset), g_raceState.racers[RacerAtOffset(offset)->progress.slot == 0] };
-        InsertResult((SResultTableV *)&ev->results, team[1]->progress.score + team[0]->progress.score, player, 3);
+        InsertResult((SResultTableV *)&ev->results, team[1]->progress.finalScore.crashTotal + team[0]->progress.finalScore.crashTotal, player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.score, player, 3);
+    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
     for (int i = 0; i < 5; i++)
         if (ev->times.rows[i].player == player)
             return true;
@@ -408,9 +394,9 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (!flags)
         return false;
     bool ranked = false;
-    char *session = (char *)g_session;
+    CLink *session = (CLink *)g_session;
     if (flags & 0x30) {
-        CgsID id = *(CgsID *)(session + 0x70);
+        CgsID id = session->Setup()->event;
         g_44D678 = (int)id;
         g_recordsCrashEventIdHi = (int)(id >> 32);
         SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
@@ -422,7 +408,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
             ranked = SubmitEventResult(1, 0, ev);
         }
     } else {
-        CgsID track = *(CgsID *)(session + 8);
+        CgsID track = session->Setup()->track;
         g_44D670 = 0;
         g_45B9B0 = (int)track;
         g_recordsTrackIdHi = (int)(track >> 32);

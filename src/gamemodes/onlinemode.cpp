@@ -44,6 +44,7 @@ const float krFinishedScoreTime = 7.0f;
 #include "core/conv.h"
 #include "score/combo.h"
 #include "cg1/netclock.h"
+#include "track/series.h"
 #include "core/maths.h"
 #include "audio/soundmgr.h"
 #include "frontend/screenmgr.h"
@@ -82,9 +83,6 @@ static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
 #include "game/snapshotin.h"                    // g_snapshotIn (0x004D5144)
 #include "gamemodes/gamemode.h"
-
-// The player's last-heard-from time (CNetPlayer +0x4D7C, in the padding of netsession_min.h).
-inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((const char *)p + 0x4D7C); }
 
 // CBoostBar::Add (0x17A530) as it is inlined in ResetForRace 0x29140. ONLY-MATCHING: the copies made with BarCopy, and the two
 // sums written in steps.
@@ -176,7 +174,7 @@ void CModeCOnline::OnQuit()
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         if (player)
-            *(short *)((char *)player + 0x6EA) = 5;
+            player->m_sendInterval = 5;
     }
     unsigned short netClock = (unsigned short)g_netClock;
     if (netClock == 0xFFFF)
@@ -189,9 +187,9 @@ void CModeCOnline::OnQuit()
 // FUNCTION: 0x00029d10
 void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
 {
-    void *effect = RacerEffect(car->m_racer);
-    if (effect)
-        UpdateComboCollidingPairs(effect);
+    void *recorder = car->m_racer->progress.crashRecorder;
+    if (recorder)
+        UpdateComboCollidingPairs(recorder);
 }
 
 // FUNCTION: 0x00029d30 ?OnPostCrashReset@CModeCOnline@@UAEXPAUCCarEntity@@@Z
@@ -235,7 +233,7 @@ void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
         // ONLY-MATCHING: the volatile read, as in CBoostBar::Reset 0x17A3C0
         b->progress.boostBar.m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * b->progress.boostBar.m_rate;
     } else if (!b->progress.boostBar.m_full) {
-        ((CScoreCombo *)((char *)b + 0x11F4))->PostAwardC3();
+        b->progress.combo.PostAwardC3();
         CBoostBar *bar = &b->progress.boostBar;
         bar->m_full = true;
         bar->Add(bar->m_size);
@@ -293,18 +291,15 @@ void CModeCStated::LeaveLobby()
     ResetState();
 }
 
-// g_game+0x2E1EC (0x004D538C): a CB3Game byte that has no member in raceobj.h yet.
-inline bool &RaceFlag2E1EC() { return *((bool *)&g_game + 0x2E1EC); }
-
 // FUNCTION: 0x0002a060
-// Drives the online flow's "leave" handshake: m_loadingTrack requests it, and once the race flag is
-// down (RaceFlag2E1EC()) the flow returns to the front end (when `finish`).
+// Drives the online flow's "leave" handshake: m_loadingTrack requests it, and once the game's `loading` flag is
+// up the flow returns to the front end (when `finish`).
 bool CModeCOnline::UpdateLaunch(bool request, bool finish)
 {
     g_netSession.UpdateHostKeepAlive(0);
-    *((bool *)this + 0x5E) = request;
+    m_waitForAccept = request;
     if (m_loadingTrack) {
-        if (RaceFlag2E1EC()) {
+        if (g_game.loading) {
             if (finish) {
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
@@ -318,10 +313,10 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
             m_loadingTrack = false;
             return true;
         }
-    } else if (!request || *(short *)((char *)&g_game.input.pads[0] + 0x40 + g_game.input.padOfPlayer[0] * 0x188) != 0
+    } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[4].pressed != 0
                || (!g_race_4D0767 && !g_race_4D13B7)) {
         g_game.state = 4;
-        g_crashSceneActive = RaceFlag2E1EC() = false;
+        g_crashSceneActive = g_game.loading = false;
         m_loadingTrack = true;
     }
     return false;
@@ -353,13 +348,13 @@ bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
         if (clock == 0xFFFF) {
             clock = 0;
         }
-        ((CNetMsgPairTable *)((char *) & g_netSession + 0x30D90))->Reply(true, g_sessionClock, clock);
+        g_netMsgPairs.Reply(true, g_sessionClock, clock);
     } else {
         int clock = g_netClock;
         if ((unsigned short) clock == 0xFFFF) {
             clock = 0;
         }
-        ((CNetClockSync *)((char *) & g_netSession + 0x30D10))->Update(&g_sessionClock, clock);
+        g_netClockSync.Update(&g_sessionClock, clock);
     }
     g_netSession.UpdateHostKeepAlive(1);
     int numPlayers = g_netSession.m_numPlayers;
@@ -382,7 +377,7 @@ bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
     }
 waiting :
     float timeout;
-    if (((char *) mode)[0x5E]) {
+    if (mode->m_waitForAccept) {
         timeout = 45.0f;
     } else if (mode->IsTurnBased()) {
         timeout = krLoadTimeout;
@@ -428,7 +423,7 @@ waiting :
         if (clock == 0xFFFF) {
             clock = 0;
         }
-        CNetMsgHeader *msg = (CNetMsgHeader *)((char *) player + 0xBD0);
+        CNetMsgHeader *msg = &player->m_startMsg;
         if (msg->flags & NETMSG_STALE) {
             msg->flags &= ~NETMSG_STALE;
         }
@@ -457,13 +452,13 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
             if ((unsigned short)clock == 0xFFFF) {
                 clock = 0;
             }
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_sessionClock, (unsigned short)clock);
+            g_netMsgPairs.Reply(true, g_sessionClock, (unsigned short)clock);
         } else {
             unsigned short clock = g_netClock;
             if (clock == 0xFFFF) {
                 clock = 0;
             }
-            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_sessionClock, clock);
+            g_netClockSync.Update(&g_sessionClock, clock);
         }
     }
     g_netSession.UpdateHostKeepAlive(1);
@@ -471,7 +466,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
         if (const_cast<float &>(g_timeNow) - mode->m_waitStartTime > krResendTime) {
             if (!mode->m_helloSent) {
                 if (!g_netSession.IsGameOwner()) {
-                    PostMsg0A((CNetMsgHeader *)((char *)g_netSession.FindPlayer(g_netSession.GetHostId()) + 0xBC0));
+                    PostMsg0A(&g_netSession.FindPlayer(g_netSession.GetHostId())->m_helloMsg);
                     mode->m_helloSent = true;
                 }
             }
@@ -520,8 +515,8 @@ struct SOnlineInputView
 #define g_pausePageStorage IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
-// Online lobby upkeep, once per frame: refresh every racer's score timer, wake the front end when
-// the active player moves a stick, and report whether every local racer has finished.
+// The race online, once per frame: every racer gets a start time and its score is updated, the pause page opens when
+// the active player asks for it, and the result is whether every local racer has finished.
 bool UpdateRacing()
 {
     CONV_ALIGN_NEED();
@@ -529,9 +524,9 @@ bool UpdateRacing()
     SOnlineInputView *input = (SOnlineInputView *)&g_onlinePlayers[g_onlineActivePlayer];
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
-        float *scoreTimer = (float *)((char *)racer + 0x1350);
-        if (0.0f > *scoreTimer)
-            *scoreTimer = racer->progress.finished ? krFinishedScoreTime : krScoreTime;
+        float *startTime = &racer->progress.startTime;
+        if (0.0f > *startTime)
+            *startTime = racer->progress.finished ? krFinishedScoreTime : krScoreTime;
         ScoreUpdate(&racer->progress);
     }
     SOnlinePad *pad = input->pad;
@@ -545,14 +540,14 @@ bool UpdateRacing()
         input->lastActive = const_cast<float &>(g_timeNow);
     if (stickValue > 0.0f && !g_feFade.m_screen) {
         *((char *)&g_soundMgr + 0x6B4D) = 1;
-        *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
+        g_raceState.racerPool[0].progress.m8ED = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
         ((CB3PausePage *)g_pausePageStorage)->Activate(true, true);
     }
     bool allFinished = true;
     for (int localIdx = 0; localIdx < g_raceState.numLocal; localIdx++) {
-        if (g_raceState.racerPool[localIdx].progress.state != 3)
+        if (g_raceState.racerPool[localIdx].progress.state != RACESTATE_FINISHED)
             allFinished = false;
     }
     if (allFinished)
@@ -591,10 +586,7 @@ public:
     virtual int  Key();                                 // slot 58 (+0xE8)
     virtual void AddScore(int v);                       // slot 59 (+0xEC)
 };
-static __forceinline CGmLinkView *GmLink() { return *(CGmLinkView **)((char *)g_session + 0x1b8); }
-
-// racerPool[0] words the end-of-race scoring reads (0x73B924.. = pool + 0x1754..0x1768).
-#define POOL0(type, off) (*(type *)((char *)&g_raceState.racerPool[0] + (off)))
+static __forceinline CGmLinkView *GmLink() { return (CGmLinkView *)((CLink *)g_session)->mode; }
 
 // The lobby slot of a peer (0 if none).
 static __forceinline SNetSlot *FindPeerSlot(int id)
@@ -670,44 +662,44 @@ bool UpdateSendResults()
     msg.d[11] = out;                    // +0x2C: the send result
     msg.d[12] = link->Key();            // +0x30
     for (int i = 0; i < n; i++) {
-        char *p = (char *)g_netSession.m_players[i];
+        CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
-            *(SPeerBuf *)(p + 0xb88) = msg;
+            *(SPeerBuf *)p->m_resultMsgData = msg;
             unsigned short t = (unsigned short)g_netClock;
             if (t == 0xffff)
                 t = 0;
-            unsigned char f = *(unsigned char *)(p + 0xb78);
-            if (f & 2) {
-                f &= 0xfd;
-                *(unsigned char *)(p + 0xb78) = f;
+            unsigned char f = p->m_resultMsg.flags;
+            if (f & NETMSG_STALE) {
+                f &= ~NETMSG_STALE;
+                p->m_resultMsg.flags = f;
             }
-            f = *(unsigned char *)(p + 0xb78);
-            f |= 1;
-            *(unsigned char *)(p + 0xb7b) = 0xc;
-            *(unsigned short *)(p + 0xb84) = t;
-            *(unsigned char *)(p + 0xb7a) = 1;
-            *(unsigned char *)(p + 0xb78) = f;
+            f = p->m_resultMsg.flags;
+            f |= NETMSG_PENDING;
+            p->m_resultMsg.type = 0xc;
+            p->m_resultMsg.stamp = t;
+            p->m_resultMsg.reliable = 1;
+            p->m_resultMsg.flags = f;
         }
     }
     CRacerEndBlock *eb = (CRacerEndBlock *)&g_localFinishedScore;
     if (eb->SwapStolenScores(true, &g_raceState.racerPool[0])) {
         // Must stay: the peer id read before the racer index, and the session read in place.
         int id = g_localPeerRef->id;
-        int other = POOL0(unsigned char, 0x19bc) == 0;
+        int other = g_raceState.racerPool[0].progress.slot == 0;
         // ONLY-MATCHING: `other ? other : other`
-        CRacerEndBlock *prog = (CRacerEndBlock *)((char *)g_raceState.racers[other ? other : other] + 0x16d0);
+        CRacerEndBlock *prog = &g_raceState.racers[other ? other : other]->progress.finalScore;
         SNetSlot *slot = FindPeerSlot(id);
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->scoreChange += score[1] - score[0];
         int old = g_localCrashScore;
-        (*(CGmLinkView **)((char *)g_session + 0x1b8))->AddScore(-prog->crashTotal);
+        ((CGmLinkView *)((CLink *)g_session)->mode)->AddScore(-prog->crashTotal);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
     }
     if (GmLink()->Kind() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            int kind = GmBreakerKind(POOL0(unsigned char, 0x1764), slot->crashPickups);
+            int kind = GmBreakerKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
             int m;
             switch (kind) {
             case 4:
@@ -727,8 +719,9 @@ bool UpdateSendResults()
                 slot->crashMultiplier = m;
                 break;
             }
-            POOL0(int, 0x175c) = m;
-            g_localCrashScore = GmBreakerScale(POOL0(int, 0x1754), m, POOL0(int, 0x1760));
+            g_raceState.racerPool[0].progress.finalScore.crashMultiplier = m;
+            g_localCrashScore = GmBreakerScale(g_raceState.racerPool[0].progress.finalScore.crashDamage, m,
+                                               g_raceState.racerPool[0].progress.finalScore.cashBonus);
             slot->crashTotal = GmBreakerScale(slot->cashBonus, slot->crashMultiplier, slot->crashDamage);
             GmLink()->AddScore(slot->crashTotal);
             GmLink()->AddScore(g_localCrashScore);
@@ -737,10 +730,9 @@ bool UpdateSendResults()
     if (GmLink()->Kind() == 4 || GmLink()->Kind() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            CGmLinkView *m = (CGmLinkView *)*(void **)((char *)g_session + 0x1b8);
-            int a = *(int *)((char *)g_session + 8);
-            int b = *(int *)((char *)g_session + 0xc);
-            (void)m;
+            const int *track = (const int *)&((CLink *)g_session)->Setup()->track;
+            int a = track[0];
+            int b = track[1];
             int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
             if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
@@ -772,7 +764,7 @@ bool UpdateSyncResults()
     bool ok = true;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && !(const_cast<float &>(g_timeNow) - PlayerLastSeen(p) > krPlayerLostTime)) {
+        if (p && !(const_cast<float &>(g_timeNow) - p->m_lastReceiveTime > krPlayerLostTime)) {
             int id = p->id;
             if (!FindSlotInline(id))
                 ok = false;
@@ -823,13 +815,12 @@ void CModeCOnline::PrepareToSyncReplay()
 // Online host/client snapshot hand-off. A client waits for the host's snapshot and
 // receives it; the host offers its snapshot to every player that has not got it yet. Returns
 // true when the snapshot was received (client) or every live player has been served (host).
-// The mode's +0x20 is the host's player id, +0x24 the eight ids already served, +0x48 a flag. The order of the statements must
-// stay, and the free slot must be stored through `m`.
+// m_replayPlayers holds the host's player id and then the eight ids already served. The order of the statements must
+// stay, and the free slot must be stored through `mode`.
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
 {
-    char *m = (char *)mode;
     g_netSession.UpdateHostKeepAlive(0);
-    int hostId = *(int *)(m + 0x20);
+    int hostId = mode->m_replayPlayers[0];
     if (hostId != g_netSession.m_localPlayerId) {
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
@@ -837,13 +828,13 @@ bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
                 p = g_netSession.m_players[i];
                 if (!p)
                     break;
-                if (!*(bool *)(m + 0x48)) {
+                if (!mode->m_replayReceived) {
                     bool ok;
-                    if (*((char *)p + 0x4F8) == 0)
+                    if (p->m_snapHeaderReceived == 0)
                         ok = false;
                     else
                         ok = p->m_snapshotOffset + 1000 >= (int)g_snapshotIn.header->size;
-                    *(bool *)(m + 0x48) = ok;
+                    mode->m_replayReceived = ok;
                     return false;
                 }
                 ReceiveSnapshot();
@@ -857,10 +848,10 @@ bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
         CNetPlayer *p = g_netSession.m_players[i];
         if (!p)
             continue;
-        if (g_audioTime - *(float *)((char *)p + 0x4D7C) > krPlayerLostTime)
+        if (g_audioTime - p->m_lastReceiveTime > krPlayerLostTime)
             continue;
         int id = p->id;
-        int *served = (int *)(m + 0x24);
+        int *served = &mode->m_replayPlayers[1];
         bool found = false;
         int k = 0;
         int *s = served;
@@ -880,7 +871,7 @@ bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
             s = served;
             for (; k < 8; k++, s++) {
                 if (*s == -1) {
-                    ((int *)(m + 0x24))[k] = p->id;
+                    mode->m_replayPlayers[1 + k] = p->id;
                     break;
                 }
             }

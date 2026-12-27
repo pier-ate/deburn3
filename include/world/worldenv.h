@@ -94,7 +94,9 @@ public:
     int         m_gridRecs[6];               // +0x370
     CEnvTimer   m_timers[4];            // +0x388
     CEnvPair    m_pairs[12];            // +0x3C8
-    char        m_428[0x560 - 0x428];
+    char        m_428[0x458 - 0x428];
+    char        m_filePath[0x100];      // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
+    int         m_crashEvent[2];        // +0x558 a CgsID
     int         m_lock;                  // +0x560
     char        m_564[0x578 - 0x564];
     CEnvFile   *m_file;                 // +0x578 (slot 7 = Poll, 1 when idle)

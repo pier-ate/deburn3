@@ -1835,7 +1835,7 @@ void CB3SatNavComponent::Release()
         m_trackSprites[4] = 0;
     }
     SFeLoaderData *ld_ = (SFeLoaderData *)&g_frontEnd;
-    if (ld_->m_240 != 0x1A) {
+    if (ld_->m_movieIndex != 0x1A) {
         if (ld_->m_state != 0x18) {
             XMVDecoder_TerminateImmediately(ld_->m_movie.m_decoder);
             ld_->m_movie.m_paused = true;
@@ -1859,7 +1859,7 @@ void CB3SatNavComponent::Release()
         }
         ld_->m_state = 0x18;
         g_frontEnd.StopMovie();
-        ld_->m_240 = 0x1A;
+        ld_->m_movieIndex = 0x1A;
         bool idle = false;
         while (!idle) {
             if (ld_->m_state == 0x17)

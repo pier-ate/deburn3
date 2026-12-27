@@ -85,6 +85,7 @@
 #include "camera/relocdata.h"
 #include "render/water.h"
 #include "render/radialblur.h"
+#include "cg1/viewcamera.h"
 #include "ai/aituning.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
@@ -845,20 +846,20 @@ bool CB3Game::LoadStep()
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
     view->Reset();
     // The "EA Trax" panel lives in a view of its own, so that it is also drawn in a race, where the front end's is skipped.
-    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeTexDict *)&g_eaTraxDisplay)->Alloc(*(int *)((char *)&g_eaTraxDisplay + 0x14), 0));
-    *(CEATraxSprite **)((char *)&g_eaTraxDisplay + 0x34) = sprite;
+    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeTexDict *)&g_eaTraxDisplay)->Alloc((int)g_eaTraxDisplay.root, 0));
+    g_eaTraxDisplay.m_sprite = sprite;
     InitEATraxSprite(sprite);
-    *(float *)((char *)&g_eaTraxDisplay + 0x38) = g_audioTime;
-    *(float *)((char *)&g_eaTraxDisplay + 0x3C) = 0.0f;
-    *(int *)((char *)&g_eaTraxDisplay + 0x40) = 0;
-    *(int *)((char *)&g_eaTraxDisplay + 0x44) = 0;
-    *(int *)((char *)&g_eaTraxDisplay + 0x48) = 0;
+    g_eaTraxDisplay.m_lastTime = g_audioTime;
+    g_eaTraxDisplay.m_timer = 0.0f;
+    g_eaTraxDisplay.m_title = 0;
+    g_eaTraxDisplay.m_artist = 0;
+    g_eaTraxDisplay.m_album = 0;
     RaceField<char *>(this, 0x28930) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x28948)] * 0x188;
     RaceField<float>(this, 0x2894C) = g_audioTime;
-    CopyName(&RaceField<short>(this, 0x28934), *(const short **)(*(int *)((char *)g_textBank + 0xC) + 0x690));
+    CopyName(&RaceField<short>(this, 0x28934), (const short *)g_textBank->strings[0x1A4]);
     RaceField<char *>(this, 0x28954) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x2896C)] * 0x188;
     RaceField<float>(this, 0x28970) = g_audioTime;
-    CopyName(&RaceField<short>(this, 0x28958), *(const short **)(*(int *)((char *)g_textBank + 0xC) + 0x694));
+    CopyName(&RaceField<short>(this, 0x28958), (const short *)g_textBank->strings[0x1A5]);
     pauseRequest = -1;
     resumeRequest = -1;
     pausedBy = -1;
@@ -1082,7 +1083,7 @@ void CB3Game::Update()
     if (g_feFade.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, g_feFade.m_numPools);
     g_eaTraxDisplay.Render();
-    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
+    RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
     g_graphicsManager.m_feClearedFlag = false;
@@ -1436,12 +1437,12 @@ bool CTaskLink::Start()
         for (int i = 0; i < data->numOpponents; i++)
             FillCarSlot(&opponents[i], setup->m_cars[7 + i], setup->m_colours[7 + i]);
         if (data->track != 0) {
-            strncpy((char *)&g_gameData + 0x458, data->trackPath, 0x100);
+            strncpy(g_gameData.m_filePath, data->trackPath, 0x100);
             g_gameData.m_589 = true;
         }
         CgsID event = data->event;
         if (event != 0) {
-            *(CgsID *)((char *)&g_gameData + 0x558) = event;
+            *(CgsID *)g_gameData.m_crashEvent = event;
             g_gameData.m_58A = true;
         }
         SetWorldTrackID(&g_world, data->track);

@@ -60,13 +60,6 @@ const float krStartCountdown = 4.5f;
 #include "core/conv.h"
 #include <string.h>
 
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
-
 // Loads the tuning of a boost level into the bar. Must stay a helper for both arms of OnCrashStart.
 static __forceinline void SetBoostBarLevel(CBoostBar *b, int level)
 {
@@ -105,8 +98,8 @@ static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (RawField<float>(r, 0x1350) < 0.0f)
-            RawField<float>(r, 0x1350) = rCountdown;
+        if (r->progress.startTime < 0.0f)
+            r->progress.startTime = rCountdown;
     }
 }
 
@@ -207,10 +200,10 @@ void CModeRaceSlots::Update()
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
-            char *done = &RawField<char>(&g_raceState.racerPool[i], 0x27D9);
-            if (RawField<int>(&g_raceState.racerPool[i], 0x134C) == 3) {
+            bool *watching = &g_raceState.racerPool[i].progress.watching;
+            if (g_raceState.racerPool[i].progress.state == RACESTATE_FINISHED) {
                 flow->Notify(0x12, 0);
-                *done = 1;
+                *watching = true;
             } else {
                 allFinished = false;
             }
@@ -226,7 +219,7 @@ void CModeRaceSlots::Update()
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
                     if (g_game.input.ButtonAPressed(true, pad))
-                        RawField<int>(&g_game, 0x2E1E0) = pad;
+                        g_game.pauseRequest = pad;
                 }
             }
         }
@@ -250,7 +243,7 @@ void CModeRaceSlots::Update()
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (self->CanRestart()) {
-                if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
+                if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
                     self->m_state = 2;
             }
         }
@@ -263,7 +256,7 @@ void CModeRaceSlots::Update()
 // FUNCTION: 0x00027170
 int CB3OfflineSingleRaceLogic::GetTitleType()
 {
-    CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
+    CTaskView *owner = (CTaskView *)((CLink *)g_session)->owner;
     if (owner) {
         switch (owner->m_state) {
         case 0:
@@ -302,13 +295,13 @@ bool CModeRaceSlots::StartReplay()
 }
 
 // FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
-// Slot 18 (shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
-// resets its boost bar to level 0, or steps it down one level when both flags are set.
+// Slot 18 (shared by 0x3A9B18/0x3A9770/0x3A9D50): the racer of the crashed car (`racer` is really the car, CCarEntity) gets
+// the result, and their boost bar goes to level 0 when both flags are set, else down one level.
 void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &racer->progress.opponent->progress);
-    BarSetFull(racer->progress.opponent->progress.boostBar, false);
-    CRacer *opp = racer->progress.opponent;
+    SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
+    BarSetFull(((CCarEntity *)racer)->m_racer->progress.boostBar, false);
+    CRacer *opp = ((CCarEntity *)racer)->m_racer;
     if (opp->progress.boostBar.m_55 && opp->progress.boostBar.m_56) {
         CBoostBar *bar = &opp->progress.boostBar;
         if (!bar->m_full) {
@@ -324,7 +317,7 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
                 }
             }
         }
-        SetBoostBarLevel(&racer->progress.opponent->progress.boostBar, 0);
+        SetBoostBarLevel(&((CCarEntity *)racer)->m_racer->progress.boostBar, 0);
     } else {
         CBoostBar *bar = &opp->progress.boostBar;
         int level = bar->m_30;
@@ -337,7 +330,7 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
             bar->m_full = false;
         }
     }
-    CBoostBar *last = &racer->progress.opponent->progress.boostBar;
+    CBoostBar *last = &((CCarEntity *)racer)->m_racer->progress.boostBar;
     last->m_55 = false;
     last->m_56 = false;
 }
@@ -345,7 +338,7 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 // FUNCTION: 0x000273d0
 void CB3StageLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
-    HandleNonFatalCollision(&racer->progress.opponent->progress, arg);
+    HandleNonFatalCollision(&((CCarEntity *)racer)->m_racer->progress, arg);
 }
 
 // FUNCTION: 0x000273f0 ?OnTakedown@CModeSlots@@UAEXPAUCRacer@@0@Z
@@ -375,40 +368,38 @@ void CModeSlots::OnTakedown(CRacer *racerA, CRacer *racerB)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
-// Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
-// progress as met, 2 compares them, 3/4 and 5/6 call the score tests; for 5/6 the result also counts
-// towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the opponent's combo).
+// Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two cars as touching,
+// 2 is grinding, 3/4 trading paint and 5/6 slams; for 5/6 the result also counts
+// towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the combo of B's racer).
 bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *carB, int extra)
 {
-    CRacer *racerA = (CRacer *)carA;        // slot 25 hands the offline modes racers
-    CRacer *racerB = (CRacer *)carB;
     bool passed;
     bool bonusEligible = false;
     switch (kind) {
     case 1:
-        ScoreMarkMet(&racerA->progress.opponent->progress, racerB->progress.opponent);
-        ScoreMarkMet(&racerB->progress.opponent->progress, racerA->progress.opponent);
+        ScoreMarkMet(&carA->m_racer->progress, carB->m_racer);
+        ScoreMarkMet(&carB->m_racer->progress, carA->m_racer);
         passed = true;
         break;
     case 2:
-        passed = ConfirmGrinding(racerA->progress.opponent, racerB->progress.opponent);
+        passed = ConfirmGrinding(carA->m_racer, carB->m_racer);
         break;
     case 3:
-        passed = ConfirmTradePaint((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 0);
+        passed = ConfirmTradePaint(carA, carB, (int)extra, 0);
         break;
     case 4:
-        passed = ConfirmTradePaint((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 1);
+        passed = ConfirmTradePaint(carA, carB, (int)extra, 1);
         break;
     case 5:
-        passed = ConfirmSlam((CCarEntity *)racerA, false, (CCarEntity *)racerB, (int)extra);
-        if (racerB->progress.opponent->progress.kind == 0)
+        passed = ConfirmSlam(carA, false, carB, (int)extra);
+        if (carB->m_racer->progress.kind == 0)
             bonusEligible = true;
         else
             m_45 = false;
         break;
     case 6:
-        passed = ConfirmSlam((CCarEntity *)racerA, true, (CCarEntity *)racerB, (int)extra);
-        if (racerB->progress.opponent->progress.kind == 0)
+        passed = ConfirmSlam(carA, true, carB, (int)extra);
+        if (carB->m_racer->progress.kind == 0)
             bonusEligible = true;
         else
             m_45 = false;
@@ -420,7 +411,7 @@ bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *
     if (m_45 && bonusEligible && passed) {
         char &hitCount = reinterpret_cast<char &>(m_46);
         if (++hitCount == 2) {
-            ((CScoreCombo *)((char *)racerB->progress.opponent + 0x11F4))->Post(0x90, 0, -1, false);
+            carB->m_racer->progress.combo.Post(0x90, 0, -1, false);
             m_45 = false;
         }
     }

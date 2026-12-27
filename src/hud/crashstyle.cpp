@@ -21,6 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "hud/crashbreakerwidget.h"
+#include "vehicle/carentity.h"
 #include "core/conv.h"
 #include "core/byval.h"
 
@@ -98,12 +99,12 @@ static __forceinline int HudBreakersLeft(int slot)
 // Must stay: `grow` read through Get(), and m_counter read again at each use.
 void CB3HUDCrashStyle::Update(float dt)
 {
-    CRacer *racer = ProgressRacer(m_progress);
+    CRacer *racer = m_progress->racer;
     int slot = racer->progress.slot;
-    const CRacerSlotObject *car = g_racerSlots[slot].m_object;
+    const CLocalCarEntity *car = (const CLocalCarEntity *)g_racerSlots[slot].m_object;
     int count = HudBreakersLeft(slot);
 
-    if (count == 0 && !CarFlag4AC6(car) && CarFlag210(car)) {
+    if (count == 0 && !car->m_crashbreakerReady && car->m_crashed) {
         if (m_label) {
             CHudView *view = &m_owner->players[m_player].view;
             view->FreeSprite(m_poolId, m_label);
@@ -183,7 +184,7 @@ void CB3HUDCrashStyle::SetCount()
 {
     CONV_STACK_THIS();
     float x = m_label->size.x + m_label->pos.x + 5.0f;
-    int slot = ProgressRacer(m_progress)->progress.slot;
+    int slot = m_progress->racer->progress.slot;
     int count = HudBreakersLeft(slot);
     wchar_t *text = m_text;
     if (count < 0) {

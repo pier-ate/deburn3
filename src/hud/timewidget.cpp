@@ -29,6 +29,7 @@
 #include "audio/sfxplayer.h"
 #include "game/racers.h"
 #include "game/savegame.h"
+#include "profile/records.h"
 #include "assets/events.h"
 #include "core/maths.h"
 #include "core/textbank.h"
@@ -245,9 +246,9 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     } else {
         float best = NO_TIME;
         // The track's CgsID, read as one 64-bit value.
-        char *rec = (char *)&g_progress + FindTrackIndex(*(CgsID *)&g_raceState.f0c) * 0x230;
+        const STrackRecords *rec = &((const SRecords *)&g_progress)->tracks[FindTrackIndex(*(CgsID *)&g_raceState.f0c)];
         if (rec)
-            best = *(float *)(rec + 0x18);
+            best = *(const float *)&rec->tables[0].rows[0].value;
         float lap = r->best;
         if (lap != NO_TIME && lap != 0.0f) {
             // Rounded to hundredths, as in Update; tmp2 must stay.

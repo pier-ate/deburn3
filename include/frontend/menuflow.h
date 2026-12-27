@@ -591,7 +591,8 @@ public:
     CB3OnlineCreateAccountState  m_onlineCreateAccount;
     CB3OnlineOpenLobbyState  m_onlineOpenLobby;
     CB3ServerDisconnectState  m_serverDisconnect;
-    int            m_968;
+public:
+    int            m_968;               // +0x968 cleared by CB3FrontEnd::Reset too
 };
 
 typedef char CheckLayout_CMenuFlow_state630[offsetof(CB3MenuFlowFSM, m_onlineLoginToLobby) == 0x630 ? 1 : -1];

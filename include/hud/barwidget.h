@@ -56,12 +56,12 @@ struct CBarGauge
 {
     int         text;                   // +0x00
     CHudSprite *sprite;                 // +0x04
-    char        pad08[0x8C - 0x08];
+    unsigned short string[0x40];        // +0x08 the message shown
+    float       endTime;                // +0x88 race time at which it ends
     float       slide;                  // +0x8C
 };
 
-// A text bar entry kept by the HUD bar code (0x57FA0, this=EBX): CBarGauge's head, the text at +8, the
-// bar's y at +0x88, the slide time at +0x8C (CBarGauge::slide), the first sprite word at +0x90 and the
+// A text bar entry kept by the HUD bar code (0x57FA0, this=EBX): the gauge with the first sprite word at +0x90 and the
 // pool layer at +0x98. `text` is the text sprite (CHudSprite *) and `sprite` the root it hangs from.
 struct CBarEntry : CBarGauge
 {

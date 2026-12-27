@@ -22,55 +22,81 @@ struct CFlowLeaf
 // A node of a small tree (list link at +0x14, child list at +0x28, as SSphereNode).
 struct CFlowNode
 {
-    char       pad00[0x14];
+    float      m_sphere[4];         // +0x00 centre, radius
+    char       pad10[4];
     SListLink  m_link;              // +0x14
     char       pad1c[0x24 - 0x1C];
     int        m_numChildren;       // +0x24
     SListLink  m_children;          // +0x28
     char       pad30[4];
     CFlowLeaf *m_leaf;              // +0x34
-    float      m_0C() const { return *(const float *)(pad00 + 0x0C); }
+    char       pad38[0x40 - 0x38];
 };
 
 // The driver state reached through a car (a CKeyObj extended to +0x19BC).
 struct CFlowDriver : CKeyObj
 {
-    char        pad18CC[0x19BC - 0x18CC];
+    char        pad18CC[0x18D0 - 0x18CC];
+    int         m_slice;            // +0x18D0 CRaceProgress::slice
+    char        pad18D4[0x1920 - 0x18D4];
+    int         m_racerKind;        // +0x1920 ERacerKind (CRaceProgress::kind)
+    char        pad1924[0x19BC - 0x1924];
     signed char m_slot;             // +0x19BC
 };
 
-// A car, as far as this needs it.
+// A car, as far as this needs it. The whole one is CCarEntity (vehicle/carentity.h).
 struct CFlowCar
 {
-    char         pad00[0x218];
-    signed char  m_slot;            // +0x218
-    char         pad219[0x13F4 - 0x219];
-    CFlowDriver *m_driver;          // +0x13F4
+    char           pad00[0xB0];
+    CVec4          m_velocity;      // +0xB0
+    char           padC0[0x1CC - 0xC0];
+    float          m_boundRadius;   // +0x1CC
+    char           pad1D0[0x204 - 0x1D0];
+    const CMatrix *m_matrix;        // +0x204
+    char           pad208[0x215 - 0x208];
+    char           m_kind;          // +0x215 1..3 = racers, 4 = traffic
+    char           pad216[2];
+    signed char    m_slot;          // +0x218
+    char           pad219[0x13F4 - 0x219];
+    CFlowDriver   *m_driver;        // +0x13F4
 };
 
 // One car worth looking at: its sphere in the record's tree (0x70 bytes).
 struct CB3ChildBody
 {
-    SSphereNode node;               // +0x00
-    CFlowCar   *m_car;              // +0x40
-    char        pad44[0x69 - 0x44];
-    bool        m_keep;             // +0x69
-    char        pad6A[0x70 - 0x6A];
+    SSphereNode   node;             // +0x00
+    CFlowCar     *m_car;            // +0x40
+    CB3ChildBody *m_closestTo;      // +0x44 the entry of the car it will come closest to
+    float         m_48;             // +0x48 seconds since it was added or touched another car (probably)
+    int           m_contactStamp;   // +0x4C SFxContactRec::m_stamp of its last contact
+    float         m_closeness;      // +0x50 how close it will come to m_closestTo, 1 = they touch
+    float         m_passTime;       // +0x54 and when
+    float         m_pathAlong;      // +0x58 where it is along the flow camera's path,
+    float         m_pathDist;       // +0x5C and how far from it
+    float         m_score;          // +0x60 how interesting it is (FlowEntryScore)
+    int           m_index;          // +0x64 in CB3CrashAnalyser::m_entries
+    bool          m_touched;        // +0x68 it touched another car
+    bool          m_dead;           // +0x69 the car is gone, and the entry free
+    bool          m_awarded;        // +0x6A
+    char          pad6B[0x70 - 0x6B];
 };
 
 // The cars worth looking at.
 struct CB3CrashAnalyser : CSphereTree
 {
-    char        pad44[0x2E0 - sizeof(CSphereTree)];
+    char        pad44[0x60 - sizeof(CSphereTree)];
+    CFlowNode   m_treeNodes[10];    // +0x60 the tree's nodes (CSphereTree::m_nodes)
     CB3ChildBody  m_entries[30];      // +0x2E0
-    char        pad1000[4];
+    CFlowCar   *m_owner;            // +0x1000 the car the crash belongs to
     int         m_cur;              // +0x1004 current entry
-    char        pad1008[0x1030 - 0x1008];
+    float       m_weights[10];      // +0x1008 the weight of each tree node (CFlowLeaf::m_weightSum)
     int         m_numEntries;       // +0x1030
     int         m_nextEntry;             // +0x1034
-    char        pad1038[4];
+    int         m_1038;             // +0x1038 0 at the start; below 3 the crash camera may come closer. Where it changes is not known.
     int         m_slot;             // +0x103C
-    char        pad1040[0x1049 - 0x1040];
+    float       m_sinceAward;       // +0x1040 seconds since a car of the flow camera's path was counted
+    int         m_ownerSlice;       // +0x1044 CRaceProgress::slice of the owner at the start
+    bool        m_racerClose;       // +0x1048 a racer is close behind the owner
     bool        m_active;             // +0x1049
     char        pad104A[0x1050 - 0x104A];
 
@@ -89,10 +115,27 @@ struct CB3CrashAnalyser : CSphereTree
 };
 
 struct CB3CrashCameraDirector;
-// A shot: a camera pose and lens to be tried, built on the stack by UpdateReplay (the size is probably right, not certain).
+// A shot: a camera pose and lens to be tried, built on the stack by UpdateReplay. The same object as CCamRig (camera/camerarig.h).
 struct __declspec(align(16)) CB3ClusterRig
 {
-    char data[0xE0];
+    CMatrix       m_look;           // +0x00 the frame of the car, row 3 its place
+    CMatrix       m_mat;            // +0x40 the camera (rows: right, up, at, pos)
+    int           m_80;             // +0x80
+    CB3ChildBody *m_owner;          // +0x84 the entry of the car
+    char          pad88[0x90 - 0x88];
+    CVec4         m_carPos;         // +0x90 w = the camera's distance from it
+    CVec4         m_offset;         // +0xA0 the camera's place in the car's frame
+    float         m_angle;          // +0xB0 round the car, degrees
+    float         m_height;         // +0xB4 above the car
+    float         m_fov;            // +0xB8 degrees
+    float         m_aimDistance;    // +0xBC of the point looked at
+    float         m_aimAngle;       // +0xC0 the same, degrees
+    int           m_stream;         // +0xC4 index of the world stream and of the crash record
+    int           m_aim;            // +0xC8 what the camera looks at (2 = chases the car)
+    int           m_mode;           // +0xCC how the camera moves with the car
+    bool          m_onKeyLine;      // +0xD0 the height comes from the road's key line instead of the ground
+    char          padD1[0xE0 - 0xD1];
+
     void Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
     void Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8)
     // 0x1664E0 (this=EAX, part on the stack, ret 4): final shot setup of the chosen
@@ -103,6 +146,19 @@ struct __declspec(align(16)) CB3ClusterRig
 // must return it.
 void *FlowSnapCopy(void *dst, const CB3ClusterRig *src);
 
+// The camera that shows a shot, as the crash camera uses it: CB3BehaviourCluster (camera/camerarig.h). CB3PlayerCameraManager has two.
+struct SClusterCamera
+{
+    char          pad00[0x10];
+    CB3ClusterRig m_rig;            // +0x10
+    CB3ClusterRig m_goal;           // +0xF0 where the rig glides to
+    CVec4         m_glideVelocity;  // +0x1D0
+    bool          m_moved;          // +0x1E0 the camera had to be moved out of the scenery
+    bool          m_hasGoal;        // +0x1E1
+};
+typedef char CheckSize_SClusterCamera[sizeof(SClusterCamera) == 0x1F0 && sizeof(CB3ClusterRig) == 0xE0 ? 1 : -1];
+typedef char CheckSize_CB3CrashAnalyser[sizeof(CB3CrashAnalyser) == 0x1050 && sizeof(CB3ChildBody) == 0x70 ? 1 : -1];
+
 // The crash camera.
 struct CB3CrashCameraDirector
 {
@@ -110,8 +166,8 @@ struct CB3CrashCameraDirector
     unsigned     m_magicB;          // +0x04
     CB3CrashAnalyser *m_record;          // +0x08
     CB3PlayerCameraManager *m_flow;            // +0x0C
-    void        *m_540;             // +0x10
-    void        *m_context;         // +0x14
+    SClusterCamera *m_camera;       // +0x10 CB3PlayerCameraManager::m_crashCamera
+    struct SFlowPose *m_context;    // +0x14 CB3PlayerCameraManager::m_pose
     float        m_elapsed;              // +0x18 elapsed
     float        m_timeLeft;              // +0x1C
     int          m_numShots;              // +0x20
@@ -120,7 +176,7 @@ struct CB3CrashCameraDirector
     int          m_shotState;              // +0x2C
     bool         m_insideVehicle;              // +0x30
     bool         m_replay;              // +0x31
-    char         pad32;
+    bool         m_raised;          // +0x32 the camera has been raised because the road ahead has a type-5 node (UpdateCrash)
     bool         m_active;              // +0x33
 
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)

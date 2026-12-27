@@ -32,10 +32,9 @@
 // CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// CRacer +0x64 (include/game/racers.h).
 inline float RacerSpeed(const CRacer *r)
 {
-    return *(const float *)((const char *)r + 0x64);
+    return r->speed;
 }
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateReplay

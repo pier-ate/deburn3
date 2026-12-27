@@ -34,6 +34,9 @@ public:
     // __int64 would make the class 8-aligned and pad the vptr to 8 bytes, moving every field.
     CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
 
+    // +0x08: the track, the cars and the files of the race (track/series.h). Not a member for the same reason.
+    __forceinline struct CLinkSetup *Setup() { return (struct CLinkSetup *)(pad004 + 8 - 4); }
+
     char       pad004[0x1B8 - 4];
     CB3StageLogic *mode;                    // +0x1B8
     CTask     *owner;                   // +0x1BC (e.g. CB3Game::sub, C_vt_003A962C)
@@ -53,6 +56,9 @@ struct CSeriesView
     char        pad[0xC];               // vptr, m_04, m_info
     CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_0c
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
+    char        pad14[0x50 - 0x14];
+    int         totalPoints;            // +0x50 (0x4D5260) burnout points of the player in all its races
+    int         totalTakedowns;         // +0x54 (0x4D5264)
 };
 
 struct CB3Game

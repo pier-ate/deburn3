@@ -190,14 +190,14 @@ void CB3TurnBasedCrashChallenge::LoadRace()
     strcat(setup->path, g_gameDataFile);
     if (g_tourPairs) {
         unsigned char k = m_race * 2;
-        setup->raceId[0] = g_tourRaceIds[k];
-        setup->raceArg[0] = g_tourRaceArgs[k];
+        setup->cars[0] = g_tourRaceIds[k];
+        setup->colours[0] = g_tourRaceArgs[k];
         k++;
-        setup->raceId[1] = g_tourRaceIds[k];
-        setup->raceArg[1] = g_tourRaceArgs[k];
+        setup->cars[1] = g_tourRaceIds[k];
+        setup->colours[1] = g_tourRaceArgs[k];
     } else {
-        setup->raceId[0] = g_tourRaceIds[m_race];
-        setup->raceArg[0] = g_tourRaceArgs[m_race];
+        setup->cars[0] = g_tourRaceIds[m_race];
+        setup->colours[0] = g_tourRaceArgs[m_race];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;

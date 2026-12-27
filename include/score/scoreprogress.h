@@ -7,22 +7,6 @@
 
 struct CSlotCar;
 
-// Per-racer value tracker at progress+0x598 (and +0x358 ...): the latest value, the one before,
-// and which of `count` ascending thresholds the value has reached. `owner` is the progress object.
-struct CThresholdTracker
-{
-    float          value;               // +0x00
-    float          stamp;               // +0x04 owner->time when the value was recorded
-    float          prevValue;           // +0x08
-    const float   *thresholds;          // +0x0C
-    char           f10;                 // +0x10
-    signed char    level;               // +0x11 highest threshold reached
-    signed char    prevLevel;           // +0x12
-    signed char    count;               // +0x13
-    int            f14;                 // +0x14
-    CRaceProgress *owner;               // +0x18
-};
-
 // 0x00192D20 (tracker=EAX, v=XMM0)
 CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v);
 
@@ -51,21 +35,5 @@ static __forceinline SMeetFlag MeetFlag(bool v) { SMeetFlag m = { v }; return m;
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg arg, SMeetFlag flag);
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);
-
-// 0x00198250 (this=EDI, ret 8): the block at racer+0x16D0 (race-end record) of a racer; swaps it
-// with the one of the other local racer when the session links replays.
-struct CRacerEndBlock
-{
-    int  f00, f04, finishReason;                 // +0x00
-    char pad0C[0x84 - 0x0C];
-    int  crashDamage;                           // +0x84
-    int  pad88;
-    int  crashMultiplier, cashBonus;                      // +0x8C
-    unsigned char crashPickups;                  // +0x94
-    bool scoreStolen;                           // +0x95
-    short pad96;
-    int  crashTotal;                           // +0x98
-    bool SwapStolenScores(bool force, CRacer *racer);
-};
 
 #endif

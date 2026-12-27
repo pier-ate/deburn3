@@ -186,18 +186,18 @@ int g_statShift, g_statBits;
 void CRaceStats::Record(const CRaceEvent *event, bool flag)
 {
     g_statBits <<= g_statShift;         // ECX busy at entry (shift count): event=EDX, flag=BL
-    if (event->racer != g_raceState.racerPool)
+    if (event->progress.takenDownBy != g_raceState.racerPool)
         return;
     if (flag)
         counts[10]++;
     else
         counts[9]++;
-    if (((const char *)event)[0x13D9] && *(int *)((const char *)event + 0x13E0)) {
+    if (event->progress.lastHit.m_byTraffic && event->progress.lastHit.m_hitter) {
         counts[8]++;
         if (!flag)
             counts[1]++;
     }
-    if (((const char *)event)[0x13D8] && !flag)
+    if (event->progress.lastHit.m_byRacer && !flag)
         counts[5]++;
     if (g_statFlagA)
         counts[7]++;

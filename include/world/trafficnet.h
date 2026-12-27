@@ -42,7 +42,9 @@ public:
     char            m_pad117E4[0x127D0 - 0x117E4];
     unsigned char   m_drivers[254][0x180];  // +0x127D0 CB3TrafficVehicle records (g_trafficDrivers; typed through the casts in Init)
     unsigned char   m_cars[254][0x50];      // +0x2A4D0 CTrafficCar records (g_trafficCars)
-    char            m_pad2F430[0x34454 - 0x2F430];
+    char            m_pad2F430[0x343F0 - 0x2F430];
+    struct SCarPartModel *m_models[24];     // +0x343F0 the loaded car models (physics/cardamage.h), by CB3TrafficVehicle::m_modelIndex
+    char            m_pad34450[0x34454 - 0x34450];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
     unsigned char   m_racerFlag[6][254];    // +0x35C24
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
