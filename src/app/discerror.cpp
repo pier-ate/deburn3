@@ -37,6 +37,7 @@
 #include "audio/musicplayerdata.h"
 #include "core/loadqueue.h"
 #include "core/vec4.h"
+#include "cg1/viewcamera.h"
 
 // The file's own constants, in the game's order: the two lines of the message in each language.
 extern const char kDiscErrorEnglish1[] = "There is a problem with the disc you are using.";                  // 0x00384B48
@@ -126,7 +127,7 @@ void ShowDiscError(int drive, int arg)
         if (g_2dBatchCount > 0)
             Flush2D();
         HudEndBatch();
-        RwObjectRelease(*(int *)((char *)g_graphicsManager.m_currentView + 0x58));
+        RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_currentView = 0;
         g_graphicsManager.m_currentView2 = 0;
         g_graphicsManager.m_feClearedFlag = false;
@@ -161,8 +162,7 @@ struct CDefaultDvdDevice : public CDvdDevice
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
 bool WaitDiscReady(CB3Game *race)
 {
-    char *p = (char *)race;
-    int &state = *(int *)(p + 0x2E1F8);
+    int &state = race->bootState;
     switch (state) {
     case 1:
     case 0x18: {
@@ -172,7 +172,7 @@ bool WaitDiscReady(CB3Game *race)
         state = 2;
     }
     case 2:
-        *(CDvdDevice **)(p + 0x7BFC) = &g_dvdDevice;
+        IN_OBJECT(*race, 0x7bfc, CDvdDevice **) = &g_dvdDevice;         // g_fileDevice
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
         g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscError;
         g_dvdDevice.m_errorUser = 0;
@@ -189,7 +189,7 @@ bool WaitDiscReady(CB3Game *race)
         g_57BB38 = 0;
         XVoiceFunc_2423E0(*(int *)(g_411DC0 + 0x88), 0x12, 0x1A);
     }
-    *(int *)(p + 0x2E1E8) = 0x17;
+    race->loadStep = 0x17;
     return true;
 }
 

@@ -84,7 +84,11 @@ public:
     char        _pad4A8[0x4F0 - 0x4A8];
     int         m_texAnimPhase;                 // +0x4F0 0..16
     int         m_texAnimTick;                  // +0x4F4
-    char        _pad4F8[0x580 - 0x4F8];
+    int         m_blurSourceWidth;              // +0x4F8 640 (the blur passes draw into half of this)
+    int         m_blurSourceHeight;             // +0x4FC 480
+    // The view block: matrices and constants of the view being drawn (UpdateViewBlock 0x40660).
+    float       m_viewMatrix[16];               // +0x500 world to view
+    float       m_projMatrix[16];               // +0x540
     float       m_shadowMatrix[16];             // +0x580
     float       m_shadowConst[4];               // +0x5C0
     char        _pad5D0[0x600 - 0x5D0];
@@ -100,7 +104,13 @@ public:
     D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
     int         m_renderTargetCount;            // +0x88C
     char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
-    char        _pad8F0[0x9A8 - 0x8F0];
+    char        _pad8F0[0x990 - 0x8F0];
+    int         m_viewX;                        // +0x990 the rectangle of the view being drawn
+    int         m_viewY;                        // +0x994
+    int         m_viewWidth;                    // +0x998
+    int         m_viewHeight;                   // +0x99C
+    float       m_viewWindowX;                  // +0x9A0 the RenderWare camera's view window (tangent of half the angle)
+    float       m_viewWindowY;                  // +0x9A4
     int         m_9a8;                          // +0x9A8 640 (0x3D690)
     int         m_9ac;                          // +0x9AC 448
     int         m_safeAreaLeft;                 // +0x9B0

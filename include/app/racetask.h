@@ -82,7 +82,8 @@ public:
     virtual int  GetLapCount();                         // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
     virtual void StartReplay();                               // 0x0001AF20
 
-    char  pad1c4[0x1CC - 0x1C4];
+    char  pad1c4[4];
+    int   m_1c8;                                        // +0x1C8 cleared by Start
     int   m_lapCount;                                   // +0x1CC
     int   step;                                         // +0x1D0 start-up step (1..0x19)
 };

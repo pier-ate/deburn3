@@ -36,6 +36,8 @@
 #include "cg1/viewcamera.h"
 #include "rw/rwcore.h"
 #include "physics/partfx.h"
+#include "physics/cardamage.h"
+#include "cg1/packedtexture.h"
 #include "traffic/carview.h"
 #include "gamemodes/memorytable.h"
 
@@ -252,25 +254,25 @@ void CCarViewer::Reset()
 // The task's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
 struct SBootState
 {
-    char  m_pad000[0x220];
+    char  m_pad000[0x1E0];
+    float m_viewFov, m_view14;          // +0x1E0 m_sub as the view camera's CViewTarget
+    char  m_pad1e8[8];
+    CQuat m_viewRotation;               // +0x1F0
+    CVec4 m_viewPosition;               // +0x200
+    char  m_pad210[0x10];
     float m_cameraPitch, m_cameraYaw, m_wheelSpin, m_cameraDistance;
-    bool  m_debrisAButton, m_debrisBButton, m_232, m_paintButton, m_234;
+    bool  m_debrisAButton, m_debrisBButton, m_colourButton, m_payloadButton, m_234;     // the button is held
     char  m_pad235[3];
-    int   m_paint, m_needsSetup;
+    int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
     float m_debrisStrength;
     int   m_step;                       // +0x244
     int   m_248;
-    bool  m_24c, m_24d;
+    bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
     char  m_pad24e[2];
     float m_partsOpen;                       // +0x250 fade level 0..1
     int   m_partsState;                  // +0x254 0 off, 1 fading in, 2 on, 3 fading out
     char  m_pad258[8];
-    float m_260, m_264, m_268;
-    char  m_pad26c[4];
-    float m_270, m_274, m_278;
-    char  m_pad27c[4];
-    float m_280, m_284, m_288;
-    char  m_pad28c[4];
+    float m_hingeAxes[3][4];            // +0x260 x, y and z axis, by SCarPartModel::partKind
     float m_290;
     int   m_294;
     char  m_pad298[0x320 - 0x298];
@@ -297,33 +299,33 @@ bool CCarViewer::Start()
         }
         d->m_wheelSpin = krBootStartTurn;
         d->m_cameraDistance = krBootStartHeight;
-        d->m_paint = 0;
+        d->m_payload = 0;
         d->m_needsSetup = 1;
         d->m_debrisStrength = 1.0f;
         d->m_248 = 2;
-        d->m_260 = 1.0f;
-        d->m_264 = 0.0f;
-        d->m_268 = 0.0f;
-        d->m_270 = 0.0f;
-        d->m_274 = 1.0f;
-        d->m_278 = 0.0f;
-        d->m_280 = 0.0f;
-        d->m_284 = 0.0f;
-        d->m_288 = 1.0f;
+        d->m_hingeAxes[0][0] = 1.0f;
+        d->m_hingeAxes[0][1] = 0.0f;
+        d->m_hingeAxes[0][2] = 0.0f;
+        d->m_hingeAxes[1][0] = 0.0f;
+        d->m_hingeAxes[1][1] = 1.0f;
+        d->m_hingeAxes[1][2] = 0.0f;
+        d->m_hingeAxes[2][0] = 0.0f;
+        d->m_hingeAxes[2][1] = 0.0f;
+        d->m_hingeAxes[2][2] = 1.0f;
         d->m_partsState = 0;
         d->m_partsOpen = 0.0f;
         d->m_294 = 0;
         d->m_290 = 0.0f;
-        d->m_24d = false;
-        d->m_24c = false;
+        d->m_showOverlay = false;
+        d->m_overlayButton = false;
         d->m_234 = false;
         } else return false;
     case 2:
         ((CTaskLink *)this)->CTaskLink::Start();
         d->m_debrisAButton = false;
         d->m_debrisBButton = false;
-        d->m_232 = false;
-        d->m_paintButton = false;
+        d->m_colourButton = false;
+        d->m_payloadButton = false;
         d->m_234 = false;
         for (int i = 0; i < 6; i++)
             d->m_partAngle[i] = 0.0f;
@@ -334,32 +336,13 @@ bool CCarViewer::Start()
     return false;
 }
 
-// The parts of the racer that UpdateMovingParts uses: the car's model with an angle per moving part, and the angles in use.
-struct SBootFadeSrc
-{
-    char        m_pad000[0xC];
-    signed char m_count;                // +0x0C
-    char        m_pad00d[0xAFC - 0xD];
-    float       m_levels[1];            // +0xAFC
-};
-struct SBootFadeA
-{
-    char          m_pad000[0x40];
-    SBootFadeSrc *m_src;                // +0x40
-};
-struct SBootFadeB
-{
-    char  m_pad000[0xF60];
-    float m_out[1];                     // +0xF60
-};
-
 // FUNCTION: 0x00012930
 // The pad's input 0 swings all moving parts of the car (probably doors, bonnet and boot) out within half a
 // second, or back in. Not a fade of the screen: Update turns the parts by these angles.
-void CCarViewer::UpdateMovingParts(SBootFadeA *a, SBootFadeB *b)
+void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
 {
     SBootState *d = (SBootState *)this;
-    SBootFadeSrc *src = a->m_src;
+    SCarPartModel *model = car->model;
     if (OnlinePadAxis0Active()) {
         switch (d->m_partsState) {
         case 0:
@@ -388,15 +371,12 @@ void CCarViewer::UpdateMovingParts(SBootFadeA *a, SBootFadeB *b)
         }
         break;
     }
-    for (int i = 0; i < src->m_count; i++)
-        b->m_out[i] = src->m_levels[i] * d->m_partsOpen;
+    for (int i = 0; i < model->numParts; i++)
+        damage->hingeAngle[i] = model->partWeight[i] * d->m_partsOpen;
 }
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
-static inline CVec4 &BtVecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
-static inline float &BtFloatAt(void *base, int off) { return *(float *)((char *)base + off); }
-static inline CMatrix &BtMatAt(void *base, int off) { return *(CMatrix *)((char *)base + off); }
 static inline CVec4 BtSplat(float f)
 {
     float t = f;
@@ -416,19 +396,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
 
-// What Update reaches through the task's two link objects (+0x1B8 / +0x1BC): slot 2 / slot 4 of their vtables.
-struct SBootModeView
-{
-    virtual void V0() = 0; virtual void V1() = 0;
-    virtual void Update() = 0;
-};
-struct SBootOwnerView
-{
-    virtual void V0() = 0; virtual void V1() = 0; virtual void V2() = 0; virtual void V3() = 0;
-    virtual void Stop() = 0;
-};
-
-// The input bits Update copies into the first racer (racer+0x68).
+// The lights of the first racer's car (SCarDefinition::lights at racer+0x68), which Update switches by the pad.
 struct SBootPadBits
 {
     char          pad00[0x68];
@@ -438,38 +406,35 @@ struct SBootPadBits
 // FUNCTION: 0x00012ac0 ?Update@CCarViewer@@UAEXXZ
 // One frame of the car viewer. The pad turns the camera round the first racer's car (24, 25), zooms (27) and spins its
 // wheels (23); 14 shows the drawing of the car's body, 1 and 15 send a debris piece at the car from the camera's side and from
-// above (probably to see it take damage), 26 and 12 choose other parts and probably another paint, six more switch bits of the racer. 13 goes to the
-// front end. `matrix` is racer + 0x10, `body` racer + 0x90.
-// Must stay: one `pos` for both pieces, `matrix` set before `body`, `orient` as a copy, the loop that clears the six flags.
-#define BtFloatAt(base, off) (*(float *)((char *)(base) + (off)))
-#define BtVecAt(base, off) (*(CVec4 *)((char *)(base) + (off)))
-#define BtMatAt(base, off) (*(CMatrix *)((char *)(base) + (off)))
+// above (probably to see it take damage), 26 and 12 choose another load of a lorry and another colour, six more switch the car's lights. 13 goes to the
+// front end.
+// Must stay: one `pos` for both pieces, `car` set before `damage`, `orient` as a copy, the loop that clears the six flags.
 void CCarViewer::Update()
 {
     CVec4 pos;                          // the spawn point of both blocks (one variable, `dir` is one per block)
     SBootState *d = (SBootState *)this;
     if (mode)
-        ((SBootModeView *)mode)->Update();
+        mode->Update();
     if (owner)
-        ((SBootOwnerView *)owner)->Stop();
-    char *matrix = (char *)g_raceState.racers[0] + 0x10;
-    char *list = *(char **)(*(char **)(matrix + 0x40) + 0x16c0);
-    char *body = (char *)g_raceState.racers[0] + 0x90;
+        owner->Update();
+    SCarDefinition *car = (SCarDefinition *)g_raceState.racers[0]->matrix;
+    SCarPayload *list = car->model->payloads;
+    SCarDamage *damage = (SCarDamage *)((char *)g_raceState.racers[0] + 0x90);
     if (list)
-        *(char **)(body + 0x1024) = list + d->m_paint * 12;
-    char *model = *(char **)(matrix + 0x40);
+        damage->payload = &list[d->m_payload];
+    SCarPartModel *model = car->model;
     if (d->m_needsSetup) {
-        d->m_cameraDistance = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * krBootLengthScale;
+        d->m_cameraDistance = (model->anchorA.z - model->anchorB.z) * krBootLengthScale;
         CChildGroup *sub = &m_sub;
         if (m_sub.Activate()) {
-            BtFloatAt(this, 0x1e0) = krBootStartSpin;
-            BtFloatAt(this, 0x1e4) = 0.0f;
+            d->m_viewFov = krBootStartSpin;
+            d->m_view14 = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)sub;
             sub->m_40 = (int)&g_viewCamera;
         }
         d->m_needsSetup = 0;
     }
-    ((CPartDyn *)(body + 0x300))->Update();
+    ((CPartDyn *)&damage->fx)->Update();
     d->m_cameraYaw += OnlinePadClamped24() * krBootTurnRate;
     d->m_cameraPitch += OnlinePadClamped25() * krBootTurnRate;
     float v = ActiveOnlinePad()->Value(27);
@@ -477,17 +442,17 @@ void CCarViewer::Update()
     d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinHeight, krBootMaxHeight);
     d->m_wheelSpin = ActiveOnlinePad()->Value(23) * krBootSpinRate;
     if (OnlinePadAxis14Latch((char *)this))
-        d->m_24d = !d->m_24d;
+        d->m_showOverlay = !d->m_showOverlay;
     if (OnlinePadAxis1Latch((char *)this)) {
         CVec4 right;
-        right.v = QuatRight(BtVecAt(this, 0x1f0)).v;
+        right.v = QuatRight(d->m_viewRotation).v;
         CVec4 dir;
         pos = right * 3.0f;
         dir = right * -1.5f;
         dir.y = -0.5f;
         dir.Normalise();
-        ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
-                         (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
+        ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
+                         (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
                          d->m_debrisStrength * 30000.0f, 0);
         d->m_debrisAButton = true;
         if (d->m_debrisStrength == 1.0f)
@@ -495,34 +460,34 @@ void CCarViewer::Update()
     }
     if (OnlinePadAxis15Latch((char *)this)) {
         CVec4 up;
-        up.v = QuatUp(BtVecAt(this, 0x1f0)).v;
+        up.v = QuatUp(d->m_viewRotation).v;
         CVec4 dir;
         pos = up * 2.0f;
         dir = up * -1.0f;
-        ImpactVehicleDeform((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
-                         (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
+        ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
+                         (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
                          d->m_debrisStrength * 10000.0f, 0);
         d->m_debrisBButton = true;
         if (d->m_debrisStrength == 1.0f)
             d->m_debrisStrength = 0.333f;
     }
-    if (*(char **)(*(char **)(matrix + 0x40) + 0x16c0)) {
+    if (car->model->payloads) {
         float sel = ActiveOnlinePad()->Value(26);
         if (sel > krBootAxisLimit) {
-            if (!d->m_paintButton) {
-                d->m_paint = Min(d->m_paint + 1, *(signed char *)(*(char **)(matrix + 0x40) + 0x16c8) - 1);
-                d->m_paintButton = true;
+            if (!d->m_payloadButton) {
+                d->m_payload = Min(d->m_payload + 1, car->model->numPayloads - 1);
+                d->m_payloadButton = true;
             }
         } else if (-0.5f > OnlinePadValue26()) {
-            if (!d->m_paintButton) {
-                d->m_paint = Max(d->m_paint - 1, 0);
-                d->m_paintButton = true;
+            if (!d->m_payloadButton) {
+                d->m_payload = Max(d->m_payload - 1, 0);
+                d->m_payloadButton = true;
             }
         } else {
-            d->m_paintButton = false;
+            d->m_payloadButton = false;
         }
     }
-    UpdateMovingParts((SBootFadeA *)matrix, (SBootFadeB *)body);
+    UpdateMovingParts(car, damage);
     if (OnlinePadAxis19Active())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 1;
     else
@@ -548,8 +513,8 @@ void CCarViewer::Update()
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
     {
-        CMatrix *wheel = (CMatrix *)body;
-        for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
+        CMatrix *wheel = damage->body;
+        for (int i = 0; i < car->model->numWheels; i++) {
             float ang = (i & 1) ? d->m_wheelSpin : -d->m_wheelSpin;
             CMatrix rot;
             rot = CMatrix::Rotation(wheel[i].row[0], ang);
@@ -558,7 +523,7 @@ void CCarViewer::Update()
             CMatrix turned = wheel[i] * rot;
             wheel[i] = turned;
             wheel[i].row[3] = keep;
-            *(float *)(body + 0x4e8 + i * 4) = d->m_wheelSpin * krBootWheelRate;
+            damage->wheelSpinRate[i] = d->m_wheelSpin * krBootWheelRate;
         }
     }
     {
@@ -569,39 +534,39 @@ void CCarViewer::Update()
         CMatrix both = rot * rotY;
         CMatrix orient;
         orient = both;
-        orient.GetQuat(BtVecAt(this, 0x1f0));
-        BtVecAt(this, 0x200) = both.row[2] * -d->m_cameraDistance;
+        orient.GetQuat(d->m_viewRotation);
+        d->m_viewPosition = both.row[2] * -d->m_cameraDistance;
     }
     m_sub.Notify(g_frameTime);
     {
-        CMatrix *part = (CMatrix *)(body + 0x180);
-        for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
-            int idx = *(unsigned char *)(model + 0xadc + j);
+        CMatrix *part = damage->partBase;
+        for (int j = 0; j < car->model->numParts; j++) {
+            int idx = model->partKind[j];
             CVec4 axis;
-            axis.v = BtVecAt(this, (idx + 0x26) * 16).v;
+            axis.v = ((CVec4 *)d->m_hingeAxes[idx])->v;
             CVec4 keep;
             keep.v = part[j].row[3].v;
             CMatrix rot;
-            rot = CMatrix::Rotation(axis, d->m_partAngle[j] - ((float *)(body + 0xf60))[j]);
+            rot = CMatrix::Rotation(axis, d->m_partAngle[j] - damage->hingeAngle[j]);
             part[j] *= rot;
             part[j].row[3] = keep;
-            d->m_partAngle[j] = ((float *)(body + 0xf60))[j];
+            d->m_partAngle[j] = damage->hingeAngle[j];
         }
     }
     if (OnlinePadAxis12Latch((char *)this)) {
-        char *mdl = *(char **)(matrix + 0x40);
-        if (*(char **)(mdl + 0x60)) {
-            matrix[0x59]++;
-            matrix[0x59] = (signed char)matrix[0x59] % *(unsigned char *)(*(char **)(mdl + 0x60) + 0x69);
+        SCarPartModel *mdl = car->model;
+        if (mdl->colourTexture) {
+            car->colour++;
+            car->colour = car->colour % mdl->colourTexture->m_numSurfaces;
         }
     }
     float stick = ActiveOnlinePad()->Value(13);
     if (!(Abs(stick) < 0.3f)) {
         if (d->m_248 != 2) {
-            char *r = (char *)g_raceState.racers[0] + 0x90;
-            r[0x101b] = 0;
-            for (int k = 0; k < 6; k++)     // the part flags (SCarDamage::partFlags)
-                r[0x101c + k] = 0;
+            SCarDamage *r = (SCarDamage *)((char *)g_raceState.racers[0] + 0x90);
+            r->deformed = 0;
+            for (int k = 0; k < 6; k++)
+                r->partFlags[k] = 0;
         }
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;
@@ -609,9 +574,6 @@ void CCarViewer::Update()
         }
     }
 }
-#undef BtFloatAt
-#undef BtVecAt
-#undef BtMatAt
 
 // A corner of a debug line. The empty constructor must stay: the game calls it for each of Render's 120 vertices.
 struct SBtVertex
@@ -640,24 +602,23 @@ void CCarViewer::Render()
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     BtBeginFrame();
-    char *racer = (char *)g_raceState.racers[0];
-    CMatrix *matrix = (CMatrix *)(racer + 0x10);
-    void *owner = racer + 0x90;
-    void *model = *(void **)((char *)matrix + 0x40);
-    if (*((char *)this + 0x24d)) {
+    CRacer *racer = g_raceState.racers[0];
+    SCarDefinition *car = (SCarDefinition *)racer->matrix;
+    SCarDamage *damage = (SCarDamage *)((char *)racer + 0x90);
+    SCarPartModel *model = car->model;
+    if (((SBootState *)this)->m_showOverlay) {
         g_graphicsManager.m_currentView = &g_viewCamera;
         g_graphicsManager.m_currentView2 = &g_boostEffectView;
         RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera);
-        char *gm = (char *)&g_graphicsManager;
-        *(float *)(gm + 0x9a0) = *(float *)((char *)g_graphicsManager.m_currentView->m_camera + 0x68);
-        *(float *)(gm + 0x9a4) = *(float *)((char *)g_graphicsManager.m_currentView->m_camera + 0x6c);
-        *(int *)(gm + 0x990) = 0;
-        *(int *)(gm + 0x994) = 0;
-        *(int *)(gm + 0x998) = *(int *)((char *)g_graphicsManager.m_currentView + 0x78);
-        *(int *)(gm + 0x99c) = *(int *)((char *)g_graphicsManager.m_currentView + 0x7c);
-        UpdateViewBlock(&g_graphicsManager, gm + 0x500);
-        if (*(int *)((char *)this + 0x248) == 2) {
-            ((CPhysicsBody *)owner)->DrawOverlay((CPhysicsDebug *)((char *)owner + 0x300), matrix);
+        g_graphicsManager.m_viewWindowX = g_graphicsManager.m_currentView->m_camera->viewWindow[0];
+        g_graphicsManager.m_viewWindowY = g_graphicsManager.m_currentView->m_camera->viewWindow[1];
+        g_graphicsManager.m_viewX = 0;
+        g_graphicsManager.m_viewY = 0;
+        g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
+        g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
+        UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
+        if (((SBootState *)this)->m_248 == 2) {
+            ((CPhysicsBody *)damage)->DrawOverlay((CPhysicsDebug *)&damage->fx, &car->m);
         } else {
             SBtVertex verts[120];
             CDebugArrow *arrows = (CDebugArrow *)verts;
@@ -668,12 +629,12 @@ void CCarViewer::Render()
             int n = 0;                              // counts through both loops
             {
                 for (int i = 0; i < 8; i++) {
-                    tail.v = BtVecAt(owner, 0x730 + i * 0x40).v;
-                    float length = BtFloatAt(model, 0xa70 + i * 4);
-                    // side row (+0x700) and axis row (+0x720) are read in place at each use
-                    head.v = _mm_add_ps(tail.v, _mm_mul_ps(BtVecAt(owner, 0x720 + i * 0x40).v, _mm_load1_ps(&length)));
-                    barb1 = Vec4Add(head, Vec4Sub(BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
-                    barb2 = Vec4Add(head, Vec4Sub(-BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
+                    tail.v = damage->partInput[i].row[3].v;
+                    float length = model->partScale[i];
+                    // side row (0) and axis row (2) are read in place at each use
+                    head.v = _mm_add_ps(tail.v, _mm_mul_ps(damage->partInput[i].row[2].v, _mm_load1_ps(&length)));
+                    barb1 = Vec4Add(head, Vec4Sub(damage->partInput[i].row[0], damage->partInput[i].row[2]) * 0.2f * 0.3f);
+                    barb2 = Vec4Add(head, Vec4Sub(-damage->partInput[i].row[0], damage->partInput[i].row[2]) * 0.2f * 0.3f);
                     arrows[n].Set(red, tail, head, barb1, barb2);
                     n++;
                 }
@@ -682,11 +643,11 @@ void CCarViewer::Render()
                 for (int i = 0; i < 6; i++) {
                     for (int k = 0; k < 2; k++) {
                         int j = i * 2 + k;
-                        CMatrix product = BtMatAt(owner, 0xc00 + j * 0x40) * BtMatAt(owner, 0x180 + i * 0x40);
+                        CMatrix product = damage->partPairB[j] * damage->partBase[i];
                         CMatrix wheel;
                         wheel = product;
                         tail = wheel.row[3];
-                        float length = BtFloatAt(model, 0xa90 + j * 4);
+                        float length = *(float *)&model->m_a90[j];
                         const CVec4 &axis = wheel.row[2];
                         CVec4 reach;
                         reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);

@@ -6,8 +6,8 @@
 
 #include "app/racetask.h"
 
-struct SBootFadeA;
-struct SBootFadeB;
+struct SCarDefinition;                  // physics/cardamage.h
+struct SCarDamage;
 
 #include "cg1/childgroup.h"
 
@@ -21,7 +21,7 @@ public:
     virtual void Render();
     virtual void Stop();                // 0x00013AD0
 
-    void UpdateMovingParts(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
+    void UpdateMovingParts(SCarDefinition *car, SCarDamage *damage);    // 0x00012930 (this=ESI, car=EAX, damage on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
     CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera

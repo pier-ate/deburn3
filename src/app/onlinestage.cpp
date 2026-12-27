@@ -116,7 +116,7 @@ bool CB3OnlineStage::Start()
         step = 2;
     }
     case 2:
-        *(int *)((char *)this + 0x1C8) = 0;
+        m_1c8 = 0;
         step = 3;
     case 3:
         step = 4;

@@ -43,6 +43,21 @@ struct SCarPartAnchor
     char  pad20[0x20];
 };
 
+// What a lorry carries: `count` loose bodies (0x125AC0 drops them, 0x1069C0 binds one to its record).
+struct SCarPayloadPart
+{
+    char          pad00[0x0C];
+    signed char   box;                  // +0x0C index in SCarPartModel::payloadBox
+    char          pad0d[3];
+    CMatrix       matrix;               // +0x10 place on the lorry
+};
+struct SCarPayload
+{
+    signed char      count;             // +0x00
+    char             pad01[7];
+    SCarPayloadPart *parts;             // +0x08
+};
+
 // The part model at definition+0x40 (also CPartFx+0x18). Readers: 0x128680, 0x128830, 0x128C30, 0x12A8B0,
 // 0x12AD60, 0x12B280, 0x12B590, 0x12C3F0, 0x12C5F0, 0x12C670, 0x12D460, 0x12D640, 0x12E450, 0x12F8E0,
 // 0x12FEE0, 0x130C80, 0x11C490, 0x122830, 0x1253C0, 0x126D40, 0x181610, 0x181780, 0x18EF10.
@@ -55,7 +70,9 @@ struct SCarPartModel
     float          boundRadius;         // +0x014 copied to the car's m_boundRadius (0x122830)
     float          wheelScale;          // +0x018 factor on wheelRadius (0x120BA0)
     float          wheelRadius[6];      // +0x01C
-    char           pad034[0x90 - 0x34];
+    char           pad034[0x60 - 0x34];
+    struct CPackedTexture *colourTexture;   // +0x060 0 = none; its m_numSurfaces is the number of colours (the car viewer 0x12AC0)
+    char           pad064[0x90 - 0x64];
     SCarPartAnchor anchors[7];          // +0x090 (0x128C30, 0x12AD60, 0x12D460, 0x12E450 .y/.z, 0x130C80)
     // +0x070..+0x270 is also an array of eight CMatrix ("inputs", 0x40 each; 0x12FEE0 copies them to damage
     // partInput[i]); anchors[] above is a view of the same bytes (anchors[i].a = inputs[i].row[2]).
@@ -79,6 +96,10 @@ struct SCarPartModel
                                         //         (+0x168C, 0x181610, 0x12C5F0), [11] = fire (+0x1690, 0x181780)
     char           pad1694[0x16AC - 0x1694];
     unsigned char  pointCounts[12];     // +0x16AC [10] = steam (+0x16B6), [11] = fire (+0x16B7)
+    char           pad16B8[0x16C0 - 0x16B8];
+    SCarPayload   *payloads;            // +0x16C0 the loads a lorry can carry (0x120BA0)
+    char           pad16C4[4];
+    signed char    numPayloads;         // +0x16C8
     const CMatrix *inputs() const { return (const CMatrix *)((const char *)this + 0x70); }   // 8 matrices
 };
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pairRest, 0x270);
@@ -102,7 +123,9 @@ struct SCarDefinition
     SCarPartModel *model;               // +0x40
     char           pad44[0x54 - 0x44];
     float          speed;                // +0x54 age (SFxFireDef; 0x11C720)
-    char           pad58[0x5C - 0x58];
+    unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50)
+    signed char    colour;              // +0x59 index of the car's colour
+    char           pad5a[2];
     void          *m_5c;                // +0x5C point / UV source (corona.h SFxCrashCar::def, SFxTrailOwner)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
@@ -184,7 +207,8 @@ struct SCarDamage
     unsigned char  wheelState[6];       // +0x4AC per wheel, 3 = gone (0x125CF0, 0x125E20; reset loop of 6)
     unsigned char  partState[CAR_MAX_PARTS]; // +0x4B2 per part (EPartState; 0x12A8B0, 0x12D640, 0x11C490)
     int            wheelTimer[6];       // +0x4B8 zeroed with wheelState (0x12FEE0)
-    char           pad4d0[0x500 - 0x4D0];
+    float          wheelRadius[6];      // +0x4D0 (0x120BA0)
+    float          wheelSpinRate[6];    // +0x4E8 rad/s (0x123FD0)
     CMatrix        partResult[8];       // +0x500 identity on reset; PosePart 0x128FE0 writes [part]
     CMatrix        partInput[8];        // +0x700 from the model; the box corners of 0x130C80 are rows of
                                         //        these (+0x720 = [0].row1, +0x7F0 = [3].row3 ...)
@@ -193,7 +217,7 @@ struct SCarDamage
     CMatrix        partPairB[12];       // +0xC00 from model +0x270 + k*0x40 (0x12FEE0)
     int            pairFlag[12];        // +0xF00 zeroed per pair (0x12FEE0)
     int            pairData[12];        // +0xF30 from model->m_a90 (0x12FEE0)
-    char           padf60[0xF78 - 0xF60];
+    float          hingeAngle[6];       // +0xF60 per part: how far it is open, degrees (the car viewer 0x12930)
     int            wheelTimer2[6];      // +0xF78 zeroed with wheelState
     float          partF90[6];          // +0xF90 per part (0x12A8B0, 0x12C5F0, 0x12CDC0, 0x1253C0, 0x126D40)
     float          partFA8[6];          // +0xFA8 random fill 0.05..0.1 per part (0x12FEE0)
@@ -210,7 +234,7 @@ struct SCarDamage
     unsigned char  deformed;              // +0x101B (0x12AD60)
     unsigned char  partFlags[7];        // +0x101C per part (MarkPart 0x128830, 0x12B280)
     unsigned char  m_1023;              // +0x1023 (0x122830, 0x125AC0)
-    int            looseParts;              // +0x1024 (0x122830, 0x125AC0)
+    const SCarPayload *payload;         // +0x1024 what the car carries, 0 = nothing (0x120BA0)
     int            gear;              // +0x1028 (0x11C720)
     int            engineRpm;              // +0x102C (0x11C720)
     unsigned char  m_1030[4];           // +0x1030 (0x11C720)
