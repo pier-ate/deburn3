@@ -99,9 +99,16 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         break;
     }
     g_widgetMgr.m_prompts.Prepare(0x101, style);
-    // ONLY-MATCHING: the flag must be read from a copy of the widget
-    CB3TabbedDisplayComponent pick = g_widgetMgr.m_tabbedDisplay;
-    if (pick.m_active != 0)
+    // ONLY-MATCHING: the flag must be read from a copy of the widget. A copy of the class itself stays in the code
+    // (too many members), one of its base with the rest as bytes does not.
+    struct SWidgetCopy : CFeWidget
+    {
+        void UpdateFrame(int) {}
+        void Release() {}
+        char m_rest[sizeof(CB3TabbedDisplayComponent) - sizeof(CFeWidget)];
+    };
+    SWidgetCopy pick = *(SWidgetCopy *)&g_widgetMgr.m_tabbedDisplay;
+    if (pick.m_active)
         g_widgetMgr.m_tabbedDisplay.Release();
     switch (DetailMode(screen)) {
     case 2:
