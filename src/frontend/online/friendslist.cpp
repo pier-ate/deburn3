@@ -83,7 +83,7 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    *(unsigned short **)((char *)this + 0x138) = heap;
+    m_messageBuffer = heap;
     m_textBase = 0x454;
     void *buf = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x8A8 / 2;
@@ -374,9 +374,9 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
     case 9: {
         const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
-            char *buddy = (char *)this + 4;
+            char *buddy = m_friendName;
             UnicodeToUtf8(name, buddy, 0x10);
-            if (_stricmp(buddy, (const char *)&g_netSession + 0x9704) == 0) {
+            if (_stricmp(buddy, g_netSession.m_lobby.m_loginName) == 0) {
                 m_state = 10;
                 g_widgetMgr.m_buddyDisplay.m_inputEnabled = false;
                 if (g_widgetMgr.m_buddyDisplay.m_cursorBar) {
@@ -628,10 +628,10 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             if (r == 0 || r == 0x12) {
                 CUtf8Text presence;
                 ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence.text);
-                FormatPresence(presence, *(unsigned short **)m_pad138, g_textBank->strings[0x280 / 4]);
+                FormatPresence(presence, m_messageBuffer, g_textBank->strings[0x280 / 4]);
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                g_widgetMgr.m_messageBox.SetPrompt(3, *(unsigned short **)m_pad138, 0xF, false);
+                g_widgetMgr.m_messageBox.SetPrompt(3, m_messageBuffer, 0xF, false);
                 m_state = 0x14;
             }
         }
@@ -653,7 +653,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         g_feFade.m_result = 0x25;
         goto startSound;
     case 3:
-        strncpy((char *)this + 4, m_name, 0x10);
+        strncpy(m_friendName, m_name, 0x10);
         g_feFade.m_result = 0x2C;
     startSound:
         g_feFade.m_startFlag = false;
@@ -848,9 +848,9 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
                     } else {
                         strncpy(rosterName, name, 0x10);
                         index++;
-                        if (_stricmp(rosterName, m_pad04) == 0) {
+                        if (_stricmp(rosterName, m_friendName) == 0) {
                             m_nameFound = true;
-                            strcpy(m_pad04, rosterName);
+                            strcpy(m_friendName, rosterName);
                         }
                     }
                 }
@@ -867,7 +867,7 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
             return;
         if (m_nameFound) {
             m_nameFound = false;
-            strcpy(m_name, &m_pad04[0]);
+            strcpy(m_name, &m_friendName[0]);
             m_state = 3;
             g_widgetMgr.m_messageBox.DoRelease();
             if (g_widgetMgr.m_buddyDisplay.m_active) {
@@ -1572,12 +1572,11 @@ static __forceinline void StoreEntryHere(CB3OnlineBuddiesMenuPage *s, int textId
 static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
                                        const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
-    CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);
-    ((int *)ctx)[4] = (int)texture;
-    ((int *)ctx)[5] = flags;
-    CVec2 *uv = (CVec2 *)ctx;
-    uv[0] = *uv0;
-    uv[1] = *uv1;
+    CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
+    ctx->texture = texture;
+    ctx->palette = flags;
+    ctx->uv0 = *uv0;
+    ctx->uv1 = *uv1;
     CVec2 off = size * pivot;
     spr->pos = pos - off;
     spr->size = size;
@@ -1588,17 +1587,17 @@ static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const C
 // CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/scrollvselect.cpp).
 static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
-    int idx = w->Raw<signed char>(0x59);
-    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    int idx = w->m_centreRow;
+    CFeSpriteDef *row = w->m_labels[idx];
     float rowTop = row->size.x;
     float top = krScrollBarClearance + rowTop;
-    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->m_bar;
     float base = krScrollListMenuExtentX;
     t = (top - base) * t + base;
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->Raw<float>(0x40));
-    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
+    float a = w->m_x - w->m_pivotX * rowTop;
     bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
 }
 
@@ -1724,42 +1723,42 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     w->m_0B = false;
     int layer = w->m_layer;
     int rowLayer = layer + 1;
-    w->Raw<float>(0x50) = width;
-    w->Raw<float>(0x48) = krOnlineDownArrowAnchorX;
-    w->Raw<float>(0x44) = krLobbyLabelPivotX;
-    w->Raw<float>(0x4C) = 0.5f;
-    w->Raw<char>(0x58) = 5;
-    w->Raw<void *>(0x10) = m_entries;
-    w->Raw<CFeListPos *>(0xC) = list;
-    w->Raw<bool>(0x5A) = false;
-    w->Raw<char>(0x59) = 2;
-    w->Raw<int>(0x3C) = -1;
-    w->Raw<float>(0x40) = krScrollLobbyAnchorY - krRowPitch * 2.0f;
-    w->Raw<float>(0x54) = -1.0f;
-    CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
-    for (int i = 0; i < w->Raw<char>(0x58); i++) {
+    w->m_maxTextWidth = width;
+    w->m_arrowX = krOnlineDownArrowAnchorX;
+    w->m_x = krLobbyLabelPivotX;
+    w->m_pivotX = 0.5f;
+    w->m_rows = 5;
+    w->m_items = (CMenuItem *)m_entries;
+    w->m_list = list;
+    w->m_showGreyed = false;
+    w->m_centreRow = 2;
+    w->m_shown = -1;
+    w->m_top = krScrollLobbyAnchorY - krRowPitch * 2.0f;
+    w->m_pulseTime = -1.0f;
+    CFeSpriteDef **rowSprites = w->m_labels;
+    for (int i = 0; i < w->m_rows; i++) {
         rowSprites[i] = g_feFade.m_texDict.Alloc(tex, rowLayer);
         w->LayoutLabel(i);
     }
-    w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(tex, layer);
-    w->Raw<CFeSpriteDef *>(0x34) = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_upArrow = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_downArrow = g_feFade.m_texDict.Alloc(tex, layer);
     CVec4 colour;
-    float y = (float)(w->Raw<char>(0x58) - 1) * krRowPitch * 0.0f + w->Raw<float>(0x40) - krVSelectScrollArrowOffset;
+    float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
     colour = g_feFade.colour;
-    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+    if (w->m_list->pos == 0)
         colour = g_feFade.m_highlight;
-    SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), CVec2(w->Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
+    SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
-    float y2 = (float)(w->Raw<char>(0x58) - 1) * krRowPitch + w->Raw<float>(0x40);
+    float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
-    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+    if (w->m_list->pos == w->m_list->count - 1)
         colour2 = g_feFade.m_highlight;
-    SetImageHere((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), CVec2(w->Raw<float>(0x48), y2), CVec2(0.5f, 0.5f),
+    SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    w->Raw<CFeSpriteDef *>(0x38) = g_feFade.m_texDict.Alloc(tex, layer);
+    w->m_bar = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 }
 

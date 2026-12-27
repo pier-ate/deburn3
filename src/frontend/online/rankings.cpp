@@ -180,15 +180,15 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         Utf8ToUnicode("-", m_texts[ROW_OWN][COL_COUNTRY], 0x20);
         switch (m_board) {
         case BOARD_TOP_DRIVERS:
-            FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x40));
+            FormatSignedCount(rankText, g_profile->burnoutPoints);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_CRASH_MASTERS:
-            FormatMoney(rankText, *(int *)((char *)g_profile + 0x44));
+            FormatMoney(rankText, g_profile->crashDamage);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONLINE_TAKEDOWNS:
-            FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x200));
+            FormatSignedCount(rankText, g_profile->onlineTakedowns);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONCOMING:

@@ -646,22 +646,21 @@ void CB3OnlineOpenLobbyPage::OpenChatKeyboard()
     g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x40000144, 0xF);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_chatDisplay;
-    w.Raw<CVec2>(0x840) = kHelpBoxPosition;
-    w.Raw<CVec2>(0x848) = kHelpBoxPivot;
-    w.Raw<CVec2>(0x850) = kHelpBoxSize;
-    w.Raw<CVec2>(0x858) = kHelpTextSize;
-    w.Raw<CVec2>(0x10) = kHelpTextSize;
-    w.Raw<float>(0xA8) = 16.0f;
+    w.m_position = kHelpBoxPosition;
+    w.m_pivot = kHelpBoxPivot;
+    w.m_boxSize = kHelpBoxSize;
+    w.m_textSize = kHelpTextSize;
+    w.m_table.maxSize = kHelpTextSize;
+    w.m_columns[0].gap = 16.0f;
     {
-        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
+        CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
+        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_feFade.m_black, &w.m_pivot, &w.m_textSize);
     }
-    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
+    CVec2 off = w.m_position - w.m_boxSize * w.m_pivot;
     off.y += 2.0f;
     w.m_root->pos = off;
-    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
-                                              &w.Raw<CVec2>(0x850), 0x1D, 0);
+    w.m_root->size = CVec2(w.m_boxSize.x, w.m_boxSize.y);
+    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.m_position, &w.m_pivot, &w.m_boxSize, 0x1D, 0);
     w.CheckTextLengths(9);
 }
 
@@ -678,7 +677,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     box.m_active = true;
     box.m_0B = false;
     box.m_flags = 1;
-    box.Raw<int>(0x1C) = 0;
+    box.m_headingPanel = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, box.m_layer + 1);
     box.m_text = text;
     text->SetupAnchoredRect(&m_table, &kListAnchor, &g_feFade.m_black, &zero, &kListSize);
@@ -694,12 +693,12 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     CFeListPos *playerPos = &m_playerPos;
     playerPos->count = ROWS;
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
-    bar.Raw<CFeListPos *>(0x0C) = playerPos;
+    bar.m_list = playerPos;
     bar.m_active = true;
     bar.m_0B = false;
-    bar.Raw<int>(0x18) = -1;
-    bar.Raw<int>(0x1C) = 0;
-    bar.Raw<void *>(0x10) = box.m_text;
+    bar.m_shown = -1;
+    bar.m_firstCell = 0;
+    bar.m_table = box.m_text;
     CFeListPos *scrollList = &m_scrollPos;
     scrollList->pos = 0;
     scrollList->count = ROWS;
@@ -828,21 +827,21 @@ void CloseChatKeyboard()
 {
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_chatDisplay;
-    w.Raw<CVec2>(0x840) = kPromptBoxPosition;
-    w.Raw<CVec2>(0x848) = kPromptBoxPivot;
-    w.Raw<CVec2>(0x858) = w.Raw<CVec2>(0x850) = kPromptBoxSize;
-    w.Raw<CVec2>(0x10) = kPromptBoxSize;
-    w.Raw<float>(0xA8) = 9.0f;
+    w.m_position = kPromptBoxPosition;
+    w.m_pivot = kPromptBoxPivot;
+    w.m_textSize = w.m_boxSize = kPromptBoxSize;
+    w.m_table.maxSize = kPromptBoxSize;
+    w.m_columns[0].gap = 9.0f;
     {
-        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_tableSprite->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feFade.m_black, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
+        CVec2 anchor(w.m_position.x, w.m_position.y - 1.0f);
+        w.m_tableSprite->SetupAnchoredRect(&w.m_table, &anchor, &g_feFade.m_black, &w.m_pivot, &w.m_textSize);
     }
-    CVec2 spritePos = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
+    CVec2 spritePos = w.m_position - w.m_boxSize * w.m_pivot;
     spritePos.y += 2.0f;
     CFeSpriteDef *root = w.m_root;
     root->pos = spritePos;
-    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x850), 0x1E, 0);
+    w.m_root->size = CVec2(w.m_boxSize.x, w.m_boxSize.y);
+    ((CFeSpriteSetup *)w.m_panel)->SetupPanelEx(&w.m_position, &w.m_pivot, &w.m_boxSize, 0x1E, 0);
     w.CheckTextLengths(9);
 }
 

@@ -83,6 +83,8 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 #include "core/vec2init.h"
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
+#include "net/recentplayers.h"
+#define g_recentPlayers IN_OBJECT(g_netSession, 0x9970, CRecentPlayers *)  // 0x0057C2F0 the players met online last
 
 #include <stddef.h>
 
@@ -117,7 +119,7 @@ bool OnlineFriendsActivate(void *screen)
     g_feFade.m_strings.m_next += 0x20;
     view->m_d48 = text;
     for (int i = 0; i < g_numFriends; i++)
-        Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
+        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], view->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
@@ -430,7 +432,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         }
     } else if (nav->m_accept) {
         PlayFeStartSound();
-        strncpy(m_name, (const char *)&g_netSession + 0x9970 + (unsigned char)m_nameList.pos * 16, 0x10);
+        strncpy(m_name, g_recentPlayers.names[(unsigned char)m_nameList.pos], 0x10);
         BuildMenu();
     }
     if (nav->m_back)
@@ -661,7 +663,6 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
-#define g_friendNames IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
 struct SOnlineAxis3AC0F0
@@ -876,7 +877,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (col == 0) {
                 bool blocked = false;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends)
-                    FriendIsBlocked3AC0F0(g_friendNames + (unsigned char)(row - 1) * 16, &blocked);
+                    FriendIsBlocked3AC0F0(g_recentPlayers.names[(unsigned char)(row - 1)], &blocked);
                 if (!blocked) {
                     t->m_cells[row].m_col[col].draw = 0;
                     t->m_cells[row].m_col[col].drawText = 0;
@@ -888,7 +889,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (col == 1) {
                 int message = 0;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
-                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_friendNames + (unsigned char)(row - 1) * 16);
+                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_recentPlayers.names[(unsigned char)(row - 1)]);
                     if (entry)
                         message = BuddyRosterHasMessage(entry);
                 }

@@ -116,7 +116,7 @@ extern bool g_onlineStage;  // 0x005A3759
 inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 {
     if (w.m_active) {
-        void *&block = w.Raw<void *>(0x14);
+        struct CFeSpriteDef *&block = w.m_bar;
         w.m_active = false;
         if (block) {
             g_feFade.m_texDict.Free(w.m_layer, block);
@@ -126,7 +126,7 @@ inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 }
 
 // The button prompt's state byte (g_widgetMgr+0xF04, 0x550E34; 2 = a prompt waits for its answer).
-inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_messageBox + 0x94); }
+inline unsigned char FePromptState() { return *(unsigned char *)&g_widgetMgr.m_messageBox.m_mode; }
 
 // Whether this console controls the session (inlined in 0xA19B0, 0xA1450, 0xA41B0): in a game its
 // owner, else the host.
@@ -307,7 +307,7 @@ typedef char CheckSize_COnlineScreen3ABF34[sizeof(CB3OnlineLobbyPage) == 0x13B0 
 typedef char CheckSize_SLobbyGameInfo[sizeof(SLobbyGameInfo) == 0x3C ? 1 : -1];
 
 // A network player's connection quality (probably seconds of lag, +0x5D8).
-inline float &OnlinePlayerLag(CNetPlayer *p) { return *(float *)((char *)p + 0x5D8); }
+inline float &OnlinePlayerLag(CNetPlayer *p) { return p->m_ping; }
 
 // A player's voice-state message (+0xC58 in the player object; src/net/netmsgvoicestate.cpp).
 struct CNetMsgVoiceState : CNetMsgHeader
@@ -318,7 +318,7 @@ struct CNetMsgVoiceState : CNetMsgHeader
 template <class T> inline T &PlayerAt(CNetPlayer *p, int offset) { return *(T *)((char *)p + offset); }
 
 // The vehicle a network player chose (+0x4D8).
-inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)((char *)p + 0x4D8); }
+inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyInfo.vehicleIdLow; }
 // 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h).
 
 // The online players' input records (0x4AE724, stride 0x188; the active one is selected by the

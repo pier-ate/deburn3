@@ -366,7 +366,7 @@ void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
 // The lobby connection finished: connect the buddy client, start the download, or give up.
 void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 {
-    switch (*(int *)((char *)&g_netSession.m_lobby + 0xc)) {
+    switch (g_netSession.m_lobby.m_sessionStatus) {
     case 0: {
         m_state = 8;
         char host[0x100];

@@ -35,6 +35,7 @@
 #include "audio/sfxplayer.h"
 #include "cg1/netconn.h"
 #include "frontend/online/lobbypage.h"                 // g_onlinePlayers
+#include "frontend/online/creategame.h"
 #include "frontend/fecommon.h"
 #include "game/raceobj.h"                // g_race.input
 #include "cg1/xnetlink.h"
@@ -169,7 +170,7 @@ bool CB3OnlineSignInPage::Activate()
     view->m_36 = false;
     m_waitFrames = 0;
     m_exitAction = 3;
-    if (*((char *)&g_netSession + 0x92e8)) {
+    if (g_netSession.m_link.m_connected) {
         ShowAccountList();
         m_state = 1;
     } else {
@@ -367,14 +368,14 @@ void CB3OnlineSignInPage::UpdateAccountList()
             m_state = 6;
             m_exitResult = 3;
         } else {
-            char *req = (char *)&g_screenMgr.m_onlineGameCreateOptions + 4;
-            memset(req, 0, 0x3C);
-            unsigned flags = *(unsigned *)(req + 0x18);
-            *(int *)(req + 8) = 6;
-            *(unsigned char *)(req + 0x1F) = 3;
-            *(unsigned *)(req + 0x18) = (flags & 0xFF01FFFF) | 0x10000;
-            strcpy((char *)this + 4, v->m_users.m_names[list->pos - 2]);
-            g_xnetLink.SelectUser((const char *)this + 4);
+            SLobbyGameInfo *game = &((CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions)->m_game;
+            memset(game, 0, sizeof(SLobbyGameInfo));
+            unsigned flags = game->m_word18;
+            game->m_maxPlayers = 6;
+            game->m_numLaps = 3;
+            game->m_word18 = (flags & 0xFF01FFFF) | 0x10000;    // m_redTeamInfiniteBoost = 1
+            strcpy(m_accountName, v->m_users.m_names[list->pos - 2]);
+            g_xnetLink.SelectUser(m_accountName);
             m_account = list->pos - 2;
             m_state = 2;
             OnlineEnterWait();
@@ -474,7 +475,7 @@ extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 // opens that, on an error it shows that error's message (after the third wrong passcode another one).
 void CB3OnlineSignInPage::PollUserState()
 {
-    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    XlUserRefT *ref = g_netSession.m_link.m_users;
     int state = XlUserGetState(ref);
     switch (XlUserGetError(ref, state)) {
     case 0:
@@ -548,7 +549,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             m_exitAction = 3;
             m_state = 6;
         } else if (r == 1 || r == 5) {
-            g_xnetLink.SelectUser((const char *)this + 4);
+            g_xnetLink.SelectUser(m_accountName);
             m_state = 2;
             OnlineEnterWait();
         }
@@ -801,7 +802,7 @@ void CB3OnlineSignInPage::PollExitPrompt()
             XOnlineTitleUpdate(0);
             break;
         default:
-            SessionHelper_210CC0(*(int *)((char *)&g_netSession + 0x9344), 0);
+            SessionHelper_210CC0((int)g_netSession.m_link.m_users, 0);
             break;
         }
     } else if (r == 5) {

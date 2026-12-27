@@ -185,7 +185,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
             button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
         g_widgetMgr.m_messageBox.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
         g_netSession.m_lobby.SelectRoom(roomId);
-        RawAt<int>(&g_menuFlow, 0x6AC) = roomId;
+        g_menuFlow.m_onlineLoginToLobby.m_message = roomId;
         return true;
     }
     m_ticks = 0;

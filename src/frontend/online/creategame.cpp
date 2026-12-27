@@ -133,7 +133,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     m_state = 0;
     m_numPlayers = m_game.m_maxPlayers;
     if (m_game.m_name == 0) {
-        strncpy(m_nameUtf8, 0x9704 + (const char *) & g_netSession, 0x20);
+        strncpy(m_nameUtf8, g_netSession.m_lobby.m_loginName, 0x20);
     } else {
         strncpy(m_nameUtf8, m_game.m_name, 0x20);
     }

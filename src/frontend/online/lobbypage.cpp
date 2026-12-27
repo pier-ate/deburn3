@@ -359,8 +359,8 @@ void CB3OnlineLobbyPage::Update()
                     g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
             }
-        } else if (*((char *)&g_netSession + 0x9A56)) {
-            *((char *)&g_netSession + 0x9A56) = 0;
+        } else if (g_netSession.m_becameOwner) {
+            g_netSession.m_becameOwner = false;
             if (g_netSession.IsGameOwner()) {
                 lobby->CLobbyClient::GetGameInfo(&m_gameInfo);
                 int rank = OnlineAverageRank();
@@ -445,7 +445,7 @@ void CB3OnlineLobbyPage::Update()
     case STATE_LAUNCHING:
         if (!m_allLinked)
             return;
-        if (!*((char *)&g_netSession + 5))
+        if (!g_netSession.m_playersFinal)
             return;
         if (lobby->GetLobbyStatus() != 2)
             return;
@@ -703,7 +703,7 @@ void CB3OnlineLobbyPage::ShowRows()
     Utf8ToUnicode(text, m_talkBuffer, 3);
     float w, h, iconHeight;
     {
-        int unused = *(int *)((char *)g_widgetMgr.m_table.m_text + 0x38);
+        int unused = (int)g_widgetMgr.m_table.m_text->node;
         CFeStyledCell *cell = &m_talkText;
         const SOnlineIconCtx *ctx = (const SOnlineIconCtx *)(cell + 1);     // m_talkIcon; must be reached from `cell`
         CVec2 sz(0.0f, 0.0f);           // the origin first, then the icon's size
@@ -813,11 +813,11 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
         g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
     else
         g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
-    CFeSpriteSetup *panel = g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_widgetMgr.m_vSelect.m_panel;
     int layer = g_widgetMgr.m_vSelect.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
-        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
+        g_widgetMgr.m_vSelect.m_panel = panel;
     }
     panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
@@ -930,11 +930,11 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
         g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krSmallMenuTextHeight, krSmallMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
     else
         g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krMenuY, krMenuTextHeight, krMenuRowHeight, &list, m_items, true, krMenuTotalWidth, false);
-    CFeSpriteSetup *panel = g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_widgetMgr.m_vSelect.m_panel;
     int layer = g_widgetMgr.m_vSelect.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
-        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
+        panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
+        g_widgetMgr.m_vSelect.m_panel = panel;
     }
     panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
@@ -1130,11 +1130,11 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
     if (!g_widgetMgr.m_tableSelect.m_active) {
         CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
         g_widgetMgr.m_tableSelect.m_active = true;
-        w.Raw<bool>(0xB) = false;
-        w.Raw<void *>(0xC) = &m_cursor.pos;
-        w.Raw<int>(0x18) = -1;
-        w.Raw<int>(0x1C) = 1;
-        w.Raw<void *>(0x10) = g_widgetMgr.m_table.m_text;
+        w.m_0B = false;
+        w.m_list = &m_cursor;
+        w.m_shown = -1;
+        w.m_firstCell = 1;
+        w.m_table = g_widgetMgr.m_table.m_text;
     }
     int total = g_fe_4A1D4C + g_netSession.m_numPlayers;    // must be in this order
     if (input->m_up != 0) {
@@ -2054,10 +2054,9 @@ void CB3OnlineLobbyPage::ShowDetail()
         CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_onScreenKeyboard;
         m_state = STATE_CHAT;
         panel.Show(true, 1);
-        panel.Raw<int>(0x3208) = 0x27E;
-        panel.SetupKeys(panel.Raw<bool>(0x18) ^ panel.Raw<bool>(0x19), panel.Raw<bool>(0x1A),
-                         panel.Raw<bool>(0x1B));
-        panel.Raw<int>(0x320C) = 0x40;
+        panel.m_allowedTextId = 0x27E;
+        panel.SetupKeys(panel.m_shift ^ panel.m_capsLock, panel.m_symbols, panel.m_accents);
+        panel.m_maxLength = 0x40;
         g_widgetMgr.m_table.DoRelease();
         FeReleaseBlockWidget(g_widgetMgr.m_tableSelect);
         if (g_widgetMgr.m_vSelect.m_active)
@@ -2141,7 +2140,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     {
         CB3PromptsComponent *hint = &g_widgetMgr.m_prompts;
         if (hint->m_active) {
-            if (RawAt<unsigned __int64>(hint, 0x10) == mask && RawAt<int>(hint, 0x18) == kind)
+            if (hint->m_prompts == mask && hint->m_flagBoxFlags == kind)
                 return;
         } else {
             hint->Prepare(0, 3);
@@ -2249,7 +2248,7 @@ void CB3OnlineLobbyPage::RebuildList()
         SLobbyEntry *e;
         int rank;
         if (player != 0) {
-            e = (SLobbyEntry *)((char *)player + 0x4B8);
+            e = (SLobbyEntry *)&player->m_lobbyInfo;
             if (!g_netSession.m_lobby.GetPlayerRank(e->m_name, &rank))
                 rank = 0;
         } else {
@@ -2377,13 +2376,13 @@ void CB3OnlineLobbyPage::RebuildList()
                 cur = (unsigned short)(visible - 1);
             p[0] = cur;
             CB3TableSelectComponent &w = g_widgetMgr.m_tableSelect;
-            void *block = g_widgetMgr.m_table.m_text;
+            CFeSpriteDef *table = g_widgetMgr.m_table.m_text;
             g_widgetMgr.m_tableSelect.m_active = true;
-            w.Raw<bool>(0xB) = false;
-            w.Raw<void *>(0xC) = p;
-            w.Raw<int>(0x18) = -1;
-            w.Raw<int>(0x1C) = 1;
-            w.Raw<void *>(0x10) = block;
+            w.m_0B = false;
+            w.m_list = (CFeListPos *)p;
+            w.m_shown = -1;
+            w.m_firstCell = 1;
+            w.m_table = table;
             // ONLY-MATCHING: the ternary has equal arms and leaves no instruction; it keeps `cur` in its register up to here.
             int top = cur ? m_top : m_top;
             int count = m_numRows;
@@ -2608,9 +2607,9 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
     if (limit == 1) {
         CgsID vehicle;
         if (g_netSession.IsGameOwner()) {
-            vehicle = *(CgsID *)((char *)&g_netSession + 0x9A38);
+            vehicle = *(CgsID *)&g_netSession.m_localPlayer.vehicleIdLow;
         } else if (InlineHostId() < 0) {
-            vehicle = *(CgsID *)((char *)&g_netSession + 0x9A38);
+            vehicle = *(CgsID *)&g_netSession.m_localPlayer.vehicleIdLow;
         } else {
             CNetPlayer *host = g_netSession.FindPlayer(InlineHostId());
             vehicle = OnlinePlayerVehicle(host);
@@ -2674,7 +2673,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         out.pos = tint->pos + scaled;
         out.size = out.size * tint->size;
         out.colour = Vec4Min(out.colour * tint->colour, one);
-        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
+        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.context);
         {
             at = *origin + *extent * 0.5f;
             at.x += 10.0f;
@@ -2697,7 +2696,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         out.pos = scaled + tint->pos;
         out.size = out.size * tint->size;
         out.colour = Vec4Min(out.colour * tint->colour, one);
-        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
+        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.context);
     }
 }
 
